@@ -43,7 +43,7 @@ vi.mock("@hostel/db/models/TemporaryCredential", () => ({
 }));
 
 vi.mock("@hostel/db/models/User", () => ({
-  UserModel: { findOne: mocks.userFindOne },
+  UserModel: { exists: vi.fn().mockResolvedValue(null), findOne: mocks.userFindOne },
 }));
 
 import {

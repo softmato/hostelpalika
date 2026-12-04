@@ -64,7 +64,7 @@ func mountPlatform(v1 *gin.RouterGroup, s *shared, settler *billing.Settler) {
 	(&platformdesk.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, Now: time.Now}).Register(v1)
 	leaveOwner := &hostelleave.Owner{Handler: &hostelleave.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, BG: s.BG, Mail: s.Mail, Audit: s.Audit, AppURL: s.AppURL, Public: s.Cache}, Notify: s.Notify, RT: s.RT, Cache: s.Cache}
 	(&hostelleave.Review{Owner: leaveOwner, Archive: platform.Archive}).Register(v1)
-	(&hostelreferrals.Platform{Service: s.Refs, Guards: s.Guards, Audit: s.Audit, AppURL: s.AppURL}).Register(v1)
+	(&hostelreferrals.Platform{Service: s.Refs, Guards: s.Guards, Audit: s.Audit, AppURL: s.AppURL, Creators: s.Auth, Notify: s.Notify}).Register(v1)
 	(&serviceproviders.Platform{Handler: &serviceproviders.Handler{DB: s.D.DB, Guards: s.Guards, Mail: s.Mail, Notify: s.Notify, Audit: s.Audit, RT: s.RT, Cache: s.Cache},
 		Config: s.Config, AppURL: s.AppURL, SendIDCard: idCards.SendIDCard}).Register(v1)
 	engine := &ledger.Engine{DB: s.D.DB, Audit: s.Audit, Notify: s.Notify, Mail: s.Mail, Config: s.Config, Bump: s.Cache, AppURL: s.AppURL}

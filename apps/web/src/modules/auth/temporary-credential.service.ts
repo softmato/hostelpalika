@@ -132,7 +132,10 @@ export async function createTemporaryCredential(
   // Usernames are unique platform-wide, so a clash is usually with a stranger's
   // credential rather than one of the caller's own — the message says "taken",
   // never whose.
-  const taken = await TemporaryCredentialModel.exists({ username: input.username });
+  // A creator's username is a login too, and the login lookup must never find two.
+  const taken =
+    (await TemporaryCredentialModel.exists({ username: input.username })) ??
+    (await UserModel.exists({ isDeleted: { $ne: true }, username: input.username }));
 
   if (taken) {
     throw new TemporaryCredentialError(

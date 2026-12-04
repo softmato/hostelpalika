@@ -239,6 +239,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	issuer := &users.Issuer{DB: d.DB, Mail: sender, Audit: log, AppURL: strings.TrimRight(cfg.AppURL, "/")}
 	appURL := func(path string) string { return residents.AppURL(cfg.OutboundURL(), path) }
 	(&hostelleave.Handler{DB: d.DB, Config: siteConfig, Guards: guards, R2: storage.New(cfg.R2), BG: bg, Mail: sender, Audit: log, AppURL: appURL, Public: ch}).Register(v1)
+	(&hostelreferrals.Creators{Service: refs, Guards: guards, Auth: authSvc, Audit: log, AppURL: appURL, PublicURL: cfg.R2.PublicURL}).Register(v1)
 	(&residentfinance.Handler{DB: d.DB, Guards: guards, Production: cfg.IsProduction(), Limiter: limiter, Notify: notify, Audit: log, RT: rt, Bump: ch, R2: storage.New(cfg.R2),
 		Reader: &finance.Reader{DB: d.DB, Cfg: cfg.Evidence, GeminiKeys: cfg.LLM.Keys["gemini"]}}).Register(v1)
 	(&expenses.Handler{DB: d.DB, Guards: guards, Notify: notify, Audit: log, RT: rt, Bump: ch}).Register(v1)

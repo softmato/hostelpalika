@@ -19,6 +19,7 @@ const serviceMocks = vi.hoisted(() => ({
   signPurposeToken: vi.fn(),
   signRefreshToken: vi.fn(),
   authenticateTemporaryCredential: vi.fn(),
+  credentialExists: vi.fn(),
   isTemporaryCredentialActive: vi.fn(),
   jwtVerify: vi.fn(),
   oauthAccountCreate: vi.fn(),
@@ -72,6 +73,10 @@ vi.mock("@hostel/db/models/Session", () => {
 
   return { SessionModel: MockSessionModel };
 });
+
+vi.mock("@hostel/db/models/TemporaryCredential", () => ({
+  TemporaryCredentialModel: { exists: serviceMocks.credentialExists },
+}));
 
 vi.mock("@hostel/db/models/User", () => ({
   UserModel: {
@@ -413,10 +418,24 @@ describe("auth service", () => {
 
     it("rejects an unknown or expired temporary username as plain bad credentials", async () => {
       serviceMocks.authenticateTemporaryCredential.mockResolvedValue(null);
+      serviceMocks.credentialExists.mockResolvedValue({ _id: "credential-1" });
 
       await expect(
         login({ identifier: "revoked-login", password: "issued-password" }),
       ).rejects.toMatchObject({ errorCode: "INVALID_CREDENTIALS" });
+    });
+
+    it("tries a username no temporary login ever held as a creator's login", async () => {
+      serviceMocks.authenticateTemporaryCredential.mockResolvedValue(null);
+      serviceMocks.credentialExists.mockResolvedValue(null);
+      serviceMocks.userFindOne.mockReturnValueOnce({ select: vi.fn().mockResolvedValue(null) });
+
+      await expect(login({ identifier: "ram.vlogs", password: "issued-password" })).rejects.toMatchObject({
+        errorCode: "INVALID_CREDENTIALS",
+      });
+      expect(serviceMocks.userFindOne).toHaveBeenCalledWith(
+        expect.objectContaining({ role: Role.CREATOR, username: "ram.vlogs" }),
+      );
     });
 
     it("does not retry a failed email login as a temporary username", async () => {

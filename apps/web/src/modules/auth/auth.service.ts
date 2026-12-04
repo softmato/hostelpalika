@@ -912,23 +912,28 @@ export async function login(input: LoginInput, context?: RequestContext) {
   if (!identifier.includes("@")) {
     const match = await authenticateTemporaryCredential(identifier, input.password);
 
-    if (!match) {
-      throw new AuthServiceError("Invalid credentials.", "INVALID_CREDENTIALS");
+    if (match) {
+      // The owner already proved their email when they created this, and the
+      // credential is short-lived by construction, so there is no second
+      // verification gate here — only the account's own ACTIVE status, which
+      // `authenticateTemporaryCredential` has already enforced.
+      return issueSessionForUser(match.owner, context, {
+        temporaryCredentialId: match.credentialId,
+      });
     }
 
-    // The owner already proved their email when they created this, and the
-    // credential is short-lived by construction, so there is no second
-    // verification gate here — only the account's own ACTIVE status, which
-    // `authenticateTemporaryCredential` has already enforced.
-    return issueSessionForUser(match.owner, context, {
-      temporaryCredentialId: match.credentialId,
-    });
+    // A temporary username is never a creator's (`assertUsernameFree`), so a
+    // miss on one is final: one attempt stays one attempt.
+    if (await TemporaryCredentialModel.exists({ username: identifier })) {
+      throw new AuthServiceError("Invalid credentials.", "INVALID_CREDENTIALS");
+    }
   }
 
   // INVITED covers admin-issued accounts (wardens, cooks, upgraded admins)
   // logging in for the first time with their emailed temporary password.
+  // Without "@" the identifier is a creator's username.
   const user = await UserModel.findOne({
-    email: identifier,
+    ...(identifier.includes("@") ? { email: identifier } : { role: Role.CREATOR, username: identifier }),
     isDeleted: { $ne: true },
     status: { $in: ["ACTIVE", "INVITED"] },
   }).select("+passwordHash");
@@ -1290,7 +1295,7 @@ export async function demoteToPublicAccount(userId: unknown) {
   );
 }
 
-async function dispatchVerificationEmail(user: { _id: unknown; email?: string | null }) {
+export async function dispatchVerificationEmail(user: { _id: unknown; email?: string | null }) {
   if (!user.email) {
     return;
   }

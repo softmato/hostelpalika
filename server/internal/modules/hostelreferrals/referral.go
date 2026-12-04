@@ -147,8 +147,10 @@ func (s *Service) Settings(ctx context.Context) Settings {
 
 // Resolved is ResolvedReferralCode.
 type Resolved struct {
-	Code            string
-	CodeID          bson.ObjectID
+	Code   string
+	CodeID bson.ObjectID
+	// CreatorUserID is a creator coupon's login; nil for hostel codes.
+	CreatorUserID   *bson.ObjectID
 	CommissionType  string
 	CommissionValue float64
 	From            string
@@ -179,6 +181,7 @@ func (s *Service) Resolve(ctx context.Context, raw string) (Resolved, error) {
 		Code            string         `bson:"code"`
 		CommissionType  string         `bson:"commissionType"`
 		CommissionValue float64        `bson:"commissionValue"`
+		CreatorUserID   *bson.ObjectID `bson:"creatorUserId"`
 		DiscountPercent int            `bson:"discountPercent"`
 		HostelID        *bson.ObjectID `bson:"hostelId"`
 		Kind            string         `bson:"kind"`
@@ -194,7 +197,7 @@ func (s *Service) Resolve(ctx context.Context, raw string) (Resolved, error) {
 		return Resolved{}, err
 	}
 	if rec.Kind == "PARTNER" {
-		return Resolved{Code: rec.Code, CodeID: rec.ID, CommissionType: rec.CommissionType, CommissionValue: rec.CommissionValue,
+		return Resolved{Code: rec.Code, CodeID: rec.ID, CreatorUserID: rec.CreatorUserID, CommissionType: rec.CommissionType, CommissionValue: rec.CommissionValue,
 			From: rec.Name, Kind: "PARTNER", RefereeDiscount: rec.DiscountPercent, RefereeReward: PlanBonus{rec.OfferDays, rec.OfferMonths}}, nil
 	}
 	settings := s.Settings(ctx)
@@ -270,6 +273,7 @@ func NewHandler(svc *Service, limiter *ratelimit.Limiter) *Handler {
 
 func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.GET("/public/hostel-referral-codes/:code", httpx.ETag(), h.preview)
+	v1.GET("/public/creators/:username", httpx.ETag(), h.creatorPage)
 }
 
 type preview struct {
@@ -288,7 +292,47 @@ func (h *Handler) preview(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	r, err := h.svc.Resolve(c, c.Param("code"))
+	h.writePreview(c, c.Param("code"), "Referral code")
+}
+
+// creatorPage is previewCreatorPage: /c/<slug> takes a creator's username or
+// their coupon code itself.
+func (h *Handler) creatorPage(c *gin.Context) {
+	if err := h.limiter.PublicForm(c, "hostel-referral-code"); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	slug := c.Param("username")
+	if username := strings.ToLower(valid.Trim(slug)); validUsername(username) {
+		var user struct {
+			ID bson.ObjectID `bson:"_id"`
+		}
+		err := h.svc.col("users").FindOne(c, bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "role", Value: "CREATOR"}, {Key: "username", Value: username}},
+			options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Decode(&user)
+		if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+			httpx.Fail(c, err)
+			return
+		}
+		if err == nil {
+			var code struct {
+				Code string `bson:"code"`
+			}
+			err = h.svc.col("hostelreferralcodes").FindOne(c, bson.D{{Key: "creatorUserId", Value: user.ID}, {Key: "kind", Value: "PARTNER"}},
+				options.FindOne().SetProjection(bson.D{{Key: "code", Value: 1}})).Decode(&code)
+			if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+				httpx.Fail(c, err)
+				return
+			}
+			if code.Code != "" {
+				slug = code.Code
+			}
+		}
+	}
+	h.writePreview(c, slug, "Creator")
+}
+
+func (h *Handler) writePreview(c *gin.Context, raw, message string) {
+	r, err := h.svc.Resolve(c, raw)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -308,12 +352,26 @@ func (h *Handler) preview(c *gin.Context) {
 			cover = h.Cover(row.Photos)
 		}
 	}
+	// A creator coupon shows its creator: their profile photo.
+	if r.CreatorUserID != nil {
+		var user struct {
+			Image *string `bson:"image"`
+		}
+		err := h.svc.col("users").FindOne(c, bson.D{{Key: "_id", Value: *r.CreatorUserID}}, options.FindOne().SetProjection(bson.D{{Key: "image", Value: 1}})).Decode(&user)
+		if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+			httpx.Fail(c, err)
+			return
+		}
+		if user.Image != nil {
+			cover = user.Image
+		}
+	}
 	// A creator coupon's perks wait for the first plan, and the words say so.
 	text := Describe(r.RefereeReward)
 	if r.Kind == "PARTNER" {
 		text = DescribeCoupon(r.RefereeReward, r.RefereeDiscount)
 	}
-	httpx.OK(c, preview{r.Code, cover, r.RefereeDiscount, r.From, r.Kind, r.RefereeReward, text}, "Referral code")
+	httpx.OK(c, preview{r.Code, cover, r.RefereeDiscount, r.From, r.Kind, r.RefereeReward, text}, message)
 }
 
 // Record is recordHostelReferral: the referral row a registration with a code files.

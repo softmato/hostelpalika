@@ -571,6 +571,11 @@ func (g *Guards) RequireResident(c *gin.Context) (*Principal, error) {
 	return g.requireRoles(c, true, Resident)
 }
 
+// RequireCreator is requireCreatorPrincipal: a creator's own portal.
+func (g *Guards) RequireCreator(c *gin.Context) (*Principal, error) {
+	return g.requireRoles(c, false, Creator)
+}
+
 func (g *Guards) RequireGuardian(c *gin.Context) (*Principal, error) {
 	return g.requireRoles(c, true, Guardian)
 }

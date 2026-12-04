@@ -46,6 +46,8 @@ const hostelReferralSchema = new Schema(
       status: { default: "NONE", enum: ["NONE", "EARNED", "PAID"], type: String },
       type: { default: "AMOUNT", enum: ["AMOUNT", "PERCENT"], type: String },
       value: { default: 0, min: 0, type: Number },
+      /** The creator's payout request holding this EARNED commission, if any. */
+      withdrawalId: { default: null, ref: "CreatorWithdrawal", type: Schema.Types.ObjectId },
     },
   },
   { timestamps: true },

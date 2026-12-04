@@ -34,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
+import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { Message } from "./core-portal-shared";
 
@@ -46,9 +47,11 @@ type PartnerCode = {
   commissionType: "AMOUNT" | "PERCENT";
   commissionValue: number;
   contact: string;
+  /** The creator's login, when the coupon has one (issued here, or their own sign-up). */
+  creator: { email: string; username: string } | null;
   discountPercent: number;
   id: string;
-  /** The creator's share link: `/c/CODE`, a clean page with the offer. */
+  /** The creator's share link: `/c/username` (or `/c/CODE`), a clean page with the offer. */
   link: string;
   name: string;
   note: string;
@@ -57,8 +60,25 @@ type PartnerCode = {
   /** "20% off and 1 month free on your first plan"; "" for none. */
   offerText: string;
   stats: { commission: number; live: number; paid: number; purchased: number; registered: number };
-  status: "ACTIVE" | "INACTIVE";
+  /** PENDING: a creator's own sign-up, waiting for an offer and a commission. */
+  status: "ACTIVE" | "INACTIVE" | "PENDING";
 };
+
+type Payout = { accountName: string; accountNumber: string; bankName: string; method: "BANK" | "ESEWA" | "KHALTI" };
+
+type Withdrawal = {
+  amount: number;
+  code: string;
+  creatorName: string;
+  decidedAt: string | null;
+  id: string;
+  note: string;
+  payout: Payout;
+  requestedAt: string;
+  status: "PAID" | "REJECTED" | "REQUESTED";
+};
+
+const PAYOUT_METHOD: Record<Payout["method"], string> = { BANK: "Bank", ESEWA: "eSewa", KHALTI: "Khalti" };
 
 type Referral = {
   code: string;
@@ -102,7 +122,8 @@ function commissionText(code: Pick<PartnerCode, "commissionType" | "commissionVa
  * and only then does the creator earn their commission.
  */
 export const PlatformReferralsPageContent = memo(function PlatformReferralsPageContent() {
-  const [tab, setTab] = useState<"referrals" | "partners" | "program">("referrals");
+  const [tab, setTab] = useState<"referrals" | "partners" | "payouts" | "program">("referrals");
+  const [deciding, setDeciding] = useState<{ row: Withdrawal; status: "PAID" | "REJECTED" } | null>(null);
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<PartnerCode | null>(null);
   const [codeFormOpen, setCodeFormOpen] = useState(false);
@@ -115,6 +136,10 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
     errorMessage: "Could not load referral settings.",
   });
   const data = resource.data;
+  const payouts = usePortalResource<{ withdrawals: Withdrawal[] }>(`${ENDPOINT}/withdrawals`, {
+    errorMessage: "Could not load payout requests.",
+  });
+  const openPayouts = payouts.data?.withdrawals.filter((row) => row.status === "REQUESTED").length ?? 0;
 
   const run = useCallback(
     async (action: () => Promise<unknown>, done: string) => {
@@ -148,6 +173,12 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
         offerDays: Number(text(form, "offerDays") || 0),
         offerMonths: Number(text(form, "offerMonths") || 0),
         ...(editing ? {} : { code: text(form, "code") || undefined }),
+        // The creator's login: sent only when filled, so an edit keeps what is there.
+        ...(text(form, "username") && text(form, "username") !== editing?.creator?.username
+          ? { username: text(form, "username") }
+          : {}),
+        ...(text(form, "password") ? { password: text(form, "password") } : {}),
+        ...(text(form, "email") && text(form, "email") !== editing?.creator?.email ? { email: text(form, "email") } : {}),
       };
 
       await run(async () => {
@@ -208,6 +239,24 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
     [confirm, run],
   );
 
+  const decide = useCallback(
+    async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!deciding) return;
+      const note = text(new FormData(event.currentTarget), "note");
+
+      await run(async () => {
+        await browserApi(`${ENDPOINT}/withdrawals/${deciding.row.id}`, {
+          body: JSON.stringify({ note: note || undefined, status: deciding.status }),
+          method: "PATCH",
+        });
+        setDeciding(null);
+        invalidate(`${ENDPOINT}/withdrawals`);
+      }, deciding.status === "PAID" ? "Marked paid. The creator is told." : "Request turned down. The creator is told.");
+    },
+    [deciding, invalidate, run],
+  );
+
   const openCodeForm = (code: PartnerCode | null) => {
     setEditing(code);
     setCommissionType(code?.commissionType ?? "AMOUNT");
@@ -258,6 +307,7 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
         tabs={[
           { key: "referrals", label: "Referrals" },
           { key: "partners", label: "Creator coupons" },
+          { key: "payouts", label: openPayouts > 0 ? `Payout requests (${openPayouts})` : "Payout requests" },
           { key: "program", label: "Hostel program" },
         ]}
         tone="platform"
@@ -331,8 +381,8 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                       <p className="truncate text-[15px] font-semibold text-foreground">{code.name}</p>
                       <p className="font-mono text-[13px] tracking-wide text-role-team">{code.code}</p>
                     </div>
-                    <SoftBadge tone={code.status === "ACTIVE" ? "green" : "slate"}>
-                      {code.status === "ACTIVE" ? "Active" : "Paused"}
+                    <SoftBadge tone={code.status === "ACTIVE" ? "green" : code.status === "PENDING" ? "amber" : "slate"}>
+                      {code.status === "ACTIVE" ? "Active" : code.status === "PENDING" ? "Signed up" : "Paused"}
                     </SoftBadge>
                   </div>
                   <ShareBar label="bought a plan" part={code.stats.purchased} total={code.stats.registered} />
@@ -344,6 +394,8 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                     </FactChip>
                     <FactChip glyph="checkmark-circle">{`${currency(code.stats.paid)} paid`}</FactChip>
                     {code.contact ? <FactChip glyph="call">{code.contact}</FactChip> : null}
+                    {code.creator ? <FactChip glyph="person">{`Login: ${code.creator.username}`}</FactChip> : null}
+                    {code.creator?.email ? <FactChip glyph="mail">{code.creator.email}</FactChip> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <ActionButton icon label="Copy link" onClick={() => copy(code.link)} />
@@ -441,13 +493,115 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                 name="commissionValue"
                 type="number"
               />
-              <TextArea defaultValue={editing?.note} label="Note" name="note" placeholder="Campaign, city, bank details…" />
+              <TextArea defaultValue={editing?.note} label="Note" name="note" placeholder="Campaign, city…" />
+              <div className="grid gap-3 rounded-xl border border-border/70 p-3">
+                <p className="text-[13px] font-semibold text-foreground">Creator login</p>
+                <p className="-mt-2 text-[12.5px] text-muted-foreground">
+                  {editing?.creator
+                    ? "They sign in with this and see their earnings. Leave the password blank to keep it."
+                    : "Optional. Give them a username and password to sign in and see their earnings."}
+                </p>
+                <Input
+                  defaultValue={editing?.creator?.username}
+                  label="Username"
+                  name="username"
+                  placeholder="ram.sharma"
+                />
+                <Input
+                  hint="At least 8 characters. They can change it later."
+                  label={editing?.creator ? "New password" : "Password"}
+                  name="password"
+                  type="password"
+                />
+                <Input defaultValue={editing?.creator?.email} hint="Optional." label="Email" name="email" type="email" />
+              </div>
               <DialogFooter>
                 <SubmitButton className="bg-brand-teal text-white hover:bg-brand-teal/90">
                   {editing ? "Save changes" : "Issue code"}
                 </SubmitButton>
               </DialogFooter>
             </BusyForm>
+        </DialogContent>
+      </Dialog>
+
+      {tab === "payouts" ? (
+        <Panel title="Payout requests">
+          {payouts.state === "loading" ? <LoadingRows /> : null}
+          {payouts.data?.withdrawals.length === 0 ? <EmptyState label="No creator has asked for a payout yet." /> : null}
+          <div className="divide-y divide-border">
+            {payouts.data?.withdrawals.map((row) => (
+              <div className="flex flex-wrap items-center justify-between gap-3 py-3" key={row.id}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <InitialsAvatar name={row.creatorName || row.code} size="sm" tone="team" />
+                  <div className="min-w-0 space-y-1">
+                    <p className="truncate text-[13.5px] font-semibold text-foreground">
+                      {currency(row.amount)}
+                      <span className="ml-1.5 font-normal text-muted-foreground">
+                        {row.creatorName} · {row.code} · {formatHostelDate(row.requestedAt)}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <FactChip glyph="wallet">
+                        {`${PAYOUT_METHOD[row.payout.method]}${row.payout.bankName ? ` · ${row.payout.bankName}` : ""}`}
+                      </FactChip>
+                      <FactChip glyph="person">{row.payout.accountName}</FactChip>
+                      <FactChip glyph="card">{row.payout.accountNumber}</FactChip>
+                      {row.note ? <FactChip glyph="chatbubble">{row.note}</FactChip> : null}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {row.status === "REQUESTED" ? (
+                    <>
+                      <ActionButton label="Copy number" onClick={() => copy(row.payout.accountNumber)} />
+                      <ActionButton label="Turn down" onClick={() => setDeciding({ row, status: "REJECTED" })} />
+                      <Button
+                        className="bg-brand-teal text-white hover:bg-brand-teal/90"
+                        onClick={() => setDeciding({ row, status: "PAID" })}
+                        size="sm"
+                        type="button"
+                      >
+                        Mark paid
+                      </Button>
+                    </>
+                  ) : (
+                    <SoftBadge tone={row.status === "PAID" ? "green" : "slate"}>
+                      {row.status === "PAID" ? "Paid" : "Turned down"} {formatHostelDate(row.decidedAt, "")}
+                    </SoftBadge>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
+
+      <Dialog onOpenChange={(open) => (open ? null : setDeciding(null))} open={Boolean(deciding)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {deciding?.status === "PAID" ? "Payout sent?" : "Turn this request down?"}
+            </DialogTitle>
+            <DialogDescription>
+              {deciding
+                ? deciding.status === "PAID"
+                  ? `${currency(deciding.row.amount)} to ${deciding.row.payout.accountName}, ${PAYOUT_METHOD[deciding.row.payout.method]} ${deciding.row.payout.accountNumber}.`
+                  : `The ${currency(deciding.row.amount)} goes back to their balance and they can ask again.`
+                : null}
+            </DialogDescription>
+          </DialogHeader>
+          <BusyForm className="grid gap-3" key={deciding?.row.id ?? "none"} onSubmit={decide}>
+            <TextArea
+              label={deciding?.status === "PAID" ? "Note (optional)" : "Reason (optional)"}
+              name="note"
+              placeholder={deciding?.status === "PAID" ? "eSewa transaction ID" : "Account name does not match"}
+            />
+            <DialogFooter>
+              <SubmitButton className="bg-brand-teal text-white hover:bg-brand-teal/90">
+                {deciding?.status === "PAID" ? "Mark paid" : "Turn down"}
+              </SubmitButton>
+            </DialogFooter>
+          </BusyForm>
         </DialogContent>
       </Dialog>
 

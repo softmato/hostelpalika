@@ -12,6 +12,15 @@ const userSchema = new Schema(
     emailVerifiedAt: Date,
     phone: { type: String, trim: true },
     phoneVerifiedAt: Date,
+    /**
+     * CREATOR accounts: the handle they log in with and their page lives at
+     * (`/c/username`). Same shape as a temporary-access username, and the two
+     * never share one (checked on write) since login tells them apart by
+     * looking up the live temporary credential first.
+     * ponytail: uniqueness is checked in code; a unique sparse index is a
+     * `db:indexes` migration when creators number in the thousands.
+     */
+    username: { type: String, lowercase: true, trim: true },
     passwordHash: { type: String, select: false },
     authProvider: {
       type: String,

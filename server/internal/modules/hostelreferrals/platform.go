@@ -15,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
@@ -28,6 +29,9 @@ type Platform struct {
 	Guards  *authz.Guards
 	Audit   *audit.Log
 	AppURL  func(path string) string
+	// Creators issues and edits a creator coupon's login (the auth service).
+	Creators CreatorAuth
+	Notify   *notifications.Service
 }
 
 func (p *Platform) Register(v1 *gin.RouterGroup) {
@@ -37,9 +41,12 @@ func (p *Platform) Register(v1 *gin.RouterGroup) {
 	g.PATCH("/:referralId", p.markPaid)
 	g.POST("/codes", p.createCode)
 	g.PATCH("/codes/:codeId", p.updateCode)
+	g.GET("/withdrawals", p.withdrawals)
+	g.PATCH("/withdrawals/:withdrawalId", p.decideWithdrawal)
 }
 
 func (p *Platform) col(name string) *mongo.Collection { return p.Service.db.Collection(name) }
+func (s *Service) col(name string) *mongo.Collection  { return s.db.Collection(name) }
 
 func (s Settings) out() ordered.Map {
 	return ordered.Map{{Key: "enabled", Value: s.Enabled}, {Key: "referee", Value: s.Referee}, {Key: "referrer", Value: s.Referrer}}
@@ -52,18 +59,19 @@ func notFound(label string) error {
 func referralErr(msg string) error { return err422("HOSTEL_REFERRAL_ERROR", msg) }
 
 type codeRecord struct {
-	ID              bson.ObjectID `bson:"_id"`
-	Code            string        `bson:"code"`
-	CommissionType  string        `bson:"commissionType"`
-	CommissionValue float64       `bson:"commissionValue"`
-	Contact         string        `bson:"contact"`
-	CreatedAt       time.Time     `bson:"createdAt"`
-	DiscountPercent int           `bson:"discountPercent"`
-	Name            string        `bson:"name"`
-	Note            string        `bson:"note"`
-	OfferDays       float64       `bson:"offerDays"`
-	OfferMonths     float64       `bson:"offerMonths"`
-	Status          string        `bson:"status"`
+	ID              bson.ObjectID  `bson:"_id"`
+	Code            string         `bson:"code"`
+	CommissionType  string         `bson:"commissionType"`
+	CommissionValue float64        `bson:"commissionValue"`
+	Contact         string         `bson:"contact"`
+	CreatedAt       time.Time      `bson:"createdAt"`
+	CreatorUserID   *bson.ObjectID `bson:"creatorUserId"`
+	DiscountPercent int            `bson:"discountPercent"`
+	Name            string         `bson:"name"`
+	Note            string         `bson:"note"`
+	OfferDays       float64        `bson:"offerDays"`
+	OfferMonths     float64        `bson:"offerMonths"`
+	Status          string         `bson:"status"`
 }
 
 type codeStats struct {
@@ -74,14 +82,65 @@ type codeStats struct {
 	Registered int     `bson:"registered" json:"registered"`
 }
 
-func (p *Platform) serializeCode(r *codeRecord, stats *codeStats) ordered.Map {
+// creatorLogin is the login a creator coupon carries, as the superadmin page shows it.
+type creatorLogin struct{ Email, Username string }
+
+func (l *creatorLogin) out() any {
+	if l == nil {
+		return nil
+	}
+	return ordered.Map{{Key: "email", Value: l.Email}, {Key: "username", Value: l.Username}}
+}
+
+// creatorLogins: the logins of these coupons, by user id.
+func (s *Service) creatorLogins(ctx context.Context, codes []codeRecord) (map[bson.ObjectID]*creatorLogin, error) {
+	ids := bson.A{}
+	for _, c := range codes {
+		if c.CreatorUserID != nil {
+			ids = append(ids, *c.CreatorUserID)
+		}
+	}
+	out := map[bson.ObjectID]*creatorLogin{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	cur, err := s.col("users").Find(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}}, options.Find().SetProjection(bson.D{{Key: "email", Value: 1}, {Key: "username", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var users []struct {
+		ID       bson.ObjectID `bson:"_id"`
+		Email    string        `bson:"email"`
+		Username string        `bson:"username"`
+	}
+	if err := cur.All(ctx, &users); err != nil {
+		return nil, err
+	}
+	for _, u := range users {
+		out[u.ID] = &creatorLogin{u.Email, u.Username}
+	}
+	return out, nil
+}
+
+func loginOf(r *codeRecord, logins map[bson.ObjectID]*creatorLogin) *creatorLogin {
+	if r.CreatorUserID == nil {
+		return nil
+	}
+	return logins[*r.CreatorUserID]
+}
+
+func (p *Platform) serializeCode(r *codeRecord, stats *codeStats, creator *creatorLogin) ordered.Map {
 	if stats == nil {
 		stats = &codeStats{}
 	}
+	slug := r.Code
+	if creator != nil && creator.Username != "" {
+		slug = creator.Username
+	}
 	return ordered.Map{{Key: "code", Value: r.Code}, {Key: "commissionType", Value: r.CommissionType}, {Key: "commissionValue", Value: r.CommissionValue}, {Key: "contact", Value: r.Contact},
-		{Key: "createdAt", Value: httpx.ISO(r.CreatedAt)}, {Key: "discountPercent", Value: r.DiscountPercent}, {Key: "id", Value: r.ID.Hex()},
+		{Key: "createdAt", Value: httpx.ISO(r.CreatedAt)}, {Key: "creator", Value: creator.out()}, {Key: "discountPercent", Value: r.DiscountPercent}, {Key: "id", Value: r.ID.Hex()},
 		// A creator's share link: a clean page with their offer, then registration.
-		{Key: "link", Value: p.AppURL("/c/" + httpx.EncodeURIComponent(r.Code))},
+		{Key: "link", Value: p.AppURL("/c/" + httpx.EncodeURIComponent(slug))},
 		{Key: "name", Value: r.Name}, {Key: "note", Value: r.Note}, {Key: "offerDays", Value: r.OfferDays}, {Key: "offerMonths", Value: r.OfferMonths},
 		{Key: "offerText", Value: DescribeCoupon(PlanBonus{Days: int(r.OfferDays), Months: int(r.OfferMonths)}, r.DiscountPercent)},
 		{Key: "stats", Value: stats}, {Key: "status", Value: r.Status}}
@@ -165,11 +224,16 @@ func (p *Platform) overview(c *gin.Context) {
 		owed += stats[i].Stats.Commission - stats[i].Stats.Paid
 		registered += stats[i].Stats.Registered
 	}
+	logins, err := p.Service.creatorLogins(c, codes)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	codeNames := map[bson.ObjectID]string{}
 	partner := make([]ordered.Map, len(codes))
 	for i := range codes {
 		codeNames[codes[i].ID] = codes[i].Name
-		partner[i] = p.serializeCode(&codes[i], byCode[codes[i].ID])
+		partner[i] = p.serializeCode(&codes[i], byCode[codes[i].ID], loginOf(&codes[i], logins))
 	}
 	ids := bson.A{}
 	for _, r := range rows {
@@ -289,7 +353,11 @@ var codeRe = regexp.MustCompile(`^[a-zA-Z0-9-]*$`)
 // codeFields reads partnerCodeCreateSchema, or for an update only the keys sent.
 // TS's update kept the create schema's offer defaults through `.partial()`, so
 // every edit reset offerDays and offerMonths to 0 (P7-24).
-func codeFields(body any, update bool) (bson.D, error) {
+// loginIn is a creator coupon's login fields: never part of the code's own $set.
+type loginIn struct{ Email, Password, Username string }
+
+func codeFields(body any, update bool) (bson.D, loginIn, error) {
+	var login loginIn
 	f := valid.NewForm(body)
 	set := bson.D{}
 	put := func(k string, v any, ok bool) {
@@ -327,6 +395,12 @@ func codeFields(body any, update bool) (bson.D, error) {
 	put("offerDays", n, ok)
 	n, ok = f.Num("offerMonths", months)
 	put("offerMonths", n, ok)
+	// creatorLoginFields: an email, or "" for none.
+	if v, present := f.M["email"]; present && v != "" {
+		login.Email, _ = f.Email("email", false, "Invalid input")
+	}
+	login.Password, _ = f.Str("password", valid.S{Opt: true, Min: 8, MinMsg: "Password must be at least 8 characters.", Max: 128, MaxMsg: "Password must be at most 128 characters."})
+	login.Username, _ = f.Str("username", usernameRule(true))
 	if update {
 		s, ok := f.Enum("status", true, nil, "ACTIVE", "INACTIVE")
 		put("status", s, ok)
@@ -334,10 +408,13 @@ func codeFields(body any, update bool) (bson.D, error) {
 	if !f.Hard && kind == "PERCENT" && value > 100 {
 		f.Is.Add("commissionValue", "A percent commission is 100 at most.")
 	}
-	if err := f.Err(); err != nil {
-		return nil, err
+	if !update && !f.Hard && (login.Username != "") != (login.Password != "") {
+		f.Is.Add("password", "A login needs both a username and a password.")
 	}
-	return set, nil
+	if err := f.Err(); err != nil {
+		return nil, login, err
+	}
+	return set, login, nil
 }
 
 func get(d bson.D, k string) (any, bool) {
@@ -350,7 +427,7 @@ func get(d bson.D, k string) (any, bool) {
 }
 
 // uniqueCode is uniquePartnerCode: the name's letters and four digits.
-func (p *Platform) uniqueCode(ctx context.Context, name string) (string, error) {
+func (s *Service) UniqueCode(ctx context.Context, name string) (string, error) {
 	letters := strings.Map(func(r rune) rune {
 		if r >= '0' && r <= '9' {
 			return -1
@@ -365,7 +442,7 @@ func (p *Platform) uniqueCode(ctx context.Context, name string) (string, error) 
 	}
 	for range 5 {
 		code := letters + strconv.Itoa(1000+rand.IntN(9000))
-		n, err := p.col("hostelreferralcodes").CountDocuments(ctx, bson.D{{Key: "code", Value: code}}, options.Count().SetLimit(1))
+		n, err := s.col("hostelreferralcodes").CountDocuments(ctx, bson.D{{Key: "code", Value: code}}, options.Count().SetLimit(1))
 		if err != nil {
 			return "", err
 		}
@@ -382,7 +459,7 @@ func (p *Platform) createCode(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	set, err := codeFields(body, false)
+	set, login, err := codeFields(body, false)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -392,7 +469,7 @@ func (p *Platform) createCode(c *gin.Context) {
 	code := ""
 	if s, _ := raw.(string); s != "" {
 		code = Normalize(s)
-	} else if code, err = p.uniqueCode(c, name.(string)); err != nil {
+	} else if code, err = p.Service.UniqueCode(c, name.(string)); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
@@ -409,16 +486,27 @@ func (p *Platform) createCode(c *gin.Context) {
 		return
 	}
 	str := func(k string) string { v, _ := get(set, k); s, _ := v.(string); return s }
+	// The creator's login, handed over with the coupon: a superadmin vouches for it.
+	var creator *creatorLogin
+	var creatorID *bson.ObjectID
+	if login.Username != "" {
+		uid, err := p.Creators.CreateCreator(c, login.Email, str("name"), login.Password, login.Username, true)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		creator, creatorID = &creatorLogin{login.Email, login.Username}, &uid
+	}
 	num := func(k string) float64 { v, _ := get(set, k); n, _ := v.(float64); return n }
 	discount, _ := get(set, "discountPercent")
 	pct, _ := discount.(int)
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	rec := codeRecord{ID: bson.NewObjectID(), Code: code, CommissionType: str("commissionType"), CommissionValue: num("commissionValue"), Contact: str("contact"), CreatedAt: now,
-		DiscountPercent: pct, Name: str("name"), Note: str("note"), OfferDays: num("offerDays"), OfferMonths: num("offerMonths"), Status: "ACTIVE"}
+		DiscountPercent: pct, Name: str("name"), Note: str("note"), OfferDays: num("offerDays"), OfferMonths: num("offerMonths"), Status: "ACTIVE", CreatorUserID: creatorID}
 	_, err = p.col("hostelreferralcodes").InsertOne(c, bson.D{{Key: "_id", Value: rec.ID}, {Key: "code", Value: rec.Code}, {Key: "kind", Value: "PARTNER"}, {Key: "hostelId", Value: nil},
 		{Key: "name", Value: rec.Name}, {Key: "contact", Value: rec.Contact}, {Key: "note", Value: rec.Note}, {Key: "offerMonths", Value: rec.OfferMonths}, {Key: "offerDays", Value: rec.OfferDays},
-		{Key: "discountPercent", Value: rec.DiscountPercent}, {Key: "commissionType", Value: rec.CommissionType}, {Key: "commissionValue", Value: rec.CommissionValue}, {Key: "status", Value: rec.Status}, {Key: "createdBy", Value: actor},
+		{Key: "discountPercent", Value: rec.DiscountPercent}, {Key: "commissionType", Value: rec.CommissionType}, {Key: "commissionValue", Value: rec.CommissionValue}, {Key: "creatorUserId", Value: creatorID}, {Key: "payout", Value: nil}, {Key: "status", Value: rec.Status}, {Key: "createdBy", Value: actor},
 		{Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if mongo.IsDuplicateKeyError(err) {
 		httpx.Fail(c, taken) // a racing create of the same code
@@ -428,7 +516,7 @@ func (p *Platform) createCode(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.Write(c, http.StatusCreated, p.serializeCode(&rec, nil), "Partner code created")
+	httpx.Write(c, http.StatusCreated, p.serializeCode(&rec, nil, creator), "Partner code created")
 }
 
 func (p *Platform) updateCode(c *gin.Context) {
@@ -442,7 +530,7 @@ func (p *Platform) updateCode(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	set, err := codeFields(body, true)
+	set, login, err := codeFields(body, true)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -466,13 +554,48 @@ func (p *Platform) updateCode(c *gin.Context) {
 		httpx.Fail(c, referralErr("A percent commission is 100 at most."))
 		return
 	}
-	set = append(set, bson.E{Key: "updatedAt", Value: time.Now().UTC()})
+	creatorID := cur.CreatorUserID
+	switch {
+	case creatorID != nil:
+		if err := p.Creators.UpdateCreator(c, *creatorID, login.Email, login.Password, login.Username); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	case login.Username != "" && login.Password != "":
+		name := cur.Name
+		if v, ok := get(set, "name"); ok {
+			name = v.(string)
+		}
+		uid, err := p.Creators.CreateCreator(c, login.Email, name, login.Password, login.Username, true)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		creatorID = &uid
+	case login.Username != "" || login.Password != "":
+		httpx.Fail(c, referralErr("A login needs both a username and a password."))
+		return
+	}
+	now := time.Now().UTC()
+	set = append(set, bson.E{Key: "creatorUserId", Value: creatorID}, bson.E{Key: "updatedAt", Value: now})
 	var rec codeRecord
 	if err := p.col("hostelreferralcodes").FindOneAndUpdate(c, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$set", Value: set}}, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&rec); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, p.serializeCode(&rec, nil), "Partner code updated")
+	// A renamed coupon renames its creator: the portal and the coupon show one name.
+	if v, ok := get(set, "name"); ok && creatorID != nil {
+		if _, err := p.col("users").UpdateOne(c, bson.D{{Key: "_id", Value: *creatorID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "name", Value: v}, {Key: "updatedAt", Value: now}}}}); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
+	logins, err := p.Service.creatorLogins(c, []codeRecord{rec})
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, p.serializeCode(&rec, nil, loginOf(&rec, logins)), "Partner code updated")
 }
 
 // markPaid is markCommissionPaid.

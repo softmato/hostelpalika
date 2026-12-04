@@ -252,7 +252,11 @@ function ReferrerCard({ open, preview }: { open: boolean; preview: ReferralPrevi
     >
       {preview ? (
         <>
-          {preview.coverUrl ? (
+          {preview.coverUrl && preview.kind === "PARTNER" ? (
+            // A creator's coupon shows the creator: their face, not a cover.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt={preview.from} className="mx-auto mt-5 size-20 rounded-full object-cover" src={preview.coverUrl} />
+          ) : preview.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img alt={preview.from} className="aspect-[16/10] w-full object-cover" src={preview.coverUrl} />
           ) : (

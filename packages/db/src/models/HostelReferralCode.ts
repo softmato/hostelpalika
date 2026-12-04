@@ -8,9 +8,10 @@ import { Schema, model, models } from "mongoose";
  * - `HOSTEL` — one per hostel, made the first time its owner or a warden opens
  *   Invite hostels. Rewards come from the platform-wide program settings and go
  *   to both hostels.
- * - `PARTNER` — issued by a superadmin to a marketer. Carries its own offer for
- *   the hostel that uses it, and the commission the partner earns per hostel
- *   that goes live.
+ * - `PARTNER` — a content creator's coupon. Issued by a superadmin, or made
+ *   `PENDING` when a creator signs up on their own until a superadmin sets its
+ *   offer and turns it on. Carries its own offer for the hostel that uses it,
+ *   and the commission the creator earns when that hostel buys its first plan.
  *
  * Not the resident `ReferralCode`: that one brings residents to a hostel, this
  * one brings hostels to the platform.
@@ -33,7 +34,23 @@ const hostelReferralCodeSchema = new Schema(
     /** PARTNER codes: paid per referred hostel that buys a plan, a percent of what it paid. */
     commissionType: { default: "AMOUNT", enum: ["AMOUNT", "PERCENT"], type: String },
     commissionValue: { default: 0, min: 0, type: Number },
-    status: { default: "ACTIVE", enum: ["ACTIVE", "INACTIVE"], type: String },
+    /** PARTNER codes: the creator's login (role CREATOR), when they have one. */
+    creatorUserId: { default: null, ref: "User", type: Schema.Types.ObjectId },
+    /** PARTNER codes: where the creator's payouts go, saved by the creator. */
+    payout: {
+      type: new Schema(
+        {
+          method: { enum: ["ESEWA", "KHALTI", "BANK"], required: true, type: String },
+          accountName: { required: true, trim: true, type: String },
+          accountNumber: { required: true, trim: true, type: String },
+          bankName: { default: "", trim: true, type: String },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    /** PENDING: a creator's own sign-up, not usable until a superadmin turns it on. */
+    status: { default: "ACTIVE", enum: ["ACTIVE", "INACTIVE", "PENDING"], type: String },
     createdBy: { default: null, ref: "User", type: Schema.Types.ObjectId },
   },
   { timestamps: true },

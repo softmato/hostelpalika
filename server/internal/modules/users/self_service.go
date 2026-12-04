@@ -258,6 +258,14 @@ func (s *SelfService) createCredential(c *gin.Context) {
 		httpx.Fail(c, httpx.NewError(409, "TEMPORARY_CREDENTIAL_LIMIT", "You can have "+strconv.Itoa(MaxTemporaryCredentials)+" active temporary logins at a time. Revoke one first.", nil))
 		return
 	}
+	// A creator's username is a login too, and the login lookup must never find two.
+	if n, err := s.DB.Collection("users").CountDocuments(c, bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "username", Value: username}}, options.Count().SetLimit(1)); err != nil || n > 0 {
+		if err == nil {
+			err = errUsernameTaken
+		}
+		httpx.Fail(c, err)
+		return
+	}
 	if err := coll.FindOne(c, bson.D{{Key: "username", Value: username}}, options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err(); err == nil {
 		httpx.Fail(c, errUsernameTaken)
 		return

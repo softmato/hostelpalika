@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -168,6 +169,8 @@ type newUser struct {
 	PasswordHash    string
 	AuthProvider    string // "" = LOCAL
 	GoogleID        string
+	Role            string // "" = PUBLIC
+	Username        string // creators only
 }
 
 func (s *Service) createUser(ctx context.Context, n newUser) (*userRow, error) {
@@ -177,8 +180,15 @@ func (s *Service) createUser(ctx context.Context, n newUser) (*userRow, error) {
 	if n.Image != nil {
 		image = *n.Image
 	}
-	doc := bson.D{{Key: "_id", Value: id}, {Key: "name", Value: strings.TrimSpace(n.Name)}, {Key: "email", Value: normalizeEmail(n.Email)},
-		{Key: "image", Value: image}, {Key: "emailVerified", Value: n.EmailVerified}}
+	doc := bson.D{{Key: "_id", Value: id}, {Key: "name", Value: strings.TrimSpace(n.Name)}}
+	// A creator a superadmin made may have no email: the key stays absent, as in TS.
+	if e := normalizeEmail(n.Email); e != "" {
+		doc = append(doc, bson.E{Key: "email", Value: e})
+	}
+	if n.Username != "" {
+		doc = append(doc, bson.E{Key: "username", Value: n.Username})
+	}
+	doc = append(doc, bson.E{Key: "image", Value: image}, bson.E{Key: "emailVerified", Value: n.EmailVerified})
 	if n.EmailVerifiedAt != nil {
 		doc = append(doc, bson.E{Key: "emailVerifiedAt", Value: *n.EmailVerifiedAt})
 	}
@@ -194,7 +204,7 @@ func (s *Service) createUser(ctx context.Context, n newUser) (*userRow, error) {
 		doc = append(doc, bson.E{Key: "googleId", Value: strings.TrimSpace(n.GoogleID)})
 	}
 	doc = append(doc,
-		bson.E{Key: "role", Value: "PUBLIC"}, bson.E{Key: "mustChangePassword", Value: false},
+		bson.E{Key: "role", Value: cmp.Or(n.Role, "PUBLIC")}, bson.E{Key: "mustChangePassword", Value: false},
 		bson.E{Key: "lockPinSetAt", Value: nil}, bson.E{Key: "lockPinFailures", Value: 0}, bson.E{Key: "tokenVersion", Value: 0},
 		bson.E{Key: "hostelIds", Value: bson.A{}}, bson.E{Key: "status", Value: "ACTIVE"},
 		bson.E{Key: "isDemoData", Value: false}, bson.E{Key: "isDeleted", Value: false},

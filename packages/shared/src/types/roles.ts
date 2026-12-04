@@ -19,6 +19,13 @@ export enum Role {
   COOK = "COOK",
   RESIDENT = "RESIDENT",
   GUARDIAN = "GUARDIAN",
+  /**
+   * A content creator who shares a coupon (a PARTNER `HostelReferralCode`).
+   * Works out of `/creator`: sees who used the code, what it earned, and asks
+   * for a payout. Signs up on their own (the code waits for a superadmin) or
+   * gets a username and password from one. Nothing else on the platform.
+   */
+  CREATOR = "CREATOR",
   PUBLIC = "PUBLIC",
 }
 

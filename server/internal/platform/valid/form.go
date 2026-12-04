@@ -84,6 +84,11 @@ func (f *Form) Str(key string, o S) (string, bool) {
 	if o.Trim {
 		s = Trim(s)
 	}
+	// .toLowerCase() sits before the checks in every schema here (a username's
+	// regexp allows lowercase only, and zod lowercases before testing it).
+	if o.Lower {
+		s = strings.ToLower(s)
+	}
 	if o.Min > 0 && JSLen(s) < o.Min {
 		m := o.MinMsg
 		if m == "" {
@@ -107,9 +112,6 @@ func (f *Form) Str(key string, o S) (string, bool) {
 	}
 	if o.Email && !strings.Contains(s, "@") { // callers needing zod's exact email regexp check it themselves
 		f.Is.Add(key, Format("email"))
-	}
-	if o.Lower {
-		s = strings.ToLower(s)
 	}
 	return s, true
 }

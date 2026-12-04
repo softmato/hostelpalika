@@ -23,10 +23,12 @@ const (
 	Cook              Role = "COOK"
 	Resident          Role = "RESIDENT"
 	Guardian          Role = "GUARDIAN"
-	Public            Role = "PUBLIC"
+	// Creator shares a coupon (a PARTNER code) and works out of /creator.
+	Creator Role = "CREATOR"
+	Public  Role = "PUBLIC"
 )
 
-var allRoles = []Role{Superadmin, PlatformModerator, PlatformAgent, HostelAdmin, Warden, Cook, Resident, Guardian, Public}
+var allRoles = []Role{Superadmin, PlatformModerator, PlatformAgent, HostelAdmin, Warden, Cook, Resident, Guardian, Creator, Public}
 
 // lib/permissions.ts.
 var (
@@ -210,6 +212,8 @@ func LandingPath(r Role) string {
 		return "/resident/dashboard"
 	case Guardian:
 		return "/guardian/dashboard"
+	case Creator:
+		return "/creator"
 	}
 	return "/"
 }

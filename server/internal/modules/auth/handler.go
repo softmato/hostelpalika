@@ -34,6 +34,7 @@ func NewHandler(svc *Service, guards *authz.Guards, cookies *platauth.Cookies, l
 
 // Register mounts the routes on /api/v1.
 func (h *Handler) Register(v1 *gin.RouterGroup) {
+	v1.POST("/public/creators", h.creatorSignup)
 	a := v1.Group("/auth")
 	a.POST("/biometric/code", h.biometricCode)
 	a.POST("/biometric/verify", h.biometricVerify)

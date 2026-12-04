@@ -24,18 +24,31 @@ import (
 // no fallback between them (one attempt must not become two).
 func (s *Service) Login(ctx context.Context, identifier, password string, rc reqCtx) (*Issued, error) {
 	identifier = strings.ToLower(strings.TrimSpace(identifier))
+	who := bson.E{Key: "email", Value: identifier}
 	if !strings.Contains(identifier, "@") {
 		owner, credID, err := s.authenticateTemporaryCredential(ctx, identifier, password)
 		if err != nil {
 			return nil, err
 		}
-		if owner == nil {
+		if owner != nil {
+			return s.issueSession(ctx, owner, rc, credID)
+		}
+		// A temporary username is never a creator's (AssertUsernameFree), so a
+		// miss on one is final: one attempt stays one attempt.
+		taken, err := s.db.Collection("temporarycredentials").CountDocuments(ctx, bson.D{{Key: "username", Value: identifier}}, options.Count().SetLimit(1))
+		if err != nil {
+			return nil, err
+		}
+		if taken > 0 {
 			return nil, errInvalidCredentials
 		}
-		return s.issueSession(ctx, owner, rc, credID)
+		who = bson.E{Key: "username", Value: identifier}
 	}
-	u, err := s.findUser(ctx, bson.D{{Key: "email", Value: identifier}, notDeleted(),
-		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"ACTIVE", "INVITED"}}}}})
+	filter := bson.D{who, notDeleted(), {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"ACTIVE", "INVITED"}}}}}
+	if who.Key == "username" {
+		filter = append(filter, bson.E{Key: "role", Value: "CREATOR"})
+	}
+	u, err := s.findUser(ctx, filter)
 	if err != nil {
 		return nil, err
 	}

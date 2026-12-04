@@ -21,6 +21,7 @@ import {
   type partnerCodeCreateSchema,
   type partnerCodeUpdateSchema,
 } from "@/modules/hostel-referrals/hostel-referral.validation";
+import { createCreatorUser, updateCreatorUser } from "@/modules/creators/creator-login";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { appUrl, sendNotificationEmail } from "@/modules/residents/resident-notify";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
@@ -30,6 +31,7 @@ import { HostelReferralCodeModel } from "@hostel/db/models/HostelReferralCode";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { PlatformSettingModel } from "@hostel/db/models/PlatformSetting";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
+import { UserModel } from "@hostel/db/models/User";
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { hostelReferralInviteEmail } from "@hostel/shared/email/templates/hostel/hostel-referral-invite";
 
@@ -80,8 +82,21 @@ type CodeRecord = {
   note?: string;
   offerDays: number;
   offerMonths: number;
-  status: "ACTIVE" | "INACTIVE";
+  creatorUserId?: Types.ObjectId | null;
+  status: "ACTIVE" | "INACTIVE" | "PENDING";
 };
+
+/** The login a creator coupon carries, as the superadmin page shows it. */
+type CreatorLogin = { email: string; username: string } | null;
+
+async function creatorLogins(records: CodeRecord[]) {
+  const ids = records.map((record) => record.creatorUserId).filter(Boolean);
+  const users = ids.length
+    ? await UserModel.find({ _id: { $in: ids } }).select("email username").lean<{ _id: Types.ObjectId; email?: string; username?: string }[]>()
+    : [];
+
+  return new Map(users.map((user) => [String(user._id), { email: user.email ?? "", username: user.username ?? "" }]));
+}
 
 type ReferralRecord = {
   _id: Types.ObjectId;
@@ -301,10 +316,20 @@ export async function previewHostelReferralCode(raw: string) {
         .select("photos")
         .lean<{ photos?: HostelPhoto[] } | null>()
     : null;
+  // A creator's coupon shows the creator: the photo on their account.
+  const coupon =
+    resolved.kind === "PARTNER"
+      ? await HostelReferralCodeModel.findById(resolved.codeId)
+          .select("creatorUserId")
+          .lean<{ creatorUserId?: Types.ObjectId | null } | null>()
+      : null;
+  const creator = coupon?.creatorUserId
+    ? await UserModel.findById(coupon.creatorUserId).select("image").lean<{ image?: string | null } | null>()
+    : null;
 
   return {
     code: resolved.code,
-    coverUrl: resolveHostelPhotos(referrer?.photos, "EXTERIOR")[0]?.url ?? null,
+    coverUrl: creator?.image ?? resolveHostelPhotos(referrer?.photos, "EXTERIOR")[0]?.url ?? null,
     discountPercent: resolved.refereeDiscountPercent,
     from: resolved.from,
     kind: resolved.kind,
@@ -652,7 +677,7 @@ export async function sendHostelInvite(
 
 type CodeStats = { commission: number; live: number; paid: number; purchased: number; registered: number };
 
-function serializeCode(record: CodeRecord, stats?: CodeStats) {
+function serializeCode(record: CodeRecord, stats?: CodeStats, creator: CreatorLogin = null) {
   const bonus = { days: record.offerDays, months: record.offerMonths };
 
   return {
@@ -661,9 +686,10 @@ function serializeCode(record: CodeRecord, stats?: CodeStats) {
     commissionValue: record.commissionValue,
     contact: record.contact ?? "",
     createdAt: record.createdAt.toISOString(),
+    creator,
     discountPercent: record.discountPercent ?? 0,
     id: record._id.toString(),
-    link: couponLink(record.code),
+    link: couponLink(creator?.username || record.code),
     name: record.name ?? "",
     note: record.note ?? "",
     offerDays: record.offerDays,
@@ -710,13 +736,16 @@ export async function getPlatformReferralOverview() {
   const statsByCode = new Map(
     stats.flatMap(({ _id, ...row }) => (_id ? [[_id.toString(), row] as const] : [])),
   );
+  const logins = await creatorLogins(partnerCodes);
   const codeNames = new Map(partnerCodes.map((code) => [code._id.toString(), code.name ?? ""]));
   const names = await hostelNames(
     rows.flatMap((row) => [row.refereeHostelId, ...(row.referrerHostelId ? [row.referrerHostelId] : [])]),
   );
 
   return {
-    partnerCodes: partnerCodes.map((code) => serializeCode(code, statsByCode.get(code._id.toString()))),
+    partnerCodes: partnerCodes.map((code) =>
+      serializeCode(code, statsByCode.get(code._id.toString()), logins.get(String(code.creatorUserId)) ?? null),
+    ),
     referrals: rows.map((row) => ({
       code: row.code,
       commission: {
@@ -747,7 +776,7 @@ export async function getPlatformReferralOverview() {
   };
 }
 
-async function uniquePartnerCode(name: string) {
+export async function uniquePartnerCode(name: string) {
   const letters = normalizeHostelReferralCode(name).replace(/[0-9]/g, "").slice(0, 5) || "HP";
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -777,12 +806,25 @@ export async function createPartnerCode(
     throw new HostelReferralError(`${code} is already in use. Pick another.`, "CODE_TAKEN", 409);
   }
 
+  // The creator's login, handed over with the coupon: a superadmin vouches for it.
+  const creator =
+    input.username && input.password
+      ? await createCreatorUser({
+          email: input.email,
+          name: input.name,
+          password: input.password,
+          username: input.username,
+          verified: true,
+        })
+      : null;
+
   const record = await HostelReferralCodeModel.create({
     code,
     commissionType: input.commissionType,
     commissionValue: input.commissionValue,
     contact: input.contact ?? "",
     createdBy: principal.userId,
+    creatorUserId: creator?._id ?? null,
     discountPercent: input.discountPercent,
     kind: "PARTNER",
     name: input.name,
@@ -791,7 +833,11 @@ export async function createPartnerCode(
     offerMonths: input.offerMonths,
   });
 
-  return serializeCode(record.toObject() as CodeRecord);
+  return serializeCode(
+    record.toObject() as CodeRecord,
+    undefined,
+    creator ? { email: creator.email ?? "", username: input.username ?? "" } : null,
+  );
 }
 
 export async function updatePartnerCode(
@@ -814,13 +860,39 @@ export async function updatePartnerCode(
     throw new HostelReferralError("A percent commission is 100 at most.");
   }
 
+  const { email, password, username, ...fields } = input;
+  let creatorUserId = current.creatorUserId ?? null;
+
+  if (creatorUserId) {
+    await updateCreatorUser(creatorUserId, { email, password, username });
+  } else if (username && password) {
+    const creator = await createCreatorUser({
+      email,
+      name: fields.name ?? current.name ?? username,
+      password,
+      username,
+      verified: true,
+    });
+
+    creatorUserId = creator._id as Types.ObjectId;
+  } else if (username || password) {
+    throw new HostelReferralError("A login needs both a username and a password.");
+  }
+
   const record = await HostelReferralCodeModel.findByIdAndUpdate(
     current._id,
-    { $set: input },
+    { $set: { ...fields, creatorUserId } },
     { new: true },
   ).lean<CodeRecord | null>();
 
-  return serializeCode(record as CodeRecord);
+  // A renamed coupon renames its creator: the portal and the coupon show one name.
+  if (creatorUserId && fields.name) {
+    await UserModel.updateOne({ _id: creatorUserId }, { $set: { name: fields.name } });
+  }
+
+  const logins = await creatorLogins([record as CodeRecord]);
+
+  return serializeCode(record as CodeRecord, undefined, logins.get(String(creatorUserId)) ?? null);
 }
 
 export async function markCommissionPaid(referralId: string, principal: ApiPrincipal) {

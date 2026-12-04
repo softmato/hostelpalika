@@ -49,7 +49,11 @@ export function ReferrerRow({ preview }: { preview: ReferralPreview }) {
     <div className="flex items-center gap-3 pb-1">
       {preview.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img alt={preview.from} className="size-14 shrink-0 rounded-lg object-cover" src={preview.coverUrl} />
+        <img
+          alt={preview.from}
+          className={`size-14 shrink-0 object-cover ${preview.kind === "PARTNER" ? "rounded-full" : "rounded-lg"}`}
+          src={preview.coverUrl}
+        />
       ) : null}
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{preview.kind === "HOSTEL" ? "Referred by" : "Coupon from"}</p>

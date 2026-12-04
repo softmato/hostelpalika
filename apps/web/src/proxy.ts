@@ -307,6 +307,7 @@ export const config = {
     "/resident/:path*",
     "/guardian/:path*",
     "/cook/:path*",
+    "/creator/:path*",
     "/team/:path*",
     "/hostel-registration-track-sheet",
     "/jobs/:path*",

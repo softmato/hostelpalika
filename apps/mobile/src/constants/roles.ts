@@ -11,6 +11,7 @@ import type { RoleAccentKey } from "@/constants/theme";
 
 export const ROLE = {
   COOK: "COOK",
+  CREATOR: "CREATOR",
   GUARDIAN: "GUARDIAN",
   HOSTEL_ADMIN: "HOSTEL_ADMIN",
   PLATFORM_MODERATOR: "PLATFORM_MODERATOR",
@@ -104,6 +105,9 @@ export function resolveHome(account: AccountShape | null): HomeRoute {
       return "/(browse)";
     case ROLE.PUBLIC:
       return account.isApprovedProvider ? "/(provider)" : "/(browse)";
+    case ROLE.CREATOR:
+      // A creator's earnings page is /c/username on the web; the app browses.
+      return "/(browse)";
     default:
       // An unrecognised role still has a session, so it still needs a way out.
       return "/(browse)";

@@ -143,6 +143,11 @@ export const protectedRouteRules: ProtectedRouteRule[] = [
     prefix: "/cook",
     roles: [Role.COOK],
   },
+  /* A creator's door: it sends them on to their own `/c/username` page. */
+  {
+    prefix: "/creator",
+    roles: [Role.CREATOR],
+  },
   /*
    * The service provider's work list — the maintenance jobs hostels have
    * assigned to one account. It lives under `(public)` for URL reasons and was
@@ -169,6 +174,7 @@ export const roleLandingPath: Record<Role, string> = {
   [Role.COOK]: "/cook",
   [Role.RESIDENT]: "/resident/dashboard",
   [Role.GUARDIAN]: "/guardian/dashboard",
+  [Role.CREATOR]: "/creator",
   [Role.PUBLIC]: "/",
 };
 
@@ -181,6 +187,7 @@ export const roleAllowedNextPrefixes: Partial<Record<Role, string[]>> = {
   [Role.RESIDENT]: ["/resident"],
   [Role.GUARDIAN]: ["/guardian"],
   [Role.COOK]: ["/cook"],
+  [Role.CREATOR]: ["/creator"],
 };
 
 export function pathMatchesPrefix(pathname: string, prefix: string) {

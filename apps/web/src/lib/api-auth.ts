@@ -542,6 +542,15 @@ export async function requireResidentPrincipal(request: NextRequest) {
   return principal;
 }
 
+/** A content creator's own portal (`/creator`): their coupon and payouts, nothing else. */
+export async function requireCreatorPrincipal(request: NextRequest) {
+  const principal = await requireApiPrincipal(request);
+
+  assertApiRoles(principal, [Role.CREATOR]);
+
+  return principal;
+}
+
 export async function requireGuardianPrincipal(request: NextRequest) {
   const principal = await requireApiPrincipal(request);
 

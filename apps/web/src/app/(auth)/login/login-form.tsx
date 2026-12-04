@@ -124,14 +124,14 @@ function LoginFormContent({ googleClientId }: { googleClientId: string }) {
         <AuthError message={visibleError} />
 
         <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-          <AuthField htmlFor="login-identifier" label="Email">
+          <AuthField htmlFor="login-identifier" label="Email or username">
             <input
               autoComplete="username"
               className={authInputClass}
               id="login-identifier"
               name="identifier"
               onChange={(event) => setIdentifier(event.target.value)}
-              placeholder="Enter your email or access username"
+              placeholder="Enter your email or username"
               required
               type="text"
               value={identifier}
