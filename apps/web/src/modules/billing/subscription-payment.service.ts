@@ -529,7 +529,7 @@ async function applySettlement(
     });
 
     await publishForSubscription(invoice.hostelId, actorId);
-    await openHostelAfterPayment(invoice.hostelId, subscription.source, actorId);
+    await openHostelAfterPayment(invoice.hostelId, subscription.source, actorId, invoice.amount);
 
     return { dueBy: null };
   }
@@ -551,8 +551,9 @@ async function applySettlement(
           $set: {
             cycle: invoice.cycle,
             cycleMonths: invoice.cycleMonths,
-            cycleTotal: invoice.amount,
-            monthlyRate: Math.round(invoice.amount / (invoice.cycleMonths || 1)),
+            // The plan's own price: a coupon cut this bill, not the ones after it.
+            cycleTotal: invoice.coupon?.listAmount ?? invoice.amount,
+            monthlyRate: Math.round((invoice.coupon?.listAmount ?? invoice.amount) / (invoice.cycleMonths || 1)),
             planId: invoice.planId,
             planName: invoice.planName,
           },
@@ -574,7 +575,7 @@ async function applySettlement(
     );
 
     await publishForSubscription(invoice.hostelId, actorId);
-    await openHostelAfterPayment(invoice.hostelId, subscription.source, actorId);
+    await openHostelAfterPayment(invoice.hostelId, subscription.source, actorId, invoice.amount);
 
     return { dueBy: null };
   }
@@ -750,7 +751,9 @@ export async function startFreeMonths(hostelId: string, actorId?: string, from =
  *   (`approvePlatformHostel`); a renewal finds the owner already holding it and
  *   changes nothing.
  * - **Referral time lands** (`settleHostelReferrals`), on this hostel and on the
- *   one whose code it registered with.
+ *   one whose code it registered with. A plan bought in full (`paid`) also
+ *   settles a creator coupon: its perks and the creator's share
+ *   (`settleCouponPurchase`).
  *
  * None may fail the settlement: the money is confirmed and the receipt is
  * out. A failure is logged for a person to finish, never thrown back at a
@@ -764,6 +767,8 @@ async function openHostelAfterPayment(
   hostelId: Types.ObjectId,
   source: string | undefined,
   actorId?: string,
+  /** What a plan invoice paid in full came to; absent when no money moved. */
+  paid?: number,
 ) {
   try {
     const { liftHostelSuspension } = await import("@/modules/hostels/hostel-suspension");
@@ -783,6 +788,16 @@ async function openHostelAfterPayment(
     await settleHostelReferrals(hostelId);
   } catch (error) {
     logAccessFailure("hostel_referral_settle_failed", hostelId, error);
+  }
+
+  if (paid !== undefined) {
+    try {
+      const { settleCouponPurchase } = await import("@/modules/hostel-referrals/hostel-referral.service");
+
+      await settleCouponPurchase(hostelId, paid);
+    } catch (error) {
+      logAccessFailure("hostel_coupon_settle_failed", hostelId, error);
+    }
   }
 
   if (source === "TEAM") {

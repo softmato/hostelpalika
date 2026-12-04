@@ -58,11 +58,12 @@ export type ConfirmRequest = {
    * its way out, and an error that appears inside a closing card is one nobody
    * reads.
    */
-  onConfirm: () => Promise<void> | void;
+  onConfirm: (pin?: string) => Promise<void> | void;
   /**
    * Ask for the account PIN in the card before the work runs. For the serious
    * removals — a resident, a staff member, a room — never an everyday one. An
-   * account with no PIN just confirms.
+   * account with no PIN just confirms. The PIN typed is handed to `onConfirm`
+   * for a write the server checks it on too (a balance adjustment).
    */
   pin?: boolean;
   title: string;

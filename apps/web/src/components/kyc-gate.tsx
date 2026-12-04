@@ -53,14 +53,14 @@ function canonicalPath(path: string) {
   return path.replace(/^\/[^/]+\/admin(?=\/|$)/, "/hostel-admin");
 }
 
-const under = (path: string, prefixes: string[]) => {
+export const portalPathUnder = (path: string, prefixes: string[]) => {
   const canonical = canonicalPath(path);
 
   return prefixes.some((prefix) => canonical === prefix || canonical.startsWith(`${prefix}/`));
 };
 
 export function isKycFrozenPortalPath(path: string) {
-  return under(path, FROZEN);
+  return portalPathUnder(path, FROZEN);
 }
 
 /** What stays open once the trial is over without an approved KYC: the KYC and the pages it edits. */
@@ -93,7 +93,7 @@ export function useTrialEndedBlock(tone: string, pathname: string) {
     return () => window.clearTimeout(timer);
   }, [endsAt, now]);
 
-  return Number.isFinite(endsAt) && now >= endsAt && !under(pathname, OPEN_AFTER_TRIAL) ? kyc : null;
+  return Number.isFinite(endsAt) && now >= endsAt && !portalPathUnder(pathname, OPEN_AFTER_TRIAL) ? kyc : null;
 }
 
 /** The portal, closed behind a frosted card: finish the KYC, or call us. */

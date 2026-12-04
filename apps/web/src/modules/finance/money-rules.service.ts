@@ -4,6 +4,8 @@ import { z } from "zod";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { hostelCalendarDay } from "@/lib/hostel-day";
+import { REALTIME_TOPIC } from "@/lib/realtime/channels";
+import { publishResourceChange } from "@/lib/realtime/server";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
 
@@ -128,7 +130,54 @@ export async function saveMoneyRules(
       reason: input.openingBalance ? `Bank balance on ${input.openingBalance.asOf}` : "Opening balance cleared",
       source: "MONEY_RULES",
     });
+    // The cached ledger and every open statement start from it.
+    await publishResourceChange({ hostelIds: [id.toString()], topics: [REALTIME_TOPIC.PAYMENTS] });
   }
 
   return getMoneyRules(id);
+}
+
+export type BalanceAdjustment = {
+  /** Signed: what it added to the balance. */
+  amount: number;
+  at: string;
+  balanceAfter: number | null;
+  balanceBefore: number | null;
+  by: string;
+  id: string;
+  mode: "ADD" | "REMOVE" | "SET";
+  reason: string;
+};
+
+type StoredAdjustment = {
+  _id: Types.ObjectId;
+  amount: number;
+  at: Date;
+  balanceAfter?: number | null;
+  balanceBefore?: number | null;
+  byName?: string;
+  mode: BalanceAdjustment["mode"];
+  reason: string;
+};
+
+/** Every adjustment, newest first. */
+export async function listBalanceAdjustments(hostelId: Types.ObjectId | string): Promise<BalanceAdjustment[]> {
+  await connectToDatabase();
+
+  const stored = await HostelSettingsModel.findOne({ hostelId: oid(hostelId) })
+    .select("balanceAdjustments")
+    .lean<{ balanceAdjustments?: StoredAdjustment[] } | null>();
+
+  return (stored?.balanceAdjustments ?? [])
+    .map((row) => ({
+      amount: row.amount,
+      at: row.at.toISOString(),
+      balanceAfter: row.balanceAfter ?? null,
+      balanceBefore: row.balanceBefore ?? null,
+      by: row.byName ?? "",
+      id: row._id.toString(),
+      mode: row.mode,
+      reason: row.reason,
+    }))
+    .sort((left, right) => right.at.localeCompare(left.at));
 }

@@ -33,6 +33,17 @@ export type ReferralPreview = { code: string; coverUrl: string | null; from: str
 const FORM = "/register-hostel/form";
 
 /** Who a checked referral code is from: the hostel's photo and name, or the partner's. */
+/** What a checked code gives: a hostel code's time at go-live, a creator coupon's perks on the first plan. */
+export function referralNote(preview: Pick<ReferralPreview, "kind" | "rewardText">) {
+  if (!preview.rewardText) {
+    return "Code accepted.";
+  }
+
+  return preview.kind === "PARTNER"
+    ? `Code accepted. ${preview.rewardText}, after your free trial.`
+    : `Code accepted. Your plan gets ${preview.rewardText} extra once your hostel goes live.`;
+}
+
 export function ReferrerRow({ preview }: { preview: ReferralPreview }) {
   return (
     <div className="flex items-center gap-3 pb-1">
@@ -41,7 +52,7 @@ export function ReferrerRow({ preview }: { preview: ReferralPreview }) {
         <img alt={preview.from} className="size-14 shrink-0 rounded-lg object-cover" src={preview.coverUrl} />
       ) : null}
       <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{preview.kind === "HOSTEL" ? "Referred by" : "Partner"}</p>
+        <p className="text-xs text-muted-foreground">{preview.kind === "HOSTEL" ? "Referred by" : "Coupon from"}</p>
         <p className="truncate text-base font-semibold">{preview.from}</p>
       </div>
     </div>

@@ -25,10 +25,12 @@ const hostelReferralCodeSchema = new Schema(
     name: { default: "", trim: true, type: String },
     contact: { default: "", trim: true, type: String },
     note: { default: "", trim: true, type: String },
-    /** PARTNER codes: extra plan time for the hostel that registers with it. */
+    /** PARTNER codes: extra plan time on the first plan purchase of the hostel that registers with it. */
     offerMonths: { default: 0, min: 0, type: Number },
     offerDays: { default: 0, min: 0, type: Number },
-    /** PARTNER codes: paid per referred hostel that goes live. */
+    /** PARTNER codes: percent off that first plan purchase. */
+    discountPercent: { default: 0, max: 90, min: 0, type: Number },
+    /** PARTNER codes: paid per referred hostel that buys a plan, a percent of what it paid. */
     commissionType: { default: "AMOUNT", enum: ["AMOUNT", "PERCENT"], type: String },
     commissionValue: { default: 0, min: 0, type: Number },
     status: { default: "ACTIVE", enum: ["ACTIVE", "INACTIVE"], type: String },

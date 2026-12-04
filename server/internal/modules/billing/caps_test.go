@@ -64,3 +64,16 @@ func TestBranchPlan(t *testing.T) {
 		t.Fatalf("trial over: got %v %v", p, trial)
 	}
 }
+
+// A creator coupon's percent: rounded like the rules file, capped at 90.
+func TestCouponPrice(t *testing.T) {
+	for _, c := range []struct {
+		amount  int64
+		percent int
+		want    int64
+	}{{1699, 20, 1359}, {999, 0, 999}, {1000, 100, 100}, {1000, -5, 1000}} {
+		if got := couponPrice(c.amount, c.percent); got != c.want {
+			t.Errorf("couponPrice(%d, %d) = %d, want %d", c.amount, c.percent, got, c.want)
+		}
+	}
+}

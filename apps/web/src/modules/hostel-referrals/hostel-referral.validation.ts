@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const months = z.coerce.number().int().min(0).max(24);
 const days = z.coerce.number().int().min(0).max(365);
+/** Capped below 100: a free plan is what offer months are for, and a zero invoice cannot be paid. */
+const discount = z.coerce.number().int().min(0).max(90);
 
 export const planBonusSchema = z.object({ days: days.default(0), months: months.default(0) });
 
@@ -26,6 +28,7 @@ const partnerCodeFields = z.object({
   commissionType: z.enum(["AMOUNT", "PERCENT"]),
   commissionValue: z.coerce.number().min(0).max(1_000_000),
   contact: z.string().trim().max(160).optional(),
+  discountPercent: discount,
   name: z.string().trim().min(2).max(120),
   note: z.string().trim().max(500).optional(),
   offerDays: days,
@@ -37,7 +40,7 @@ const percentCap = (input: { commissionType?: string; commissionValue?: number }
 const percentIssue = { message: "A percent commission is 100 at most.", path: ["commissionValue"] };
 
 export const partnerCodeCreateSchema = partnerCodeFields
-  .extend({ offerDays: days.default(0), offerMonths: months.default(0) })
+  .extend({ discountPercent: discount.default(0), offerDays: days.default(0), offerMonths: months.default(0) })
   .refine(percentCap, percentIssue);
 
 /** Built from the fields without defaults: `.partial()` kept them, so every edit reset the offer to 0 (P7-24). */

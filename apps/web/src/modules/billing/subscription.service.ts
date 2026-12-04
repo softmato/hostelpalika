@@ -21,7 +21,9 @@ import { onInvoiceIssued } from "@/modules/hostels/hostel-registration.events";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
+import { couponPrice } from "@/modules/hostel-referrals/hostel-referral.rules";
 import { HostelModel } from "@hostel/db/models/Hostel";
+import { HostelReferralModel } from "@hostel/db/models/HostelReferral";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { ReceiptCounterModel } from "@hostel/db/models/ReceiptCounter";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
@@ -110,6 +112,8 @@ type SubscriptionRecord = {
 export type InvoiceRecord = {
   _id: Types.ObjectId;
   amount: number;
+  /** A creator coupon's percent came off `listAmount`; `amount` is what is owed. */
+  coupon?: { code: string; listAmount: number; percent: number } | null;
   /** `SETUP_FEE` buys no time on the plan. Absent on invoices older than the field: `PLAN`. */
   kind?: "PLAN" | "SETUP_FEE";
   /** Pays for the plan for life. See the model. */
@@ -574,6 +578,33 @@ export async function getSubscriptionState(hostelId: string) {
   };
 }
 
+type Coupon = { code: string; percent: number };
+
+/**
+ * A creator coupon still waiting on the hostel's first plan: the percent off
+ * it carries, read straight off the referral row. `settleCouponPurchase`
+ * claims the row once that plan is paid, so only the first invoice is cut.
+ */
+async function pendingCoupon(hostelId: Types.ObjectId): Promise<Coupon | null> {
+  const row = await HostelReferralModel.findOne({
+    kind: "PARTNER",
+    purchasedAt: null,
+    refereeDiscountPercent: { $gt: 0 },
+    refereeHostelId: hostelId,
+  })
+    .select("code refereeDiscountPercent")
+    .lean<{ code: string; refereeDiscountPercent: number } | null>();
+
+  return row ? { code: row.code, percent: row.refereeDiscountPercent } : null;
+}
+
+/** An invoice's price with the coupon taken off, and the record of it. */
+function withCoupon(listAmount: number, coupon: Coupon | null) {
+  return coupon
+    ? { amount: couponPrice(listAmount, coupon.percent), coupon: { ...coupon, listAmount } }
+    : { amount: listAmount, coupon: null };
+}
+
 /**
  * An invoice that buys more time for a hostel already on the platform — the
  * "Get plan" checkout on the pricing page.
@@ -686,11 +717,14 @@ export async function raiseRenewalInvoice(
     : servicePeriod(priced.cycleMonths, subscription.currentPeriodEnd ?? null, issuedAt);
   const owner = await resolveBillingContact(subscription.hostelId);
   const invoiceNumber = await allocateNumber(subscription.hostelId, "SUBSCRIPTION_INVOICE");
+  // The lifetime deal is always full price.
+  const price = withCoupon(priced.cycleTotal, lifetime ? null : await pendingCoupon(subscription.hostelId));
 
   const created = await SubscriptionInvoiceModel.create({
     agentId: subscription.agentId ?? null,
-    amount: priced.cycleTotal,
+    amount: price.amount,
     billedTo: { email: owner.email, hostelName: hostel.name, name: owner.name },
+    coupon: price.coupon,
     cycle: priced.cycle,
     cycleMonths: priced.cycleMonths,
     dueAt: options.dueAt ?? graceDeadline(issuedAt, operations.subscriptionDueGraceDays),
@@ -734,7 +768,7 @@ export async function raiseRenewalInvoice(
     entityType: "SubscriptionInvoice",
     hostelId: subscription.hostelId,
     metadata: {
-      amount: priced.cycleTotal,
+      amount: price.amount,
       cycle: priced.cycle,
       invoiceNumber,
       lifetime,
@@ -763,12 +797,14 @@ async function reshapeOpenInvoice(
   const period = lifetime
     ? lifetimePeriod(from)
     : servicePeriod(priced.cycleMonths, subscription.currentPeriodEnd ?? null, from);
+  const price = withCoupon(priced.cycleTotal, lifetime ? null : await pendingCoupon(subscription.hostelId));
 
   await SubscriptionInvoiceModel.updateOne(
     { _id: open._id, status: "OPEN" },
     {
       $set: {
-        amount: priced.cycleTotal,
+        amount: price.amount,
+        coupon: price.coupon,
         cycle: priced.cycle,
         cycleMonths: priced.cycleMonths,
         lifetime,
@@ -788,7 +824,7 @@ async function reshapeOpenInvoice(
     entityType: "SubscriptionInvoice",
     hostelId: subscription.hostelId,
     metadata: {
-      amount: priced.cycleTotal,
+      amount: price.amount,
       fromLifetime: Boolean(open.lifetime),
       fromPlanId: open.planId,
       lifetime,
@@ -892,12 +928,14 @@ export async function changeOpenInvoiceMonths(
     subscription.currentPeriodEnd ?? null,
     open.issuedAt ?? new Date(),
   );
+  const price = withCoupon(priced.cycleTotal, await pendingCoupon(subscription.hostelId));
 
   await SubscriptionInvoiceModel.updateOne(
     { _id: open._id, status: "OPEN" },
     {
       $set: {
-        amount: priced.cycleTotal,
+        amount: price.amount,
+        coupon: price.coupon,
         cycle: priced.cycle,
         cycleMonths: priced.cycleMonths,
         // Months chosen: whatever it was before, it is not the lifetime deal now.
@@ -916,7 +954,7 @@ export async function changeOpenInvoiceMonths(
     entityId: String(open._id),
     entityType: "SubscriptionInvoice",
     hostelId: subscription.hostelId,
-    metadata: { amount: priced.cycleTotal, fromMonths: open.cycleMonths, fromPlanId: open.planId, months, planId: priced.planId },
+    metadata: { amount: price.amount, fromMonths: open.cycleMonths, fromPlanId: open.planId, months, planId: priced.planId },
   });
 
   return SubscriptionInvoiceModel.findById(open._id).lean<InvoiceRecord | null>();

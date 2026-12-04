@@ -250,7 +250,7 @@ export default function ManageBillingScreen() {
 
   return (
     <Screen
-      floating={plan ? <PlanSupport plan={plan} /> : undefined}
+      floating={<PlanSupport />}
       header={header}
       onRefresh={billing.refresh}
       refreshing={billing.refreshing}
@@ -431,6 +431,47 @@ function PlanHead({ plan }: { plan: PlanBillingPlan }) {
 }
 
 /**
+ * WhatsApp help, always on the billing screen (owner, 2026-12-04): a trial
+ * hostel that wants its plan now, a renewal, any plan question. Help only — no
+ * buy/pay/renew prices or links (Play payments rule: no in-app call to action
+ * to pay outside Play).
+ */
+function PlanSupport() {
+  const { identity } = useSiteConfig().config;
+  // Billing sits outside the tabs' ShownHostelContext; the overview (cached by Home) names the hostel.
+  const shownId = useContext(ShownHostelContext);
+  const overviewQuery = adminQuery.overview();
+  const overview = useResource(overviewQuery.load, { cacheKey: overviewQuery.key, topics: overviewQuery.topics });
+  const [open, setOpen] = useState(false);
+  const phone = identity.supportLines?.[0]?.phone || identity.supportPhone;
+
+  if (!phone) return null;
+
+  const code = hostelCode(overview.data?.hostel ?? (shownId ? { id: shownId } : null));
+  const message = `Hello HostelPalika, please help me with the plan for my hostel.${code ? ` Hostel ID: ${code}` : ""}`;
+
+  return (
+    <View className="items-end">
+      <FloatingButton iconOnly icon="logo-whatsapp" label="Contact support" onPress={() => setOpen(true)} />
+      {/* A fixed height: fitContent measured this sheet short on device and cut the button off at the bottom. */}
+      <Sheet height={0.36} onClose={() => setOpen(false)} open={open} title="Technical support">
+        <View className="gap-4">
+          <Text variant="body">Send a message to our technical support about your plan. They will help you on WhatsApp.</Text>
+          <Button
+            icon="logo-whatsapp"
+            label="Send message"
+            onPress={() => {
+              setOpen(false);
+              void Linking.openURL(whatsappUrl(phone, message));
+            }}
+          />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+/**
  * Where the plan stands: the deadline while money is owed, then the plan's days.
  *
  * The bar is always the **plan**. It used to follow "whichever window mattered",
@@ -441,64 +482,6 @@ function PlanHead({ plan }: { plan: PlanBillingPlan }) {
  * date. Now the plan starts when the hostel goes live, the bar opens full, and
  * the deadline keeps to its own block.
  */
-const DAY_MS = 86_400_000;
-
-/**
- * WhatsApp help when the trial is ending or over, or the plan is past due or
- * run out. Help only — no buy/pay/renew wording or prices (Play payments rule:
- * no in-app call to action to pay outside Play). Never on a running paid plan.
- */
-function PlanSupport({ plan }: { plan: PlanBillingPlan }) {
-  const { identity } = useSiteConfig().config;
-  // Billing sits outside the tabs' ShownHostelContext; the overview (cached by Home) names the hostel.
-  const shownId = useContext(ShownHostelContext);
-  const overviewQuery = adminQuery.overview();
-  const overview = useResource(overviewQuery.load, { cacheKey: overviewQuery.key, topics: overviewQuery.topics });
-  const [open, setOpen] = useState(false);
-  const [now] = useState(() => Date.now());
-  const trialEnd = plan.trialEndsAt ? Date.parse(plan.trialEndsAt) : null;
-  const onFree = !plan.planName && trialEnd !== null && trialEnd < now;
-  const trialDays = trialEnd === null ? null : plan.daysRemaining ?? Math.ceil((trialEnd - now) / DAY_MS);
-  // The server can keep an unpaid plan ACTIVE; a passed pay-by with money owed is past due all the same.
-  const overdue = Boolean(plan.dueBy) && (plan.amountDue ?? 0) > 0 && Date.parse(plan.dueBy!) < now;
-  const show =
-    onFree ||
-    overdue ||
-    (trialDays !== null && trialDays <= 7) ||
-    plan.status === "PAST_DUE" ||
-    plan.daysRemaining === 0;
-  const phone = identity.supportLines?.[0]?.phone || identity.supportPhone;
-
-  if (!show || !phone) return null;
-
-  const code = hostelCode(overview.data?.hostel ?? (shownId ? { id: shownId } : null));
-  const message = `Hello HostelPalika, please help me renew the plan for my hostel.${code ? ` Hostel ID: ${code}` : ""}`;
-
-  return (
-    <View className="items-end">
-      <FloatingButton iconOnly icon="logo-whatsapp" label="Contact support" onPress={() => setOpen(true)} />
-      <Sheet
-        footer={
-          <Button
-            icon="logo-whatsapp"
-            label="Send message"
-            onPress={() => {
-              setOpen(false);
-              void Linking.openURL(whatsappUrl(phone, message));
-            }}
-          />
-        }
-        fitContent
-        onClose={() => setOpen(false)}
-        open={open}
-        title="Technical support"
-      >
-        <Text variant="body">Send a message to our technical support for plan renewal. They will help you on WhatsApp.</Text>
-      </Sheet>
-    </View>
-  );
-}
-
 function Standing({
   dates,
   plan,

@@ -10,6 +10,8 @@ import { SkeletonRows } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { payoutAccountSummary, usePayoutAccount } from "@/components/manage/payout-account-card";
 import { WalletMark, walletLabel } from "@/components/ui/wallet-mark";
+import { ROLE } from "@/constants/roles";
+import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { GATEWAY_PROVIDERS } from "@/lib/admin-manage-api";
@@ -49,6 +51,7 @@ const NO_ACCESS = "You don't have access to this";
 
 export default function ManageFinanceScreen() {
   const dates = useDates();
+  const account = useAppSelector((state) => state.auth.account);
 
   const query = adminQuery.finance();
   const finance = useResource<AdminFinanceData>(query.load, {
@@ -192,6 +195,18 @@ export default function ManageFinanceScreen() {
               }
               title="Opening balance"
             />
+            {account?.role === ROLE.HOSTEL_ADMIN ? (
+              <>
+                <RowDivider inset />
+                <ListRow
+                  icon="swap-horizontal"
+                  iconBgColor="#34C759"
+                  onPress={() => router.push("/manage/finance/money-rules?section=adjust")}
+                  subtitle="Add, remove or set it · reason and PIN"
+                  title="Adjust balance"
+                />
+              </>
+            ) : null}
           </Card>
         </View>
 

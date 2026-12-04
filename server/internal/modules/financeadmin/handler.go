@@ -46,6 +46,8 @@ type Handler struct {
 	// The all-branches document reads the branch summary and the performance report.
 	Branches *hostels.Admin
 	Reports  *reports.Admin
+	// LockPin is the auth module's ConfirmLockPin: a balance adjustment carries the PIN.
+	LockPin func(ctx context.Context, userID, pin string) error
 }
 
 // Register mounts the claim review, cash and void routes; the other groups add theirs.
@@ -59,6 +61,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/hostel-admin/finance/invoices/:id/void", h.voidInvoice)
 	v1.GET("/hostel-admin/finance/receipts/:id/pdf", h.receiptPDF)
 	h.registerRules(v1)
+	h.registerBalance(v1)
 	h.registerConcessions(v1)
 	h.registerFeeSchedules(v1)
 	h.registerInvoices(v1)

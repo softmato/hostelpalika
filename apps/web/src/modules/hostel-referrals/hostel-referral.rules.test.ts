@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   commissionFor,
+  couponPrice,
   describeBonus,
+  describeCouponOffer,
   extendByBonus,
   hostelCodeCandidates,
   normalizeHostelReferralCode,
@@ -46,5 +48,21 @@ describe("hostel referral rules", () => {
     expect(second.startsWith("EDUC")).toBe(true);
     expect(second.length).toBeGreaterThan(first.length);
     expect(normalizeHostelReferralCode(" educ-9c0d1 ")).toBe("EDUC9C0D1");
+  });
+});
+
+describe("creator coupons", () => {
+  it("prices the first plan after the percent off, capped at 90", () => {
+    expect(couponPrice(1699, 20)).toBe(1359);
+    expect(couponPrice(999, 0)).toBe(999);
+    expect(couponPrice(1000, 100)).toBe(100);
+  });
+
+  it("describes the offer in one line", () => {
+    expect(describeCouponOffer({ bonus: { days: 0, months: 1 }, discountPercent: 20 })).toBe(
+      "20% off and 1 month free on your first plan",
+    );
+    expect(describeCouponOffer({ bonus: { days: 0, months: 0 }, discountPercent: 15 })).toBe("15% off on your first plan");
+    expect(describeCouponOffer({ bonus: { days: 0, months: 0 }, discountPercent: 0 })).toBe("");
   });
 });

@@ -94,6 +94,8 @@ func runDemo(cmd string, args []string) error {
 		return d.trialEnded(ctx)
 	case "plan-past-due":
 		return d.planPastDue(ctx)
+	case "free-readonly":
+		return d.freeReadOnly(ctx)
 	case "seed-bookings":
 		return d.seedBookings(ctx)
 	case "statement-file":

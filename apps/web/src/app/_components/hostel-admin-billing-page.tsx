@@ -522,6 +522,12 @@ function PlanCard({ onRaised, plan }: { onRaised: () => void; plan: BillingPlan 
               Choose a plan
             </button>
           ) : null}
+          {/* The plan starts after the trial (servicePeriod), so nothing is lost by buying early. */}
+          {canChoose && onTrial && days ? (
+            <p className="basis-full text-right text-xs text-muted-foreground">
+              Buy now and keep the {days === 1 ? "1 trial day" : `${days} trial days`} left.
+            </p>
+          ) : null}
           {canUpgrade ? (
             <button
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand-teal/40 px-3 text-xs font-bold text-brand-teal transition hover:bg-brand-teal/10"

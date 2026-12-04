@@ -567,7 +567,7 @@ func (s *Service) checkoutView(ctx context.Context, hostelID bson.ObjectID, inv 
 			{Key: "afterPayment", Value: ordered.Map{{Key: "cycleLabel", Value: "Lifetime"}, {Key: "daysRemaining", Value: nil}, {Key: "note", Value: "Paid once. No renewals, and no free months — it starts the day it is paid."},
 				{Key: "planName", Value: inv.PlanName}, {Key: "runsUntil", Value: nil}}},
 			{Key: "history", Value: hist},
-			{Key: "invoice", Value: ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: true}, {Key: "monthsLocked", Value: true},
+			{Key: "invoice", Value: ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: inv.Coupon}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: true}, {Key: "monthsLocked", Value: true},
 				{Key: "months", Value: nil}, {Key: "periodEnd", Value: nil}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}}},
 		}, state...), nil
 	}
@@ -637,7 +637,7 @@ func (s *Service) checkoutView(ctx context.Context, hostelID bson.ObjectID, inv 
 	return append(ordered.Map{
 		{Key: "afterPayment", Value: ordered.Map{{Key: "cycleLabel", Value: cycleLabel}, {Key: "daysRemaining", Value: daysLeftThrough(runsUntil, time.Now())}, {Key: "note", Value: note}, {Key: "planName", Value: planName}, {Key: "runsUntil", Value: isoOrNil(runsUntil)}}},
 		{Key: "history", Value: hist},
-		{Key: "invoice", Value: ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: false}, {Key: "monthsLocked", Value: locked},
+		{Key: "invoice", Value: ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: inv.Coupon}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: false}, {Key: "monthsLocked", Value: locked},
 			{Key: "months", Value: months}, {Key: "periodEnd", Value: isoOrNil(inv.PeriodEnd)}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}}},
 	}, state...), nil
 }

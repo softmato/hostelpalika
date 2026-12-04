@@ -46,13 +46,17 @@ type PartnerCode = {
   commissionType: "AMOUNT" | "PERCENT";
   commissionValue: number;
   contact: string;
+  discountPercent: number;
   id: string;
+  /** The creator's share link: `/c/CODE`, a clean page with the offer. */
   link: string;
   name: string;
   note: string;
   offerDays: number;
   offerMonths: number;
-  stats: { commission: number; live: number; paid: number; registered: number };
+  /** "20% off and 1 month free on your first plan"; "" for none. */
+  offerText: string;
+  stats: { commission: number; live: number; paid: number; purchased: number; registered: number };
   status: "ACTIVE" | "INACTIVE";
 };
 
@@ -65,6 +69,7 @@ type Referral = {
   id: string;
   kind: "HOSTEL" | "PARTNER";
   liveAt: string | null;
+  purchasedAt: string | null;
   refereeReward: string;
   referrerReward: string;
   status: "PENDING" | "LIVE";
@@ -81,28 +86,20 @@ function text(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
 }
 
-function bonusText(months: number, days: number) {
-  const parts = [
-    months ? `${months} ${months === 1 ? "month" : "months"}` : "",
-    days ? `${days} ${days === 1 ? "day" : "days"}` : "",
-  ].filter(Boolean);
-
-  return parts.length ? parts.join(" and ") : "Nothing extra";
-}
-
 function commissionText(code: Pick<PartnerCode, "commissionType" | "commissionValue">) {
   return code.commissionType === "PERCENT"
-    ? `${code.commissionValue}% of the plan price`
-    : `${currency(code.commissionValue)} per hostel`;
+    ? `${code.commissionValue}% of the first plan`
+    : `${currency(code.commissionValue)} per plan bought`;
 }
 
 /**
  * Referral settings — superadmin only.
  *
  * Every hostel has its own code (made when its staff open Invite hostels);
- * the rewards for those are the "Hostel program" tab. Partner codes are issued
- * here to marketers: each carries its own offer for the new hostel and the
- * commission the partner earns once that hostel goes live.
+ * the rewards for those are the "Hostel program" tab. Creator coupons (partner
+ * codes) are issued here to content creators: the hostel gets the normal trial,
+ * then the coupon's perks (a percent off, extra time) on its first paid plan,
+ * and only then does the creator earn their commission.
  */
 export const PlatformReferralsPageContent = memo(function PlatformReferralsPageContent() {
   const [tab, setTab] = useState<"referrals" | "partners" | "program">("referrals");
@@ -145,6 +142,7 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
         commissionType: text(form, "commissionType"),
         commissionValue: Number(text(form, "commissionValue") || 0),
         contact: text(form, "contact"),
+        discountPercent: Number(text(form, "discountPercent") || 0),
         name: text(form, "name"),
         note: text(form, "note"),
         offerDays: Number(text(form, "offerDays") || 0),
@@ -160,7 +158,7 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
         formElement.reset();
         setEditing(null);
         setCodeFormOpen(false);
-      }, editing ? "Partner code updated." : "Partner code issued.");
+      }, editing ? "Coupon updated." : "Coupon issued.");
     },
     [editing, run],
   );
@@ -229,10 +227,10 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
             type="button"
           >
             <Plus className="size-3.5" />
-            Issue partner code
+            Issue creator coupon
           </RoleButton>
         }
-        description="Hostels that joined with a code, the partner codes you issue, and what each side gets."
+        description="Hostels that joined with a code, the creator coupons you issue, and what each side gets."
         title="Referral settings"
       />
       <Message value={message || resource.message} />
@@ -259,7 +257,7 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
         onChange={(key) => setTab(key as typeof tab)}
         tabs={[
           { key: "referrals", label: "Referrals" },
-          { key: "partners", label: "Partner codes" },
+          { key: "partners", label: "Creator coupons" },
           { key: "program", label: "Hostel program" },
         ]}
         tone="platform"
@@ -284,7 +282,7 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                       </span>
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                      <FactChip glyph={referral.kind === "PARTNER" ? "briefcase" : "business"}>{`${referral.kind === "PARTNER" ? "Partner" : "Hostel"} · ${referral.code}`}</FactChip>
+                      <FactChip glyph={referral.kind === "PARTNER" ? "briefcase" : "business"}>{`${referral.kind === "PARTNER" ? "Creator" : "Hostel"} · ${referral.code}`}</FactChip>
                       <FactChip glyph="gift">{`New hostel: ${referral.refereeReward || "nothing extra"}`}</FactChip>
                       {referral.kind === "HOSTEL" ? (
                         <FactChip glyph="gift">{`Referrer: ${referral.referrerReward || "nothing extra"}`}</FactChip>
@@ -296,6 +294,11 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                   <SoftBadge tone={referral.status === "LIVE" ? "green" : "amber"}>
                     {referral.status === "LIVE" ? "Live" : "Waiting to go live"}
                   </SoftBadge>
+                  {referral.kind === "PARTNER" ? (
+                    <SoftBadge tone={referral.purchasedAt ? "green" : "slate"}>
+                      {referral.purchasedAt ? "Bought a plan" : "No plan yet"}
+                    </SoftBadge>
+                  ) : null}
                   {referral.commission.status !== "NONE" ? (
                     <SoftBadge tone={referral.commission.status === "PAID" ? "green" : "amber"}>
                       {currency(referral.commission.amount)}{" "}
@@ -313,9 +316,9 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
       ) : null}
 
       {data && tab === "partners" ? (
-          <Panel title="Partner codes">
+          <Panel title="Creator coupons">
             {data.partnerCodes.length === 0 ? (
-              <EmptyState label="No partner codes yet. Issue one from the header." />
+              <EmptyState label="No coupons yet. Issue one from the header." />
             ) : null}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {data.partnerCodes.map((code) => (
@@ -332,9 +335,9 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                       {code.status === "ACTIVE" ? "Active" : "Paused"}
                     </SoftBadge>
                   </div>
-                  <ShareBar label="live" part={code.stats.live} total={code.stats.registered} />
+                  <ShareBar label="bought a plan" part={code.stats.purchased} total={code.stats.registered} />
                   <div className="flex flex-wrap gap-1.5">
-                    <FactChip glyph="gift">{`Hostel gets ${bonusText(code.offerMonths, code.offerDays).toLowerCase()}`}</FactChip>
+                    <FactChip glyph="gift">{code.offerText || "Normal trial only"}</FactChip>
                     <FactChip glyph="hand-coins">{`Earns ${commissionText(code)}`}</FactChip>
                     <FactChip glyph="time" tone={code.stats.commission - code.stats.paid > 0 ? "amber" : "neutral"}>
                       {`${currency(code.stats.commission - code.stats.paid)} owed`}
@@ -344,6 +347,7 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <ActionButton icon label="Copy link" onClick={() => copy(code.link)} />
+                    <ActionButton label="Copy code" onClick={() => copy(code.code)} />
                     <ActionButton label="Edit" onClick={() => openCodeForm(code)} />
                     <ActionButton
                       label={code.status === "ACTIVE" ? "Pause" : "Activate"}
@@ -376,11 +380,13 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
       >
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${editing.code}` : "Issue a partner code"}</DialogTitle>
-            <DialogDescription>Commission is paid once the hostel goes live.</DialogDescription>
+            <DialogTitle>{editing ? `Edit ${editing.code}` : "Issue a creator coupon"}</DialogTitle>
+            <DialogDescription>
+              The hostel gets the normal trial. The perks and the creator&apos;s commission start on its first paid plan.
+            </DialogDescription>
           </DialogHeader>
             <BusyForm className="grid gap-3" key={editing?.id ?? "new"} onSubmit={saveCode}>
-              <Input defaultValue={editing?.name} label="Partner name" name="name" placeholder="Ram Sharma" required />
+              <Input defaultValue={editing?.name} label="Creator name" name="name" placeholder="Ram Sharma" required />
               {editing ? null : (
                 <Input
                   hint="Leave blank to make one from the name."
@@ -390,10 +396,19 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                 />
               )}
               <Input defaultValue={editing?.contact} label="Phone or email" name="contact" />
+              <Input
+                defaultValue={editing?.discountPercent ?? 0}
+                hint="Off the first plan the hostel buys. 90 at most."
+                label="Discount %"
+                max="90"
+                min="0"
+                name="discountPercent"
+                type="number"
+              />
               <div className="grid grid-cols-2 gap-3">
                 <Input
                   defaultValue={editing?.offerMonths ?? 1}
-                  label="Hostel gets months"
+                  label="Free months"
                   max="24"
                   min="0"
                   name="offerMonths"
@@ -415,11 +430,11 @@ export const PlatformReferralsPageContent = memo(function PlatformReferralsPageC
                 value={commissionType}
               >
                 <option value="AMOUNT">Fixed amount per hostel</option>
-                <option value="PERCENT">Percent of the plan price</option>
+                <option value="PERCENT">Percent of what the hostel pays</option>
               </Select>
               <Input
                 defaultValue={editing?.commissionValue ?? 0}
-                hint={commissionType === "PERCENT" ? "Of one billing cycle of the chosen plan." : undefined}
+                hint={commissionType === "PERCENT" ? "Of the first plan the hostel pays for." : undefined}
                 label={commissionType === "PERCENT" ? "Percent" : "Amount (NPR)"}
                 max={commissionType === "PERCENT" ? "100" : undefined}
                 min="0"

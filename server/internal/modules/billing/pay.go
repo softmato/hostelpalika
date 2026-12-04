@@ -52,26 +52,28 @@ type planInvoice struct {
 		ID     string `bson:"id"`
 		No     string `bson:"no"`
 	} `bson:"softmatoBalanceInvoices"`
-	Currency       *string       `bson:"currency"`
-	Cycle          string        `bson:"cycle"`
-	CycleMonths    int           `bson:"cycleMonths"`
-	DueAt          *time.Time    `bson:"dueAt"`
-	HostelID       bson.ObjectID `bson:"hostelId"`
-	InvoiceNumber  string        `bson:"invoiceNumber"`
-	IssuedAt       *time.Time    `bson:"issuedAt"`
-	Kind           string        `bson:"kind"`
-	Lifetime       bool          `bson:"lifetime"`
-	LocalNo        *string       `bson:"localInvoiceNo"`
-	LocalIssuedAt  *time.Time    `bson:"localIssuedAt"`
-	PeriodEnd      *time.Time    `bson:"periodEnd"`
-	PeriodStart    *time.Time    `bson:"periodStart"`
-	PlanID         string        `bson:"planId"`
-	PlanName       string        `bson:"planName"`
-	Source         string        `bson:"source"`
-	SoftmatoID     *string       `bson:"softmatoInvoiceId"`
-	SoftmatoNo     *string       `bson:"softmatoInvoiceNo"`
-	Status         string        `bson:"status"`
-	SubscriptionID bson.ObjectID `bson:"subscriptionId"`
+	// Coupon: a creator coupon's percent came off ListAmount; Amount is what is owed.
+	Coupon         *invoiceCoupon `bson:"coupon"`
+	Currency       *string        `bson:"currency"`
+	Cycle          string         `bson:"cycle"`
+	CycleMonths    int            `bson:"cycleMonths"`
+	DueAt          *time.Time     `bson:"dueAt"`
+	HostelID       bson.ObjectID  `bson:"hostelId"`
+	InvoiceNumber  string         `bson:"invoiceNumber"`
+	IssuedAt       *time.Time     `bson:"issuedAt"`
+	Kind           string         `bson:"kind"`
+	Lifetime       bool           `bson:"lifetime"`
+	LocalNo        *string        `bson:"localInvoiceNo"`
+	LocalIssuedAt  *time.Time     `bson:"localIssuedAt"`
+	PeriodEnd      *time.Time     `bson:"periodEnd"`
+	PeriodStart    *time.Time     `bson:"periodStart"`
+	PlanID         string         `bson:"planId"`
+	PlanName       string         `bson:"planName"`
+	Source         string         `bson:"source"`
+	SoftmatoID     *string        `bson:"softmatoInvoiceId"`
+	SoftmatoNo     *string        `bson:"softmatoInvoiceNo"`
+	Status         string         `bson:"status"`
+	SubscriptionID bson.ObjectID  `bson:"subscriptionId"`
 }
 
 func (s *Service) catalog(ctx context.Context) (plans.Catalog, error) {

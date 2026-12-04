@@ -64,6 +64,18 @@ const subscriptionInvoiceSchema = new Schema(
      * settling it in full moves the subscription to `lifetimeSince`.
      */
     lifetime: { default: false, type: Boolean },
+    /**
+     * A creator coupon's percent off this invoice, the hostel's first plan
+     * purchase. `amount` is already the price after it; `listAmount` was before.
+     */
+    coupon: {
+      type: {
+        code: { required: true, type: String },
+        listAmount: { required: true, type: Number },
+        percent: { required: true, type: Number },
+      },
+      default: null,
+    },
 
     /* ── The plan, snapshotted at issue ────────────────────────────────── */
 

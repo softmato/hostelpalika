@@ -89,7 +89,11 @@ type SheetProps = {
   footer?: ReactNode;
   /** Runs once the sheet has finished opening — for work that must not race its animation. */
   onOpen?: () => void;
-  /** Let short option lists use their content height instead of the usual floor. */
+  /**
+   * Let short option lists use their content height instead of the usual floor.
+   * Fine for lists; for a short message with a button use `height` instead. Billing's support sheet measured
+   * short with fitContent (footer off-screen, then the button cut at the bottom).
+   */
   fitContent?: boolean;
   /**
    * Open at exactly this fraction of the screen, with the body scrolling inside,

@@ -244,6 +244,7 @@ async function paymentState(hostelId: string) {
 type CheckoutInvoice = {
   _id: Types.ObjectId;
   amount: number;
+  coupon?: { code: string; listAmount: number; percent: number } | null;
   cycle: string;
   cycleMonths?: number;
   invoiceNumber: string;
@@ -273,6 +274,7 @@ async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
       history: { invoices: history.invoices, payments: history.payments, plan: history.plan },
       invoice: {
         amount: invoice.amount,
+        coupon: invoice.coupon ?? null,
         cycle: invoice.cycle,
         invoiceNumber: invoice.invoiceNumber,
         lifetime: true,
@@ -325,6 +327,8 @@ async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
     invoice: invoice
       ? {
           amount: invoice.amount,
+          // A creator coupon's cut: the page shows the list price struck through.
+          coupon: invoice.coupon ?? null,
           cycle: invoice.cycle,
           invoiceNumber: invoice.invoiceNumber,
           lifetime: false,

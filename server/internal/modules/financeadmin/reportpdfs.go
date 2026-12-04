@@ -84,6 +84,12 @@ type ledgerDoc struct {
 		Amount float64 `json:"amount"`
 		AsOf   string  `json:"asOf"`
 	} `json:"openingBalance"`
+	Adjustments []struct {
+		Amount float64 `json:"amount"`
+		At     string  `json:"at"`
+		Reason string  `json:"reason"`
+	} `json:"adjustments"`
+	Truncated bool `json:"truncated"`
 }
 
 func parseInstant(s *string) *time.Time {
@@ -154,6 +160,16 @@ func ledgerLines(l *ledgerDoc) []stLine {
 				kind = "debit"
 			}
 			lines = append(lines, stLine{jsRound(math.Abs(b.Amount)), *at, kind, "Opening bank balance"})
+		}
+	}
+	// The owner's corrections to the balance, at the minute they were made.
+	for _, a := range l.Adjustments {
+		if at := parseInstant(&a.At); at != nil && a.Amount != 0 {
+			kind := "credit"
+			if a.Amount < 0 {
+				kind = "debit"
+			}
+			lines = append(lines, stLine{jsRound(math.Abs(a.Amount)), *at, kind, "Balance adjustment - " + a.Reason})
 		}
 	}
 	for _, x := range l.Expenses {

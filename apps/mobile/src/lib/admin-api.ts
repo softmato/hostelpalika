@@ -728,6 +728,8 @@ export type AdminLedger = {
   expenses?: ExpenseRow[] | null;
   /** The bank's balance the day the hostel started — the statement's first row. Owner only. */
   openingBalance?: { amount: number; asOf: string } | null;
+  /** The owner's balance corrections (add, remove, set to), owner only. */
+  adjustments?: { amount: number; at: string; id: string; mode: "ADD" | "REMOVE" | "SET"; reason: string }[] | null;
   /**
    * The server capped the read at 5000 rows and dropped older ones. Anything
    * cumulative computed over these entries is therefore incomplete — see the

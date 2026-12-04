@@ -49,6 +49,7 @@ import {
   monthOptions,
   monthRange,
   NO_FILTER,
+  ADJUSTMENT_STATUS,
   OPENING_ID,
   quickRange,
   QUICK_RANGES,
@@ -345,7 +346,7 @@ function CreditRow({
             )}
           </View>
 
-          {credit.id === OPENING_ID ? null : (
+          {credit.id === OPENING_ID || credit.status === ADJUSTMENT_STATUS ? null : (
             <Pressable
               accessibilityLabel={debit ? "Open expenses" : `Open ${credit.residentName || "this resident"}`}
               accessibilityRole="button"
@@ -993,6 +994,15 @@ export default function ManageStatementScreen() {
                 ) : null}
                 <FactRow label="Paid by" value={humanizeEnum(open.method)} />
                 <FactRow label="Recorded by" value={open.expense.recordedBy.name || "Staff"} />
+                {open.runningTotal === null ? null : (
+                  <FactRow label="Balance" value={formatMoney(open.runningTotal)} />
+                )}
+              </View>
+            ) : open.id === OPENING_ID || open.status === ADJUSTMENT_STATUS ? (
+              <View className="gap-0 border-t border-border pt-1">
+                <FactRow label={open.debit ? "Taken out" : "Added"} value={formatMoney(open.amount)} />
+                <FactRow label="On" value={dates.date(open.receivedAt)} />
+                {open.remarks ? <FactRow label="Reason" value={open.remarks} /> : null}
                 {open.runningTotal === null ? null : (
                   <FactRow label="Balance" value={formatMoney(open.runningTotal)} />
                 )}

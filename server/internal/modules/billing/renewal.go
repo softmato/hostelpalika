@@ -3,10 +3,12 @@ package billing
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
@@ -155,7 +157,11 @@ func (s *Service) RaiseRenewalInvoice(ctx context.Context, hostelID bson.ObjectI
 	if err != nil {
 		return nil, false, err
 	}
-	inv := &planInvoice{ID: bson.NewObjectID(), Amount: priced.CycleTotal, Cycle: priced.Cycle, CycleMonths: priced.CycleMonths, HostelID: sub.HostelID, InvoiceNumber: number, IssuedAt: &now, Kind: "PLAN", Lifetime: priced.Lifetime,
+	amount, coupon, err := s.withCoupon(ctx, sub.HostelID, priced.CycleTotal, priced.Lifetime)
+	if err != nil {
+		return nil, false, err
+	}
+	inv := &planInvoice{ID: bson.NewObjectID(), Amount: amount, Coupon: coupon, Cycle: priced.Cycle, CycleMonths: priced.CycleMonths, HostelID: sub.HostelID, InvoiceNumber: number, IssuedAt: &now, Kind: "PLAN", Lifetime: priced.Lifetime,
 		PeriodEnd: &end, PeriodStart: &start, PlanID: priced.PlanID, PlanName: priced.PlanName, Source: "PUBLIC", Status: "OPEN", SubscriptionID: sub.ID}
 	inv.BilledTo.Email, inv.BilledTo.HostelName, inv.BilledTo.Name = mail, hostel.Name, ownerName
 	due := bs.DayEnd(now, s.Config.OperationsTyped(ctx).SubscriptionDueGraceDays)
@@ -164,7 +170,7 @@ func (s *Service) RaiseRenewalInvoice(ctx context.Context, hostelID bson.ObjectI
 	}
 	inv.DueAt = &due
 	if _, err := s.DB.Collection("subscriptioninvoices").InsertOne(ctx, bson.D{{Key: "_id", Value: inv.ID}, {Key: "agentId", Value: sub.AgentID}, {Key: "amount", Value: inv.Amount}, {Key: "billedTo", Value: bson.D{{Key: "email", Value: mail}, {Key: "hostelName", Value: hostel.Name}, {Key: "name", Value: ownerName}}},
-		{Key: "currency", Value: "NPR"}, {Key: "cycle", Value: inv.Cycle}, {Key: "cycleMonths", Value: inv.CycleMonths}, {Key: "dueAt", Value: due}, {Key: "hostelId", Value: sub.HostelID}, {Key: "invoiceNumber", Value: number}, {Key: "issuedAt", Value: now}, {Key: "kind", Value: "PLAN"}, {Key: "lifetime", Value: inv.Lifetime},
+		{Key: "coupon", Value: coupon}, {Key: "currency", Value: "NPR"}, {Key: "cycle", Value: inv.Cycle}, {Key: "cycleMonths", Value: inv.CycleMonths}, {Key: "dueAt", Value: due}, {Key: "hostelId", Value: sub.HostelID}, {Key: "invoiceNumber", Value: number}, {Key: "issuedAt", Value: now}, {Key: "kind", Value: "PLAN"}, {Key: "lifetime", Value: inv.Lifetime},
 		{Key: "periodEnd", Value: end}, {Key: "periodStart", Value: start}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}, {Key: "source", Value: "PUBLIC"}, {Key: "status", Value: "OPEN"}, {Key: "subscriptionId", Value: sub.ID},
 		{Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}}); err != nil {
 		return nil, false, err
@@ -182,6 +188,43 @@ func (s *Service) RaiseRenewalInvoice(ctx context.Context, hostelID bson.ObjectI
 	}
 	return inv, false, s.Audit.Write(ctx, entry(audit.Entry{Action: "SUBSCRIPTION_RENEWAL_INVOICE_ISSUED", EntityID: inv.ID.Hex(), EntityType: "SubscriptionInvoice", HostelID: sub.HostelID,
 		Metadata: bson.D{{Key: "amount", Value: inv.Amount}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: number}, {Key: "lifetime", Value: inv.Lifetime}, {Key: "planId", Value: inv.PlanID}}}, actor))
+}
+
+// invoiceCoupon is the invoice's coupon: a creator coupon's percent came off ListAmount.
+type invoiceCoupon struct {
+	Code       string `bson:"code" json:"code"`
+	ListAmount int64  `bson:"listAmount" json:"listAmount"`
+	Percent    int    `bson:"percent" json:"percent"`
+}
+
+// couponPrice is the rules file's: the percent off, capped at 90.
+func couponPrice(amount int64, percent int) int64 {
+	p := min(90, max(0, percent))
+	return max(0, int64(math.Round(float64(amount)*float64(100-p)/100)))
+}
+
+// withCoupon is pendingCoupon then withCoupon: a creator coupon still waiting
+// on the hostel's first plan cuts this invoice. SettleCouponPurchase claims the
+// row once that plan is paid, so only the first invoice is cut. The lifetime
+// deal is always full price.
+func (s *Service) withCoupon(ctx context.Context, hostelID bson.ObjectID, list int64, lifetime bool) (int64, *invoiceCoupon, error) {
+	if lifetime {
+		return list, nil, nil
+	}
+	var row struct {
+		Code    string `bson:"code"`
+		Percent int    `bson:"refereeDiscountPercent"`
+	}
+	err := s.DB.Collection("hostelreferrals").FindOne(ctx, bson.D{{Key: "kind", Value: "PARTNER"}, {Key: "purchasedAt", Value: nil},
+		{Key: "refereeDiscountPercent", Value: bson.D{{Key: "$gt", Value: 0}}}, {Key: "refereeHostelId", Value: hostelID}},
+		options.FindOne().SetProjection(bson.D{{Key: "code", Value: 1}, {Key: "refereeDiscountPercent", Value: 1}})).Decode(&row)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return list, nil, nil
+	}
+	if err != nil {
+		return 0, nil, err
+	}
+	return couponPrice(list, row.Percent), &invoiceCoupon{Code: row.Code, ListAmount: list, Percent: row.Percent}, nil
 }
 
 func (s *Service) branchesFit(ctx context.Context, hostelID bson.ObjectID, planID string) error {
@@ -215,13 +258,17 @@ func (s *Service) reshape(ctx context.Context, sub *subRow, open *planInvoice, p
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: open.ID}, {Key: "status", Value: "OPEN"}}, bson.D{{Key: "$set", Value: bson.D{{Key: "amount", Value: p.CycleTotal}, {Key: "cycle", Value: p.Cycle},
+	amount, coupon, err := s.withCoupon(ctx, sub.HostelID, p.CycleTotal, p.Lifetime)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: open.ID}, {Key: "status", Value: "OPEN"}}, bson.D{{Key: "$set", Value: bson.D{{Key: "amount", Value: amount}, {Key: "coupon", Value: coupon}, {Key: "cycle", Value: p.Cycle},
 		{Key: "cycleMonths", Value: p.CycleMonths}, {Key: "lifetime", Value: p.Lifetime}, {Key: "periodEnd", Value: end}, {Key: "periodStart", Value: start}, {Key: "planId", Value: p.PlanID}, {Key: "planName", Value: p.PlanName}, {Key: "updatedAt", Value: now}}}}); err != nil {
 		return nil, err
 	}
-	meta := bson.D{{Key: "amount", Value: p.CycleTotal}, {Key: "fromLifetime", Value: open.Lifetime}, {Key: "fromPlanId", Value: open.PlanID}, {Key: "lifetime", Value: p.Lifetime}, {Key: "planId", Value: p.PlanID}}
+	meta := bson.D{{Key: "amount", Value: amount}, {Key: "fromLifetime", Value: open.Lifetime}, {Key: "fromPlanId", Value: open.PlanID}, {Key: "lifetime", Value: p.Lifetime}, {Key: "planId", Value: p.PlanID}}
 	if action == "SUBSCRIPTION_INVOICE_MONTHS_CHANGED" {
-		meta = bson.D{{Key: "amount", Value: p.CycleTotal}, {Key: "fromMonths", Value: open.CycleMonths}, {Key: "fromPlanId", Value: open.PlanID}, {Key: "months", Value: p.CycleMonths}, {Key: "planId", Value: p.PlanID}}
+		meta = bson.D{{Key: "amount", Value: amount}, {Key: "fromMonths", Value: open.CycleMonths}, {Key: "fromPlanId", Value: open.PlanID}, {Key: "months", Value: p.CycleMonths}, {Key: "planId", Value: p.PlanID}}
 	}
 	if err := s.Audit.Write(ctx, entry(audit.Entry{Action: action, EntityID: open.ID.Hex(), EntityType: "SubscriptionInvoice", HostelID: sub.HostelID, Metadata: meta}, actor)); err != nil {
 		return nil, err

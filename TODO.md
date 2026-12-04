@@ -422,3 +422,28 @@ A → B → (C, D, E need A and B) → F → G → H → I (docs last, they desc
   - CI log hides the FAIL lines (`grep: binary file matches`); run locally: `go test -timeout 45m -run TestContract -v ./internal/router/` from PowerShell with Docker Mongo on 27018 up, nothing else using it.
   - Fix order: find every failing contract case → fix sort/re-record fixtures (TS + Go per MISSION) → push → API PATCH should answer 401 not 405.
 - Still open from K: K3 add-resident flow, K8 public-side kick, K9 PWA offline, K10 screenshots, K11 unclear note, K12/K13 device checks.
+
+## L. Found while filming M5c v4 inventory (2026-11-27, phone A)
+- ☐ L1 Inventory home is stale after a write: after Buy → Save it still showed Stock value Rs 3,980 and You owe Rs 0;
+  only a pull-to-refresh showed Rs 6,930 / Rs 950 and Chiura 10 kg (Chiura first showed "0 kg"). Use/Waste refreshed
+  fine. Invalidate the stock home query (and suppliers) when a Buy saves.
+- ☐ L2 Inventory keeps the old branch's numbers after a branch switch: switching Main → Koteshwor showed Main's stock
+  value (Rs 6,134) and items until a pull-to-refresh. The query key needs the active hostel id
+  (see [[branch-switch-swaps-data]]: no remount, so every query must be keyed by hostel).
+- ☐ L3 A draft branch (KYC pending) can see "Waiting for you · Got it" for goods sent to it, but Confirm Received
+  opens "Please complete KYC". Either let Got it through (it moves no money) or don't let Main send to a draft branch.
+- ☐ L4 Typing a new item in Buy picks an icon by guess: "Paneer" got a bottle icon. Check the icon guesser's word list.
+- ☐ L5 Bill total split: Rice 25 kg + Chiura 10 kg, total Rs 2,950 → "shared by Rice, Chiura equally" gave
+  Chiura ≈ Rs 147.50/kg (real Rs 120). A brand-new item has no average cost; the split wording "equally" is also unclear.
+- ☐ L6 Got It screen shows "by Suresh Adhikari" for the owner's own send — check the sender name is the account's name.
+- ☐ L7 Inventory "Used today" lists a waste entry as "Dal 0 kg" and adds its money (Rice 3 kg Rs 191 + Dal 1 kg wasted
+  Rs 350 = "Rs 541"). Waste should not show as a 0 kg use; either leave waste out of Used today or label it Wasted.
+
+## M. Found while editing M9 v3 (2026-11-28)
+- ☐ M1 Branch switch chip is gone once the plan runs out (owner, M9 v2 review). Why: `HostelSwitcher`
+  (`apps/mobile/src/components/hostel-switcher.tsx`, the `return null` above `const current`) hides the owner's chip
+  whenever `useBranchesLock()` returns a lock and the owner isn't in Overall. Branches are a Max feature
+  (`maxBranches: 0` on Free/Go/Pro), so when the trial drops to Free the lock is set and the chip disappears. An owner who
+  already has branches then can't open a branch's data at all, even though Free/read-only still allows viewing.
+  Fix: keep the chip on Free for an owner with existing branches (switching is a read; only *adding* a branch is the Max
+  feature), and show the lock on the "Add branch" action instead. Same check in the web portal's switcher.

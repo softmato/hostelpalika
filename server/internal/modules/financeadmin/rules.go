@@ -61,12 +61,13 @@ type storedSettings struct {
 		Amount int64     `bson:"amount"`
 		AsOf   time.Time `bson:"asOf"`
 	} `bson:"openingBalance"`
+	BalanceAdjustments []storedAdjustment `bson:"balanceAdjustments"`
 }
 
 func (h *Handler) settings(ctx context.Context, hostel bson.ObjectID) (*storedSettings, error) {
 	var s storedSettings
 	err := h.DB.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}},
-		options.FindOne().SetProjection(bson.D{{Key: "lateFine", Value: 1}, {Key: "leave", Value: 1}, {Key: "moveOutCharge", Value: 1}, {Key: "moveOutNoticeDays", Value: 1}, {Key: "openingBalance", Value: 1}})).Decode(&s)
+		options.FindOne().SetProjection(bson.D{{Key: "lateFine", Value: 1}, {Key: "leave", Value: 1}, {Key: "moveOutCharge", Value: 1}, {Key: "moveOutNoticeDays", Value: 1}, {Key: "openingBalance", Value: 1}, {Key: "balanceAdjustments", Value: 1}})).Decode(&s)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return &s, nil
 	}
@@ -370,6 +371,8 @@ func (h *Handler) putMoneyRules(c *gin.Context) {
 			httpx.Fail(c, err)
 			return
 		}
+		// The cached ledger and every open statement start from it (TS money-rules.service fixed too).
+		realtime.PublishResourceChange(c, h.RT, h.Cache, realtime.Change{HostelIDs: []string{hostel.Hex()}, Topics: []realtime.Topic{realtime.Payments}})
 	}
 	s, err := h.settings(c, hostel)
 	if err != nil {

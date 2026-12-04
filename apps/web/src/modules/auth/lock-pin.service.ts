@@ -142,6 +142,25 @@ export async function removeLockPin(userId: string, proof: LockPinProof) {
   return { hasLockPin: false };
 }
 
+/**
+ * A serious write (a balance adjustment) asks for the PIN on the request itself.
+ * Unlike the unlock, an account with no PIN does not pass: it sets one first.
+ */
+export async function confirmWithLockPin(userId: string, pin: string) {
+  await connectToDatabase();
+  const row = await loadRow(userId);
+
+  if (!row.lockPinSetAt) {
+    throw new AuthServiceError(
+      "Set your app lock PIN first, in Settings → Security.",
+      "LOCK_PIN_NOT_SET",
+      409,
+    );
+  }
+
+  await checkPin(userId, pin);
+}
+
 /** The unlock itself. An account with no PIN has nothing to unlock and passes. */
 export async function verifyLockPin(userId: string, pin: string) {
   await connectToDatabase();

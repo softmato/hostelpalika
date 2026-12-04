@@ -103,6 +103,20 @@ export function ledgerLines(ledger: HostelLedger): StatementLine[] {
     });
   }
 
+  // The owner's corrections to the balance, at the minute they were made.
+  for (const adjustment of ledger.adjustments ?? []) {
+    const at = validDate(adjustment.at);
+
+    if (at && adjustment.amount !== 0) {
+      lines.push({
+        amount: Math.abs(adjustment.amount),
+        at,
+        kind: adjustment.amount < 0 ? "debit" : "credit",
+        particulars: `Balance adjustment - ${adjustment.reason}`,
+      });
+    }
+  }
+
   for (const expense of ledger.expenses ?? []) {
     const at = nepalNoon(expense.spentOn);
 

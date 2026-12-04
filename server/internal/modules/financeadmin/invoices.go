@@ -392,7 +392,7 @@ func (h *Handler) ledger(ctx context.Context, hostel bson.ObjectID, asker string
 	if err != nil {
 		return nil, err
 	}
-	var opening any
+	var opening, adjustments any
 	if !mineOnly {
 		s, err := h.settings(ctx, hostel)
 		if err != nil {
@@ -401,6 +401,7 @@ func (h *Handler) ledger(ctx context.Context, hostel bson.ObjectID, asker string
 		if r := readMoneyRules(s); r.OpeningBalance != nil {
 			opening = r.OpeningBalance
 		}
+		adjustments = ledgerAdjustments(s.BalanceAdjustments)
 	}
 	cur, err := h.DB.Collection("residents").Find(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}}, options.Find().SetProjection(bson.D{{Key: "firstName", Value: 1}, {Key: "lastName", Value: 1}}))
 	if err != nil {
@@ -432,7 +433,7 @@ func (h *Handler) ledger(ctx context.Context, hostel bson.ObjectID, asker string
 		entries[i] = append(e, ordered.Pair{Key: "residentId", Value: inv.ResidentID}, ordered.Pair{Key: "residentName", Value: names[inv.ResidentID]})
 	}
 	return ordered.Map{{Key: "entries", Value: entries}, {Key: "expenses", Value: spent}, {Key: "openingBalance", Value: opening},
-		{Key: "truncated", Value: len(invoices) >= ledgerLimit || truncated}}, nil
+		{Key: "adjustments", Value: adjustments}, {Key: "truncated", Value: len(invoices) >= ledgerLimit || truncated}}, nil
 }
 
 func (h *Handler) periodSummary(c *gin.Context) {

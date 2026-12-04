@@ -147,12 +147,14 @@ func (s *Service) Settings(ctx context.Context) Settings {
 
 // Resolved is ResolvedReferralCode.
 type Resolved struct {
-	Code             string
-	CodeID           bson.ObjectID
-	CommissionType   string
-	CommissionValue  float64
-	From             string
-	Kind             string // HOSTEL | PARTNER
+	Code            string
+	CodeID          bson.ObjectID
+	CommissionType  string
+	CommissionValue float64
+	From            string
+	Kind            string // HOSTEL | PARTNER
+	// RefereeDiscount is a creator coupon's percent off the first plan; 0 for hostel codes.
+	RefereeDiscount  int
 	RefereeReward    PlanBonus
 	ReferrerHostelID *bson.ObjectID
 	ReferrerOwnerID  *bson.ObjectID
@@ -177,6 +179,7 @@ func (s *Service) Resolve(ctx context.Context, raw string) (Resolved, error) {
 		Code            string         `bson:"code"`
 		CommissionType  string         `bson:"commissionType"`
 		CommissionValue float64        `bson:"commissionValue"`
+		DiscountPercent int            `bson:"discountPercent"`
 		HostelID        *bson.ObjectID `bson:"hostelId"`
 		Kind            string         `bson:"kind"`
 		Name            string         `bson:"name"`
@@ -192,7 +195,7 @@ func (s *Service) Resolve(ctx context.Context, raw string) (Resolved, error) {
 	}
 	if rec.Kind == "PARTNER" {
 		return Resolved{Code: rec.Code, CodeID: rec.ID, CommissionType: rec.CommissionType, CommissionValue: rec.CommissionValue,
-			From: rec.Name, Kind: "PARTNER", RefereeReward: PlanBonus{rec.OfferDays, rec.OfferMonths}}, nil
+			From: rec.Name, Kind: "PARTNER", RefereeDiscount: rec.DiscountPercent, RefereeReward: PlanBonus{rec.OfferDays, rec.OfferMonths}}, nil
 	}
 	settings := s.Settings(ctx)
 	var hostel struct {
@@ -237,6 +240,22 @@ func Describe(b PlanBonus) string {
 	return strings.Join(parts, " and ")
 }
 
+// DescribeCoupon is describeCouponOffer: "20% off and 1 month free on your
+// first plan", "" for nothing.
+func DescribeCoupon(b PlanBonus, discount int) string {
+	var parts []string
+	if discount > 0 {
+		parts = append(parts, strconv.Itoa(discount)+"% off")
+	}
+	if hasBonus(b) {
+		parts = append(parts, Describe(b)+" free")
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Join(parts, " and ") + " on your first plan"
+}
+
 // Handler is the public code preview.
 type Handler struct {
 	svc     *Service
@@ -254,12 +273,13 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 }
 
 type preview struct {
-	Code       string    `json:"code"`
-	CoverURL   *string   `json:"coverUrl"`
-	From       string    `json:"from"`
-	Kind       string    `json:"kind"`
-	Reward     PlanBonus `json:"reward"`
-	RewardText string    `json:"rewardText"`
+	Code            string    `json:"code"`
+	CoverURL        *string   `json:"coverUrl"`
+	DiscountPercent int       `json:"discountPercent"`
+	From            string    `json:"from"`
+	Kind            string    `json:"kind"`
+	Reward          PlanBonus `json:"reward"`
+	RewardText      string    `json:"rewardText"`
 }
 
 // preview is what the registration form shows once a code checks out.
@@ -288,7 +308,12 @@ func (h *Handler) preview(c *gin.Context) {
 			cover = h.Cover(row.Photos)
 		}
 	}
-	httpx.OK(c, preview{r.Code, cover, r.From, r.Kind, r.RefereeReward, Describe(r.RefereeReward)}, "Referral code")
+	// A creator coupon's perks wait for the first plan, and the words say so.
+	text := Describe(r.RefereeReward)
+	if r.Kind == "PARTNER" {
+		text = DescribeCoupon(r.RefereeReward, r.RefereeDiscount)
+	}
+	httpx.OK(c, preview{r.Code, cover, r.RefereeDiscount, r.From, r.Kind, r.RefereeReward, text}, "Referral code")
 }
 
 // Record is recordHostelReferral: the referral row a registration with a code files.
@@ -305,6 +330,7 @@ func (s *Service) Record(ctx context.Context, r Resolved, refereeHostelID bson.O
 		{Key: "_id", Value: bson.NewObjectID()}, {Key: "codeId", Value: r.CodeID}, {Key: "code", Value: r.Code}, {Key: "kind", Value: r.Kind},
 		{Key: "referrerHostelId", Value: referrer}, {Key: "refereeHostelId", Value: refereeHostelID}, {Key: "status", Value: "PENDING"}, {Key: "liveAt", Value: nil},
 		{Key: "refereeReward", Value: bonus(r.RefereeReward)}, {Key: "referrerReward", Value: bonus(r.ReferrerReward)},
+		{Key: "refereeDiscountPercent", Value: r.RefereeDiscount}, {Key: "purchasedAt", Value: nil}, {Key: "purchaseAmount", Value: 0},
 		{Key: "refereeAppliedAt", Value: nil}, {Key: "referrerAppliedAt", Value: nil},
 		{Key: "commission", Value: bson.D{{Key: "amount", Value: 0}, {Key: "paidAt", Value: nil}, {Key: "status", Value: "NONE"}, {Key: "type", Value: r.CommissionType}, {Key: "value", Value: r.CommissionValue}}},
 		{Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0},

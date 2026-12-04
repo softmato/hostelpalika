@@ -49,6 +49,26 @@ describe("buildStatement", () => {
     expect(inside.closing).toBe(6_800);
   });
 
+  it("puts the owner's balance adjustments on the statement, signed", () => {
+    const statement = buildStatement(
+      {
+        ...ledger(),
+        adjustments: [
+          { amount: -700, at: "2026-08-27T06:00:00.000Z", id: "x1", mode: "REMOVE", reason: "Cash short in the drawer" },
+          { amount: 2_500, at: "2026-08-28T06:00:00.000Z", id: "x2", mode: "SET", reason: "Match the bank today" },
+        ],
+      },
+      "2083-05",
+      "2083-05",
+    );
+
+    expect(statement.lines.slice(-2)).toMatchObject([
+      { amount: 700, kind: "debit", particulars: "Balance adjustment - Cash short in the drawer" },
+      { amount: 2_500, kind: "credit", particulars: "Balance adjustment - Match the bank today" },
+    ]);
+    expect(statement.closing).toBe(9_800 - 700 + 2_500);
+  });
+
   it("prints cash handed to a warden as a transfer and tracks what they hold", () => {
     const base = ledger();
     const owner = { id: "o", name: "Owner", role: "HOSTEL_ADMIN" };

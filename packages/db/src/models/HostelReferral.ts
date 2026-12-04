@@ -29,9 +29,17 @@ const hostelReferralSchema = new Schema(
     liveAt: { default: null, type: Date },
     refereeReward: bonus,
     referrerReward: bonus,
+    /** Partner (creator) codes: percent off the first plan purchase, snapshotted. */
+    refereeDiscountPercent: { default: 0, max: 90, min: 0, type: Number },
+    /**
+     * Partner codes: the first paid plan. Their perks (time, discount) and the
+     * commission wait for it — a trial alone earns nothing.
+     */
+    purchasedAt: { default: null, type: Date },
+    purchaseAmount: { default: 0, min: 0, type: Number },
     refereeAppliedAt: { default: null, type: Date },
     referrerAppliedAt: { default: null, type: Date },
-    /** Partner codes. Worked out when the hostel goes live; `PAID` once settled. */
+    /** Partner codes. Worked out on the first plan purchase (of what was paid); `PAID` once settled. */
     commission: {
       amount: { default: 0, min: 0, type: Number },
       paidAt: { default: null, type: Date },

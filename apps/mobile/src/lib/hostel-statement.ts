@@ -221,6 +221,40 @@ function openingRow(opening: { amount: number; asOf: string }): StatementCredit 
   };
 }
 
+/** An owner balance adjustment's id prefix — `adjust:<id>`. */
+export const ADJUSTMENT_STATUS = "ADJUSTMENT";
+
+/**
+ * The owner's correction to the balance (add, remove, set to): a row at the
+ * minute it was made, so the running balance moves with it. Like the opening
+ * balance it is where the money stands, not money that moved, so it sits out
+ * of the in/out totals.
+ */
+function adjustmentRow(adjustment: NonNullable<AdminLedger["adjustments"]>[number]): StatementCredit {
+  return {
+    amount: Math.abs(adjustment.amount),
+    billed: Math.abs(adjustment.amount),
+    debit: adjustment.amount < 0,
+    dueDate: null,
+    expense: null,
+    id: `adjust:${adjustment.id}`,
+    method: "ADJUSTMENT",
+    period: null,
+    receivedAt: adjustment.at,
+    remarks: adjustment.reason,
+    residentId: "",
+    residentName: "",
+    runningTotal: null,
+    searchTerms: ["balance adjustment", adjustment.mode === "SET" ? "balance set" : ""],
+    status: ADJUSTMENT_STATUS,
+  };
+}
+
+/** The opening balance and adjustments: the balance's position, not money that moved. */
+function isBalanceRow(row: StatementRow): boolean {
+  return row.id === OPENING_ID || row.status === ADJUSTMENT_STATUS;
+}
+
 /**
  * Every credit in the ledger, newest first, with the running total attached.
  *
@@ -244,6 +278,7 @@ export function statementCredits(ledger: AdminLedger | null | undefined): Statem
       )
       .map(toDebit),
     ...(ledger?.openingBalance ? [openingRow(ledger.openingBalance)] : []),
+    ...(ledger?.adjustments ?? []).filter((adjustment) => adjustment.amount !== 0).map(adjustmentRow),
   ].sort(byNewestFirst);
 
   return ledger?.truncated ? credits : withRunningTotals(credits);
@@ -956,8 +991,8 @@ export function splitTotals(rows: readonly StatementRow[]): {
   const totals = { in: 0, inCount: 0, out: 0, outCount: 0 };
 
   for (const row of rows) {
-    // The opening balance is where the money stood, not money that moved.
-    if (row.transfer || row.id === OPENING_ID) continue;
+    // The opening balance and adjustments are where the money stood, not money that moved.
+    if (row.transfer || isBalanceRow(row)) continue;
 
     if (row.debit) {
       totals.out += row.amount;
@@ -984,7 +1019,7 @@ export function monthlyTotals(rows: readonly StatementRow[]): MonthTotals[] {
   for (const row of rows) {
     const month = receivedMonth(row);
 
-    if (!month || row.transfer || row.id === OPENING_ID) {
+    if (!month || row.transfer || isBalanceRow(row)) {
       continue;
     }
 
@@ -1028,6 +1063,10 @@ export function creditTitle(
 ): string {
   if (credit.id === OPENING_ID) {
     return "Opening balance";
+  }
+
+  if (credit.status === ADJUSTMENT_STATUS) {
+    return credit.searchTerms.includes("balance set") ? "Balance set" : "Balance adjusted";
   }
 
   if (credit.expense?.cashTo) {

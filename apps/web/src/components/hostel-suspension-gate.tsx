@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { portalPathUnder } from "@/components/kyc-gate";
 import { Role } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { disableBrowserPush } from "@/lib/web-push-client";
@@ -36,6 +37,19 @@ import { signOutRequest } from "@/lib/sign-out";
 const PayPlanPanel = dynamic(() =>
   import("@/app/_components/hostel-admin-pay-plan").then((mod) => mod.PayPlanPanel),
 );
+const PayPlanButton = dynamic(() =>
+  import("@/app/_components/hostel-admin-pay-plan").then((mod) => mod.PayPlanButton),
+);
+
+/**
+ * Billing is drawn even while suspended: the API keeps plan billing open
+ * (`OPEN_WHILE_SUSPENDED` in `hostel-suspension.ts`, `openWhileSuspended` in
+ * Go), and it is where an owner with no Pay button on the card — no invoice
+ * yet, a plan to choose, a failed read — still finds a way to pay.
+ */
+export function isOpenWhileSuspendedPath(pathname: string) {
+  return portalPathUnder(pathname, ["/hostel-admin/billing"]);
+}
 
 /** `setTimeout` keeps its delay in 32 bits; anything longer fires at once. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
@@ -97,6 +111,22 @@ export function HostelSuspensionNotice({ suspension }: { suspension: ActiveSuspe
 
     return () => window.clearInterval(timer);
   }, []);
+
+  // Suspended, on Billing (`isOpenWhileSuspendedPath`): no countdown, the way out is this page.
+  if (suspension.stage === "SUSPENDED") {
+    return (
+      <div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3">
+        <p className="text-sm text-foreground">
+          <strong className="font-semibold">
+            {suspension.hostelName || "Your hostel"}&apos;s portal is suspended.
+          </strong>{" "}
+          {role === Role.HOSTEL_ADMIN
+            ? "Pay your plan below — it opens again as soon as the payment is confirmed."
+            : "Please ask the hostel owner to pay the plan. It opens again as soon as the payment is confirmed."}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3">
@@ -201,9 +231,23 @@ export function HostelSuspendedScreen({
           </p>
         </div>
 
+        {/*
+          The owner's way out. `PayPlanPanel` only speaks when a proof is in
+          review, so the Pay button is drawn beside it; Billing is always there
+          too, so the card can never end up with nothing to press but Sign out.
+        */}
         {owner ? (
-          <div className="border-t border-border p-4 text-left">
+          <div className="space-y-3 border-t border-border p-4 text-left">
             <PayPlanPanel />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <PayPlanButton />
+              <Link
+                className="inline-flex h-9 items-center rounded-lg border border-border px-3.5 text-xs font-bold text-foreground transition hover:bg-muted/60"
+                href="/hostel-admin/billing"
+              >
+                Plan and invoices
+              </Link>
+            </div>
           </div>
         ) : null}
 

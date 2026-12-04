@@ -25,9 +25,12 @@ type referralRow struct {
 	ReferrerReward    PlanBonus      `bson:"referrerReward"`
 	RefereeAppliedAt  *time.Time     `bson:"refereeAppliedAt"`
 	ReferrerAppliedAt *time.Time     `bson:"referrerAppliedAt"`
+	PurchasedAt       *time.Time     `bson:"purchasedAt"`
+	Status            string         `bson:"status"`
 	Commission        struct {
-		Type  string  `bson:"type"`
-		Value float64 `bson:"value"`
+		Status string  `bson:"status"`
+		Type   string  `bson:"type"`
+		Value  float64 `bson:"value"`
 	} `bson:"commission"`
 }
 
@@ -45,7 +48,7 @@ func ExtendByBonus(end time.Time, b PlanBonus) (time.Time, error) {
 	return after.Add(time.Duration(b.Days) * 24 * time.Hour), nil
 }
 
-// commissionFor is the rules file's: a flat amount, or a percent of the cycle.
+// commissionFor is the rules file's: a flat amount, or a percent of what was paid.
 func commissionFor(kind string, value float64, cycleTotal float64) int64 {
 	if kind == "AMOUNT" {
 		return int64(math.Max(0, math.Round(value)))
@@ -90,7 +93,8 @@ func (s *Service) GoLive(ctx context.Context, hostelID bson.ObjectID, notify *no
 	}
 	for i := range owed {
 		row := &owed[i]
-		if row.RefereeAppliedAt == nil {
+		// A creator coupon's time waits for the first plan purchase (SettleCouponPurchase).
+		if row.RefereeAppliedAt == nil && (row.Kind != "PARTNER" || row.PurchasedAt != nil) {
 			if err := s.applySide(ctx, row, "referee", log, now); err != nil {
 				return err
 			}
@@ -105,26 +109,7 @@ func (s *Service) GoLive(ctx context.Context, hostelID bson.ObjectID, notify *no
 }
 
 func (s *Service) onLive(ctx context.Context, row *referralRow, notify *notifications.Service, now time.Time) error {
-	if row.Kind == "PARTNER" && row.Commission.Value > 0 {
-		var sub struct {
-			CycleTotal *float64 `bson:"cycleTotal"`
-		}
-		err := s.db.Collection("hostelsubscriptions").FindOne(ctx, bson.D{{Key: "hostelId", Value: row.RefereeHostelID}},
-			options.FindOne().SetProjection(bson.D{{Key: "cycleTotal", Value: 1}})).Decode(&sub)
-		if err != nil && err != mongo.ErrNoDocuments {
-			return err
-		}
-		total := 0.0
-		if sub.CycleTotal != nil {
-			total = *sub.CycleTotal
-		}
-		if amount := commissionFor(row.Commission.Type, row.Commission.Value, total); amount > 0 {
-			if _, err := s.db.Collection("hostelreferrals").UpdateOne(ctx, bson.D{{Key: "_id", Value: row.ID}},
-				bson.D{{Key: "$set", Value: bson.D{{Key: "commission.amount", Value: amount}, {Key: "commission.status", Value: "EARNED"}, {Key: "updatedAt", Value: now}}}}); err != nil {
-				return err
-			}
-		}
-	}
+	// A creator's commission is earned on the first plan purchase, not here.
 	if row.ReferrerHostelID == nil {
 		return nil
 	}
@@ -155,6 +140,44 @@ func (s *Service) onLive(ctx context.Context, row *referralRow, notify *notifica
 	// .catch(() => {}) in TS: the bell never fails the go-live.
 	_, _ = notify.CreateInApp(ctx, notifications.Input{Body: body, Category: "billing", Data: ordered.Map{{Key: "type", Value: "HOSTEL_REFERRAL_LIVE"}},
 		HostelID: row.ReferrerHostelID.Hex(), Title: "A hostel joined with your code", UserID: referrer.OwnerID.Hex()})
+	return nil
+}
+
+// SettleCouponPurchase is settleCouponPurchase: the hostel's first plan, paid
+// in full. A creator coupon's perks and commission land now: the discount was
+// already taken off the invoice when it was raised (billing's withCoupon); this
+// adds the extra time on the period just bought and earns the creator their
+// share of paid. Claimed once by purchasedAt.
+func (s *Service) SettleCouponPurchase(ctx context.Context, hostelID bson.ObjectID, paid int64, log *audit.Log, now time.Time) error {
+	coll := s.db.Collection("hostelreferrals")
+	var row referralRow
+	err := coll.FindOneAndUpdate(ctx, bson.D{{Key: "kind", Value: "PARTNER"}, {Key: "purchasedAt", Value: nil}, {Key: "refereeHostelId", Value: hostelID}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "purchaseAmount", Value: paid}, {Key: "purchasedAt", Value: now}, {Key: "updatedAt", Value: now}}}},
+		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&row)
+	if err == mongo.ErrNoDocuments {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Paying counts as live for a hostel that bought before its approval landed.
+	if row.Status == "PENDING" {
+		if _, err := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: row.ID}, {Key: "status", Value: "PENDING"}},
+			bson.D{{Key: "$set", Value: bson.D{{Key: "liveAt", Value: now}, {Key: "status", Value: "LIVE"}, {Key: "updatedAt", Value: now}}}}); err != nil {
+			return err
+		}
+	}
+	if row.Commission.Status == "NONE" && row.Commission.Value > 0 {
+		if amount := commissionFor(row.Commission.Type, row.Commission.Value, float64(paid)); amount > 0 {
+			if _, err := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: row.ID}, {Key: "commission.status", Value: "NONE"}},
+				bson.D{{Key: "$set", Value: bson.D{{Key: "commission.amount", Value: amount}, {Key: "commission.status", Value: "EARNED"}, {Key: "updatedAt", Value: now}}}}); err != nil {
+				return err
+			}
+		}
+	}
+	if row.RefereeAppliedAt == nil {
+		return s.applySide(ctx, &row, "referee", log, now)
+	}
 	return nil
 }
 

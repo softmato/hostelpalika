@@ -270,6 +270,9 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 		GoLive: func(ctx context.Context, hostelID bson.ObjectID) error {
 			return refs.GoLive(ctx, hostelID, notify, log, time.Now())
 		},
+		CouponPurchase: func(ctx context.Context, hostelID bson.ObjectID, paid int64) error {
+			return refs.SettleCouponPurchase(ctx, hostelID, paid, log, time.Now())
+		},
 		Now: time.Now}
 	(&billing.Webhooks{Settler: settler, Secret: strings.TrimSpace(cfg.Softmato.WebhookSecret),
 		SettleBooking: func(ctx context.Context, invoiceNo string) (string, string, bool, error) {

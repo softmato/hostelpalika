@@ -56,6 +56,7 @@ type Ledger = {
       }[]
     | null;
   openingBalance?: { amount: number; asOf: string } | null;
+  adjustments?: { amount: number; at: string; id: string; mode: "ADD" | "REMOVE" | "SET"; reason: string }[] | null;
 };
 
 function humanize(value: string) {
@@ -140,6 +141,23 @@ function toRows(ledger: Ledger | undefined, residentsHref: string, expensesHref:
       kind: ledger.openingBalance.amount >= 0 ? "in" : "out",
       method: "BANK",
       title: "Opening balance",
+    });
+  }
+
+  for (const adjustment of ledger?.adjustments ?? []) {
+    rows.push({
+      amount: Math.abs(adjustment.amount),
+      at: adjustment.at,
+      badges: ["Adjustment"],
+      facts: [
+        [adjustment.amount < 0 ? "Taken out" : "Added", currency(Math.abs(adjustment.amount))],
+        ["On", formatHostelDate(adjustment.at)],
+        ["Reason", adjustment.reason],
+      ],
+      id: `a:${adjustment.id}`,
+      kind: adjustment.amount < 0 ? "out" : "in",
+      method: "ADJUSTMENT",
+      title: adjustment.mode === "SET" ? "Balance set" : "Balance adjusted",
     });
   }
 

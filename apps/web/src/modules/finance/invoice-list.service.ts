@@ -29,7 +29,7 @@ import type { LedgerInvoice } from "@/modules/finance/ledger-read.service";
 import { paidBeforeJoining } from "@/modules/finance/paid-till";
 import { type ExpenseRow, listLedgerExpenses } from "@/modules/finance/expenses/expense.service";
 import { countableResidentIds } from "@/modules/finance/resident-scope";
-import { getMoneyRules } from "@/modules/finance/money-rules.service";
+import { getMoneyRules, listBalanceAdjustments } from "@/modules/finance/money-rules.service";
 import { listReviewQueue } from "@/modules/finance/review.service";
 import {
   findCurrentResident,
@@ -724,6 +724,8 @@ export type HostelLedger = {
    * warden's statement is their own cash, not the hostel's account.
    */
   openingBalance?: { amount: number; asOf: string } | null;
+  /** The owner's balance corrections (`balance-adjustment.service`), owner only like the opening balance. */
+  adjustments?: { amount: number; at: string; id: string; mode: "ADD" | "REMOVE" | "SET"; reason: string }[] | null;
   /** True when the ledger hit {@link LEDGER_LIMIT} and older rows were dropped. */
   truncated: boolean;
 };
@@ -761,12 +763,13 @@ export async function getHostelLedger(
   await connectToDatabase();
 
   const residentIds = await countableResidentIds(hostelId);
-  const [invoices, spent, rules] = await Promise.all([
+  const [invoices, spent, rules, adjustments] = await Promise.all([
     listRecentInvoices({ hostelId, residentIds, withPayments: true }, LEDGER_LIMIT),
     options.expensesFor
       ? listLedgerExpenses(hostelId, options.expensesFor, LEDGER_LIMIT, options.expensesMineOnly)
       : Promise.resolve(null),
     options.expensesMineOnly ? Promise.resolve(null) : getMoneyRules(hostelId),
+    options.expensesMineOnly ? Promise.resolve(null) : listBalanceAdjustments(hostelId),
   ]);
 
   const residents = await ResidentModel.find({ _id: { $in: residentIds } })
@@ -792,6 +795,7 @@ export async function getHostelLedger(
     })),
     expenses: spent?.expenses ?? null,
     openingBalance: rules?.openingBalance ?? null,
+    adjustments: adjustments?.map(({ amount, at, id, mode, reason }) => ({ amount, at, id, mode, reason })) ?? null,
     truncated: invoices.length >= LEDGER_LIMIT || Boolean(spent?.truncated),
   };
 }

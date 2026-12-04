@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import {
   HostelSuspendedScreen,
   HostelSuspensionNotice,
+  isOpenWhileSuspendedPath,
   useHostelSuspension,
 } from "@/components/hostel-suspension-gate";
 import { BrandMark } from "@/components/brand-mark";
@@ -239,7 +240,8 @@ export function PortalShell({
   const plan = planResource.data?.state ?? null;
   // The hostel's plan suspension, for the hostel's own portals only.
   const suspension = useHostelSuspension(tone);
-  const suspended = suspension?.stage === "SUSPENDED";
+  // Billing stays reachable (the API keeps it open too): it is how the owner pays.
+  const suspended = suspension?.stage === "SUSPENDED" && !isOpenWhileSuspendedPath(pathname);
   // A quick sign-up's frozen pages, until its KYC is approved (`kyc-gate.tsx`).
   const { locked: kycLocked } = useKycPortalLock(tone);
   const trialEnded = useTrialEndedBlock(tone, pathname);

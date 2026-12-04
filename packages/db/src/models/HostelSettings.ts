@@ -175,6 +175,31 @@ const hostelSettingsSchema = new Schema(
       default: undefined,
     },
     /**
+     * Owner corrections to the statement balance: money added, taken out, or
+     * the balance set to a figure, each with a reason and the PIN. Never
+     * edited or deleted — a wrong one is undone by another.
+     *
+     * ponytail: kept on the settings document because adjustments are rare (a
+     * few a year); move to its own collection if a hostel ever piles up hundreds.
+     */
+    balanceAdjustments: {
+      type: [
+        {
+          mode: { enum: ["ADD", "REMOVE", "SET"], required: true, type: String },
+          /** Signed: what it adds to the balance. */
+          amount: { required: true, type: Number },
+          /** Null when the statement was too long to total. */
+          balanceBefore: { default: null, type: Number },
+          balanceAfter: { default: null, type: Number },
+          reason: { maxlength: 300, required: true, trim: true, type: String },
+          at: { required: true, type: Date },
+          by: { ref: "User", type: Schema.Types.ObjectId },
+          byName: { default: "", type: String },
+        },
+      ],
+      default: undefined,
+    },
+    /**
      * Residents are kept by floor and room number (`HostelRoom`). On unless the
      * owner turns it off; off means room type only, the way it always was. A
      * hostel with no settings document reads as on.

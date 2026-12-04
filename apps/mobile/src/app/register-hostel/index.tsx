@@ -253,9 +253,11 @@ export default function RegisterHostelScreen() {
                 <View className="gap-1 pt-1">
                   <ReferrerRow referrer={referrer} />
                   <Text className="text-success" variant="caption">
-                    {referrer.rewardText
-                      ? `Code accepted. Your plan gets ${referrer.rewardText} extra once your hostel goes live.`
-                      : "Code accepted."}
+                    {!referrer.rewardText
+                      ? "Code accepted."
+                      : referrer.kind === "PARTNER"
+                        ? `Code accepted. ${referrer.rewardText}, after your free trial.`
+                        : `Code accepted. Your plan gets ${referrer.rewardText} extra once your hostel goes live.`}
                   </Text>
                 </View>
               ) : null}
@@ -298,7 +300,7 @@ function ReferrerRow({ referrer }: { referrer: HostelReferralPreview }) {
         </View>
       )}
       <View className="flex-1">
-        <Text variant="caption">{referrer.kind === "HOSTEL" ? "Referred by" : "Partner"}</Text>
+        <Text variant="caption">{referrer.kind === "HOSTEL" ? "Referred by" : "Coupon from"}</Text>
         <Text className="text-base font-semibold text-foreground" numberOfLines={1} variant={null}>
           {referrer.from}
         </Text>

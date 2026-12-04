@@ -197,7 +197,7 @@ export function ConfirmDialog({
       }
 
       try {
-        await onConfirm();
+        await onConfirm(pin ? entered : undefined);
       } finally {
         /*
          * Cleared here rather than from an `open` effect: `confirm` is the only

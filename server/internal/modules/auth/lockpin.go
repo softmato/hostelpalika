@@ -157,6 +157,23 @@ func (s *Service) RemoveLockPin(ctx context.Context, userID string, p pinProof) 
 	return map[string]any{"hasLockPin": false}, nil
 }
 
+// ConfirmLockPin is confirmWithLockPin: a serious write (a balance adjustment)
+// carries the PIN on the request. Unlike the unlock, no PIN does not pass.
+func (s *Service) ConfirmLockPin(ctx context.Context, userID, pin string) error {
+	id, err := bson.ObjectIDFromHex(userID)
+	if err != nil {
+		return err
+	}
+	r, err := s.loadPinRow(ctx, id)
+	if err != nil {
+		return err
+	}
+	if r.LockPinSetAt == nil {
+		return fail(http.StatusConflict, "LOCK_PIN_NOT_SET", "Set your app lock PIN first, in Settings → Security.")
+	}
+	return s.checkPin(ctx, id, pin)
+}
+
 // VerifyLockPin: an account with no PIN has nothing to unlock and passes.
 func (s *Service) VerifyLockPin(ctx context.Context, userID, pin string) (map[string]any, error) {
 	id, err := bson.ObjectIDFromHex(userID)

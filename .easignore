@@ -41,11 +41,19 @@ apps/web/public/uploads/activation-qr/
 fixtures/evidence-golden/
 skills-lock.json
 *.tsbuildinfo
+.next-contract/
+/bin/
+/guide-content/
+/.expo/
 
 # ---- not needed to build the app ----
 marketing
 graphify-out
 splash-demo
+# The Go server: its bin/ alone is ~400 MB of build output (server/.gitignore is
+# one of the nested files eas-cli skips). 2026-11-19 upload was 2.0 GB without this.
+server
+print
 
 # ---- apps/mobile/.gitignore ----
 apps/mobile/.expo

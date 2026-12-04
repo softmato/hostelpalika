@@ -30,6 +30,33 @@ export async function saveMoneyRules(
 export const moneyRulesQuery = (): Query<MoneyRules> =>
   defineQuery("admin:money-rules", [REALTIME_TOPIC.PAYMENTS], getMoneyRules);
 
+/** An owner correction to the statement balance; `amount` is signed. */
+export type BalanceAdjustment = {
+  amount: number;
+  at: string;
+  balanceAfter: number | null;
+  balanceBefore: number | null;
+  by: string;
+  id: string;
+  mode: "ADD" | "REMOVE" | "SET";
+  reason: string;
+};
+
+/** `balance` is null when the statement is too long to total. */
+export type BalanceAdjustments = { adjustments: BalanceAdjustment[]; balance: number | null };
+
+export const balanceAdjustmentsQuery = (): Query<BalanceAdjustments> =>
+  defineQuery("admin:balance-adjustments", [REALTIME_TOPIC.PAYMENTS], async () =>
+    unwrap(await api.get<ApiEnvelope<BalanceAdjustments>>("/hostel-admin/finance/balance-adjustments")),
+  );
+
+/** Owner only; the server checks the PIN again and refuses an account without one. */
+export async function adjustBalance(input: { amount: number; mode: BalanceAdjustment["mode"]; pin: string; reason: string }) {
+  return unwrap(
+    await api.post<ApiEnvelope<BalanceAdjustments>>("/hostel-admin/finance/balance-adjustments", input),
+  );
+}
+
 /** One stay away and what came off for it (docs/FIELD_FIXES_2026_10.md §9). */
 export type LeaveEntry = {
   amount: number;

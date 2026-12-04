@@ -45,6 +45,8 @@ type PaymentState = {
 
 type Invoice = {
   amount: number;
+  /** A creator coupon came off `listAmount`; `amount` is what is owed. */
+  coupon?: { code: string; listAmount: number; percent: number } | null;
   cycle: string;
   invoiceNumber: string;
   /** The lifetime deal: paid once, no period, no month picker. */
@@ -494,6 +496,12 @@ export function PlanCheckoutPage({
                   </p>
                   <p className="text-xl font-bold tabular-nums text-foreground">{rupees(invoice.amount)}</p>
                 </div>
+                {invoice.coupon ? (
+                  <p className="mt-1 text-xs text-success">
+                    Coupon {invoice.coupon.code} · {invoice.coupon.percent}% off{" "}
+                    <s className="text-muted-foreground">{rupees(invoice.coupon.listAmount)}</s>
+                  </p>
+                ) : null}
                 <p className="mt-1 text-xs text-muted-foreground">
                   Invoice {invoice.invoiceNumber} ·{" "}
                   {invoice.lifetime ? "lifetime plan, no renewals" : `plan runs until ${day(invoice.periodEnd)}`}

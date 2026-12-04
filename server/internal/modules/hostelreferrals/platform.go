@@ -58,6 +58,7 @@ type codeRecord struct {
 	CommissionValue float64       `bson:"commissionValue"`
 	Contact         string        `bson:"contact"`
 	CreatedAt       time.Time     `bson:"createdAt"`
+	DiscountPercent int           `bson:"discountPercent"`
 	Name            string        `bson:"name"`
 	Note            string        `bson:"note"`
 	OfferDays       float64       `bson:"offerDays"`
@@ -69,6 +70,7 @@ type codeStats struct {
 	Commission float64 `bson:"commission" json:"commission"`
 	Live       int     `bson:"live" json:"live"`
 	Paid       float64 `bson:"paid" json:"paid"`
+	Purchased  int     `bson:"purchased" json:"purchased"`
 	Registered int     `bson:"registered" json:"registered"`
 }
 
@@ -77,8 +79,12 @@ func (p *Platform) serializeCode(r *codeRecord, stats *codeStats) ordered.Map {
 		stats = &codeStats{}
 	}
 	return ordered.Map{{Key: "code", Value: r.Code}, {Key: "commissionType", Value: r.CommissionType}, {Key: "commissionValue", Value: r.CommissionValue}, {Key: "contact", Value: r.Contact},
-		{Key: "createdAt", Value: httpx.ISO(r.CreatedAt)}, {Key: "id", Value: r.ID.Hex()}, {Key: "link", Value: p.AppURL("/register-hostel?ref=" + httpx.EncodeURIComponent(r.Code))},
-		{Key: "name", Value: r.Name}, {Key: "note", Value: r.Note}, {Key: "offerDays", Value: r.OfferDays}, {Key: "offerMonths", Value: r.OfferMonths}, {Key: "stats", Value: stats}, {Key: "status", Value: r.Status}}
+		{Key: "createdAt", Value: httpx.ISO(r.CreatedAt)}, {Key: "discountPercent", Value: r.DiscountPercent}, {Key: "id", Value: r.ID.Hex()},
+		// A creator's share link: a clean page with their offer, then registration.
+		{Key: "link", Value: p.AppURL("/c/" + httpx.EncodeURIComponent(r.Code))},
+		{Key: "name", Value: r.Name}, {Key: "note", Value: r.Note}, {Key: "offerDays", Value: r.OfferDays}, {Key: "offerMonths", Value: r.OfferMonths},
+		{Key: "offerText", Value: DescribeCoupon(PlanBonus{Days: int(r.OfferDays), Months: int(r.OfferMonths)}, r.DiscountPercent)},
+		{Key: "stats", Value: stats}, {Key: "status", Value: r.Status}}
 }
 
 func isoOrNil(t *time.Time) any {
@@ -105,6 +111,7 @@ func (p *Platform) overview(c *gin.Context) {
 		{Key: "commission", Value: bson.D{{Key: "$sum", Value: "$commission.amount"}}},
 		{Key: "live", Value: bson.D{{Key: "$sum", Value: bson.D{{Key: "$cond", Value: bson.A{bson.D{{Key: "$eq", Value: bson.A{"$status", "LIVE"}}}, 1, 0}}}}}},
 		{Key: "paid", Value: bson.D{{Key: "$sum", Value: bson.D{{Key: "$cond", Value: bson.A{bson.D{{Key: "$eq", Value: bson.A{"$commission.status", "PAID"}}}, "$commission.amount", 0}}}}}},
+		{Key: "purchased", Value: bson.D{{Key: "$sum", Value: bson.D{{Key: "$cond", Value: bson.A{bson.D{{Key: "$gt", Value: bson.A{"$purchasedAt", nil}}}, 1, 0}}}}}},
 		{Key: "registered", Value: bson.D{{Key: "$sum", Value: 1}}}}}}})
 	if err != nil {
 		httpx.Fail(c, err)
@@ -137,6 +144,7 @@ func (p *Platform) overview(c *gin.Context) {
 		CreatedAt  time.Time      `bson:"createdAt"`
 		Kind       string         `bson:"kind"`
 		LiveAt     *time.Time     `bson:"liveAt"`
+		Purchased  *time.Time     `bson:"purchasedAt"`
 		Referee    bson.ObjectID  `bson:"refereeHostelId"`
 		RefereeRew PlanBonus      `bson:"refereeReward"`
 		Referrer   *bson.ObjectID `bson:"referrerHostelId"`
@@ -196,7 +204,7 @@ func (p *Platform) overview(c *gin.Context) {
 		}
 		referrals[i] = ordered.Map{{Key: "code", Value: r.Code}, {Key: "commission", Value: ordered.Map{{Key: "amount", Value: r.Commission.Amount}, {Key: "paidAt", Value: isoOrNil(r.Commission.PaidAt)}, {Key: "status", Value: r.Commission.Status}}},
 			{Key: "createdAt", Value: httpx.ISO(r.CreatedAt)}, {Key: "from", Value: from}, {Key: "hostelName", Value: or(names[r.Referee], "A hostel")}, {Key: "id", Value: r.ID.Hex()}, {Key: "kind", Value: r.Kind},
-			{Key: "liveAt", Value: isoOrNil(r.LiveAt)}, {Key: "refereeReward", Value: Describe(r.RefereeRew)}, {Key: "referrerReward", Value: Describe(r.ReferrerRw)}, {Key: "status", Value: r.Status}}
+			{Key: "liveAt", Value: isoOrNil(r.LiveAt)}, {Key: "purchasedAt", Value: isoOrNil(r.Purchased)}, {Key: "refereeReward", Value: Describe(r.RefereeRew)}, {Key: "referrerReward", Value: Describe(r.ReferrerRw)}, {Key: "status", Value: r.Status}}
 	}
 	httpx.OK(c, ordered.Map{{Key: "partnerCodes", Value: partner}, {Key: "referrals", Value: referrals}, {Key: "settings", Value: settings.out()},
 		{Key: "totals", Value: ordered.Map{{Key: "commissionOwed", Value: owed}, {Key: "live", Value: live}, {Key: "registered", Value: registered}}}}, "Hostel referrals")
@@ -299,6 +307,13 @@ func codeFields(body any, update bool) (bson.D, error) {
 	put("commissionValue", value, ok)
 	v, ok := f.Str("contact", valid.S{Opt: true, Trim: true, Max: 160})
 	put("contact", v, ok)
+	// A creator coupon's percent off the first plan.
+	discount := valid.N{Opt: true, Coerce: true, Int: true, Min: valid.P(0), Max: valid.P(90)}
+	if !update {
+		discount.Default = valid.P(0)
+	}
+	n, ok := f.Num("discountPercent", discount)
+	put("discountPercent", int(n), ok)
 	v, ok = f.Str("name", valid.S{Opt: update, Trim: true, Min: 2, Max: 120})
 	put("name", v, ok)
 	v, ok = f.Str("note", valid.S{Opt: true, Trim: true, Max: 500})
@@ -308,7 +323,7 @@ func codeFields(body any, update bool) (bson.D, error) {
 	if !update {
 		days.Default, months.Default = valid.P(0), valid.P(0)
 	}
-	n, ok := f.Num("offerDays", days)
+	n, ok = f.Num("offerDays", days)
 	put("offerDays", n, ok)
 	n, ok = f.Num("offerMonths", months)
 	put("offerMonths", n, ok)
@@ -395,13 +410,15 @@ func (p *Platform) createCode(c *gin.Context) {
 	}
 	str := func(k string) string { v, _ := get(set, k); s, _ := v.(string); return s }
 	num := func(k string) float64 { v, _ := get(set, k); n, _ := v.(float64); return n }
+	discount, _ := get(set, "discountPercent")
+	pct, _ := discount.(int)
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	rec := codeRecord{ID: bson.NewObjectID(), Code: code, CommissionType: str("commissionType"), CommissionValue: num("commissionValue"), Contact: str("contact"), CreatedAt: now,
-		Name: str("name"), Note: str("note"), OfferDays: num("offerDays"), OfferMonths: num("offerMonths"), Status: "ACTIVE"}
+		DiscountPercent: pct, Name: str("name"), Note: str("note"), OfferDays: num("offerDays"), OfferMonths: num("offerMonths"), Status: "ACTIVE"}
 	_, err = p.col("hostelreferralcodes").InsertOne(c, bson.D{{Key: "_id", Value: rec.ID}, {Key: "code", Value: rec.Code}, {Key: "kind", Value: "PARTNER"}, {Key: "hostelId", Value: nil},
 		{Key: "name", Value: rec.Name}, {Key: "contact", Value: rec.Contact}, {Key: "note", Value: rec.Note}, {Key: "offerMonths", Value: rec.OfferMonths}, {Key: "offerDays", Value: rec.OfferDays},
-		{Key: "commissionType", Value: rec.CommissionType}, {Key: "commissionValue", Value: rec.CommissionValue}, {Key: "status", Value: rec.Status}, {Key: "createdBy", Value: actor},
+		{Key: "discountPercent", Value: rec.DiscountPercent}, {Key: "commissionType", Value: rec.CommissionType}, {Key: "commissionValue", Value: rec.CommissionValue}, {Key: "status", Value: rec.Status}, {Key: "createdBy", Value: actor},
 		{Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if mongo.IsDuplicateKeyError(err) {
 		httpx.Fail(c, taken) // a racing create of the same code

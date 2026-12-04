@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -16,9 +16,21 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { Toggle } from "@/components/ui/toggle";
+import { useAppSelector } from "@/hooks/redux";
+import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
-import { type LeaveRule, type MoneyRules, moneyRulesQuery, saveMoneyRules } from "@/lib/money-rules-api";
+import { openConfirm } from "@/lib/confirm";
+import {
+  adjustBalance,
+  type BalanceAdjustment,
+  type BalanceAdjustments,
+  balanceAdjustmentsQuery,
+  type LeaveRule,
+  type MoneyRules,
+  moneyRulesQuery,
+  saveMoneyRules,
+} from "@/lib/money-rules-api";
 import { formatMoney } from "@/lib/format";
 import { toastError, toastSuccess } from "@/lib/toast";
 
@@ -31,11 +43,18 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * move-out and days-away rules — Finance settings has one row for each.
  */
 export default function MoneyRulesScreen() {
-  const { section } = useLocalSearchParams<{ section?: "leaving" | "opening" }>();
+  const { section } = useLocalSearchParams<{ section?: "adjust" | "leaving" | "opening" }>();
   const query = moneyRulesQuery();
   const rules = useResource<MoneyRules>(query.load, { cacheKey: query.key, topics: query.topics });
   const [editing, setEditing] = useState(false);
-  const title = section === "opening" ? "Opening balance" : section === "leaving" ? "Move-out & days away" : "Money rules";
+  const title =
+    section === "opening"
+      ? "Opening balance"
+      : section === "leaving"
+        ? "Move-out & days away"
+        : section === "adjust"
+          ? "Adjust balance"
+          : "Money rules";
   const header = <AppBar accent centerTitle showBack title={title} />;
 
   if (rules.loading) {
@@ -62,7 +81,9 @@ export default function MoneyRulesScreen() {
   return (
     <Screen header={header} onRefresh={rules.refresh} refreshing={rules.refreshing} scroll>
       <View className="gap-6 pt-1">
-        {section === "leaving" ? null : (
+        {section === "adjust" ? <BalanceAdjust /> : null}
+
+        {section === "leaving" || section === "adjust" ? null : (
           <View>
             <SectionHeader subtitle="The statement starts from it" title="Opening balance" />
             {data.openingBalance ? (
@@ -79,7 +100,7 @@ export default function MoneyRulesScreen() {
           </View>
         )}
 
-        {section === "opening" ? null : (
+        {section === "opening" || section === "adjust" ? null : (
         <>
         <View>
           <SectionHeader subtitle="What the move-out sheet starts on" title="Leaving month" />
@@ -123,6 +144,139 @@ export default function MoneyRulesScreen() {
         />
       </Sheet>
     </Screen>
+  );
+}
+
+const ADJUST_MODES = [
+  { label: "Add", value: "ADD" },
+  { label: "Remove", value: "REMOVE" },
+  { label: "Set to", value: "SET" },
+] as const;
+
+/**
+ * The owner's correction to the statement balance: add, remove, or set it to
+ * what the bank says. A reason, then the PIN (checked again by the server);
+ * each one stays on the statement and is never deleted.
+ */
+function BalanceAdjust() {
+  const query = balanceAdjustmentsQuery();
+  const resource = useResource<BalanceAdjustments>(query.load, { cacheKey: query.key, topics: query.topics });
+  const hasPin = useAppSelector((state) => state.auth.account?.hasLockPin === true);
+  const dates = useDates();
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<BalanceAdjustment["mode"]>("ADD");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+
+  if (resource.loading) {
+    return <SkeletonCard rows={2} />;
+  }
+
+  if (resource.error || !resource.data) {
+    return <ErrorState message={resource.error ?? "Could not load"} onRetry={resource.reload} />;
+  }
+
+  const { adjustments, balance } = resource.data;
+  const value = Number(amount);
+  const typed = amount !== "" && amount !== "-" && Number.isInteger(value);
+  const valid =
+    typed && (mode === "SET" ? balance !== null && value !== balance : value > 0) && reason.trim().length >= 10;
+  const after = balance === null || !typed ? null : mode === "ADD" ? balance + value : mode === "REMOVE" ? balance - value : value;
+
+  const confirm = () => {
+    if (!hasPin) {
+      toastError("Set a PIN first", "Adjusting the balance needs your app lock PIN.");
+      router.push("/settings?section=security");
+      return;
+    }
+
+    setOpen(false);
+    openConfirm({
+      confirmLabel: "Adjust",
+      destructive: mode === "REMOVE" || (after !== null && balance !== null && after < balance),
+      message: `${mode === "SET" ? "Set the balance to" : mode === "ADD" ? "Add" : "Take out"} ${formatMoney(Math.abs(value))}.${
+        after === null ? "" : ` New balance ${formatMoney(after)}.`
+      } It stays on your statement with your reason.`,
+      onConfirm: async (pin) => {
+        try {
+          await adjustBalance({ amount: value, mode, pin: pin ?? "", reason: reason.trim() });
+          toastSuccess("Balance adjusted");
+          setAmount("");
+          setReason("");
+          await resource.refresh();
+        } catch (error) {
+          toastError("Not adjusted", readApiError(error));
+        }
+      },
+      pin: true,
+      title: "Adjust balance?",
+    });
+  };
+
+  return (
+    <View className="gap-6">
+      <View>
+        <SectionHeader subtitle="Opening balance + money in − money out" title="Balance now" />
+        <Card className="gap-3">
+          <Text variant="title">{balance === null ? "Too long to total" : formatMoney(balance)}</Text>
+          <Button icon="swap-horizontal" label="Adjust balance" onPress={() => setOpen(true)} />
+        </Card>
+      </View>
+
+      {adjustments.length ? (
+        <View>
+          <SectionHeader title="Adjustments" />
+          <Card padding="px-4 py-1">
+            {adjustments.map((row) => (
+              <ListRow
+                key={row.id}
+                right={
+                  <Text className={row.amount < 0 ? "text-destructive" : "text-primary"} variant="label">
+                    {row.amount < 0 ? "−" : "+"}
+                    {formatMoney(Math.abs(row.amount))}
+                  </Text>
+                }
+                subtitle={`${dates.date(row.at)}${row.by ? ` · ${row.by}` : ""}`}
+                title={row.reason}
+              />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      <Sheet onClose={() => setOpen(false)} open={open} title="Adjust balance">
+        <View className="gap-4">
+          <Segmented
+            onChange={(next) => {
+              setMode(next);
+              setAmount("");
+            }}
+            options={[...ADJUST_MODES]}
+            value={mode}
+          />
+          <Input
+            keyboardType={mode === "SET" ? "numbers-and-punctuation" : "number-pad"}
+            label={mode === "SET" ? "New balance (Rs)" : "Amount (Rs)"}
+            onChangeText={(text) => setAmount(text.replace(mode === "SET" ? /[^\d-]/g : /\D/g, ""))}
+            value={amount}
+          />
+          <Input
+            hint="10 letters at least. It shows on the statement."
+            label="Reason"
+            maxLength={300}
+            multiline
+            onChangeText={setReason}
+            placeholder="Cash at the desk was Rs 2,000 short"
+            value={reason}
+          />
+          <Card className="gap-1">
+            <FactRow label="Now" value={balance === null ? "—" : formatMoney(balance)} />
+            <FactRow label="After" value={after === null ? "—" : formatMoney(after)} />
+          </Card>
+          <Button disabled={!valid} label="Continue" onPress={confirm} />
+        </View>
+      </Sheet>
+    </View>
   );
 }
 

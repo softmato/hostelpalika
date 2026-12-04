@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   type ReferralPreview,
   ReferrerRow,
+  referralNote,
   Reveal,
   useReferralCodeFromUrl,
 } from "@/app/_components/register-hostel-start";
@@ -203,9 +204,7 @@ export function QuickHostelRegistrationForm() {
                     <div className="grid gap-1 pt-1">
                       <ReferrerRow preview={shown} />
                       <p className="text-[13px] text-success">
-                        {shown.rewardText
-                          ? `Code accepted. Your plan gets ${shown.rewardText} extra once your hostel goes live.`
-                          : "Code accepted."}
+                        {referralNote(shown)}
                       </p>
                     </div>
                   ) : null}
@@ -263,14 +262,12 @@ function ReferrerCard({ open, preview }: { open: boolean; preview: ReferralPrevi
           )}
           <div className="grid gap-3 p-4">
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">{preview.kind === "HOSTEL" ? "Referred by" : "Partner"}</p>
+              <p className="text-xs text-muted-foreground">{preview.kind === "HOSTEL" ? "Referred by" : "Coupon from"}</p>
               <p className="truncate font-semibold text-foreground">{preview.from}</p>
             </div>
             <p className="flex items-start gap-2 text-[13px] text-success">
               <CircleCheck className="mt-px size-4 shrink-0" />
-              {preview.rewardText
-                ? `Code accepted. Your plan gets ${preview.rewardText} extra once your hostel goes live.`
-                : "Code accepted."}
+              {referralNote(preview)}
             </p>
           </div>
         </>

@@ -215,6 +215,7 @@ export function IdScanner({
   hint,
   manualTitle,
   onClose,
+  onForeignCard,
   onResidentId,
   step,
   subtitle,
@@ -246,6 +247,13 @@ export function IdScanner({
   hint?: string | null;
   manualTitle: string;
   onClose: () => void;
+  /**
+   * The intake's way out when the code held up is not one of our cards (a
+   * national ID, a wallet QR): a sheet says so and offers the registration
+   * form instead, whose resident gets a card of their own. Without it the
+   * lookup screen keeps the one-line hint.
+   */
+  onForeignCard?: () => void;
   onResidentId: (residentId: string) => void;
   /** e.g. "Step 1 of 3". Rendered above the title; the lookup screen omits it. */
   step?: string;
@@ -259,6 +267,9 @@ export function IdScanner({
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [localHint, setLocalHint] = useState<string | null>(null);
+  const [foreignOpen, setForeignOpen] = useState(false);
+  /** The foreign code just waved off: still in front of the lens, it must not reopen the sheet. */
+  const dismissedCode = useRef<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [typedError, setTypedError] = useState<string | null>(null);
@@ -404,12 +415,21 @@ export function IdScanner({
     const residentId = normalizeResidentId(data);
 
     if (!residentId) {
+      if (onForeignCard && data !== dismissedCode.current) {
+        handled.current = true;
+        dismissedCode.current = data;
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        setForeignOpen(true);
+        return;
+      }
+
       // A constant string, so the frames that follow bail out of re-rendering
       // rather than thrashing while the wrong code is held up to the lens.
       setLocalHint(`That is not a ${APP_NAME} ID card.`);
       return;
     }
 
+    dismissedCode.current = null;
     setLocalHint(null);
     open(residentId);
   }
@@ -664,6 +684,38 @@ export function IdScanner({
             placeholder="HH-4K7M-9XQ2"
             returnKeyType="go"
             value={typed}
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
+        height={0.42}
+        onClose={() => {
+          setForeignOpen(false);
+          handled.current = false;
+        }}
+        open={foreignOpen}
+        title={`Not a ${APP_NAME} ID card`}
+      >
+        <View className="gap-4">
+          <Text variant="body">
+            {`Scan their ${APP_NAME} ID card. No card yet? Fill the registration form and their ${APP_NAME} ID card is made for them.`}
+          </Text>
+          <Button
+            icon="create"
+            label="Fill the registration form"
+            onPress={() => {
+              setForeignOpen(false);
+              onForeignCard?.();
+            }}
+          />
+          <Button
+            label="Scan again"
+            onPress={() => {
+              setForeignOpen(false);
+              handled.current = false;
+            }}
+            variant="outline"
           />
         </View>
       </Sheet>

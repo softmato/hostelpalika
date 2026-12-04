@@ -45,3 +45,36 @@ func TestStatementTotals(t *testing.T) {
 		os.WriteFile(out, body, 0o644)
 	}
 }
+
+// The owner's balance adjustments are signed statement lines, same as the TS ledgerLines.
+func TestStatementAdjustments(t *testing.T) {
+	var l ledgerDoc
+	if err := json.Unmarshal([]byte(sampleLedger), &l); err != nil {
+		t.Fatal(err)
+	}
+	l.Adjustments = append(l.Adjustments,
+		struct {
+			Amount float64 `json:"amount"`
+			At     string  `json:"at"`
+			Reason string  `json:"reason"`
+		}{-700, "2026-09-06T06:00:00.000Z", "Cash short in the drawer"},
+		struct {
+			Amount float64 `json:"amount"`
+			At     string  `json:"at"`
+			Reason string  `json:"reason"`
+		}{2500, "2026-09-07T06:00:00.000Z", "Match the bank today"})
+	st, err := buildStatement(&l, "2083-05", "2083-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.closing != 21200-700+2500 {
+		t.Fatalf("closing %d", st.closing)
+	}
+	var sum int64
+	for _, line := range ledgerLines(&l) {
+		sum += signedAmount(line)
+	}
+	if sum != st.closing {
+		t.Fatalf("balance %d, statement closing %d", sum, st.closing)
+	}
+}

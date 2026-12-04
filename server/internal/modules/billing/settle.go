@@ -27,6 +27,9 @@ type Settler struct {
 	*Service
 	// GoLive is settleHostelReferrals.
 	GoLive func(ctx context.Context, hostelID bson.ObjectID) error
+	// CouponPurchase is settleCouponPurchase: a plan paid in full settles a
+	// creator coupon's perks and the creator's share of paid.
+	CouponPurchase func(ctx context.Context, hostelID bson.ObjectID, paid int64) error
 	// GrantOwnerAccess is grantHostelOwnerAccess: a public owner becomes the hostel's admin.
 	GrantOwnerAccess func(ctx context.Context, hostelID bson.ObjectID, actorID string) error
 	Now              func() time.Time
@@ -311,7 +314,7 @@ func (s *Settler) applySettlement(ctx context.Context, inv *planInvoice, outstan
 			Metadata: bson.D{{Key: "amount", Value: inv.Amount}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "planId", Value: inv.PlanID}}}); err != nil {
 			return nil, err
 		}
-		return nil, s.goLive(ctx, inv.HostelID, sub.Source, actorID, now)
+		return nil, s.goLive(ctx, inv.HostelID, sub.Source, actorID, now, &inv.Amount)
 	}
 	if outstanding <= 0 {
 		// A renewal bought on another plan or cycle becomes the plan once paid.
@@ -320,9 +323,14 @@ func (s *Settler) applySettlement(ctx context.Context, inv *planInvoice, outstan
 			if months == 0 {
 				months = 1
 			}
+			// The plan's own price: a coupon cut this bill, not the ones after it.
+			list := inv.Amount
+			if inv.Coupon != nil {
+				list = inv.Coupon.ListAmount
+			}
 			if _, err := subs.UpdateOne(ctx, bson.D{{Key: "_id", Value: sub.ID}}, bson.D{{Key: "$set", Value: bson.D{
-				{Key: "cycle", Value: inv.Cycle}, {Key: "cycleMonths", Value: inv.CycleMonths}, {Key: "cycleTotal", Value: inv.Amount},
-				{Key: "monthlyRate", Value: int64(math.Floor(float64(inv.Amount)/float64(months) + 0.5))}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}, {Key: "updatedAt", Value: now}}}}); err != nil {
+				{Key: "cycle", Value: inv.Cycle}, {Key: "cycleMonths", Value: inv.CycleMonths}, {Key: "cycleTotal", Value: list},
+				{Key: "monthlyRate", Value: int64(math.Floor(float64(list)/float64(months) + 0.5))}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}, {Key: "updatedAt", Value: now}}}}); err != nil {
 				return nil, err
 			}
 		}
@@ -332,7 +340,7 @@ func (s *Settler) applySettlement(ctx context.Context, inv *planInvoice, outstan
 		if _, err := subs.UpdateOne(ctx, bson.D{{Key: "_id", Value: sub.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "dueBy", Value: nil}, {Key: "status", Value: "ACTIVE"}, {Key: "updatedAt", Value: now}}}}); err != nil {
 			return nil, err
 		}
-		return nil, s.goLive(ctx, inv.HostelID, sub.Source, actorID, now)
+		return nil, s.goLive(ctx, inv.HostelID, sub.Source, actorID, now, &inv.Amount)
 	}
 	// Still owed: only a team registration lives here, on the due it was raised with.
 	if sub.Source != "TEAM" {
@@ -380,8 +388,9 @@ func (s *Settler) invoicePlanWins(ctx context.Context, sub *settlingSubscription
 }
 
 // goLive is publishForSubscription then openHostelAfterPayment. Only the
-// publish can fail the settlement; the rest is logged, as in TS.
-func (s *Settler) goLive(ctx context.Context, hostelID bson.ObjectID, source, actorID string, now time.Time) error {
+// publish can fail the settlement; the rest is logged, as in TS. paid is what a
+// plan invoice paid in full came to; nil when no money moved (free months).
+func (s *Settler) goLive(ctx context.Context, hostelID bson.ObjectID, source, actorID string, now time.Time, paid *int64) error {
 	var actor *bson.ObjectID
 	if id, err := bson.ObjectIDFromHex(actorID); err == nil {
 		actor = &id
@@ -395,6 +404,11 @@ func (s *Settler) goLive(ctx context.Context, hostelID bson.ObjectID, source, ac
 	if s.GoLive != nil {
 		if err := s.GoLive(ctx, hostelID); err != nil {
 			s.logFailure(ctx, "hostel_referral_settle_failed", hostelID, err)
+		}
+	}
+	if paid != nil && s.CouponPurchase != nil {
+		if err := s.CouponPurchase(ctx, hostelID, *paid); err != nil {
+			s.logFailure(ctx, "hostel_coupon_settle_failed", hostelID, err)
 		}
 	}
 	if source == "TEAM" || s.GrantOwnerAccess == nil {

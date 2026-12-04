@@ -697,7 +697,7 @@ export default function NewResidentScreen() {
         busy={reading ? "Fetching their details" : null}
         extraAction={
           <ScanOption
-            caption="No card needed"
+            caption="Card made for them"
             icon="create"
             label="Fill by hand"
             onPress={() => {
@@ -710,6 +710,10 @@ export default function NewResidentScreen() {
         hint={scanError}
         manualTitle="Their resident ID"
         onClose={() => router.back()}
+        onForeignCard={() => {
+          setIdentity({ kind: "manual" });
+          setStep("confirm");
+        }}
         onResidentId={(residentId) => void readCard(residentId)}
         step="Step 1 of 3"
         subtitle={`Scan the QR on their ${APP_NAME} card and their details fill themselves in.`}

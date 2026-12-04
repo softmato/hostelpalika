@@ -7,6 +7,7 @@ import { resolveHostelPhotos, type HostelPhoto } from "@/lib/hostel-photos";
 import {
   commissionFor,
   describeBonus,
+  describeCouponOffer,
   extendByBonus,
   hasBonus,
   hostelCodeCandidates,
@@ -33,9 +34,14 @@ import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { hostelReferralInviteEmail } from "@hostel/shared/email/templates/hostel/hostel-referral-invite";
 
 /**
- * Hostel referrals: a hostel (or a superadmin's marketing partner) hands a new
- * hostel a code; when that hostel goes live both sides get extra plan time and
- * a partner earns a commission.
+ * Hostel referrals: a hostel (or a superadmin's marketing partner — a content
+ * creator's coupon) hands a new hostel a code.
+ *
+ * - **Hostel codes**: when the new hostel goes live both sides get extra time.
+ * - **Creator coupons** (PARTNER): the new hostel gets the normal trial. Its
+ *   perks — extra time and/or a percent off — land on its **first plan
+ *   purchase**, and only then does the creator earn, a percent of what was paid
+ *   (`settleCouponPurchase`). A trial that never buys costs us nothing.
  *
  * - Codes: `HostelReferralCode`, one per hostel plus any partner codes.
  * - Uses: `HostelReferral`, one per registered hostel, rewards snapshotted.
@@ -67,6 +73,7 @@ type CodeRecord = {
   commissionValue: number;
   contact?: string;
   createdAt: Date;
+  discountPercent?: number;
   hostelId?: Types.ObjectId | null;
   kind: "HOSTEL" | "PARTNER";
   name?: string;
@@ -90,7 +97,10 @@ type ReferralRecord = {
   createdAt: Date;
   kind: "HOSTEL" | "PARTNER";
   liveAt?: Date | null;
+  purchaseAmount?: number;
+  purchasedAt?: Date | null;
   refereeAppliedAt?: Date | null;
+  refereeDiscountPercent?: number;
   refereeHostelId: Types.ObjectId;
   refereeReward: PlanBonus;
   referrerAppliedAt?: Date | null;
@@ -109,6 +119,11 @@ function objectId(value: string, label = "record") {
 
 function registerLink(code: string) {
   return appUrl(`/register-hostel?ref=${encodeURIComponent(code)}`);
+}
+
+/** A creator's share link: a clean page with their offer, then registration. */
+function couponLink(code: string) {
+  return appUrl(`/c/${encodeURIComponent(code)}`);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -202,6 +217,7 @@ export type ResolvedReferralCode = {
   commission: { type: "AMOUNT" | "PERCENT"; value: number };
   from: string;
   kind: "HOSTEL" | "PARTNER";
+  refereeDiscountPercent: number;
   refereeReward: PlanBonus;
   referrerHostelId: Types.ObjectId | null;
   referrerOwnerId: Types.ObjectId | null;
@@ -235,6 +251,7 @@ export async function resolveHostelReferralCode(raw: string): Promise<ResolvedRe
       commission: { type: record.commissionType, value: record.commissionValue },
       from: record.name ?? "",
       kind: "PARTNER",
+      refereeDiscountPercent: record.discountPercent ?? 0,
       refereeReward: { days: record.offerDays, months: record.offerMonths },
       referrerHostelId: null,
       referrerOwnerId: null,
@@ -266,6 +283,7 @@ export async function resolveHostelReferralCode(raw: string): Promise<ResolvedRe
     commission: { type: "AMOUNT", value: 0 },
     from: hostel.name ?? "",
     kind: "HOSTEL",
+    refereeDiscountPercent: 0,
     refereeReward: settings.referee,
     referrerHostelId: hostel._id,
     referrerOwnerId: hostel.ownerId ?? null,
@@ -287,10 +305,15 @@ export async function previewHostelReferralCode(raw: string) {
   return {
     code: resolved.code,
     coverUrl: resolveHostelPhotos(referrer?.photos, "EXTERIOR")[0]?.url ?? null,
+    discountPercent: resolved.refereeDiscountPercent,
     from: resolved.from,
     kind: resolved.kind,
     reward: resolved.refereeReward,
-    rewardText: describeBonus(resolved.refereeReward),
+    // A creator coupon's perks wait for the first plan, and the words say so.
+    rewardText:
+      resolved.kind === "PARTNER"
+        ? describeCouponOffer({ bonus: resolved.refereeReward, discountPercent: resolved.refereeDiscountPercent })
+        : describeBonus(resolved.refereeReward),
   };
 }
 
@@ -304,6 +327,7 @@ export async function recordHostelReferral(
     codeId: resolved.codeId,
     commission: { ...resolved.commission, amount: 0, status: "NONE" },
     kind: resolved.kind,
+    refereeDiscountPercent: resolved.refereeDiscountPercent,
     refereeHostelId,
     refereeReward: resolved.refereeReward,
     referrerHostelId: resolved.referrerHostelId,
@@ -436,7 +460,8 @@ export async function settleHostelReferrals(hostelId: Types.ObjectId | string) {
   }).lean<ReferralRecord[]>();
 
   for (const row of owed) {
-    if (!row.refereeAppliedAt) {
+    // A creator coupon's time waits for the first plan purchase (`settleCouponPurchase`).
+    if (!row.refereeAppliedAt && (row.kind !== "PARTNER" || row.purchasedAt)) {
       await applySide(row, "referee");
     }
 
@@ -447,20 +472,7 @@ export async function settleHostelReferrals(hostelId: Types.ObjectId | string) {
 }
 
 async function onReferralLive(row: ReferralRecord) {
-  if (row.kind === "PARTNER" && row.commission.value > 0) {
-    const subscription = await HostelSubscriptionModel.findOne({ hostelId: row.refereeHostelId })
-      .select("cycleTotal")
-      .lean<{ cycleTotal?: number | null } | null>();
-    const amount = commissionFor(row.commission, subscription?.cycleTotal);
-
-    if (amount > 0) {
-      await HostelReferralModel.updateOne(
-        { _id: row._id },
-        { $set: { "commission.amount": amount, "commission.status": "EARNED" } },
-      );
-    }
-  }
-
+  // A creator's commission is earned on the first plan purchase, not here.
   if (!row.referrerHostelId) {
     return;
   }
@@ -480,6 +492,49 @@ async function onReferralLive(row: ReferralRecord) {
       title: "A hostel joined with your code",
       userId: referrer.ownerId.toString(),
     }).catch(() => {});
+  }
+}
+
+/**
+ * The hostel's first paid plan, settled in full: a creator coupon's perks and
+ * commission land now. The discount was already taken off the invoice when it
+ * was raised (`withCoupon` in subscription.service); this adds the extra time
+ * on the period just bought, and earns the creator their share of `paid`.
+ * Claimed once by `purchasedAt`; never throws past its caller's try.
+ */
+export async function settleCouponPurchase(hostelId: Types.ObjectId | string, paid: number) {
+  await connectToDatabase();
+
+  const id = new Types.ObjectId(String(hostelId));
+  const now = new Date();
+  const row = await HostelReferralModel.findOneAndUpdate(
+    { kind: "PARTNER", purchasedAt: null, refereeHostelId: id },
+    { $set: { purchaseAmount: paid, purchasedAt: now } },
+    { new: true },
+  ).lean<ReferralRecord | null>();
+
+  if (!row) {
+    return;
+  }
+
+  // Paying counts as live for a hostel that bought before its approval landed.
+  if (row.status === "PENDING") {
+    await HostelReferralModel.updateOne({ _id: row._id, status: "PENDING" }, { $set: { liveAt: now, status: "LIVE" } });
+  }
+
+  if (row.commission.status === "NONE" && row.commission.value > 0) {
+    const amount = commissionFor(row.commission, paid);
+
+    if (amount > 0) {
+      await HostelReferralModel.updateOne(
+        { _id: row._id, "commission.status": "NONE" },
+        { $set: { "commission.amount": amount, "commission.status": "EARNED" } },
+      );
+    }
+  }
+
+  if (!row.refereeAppliedAt) {
+    await applySide(row, "referee");
   }
 }
 
@@ -595,20 +650,26 @@ export async function sendHostelInvite(
 /* Platform side                                                              */
 /* -------------------------------------------------------------------------- */
 
-function serializeCode(record: CodeRecord, stats?: { commission: number; live: number; paid: number; registered: number }) {
+type CodeStats = { commission: number; live: number; paid: number; purchased: number; registered: number };
+
+function serializeCode(record: CodeRecord, stats?: CodeStats) {
+  const bonus = { days: record.offerDays, months: record.offerMonths };
+
   return {
     code: record.code,
     commissionType: record.commissionType,
     commissionValue: record.commissionValue,
     contact: record.contact ?? "",
     createdAt: record.createdAt.toISOString(),
+    discountPercent: record.discountPercent ?? 0,
     id: record._id.toString(),
-    link: registerLink(record.code),
+    link: couponLink(record.code),
     name: record.name ?? "",
     note: record.note ?? "",
     offerDays: record.offerDays,
     offerMonths: record.offerMonths,
-    stats: stats ?? { commission: 0, live: 0, paid: 0, registered: 0 },
+    offerText: describeCouponOffer({ bonus, discountPercent: record.discountPercent ?? 0 }),
+    stats: stats ?? { commission: 0, live: 0, paid: 0, purchased: 0, registered: 0 },
     status: record.status,
   };
 }
@@ -624,6 +685,7 @@ export async function getPlatformReferralOverview() {
       commission: number;
       live: number;
       paid: number;
+      purchased: number;
       registered: number;
     }>([
       {
@@ -634,6 +696,7 @@ export async function getPlatformReferralOverview() {
           paid: {
             $sum: { $cond: [{ $eq: ["$commission.status", "PAID"] }, "$commission.amount", 0] },
           },
+          purchased: { $sum: { $cond: [{ $gt: ["$purchasedAt", null] }, 1, 0] } },
           registered: { $sum: 1 },
         },
       },
@@ -670,6 +733,7 @@ export async function getPlatformReferralOverview() {
       id: row._id.toString(),
       kind: row.kind,
       liveAt: row.liveAt?.toISOString() ?? null,
+      purchasedAt: row.purchasedAt?.toISOString() ?? null,
       refereeReward: describeBonus(row.refereeReward),
       referrerReward: describeBonus(row.referrerReward),
       status: row.status,
@@ -719,6 +783,7 @@ export async function createPartnerCode(
     commissionValue: input.commissionValue,
     contact: input.contact ?? "",
     createdBy: principal.userId,
+    discountPercent: input.discountPercent,
     kind: "PARTNER",
     name: input.name,
     note: input.note ?? "",

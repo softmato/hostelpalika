@@ -2,10 +2,23 @@
 
 import { useState } from "react";
 
+import { formatHostelDate } from "@hostel/shared/calendar/bs";
+
+import { PinBoxes } from "@/components/pin-boxes";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
 import { cn } from "@/lib/utils";
+
+import { currency } from "./shared-ui";
 
 /**
  * Opening balance, the leaving-month rule and days away, on the web
@@ -93,6 +106,8 @@ function MoneyRulesForm({ onSaved, rules }: { onSaved: () => Promise<unknown>; r
           Save balance
         </Button>
       </div>
+
+      <BalanceAdjustments />
 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Leaving month</h3>
@@ -184,6 +199,205 @@ function MoneyRulesForm({ onSaved, rules }: { onSaved: () => Promise<unknown>; r
         </Button>
       </div>
     </section>
+  );
+}
+
+type Adjustment = {
+  amount: number;
+  at: string;
+  balanceAfter: number | null;
+  balanceBefore: number | null;
+  by: string;
+  id: string;
+  mode: "ADD" | "REMOVE" | "SET";
+  reason: string;
+};
+
+const ADJUST_ENDPOINT = "/api/v1/hostel-admin/finance/balance-adjustments";
+const MODES = [
+  ["ADD", "Add"],
+  ["REMOVE", "Remove"],
+  ["SET", "Set to"],
+] as const;
+
+/**
+ * The owner's correction to the statement balance: add, remove, or set it to
+ * what the bank says. Owner only — a warden's read is refused and nothing shows.
+ */
+function BalanceAdjustments() {
+  const resource = usePortalResource<{ adjustments: Adjustment[]; balance: number | null }>(ADJUST_ENDPOINT);
+  const [open, setOpen] = useState(false);
+
+  if (!resource.data) {
+    return null;
+  }
+
+  const { adjustments, balance } = resource.data;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold">Balance now</h3>
+          <p className="text-lg font-bold tabular-nums">{balance === null ? "Too long to total" : currency(balance)}</p>
+        </div>
+        <Button onClick={() => setOpen(true)} size="sm" variant="outline">
+          Adjust balance
+        </Button>
+      </div>
+      {adjustments.length ? (
+        <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+          {adjustments.slice(0, 5).map((row) => (
+            <li className="flex items-start justify-between gap-3 px-3 py-2" key={row.id}>
+              <div className="min-w-0">
+                <p className="truncate">{row.reason}</p>
+                <p className="text-xs text-muted-foreground">
+                  {formatHostelDate(row.at)}
+                  {row.by ? ` · ${row.by}` : ""}
+                </p>
+              </div>
+              <span className={cn("shrink-0 font-semibold tabular-nums", row.amount < 0 ? "text-destructive" : "text-primary")}>
+                {row.amount < 0 ? "−" : "+"}
+                {currency(Math.abs(row.amount))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {open ? (
+        <AdjustBalanceDialog balance={balance} onClose={() => setOpen(false)} onDone={() => resource.refreshAsync()} />
+      ) : null}
+    </div>
+  );
+}
+
+function AdjustBalanceDialog({
+  balance,
+  onClose,
+  onDone,
+}: {
+  balance: number | null;
+  onClose: () => void;
+  onDone: () => Promise<unknown>;
+}) {
+  const [mode, setMode] = useState<Adjustment["mode"]>("ADD");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [step, setStep] = useState<"form" | "pin">("form");
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [shake, setShake] = useState(false);
+
+  const value = Number(amount);
+  const valid =
+    amount !== "" &&
+    amount !== "-" &&
+    Number.isInteger(value) &&
+    (mode === "SET" ? balance !== null && value !== balance : value > 0) &&
+    reason.trim().length >= 10;
+  const after = balance === null ? null : mode === "ADD" ? balance + value : mode === "REMOVE" ? balance - value : value;
+
+  async function submit(entered: string) {
+    setBusy(true);
+    setError("");
+
+    try {
+      await browserApi(ADJUST_ENDPOINT, {
+        body: JSON.stringify({ amount: value, mode, pin: entered, reason: reason.trim() }),
+        method: "POST",
+      });
+      await onDone();
+      onClose();
+    } catch (caught) {
+      setPin("");
+      setShake(true);
+      window.setTimeout(() => setShake(false), 400);
+      setError(caught instanceof Error ? caught.message : "Not saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog onOpenChange={(next) => (next || busy ? null : onClose())} open>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{step === "form" ? "Adjust balance" : "Enter your PIN"}</DialogTitle>
+          <DialogDescription>
+            {step === "form"
+              ? "This changes your statement balance. It stays on the statement with your reason and cannot be deleted."
+              : `${mode === "SET" ? "Set the balance to" : mode === "ADD" ? "Add" : "Remove"} ${currency(Math.abs(value))}${after !== null && mode !== "SET" ? ` · new balance ${currency(after)}` : ""}`}
+          </DialogDescription>
+        </DialogHeader>
+
+        {step === "form" ? (
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              {MODES.map(([key, label]) => (
+                <Pill active={mode === key} key={key} label={label} onClick={() => setMode(key)} />
+              ))}
+            </div>
+            <input
+              aria-label="Amount"
+              className={INPUT}
+              inputMode="numeric"
+              onChange={(event) =>
+                setAmount(event.target.value.replace(mode === "SET" ? /[^\d-]/g : /\D/g, ""))
+              }
+              placeholder="Rs"
+              value={amount}
+            />
+            <textarea
+              aria-label="Reason"
+              className={cn(INPUT, "h-20 resize-none py-2")}
+              maxLength={300}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="Why? e.g. Cash counted at the desk was Rs 2,000 short"
+              value={reason}
+            />
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Now</dt>
+                <dd className="font-semibold tabular-nums">{balance === null ? "—" : currency(balance)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">After</dt>
+                <dd className="font-semibold tabular-nums">{after === null || !amount ? "—" : currency(after)}</dd>
+              </div>
+            </dl>
+          </div>
+        ) : (
+          <div className="space-y-3 py-2">
+            <style>{`@keyframes pin-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}`}</style>
+            <PinBoxes
+              disabled={busy}
+              label="PIN"
+              onChange={(next) => {
+                setPin(next);
+                if (error) setError("");
+              }}
+              onComplete={(entered) => void submit(entered)}
+              shake={shake}
+              value={pin}
+            />
+          </div>
+        )}
+
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+        <DialogFooter>
+          <Button disabled={busy} onClick={() => (step === "pin" ? setStep("form") : onClose())} variant="outline">
+            {step === "pin" ? "Back" : "Cancel"}
+          </Button>
+          {step === "form" ? (
+            <Button disabled={!valid} onClick={() => setStep("pin")}>
+              Continue
+            </Button>
+          ) : null}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

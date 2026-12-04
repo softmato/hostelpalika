@@ -40,6 +40,7 @@ import (
 //	dev demo trial-ending     trial ends in 2 days → owner's reminder (bell + email)
 //	dev demo trial-ended      trial ended an hour ago → Free plan
 //	dev demo plan-past-due    a bought plan's period ended yesterday → renewal bill, PAST_DUE, Free plan
+//	dev demo free-readonly    after trial-ended: the Free over-cap hostel reaches its read-only day
 //	dev demo seed-bookings    one booking waiting for the hostel, one confirmed (ch 21b)
 //	dev demo statement-file   an eSewa statement (real export format) for the open seeded bills (ch 50a)
 //	dev demo restore          every date put back, the renewal bill voided, seeded bookings gone
@@ -417,6 +418,22 @@ func (d *demo) planPastDue(ctx context.Context) error {
 		return err
 	}
 	return run("payment-reminders", url.Values{})
+}
+
+// freeReadOnly: a hostel on Free and over its caps reaches its read-only day (planLimit.readOnlyFrom, set by the plan
+// limits when it went over). Run after trial-ended. restore clears it: the restored trial is not Free, so the limits
+// refresh drops planLimit.
+func (d *demo) freeReadOnly(ctx context.Context) error {
+	res, err := d.db.Collection("hostels").UpdateOne(ctx, bson.D{{Key: "_id", Value: d.hostel}, {Key: "planLimit.overSince", Value: bson.D{{Key: "$ne", Value: nil}}}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "planLimit.readOnlyFrom", Value: time.Now().Add(-time.Hour)}}}})
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount == 0 {
+		return errors.New("the demo hostel is not over the Free caps yet: run trial-ended and open the app once first")
+	}
+	fmt.Println("hostels: read-only from an hour ago")
+	return d.nudgeApps(ctx)
 }
 
 // seedBookings writes one booking waiting for the hostel and one confirmed. The

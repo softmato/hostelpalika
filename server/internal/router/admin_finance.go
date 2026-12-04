@@ -16,7 +16,7 @@ func mountAdminFinance(v1 *gin.RouterGroup, s *shared) {
 	s.J.Engine = engine
 	s.J.Finance = &financeadmin.Handler{DB: s.D.DB, Guards: s.Guards, Ledger: engine, Audit: s.Audit, Cache: s.Cache, RT: s.RT,
 		FinanceKey: s.Cfg.Crypto.FinanceMasterKey, FinancePrev: s.Cfg.Crypto.FinanceMasterKeyPrev, Production: s.Cfg.IsProduction(), R2: s.R2, Reader: s.Evidence,
-		Branches: &hostels.Admin{DB: s.D.DB},
+		Branches: &hostels.Admin{DB: s.D.DB}, LockPin: s.Auth.ConfirmLockPin,
 		Reports:  &reports.Admin{DB: s.D.DB, Guards: s.Guards, Cache: s.Cache, Spend: &expenses.Handler{DB: s.D.DB, Guards: s.Guards, Notify: s.Notify, Audit: s.Audit, RT: s.RT, Bump: s.Cache}}}
 	s.J.Finance.Register(v1)
 }

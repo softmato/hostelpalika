@@ -45,6 +45,21 @@ export function commissionFor(
   return Math.max(0, Math.round(((cycleTotal ?? 0) * terms.value) / 100));
 }
 
+/** The first plan's price after a creator coupon's percent off, in whole rupees. */
+export function couponPrice(amount: number, percent: number): number {
+  return Math.max(0, Math.round((amount * (100 - Math.min(90, Math.max(0, percent)))) / 100));
+}
+
+/** "20% off and 1 month free on your first plan", or "" for a code that gives nothing. */
+export function describeCouponOffer(offer: { bonus: PlanBonus; discountPercent: number }): string {
+  const parts = [
+    offer.discountPercent > 0 ? `${offer.discountPercent}% off` : "",
+    hasBonus(offer.bonus) ? `${describeBonus(offer.bonus)} free` : "",
+  ].filter(Boolean);
+
+  return parts.length ? `${parts.join(" and ")} on your first plan` : "";
+}
+
 export function normalizeHostelReferralCode(raw: string): string {
   return raw.replace(/[^a-z0-9]/gi, "").toUpperCase();
 }

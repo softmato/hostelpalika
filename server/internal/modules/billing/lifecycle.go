@@ -226,7 +226,7 @@ func (s *Settler) StartFreeMonths(ctx context.Context, hostelID bson.ObjectID, a
 	if actor != nil {
 		actorID = actor.Hex()
 	}
-	if err := s.goLive(ctx, sub.HostelID, source, actorID, nowMS()); err != nil {
+	if err := s.goLive(ctx, sub.HostelID, source, actorID, nowMS(), nil); err != nil {
 		return nil, err
 	}
 	var trial any
