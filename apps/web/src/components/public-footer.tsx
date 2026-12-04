@@ -134,7 +134,7 @@ export function PublicFooter() {
                   className="transition hover:text-primary"
                   href={href}
                   key={label}
-                  rel="noreferrer noopener"
+                  rel="me noreferrer noopener"
                   target="_blank"
                 >
                   {label}

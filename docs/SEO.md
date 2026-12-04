@@ -238,7 +238,11 @@ Sequence matters; each step unlocks the next.
    was 307 (temporary) on 2026-09-15.
 3. Create the Google Business Profile for HostelPalika (Softmato, Kathmandu) — same name, address and
    phone as the site footer.
-4. Fill Website Config → Social links; they become `sameAs` on the Organization record.
+4. ☑ Social links — 2026-12-04: Instagram, Facebook and YouTube (`@hostelpalika`) are the shipped
+   `social` defaults (TS `site-config.defaults.ts`, Go `schemas.json` regenerated); the footer shows
+   them with `rel="me"` and they are `sameAs` on the Organization record. Link
+   `https://hostelpalika.com/hostel-management-software` from each profile's bio and every video
+   description — those are the backlinks.
 5. Replace the placeholder `supportPhone` in Site Identity with a real number before it is published
    in structured data and on the Business Profile.
 6. List HostelPalika on software directories (Capterra, G2, GetApp, SaaSworthy, Software Suggest) and
@@ -255,5 +259,8 @@ Sequence matters; each step unlocks the next.
    largest single signal available and it costs one deploy of the other repo.
 10. Nothing external points here at all: `sameAs` is absent from the Organization record because
     every field in Website Config → Social is blank, the Play listing is still in review, and the
-    directories in item 6 were never done. Until some of that exists, `hostelpalika` stays a
+    directories in item 6 were never done.
+    2026-12-04: social profiles now exist and are `sameAs`; software page meta description carries the
+    price, its `sr-only` intro adds a city list and a Nepali paragraph (`lang="ne"`), keywords add
+    Nepali and long-tail variants. No visible text changed. Until some of that exists, `hostelpalika` stays a
     spelling Google corrects rather than a brand it knows.

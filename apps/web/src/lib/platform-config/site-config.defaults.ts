@@ -949,12 +949,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   /** Page titles, descriptions and the marketing pages written for search — see `seo.defaults.ts`. */
   seo: DEFAULT_SEO,
   social: {
-    facebook: "",
-    instagram: "",
+    facebook: "https://www.facebook.com/hostelpalika",
+    instagram: "https://www.instagram.com/hostelpalika",
     linkedin: "",
     tiktok: "",
     website: "",
-    youtube: "",
+    youtube: "https://www.youtube.com/@hostelpalika",
   },
   stats: [
     { label: "Verified hostels", suffix: "+", value: "1,248" },

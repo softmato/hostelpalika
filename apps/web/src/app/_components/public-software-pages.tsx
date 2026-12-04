@@ -129,7 +129,9 @@ export function SoftwarePage({
           <div className="sr-only">
             <p>{lead}</p>
             {moreIntro.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+              <p key={paragraph} lang={/[\u0900-\u097F]/.test(paragraph) ? "ne" : undefined}>
+                {paragraph}
+              </p>
             ))}
           </div>
         ) : null}

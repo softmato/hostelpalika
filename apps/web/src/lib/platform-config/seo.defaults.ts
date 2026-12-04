@@ -215,6 +215,17 @@ export const DEFAULT_SEO: SeoConfig = {
     "hostel mess management",
     "hostel attendance system",
     "PG management software",
+    "best hostel management software in Nepal",
+    "hostel management system in Kathmandu",
+    "hostel software Kathmandu",
+    "boys hostel management software",
+    "girls hostel management software",
+    "student hostel management system",
+    "hostel rent collection app",
+    "hostel accounting software Nepal",
+    "होस्टल म्यानेजमेन्ट सफ्टवेयर",
+    "होस्टल व्यवस्थापन प्रणाली",
+    "होस्टलपालिका",
     "Softmato",
     "HostelPalika by Softmato",
   ],
@@ -397,7 +408,7 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     software: {
       description:
-        "Hostel management software for Nepal: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and a PIN-locked app.",
+        "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",
       title: "Best Hostel Management Software in Nepal — Hostel Management System",
     },
     terms: {
@@ -534,11 +545,12 @@ export const DEFAULT_SEO: SeoConfig = {
         question: "Who makes {siteName}?",
       },
     ],
-    headline: "Hostel management system built for Nepal",
+    headline: "Hostel Management Software in Nepal",
     intro: [
       "{siteName} is hostel management software for boys hostels, girls hostels and co-living houses in Nepal. The rooms you rent, the people who live in them, what they owe and what they eat are kept in one place your whole team works from.",
       "It is also where students and parents look for hostels, so the hostel you run on {siteName} is a hostel they can find, compare and contact.",
-      "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal.",
+      "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal. It works for hostels anywhere in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara, Chitwan, Biratnagar, Butwal, Dharan and every other city — on the web and on Android.",
+      "{siteName} नेपालका होस्टलका लागि बनेको होस्टल म्यानेजमेन्ट सफ्टवेयर (होस्टल व्यवस्थापन प्रणाली) हो। बोइज होस्टल, गर्ल्स होस्टल र को-लिभिङका कोठा र बेड, बिक्रम संवत् महिनाअनुसार भाडा, eSewa र Khalti भुक्तानी, खाना, हाजिरी, अभिभावकको लगइन र वार्डन तथा कुकको काम एउटै एपमा हुन्छ। प्लान {fromPrice} प्रति महिनाबाट सुरु हुन्छ।",
     ],
     sections: [
       {
