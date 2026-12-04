@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "payments",
@@ -53,7 +53,7 @@
           "recent": [
             {
               "dueAmount": 500000,
-              "dueDate": "2026-11-04T13:31:08.509Z",
+              "dueDate": "2026-12-05T10:53:39.576Z",
               "hostelName": "Contract Hostel",
               "id": "6c0000000000000000000012",
               "month": "2083-06",
@@ -62,7 +62,7 @@
             },
             {
               "dueAmount": 100000,
-              "dueDate": "2026-11-05T13:31:08.509Z",
+              "dueDate": "2026-12-06T10:53:39.576Z",
               "hostelName": "Contract Hostel",
               "id": "6c0000000000000000000013",
               "month": null,
@@ -71,7 +71,7 @@
             },
             {
               "dueAmount": 500000,
-              "dueDate": "2026-10-04T13:31:08.509Z",
+              "dueDate": "2026-11-04T10:53:39.576Z",
               "hostelName": "Contract Hostel",
               "id": "6c0000000000000000000011",
               "month": "2083-05",
@@ -82,7 +82,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "payments page",
@@ -118,7 +118,7 @@
           "recent": [
             {
               "dueAmount": 500000,
-              "dueDate": "2026-11-04T13:31:08.509Z",
+              "dueDate": "2026-12-05T10:53:39.576Z",
               "hostelName": "Contract Hostel",
               "id": "6c0000000000000000000012",
               "month": "2083-06",
@@ -127,7 +127,7 @@
             },
             {
               "dueAmount": 100000,
-              "dueDate": "2026-11-05T13:31:08.509Z",
+              "dueDate": "2026-12-06T10:53:39.576Z",
               "hostelName": "Contract Hostel",
               "id": "6c0000000000000000000013",
               "month": null,
@@ -136,7 +136,7 @@
             },
             {
               "dueAmount": 500000,
-              "dueDate": "2026-10-04T13:31:08.509Z",
+              "dueDate": "2026-11-04T10:53:39.576Z",
               "hostelName": "Contract Hostel",
               "id": "6c0000000000000000000011",
               "month": "2083-05",
@@ -147,7 +147,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "dashboard signed out",
@@ -167,7 +167,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "dashboard as hostel admin",
@@ -190,7 +190,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "dashboard",
@@ -201,7 +201,12 @@
         "authorization": "Bearer {{access:6d0a00000000000000000002:PLATFORM_MODERATOR}}"
       }
     },
-    "masks": ["**dates", "data.report.series.hostels", "data.report.series.inquiries", "data.report.series.revenue"],
+    "masks": [
+      "**dates",
+      "data.report.series.hostels",
+      "data.report.series.inquiries",
+      "data.report.series.revenue"
+    ],
     "response": {
       "status": 200,
       "contentType": "application/json",
@@ -222,7 +227,7 @@
             "series": {
               "bucketDays": 7,
               "hostels": [
-                4,
+                0,
                 0,
                 0,
                 8,
@@ -236,11 +241,11 @@
                 0
               ],
               "labels": [
-                "2026-10-06T13:31:11.617Z",
-                "2026-10-13T13:31:11.617Z",
-                "2026-10-20T13:31:11.617Z",
-                "2026-10-27T13:31:11.617Z",
-                "2026-11-03T13:31:11.617Z"
+                "2026-11-06T10:53:46.006Z",
+                "2026-11-13T10:53:46.006Z",
+                "2026-11-20T10:53:46.006Z",
+                "2026-11-27T10:53:46.006Z",
+                "2026-12-04T10:53:46.006Z"
               ],
               "revenue": [
                 500000,
@@ -253,9 +258,9 @@
             "totalHostels": 24,
             "trends": {
               "activeResidents": {
-                "changePercent": 66.7,
+                "changePercent": null,
                 "current": 5,
-                "previous": 3
+                "previous": 0
               },
               "complaints": {
                 "changePercent": null,
@@ -278,14 +283,14 @@
                 "previous": 0
               },
               "serviceProviders": {
-                "changePercent": -100,
+                "changePercent": null,
                 "current": 0,
-                "previous": 8
+                "previous": 0
               },
               "totalHostels": {
-                "changePercent": 100,
+                "changePercent": null,
                 "current": 8,
-                "previous": 4
+                "previous": 0
               }
             },
             "windowDays": 30
@@ -293,7 +298,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "export as moderator",
@@ -316,7 +321,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "export bad report",
@@ -353,7 +358,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "export hostels csv",
@@ -371,7 +376,7 @@
       "status": 200,
       "contentType": "text/csv; charset=utf-8"
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "export payments csv",
@@ -389,7 +394,7 @@
       "status": 200,
       "contentType": "text/csv; charset=utf-8"
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "questioncall analytics signed out",
@@ -409,7 +414,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "questioncall analytics",
@@ -441,7 +446,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "questioncall analytics bad hostel",
@@ -478,7 +483,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "questioncall analytics csv",
@@ -496,6 +501,6 @@
       "status": 200,
       "contentType": "text/csv; charset=utf-8"
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 5e41f289"
   }
 ]

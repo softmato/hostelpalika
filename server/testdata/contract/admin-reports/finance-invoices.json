@@ -20,7 +20,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "invoices bad period",
@@ -57,7 +57,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "invoices 2083-05",
@@ -206,7 +206,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "invoices 2083-06",
@@ -336,7 +336,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "invoices 2083-08",
@@ -441,7 +441,7 @@
               "displayStatus": "NOT_BILLED",
               "notBilled": {
                 "amount": 7000,
-                "reason": "NOT_YET_DUE"
+                "reason": "NOT_YET_RUN"
               },
               "payment": null,
               "resident": {
@@ -466,7 +466,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "invoices current",
@@ -571,7 +571,7 @@
               "displayStatus": "NOT_BILLED",
               "notBilled": {
                 "amount": 7000,
-                "reason": "NOT_YET_DUE"
+                "reason": "NOT_YET_RUN"
               },
               "payment": null,
               "resident": {
@@ -596,7 +596,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "ledger resident",
@@ -619,7 +619,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "ledger",
@@ -746,11 +746,12 @@
           ],
           "expenses": [],
           "openingBalance": null,
+          "adjustments": [],
           "truncated": false
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "periods",
@@ -827,7 +828,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "resident ledger",
@@ -925,7 +926,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "resident ledger own fee",
@@ -1008,7 +1009,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "resident ledger bad id",
@@ -1031,7 +1032,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   },
   {
     "name": "resident ledger erased",
@@ -1054,6 +1055,6 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 6334ce3e"
+    "recorded": "http://localhost:3100 5e41f289"
   }
 ]
