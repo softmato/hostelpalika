@@ -4,6 +4,7 @@ import { ArrowUpRight, Building2, KeyRound, LayoutDashboard, LogOut, UserRound, 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { useConfirm } from "@/app/_components/confirm-dialog";
 import { CopyButton } from "@/app/_components/payment-method-ui";
 import { currency } from "@/app/_components/shared-ui";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,7 @@ export function CreatorDashboard({ initial }: { initial: CreatorBoard }) {
   const [notice, setNotice] = useState("");
   const [dialog, setDialog] = useState<"password" | "profile" | null>(null);
   const [busy, setBusy] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
   const { account, code, stats } = board;
 
   async function act(path: string, method: string, body: unknown, done: string) {
@@ -127,6 +129,10 @@ export function CreatorDashboard({ initial }: { initial: CreatorBoard }) {
   }
 
   async function signOut() {
+    if (!(await confirm({ actionLabel: "Sign out", description: "You will need your username and password to come back.", title: "Sign out?" }))) {
+      return;
+    }
+
     await signOutRequest();
     router.push("/login");
     router.refresh();
@@ -142,7 +148,7 @@ export function CreatorDashboard({ initial }: { initial: CreatorBoard }) {
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-linear-to-b from-primary/15 via-primary/5 to-transparent" />
         <div
           aria-hidden
-          className="pointer-events-none absolute right-0 top-0 hidden h-[420px] w-[62%] bg-cover bg-right-top bg-no-repeat [mask-image:linear-gradient(to_right,transparent,black_35%,black_80%,transparent),linear-gradient(to_bottom,black_70%,transparent)] [mask-composite:intersect] sm:block"
+          className="pointer-events-none absolute right-0 top-0 h-[420px] w-full bg-cover bg-right-top bg-no-repeat opacity-40 [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:opacity-100"
           style={{ backgroundImage: `url(${HERO})` }}
         />
 
@@ -370,6 +376,7 @@ export function CreatorDashboard({ initial }: { initial: CreatorBoard }) {
         }}
         open={dialog === "profile"}
       />
+      {confirmDialog}
       <PasswordDialog onClose={() => setDialog(null)} onDone={setNotice} open={dialog === "password"} />
     </main>
   );
