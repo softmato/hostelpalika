@@ -79,11 +79,12 @@ func (s *Service) cookFingerprintLock(ctx context.Context, u *userRow) (*bool, e
 	return &on, err
 }
 
-func (s *Service) hostelKyc(ctx context.Context, u *userRow) (*hostels.AccountKyc, error) {
+// hostelKyc: the KYC of the hostel `requested` (x-hostel-id) names, the main one when empty.
+func (s *Service) hostelKyc(ctx context.Context, u *userRow, requested string) (*hostels.AccountKyc, error) {
 	if u.Role != "HOSTEL_ADMIN" && u.Role != "WARDEN" {
 		return nil, nil
 	}
-	return hostels.KycForAccount(ctx, s.db, u.hostelIDs())
+	return hostels.KycForAccount(ctx, s.db, u.hostelIDs(), requested)
 }
 
 func tokenInput(u *userRow, sessionID, tempID string) platauth.TokenInput {
@@ -145,7 +146,7 @@ func (s *Service) issueSession(ctx context.Context, u *userRow, rc reqCtx, tempI
 	if err != nil {
 		return nil, err
 	}
-	kyc, err := s.hostelKyc(ctx, u)
+	kyc, err := s.hostelKyc(ctx, u, "")
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +226,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string, cookieSessio
 	if err != nil {
 		return nil, err
 	}
-	kyc, err := s.hostelKyc(ctx, u)
+	kyc, err := s.hostelKyc(ctx, u, "")
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +250,8 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string, cookieSessio
 var errBadToken = fail(http.StatusUnauthorized, "UNAUTHENTICATED", "Your session has expired.")
 
 // Me is getCurrentUser; the route adds pinLocked.
-func (s *Service) Me(ctx context.Context, accessToken string) (*MeUser, *platauth.Claims, error) {
+// activeHostel is the request's x-hostel-id: hostelKyc describes that hostel.
+func (s *Service) Me(ctx context.Context, accessToken, activeHostel string) (*MeUser, *platauth.Claims, error) {
 	claims, err := s.tokens.VerifyAccess(accessToken)
 	if err != nil {
 		return nil, nil, errBadToken
@@ -292,7 +294,7 @@ func (s *Service) Me(ctx context.Context, accessToken string) (*MeUser, *plataut
 			return
 		})
 	}
-	g.Go(func() (err error) { kyc, err = s.hostelKyc(gctx, u); return })
+	g.Go(func() (err error) { kyc, err = s.hostelKyc(gctx, u, activeHostel); return })
 	g.Go(func() (err error) { cook, err = s.cookFingerprintLock(gctx, u); return })
 	if err := g.Wait(); err != nil {
 		return nil, nil, err

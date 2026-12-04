@@ -38,31 +38,65 @@ type AccountKyc struct {
 	TrialEndsAt *string  `json:"trialEndsAt"`
 }
 
-// KycForAccount: the quick sign-up's KYC and trial, nil for every other hostel.
-func KycForAccount(ctx context.Context, db *mongo.Database, hostelIDs []string) (*AccountKyc, error) {
+type kycRow struct {
+	ID  bson.ObjectID `bson:"_id"`
+	Kyc *struct {
+		authz.Kyc   `bson:",inline"`
+		Note        *string    `bson:"note"`
+		SubmittedAt *time.Time `bson:"submittedAt"`
+	} `bson:"kyc"`
+	Name           string         `bson:"name"`
+	ParentHostelID *bson.ObjectID `bson:"parentHostelId"`
+	Slug           string         `bson:"slug"`
+}
+
+// activeKycRow is the hostel the request works in (authz.ActiveHostel, the
+// gate's own rule), or nil. Each hostel and branch has its own KYC: picking
+// "any hostel still owing one" froze an approved main the moment a branch was
+// added.
+func activeKycRow(rows []kycRow, hostelIDs []string, requested string) *kycRow {
+	refs := make([]authz.HostelRef, len(rows))
+	live := map[string]bool{}
+	for i, r := range rows {
+		refs[i] = authz.HostelRef{ID: r.ID.Hex(), Slug: r.Slug, Main: r.ParentHostelID == nil}
+		live[r.ID.Hex()] = true
+	}
+	open := []string{}
+	for _, id := range hostelIDs {
+		if live[id] {
+			open = append(open, id)
+		}
+	}
+	active := authz.ActiveHostel(requested, open, refs)
+	for i := range rows {
+		if len(active) == 1 && rows[i].ID.Hex() == active[0] {
+			return &rows[i]
+		}
+	}
+	return nil
+}
+
+// KycForAccount: the KYC and trial of the hostel the request works in
+// (`requested` is its x-hostel-id), nil unless that one is a quick sign-up.
+func KycForAccount(ctx context.Context, db *mongo.Database, hostelIDs []string, requested string) (*AccountKyc, error) {
 	ids := objectIDs(hostelIDs)
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	var h struct {
-		ID  bson.ObjectID `bson:"_id"`
-		Kyc *struct {
-			authz.Kyc   `bson:",inline"`
-			Note        *string    `bson:"note"`
-			SubmittedAt *time.Time `bson:"submittedAt"`
-		} `bson:"kyc"`
-		Name string `bson:"name"`
-	}
-	err := db.Collection("hostels").FindOne(ctx, bson.D{
+	cur, err := db.Collection("hostels").Find(ctx, bson.D{
 		{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}},
 		{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
-		{Key: "kyc.required", Value: true},
-	}, options.FindOne().SetProjection(bson.D{{Key: "kyc", Value: 1}, {Key: "name", Value: 1}})).Decode(&h)
-	if errors.Is(err, mongo.ErrNoDocuments) || err == nil && h.Kyc == nil {
-		return nil, nil
-	}
+	}, options.Find().SetProjection(bson.D{{Key: "kyc", Value: 1}, {Key: "name", Value: 1}, {Key: "parentHostelId", Value: 1}, {Key: "slug", Value: 1}}))
 	if err != nil {
 		return nil, err
+	}
+	var rows []kycRow
+	if err := cur.All(ctx, &rows); err != nil {
+		return nil, err
+	}
+	h := activeKycRow(rows, hostelIDs, requested)
+	if h == nil || h.Kyc == nil || !h.Kyc.Required {
+		return nil, nil
 	}
 	var sub struct {
 		TrialDays   *float64   `bson:"trialDays"`

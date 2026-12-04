@@ -397,9 +397,9 @@ export async function issueSessionForUser(
  * refresh — so the frozen menus are right from the first frame, not only after
  * the next revalidation. Hostel staff only; null for everyone else.
  */
-function hostelKycFor(user: { hostelIds: string[]; role: string }) {
+function hostelKycFor(user: { hostelIds: string[]; role: string }, activeHostel?: string | null) {
   return user.role === Role.HOSTEL_ADMIN || user.role === Role.WARDEN
-    ? kycForAccount(user.hostelIds)
+    ? kycForAccount(user.hostelIds, activeHostel)
     : Promise.resolve(null);
 }
 
@@ -1143,7 +1143,8 @@ export async function refreshAccessToken(
   };
 }
 
-export async function getCurrentUser(accessToken: string) {
+/** `activeHostel`: the request's `x-hostel-id` — `hostelKyc` describes that hostel. */
+export async function getCurrentUser(accessToken: string, activeHostel?: string | null) {
   await connectToDatabase();
 
   const payload = await verifyAccessToken(accessToken);
@@ -1192,7 +1193,7 @@ export async function getCurrentUser(accessToken: string) {
     : null;
 
   /** A quick sign-up's KYC and trial (docs/QUICK_SIGNUP_KYC_TRIAL.md); null otherwise. */
-  const hostelKyc = await hostelKycFor(safeUser);
+  const hostelKyc = await hostelKycFor(safeUser, activeHostel);
 
   return {
     ...safeUser,

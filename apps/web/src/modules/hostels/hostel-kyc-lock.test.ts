@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { isBlockedAfterTrial, isKycFrozenRequest, isKycLocked, isTrialOverWithoutKyc } from "./hostel-kyc-lock";
+import { Types } from "mongoose";
+
+import { isBlockedAfterTrial, isKycFrozenRequest, isKycLocked, isTrialOverWithoutKyc, pickActiveHostel } from "./hostel-kyc-lock";
 
 describe("isKycFrozenRequest", () => {
   it("refuses writes to frozen features", () => {
@@ -56,5 +58,31 @@ describe("after the trial, without an approved KYC", () => {
     // Not the hostel's portal: signing out, files, notifications stay usable.
     expect(isBlockedAfterTrial("POST", "/api/v1/auth/logout")).toBe(false);
     expect(isBlockedAfterTrial("POST", "/api/v1/files")).toBe(false);
+  });
+});
+
+// Field bug 2026-12-04: adding branches froze an approved main hostel, because
+// /auth/me reported whichever hostel still owed a KYC instead of the shown one.
+describe("pickActiveHostel", () => {
+  const main = new Types.ObjectId();
+  const branch = new Types.ObjectId();
+  const rows = [
+    { _id: branch, parentHostelId: main, slug: "branch" },
+    { _id: main, parentHostelId: null, slug: "main" },
+  ];
+  // A claim-back can put a branch first.
+  const ids = [branch.toString(), main.toString()];
+
+  it("is the main hostel without a header", () => {
+    expect(pickActiveHostel(null, ids, rows)).toEqual([main.toString()]);
+  });
+
+  it("follows the header, by id or slug", () => {
+    expect(pickActiveHostel(branch.toString(), ids, rows)).toEqual([branch.toString()]);
+    expect(pickActiveHostel("branch", ids, rows)).toEqual([branch.toString()]);
+  });
+
+  it("ignores a hostel the caller does not hold", () => {
+    expect(pickActiveHostel(new Types.ObjectId().toString(), ids, rows)).toEqual([main.toString()]);
   });
 });

@@ -255,7 +255,7 @@ func (h *Handler) me(c *gin.Context) {
 		httpx.Fail(c, fail(http.StatusUnauthorized, "UNAUTHENTICATED", "Access token is missing."))
 		return
 	}
-	u, claims, err := h.svc.Me(c, token)
+	u, claims, err := h.svc.Me(c, token, c.GetHeader(authz.ActiveHostelHeader))
 	if err != nil {
 		httpx.Fail(c, err)
 		return

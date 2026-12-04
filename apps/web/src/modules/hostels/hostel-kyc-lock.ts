@@ -132,27 +132,52 @@ export function isBlockedAfterTrial(method: string, pathname: string) {
   return !OPEN_AFTER_TRIAL.some((prefix) => under(pathname, prefix));
 }
 
+type HostelRef = { _id: Types.ObjectId; parentHostelId?: Types.ObjectId | null; slug?: string };
+
 /**
- * The KYC and trial an account's hostel is on, for `/auth/me` — the frozen
- * menus, the KYC screen's status line and the congratulations sheet all read
- * it. `null` for every hostel that did not come through the quick sign-up.
+ * The one hostel a staff account is working in: the `x-hostel-id` header (id
+ * or slug) when the caller holds it, else the main hostel — found by kind, not
+ * token order, since a claim-back re-grants branches first — else the first.
+ * A header naming a hostel the caller does not hold is ignored. **Pure.**
  */
-export async function kycForAccount(hostelIds: string[]) {
+export function pickActiveHostel(requested: string | null | undefined, hostelIds: string[], rows: HostelRef[]) {
+  if (hostelIds.length <= 1) return hostelIds;
+
+  const header = requested?.trim();
+  const bySlug = header ? rows.find((row) => row.slug === header)?._id.toString() : undefined;
+  const chosen = [header, bySlug].find((id) => id && hostelIds.includes(id));
+  const main = hostelIds.find((id) => rows.some((row) => row._id.toString() === id && !row.parentHostelId));
+
+  return [chosen ?? main ?? hostelIds[0]!];
+}
+
+/**
+ * The KYC and trial of the hostel the request works in (`requested` is its
+ * `x-hostel-id`), for `/auth/me` — the frozen menus, the KYC screen's status
+ * line and the congratulations sheet all read it. `null` unless that hostel
+ * came through the quick sign-up.
+ *
+ * Each hostel and branch has its own KYC. This used to answer with whichever
+ * hostel still owed one, so adding a branch froze an approved main hostel.
+ */
+export async function kycForAccount(hostelIds: string[], requested?: string | null) {
   const ids = hostelIds.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id));
 
   if (ids.length === 0) return null;
 
   await connectToDatabase();
 
-  const hostel = await HostelModel.findOne({ _id: { $in: ids }, isDeleted: { $ne: true }, "kyc.required": true })
-    .select("kyc name")
-    .lean<{
-      _id: Types.ObjectId;
+  const rows = await HostelModel.find({ _id: { $in: ids }, isDeleted: { $ne: true } })
+    .select("kyc name parentHostelId slug")
+    .lean<Array<HostelRef & {
       kyc?: { note?: string | null; required?: boolean; status?: string | null; submittedAt?: Date | null };
       name?: string;
-    } | null>();
+    }>>();
+  const live = hostelIds.filter((id) => rows.some((row) => row._id.toString() === id));
+  const [activeId] = pickActiveHostel(requested, live, rows);
+  const hostel = rows.find((row) => row._id.toString() === activeId);
 
-  if (!hostel?.kyc) return null;
+  if (!hostel?.kyc?.required) return null;
 
   const subscription = await HostelSubscriptionModel.findOne({ hostelId: hostel._id })
     .select("trialDays trialEndsAt")

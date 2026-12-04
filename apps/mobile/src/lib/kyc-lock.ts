@@ -1,6 +1,8 @@
 import { router } from "expo-router";
+import { useContext } from "react";
 
 import { useAppSelector } from "@/hooks/redux";
+import { OVERALL, ShownHostelContext } from "@/lib/active-hostel";
 import { openConfirm } from "@/lib/confirm";
 
 /**
@@ -46,11 +48,19 @@ export function isKycFrozenHref(href: string) {
   return !KYC_OWN.some((prefix) => under(href, prefix)) && FROZEN.some((prefix) => under(href, prefix));
 }
 
-/** The account's quick-sign-up state from `/auth/me`; `locked` is false for every older hostel. */
+/**
+ * The shown hostel's quick-sign-up state from `/auth/me`, which answers for the
+ * hostel the request names; `locked` is false for every older hostel. Each
+ * branch has its own KYC, so a `hostelKyc` about another branch — the moment
+ * after a switch, before `/auth/me` is read again — never freezes this one.
+ * Unset (`null`) is the main hostel, whose id the phone does not hold.
+ */
 export function useKycLock() {
   const kyc = useAppSelector((state) => state.auth.account?.hostelKyc ?? null);
+  const shown = useContext(ShownHostelContext);
+  const mine = !shown || shown === OVERALL || kyc?.hostelId === shown;
 
-  return { kyc, locked: Boolean(kyc?.locked) };
+  return { kyc: mine ? kyc : null, locked: mine && Boolean(kyc?.locked) };
 }
 
 /** "Please complete KYC" — what tapping anything frozen says. */

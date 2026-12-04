@@ -21,6 +21,7 @@ import {
   isBlockedWhileOverLimit,
   isPlanReadOnly,
   KYC_REQUIRED_MESSAGE,
+  pickActiveHostel,
   PLAN_OVER_LIMIT_MESSAGE,
   type KycRecord,
   TRIAL_ENDED_KYC_MESSAGE,
@@ -322,17 +323,7 @@ function activeHostel(
   hostelIds: string[],
   rows: Array<{ _id: Types.ObjectId; parentHostelId?: Types.ObjectId | null; slug?: string }>,
 ) {
-  if (hostelIds.length <= 1) return hostelIds;
-
-  const requested = request.headers.get(ACTIVE_HOSTEL_HEADER)?.trim();
-  const bySlug = requested ? rows.find((row) => row.slug === requested)?._id.toString() : undefined;
-  const chosen = [requested, bySlug].find((id) => id && hostelIds.includes(id));
-
-  // No header means the main hostel — found by kind, not token order: a claim-back
-  // re-grants branches before their main, which put a branch first.
-  const main = hostelIds.find((id) => rows.some((row) => row._id.toString() === id && !row.parentHostelId));
-
-  return [chosen ?? main ?? hostelIds[0]!];
+  return pickActiveHostel(request.headers.get(ACTIVE_HOSTEL_HEADER), hostelIds, rows);
 }
 
 /** 423 when every hostel the caller belongs to is suspended. */

@@ -27,7 +27,7 @@ import {
   logout as revokeSession,
 } from "@/lib/auth-api";
 import { revokePushToken } from "@/lib/push-notifications";
-import { setActiveHostelId } from "@/lib/active-hostel";
+import { getChosenHostelId, setActiveHostelId, subscribeActiveHostel } from "@/lib/active-hostel";
 import { flushOfflineWrites } from "@/lib/offline-writes";
 import { clearQueryCache } from "@/lib/query-cache";
 import { resetUploadNotifications } from "@/lib/upload-notifier";
@@ -60,6 +60,22 @@ bindSessionHandlers({
      */
     router.replace(reason === "SUSPENDED" ? "/(auth)/login" : "/(browse)");
   },
+});
+
+/*
+ * `hostelKyc` is the KYC of the hostel the request names (`x-hostel-id`): each
+ * branch has its own. Re-read it when a different hostel is picked, or a new
+ * branch's unapproved KYC stays on the main hostel's menus (and the reverse).
+ */
+let kycHostel = getChosenHostelId();
+subscribeActiveHostel(() => {
+  const picked = getChosenHostelId();
+
+  if (picked === kycHostel) return;
+  kycHostel = picked;
+  const role = store.getState().auth.account?.role;
+
+  if (role === ROLE.HOSTEL_ADMIN || role === ROLE.WARDEN) void revalidateSession();
 });
 
 export type BootResult = {

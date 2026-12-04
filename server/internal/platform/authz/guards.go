@@ -451,6 +451,23 @@ func (g *Guards) narrowToLiveHostels(c *gin.Context, p *Principal) (*Principal, 
 // (by id or slug, only if held), else the main hostel (found by kind, not token
 // order), else the first.
 func activeHostel(header string, ids []string, rows []hostelGateRow) []string {
+	refs := make([]HostelRef, len(rows))
+	for i, r := range rows {
+		refs[i] = HostelRef{ID: r.ID.Hex(), Slug: r.Slug, Main: r.ParentHostelID == nil}
+	}
+	return ActiveHostel(header, ids, refs)
+}
+
+// HostelRef is what picking the active hostel needs to know about one.
+type HostelRef struct {
+	ID, Slug string
+	Main     bool
+}
+
+// ActiveHostel narrows a staff account to the one hostel it is working in:
+// the x-hostel-id header (id or slug) when the caller holds it, else the main
+// hostel, else the first. /auth/me reports that same hostel's KYC.
+func ActiveHostel(header string, ids []string, rows []HostelRef) []string {
 	if len(ids) <= 1 {
 		return ids
 	}
@@ -459,7 +476,7 @@ func activeHostel(header string, ids []string, rows []hostelGateRow) []string {
 	if requested != "" {
 		for _, r := range rows {
 			if r.Slug == requested {
-				bySlug = r.ID.Hex()
+				bySlug = r.ID
 				break
 			}
 		}
@@ -470,7 +487,7 @@ func activeHostel(header string, ids []string, rows []hostelGateRow) []string {
 		}
 	}
 	for _, id := range ids {
-		if slices.ContainsFunc(rows, func(r hostelGateRow) bool { return r.ID.Hex() == id && r.ParentHostelID == nil }) {
+		if slices.ContainsFunc(rows, func(r HostelRef) bool { return r.ID == id && r.Main }) {
 			return []string{id}
 		}
 	}

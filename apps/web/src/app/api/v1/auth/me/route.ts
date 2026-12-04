@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { errorResponse, handleRouteError, successResponse } from "@/lib/api-response";
 import { withEtag } from "@/lib/etag";
+import { ACTIVE_HOSTEL_HEADER } from "@/lib/api-auth";
 import { getBearerToken, readAccessTokenCookie, verifyAccessToken } from "@/lib/auth";
 import { isPinUnlocked } from "@/lib/lock-pin-cookie";
 import { AuthServiceError, getCurrentUser } from "@/modules/auth/auth.service";
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
       return errorResponse("Access token is missing.", "UNAUTHENTICATED", 401);
     }
 
-    const user = await getCurrentUser(accessToken);
+    const user = await getCurrentUser(accessToken, request.headers.get(ACTIVE_HOSTEL_HEADER));
 
     /*
      * This browser still owes the app-lock PIN. A tab signed in before the PIN
