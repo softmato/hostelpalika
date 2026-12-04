@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "referrals as moderator",
@@ -40,7 +40,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "referrals",
@@ -68,16 +68,20 @@
               "commissionValue": 5,
               "contact": "",
               "createdAt": "2026-10-01T04:15:00.000Z",
+              "creator": null,
+              "discountPercent": 0,
               "id": "6c00000000000000000000a7",
-              "link": "https://hostelpalika.com/register-hostel?ref=PARTNER1",
+              "link": "https://hostelpalika.com/c/PARTNER1",
               "name": "Fixture Partner",
               "note": "",
               "offerDays": 10,
               "offerMonths": 2,
+              "offerText": "2 months and 10 days free on your first plan",
               "stats": {
                 "commission": 1000,
                 "live": 2,
                 "paid": 500,
+                "purchased": 0,
                 "registered": 2
               },
               "status": "ACTIVE"
@@ -88,16 +92,20 @@
               "commissionValue": 0,
               "contact": "",
               "createdAt": "2026-10-01T04:15:00.000Z",
+              "creator": null,
+              "discountPercent": 0,
               "id": "6c00000000000000000000a9",
-              "link": "https://hostelpalika.com/register-hostel?ref=RETIRED1",
+              "link": "https://hostelpalika.com/c/RETIRED1",
               "name": "Retired",
               "note": "",
               "offerDays": 0,
               "offerMonths": 1,
+              "offerText": "1 month free on your first plan",
               "stats": {
                 "commission": 0,
                 "live": 0,
                 "paid": 0,
+                "purchased": 0,
                 "registered": 0
               },
               "status": "INACTIVE"
@@ -108,16 +116,20 @@
               "commissionValue": 0,
               "contact": "",
               "createdAt": "2026-10-01T04:15:00.000Z",
+              "creator": null,
+              "discountPercent": 0,
               "id": "6c00000000000000000000ab",
-              "link": "https://hostelpalika.com/register-hostel?ref=GIFTONLY",
+              "link": "https://hostelpalika.com/c/GIFTONLY",
               "name": "Days only",
               "note": "",
               "offerDays": 1,
               "offerMonths": 0,
+              "offerText": "1 day free on your first plan",
               "stats": {
                 "commission": 0,
                 "live": 0,
                 "paid": 0,
+                "purchased": 0,
                 "registered": 0
               },
               "status": "ACTIVE"
@@ -137,6 +149,7 @@
               "id": "6d0e00000000000000000006",
               "kind": "PARTNER",
               "liveAt": "2026-10-01T04:15:00.000Z",
+              "purchasedAt": null,
               "refereeReward": "2 months and 10 days",
               "referrerReward": "",
               "status": "LIVE"
@@ -154,6 +167,7 @@
               "id": "6d0e00000000000000000007",
               "kind": "PARTNER",
               "liveAt": "2026-10-01T04:15:00.000Z",
+              "purchasedAt": null,
               "refereeReward": "2 months and 10 days",
               "referrerReward": "",
               "status": "LIVE"
@@ -178,7 +192,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "settings invalid",
@@ -216,7 +230,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "settings save",
@@ -256,7 +270,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code invalid",
@@ -310,7 +324,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code percent cap",
@@ -352,7 +366,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code create",
@@ -387,24 +401,28 @@
           "commissionType": "AMOUNT",
           "commissionValue": 300,
           "contact": "",
-          "createdAt": "2026-11-03T13:31:48.148Z",
-          "id": "6ae9e2440f6d781fa7b2efbb",
-          "link": "https://hostelpalika.com/register-hostel?ref=UNION1",
+          "createdAt": "2026-12-04T10:41:25.969Z",
+          "creator": null,
+          "discountPercent": 0,
+          "id": "6b1298d5501e8425efc40584",
+          "link": "https://hostelpalika.com/c/UNION1",
           "name": "College Union",
           "note": "",
           "offerDays": 0,
           "offerMonths": 1,
+          "offerText": "1 month free on your first plan",
           "stats": {
             "commission": 0,
             "live": 0,
             "paid": 0,
+            "purchased": 0,
             "registered": 0
           },
           "status": "ACTIVE"
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code create taken",
@@ -433,7 +451,7 @@
         "errorCode": "CODE_TAKEN"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code edit keeps offer",
@@ -459,7 +477,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code deactivate",
@@ -485,7 +503,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "code edit missing",
@@ -511,7 +529,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "mark paid",
@@ -536,7 +554,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "mark paid twice",
@@ -559,7 +577,7 @@
         "errorCode": "NOTHING_OWED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "mark paid already paid",
@@ -582,7 +600,7 @@
         "errorCode": "NOTHING_OWED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "mark paid bad id",
@@ -605,7 +623,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   },
   {
     "name": "referrals after",
@@ -632,17 +650,21 @@
               "commissionType": "AMOUNT",
               "commissionValue": 300,
               "contact": "",
-              "createdAt": "2026-11-03T13:31:48.148Z",
-              "id": "6ae9e2440f6d781fa7b2efbb",
-              "link": "https://hostelpalika.com/register-hostel?ref=UNION1",
+              "createdAt": "2026-12-04T10:41:25.969Z",
+              "creator": null,
+              "discountPercent": 0,
+              "id": "6b1298d5501e8425efc40584",
+              "link": "https://hostelpalika.com/c/UNION1",
               "name": "College Union",
               "note": "",
               "offerDays": 0,
               "offerMonths": 1,
+              "offerText": "1 month free on your first plan",
               "stats": {
                 "commission": 0,
                 "live": 0,
                 "paid": 0,
+                "purchased": 0,
                 "registered": 0
               },
               "status": "ACTIVE"
@@ -653,16 +675,20 @@
               "commissionValue": 5,
               "contact": "",
               "createdAt": "2026-10-01T04:15:00.000Z",
+              "creator": null,
+              "discountPercent": 0,
               "id": "6c00000000000000000000a7",
-              "link": "https://hostelpalika.com/register-hostel?ref=PARTNER1",
+              "link": "https://hostelpalika.com/c/PARTNER1",
               "name": "Fixture Partner",
               "note": "",
               "offerDays": 10,
               "offerMonths": 2,
+              "offerText": "2 months and 10 days free on your first plan",
               "stats": {
                 "commission": 1000,
                 "live": 2,
                 "paid": 1000,
+                "purchased": 0,
                 "registered": 2
               },
               "status": "ACTIVE"
@@ -673,16 +699,20 @@
               "commissionValue": 0,
               "contact": "",
               "createdAt": "2026-10-01T04:15:00.000Z",
+              "creator": null,
+              "discountPercent": 0,
               "id": "6c00000000000000000000a9",
-              "link": "https://hostelpalika.com/register-hostel?ref=RETIRED1",
+              "link": "https://hostelpalika.com/c/RETIRED1",
               "name": "Retired",
               "note": "",
               "offerDays": 0,
               "offerMonths": 1,
+              "offerText": "1 month free on your first plan",
               "stats": {
                 "commission": 0,
                 "live": 0,
                 "paid": 0,
+                "purchased": 0,
                 "registered": 0
               },
               "status": "INACTIVE"
@@ -693,16 +723,20 @@
               "commissionValue": 0,
               "contact": "",
               "createdAt": "2026-10-01T04:15:00.000Z",
+              "creator": null,
+              "discountPercent": 0,
               "id": "6c00000000000000000000ab",
-              "link": "https://hostelpalika.com/register-hostel?ref=GIFTONLY",
+              "link": "https://hostelpalika.com/c/GIFTONLY",
               "name": "Days only",
               "note": "",
               "offerDays": 1,
               "offerMonths": 0,
+              "offerText": "1 day free on your first plan",
               "stats": {
                 "commission": 0,
                 "live": 0,
                 "paid": 0,
+                "purchased": 0,
                 "registered": 0
               },
               "status": "ACTIVE"
@@ -713,7 +747,7 @@
               "code": "PARTNER1",
               "commission": {
                 "amount": 500,
-                "paidAt": "2026-11-03T13:31:53.297Z",
+                "paidAt": "2026-12-04T10:41:33.791Z",
                 "status": "PAID"
               },
               "createdAt": "2026-10-01T04:15:00.000Z",
@@ -722,6 +756,7 @@
               "id": "6d0e00000000000000000006",
               "kind": "PARTNER",
               "liveAt": "2026-10-01T04:15:00.000Z",
+              "purchasedAt": null,
               "refereeReward": "2 months and 10 days",
               "referrerReward": "",
               "status": "LIVE"
@@ -739,6 +774,7 @@
               "id": "6d0e00000000000000000007",
               "kind": "PARTNER",
               "liveAt": "2026-10-01T04:15:00.000Z",
+              "purchasedAt": null,
               "refereeReward": "2 months and 10 days",
               "referrerReward": "",
               "status": "LIVE"
@@ -763,6 +799,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 51ac8329"
   }
 ]
