@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, Building2, KeyRound, LayoutDashboard, LogOut, UserRound, Wallet } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -13,7 +14,6 @@ import { ApiRequestError, browserApi } from "@/lib/browser-api";
 import { signOutRequest } from "@/lib/sign-out";
 import { uploadFile } from "@/lib/uploads/uploader";
 import { cn } from "@/lib/utils";
-import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 
 type Payout = { accountName: string; accountNumber: string; bankName: string; method: "BANK" | "ESEWA" | "KHALTI" };
@@ -58,6 +58,9 @@ export type CreatorBoard = {
     status: "PAID" | "REJECTED" | "REQUESTED";
   }[];
 };
+
+/** The hero photo (right side of the header). Optional: missing, the green wash shows alone. */
+const HERO = "/creators/hero.webp";
 
 const METHODS: { key: Payout["method"]; label: string }[] = [
   { key: "ESEWA", label: "eSewa" },
@@ -130,178 +133,224 @@ export function CreatorDashboard({ initial }: { initial: CreatorBoard }) {
   }
 
   const open = board.withdrawals.find((row) => row.status === "REQUESTED");
+  const rate = stats && stats.registered > 0 ? Math.round((stats.purchased / stats.registered) * 100) : 0;
 
   return (
-    <main className="min-h-dvh bg-background pb-16">
-      <div className="relative rounded-b-[2rem] bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-5 sm:px-6">
-          <p className="font-heading text-base font-semibold">{PLATFORM_NAME}</p>
-          <div className="flex items-center gap-1">
-            <HeaderButton onClick={() => setDialog("profile")}>Edit profile</HeaderButton>
-            <HeaderButton onClick={() => setDialog("password")}>Password</HeaderButton>
-            <HeaderButton onClick={() => void signOut()}>Sign out</HeaderButton>
-          </div>
-        </div>
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 pb-16 pt-6 sm:px-6">
-          <Avatar image={account.image} name={account.name} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate font-heading text-2xl font-semibold">{account.name}</h1>
-            <p className="text-sm text-primary-foreground/80">@{account.username}</p>
-          </div>
-          {code ? <StatusPill status={code.status} /> : null}
-        </div>
-      </div>
+    <main className="min-h-dvh bg-muted/50 px-3 py-4 sm:px-6 sm:py-8">
+      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[28px] border border-border bg-card shadow-sm">
+        {/* Hero: a green wash, and the photo on the right fading into it. The photo is optional: a missing file leaves the wash. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-linear-to-b from-primary/15 via-primary/5 to-transparent" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-0 top-0 hidden h-[420px] w-[62%] bg-cover bg-right-top bg-no-repeat [mask-image:linear-gradient(to_right,transparent,black_35%,black_80%,transparent),linear-gradient(to_bottom,black_70%,transparent)] [mask-composite:intersect] sm:block"
+          style={{ backgroundImage: `url(${HERO})` }}
+        />
 
-      <div className="mx-auto -mt-10 max-w-5xl space-y-5 px-4 sm:px-6">
-        {code ? (
-          <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-[1fr_auto] sm:items-center">
-            <div className="min-w-0 space-y-1">
-              <p className="text-xs text-muted-foreground">Your link</p>
-              <p className="truncate font-medium text-foreground">{code.link.replace(/^https?:\/\//, "")}</p>
-              <p className="text-[13px] text-muted-foreground">
-                {code.offerText ? `Hostels get ${code.offerText}, after the free trial.` : "Hostels get the normal free trial."}
-              </p>
+        <div className="relative space-y-4 p-4 sm:p-6">
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="" className="h-7 w-auto" src="/brand/hostelpalika-mark.png" />
+              <span className="font-heading text-[15px] font-semibold text-foreground">Creators</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-dashed border-border px-3 py-1.5 font-mono text-sm tracking-widest text-foreground">
-                {code.code}
-              </span>
-              <CopyButton label="Copy code" value={code.code} />
-              <CopyButton label="Copy link" value={code.link} />
+            <nav aria-label="Sections" className="hidden items-center gap-1 rounded-full border border-border bg-card/80 p-1 backdrop-blur md:flex">
+              <NavPill href="#overview" icon={<LayoutDashboard className="size-4" />} label="Overview" />
+              <NavPill href="#hostels" icon={<Building2 className="size-4" />} label="Hostels" />
+              <NavPill href="#payout" icon={<Wallet className="size-4" />} label="Payouts" />
+            </nav>
+            <div className="flex items-center gap-1.5">
+              <RoundButton label="Edit profile" onClick={() => setDialog("profile")}>
+                <UserRound className="size-4" />
+              </RoundButton>
+              <RoundButton label="Change password" onClick={() => setDialog("password")}>
+                <KeyRound className="size-4" />
+              </RoundButton>
+              <RoundButton label="Sign out" onClick={() => void signOut()}>
+                <LogOut className="size-4" />
+              </RoundButton>
+              <Avatar image={account.image} name={account.name} size="sm" />
             </div>
-          </section>
-        ) : (
-          <section className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground shadow-sm">
-            No coupon is linked to this account yet.
-          </section>
-        )}
+          </header>
 
-        {code?.status === "PENDING" ? (
-          <Banner>We are looking at your sign-up. Your coupon works once we turn it on.</Banner>
-        ) : code?.status === "INACTIVE" ? (
-          <Banner>Your coupon is paused. Hostels cannot use it right now.</Banner>
-        ) : null}
+          <div className="pb-6 pt-8 sm:pb-16 sm:pt-14" id="overview">
+            <p className="text-sm text-muted-foreground">
+              {account.name} · @{account.username}
+            </p>
+            <h1 className="mt-1 font-heading text-4xl font-semibold leading-[1.05] tracking-tight text-foreground sm:text-5xl">
+              Creator
+              <br />
+              overview
+            </h1>
+          </div>
 
-        {notice ? (
-          <p aria-live="polite" className="rounded-xl bg-muted px-4 py-2.5 text-sm text-foreground">
-            {notice}
-          </p>
-        ) : null}
+          {notice ? (
+            <p aria-live="polite" className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground">
+              {notice}
+            </p>
+          ) : null}
 
-        {stats ? (
-          <>
-            <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatTile label="Signed up" note={`${stats.live} live`} value={String(stats.registered)} />
-              <StatTile
-                label="Bought a plan"
-                note={stats.registered > 0 ? `${Math.round((stats.purchased / stats.registered) * 100)}% of sign-ups` : "—"}
-                value={String(stats.purchased)}
-              />
-              <StatTile label="Earned" note={`${currency(stats.paid)} paid out`} value={currency(stats.earned)} />
-              <div className="flex flex-col justify-between gap-3 rounded-2xl bg-primary p-4 text-primary-foreground">
-                <div>
-                  <p className="text-[13px] text-primary-foreground/80">Available</p>
-                  <p className="font-heading text-2xl font-semibold">{currency(stats.available)}</p>
-                  {stats.requested > 0 ? (
-                    <p className="text-[12.5px] text-primary-foreground/80">{currency(stats.requested)} requested</p>
-                  ) : null}
-                </div>
-                <Button
-                  className="bg-primary-foreground text-primary hover:bg-primary-foreground/90"
-                  disabled={busy || stats.available <= 0 || Boolean(open)}
-                  onClick={() => void withdraw()}
-                  size="sm"
-                  type="button"
-                >
-                  {open ? "Request waiting" : "Send withdrawal request"}
-                </Button>
+          <div className="grid gap-3 lg:grid-cols-4">
+            <Glass className="flex flex-col gap-4 lg:row-span-2">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-heading text-base font-semibold text-foreground">Your coupon</p>
+                {code ? <StatusChip status={code.status} /> : null}
               </div>
-            </section>
-
-            <section className="grid gap-3 md:grid-cols-2">
-              <Breakdown
-                parts={[
-                  { label: "Bought a plan", tone: "brand", value: stats.purchased },
-                  { label: "Not yet", tone: "muted", value: stats.registered - stats.purchased },
-                ]}
-                title="Hostels"
-                total={String(stats.registered)}
-              />
-              <Breakdown
-                parts={[
-                  { label: "Paid out", tone: "brand", value: stats.paid },
-                  { label: "Requested", tone: "warning", value: stats.requested },
-                  { label: "Available", tone: "soft", value: stats.available },
-                ]}
-                format={currency}
-                title="Earnings"
-                total={currency(stats.earned)}
-              />
-            </section>
-
-            <Section title="Hostels that used your coupon">
-              {board.referrals.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">No hostel has used your coupon yet.</p>
+              {code ? (
+                <>
+                  <div className="space-y-2">
+                    <p className="rounded-xl border border-dashed border-border bg-card px-3 py-2.5 text-center font-mono text-xl tracking-[0.2em] text-foreground">
+                      {code.code}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <CopyButton label="Copy code" value={code.code} />
+                      <CopyButton label="Copy link" value={code.link} />
+                    </div>
+                    <p className="truncate text-[13px] text-muted-foreground">{code.link.replace(/^https?:\/\//, "")}</p>
+                  </div>
+                  {code.status === "PENDING" ? (
+                    <Note>Not approved yet. Your code will work after we approve it.</Note>
+                  ) : code.status === "INACTIVE" ? (
+                    <Note>Paused. Hostels cannot use your code right now.</Note>
+                  ) : null}
+                  <p className="text-[13px] text-muted-foreground">
+                    {code.offerText ? `Hostels get ${code.offerText} after the free trial.` : "Hostels get the normal free trial."}
+                  </p>
+                  {stats ? (
+                    <div className="mt-auto space-y-3 border-t border-border pt-4">
+                      <p className="text-[13px] font-medium text-foreground">Your hostels</p>
+                      <Bar label="Signed up" max={stats.registered} value={stats.registered} />
+                      <Bar label="Went live" max={stats.registered} value={stats.live} />
+                      <Bar label="Bought a plan" max={stats.registered} value={stats.purchased} />
+                    </div>
+                  ) : null}
+                </>
               ) : (
-                <ul className="divide-y divide-border">
-                  {board.referrals.map((row) => (
-                    <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={row.id}>
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Avatar name={row.hostelName} size="sm" />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-foreground">{row.hostelName}</p>
-                          <p className="text-[12.5px] text-muted-foreground">
-                            Joined {formatHostelDate(row.joinedAt)}
-                            {row.boughtAt ? ` · Bought ${formatHostelDate(row.boughtAt)}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Chip tone={row.boughtAt ? "brand" : "muted"}>{row.boughtAt ? "Bought a plan" : "On trial"}</Chip>
-                        {row.commission.status !== "NONE" ? (
-                          <Chip tone={row.commission.status === "PAID" ? "brand" : "warning"}>
-                            {currency(row.commission.amount)} {row.commission.status === "PAID" ? "paid" : "earned"}
-                          </Chip>
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-sm text-muted-foreground">No coupon is linked to this account yet.</p>
               )}
-            </Section>
+            </Glass>
 
-            <div className="grid gap-5 md:grid-cols-2">
-              <PayoutForm
-                busy={busy}
-                onSave={(payout) => act("/api/v1/creator/payout", "PUT", payout, "Payout details saved.")}
-                saved={board.payout}
-              />
-              <Section title="Withdrawals">
-                {board.withdrawals.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">No requests yet.</p>
+            {stats ? (
+              <>
+                <StatTile label="Signed up" note={`${stats.live} live`} value={String(stats.registered)} />
+                <StatTile label="Bought a plan" note={stats.registered > 0 ? `${rate}% of sign-ups` : "None yet"} value={String(stats.purchased)} />
+                <StatTile label="Earned" note={`${currency(stats.paid)} paid out`} value={currency(stats.earned)} />
+
+                <Glass className="lg:col-span-2">
+                  <p className="font-heading text-base font-semibold text-foreground">Earnings</p>
+                  <SemiGauge
+                    parts={[
+                      { label: "Paid out", tone: "brand", value: stats.paid },
+                      { label: "Requested", tone: "warning", value: stats.requested },
+                      { label: "Available", tone: "soft", value: stats.available },
+                    ]}
+                    total={currency(stats.earned)}
+                  />
+                </Glass>
+
+                <div className="flex flex-col justify-between gap-4 rounded-3xl bg-primary p-5 text-primary-foreground">
+                  <div>
+                    <p className="text-[13px] text-primary-foreground/80">Available to withdraw</p>
+                    <p className="mt-1 font-heading text-3xl font-semibold">{currency(stats.available)}</p>
+                    {stats.requested > 0 ? (
+                      <p className="mt-1 text-[12.5px] text-primary-foreground/80">{currency(stats.requested)} requested</p>
+                    ) : null}
+                  </div>
+                  <Button
+                    className="rounded-full bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+                    disabled={busy || stats.available <= 0 || Boolean(open)}
+                    onClick={() => void withdraw()}
+                    type="button"
+                  >
+                    {open ? "Request waiting" : "Withdraw"}
+                    <ArrowUpRight className="size-4" />
+                  </Button>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {stats ? (
+            <>
+              <Glass id="hostels">
+                <p className="mb-3 font-heading text-base font-semibold text-foreground">Hostels that used your coupon</p>
+                {board.referrals.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">No hostel has used your coupon yet.</p>
                 ) : (
-                  <ul className="divide-y divide-border">
-                    {board.withdrawals.map((row) => (
-                      <li className="flex items-center justify-between gap-3 py-3" key={row.id}>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-foreground">{currency(row.amount)}</p>
-                          <p className="truncate text-[12.5px] text-muted-foreground">
-                            {formatHostelDate(row.requestedAt)} · {METHODS.find((m) => m.key === row.payout.method)?.label}{" "}
-                            {row.payout.accountNumber}
-                            {row.note ? ` · ${row.note}` : ""}
-                          </p>
-                        </div>
-                        <Chip tone={row.status === "PAID" ? "brand" : row.status === "REQUESTED" ? "warning" : "muted"}>
-                          {row.status === "PAID" ? "Paid" : row.status === "REQUESTED" ? "Waiting" : "Not paid"}
-                        </Chip>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[560px] border-separate border-spacing-y-1.5 text-sm">
+                      <thead>
+                        <tr className="text-left text-[12.5px] text-muted-foreground">
+                          <th className="px-3 font-normal">Hostel</th>
+                          <th className="px-3 font-normal">Status</th>
+                          <th className="px-3 text-right font-normal">Commission</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {board.referrals.map((row) => (
+                          <tr className="bg-muted/50" key={row.id}>
+                            <td className="rounded-l-xl px-3 py-2.5">
+                              <p className="font-semibold text-foreground">{row.hostelName}</p>
+                              <p className="text-[12px] text-muted-foreground">
+                                Joined {formatHostelDate(row.joinedAt)}
+                                {row.boughtAt ? ` · Bought ${formatHostelDate(row.boughtAt)}` : ""}
+                              </p>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <Dot tone={row.boughtAt ? "brand" : row.status === "LIVE" ? "soft" : "muted"}>
+                                {row.boughtAt ? "Bought a plan" : row.status === "LIVE" ? "On free trial" : "Setting up"}
+                              </Dot>
+                            </td>
+                            <td className="rounded-r-xl px-3 py-2.5 text-right">
+                              {row.commission.status === "NONE" ? (
+                                <span className="text-muted-foreground">—</span>
+                              ) : (
+                                <>
+                                  <p className="font-semibold text-foreground">{currency(row.commission.amount)}</p>
+                                  <p className="text-[12px] text-muted-foreground">{row.commission.status === "PAID" ? "Paid" : "Earned"}</p>
+                                </>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-              </Section>
-            </div>
-          </>
-        ) : null}
+              </Glass>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <PayoutForm
+                  busy={busy}
+                  onSave={(payout) => act("/api/v1/creator/payout", "PUT", payout, "Payout details saved.")}
+                  saved={board.payout}
+                />
+                <Section title="Withdrawals">
+                  {board.withdrawals.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-muted-foreground">No requests yet.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {board.withdrawals.map((row) => (
+                        <li className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2.5" key={row.id}>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground">{currency(row.amount)}</p>
+                            <p className="truncate text-[12px] text-muted-foreground">
+                              {formatHostelDate(row.requestedAt)} · {METHODS.find((m) => m.key === row.payout.method)?.label}{" "}
+                              {row.payout.accountNumber}
+                              {row.note ? ` · ${row.note}` : ""}
+                            </p>
+                          </div>
+                          <Dot tone={row.status === "PAID" ? "brand" : row.status === "REQUESTED" ? "warning" : "muted"}>
+                            {row.status === "PAID" ? "Paid" : row.status === "REQUESTED" ? "Waiting" : "Not paid"}
+                          </Dot>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Section>
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
 
       <ProfileDialog
@@ -326,11 +375,25 @@ export function CreatorDashboard({ initial }: { initial: CreatorBoard }) {
   );
 }
 
-function HeaderButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+function NavPill({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
+  return (
+    <a
+      className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-muted-foreground transition first:bg-foreground first:text-background hover:text-foreground first:hover:text-background"
+      href={href}
+    >
+      {icon}
+      {label}
+    </a>
+  );
+}
+
+function RoundButton({ children, label, onClick }: { children: ReactNode; label: string; onClick: () => void }) {
   return (
     <button
-      className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-primary-foreground/90 transition hover:bg-primary-foreground/10"
+      aria-label={label}
+      className="flex size-9 items-center justify-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur transition hover:bg-muted"
       onClick={onClick}
+      title={label}
       type="button"
     >
       {children}
@@ -343,48 +406,70 @@ function Avatar({ image, name, size }: { image?: string | null; name: string; si
 
   return image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img alt={name} className={cn(box, "shrink-0 rounded-full object-cover ring-2 ring-primary-foreground/30")} src={image} />
+    <img alt={name} className={cn(box, "shrink-0 rounded-full object-cover")} src={image} />
   ) : (
-    <span
-      className={cn(
-        box,
-        "flex shrink-0 items-center justify-center rounded-full font-heading font-semibold",
-        size === "lg" ? "bg-primary-foreground/15 text-primary-foreground" : "bg-muted text-foreground",
-      )}
-    >
+    <span className={cn(box, "flex shrink-0 items-center justify-center rounded-full bg-primary font-heading font-semibold text-primary-foreground")}>
       {name.slice(0, 1).toUpperCase()}
     </span>
   );
 }
 
-function StatusPill({ status }: { status: "ACTIVE" | "INACTIVE" | "PENDING" }) {
+function StatusChip({ status }: { status: "ACTIVE" | "INACTIVE" | "PENDING" }) {
   return (
-    <span className="rounded-full bg-primary-foreground/15 px-3 py-1 text-[12.5px] font-medium">
-      {status === "ACTIVE" ? "Coupon live" : status === "PENDING" ? "Under review" : "Paused"}
-    </span>
+    <Dot tone={status === "ACTIVE" ? "brand" : status === "PENDING" ? "warning" : "muted"}>
+      {status === "ACTIVE" ? "Live" : status === "PENDING" ? "Not approved yet" : "Paused"}
+    </Dot>
   );
 }
 
-function Banner({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm text-foreground">{children}</p>;
+function Note({ children }: { children: ReactNode }) {
+  return <p className="rounded-xl bg-warning/10 px-3 py-2 text-[13px] text-foreground">{children}</p>;
+}
+
+/** The frosted card every block sits in, so the hero shows through at the top. */
+function Glass({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <section className={cn("rounded-3xl border border-border bg-card/80 p-5 backdrop-blur-md", className)} id={id}>
+      {children}
+    </section>
+  );
 }
 
 function StatTile({ label, note, value }: { label: string; note: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
-      <p className="text-[13px] text-muted-foreground">{label}</p>
-      <p className="font-heading text-2xl font-semibold text-foreground">{value}</p>
-      <p className="text-[12.5px] text-muted-foreground">{note}</p>
-    </div>
+    <Glass className="flex flex-col justify-between gap-6">
+      <p className="text-[13px] font-medium text-foreground">{label}</p>
+      <div>
+        <p className="font-heading text-3xl font-semibold tracking-tight text-foreground">{value}</p>
+        <p className="text-[12.5px] text-muted-foreground">{note}</p>
+      </div>
+    </Glass>
   );
 }
 
 function Section({ children, id, title }: { children: ReactNode; id?: string; title: string }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-4" id={id}>
-      <h2 className="mb-2 font-heading text-base font-semibold text-foreground">{title}</h2>
+    <Glass id={id}>
+      <h2 className="mb-3 font-heading text-base font-semibold text-foreground">{title}</h2>
       {children}
-    </section>
+    </Glass>
+  );
+}
+
+/** One step of the coupon's funnel: a labelled track filled by share of sign-ups. */
+function Bar({ label, max, value }: { label: string; max: number; value: number }) {
+  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
+
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between text-[12.5px]">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-medium text-foreground">{value}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   );
 }
 
@@ -399,86 +484,69 @@ const TONE_STROKE: Record<Tone, string> = {
 
 const TONE_DOT: Record<Tone, string> = {
   brand: "bg-primary",
-  muted: "bg-muted-foreground/30",
+  muted: "bg-muted-foreground/40",
   soft: "bg-primary/40",
   warning: "bg-warning",
 };
 
-/** A ring split by share, its total in the middle, a legend beside it. */
-function Breakdown({
-  format = String,
-  parts,
-  title,
-  total,
-}: {
-  format?: (value: number) => string;
-  parts: { label: string; tone: Tone; value: number }[];
-  title: string;
-  total: string;
-}) {
+/** A half ring split by share, the total under its arc, the legend below. */
+function SemiGauge({ parts, total }: { parts: { label: string; tone: Tone; value: number }[]; total: string }) {
   const sum = parts.reduce((all, part) => all + Math.max(part.value, 0), 0);
-  const r = 40;
-  const length = 2 * Math.PI * r;
-  let offset = 0;
+  const arc = "M 20 100 A 80 80 0 0 1 180 100";
+  let start = 0;
 
   return (
-    <section className="flex items-center gap-5 rounded-2xl border border-border bg-card p-4">
-      <svg aria-hidden className="size-28 shrink-0 -rotate-90" viewBox="0 0 100 100">
-        <circle className="stroke-muted" cx="50" cy="50" fill="none" r={r} strokeWidth="12" />
-        {sum > 0
-          ? parts.map((part) => {
-              const dash = (Math.max(part.value, 0) / sum) * length;
-              const circle = (
-                <circle
-                  className={TONE_STROKE[part.tone]}
-                  cx="50"
-                  cy="50"
-                  fill="none"
-                  key={part.label}
-                  r={r}
-                  strokeDasharray={`${dash} ${length - dash}`}
-                  strokeDashoffset={-offset}
-                  strokeWidth="12"
-                />
-              );
+    <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-end sm:gap-8">
+      <div className="relative w-full max-w-[260px]">
+        <svg aria-hidden className="w-full" viewBox="0 0 200 110">
+          <path className="stroke-muted" d={arc} fill="none" strokeLinecap="round" strokeWidth="14" />
+          {sum > 0
+            ? parts.map((part) => {
+                const share = (Math.max(part.value, 0) / sum) * 100;
+                const path = (
+                  <path
+                    className={TONE_STROKE[part.tone]}
+                    d={arc}
+                    fill="none"
+                    key={part.label}
+                    pathLength={100}
+                    strokeDasharray={`${share} 100`}
+                    strokeDashoffset={-start}
+                    strokeWidth="14"
+                  />
+                );
 
-              offset += dash;
+                start += share;
 
-              return circle;
-            })
-          : null}
-      </svg>
-      <div className="min-w-0 flex-1 space-y-2">
-        <div>
-          <p className="text-[13px] text-muted-foreground">{title}</p>
-          <p className="font-heading text-xl font-semibold text-foreground">{total}</p>
+                return path;
+              })
+            : null}
+        </svg>
+        <div className="absolute inset-x-0 bottom-0 text-center">
+          <p className="font-heading text-2xl font-semibold text-foreground">{total}</p>
+          <p className="text-[12px] text-muted-foreground">Total earned</p>
         </div>
-        <ul className="space-y-1">
-          {parts.map((part) => (
-            <li className="flex items-center justify-between gap-2 text-[13px]" key={part.label}>
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <span className={cn("size-2.5 rounded-full", TONE_DOT[part.tone])} />
-                {part.label}
-              </span>
-              <span className="font-medium text-foreground">{format(part.value)}</span>
-            </li>
-          ))}
-        </ul>
       </div>
-    </section>
+      <ul className="grid w-full flex-1 grid-cols-3 gap-3 sm:grid-cols-1">
+        {parts.map((part) => (
+          <li className="space-y-0.5 border-l-2 border-border pl-3 sm:flex sm:items-center sm:justify-between sm:space-y-0" key={part.label}>
+            <span className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+              <span className={cn("size-2 rounded-full", TONE_DOT[part.tone])} />
+              {part.label}
+            </span>
+            <span className="text-sm font-semibold text-foreground">{currency(part.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-function Chip({ children, tone }: { children: ReactNode; tone: Tone }) {
+/** A status with a coloured dot, as the table rows in the reference show it. */
+function Dot({ children, tone }: { children: ReactNode; tone: Tone }) {
   return (
-    <span
-      className={cn(
-        "rounded-full px-2.5 py-1 text-[12px] font-medium",
-        tone === "brand" && "bg-primary/10 text-primary",
-        tone === "warning" && "bg-warning/15 text-foreground",
-        (tone === "muted" || tone === "soft") && "bg-muted text-muted-foreground",
-      )}
-    >
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium text-foreground">
+      <span className={cn("size-2 rounded-full", TONE_DOT[tone])} />
       {children}
     </span>
   );

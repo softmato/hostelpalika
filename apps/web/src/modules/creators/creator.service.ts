@@ -53,7 +53,11 @@ export const creatorProfileSchema = z.object({
 export function isOwnPublicImage(url: string) {
   const bucket = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
 
-  return (bucket ? url.startsWith(`${bucket}/public-uploads/`) : false) || url.startsWith("/uploads/hostel-photos/");
+  // The key may carry a storage prefix before public-uploads/.
+  return (
+    (bucket ? url.startsWith(`${bucket}/`) && url.slice(bucket.length + 1).includes("public-uploads/") : false) ||
+    url.startsWith("/uploads/hostel-photos/")
+  );
 }
 
 export const withdrawalDecisionSchema = z.object({

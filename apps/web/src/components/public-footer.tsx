@@ -84,6 +84,7 @@ export function PublicFooter() {
       links: [
         ["About us", "/about"],
         ["Contact", "/contact"],
+        ["Become a creator", "/creators/join"],
         ["Community", "/community"],
         ...(features.serviceProviderSignup
           ? [["Service providers", "/service-providers"] as [string, string]]

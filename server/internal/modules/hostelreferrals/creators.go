@@ -390,7 +390,10 @@ func (h *Creators) requestWithdrawal(c *gin.Context) {
 
 // isOwnPublicImage: a picture our own public upload made (public/files/upload, visibility public).
 func (h *Creators) isOwnPublicImage(url string) bool {
-	return (h.PublicURL != "" && strings.HasPrefix(url, h.PublicURL+"/public-uploads/")) || strings.HasPrefix(url, "/uploads/hostel-photos/")
+	// The key may carry a write root or key prefix before public-uploads/.
+	base := strings.TrimRight(h.PublicURL, "/") + "/"
+	return (h.PublicURL != "" && strings.HasPrefix(url, base) && strings.Contains(url[len(base):], "public-uploads/")) ||
+		strings.HasPrefix(url, "/uploads/hostel-photos/")
 }
 
 // saveProfile is updateCreatorProfile: username (the login and the /c/ link
