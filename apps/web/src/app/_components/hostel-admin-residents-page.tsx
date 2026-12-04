@@ -6,6 +6,7 @@ import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/
 
 import {
   FileSpreadsheet,
+  FileText,
   Loader2,
   LogOut,
   MoreHorizontal,
@@ -64,6 +65,9 @@ import { downloadTable, type TableFormat } from "@/lib/downloads/downloader";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { toast } from "@/stores/toast-store";
+import { isSignatureComplete, SIGNATURE_HEIGHT, SIGNATURE_WIDTH } from "@/lib/signature";
+import { SignaturePad } from "@/components/signature-pad";
+import { ApplicantDocumentFields, ApplicantPhotoField, useApplicantUploads } from "./applicant-uploads";
 import { cn } from "@/lib/utils";
 
 import {
@@ -392,9 +396,9 @@ const FAMILY = [
 function AdmissionFields() {
   return (
     <>
-      <FormSection description="Everything the paper form asks. Only the name and number above are required." title="Personal">
-        <FormInput label="Date of birth" name="d.dateOfBirth" type="date" />
-        <FormSelect defaultValue="" label="Gender" name="d.gender">
+      <FormSection description="Everything the paper form asks. Their ID card is made from it, so it needs the starred ones." title="Personal">
+        <FormInput label="Date of birth" name="d.dateOfBirth" required type="date" />
+        <FormSelect defaultValue="" label="Gender" name="d.gender" required>
           <option value="">Select</option>
           {GENDER_OPTIONS.map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
@@ -434,7 +438,7 @@ function AdmissionFields() {
         <FormInput label="How long in the hostel" name="d.stayDuration" placeholder="1 year" />
       </FormSection>
 
-      <FormSection description="Fill in whoever applies. A number saves them as a guardian record." title="Family">
+      <FormSection description="At least one name with a contact no. — it is the guardian on their ID card." title="Family">
         {FAMILY.map(([key, , label]) => (
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3 lg:col-span-3" key={key}>
             <FormInput label={label} name={`d.${key}Name`} />
@@ -495,12 +499,68 @@ function detailsFromForm(form: FormData): ResidentDetails | undefined {
         : undefined,
     medicalNotes: v("medicalNotes"),
     municipality: v("municipality"),
+    signature: v("signature"),
     stayDuration: v("stayDuration"),
     tole: v("tole"),
     wardNo: v("wardNo"),
   };
 
   return Object.values(details).some((value) => (Array.isArray(value) ? value.length : value !== undefined)) ? details : undefined;
+}
+
+const DESK_DOCUMENT_LABELS = {
+  APPLICANT_ID: "Their ID (Citizenship, NID, Birth Certificate, or ID Card)",
+  GUARDIAN_ID: "Guardian's ID (Citizenship, NID, Birth Certificate, or ID Card)",
+};
+
+/**
+ * The no-card path makes their login and ID card from this form
+ * (`card-from-form.ts`), and a card needs a face, a signature and their ID — so
+ * the desk takes all three here. They reach the submit handler as hidden fields.
+ */
+function DeskCardFields() {
+  const uploads = useApplicantUploads((message) => toast.error({ title: message }));
+  const formLink = usePortalResource<{ guardianDocRequired?: boolean }>(
+    "/api/v1/hostel-admin/residents/admission-form-link",
+  );
+  const guardianRequired = Boolean(formLink.data?.guardianDocRequired);
+  const [signature, setSignature] = useState("");
+  const wide = "space-y-3 sm:col-span-2 lg:col-span-3 max-w-xl";
+
+  return (
+    <>
+      <FormSection description="Face clear and well lit — it goes on their ID card." title="Photo *">
+        <div className={wide}>
+          <ApplicantPhotoField hint="Take it now or upload one." title="Take their photo" uploads={uploads} />
+        </div>
+      </FormSection>
+      <FormSection description="Kept on their record; only staff can open them." title="Documents">
+        <div className={wide}>
+          <ApplicantDocumentFields guardianRequired={guardianRequired} labels={DESK_DOCUMENT_LABELS} uploads={uploads} />
+        </div>
+      </FormSection>
+      <FormSection description="Their own signature — it goes on the back of their ID card." title="Signature *">
+        <div className={wide}>
+          <SignaturePad onChange={setSignature} value={signature} />
+        </div>
+      </FormSection>
+      <input name="d.signature" type="hidden" value={signature} />
+      <input name="deskFiles" type="hidden" value={JSON.stringify(uploads.payload())} />
+      <input name="deskFilesProblem" type="hidden" value={uploads.problem(guardianRequired, false) ?? ""} />
+    </>
+  );
+}
+
+/** What the ID card made from the desk's form still lacks (the server's `cardGap`, plus the photo). */
+function deskCardProblem(form: FormData): string | null {
+  const v = (key: string) => optionalField(form, key) ?? "";
+
+  if (!FAMILY.some(([key]) => v(`d.${key}Name`).length >= 2 && v(`d.${key}Phone`).replace(/\D/g, "").length >= 7)) {
+    return "Write a parent's name and contact no. — it is the guardian on their ID card.";
+  }
+  if (!isSignatureComplete(v("d.signature"))) return "Have them sign — the signature goes on their ID card.";
+
+  return v("deskFilesProblem") || null;
 }
 
 /**
@@ -515,6 +575,82 @@ function PanelSection({ children, title }: { children: ReactNode; title: string 
       </h3>
       {children}
     </section>
+  );
+}
+
+type ResidentDossier = {
+  resident: {
+    details?: { signature?: string } | null;
+    documents?: { assetId: string; id: string; label: string }[];
+    photo?: string | null;
+  };
+};
+
+/** One file on the resident; a PDF has no thumbnail, so it falls back to an icon. */
+function FileTile({ href, label, src }: { href: string; label: string; src: string }) {
+  const [broken, setBroken] = useState(false);
+
+  return (
+    <a
+      className="group block overflow-hidden rounded-xl border border-border bg-background transition hover:border-primary/50"
+      href={href}
+      rel="noreferrer"
+      target="_blank"
+    >
+      <div className="flex aspect-[4/3] items-center justify-center bg-muted">
+        {broken ? (
+          <FileText className="size-8 text-muted-foreground" />
+        ) : (
+          // Private, served by the authenticated file route; the optimizer has no cookies.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img alt={label} className="size-full object-cover" onError={() => setBroken(true)} src={src} />
+        )}
+      </div>
+      <p className="truncate px-2.5 py-2 text-xs font-semibold text-foreground">{label}</p>
+    </a>
+  );
+}
+
+/**
+ * What they handed in: the photo (their ID card's, or the admission form's),
+ * the citizenship / ID scans from the form, and the signature they drew.
+ */
+function ResidentDocuments({ resident }: { resident: Resident }) {
+  const dossier = usePortalResource<ResidentDossier>(`/api/v1/hostel-admin/residents/${resident.id}`);
+  const data = dossier.data?.resident;
+  // The card made from the form wears the form's photo, so show one, not both.
+  const cardPhoto = resident.account?.image?.startsWith("/api/v1/users/") ? resident.account.image : null;
+  const photo = data?.photo ?? cardPhoto;
+  const signature = data?.details?.signature;
+
+  if (dossier.state === "loading") return <LoadingRows />;
+  if (dossier.state === "error") return <EmptyInline label="Documents could not be loaded." />;
+  if (!photo && !signature && !data?.documents?.length) {
+    return <EmptyInline label="No photo or documents on file yet." />;
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-2.5">
+      {photo ? <FileTile href={apiUrl(photo)} label="Photo" src={apiUrl(photo)} /> : null}
+      {data?.documents?.map((document) => (
+        <FileTile
+          href={apiUrl(`/api/v1/files/${document.assetId}/url`)}
+          key={document.id}
+          label={document.label}
+          src={apiUrl(`/api/v1/files/${document.assetId}/url?variant=THUMBNAIL`)}
+        />
+      ))}
+      {signature ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-background">
+          <div className="flex aspect-[4/3] items-center justify-center bg-white p-2 text-neutral-900">
+            <svg aria-label="Signature" className="w-full" role="img" viewBox={`0 0 ${SIGNATURE_WIDTH} ${SIGNATURE_HEIGHT}`}>
+              <path d={signature} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={6} />
+            </svg>
+          </div>
+          <p className="truncate px-2.5 py-2 text-xs font-semibold text-foreground">Signature</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -910,6 +1046,15 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
       const form = new FormData(formElement);
       // Typed by hand (no card, no Form QR): the admission-form answers on this screen.
       const manualDetails = prefill || fromForm ? undefined : detailsFromForm(form);
+      const deskProblem = prefill || fromForm ? null : deskCardProblem(form);
+
+      if (deskProblem) {
+        toast.error({ title: deskProblem });
+        return;
+      }
+
+      // The desk's photo and ID scans, claimed for this hostel by the intake.
+      const deskFiles = prefill || fromForm ? {} : (JSON.parse(String(form.get("deskFiles") || "{}")) as object);
 
       setSaveBusy(true);
 
@@ -979,6 +1124,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             // marks the form added.
             admissionFormId: fromForm?.id,
             details: fromForm?.details ?? manualDetails,
+            ...deskFiles,
           }),
           method: "POST",
         });
@@ -1439,7 +1585,12 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             </FormSection>
 
             {/* A scanned card or a sent Form QR already answered all of this. */}
-            {!prefill && !fromForm ? <AdmissionFields /> : null}
+            {!prefill && !fromForm ? (
+              <>
+                <AdmissionFields />
+                <DeskCardFields />
+              </>
+            ) : null}
 
             <FormSection
               description="Picking a room type sets that type's monthly rent automatically."
@@ -1937,6 +2088,10 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       </div>
                     ) : null}
                   </dl>
+                </PanelSection>
+
+                <PanelSection title="Documents">
+                  <ResidentDocuments key={selectedResident.id} resident={selectedResident} />
                 </PanelSection>
 
                 <PanelSection title="Guardian">

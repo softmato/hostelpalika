@@ -198,6 +198,29 @@ export function cardProblem(draft: ApplicantDraft): string | null {
   return null;
 }
 
+/**
+ * The warden's form makes their login and ID card too (`card-from-form.ts`), so
+ * it needs what the card prints: `cardProblem` in the warden's words, plus the
+ * photo, which the card cannot be minted without. A parent needs a name as well
+ * as a number — a number alone is not a guardian on the card.
+ */
+export function deskCardProblem(draft: ApplicantDraft, photo: ApplicantPhoto | null): string | null {
+  if (!draft.dateOfBirth.trim()) return "Write their date of birth.";
+  if (!draft.gender) return "Choose their gender.";
+  if (
+    !FAMILY.some(
+      ({ key }) => draft[`${key}Name`].trim().length >= 2 && draft[`${key}Phone`].replace(/\D/g, "").length >= 7,
+    )
+  ) {
+    return "Write a parent's name and contact number.";
+  }
+  if (!photo) return "Take their photo — it goes on their ID card.";
+  if (!photoPayload(photo)) return "The photo is still uploading.";
+  if (!draft.signature) return "Have them sign the form.";
+
+  return null;
+}
+
 /** The draft as the server's `residentDetailsSchema` reads it; blank boxes are left out. */
 export function detailsFromDraft(draft: ApplicantDraft): ResidentDetails {
   const v = (field: ApplicantField) => draft[field].trim() || undefined;

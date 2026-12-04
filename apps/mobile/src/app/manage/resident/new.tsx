@@ -83,6 +83,7 @@ import {
   documentsPayload,
   documentsProblem,
   applicantProblem,
+  deskCardProblem,
   detailsContacts,
   detailsFromDraft,
   emptyApplicantDraft,
@@ -209,7 +210,7 @@ export default function NewResidentScreen() {
     [],
   );
   const [residentType, setResidentType] = useState<ResidentType>("STUDENT");
-  /** Their face, taken or uploaded at the desk — optional for the warden. */
+  /** Their face, taken or uploaded at the desk — required: it goes on the ID card made from the form. */
   const [photo, setPhoto] = useState<ApplicantPhoto | null>(null);
   const [signing, setSigning] = useState(false);
   /** Citizenship / ID scans: their own always, the guardian's when Settings → Form details says so. */
@@ -764,7 +765,9 @@ export default function NewResidentScreen() {
   const toTerms = () => {
     const problem =
       identity?.kind === "manual"
-        ? (applicantProblem(draft) ?? documentsProblem(documents, guardianDocRequired))
+        ? (applicantProblem(draft) ??
+          deskCardProblem(draft, photo) ??
+          documentsProblem(documents, guardianDocRequired))
         : null;
 
     if (problem) {

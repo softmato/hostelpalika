@@ -174,7 +174,8 @@ export const roleLandingPath: Record<Role, string> = {
   [Role.COOK]: "/cook",
   [Role.RESIDENT]: "/resident/dashboard",
   [Role.GUARDIAN]: "/guardian/dashboard",
-  [Role.CREATOR]: "/creator",
+  // Home, like any visitor; the header's "Creator dashboard" opens `/creator`.
+  [Role.CREATOR]: "/",
   [Role.PUBLIC]: "/",
 };
 

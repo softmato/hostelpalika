@@ -1,18 +1,21 @@
 "use client";
 
-import { AlertTriangle, Camera, CheckCircle2, FileText, ImagePlus, Smartphone, UserRound } from "@/components/icons";
+import { AlertTriangle, CheckCircle2, Smartphone } from "@/components/icons";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
-import { PhotoCropper } from "@/components/photo-cropper";
+import {
+  ApplicantDocumentFields,
+  ApplicantPhotoField,
+  useApplicantUploads,
+  type DocumentKind,
+} from "@/app/_components/applicant-uploads";
 import { SignaturePad } from "@/components/signature-pad";
 import { Button } from "@/components/ui/button";
-import { WebCameraModal } from "@/components/web-camera-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicShell } from "@/app/_components/shared";
 import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
-import { uploadRegistrationDocument } from "@/lib/uploads/registration-document";
 
 /**
  * `/join/apply/{token}` — a hostel's admission form, filled by the person who
@@ -29,43 +32,12 @@ type PageView = {
 };
 
 /** Citizenship / ID scans. Their own is always required; the guardian's per the hostel. */
-const DOCUMENT_KINDS = [
-  ["APPLICANT_ID", "Your ID (Citizenship, NID, Birth Certificate, or ID Card)"],
-  ["GUARDIAN_ID", "Guardian's ID (Citizenship, NID, Birth Certificate, or ID Card)"],
-] as const;
-
-type DocumentKind = (typeof DOCUMENT_KINDS)[number][0];
-
-type Scan = { claimToken?: string; fileAssetId?: string; name: string; preview: string | null };
-
-/**
- * A phone camera's photo cut to 1600px, so it stays under the anonymous
- * upload's 5 MB cap. Small files and anything that will not decode go as they are.
- */
-async function shrinkImage(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.size <= 1_500_000) return file;
-
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-
-    return blob ? new File([blob], `${file.name.replace(/\.\w+$/, "")}.jpg`, { type: "image/jpeg" }) : file;
-  } catch {
-    return file;
-  }
-}
+const DOCUMENT_LABELS: Record<DocumentKind, string> = {
+  APPLICANT_ID: "Your ID (Citizenship, NID, Birth Certificate, or ID Card)",
+  GUARDIAN_ID: "Guardian's ID (Citizenship, NID, Birth Certificate, or ID Card)",
+};
 
 type Draft = Record<string, string>;
-
-/** The face on the form; no `fileAssetId` yet means it is still uploading. */
-type Photo = { claimToken?: string; fileAssetId?: string; preview: string };
 
 type Field = { full?: boolean; key: string; label: string; type?: "date" | "tel" | "email"; placeholder?: string };
 
@@ -151,12 +123,7 @@ const inputClass =
   "h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand-teal";
 
 /** The form as the server's `admissionFormInputSchema` reads it. */
-function toPayload(
-  draft: Draft,
-  agreed: boolean,
-  photo: { claimToken: string; fileAssetId: string },
-  documents: { claimToken: string; fileAssetId: string; kind: DocumentKind }[],
-) {
+function toPayload(draft: Draft, agreed: boolean, files: ReturnType<ReturnType<typeof useApplicantUploads>["payload"]>) {
   const v = (key: string) => draft[key]?.trim() ?? "";
   const family = (["father", "mother", "spouse"] as const)
     .filter((who) => v(`${who}Name`).length >= 2)
@@ -204,8 +171,7 @@ function toPayload(
     firstName: v("firstName"),
     lastName: v("lastName"),
     phone: v("phone"),
-    photo,
-    documents,
+    ...files,
   };
 }
 
@@ -217,60 +183,17 @@ export function AdmissionFormPage({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [camera, setCamera] = useState(false);
-  const [cropping, setCropping] = useState<File | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [scans, setScans] = useState<Partial<Record<DocumentKind, Scan>>>({});
+  const uploads = useApplicantUploads(setError);
   const view = page.data ?? null;
   const guardianDocRequired = Boolean(view?.guardianDocRequired);
-
-  async function attachScan(kind: DocumentKind, picked: File) {
-    const file = await shrinkImage(picked);
-
-    setScans((current) => ({
-      ...current,
-      [kind]: { name: file.name, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null },
-    }));
-
-    try {
-      const uploaded = await uploadRegistrationDocument(file, "Document");
-
-      setScans((current) => (current[kind] ? { ...current, [kind]: { ...current[kind], ...uploaded } } : current));
-    } catch {
-      setScans((current) => ({ ...current, [kind]: undefined }));
-      setError("That document could not be uploaded. Try another photo of it.");
-    }
-  }
-
-  /** Up the moment it is chosen, privately — the hostel reads it through its own staff route. */
-  async function attachPhoto(file: File) {
-    setPhoto({ preview: URL.createObjectURL(file) });
-
-    try {
-      const uploaded = await uploadRegistrationDocument(file, "Your photo");
-
-      setPhoto((current) => (current ? { ...current, ...uploaded } : current));
-    } catch {
-      setPhoto(null);
-      setError("That photo could not be uploaded. Try another one.");
-    }
-  }
 
   async function send() {
     setError("");
 
     if (!draft.firstName?.trim() || !draft.lastName?.trim()) return setError("Write your first and last name.");
     if ((draft.phone ?? "").replace(/\D/g, "").length < 7) return setError("Write your contact number.");
-    if (!photo) return setError("Add your photo — take one or upload one.");
-    if (!photo.fileAssetId || !photo.claimToken) return setError("Your photo is still uploading.");
-    if (Object.values(scans).some((scan) => scan && !scan.fileAssetId)) {
-      return setError("A document is still uploading.");
-    }
-    if (!scans.APPLICANT_ID) return setError("Add a photo of your ID (Citizenship, NID, Birth Certificate, or ID Card).");
-    if (guardianDocRequired && !scans.GUARDIAN_ID) {
-      return setError("This hostel needs your guardian's ID (Citizenship, NID, Birth Certificate, or ID Card) too.");
-    }
+    const uploadProblem = uploads.problem(guardianDocRequired, true);
+    if (uploadProblem) return setError(uploadProblem);
     // The rest of what their ID card prints: registering them makes the card from this form.
     if (!/^\S+@\S+\.\S+$/.test(draft.email?.trim() ?? "")) return setError("Write your email — you log in with it.");
     if (!draft.dateOfBirth) return setError("Write your date of birth.");
@@ -285,20 +208,7 @@ export function AdmissionFormPage({ token }: { token: string }) {
 
     try {
       await browserApi(url, {
-        body: JSON.stringify(
-          toPayload(
-            draft,
-            agreed,
-            { claimToken: photo.claimToken, fileAssetId: photo.fileAssetId },
-            DOCUMENT_KINDS.flatMap(([kind]) => {
-              const scan = scans[kind];
-
-              return scan?.fileAssetId && scan.claimToken
-                ? [{ claimToken: scan.claimToken, fileAssetId: scan.fileAssetId, kind }]
-                : [];
-            }),
-          ),
-        ),
+        body: JSON.stringify(toPayload(draft, agreed, uploads.payload())),
         method: "POST",
       });
       setSent(true);
@@ -361,142 +271,20 @@ export function AdmissionFormPage({ token }: { token: string }) {
 
   const set = (key: string, value: string) => setDraft((current) => ({ ...current, [key]: value }));
 
-  const uploading = Boolean(photo && !photo.fileAssetId);
-
   return (
     <Shell city={view.hostel.city} hostelName={view.hostel.name}>
-      {camera ? (
-        <WebCameraModal
-          aspectRatio={1}
-          facingMode="user"
-          onCapture={(file) => {
-            setCamera(false);
-            void attachPhoto(file);
-          }}
-          onClose={() => setCamera(false)}
-          title="Take your photo"
-        />
-      ) : null}
-      {cropping ? (
-        <PhotoCropper
-          file={cropping}
-          onCancel={() => setCropping(null)}
-          onCropped={(file) => {
-            setCropping(null);
-            void attachPhoto(file);
-          }}
-        />
-      ) : null}
-
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Your photo *</h2>
-        <div className="flex items-center gap-4">
-          <div
-            className={`flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-brand-teal bg-muted ${
-              uploading ? "opacity-50" : ""
-            }`}
-          >
-            {photo ? (
-              // A local preview of the picked file, never a remote URL.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img alt="Your photo" className="size-full object-cover" src={photo.preview} />
-            ) : (
-              <UserRound className="size-10 text-muted-foreground" />
-            )}
-          </div>
-          <div className="flex flex-1 flex-col gap-2">
-            <Button className="h-10" disabled={uploading} onClick={() => setCamera(true)} type="button">
-              <Camera className="size-4" />
-              {photo ? "Take again" : "Take photo"}
-            </Button>
-            <Button
-              className="h-10"
-              disabled={uploading}
-              onClick={() => fileInput.current?.click()}
-              type="button"
-              variant="outline"
-            >
-              <ImagePlus className="size-4" />
-              Upload photo
-            </Button>
-            <input
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-
-                event.target.value = "";
-                if (file) setCropping(file);
-              }}
-              ref={fileInput}
-              type="file"
-            />
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {uploading ? "Uploading your photo…" : "Face clear and well lit. The hostel checks you against it."}
-        </p>
+        <ApplicantPhotoField
+          hint="Face clear and well lit. The hostel checks you against it."
+          title="Take your photo"
+          uploads={uploads}
+        />
       </section>
 
       <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Documents</h2>
-        {DOCUMENT_KINDS.map(([kind, label]) => {
-          const scan = scans[kind];
-          const required = kind === "APPLICANT_ID" || guardianDocRequired;
-          const waiting = Boolean(scan && !scan.fileAssetId);
-          const pick = (event: React.ChangeEvent<HTMLInputElement>) => {
-            const file = event.target.files?.[0];
-
-            event.target.value = "";
-            if (file) void attachScan(kind, file);
-          };
-          const button =
-            "inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border text-sm font-medium hover:bg-muted";
-
-          return (
-            <div className="space-y-3 border-t border-border pt-4 first-of-type:border-t-0 first-of-type:pt-0" key={kind}>
-              <div className="flex items-center gap-3">
-                <div
-                  className={`flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted ${
-                    waiting ? "opacity-50" : ""
-                  }`}
-                >
-                  {scan?.preview ? (
-                    // A local preview of the picked file, never a remote URL.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img alt={label} className="size-full object-cover" src={scan.preview} />
-                  ) : (
-                    <FileText className="size-6 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{label}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {waiting ? "Uploading…" : scan ? scan.name : required ? "Required" : "Optional"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <label className={button}>
-                  <Camera className="size-4" />
-                  {scan ? "Take again" : "Take photo"}
-                  <input accept="image/*" capture="environment" className="hidden" disabled={waiting} onChange={pick} type="file" />
-                </label>
-                <label className={button}>
-                  <ImagePlus className="size-4" />
-                  Upload
-                  <input
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    className="hidden"
-                    disabled={waiting}
-                    onChange={pick}
-                    type="file"
-                  />
-                </label>
-              </div>
-            </div>
-          );
-        })}
+        <ApplicantDocumentFields guardianRequired={guardianDocRequired} labels={DOCUMENT_LABELS} uploads={uploads} />
       </section>
 
       {SECTIONS.map((section) => (

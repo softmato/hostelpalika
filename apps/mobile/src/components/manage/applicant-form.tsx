@@ -29,9 +29,9 @@ import {
  * the labels are the paper's, and say nobody's "your" or "their".
  *
  * Section headings sit outside their cards and the cards hold only boxes, the
- * required ones starred. The warden needs only the name and the number; the
- * person's own form (`own`) needs what their ID card prints too, because the
- * card is made from it when they are registered.
+ * required ones starred. Both need what their ID card prints — photo, email,
+ * birth date, gender, a parent's number, a signature — because the card is
+ * made from this form when they are registered. `own` only changes the words.
  */
 export function ApplicantForm({
   documents,
@@ -57,11 +57,11 @@ export function ApplicantForm({
   onPhoto: (photo: ApplicantPhoto | null) => void;
   /** The signature box is being drawn on: the screen stops scrolling under the pen. */
   onSigning: (active: boolean) => void;
-  /** The person filling their own form: photo, email, birth date, gender, a parent's number and a signature. */
+  /** The person filling their own form, not the warden for them. */
   own?: boolean;
   photo: ApplicantPhoto | null;
 }) {
-  const star = own ? " *" : "";
+  const star = " *";
   const box = (
     field: ApplicantField,
     label: string,
@@ -229,7 +229,7 @@ export function ApplicantForm({
 
       <View>
         <SectionHeader
-          subtitle={own ? "At least one contact number" : "Fill in whoever applies"}
+          subtitle="At least one name with a contact number"
           title={`Family${star}`}
         />
         <Card className="gap-5">

@@ -197,7 +197,8 @@ func (k *Kyc) TrialOverWithoutKyc(now time.Time) bool {
 
 // LandingPath is landingPathForRole ?? "/" — the only part of
 // lib/route-access.ts the server reads (login redirectPath, user invites);
-// the rest is the web edge's page routing.
+// the rest is the web edge's page routing. A creator lands on home, like
+// any visitor; the header's "Creator dashboard" opens /creator.
 func LandingPath(r Role) string {
 	switch r {
 	case Superadmin, PlatformModerator:
@@ -212,8 +213,6 @@ func LandingPath(r Role) string {
 		return "/resident/dashboard"
 	case Guardian:
 		return "/guardian/dashboard"
-	case Creator:
-		return "/creator"
 	}
 	return "/"
 }
