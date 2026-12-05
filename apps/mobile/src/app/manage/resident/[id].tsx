@@ -39,7 +39,10 @@ import {
   setResidentFee,
   setResidentStatus,
   updateResident,
+  addResidentDocuments,
 } from "@/lib/admin-manage-api";
+import { ApplicantDocumentsPicker } from "@/components/manage/applicant-documents";
+import { type ApplicantPhoto, photoPayload } from "@/lib/resident-details";
 import { type AdminResidentRecord, adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
 import { humanizeEnum } from "@/lib/format";
@@ -444,9 +447,10 @@ export default function ManageResidentScreen() {
         {/* Their admission form — typed at the desk, sent through the Form QR, or read off their ID card. */}
         <DetailsFacts details={resident.details} variant="sheet" />
 
-        {resident.documents?.length ? (
-          <DetailSection title="Documents">
-            {resident.documents.map((document, index) => (
+        {/* Always shown, so staff know where an ID lands once it is uploaded. */}
+        <DetailSection title="Documents">
+          {resident.documents?.length ? (
+            resident.documents.map((document, index) => (
               <FactRow
                 key={document.assetId}
                 label={document.label}
@@ -468,9 +472,11 @@ export default function ManageResidentScreen() {
                   />
                 }
               />
-            ))}
-          </DetailSection>
-        ) : null}
+            ))
+          ) : (
+            <StaffIdUpload onSaved={data.refresh} residentId={resident.id} />
+          )}
+        </DetailSection>
 
         <DetailSection title="Their tenancy">
           <FactRow label="Room type" value={roomTypeLabel(resident.roomType)} />
@@ -1274,5 +1280,42 @@ export default function ManageResidentScreen() {
         </View>
       </Sheet>
     </Screen>
+  );
+}
+
+/**
+ * A resident who has not added their citizenship or ID yet: the warden takes a
+ * photo of it here, and it is saved to their file the moment it uploads.
+ */
+function StaffIdUpload({ onSaved, residentId }: { onSaved: () => Promise<unknown> | void; residentId: string }) {
+  const [scan, setScan] = useState<ApplicantPhoto | null>(null);
+
+  async function save(document: ApplicantPhoto | null) {
+    setScan(document);
+
+    const ready = photoPayload(document);
+
+    if (!ready) return;
+
+    try {
+      await addResidentDocuments(residentId, [{ ...ready, kind: "APPLICANT_ID" }]);
+      toastSuccess("ID saved to their profile");
+      await onSaved();
+    } catch (error) {
+      setScan(null);
+      toastError("Could not save the ID", readApiError(error, "Try again."));
+    }
+  }
+
+  return (
+    <View className="gap-3">
+      <Text variant="muted">No ID from them yet. Take a photo of their citizenship or national ID card.</Text>
+      <ApplicantDocumentsPicker
+        guardianRequired={false}
+        kinds={["APPLICANT_ID"]}
+        onChange={(_, document) => void save(document)}
+        value={scan ? { APPLICANT_ID: scan } : {}}
+      />
+    </View>
   );
 }

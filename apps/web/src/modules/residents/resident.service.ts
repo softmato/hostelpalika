@@ -17,6 +17,7 @@ import { GuardianAccessModel } from "@hostel/db/models/GuardianAccess";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { releaseGuardianAccounts } from "@/modules/guardian/guardian-account";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { ResidentDocumentModel } from "@hostel/db/models/ResidentDocument";
 import { UserModel } from "@hostel/db/models/User";
 import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile";
 import { SessionModel } from "@hostel/db/models/Session";
@@ -31,6 +32,7 @@ import { admissionFormSubmitter, markAdmissionFormAdded } from "@/modules/reside
 import { cardFromAdmissionForm } from "@/modules/residents/card-from-form";
 import { openDetails, sealDetails } from "@/modules/residents/resident-details";
 import {
+  type AdmissionDocument,
   claimAdmissionDocuments,
   claimApplicantPhoto,
   listResidentDocuments,
@@ -2146,4 +2148,27 @@ export async function addEmergencyContact(
     ),
     resident: serializeResident(resident),
   };
+}
+
+/**
+ * Staff upload a resident's citizenship / ID scan, for one who has not uploaded it
+ * themselves. A new scan of a kind replaces the old one: the file holds one of each.
+ */
+export async function addResidentDocuments(
+  residentId: string,
+  documents: AdmissionDocument[],
+  principal: ApiPrincipal,
+) {
+  await connectToDatabase();
+
+  const resident = await findResidentForPrincipal(residentId, principal);
+  const scans = await claimAdmissionDocuments(documents, resident.hostelId);
+
+  await ResidentDocumentModel.deleteMany({
+    documentType: { $in: scans.map((scan) => scan.kind) },
+    residentId: resident._id,
+  });
+  await saveResidentDocuments(resident._id, resident.hostelId, scans, principal.userId);
+
+  return getResidentById(residentId, {}, principal);
 }

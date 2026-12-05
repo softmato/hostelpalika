@@ -3267,3 +3267,11 @@ export async function getPlanBilling() {
   const { history, state } = unwrap(response);
   return { ...history, subscriptionState: state };
 }
+
+/** Staff upload a resident's citizenship / ID scan when they have not added it themselves. */
+export async function addResidentDocuments(
+  id: string,
+  documents: { claimToken: string; fileAssetId: string; kind: "APPLICANT_ID" | "GUARDIAN_ID" }[],
+) {
+  await api.post(`/hostel-admin/residents/${id}/documents`, { documents });
+}

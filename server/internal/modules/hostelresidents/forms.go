@@ -259,3 +259,27 @@ func (s *Service) saveDocuments(ctx context.Context, resident, hostel bson.Objec
 	_, err := s.DB.Collection("residentdocuments").InsertMany(ctx, rows)
 	return err
 }
+
+// AddDocuments is addResidentDocuments: staff upload a scan for a resident. A new
+// scan of a kind replaces the old one, so the file holds one of each.
+func (s *Service) AddDocuments(ctx context.Context, id string, docs []Upload, p *authz.Principal) (ordered.Map, error) {
+	r, err := s.find(ctx, id, p, "")
+	if err != nil {
+		return nil, err
+	}
+	_, scans, err := s.claimUploads(ctx, CreateIn{Documents: docs}, r.HostelID)
+	if err != nil {
+		return nil, err
+	}
+	kinds := bson.A{}
+	for _, d := range scans {
+		kinds = append(kinds, d.Kind)
+	}
+	if _, err := s.DB.Collection("residentdocuments").DeleteMany(ctx, bson.D{{Key: "residentId", Value: r.ID}, {Key: "documentType", Value: bson.D{{Key: "$in", Value: kinds}}}}); err != nil {
+		return nil, err
+	}
+	if err := s.saveDocuments(ctx, r.ID, r.HostelID, scans, hostelrooms.UserID(p)); err != nil {
+		return nil, err
+	}
+	return s.Get(ctx, id, "", p)
+}

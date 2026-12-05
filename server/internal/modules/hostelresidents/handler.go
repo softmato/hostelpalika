@@ -48,6 +48,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	a.DELETE("/:id", reg, h.remove)
 	a.GET("/:id/contacts", reg, httpx.ETag(), h.contactsOf)
 	a.GET("/:id/photo", staff, h.photo)
+	a.POST("/:id/documents", reg, h.addDocuments)
 	a.GET("/admission-form-link", reg, httpx.ETag(), h.formLink)
 	a.PATCH("/admission-form-link", reg, h.formSettings)
 	a.GET("/admission-forms", reg, httpx.ETag(), h.forms)
@@ -821,4 +822,39 @@ func (h *Handler) create(c *gin.Context) {
 		return
 	}
 	httpx.Write(c, http.StatusCreated, out, "Resident created")
+}
+
+// addDocuments is the staff upload of a resident's citizenship / ID scan, for one
+// who has not uploaded it themselves. Same body as the form's `documents`.
+func (h *Handler) addDocuments(c *gin.Context) {
+	body, err := valid.Body(c)
+	if fail(c, err) {
+		return
+	}
+	f := valid.NewForm(body)
+	var docs []Upload
+	items, ok := f.Array("documents", false, true)
+	if ok {
+		aborted := false
+		for i, raw := range items {
+			m, isObj := raw.(map[string]any)
+			if !isObj {
+				aborted = true
+				f.Is.Add("documents."+strconv.Itoa(i), valid.Type("object", valid.Received(raw, false)))
+				continue
+			}
+			sub := &valid.Form{M: m}
+			docs = append(docs, upload(sub, true))
+			f.Join("documents."+strconv.Itoa(i), sub)
+		}
+		f.Size("documents", len(items), 1, 4, "", aborted)
+	}
+	if fail(c, f.Err()) {
+		return
+	}
+	out, err := h.AddDocuments(c, c.Param("id"), docs, authz.From(c))
+	if fail(c, err) {
+		return
+	}
+	httpx.OK(c, out, "Document saved")
 }
