@@ -268,14 +268,15 @@
               "collected": 0,
               "coverUrl": "https://cdn.contract.test/main-hostel.jpg",
               "due": 0,
-              "id": "6d1100000000000000000002",
+              "id": "<masked>",
               "isBranch": false,
               "name": "Main Hostel",
               "occupancyPercent": null,
               "openComplaints": 0,
               "residents": 1,
               "slug": "main-hostel",
-              "status": "ACTIVE"
+              "status": "ACTIVE",
+              "totalDue": 0
             }
           ],
           "period": "2083-08"
@@ -514,7 +515,7 @@
           "formErrors": [],
           "fieldErrors": {
             "name": [
-              "Too small: expected string to have \u003e=2 characters"
+              "Too small: expected string to have >=2 characters"
             ],
             "branchLabel": [
               "Invalid input: expected string, received undefined"
@@ -522,7 +523,7 @@
           },
           "issues": [
             {
-              "message": "Too small: expected string to have \u003e=2 characters",
+              "message": "Too small: expected string to have >=2 characters",
               "path": "name"
             },
             {

@@ -42,7 +42,7 @@
                       "We believe every student deserves honest, verified information about their accommodation. Every listing on {siteName} goes through a verification process to ensure accuracy."
                     ],
                     "icon": "shield",
-                    "title": "Trust \u0026 Transparency"
+                    "title": "Trust & Transparency"
                   },
                   {
                     "body": [
@@ -110,7 +110,7 @@
                   "The Resident Offer Program is how {siteName} makes sure a payment reaches the right month, the right resident and the right hostel — without anyone having to chase it. It costs you one extra step when you pay, and it is the difference between a payment credited the same day and one sitting in a queue waiting to be identified by hand.",
                   "Anyone can read the rules below. Applying needs a resident account."
                 ],
-                "noteBody": "Your hostel administration is the right first stop — they can see your invoices, your payments and every receipt issued to you. You can also reach them from the Fees \u0026 Payments page in your resident portal.",
+                "noteBody": "Your hostel administration is the right first stop — they can see your invoices, your payments and every receipt issued to you. You can also reach them from the Fees & Payments page in your resident portal.",
                 "noteTitle": "Not sure about a payment or a receipt?",
                 "sections": [
                   {
@@ -135,7 +135,7 @@
                   },
                   {
                     "body": [
-                      "Copy the reference code from your invoice or from the Fees \u0026 Payments page in your resident portal.",
+                      "Copy the reference code from your invoice or from the Fees & Payments page in your resident portal.",
                       "Paste it into the remarks, purpose or notes field when you make the transfer or wallet payment.",
                       "If your bank strips that field or does not offer one, pay as normal — your rent still counts. Only payments that quote the code are certified in the programme."
                     ],
@@ -319,7 +319,7 @@
                     "body": [
                       "You can see and change your profile details any time while signed in.",
                       "You can ask us at {supportEmail} for a copy of your personal data, or to correct it.",
-                      "You can ask to delete your account from Privacy \u0026 your data in your account. What happens depends on who you are: a public user or a resident who has moved out is closed at once; a guardian's account goes back to a normal account; a hostel owner's request is checked by us first, and the account stays open until we approve it.",
+                      "You can ask to delete your account from Privacy & your data in your account. What happens depends on who you are: a public user or a resident who has moved out is closed at once; a guardian's account goes back to a normal account; a hostel owner's request is checked by us first, and the account stays open until we approve it.",
                       "A resident still living in a hostel cannot delete their account, because the hostel needs a true record of who lives there. Ask your hostel to complete your move-out first.",
                       "Once deletion starts, the account is closed at once and fully erased 60 days later. In those 60 days you can cancel with the link in the email — you cannot sign in to cancel, which is why the link exists.",
                       "Erasing removes your account, profile, notifications, devices, sign-ins and attendance records. Payment and receipt records stay, because a hostel's money records cannot have gaps, but they keep only amounts and dates, with nothing linking them to you. Posts and comments you wrote stay, shown as anonymous.",
@@ -517,7 +517,7 @@
                     "title": "Show up where students search"
                   }
                 ],
-                "subtitle": "For Hostel Owners \u0026 Operators"
+                "subtitle": "For Hostel Owners & Operators"
               },
               "serviceProviders": {
                 "highlights": [],
@@ -985,25 +985,25 @@
                   "description": "Who lives here, which bed they hold, and how they arrive and leave.",
                   "icon": "users",
                   "id": "residents-rooms",
-                  "name": "Residents \u0026 Rooms"
+                  "name": "Residents & Rooms"
                 },
                 {
                   "description": "The rate card, the month's invoices, and the money that comes back.",
                   "icon": "wallet",
                   "id": "fees-payments",
-                  "name": "Fees \u0026 Payments"
+                  "name": "Fees & Payments"
                 },
                 {
                   "description": "What is cooked, when it is ready, and what people thought of it.",
                   "icon": "utensils",
                   "id": "food-kitchen",
-                  "name": "Food \u0026 Kitchen"
+                  "name": "Food & Kitchen"
                 },
                 {
                   "description": "Who is in tonight, and what happens when something goes wrong.",
                   "icon": "shield-check",
                   "id": "attendance-safety",
-                  "name": "Attendance \u0026 Safety"
+                  "name": "Attendance & Safety"
                 },
                 {
                   "description": "Notices out, complaints in, and nothing sitting unread.",
@@ -1027,13 +1027,13 @@
                   "description": "Being found, being compared, and being chosen.",
                   "icon": "building",
                   "id": "listing-growth",
-                  "name": "Listing \u0026 Growth"
+                  "name": "Listing & Growth"
                 },
                 {
                   "description": "The numbers behind the month, and who changed what.",
                   "icon": "file-text",
                   "id": "reporting",
-                  "name": "Reporting \u0026 Control"
+                  "name": "Reporting & Control"
                 }
               ],
               "page": {
@@ -1044,7 +1044,7 @@
                 "featuredBadge": "Most chosen",
                 "footnote": "Prices are per hostel and exclude applicable taxes. Move between plans as your resident count changes — {siteName} keeps your data either way.",
                 "subtitle": "Priced by how many residents you house. Open any service to see what it does before you pay for it.",
-                "title": "Plans \u0026 Pricing"
+                "title": "Plans & Pricing"
               },
               "plans": [
                 {
@@ -1147,7 +1147,7 @@
                   ],
                   "blurb": "Rooms, beds and vacancies as a map you allocate from.",
                   "module": "residents-rooms",
-                  "name": "Room \u0026 Bed Map",
+                  "name": "Room & Bed Map",
                   "plan": "go",
                   "slug": "room-bed-map",
                   "demo": {
@@ -1219,7 +1219,7 @@
                   ],
                   "blurb": "The handover list for a room, ticked on the way in and on the way out.",
                   "module": "residents-rooms",
-                  "name": "Move-in \u0026 Move-out Checks",
+                  "name": "Move-in & Move-out Checks",
                   "plan": "go",
                   "slug": "move-checklist",
                   "demo": {
@@ -1243,7 +1243,7 @@
                   ],
                   "blurb": "Staff accounts holding only the parts of the portal their job needs.",
                   "module": "residents-rooms",
-                  "name": "Staff Accounts \u0026 Roles",
+                  "name": "Staff Accounts & Roles",
                   "plan": "pro",
                   "slug": "warden-roles",
                   "demo": {
@@ -1291,7 +1291,7 @@
                   ],
                   "blurb": "One rent per room type. The listing and every invoice read from it.",
                   "module": "fees-payments",
-                  "name": "Room Rent \u0026 Records",
+                  "name": "Room Rent & Records",
                   "plan": "go",
                   "slug": "rate-card",
                   "demo": {
@@ -1315,7 +1315,7 @@
                   ],
                   "blurb": "Invoices raised automatically each month, with the receipt and the running balance against each resident.",
                   "module": "fees-payments",
-                  "name": "Billing \u0026 Payment Tracking",
+                  "name": "Billing & Payment Tracking",
                   "plan": "go",
                   "slug": "monthly-invoicing",
                   "demo": {
@@ -1385,7 +1385,7 @@
                   ],
                   "blurb": "Collections, dues and arrears for a month, exportable.",
                   "module": "fees-payments",
-                  "name": "Financial Reports \u0026 Statements",
+                  "name": "Financial Reports & Statements",
                   "plan": "pro",
                   "slug": "finance-reports",
                   "demo": {
@@ -1409,7 +1409,7 @@
                   ],
                   "blurb": "Residents who pay on time and bring a friend earn against next month.",
                   "module": "fees-payments",
-                  "name": "Discounts \u0026 Referrals",
+                  "name": "Discounts & Referrals",
                   "plan": "pro",
                   "slug": "offer-program",
                   "demo": {
@@ -1506,7 +1506,7 @@
                   ],
                   "blurb": "Every credit and debit in one statement with a running balance, exportable as PDF.",
                   "module": "fees-payments",
-                  "name": "Credit \u0026 Debit Statement",
+                  "name": "Credit & Debit Statement",
                   "plan": "go",
                   "slug": "credit-debit-statement",
                   "demo": {
@@ -1555,7 +1555,7 @@
                   ],
                   "blurb": "A fine after the free days, and khata items added to the next rent bill.",
                   "module": "fees-payments",
-                  "name": "Late Fine \u0026 Khata",
+                  "name": "Late Fine & Khata",
                   "plan": "go",
                   "slug": "late-fine-khata",
                   "demo": {
@@ -1674,7 +1674,7 @@
                   ],
                   "blurb": "Inside or outside once a day, and who is in tonight. Coordinates are never stored.",
                   "module": "attendance-safety",
-                  "name": "Daily Attendance \u0026 Night Status",
+                  "name": "Daily Attendance & Night Status",
                   "plan": "go",
                   "slug": "daily-attendance",
                   "demo": {
@@ -1725,7 +1725,7 @@
                   ],
                   "blurb": "A 4-digit PIN and biometric unlock on the app and every web portal.",
                   "module": "attendance-safety",
-                  "name": "Security PIN \u0026 Biometric Lock",
+                  "name": "Security PIN & Biometric Lock",
                   "plan": "go",
                   "slug": "app-lock",
                   "demo": {
@@ -1750,7 +1750,7 @@
                   ],
                   "blurb": "Notices out, complaints and enquiries in, each with a status and an owner.",
                   "module": "communication",
-                  "name": "Notices, Complaints \u0026 Enquiries",
+                  "name": "Notices, Complaints & Enquiries",
                   "plan": "go",
                   "slug": "notices",
                   "demo": {
@@ -1987,7 +1987,7 @@
                   ],
                   "blurb": "Your public page laid out the way you want it, with your name and colours carried through the portal, the app and every receipt.",
                   "module": "listing-growth",
-                  "name": "Customizable Public Page \u0026 Branding",
+                  "name": "Customizable Public Page & Branding",
                   "plan": "max",
                   "slug": "public-page-branding",
                   "demo": {
@@ -2080,7 +2080,7 @@
                   ],
                   "blurb": "Add branches under your main hostel — each with its own rooms, rent, staff, KYC and public page — then see every building side by side in Overall, with one bill at the end of it.",
                   "module": "reporting",
-                  "name": "Branches \u0026 Multi-Property Control",
+                  "name": "Branches & Multi-Property Control",
                   "plan": "max",
                   "slug": "multi-property-control",
                   "demo": {
@@ -2103,7 +2103,7 @@
                   ],
                   "blurb": "Beds coming free and rent expected in the months ahead, read from notices, checkouts and the rate card.",
                   "module": "reporting",
-                  "name": "Occupancy \u0026 Revenue Forecast",
+                  "name": "Occupancy & Revenue Forecast",
                   "plan": "max",
                   "slug": "occupancy-forecast",
                   "demo": {
@@ -2126,7 +2126,7 @@
                   ],
                   "blurb": "Residents, invoices and payments readable by whatever you already run, and a webhook the moment they change.",
                   "module": "reporting",
-                  "name": "API Access \u0026 Webhooks",
+                  "name": "API Access & Webhooks",
                   "plan": "max",
                   "slug": "api-access",
                   "demo": {
@@ -2149,7 +2149,7 @@
                   ],
                   "blurb": "Your data migrated for you, a named manager, and a support queue that answers you first.",
                   "module": "reporting",
-                  "name": "Priority Support \u0026 Migration",
+                  "name": "Priority Support & Migration",
                   "plan": "max",
                   "slug": "priority-support",
                   "demo": {
@@ -2171,7 +2171,7 @@
             "questionCall": {
               "enabled": true,
               "label": "QuestionCall",
-              "url": "https://questioncall.com/app?install\u0026from=hostelpalika"
+              "url": "https://questioncall.com/app?install&from=hostelpalika"
             },
             "seo": {
               "alternateNames": [
@@ -2199,7 +2199,7 @@
                     "Most hostels in Nepal start with a spreadsheet: one sheet for residents, one for rent, a column for every month. It works until the hostel fills up, a second person edits the file, or a parent calls to ask whether their child has paid.",
                     "This is a plain comparison of a spreadsheet and {siteName} for the jobs a hostel does every month."
                   ],
-                  "name": "Excel \u0026 Google Sheets",
+                  "name": "Excel & Google Sheets",
                   "rows": [
                     {
                       "label": "Monthly rent",
@@ -2271,7 +2271,7 @@
                     "The register book is how most hostels in Nepal have always run: names and phone numbers at the front, rent ticked month by month, and another book at the gate for the night.",
                     "It costs nothing and never needs charging. But it exists in one place, only the person holding it can answer a question, and it cannot tell a worried parent anything at ten at night."
                   ],
-                  "name": "Paper register \u0026 notebooks",
+                  "name": "Paper register & notebooks",
                   "rows": [
                     {
                       "label": "Resident records",
@@ -2345,6 +2345,17 @@
                 "hostel mess management",
                 "hostel attendance system",
                 "PG management software",
+                "best hostel management software in Nepal",
+                "hostel management system in Kathmandu",
+                "hostel software Kathmandu",
+                "boys hostel management software",
+                "girls hostel management software",
+                "student hostel management system",
+                "hostel rent collection app",
+                "hostel accounting software Nepal",
+                "होस्टल म्यानेजमेन्ट सफ्टवेयर",
+                "होस्टल व्यवस्थापन प्रणाली",
+                "होस्टलपालिका",
                 "Softmato",
                 "HostelPalika by Softmato"
               ],
@@ -2361,7 +2372,7 @@
                 },
                 {
                   "description": "Hostel fee collection and billing software: monthly rent invoices raised on their own, eSewa and Khalti payment proof checked against the bill, and dues followed up.",
-                  "headline": "Hostel Fee Collection \u0026 Billing Software",
+                  "headline": "Hostel Fee Collection & Billing Software",
                   "intro": [
                     "Set one rent for each room type and invoices are raised every Bikram Sambat month, each with a receipt and a running balance on the resident's phone.",
                     "When a resident sends an eSewa or Khalti screenshot, it is read and checked against the invoice before anyone marks it paid, and the wallet statement is matched against what the portal recorded."
@@ -2371,7 +2382,7 @@
                 },
                 {
                   "description": "Hostel mess and food management: the week's menu on every resident's phone, a cook screen with a ready log and stock alerts, and a rating for every meal.",
-                  "headline": "Hostel Mess \u0026 Food Management",
+                  "headline": "Hostel Mess & Food Management",
                   "intro": [
                     "The week's menu is published once and residents read it in the {siteName} app, so the board in the dining hall is no longer the only place it lives.",
                     "Cooks get their own screen for today's menu, what is ready and what is running low, and residents rate each meal while they still remember it."
@@ -2381,7 +2392,7 @@
                 },
                 {
                   "description": "A hostel attendance and safety system: daily attendance and night status that show who is in tonight, without storing locations, and an SOS that reaches staff and parents.",
-                  "headline": "Hostel Attendance \u0026 Safety System",
+                  "headline": "Hostel Attendance & Safety System",
                   "intro": [
                     "Residents mark themselves inside or outside once a day, and wardens see who is in tonight at a glance. Location is used for the check and never stored.",
                     "In an emergency, one press in the resident's app alerts the hostel staff and the resident's guardians together."
@@ -2391,7 +2402,7 @@
                 },
                 {
                   "description": "Hostel notices and complaint management: notices residents actually read, complaints and enquiries with a status and an owner, and push updates to their phones.",
-                  "headline": "Hostel Notices \u0026 Complaint Management",
+                  "headline": "Hostel Notices & Complaint Management",
                   "intro": [
                     "Notices reach every resident at once, and complaints and enquiries come back with a status and a person responsible, so nothing is lost in a group chat.",
                     "Staff screens update themselves while they are open, and a push notification reaches residents when the app is closed."
@@ -2421,7 +2432,7 @@
                 },
                 {
                   "description": "Get your hostel found in Nepal: a public page with photos, rooms, rent and real reviews, a pin on the hostel map, and a place where students compare hostels.",
-                  "headline": "Hostel Listing \u0026 Marketing in Nepal",
+                  "headline": "Hostel Listing & Marketing in Nepal",
                   "intro": [
                     "Your hostel gets a public page with photos, rooms, rent and facilities, and reviews that only people who actually lived there can leave.",
                     "It appears on the hostel map with directions that open on the visitor's phone, and in search and Compare, where students and parents choose between hostels."
@@ -2431,7 +2442,7 @@
                 },
                 {
                   "description": "Hostel reports and analytics: a daily dashboard of occupancy, dues and complaints, monthly trends, an audit trail, and control over more than one property.",
-                  "headline": "Hostel Reports \u0026 Analytics",
+                  "headline": "Hostel Reports & Analytics",
                   "intro": [
                     "One screen shows occupancy, dues, open complaints and tonight's night status, and monthly trends show whether collection and complaints are getting better or worse.",
                     "Operators with more than one building see every property side by side, with staff and rooms scoped to their own building and a record of who changed what."
@@ -2447,7 +2458,7 @@
                 },
                 "community": {
                   "description": "Ask about hostels in Nepal, share photos and read what people living in hostels say about rent, food, rooms and daily life.",
-                  "title": "Hostel Community — Questions \u0026 Answers From Residents in Nepal"
+                  "title": "Hostel Community — Questions & Answers From Residents in Nepal"
                 },
                 "compare": {
                   "description": "Compare up to three hostels in Nepal side by side — rent, room types, facilities, food, ratings and location — and choose the right one.",
@@ -2463,11 +2474,11 @@
                 },
                 "home": {
                   "description": "{siteName} is hostel management software for Nepal: owners, wardens, cooks, residents and parents manage rent, food and attendance. Find verified boys, girls and co-living hostels with photos, rent and reviews.",
-                  "title": "{siteName} — Hostels in Nepal \u0026 Hostel Management Software"
+                  "title": "{siteName} — Hostels in Nepal & Hostel Management Software"
                 },
                 "hostels": {
                   "description": "Search verified hostels in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara and more. Filter by area, rent, room type, food and facilities, then compare and enquire.",
-                  "title": "Best Hostels in Nepal — Compare Verified Boys, Girls \u0026 Co-living Hostels"
+                  "title": "Best Hostels in Nepal — Compare Verified Boys, Girls & Co-living Hostels"
                 },
                 "login": {
                   "description": "Log in to {siteName}. Residents, parents, hostel owners, wardens and cooks all sign in here.",
@@ -2483,7 +2494,7 @@
                 },
                 "plansPricing": {
                   "description": "Hostel management system pricing in Nepal. Plans from {fromPrice} a month — see what each plan includes for residents, fees, food, safety and reports.",
-                  "title": "Hostel Management Software Pricing — Plans \u0026 Features"
+                  "title": "Hostel Management Software Pricing — Plans & Features"
                 },
                 "privacy": {
                   "description": "How {siteName} collects, uses and protects the personal data of residents, guardians, hostel staff and visitors.",
@@ -2502,7 +2513,7 @@
                   "title": "Create an Account"
                 },
                 "software": {
-                  "description": "Hostel management software for Nepal: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and a PIN-locked app.",
+                  "description": "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",
                   "title": "Best Hostel Management Software in Nepal — Hostel Management System"
                 },
                 "terms": {
@@ -2549,7 +2560,7 @@
                     "question": "How do I start using {siteName}?"
                   },
                   {
-                    "answer": "Plans start from {fromPrice} a month, and paying for six months or a year costs less per month. Everything each plan includes is listed on the Plans \u0026 Pricing page, so you know exactly what you are paying for.",
+                    "answer": "Plans start from {fromPrice} a month, and paying for six months or a year costs less per month. Everything each plan includes is listed on the Plans & Pricing page, so you know exactly what you are paying for.",
                     "question": "How much does {siteName} cost?"
                   },
                   {
@@ -2613,11 +2624,12 @@
                     "question": "Who makes {siteName}?"
                   }
                 ],
-                "headline": "Hostel management system built for Nepal",
+                "headline": "Hostel Management Software in Nepal",
                 "intro": [
                   "{siteName} is hostel management software for boys hostels, girls hostels and co-living houses in Nepal. The rooms you rent, the people who live in them, what they owe and what they eat are kept in one place your whole team works from.",
                   "It is also where students and parents look for hostels, so the hostel you run on {siteName} is a hostel they can find, compare and contact.",
-                  "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal."
+                  "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal. It works for hostels anywhere in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara, Chitwan, Biratnagar, Butwal, Dharan and every other city — on the web and on Android.",
+                  "{siteName} नेपालका होस्टलका लागि बनेको होस्टल म्यानेजमेन्ट सफ्टवेयर (होस्टल व्यवस्थापन प्रणाली) हो। बोइज होस्टल, गर्ल्स होस्टल र को-लिभिङका कोठा र बेड, बिक्रम संवत् महिनाअनुसार भाडा, eSewa र Khalti भुक्तानी, खाना, हाजिरी, अभिभावकको लगइन र वार्डन तथा कुकको काम एउटै एपमा हुन्छ। प्लान {fromPrice} प्रति महिनाबाट सुरु हुन्छ।"
                 ],
                 "sections": [
                   {
@@ -2715,13 +2727,13 @@
               }
             },
             "social": {
-              "facebook": "",
-              "instagram": "",
+              "facebook": "https://www.facebook.com/hostelpalika",
+              "instagram": "https://www.instagram.com/hostelpalika",
               "linkedin": "",
-              "tiktok": "",
+              "tiktok": "https://www.tiktok.com/@hostelpalika",
               "website": "",
-              "x": "",
-              "youtube": ""
+              "x": "https://x.com/hostelpalika",
+              "youtube": "https://www.youtube.com/@hostelpalika"
             },
             "stats": [
               {
