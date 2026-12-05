@@ -1,0 +1,137 @@
+[
+ {
+  "id": "v1",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[excited] होस्टल चलाउने झन्झट अब सकियो।"
+ },
+ {
+  "id": "v2",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] सबै काम अब एउटै एपमा।"
+ },
+ {
+  "id": "v3",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[excited] एक ट्यापमा सबै कुरा आँखा अगाडि।"
+ },
+ {
+  "id": "v4",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] भाडा कसले तिर्यो, हिसाब आफैं मिल्छ।"
+ },
+ {
+  "id": "s1",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] रेजिडेन्ट, पेमेन्ट, फाइनान्स, सबै तपाईंको फोनमै।"
+ },
+ {
+  "id": "f1",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[excited] नयाँ रेजिडेन्ट? एउटा क्यूआर पठाउनुहोस्, फर्म आफैं भरिन्छ।"
+ },
+ {
+  "id": "f2",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] क्यास होस् या क्यूआर, भाडा कलेक्ट, रसिद आफैं जान्छ।"
+ },
+ {
+  "id": "f3",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] डेबिट, क्रेडिट, ब्यालेन्स, अनि रिपोर्ट, सबै प्रस्ट।"
+ },
+ {
+  "id": "f4",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[excited] बिल आफैं बन्छ, रिमाइन्डर समयमै आफैं जान्छ।"
+ },
+ {
+  "id": "f5",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] पिन र फिंगरप्रिन्टले सुरक्षित, अनि चौबीसै घण्टा सपोर्ट।"
+ },
+ {
+  "id": "f6",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[excited] पूरै होस्टल, तपाईंको खल्तीमा।"
+ },
+ {
+  "id": "v5",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[curious] एकपटक चलाएर त हेर्नुहोस्!"
+ },
+ {
+  "id": "n_kamal",
+  "voice": "Y8dWM5eTBdQsK8NNi92Y",
+  "text": "[excited] होस्टलपालिका।"
+ },
+ {
+  "id": "n_sarita",
+  "voice": "ljCTqT1biPnI7ZjS5gyi",
+  "text": "[excited] होस्टलपालिका!"
+ },
+ {
+  "id": "n_abi",
+  "voice": "VfsxF66VGZk4V1ei06Bi",
+  "text": "[excited] होस्टलपालिका!"
+ },
+ {
+  "id": "n_pramisha",
+  "voice": "0LrUVyXERVAOtO4CnEpg",
+  "text": "[excited] होस्टलपालिका!"
+ },
+ {
+  "id": "n_ashok",
+  "voice": "dn3M2FqG5VIRePAJqGHz",
+  "text": "[excited] होस्टलपालिका!"
+ },
+ {
+  "id": "t_aswin",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] होस्टल चलाउने नयाँ र विश्वासिलो तरिका।"
+ },
+ {
+  "id": "t_kamal",
+  "voice": "Y8dWM5eTBdQsK8NNi92Y",
+  "text": "[confident] होस्टल चलाउने नयाँ र विश्वासिलो तरिका।"
+ },
+ {
+  "id": "t_sarita",
+  "voice": "ljCTqT1biPnI7ZjS5gyi",
+  "text": "[confident] होस्टल चलाउने नयाँ र विश्वासिलो तरिका।"
+ },
+ {
+  "id": "t_abi",
+  "voice": "VfsxF66VGZk4V1ei06Bi",
+  "text": "[confident] होस्टल चलाउने नयाँ र विश्वासिलो तरिका।"
+ },
+ {
+  "id": "t_pramisha",
+  "voice": "0LrUVyXERVAOtO4CnEpg",
+  "text": "[confident] होस्टल चलाउने नयाँ र विश्वासिलो तरिका।"
+ },
+ {
+  "id": "t_ashok",
+  "voice": "dn3M2FqG5VIRePAJqGHz",
+  "text": "[confident] होस्टल चलाउने नयाँ र विश्वासिलो तरिका।"
+ },
+ {
+  "id": "w1",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[curious] सबैभन्दा जरुरी कुरा? [excited] भाडा उठाउने, सेकेन्डमै!"
+ },
+ {
+  "id": "b1",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[confident] धेरै ब्रान्च, हरेक खर्च, बैंक मिलान, लेट फाइन, सबै एउटै एपमा।"
+ },
+ {
+  "id": "m1",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[curious] अझै धेरै फिचर, भित्रै लुकेका छन्।"
+ },
+ {
+  "id": "n_aswin",
+  "voice": "9P6nFewEyR3y0aY0G6Bs",
+  "text": "[excited] होस्टलपालिका!"
+ }
+]

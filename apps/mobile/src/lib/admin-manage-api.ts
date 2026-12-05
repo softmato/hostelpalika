@@ -1000,8 +1000,9 @@ export function performanceReportPdfPath(month: string) {
  * Every branch in one PDF: a cover comparing the branches (collection, dues,
  * spending, staff cash), then each branch's own pages. Owner only.
  */
-export function overallPdfPath(kind: "report" | "statement", month: string) {
-  return `/api/v1/hostel-admin/reports/overall/pdf?kind=${kind}&month=${encodeURIComponent(month)}`;
+export function overallPdfPath(kind: "report" | "statement", month: string, hostels?: readonly string[]) {
+  const pick = hostels?.length ? `&hostels=${encodeURIComponent(hostels.join(","))}` : "";
+  return `/api/v1/hostel-admin/reports/overall/pdf?kind=${kind}&month=${encodeURIComponent(month)}${pick}`;
 }
 
 export function statementPdfPath(from: string, to: string) {

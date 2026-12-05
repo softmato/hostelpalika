@@ -55,9 +55,10 @@ type storedSettings struct {
 		MinDays    *int64  `bson:"minDays"`
 		Mode       *string `bson:"mode"`
 	} `bson:"leave"`
-	MoveOutCharge     *string `bson:"moveOutCharge"`
-	MoveOutNoticeDays *int64  `bson:"moveOutNoticeDays"`
-	OpeningBalance    *struct {
+	MoveOutCharge       *string `bson:"moveOutCharge"`
+	MoveOutNoticeDays   *int64  `bson:"moveOutNoticeDays"`
+	MoveOutNoticeMonths *int64  `bson:"moveOutNoticeMonths"`
+	OpeningBalance      *struct {
 		Amount int64     `bson:"amount"`
 		AsOf   time.Time `bson:"asOf"`
 	} `bson:"openingBalance"`
@@ -67,7 +68,7 @@ type storedSettings struct {
 func (h *Handler) settings(ctx context.Context, hostel bson.ObjectID) (*storedSettings, error) {
 	var s storedSettings
 	err := h.DB.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}},
-		options.FindOne().SetProjection(bson.D{{Key: "lateFine", Value: 1}, {Key: "leave", Value: 1}, {Key: "moveOutCharge", Value: 1}, {Key: "moveOutNoticeDays", Value: 1}, {Key: "openingBalance", Value: 1}, {Key: "balanceAdjustments", Value: 1}})).Decode(&s)
+		options.FindOne().SetProjection(bson.D{{Key: "lateFine", Value: 1}, {Key: "leave", Value: 1}, {Key: "moveOutCharge", Value: 1}, {Key: "moveOutNoticeDays", Value: 1}, {Key: "moveOutNoticeMonths", Value: 1}, {Key: "openingBalance", Value: 1}, {Key: "balanceAdjustments", Value: 1}})).Decode(&s)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return &s, nil
 	}
@@ -212,7 +213,9 @@ type moneyRules struct {
 	} `json:"leave"`
 	MoveOutCharge     string `json:"moveOutCharge"`
 	MoveOutNoticeDays int64  `json:"moveOutNoticeDays"`
-	OpeningBalance    *struct {
+	// Set when the notice is counted in BS months instead (then days is 0).
+	MoveOutNoticeMonths int64 `json:"moveOutNoticeMonths,omitempty"`
+	OpeningBalance      *struct {
 		Amount int64  `json:"amount"`
 		AsOf   string `json:"asOf"`
 	} `json:"openingBalance"`
@@ -240,6 +243,9 @@ func readMoneyRules(s *storedSettings) moneyRules {
 	}
 	if s.MoveOutNoticeDays != nil {
 		r.MoveOutNoticeDays = *s.MoveOutNoticeDays
+	}
+	if s.MoveOutNoticeMonths != nil {
+		r.MoveOutNoticeMonths = *s.MoveOutNoticeMonths
 	}
 	if o := s.OpeningBalance; o != nil {
 		r.OpeningBalance = &struct {
@@ -295,6 +301,7 @@ func (h *Handler) putMoneyRules(c *gin.Context) {
 	})
 	charge, chargeOK := f.Enum("moveOutCharge", true, nil, "FULL_MONTH", "TILL_DAY")
 	notice, noticeOK := f.Num("moveOutNoticeDays", valid.N{Opt: true, Coerce: true, Int: true, Min: valid.P(0), Max: valid.P(90)})
+	months, monthsOK := f.Num("moveOutNoticeMonths", valid.N{Opt: true, Coerce: true, Int: true, Min: valid.P(0), Max: valid.P(6)})
 	raw, opening := f.M["openingBalance"]
 	clearOpening := opening && raw == nil
 	var amount int64
@@ -327,8 +334,14 @@ func (h *Handler) putMoneyRules(c *gin.Context) {
 	if chargeOK {
 		set = append(set, bson.E{Key: "moveOutCharge", Value: charge})
 	}
-	if noticeOK {
-		set = append(set, bson.E{Key: "moveOutNoticeDays", Value: int64(notice)})
+	// One unit at a time: months clear the days, and days (an older app sends only those) clear the months.
+	if monthsOK && months > 0 {
+		set = append(set, bson.E{Key: "moveOutNoticeMonths", Value: int64(months)}, bson.E{Key: "moveOutNoticeDays", Value: int64(0)})
+	} else if noticeOK || monthsOK {
+		unset = append(unset, bson.E{Key: "moveOutNoticeMonths", Value: ""})
+		if noticeOK {
+			set = append(set, bson.E{Key: "moveOutNoticeDays", Value: int64(notice)})
+		}
 	}
 	var day time.Time
 	if clearOpening {

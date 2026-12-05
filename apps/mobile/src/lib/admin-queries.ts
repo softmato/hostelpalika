@@ -916,6 +916,7 @@ export function prefetchAdminRoute(href: string) {
       prefetchAdminQuery(adminQuery.paymentProfile());
       return;
     case "/manage/finance/statement":
+    case "/manage/finance/transactions":
       prefetchAdminQuery(adminQuery.ledger());
       prefetchAdminQuery(adminQuery.hostel());
       return;

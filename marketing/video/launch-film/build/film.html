@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ne"><head><meta charset="UTF-8"><meta name="viewport" content="width=1080, height=1920">
+<title>HostelPalika — Launch</title><script src="assets/js/gsap.min.js"></script><script src="assets/js/bg.js"></script><script src="assets/js/fx.js"></script><style>
+@font-face { font-family: "Inter Tight"; src: url("assets/fonts/InterTight[wght].ttf") format("truetype"); font-weight: 100 900; }
+@font-face { font-family: "Mukta"; src: url("assets/fonts/Mukta-Bold.ttf") format("truetype"); font-weight: 700; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #030604; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #030604; font-family: "Inter Tight", sans-serif; color: #fff; }
+.abs { position: absolute; }
+/* shader backgrounds (assets/js/bg.js) */
+.cv { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0; }
+#vig { position: absolute; inset: 0; pointer-events: none; z-index: 30;
+  background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 16%, rgba(0,0,0,0) 84%, rgba(0,0,0,.55)), linear-gradient(180deg, rgba(0,0,0,.3), rgba(0,0,0,0) 12%, rgba(0,0,0,0) 88%, rgba(0,0,0,.35)); }
+
+/* text: SF-Pro-Display-like (Inter Tight), flex-centred lines that re-centre as words grow */
+.line { position: absolute; left: 0; width: 1080px; display: flex; justify-content: center; align-items: center; white-space: nowrap; z-index: 10; }
+.word { font: 500 64px/1.2 "Inter Tight"; letter-spacing: -1px; display: inline-block; }
+.grad { background: linear-gradient(90deg, #f2fff6 0%, #9eeabd 45%, #33c27a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grow { display: inline-block; overflow: hidden; max-width: 0; padding: 0 0 16px; margin: 0 0 -16px; }
+
+/* opening S1 */
+#l1 { top: 922px; }
+#wWith { width: 128px; text-align: right; }
+#wName { width: 352px; text-align: left; --m: 130%;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--m) - 30%), transparent var(--m)); mask-image: linear-gradient(90deg, #000 calc(var(--m) - 30%), transparent var(--m)); }
+.itile { position: absolute; left: 0; top: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 40px; z-index: 12; opacity: 0;
+  background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); border: 3px solid rgba(235,255,242,.9);
+  box-shadow: 0 0 40px rgba(40,200,110,.45), inset 0 0 22px rgba(255,255,255,.18); display: grid; place-items: center; backdrop-filter: blur(10px); }
+.itile img { width: 96px; }
+#iconRing { position: absolute; inset: -14px; border-radius: 52px; border: 3px solid rgba(160,250,195,.9); opacity: 0; }
+#cursor { position: absolute; left: 0; top: 0; width: 54px; z-index: 13; opacity: 0; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+
+/* opening S2: tilted frosted-glass panel */
+.stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 48%; z-index: 8; }
+.glass { background: linear-gradient(150deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 55%, rgba(255,255,255,.10));
+  border: 3px solid rgba(235,255,242,.75); box-shadow: 0 50px 120px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.5), inset 0 0 60px rgba(160,255,200,.08); backdrop-filter: blur(24px); }
+#panel { position: absolute; left: 110px; top: 610px; width: 860px; height: 620px; border-radius: 54px; opacity: 0; overflow: hidden; }
+.shine { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 48%, transparent 60%); pointer-events: none; }
+.pi { position: absolute; display: grid; place-items: center; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.55); }
+.pi svg, .gi svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pl { position: absolute; transform: translateX(-50%); font: 500 22px "Inter Tight"; color: rgba(255,255,255,.72); white-space: nowrap; }
+#avatar { position: absolute; left: 430px; top: 150px; width: 150px; height: 150px; transform: translate(-50%,-50%); border-radius: 50%; padding: 7px;
+  background: conic-gradient(from 200deg, #12a95d, #b6f7cf, #0a8a4b, #6be29c, #12a95d); box-shadow: 0 0 40px rgba(60,220,130,.55); }
+#avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 4px solid rgba(6,20,12,.9); }
+#avTick { position: absolute; right: -4px; bottom: 2px; width: 44px; height: 44px; border-radius: 50%; background: #12a95d; border: 3px solid #0b1a12; display: grid; place-items: center; }
+#avTick svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#pBar { position: absolute; left: 150px; top: 520px; width: 560px; height: 58px; border-radius: 29px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.35);
+  display: flex; align-items: center; gap: 14px; padding: 0 22px; font: 500 22px "Inter Tight"; color: rgba(255,255,255,.55); }
+#pBar svg { width: 26px; height: 26px; fill: none; stroke: rgba(255,255,255,.7); stroke-width: 1.8; stroke-linecap: round; }
+#l3 { top: 924px; } #l3 .word { font-size: 60px; }
+#l4 { top: 934px; } #l4 .word { font-size: 46px; letter-spacing: -.5px; }
+
+/* opening S4: corridor */
+.corr { position: absolute; inset: 0; perspective: 1100px; perspective-origin: 50% 50%; z-index: 6; }
+.world { position: absolute; left: 540px; top: 960px; width: 0; height: 0; transform-style: preserve-3d; }
+.ph { position: absolute; left: -200px; top: -433px; width: 400px; height: 866px; border-radius: 58px; background: #0a0b0b; padding: 13px; opacity: 0; box-shadow: 0 0 0 2px #2a2d2c, 0 30px 80px rgba(0,0,0,.5); }
+.ph i, .phone i { display: block; width: 100%; height: 100%; border-radius: 46px; background-size: cover; background-position: top center; }
+.gt { position: absolute; left: -140px; top: -140px; width: 280px; height: 280px; border-radius: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  opacity: 0; backdrop-filter: none; font: 600 30px "Inter Tight"; letter-spacing: -.3px; color: #fff; background: linear-gradient(150deg, rgba(40,200,110,.32), rgba(255,255,255,.07) 55%, rgba(255,255,255,.13)); }
+.gt .gi { width: 130px; height: 130px; }
+.ph b, .phone b { position: absolute; left: 50%; top: 30px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #050505; }
+
+/* opening S6: pill + streaks */
+#pill { position: absolute; left: -500px; top: 850px; height: 220px; width: 830px; border-radius: 0 110px 110px 0; z-index: 10; opacity: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.07) 60%, rgba(255,255,255,.12)); border: 3px solid rgba(235,255,242,.7); border-left: 0;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.55), 0 30px 90px rgba(0,0,0,.4); backdrop-filter: blur(20px); }
+#pct { position: absolute; right: 66px; top: 50%; transform: translateY(-50%); font: 500 92px/1 "Inter Tight"; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+#pctL { position: absolute; right: 70px; top: 26px; font: 600 24px "Inter Tight"; letter-spacing: 2px; color: rgba(255,255,255,.62); }
+#streaks { position: absolute; inset: 0; z-index: 9; opacity: 0; mix-blend-mode: screen; }
+
+/* feature sections */
+.sec { position: absolute; inset: 0; z-index: 9; visibility: hidden; opacity: 0; perspective: 1500px; perspective-origin: 50% 50%; }
+.phone { position: absolute; width: 470px; height: 1000px; border-radius: 64px; background: #0a0b0b; padding: 13px;
+  box-shadow: 0 0 0 2px #2c302e, 0 40px 120px rgba(0,0,0,.6), 0 0 80px rgba(30,180,95,.18); }
+.phone .sw { position: absolute; left: 13px; top: 13px; width: 444px; height: 974px; opacity: 0; }
+.tap { position: absolute; width: 0; height: 0; z-index: 5; }
+.tap .cur { position: absolute; left: -6px; top: -4px; width: 50px; opacity: 0; filter: drop-shadow(0 4px 8px rgba(0,0,0,.55)); }
+.tap .rg { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%; border: 5px solid #8af5b4; opacity: 0; box-shadow: 0 0 24px rgba(120,240,170,.7); }
+.toast { position: absolute; left: 140px; width: 800px; height: 128px; border-radius: 36px; display: flex; align-items: center; gap: 22px; padding: 0 28px; z-index: 12; opacity: 0; }
+.toast img { width: 76px; height: 76px; border-radius: 20px; background: #fff; padding: 9px; }
+.toast b { display: block; font: 650 32px "Inter Tight"; letter-spacing: -.5px; }
+.toast span { display: block; font: 500 25px "Inter Tight"; color: rgba(255,255,255,.72); margin-top: 4px; }
+.chip { position: absolute; height: 84px; padding: 0 30px 0 14px; border-radius: 42px; display: flex; align-items: center; gap: 14px; font: 600 32px "Inter Tight"; letter-spacing: -.3px;
+  white-space: nowrap; z-index: 11; opacity: 0; }
+.gi { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(150deg, #25b867, #0a8a4b); box-shadow: 0 0 18px rgba(40,200,110,.5); flex: none; }
+.ok { color: #8af5b4; }
+#sRes .chip, #sPay .chip { background: linear-gradient(150deg, rgba(12,46,28,.9), rgba(6,22,14,.84)); }
+#rcpt { position: absolute; left: 560px; top: 690px; width: 440px; height: 520px; border-radius: 40px; padding: 34px; z-index: 11; opacity: 0; }
+#rcpt small { font: 600 22px "Inter Tight"; letter-spacing: 3px; color: rgba(255,255,255,.6); }
+#rcpt h3 { margin: 10px 0 2px; font: 600 72px/1 "Inter Tight"; letter-spacing: -2px; }
+#rcpt p { margin: 8px 0 0; font: 500 26px "Inter Tight"; color: rgba(255,255,255,.75); }
+#rcpt p.ok { color: #8af5b4; }
+#rcpt .qr { position: absolute; left: 34px; bottom: 34px; width: 150px; height: 150px; padding: 12px; border-radius: 18px; background: rgba(0,0,0,.35); }
+#rcpt .stamp { position: absolute; right: 30px; bottom: 60px; padding: 10px 22px; border: 4px solid #8af5b4; color: #8af5b4; border-radius: 16px; font: 800 30px "Inter Tight"; letter-spacing: 2px; transform: rotate(-10deg); opacity: 0; }
+#chart { position: absolute; left: 560px; top: 560px; width: 450px; height: 470px; border-radius: 40px; padding: 30px; z-index: 11; opacity: 0; }
+#chart small { font: 600 22px "Inter Tight"; letter-spacing: 3px; color: rgba(255,255,255,.6); }
+#chart h3 { margin: 8px 0 0; font: 600 60px/1 "Inter Tight"; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+#chart .bars { position: absolute; left: 30px; right: 30px; bottom: 60px; height: 190px; display: flex; align-items: flex-end; gap: 18px; }
+#chart .bars i { flex: 1; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, #8af5b4, #12a95d); transform-origin: bottom; }
+#chart .bars i.dim { background: rgba(255,255,255,.18); }
+#chart .lab { position: absolute; left: 30px; right: 30px; bottom: 22px; display: flex; justify-content: space-between; font: 500 18px "Inter Tight"; color: rgba(255,255,255,.55); }
+#pin { position: absolute; left: 190px; top: 560px; width: 700px; height: 780px; border-radius: 60px; z-index: 10; opacity: 0; display: flex; flex-direction: column; align-items: center; padding-top: 64px; }
+#pin .av { width: 124px; height: 124px; border-radius: 36px; background: #fff; padding: 16px; }
+#pin b { font: 650 40px "Inter Tight"; letter-spacing: -.6px; margin-top: 26px; }
+#pin .dots { display: flex; gap: 36px; margin-top: 44px; }
+#pin .dots i { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); }
+#fp { margin-top: 64px; width: 176px; height: 176px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); position: relative; }
+#fp svg { width: 104px; height: 104px; fill: none; stroke: #8af5b4; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#fpR { position: absolute; inset: -4px; border-radius: 50%; border: 5px solid #8af5b4; opacity: 0; box-shadow: 0 0 30px rgba(120,240,170,.6); }
+#pinOk { position: absolute; bottom: 54px; font: 650 36px "Inter Tight"; color: #8af5b4; opacity: 0; }
+#chat { position: absolute; left: 100px; top: 700px; width: 880px; height: 640px; border-radius: 54px; z-index: 10; opacity: 0; padding: 34px 38px; }
+#chat .hd { display: flex; align-items: center; gap: 22px; padding-bottom: 26px; border-bottom: 2px solid rgba(255,255,255,.14); }
+#chat .hd img { width: 82px; height: 82px; border-radius: 24px; background: #fff; padding: 11px; }
+#chat .hd b { display: block; font: 650 36px "Inter Tight"; letter-spacing: -.5px; }
+#chat .hd span { font: 500 25px "Inter Tight"; color: #8af5b4; }
+.bub { position: absolute; max-width: 620px; padding: 22px 32px; border-radius: 36px; font: 600 36px/1.35 "Mukta"; opacity: 0; }
+.bub.me { right: 38px; top: 200px; background: linear-gradient(150deg, #25b867, #0a8a4b); border-bottom-right-radius: 10px; }
+.bub.th { left: 38px; top: 350px; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.22); border-bottom-left-radius: 10px; }
+#typing { position: absolute; left: 38px; top: 350px; padding: 30px 32px; border-radius: 36px; background: rgba(255,255,255,.14); display: flex; gap: 12px; opacity: 0; }
+#typing i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.85); }
+#sSpiral { perspective: 1000px; }
+.spc { position: absolute; left: 540px; top: 900px; width: 250px; height: 549px; border-radius: 30px; overflow: hidden; border: 2px solid rgba(255,255,255,.28);
+  background: #0a0b0b; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.spc i { display: block; width: 100%; height: 100%; background-size: cover; background-position: top center; }
+
+/* logo, flash, end card */
+#logo { position: absolute; left: 440px; top: 860px; width: 200px; z-index: 12; opacity: 0; }
+#flash { position: absolute; inset: 0; background: #e8ebe5; opacity: 0; z-index: 35; }
+#flashLogo { position: absolute; left: 470px; top: 890px; width: 140px; }
+#end { position: absolute; inset: 0; z-index: 36; opacity: 0; }
+#endMark { display: none; }
+#endMark img { position: absolute; inset: 0; width: 100%; }
+#endMarkW { filter: brightness(0) invert(1); }
+#handle { position: absolute; left: 0; width: 1080px; top: 952px; text-align: center; font: 600 54px "Bahnschrift", "Inter Tight"; font-stretch: condensed; letter-spacing: 2px; opacity: 0; color: #0b1a12; }
+#tag { position: absolute; left: 60px; width: 960px; top: 1080px; text-align: center; font: 700 54px/1.45 "Mukta"; color: #0b1a12; }
+#tag span { opacity: 0; display: inline-block; margin: 0 6px; }
+#play { position: absolute; left: 0; width: 1080px; top: 1290px; text-align: center; font: 600 30px "Inter Tight"; letter-spacing: 1px; color: rgba(11,26,18,.62); opacity: 0; }
+#play b { color: #0a8a4b; font-weight: 700; }
+/* new sections (master clock): wheel, brief cards, more inside */
+#nsBG { position: absolute; inset: 0; z-index: 2; background: #030604; opacity: 0; }
+.cvn { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0; }
+#cvF { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 3; opacity: 0; pointer-events: none; }
+.nsec { position: absolute; inset: 0; z-index: 10; visibility: hidden; opacity: 0; perspective: 1400px; perspective-origin: 50% 50%; }
+.wi { position: absolute; left: 86px; top: 1010px; font: 300 80px/1 "Inter Tight"; letter-spacing: -1.5px; white-space: nowrap; transform-origin: left center; color: #a6a6a6; }
+.wi .grow { display: inline-block; vertical-align: top; overflow: hidden; white-space: nowrap; }
+.wi .grad { font-weight: 600; }
+#dStage { position: absolute; left: 470px; top: 1040px; width: 0; height: 0; transform-style: preserve-3d; }
+.dcard { position: absolute; left: 0; top: 0; width: 560px; height: 800px; border-radius: 40px; overflow: hidden; background: #0b0d0c;
+  border: 2px solid rgba(255,255,255,.16); box-shadow: 0 30px 60px -20px rgba(0,0,0,.65), 0 8px 20px -10px rgba(0,0,0,.5); }
+.dcard i { position: absolute; inset: 0; background-size: cover; background-position: top center; }
+.dtx { position: absolute; left: 0; right: 0; bottom: 0; padding: 150px 40px 46px; background: linear-gradient(180deg, rgba(3,8,5,0), rgba(3,8,5,.9) 42%, rgba(3,8,5,.97)); }
+.dtx .gi { width: 78px; height: 78px; margin-bottom: 22px; }
+.dtx b { display: block; font: 650 58px/1.05 "Inter Tight"; letter-spacing: -1.4px; }
+.dtx .sub { display: block; font: 500 30px "Inter Tight"; color: rgba(255,255,255,.74); margin-top: 12px; }
+.dhp { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px;
+  background: radial-gradient(circle at 50% 32%, #2bc672, #0a8a4b 55%, #064d2a); }
+.dhp img { width: 230px; border-radius: 56px; background: #fff; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.dhp b { font: 700 62px "Inter Tight"; letter-spacing: -1.6px; }
+.dt { position: absolute; inset: 0; background: #05060a; opacity: 0; mix-blend-mode: multiply; pointer-events: none; }
+#wall { position: absolute; left: 48px; top: 150px; width: 984px; height: 1800px; }
+.mt { position: absolute; border-radius: 24px; overflow: hidden; border: 2px solid rgba(255,255,255,.16); box-shadow: 0 22px 40px -22px rgba(0,0,0,.6); opacity: 0; }
+.mt i { position: absolute; inset: 0; background-size: cover; background-position: top center; }
+#cvX { position: absolute; left: 0; top: 470px; width: 1080px; height: 1100px; opacity: 0; }
+#xCap { position: absolute; left: 0; width: 1080px; top: 1372px; text-align: center; opacity: 0; }
+#xCap b { display: block; font: 600 44px "Inter Tight"; letter-spacing: -.6px; }
+#xCap span { display: block; margin-top: 10px; font: 500 28px "Inter Tight"; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+#preload { display: none; }
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="%DURATION%">
+  <canvas id="cvGR" class="cv" width="720" height="1280"></canvas>
+  <canvas id="cvBE" class="cv" width="540" height="960"></canvas>
+  <canvas id="cvIR" class="cv" width="540" height="960"></canvas>
+  <canvas id="cvAS" class="cv" width="1080" height="1920"></canvas>
+
+  <div id="corr" class="corr"><div id="world" class="world"></div></div>
+  <div id="corr2" class="corr"><div id="world2" class="world"></div></div>
+
+  <div class="stage"><div id="panel" class="glass">
+    <div class="shine" id="pShine"></div>
+    <div class="pi" style="left:140px;top:115px;width:70px;height:70px;border-color:#5fe39a;box-shadow:0 0 18px rgba(80,230,140,.5)"><svg viewBox="0 0 24 24">%G:qr-code%</svg></div>
+    <div class="pl" style="left:140px;top:162px">Join QR</div>
+    <div class="pi" style="left:705px;top:105px;width:50px;height:50px"><svg viewBox="0 0 24 24">%G:notifications%</svg></div>
+    <div id="avatar"><img src="assets/img/hostel-outside.jpg" alt=""><div id="avTick"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></div></div>
+    <div class="pl" style="left:430px;top:238px;color:#fff">Himalaya Boys Hostel</div>
+    %ICONS%
+    <div id="pBar"><svg viewBox="0 0 24 24">%G:search%</svg>Search residents, rooms, bills…</div>
+  </div></div>
+
+  <div id="l1" class="line"><span id="wWith" class="word">With</span><span id="slot1" style="display:inline-block;width:0"></span><span id="wName" class="word grad">HostelPalika</span></div>
+  <div id="icon" class="itile"><div id="iconRing"></div><img src="assets/img/mark-dark.png" alt=""></div>
+  <svg id="cursor" viewBox="0 0 24 24"><path d="M5 3l13 8.5-6 1.2 3.6 6.6-2.4 1.3-3.6-6.6L5 18.5z" fill="#fff" stroke="#0b1a12" stroke-width="1.2" stroke-linejoin="round"/></svg>
+  <div id="l3" class="line"><span class="word" id="w3a">Just</span><span class="grow" id="w3g"><span class="word grad" style="padding-left:16px">Tap</span></span></div>
+  <div id="l4" class="line"><span class="word" id="w4">Just Tap</span></div>
+  <svg id="streaks" viewBox="0 0 1080 1920">%STREAKS%</svg>
+  <div id="pill"><div id="pctL">RENT COLLECTED</div><div id="pct">7%</div></div>
+
+  <img id="logo" src="assets/img/mark-dark.png" alt="">
+  <div id="flash"><img id="flashLogo" src="assets/img/mark.png" alt=""></div>
+  <div id="end">
+    <div id="endMark"><img id="endMarkW" src="assets/img/mark-dark.png" alt=""><img id="endMarkC" src="assets/img/mark-dark.png" alt="" style="opacity:0"></div>
+    <div id="handle">HOSTELPALIKA.COM</div>
+    <div id="tag"><span>होस्टल</span><span>चलाउने</span><span>नयाँ र</span><span>विश्वासिलो</span><span>तरिका</span></div>
+    <div id="play">Now on <b>Google Play</b></div>
+  </div>
+  <div id="vig"></div>
+%AUDIO%
+</div>
+<script>
+const T = %TIMES%;          // voice cue times from build.mjs
+const GL = %GLYPHS%;        // our own glyph paths (packages/shared glyphs.ts)
+const $ = (s) => document.querySelector(s);
+const ROOT = document.getElementById("root");
+const tl = gsap.timeline({ paused: true });
+const svgG = (n) => `<svg viewBox="0 0 24 24">${GL[n].map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+const mk = (tag, cls, parent = ROOT, html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; parent.appendChild(e); return e; };
+const CUR = '<svg class="cur" viewBox="0 0 24 24"><path d="M5 3l13 8.5-6 1.2 3.6 6.6-2.4 1.3-3.6-6.6L5 18.5z" fill="#fff" stroke="#0b1a12" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+
+// ══ backgrounds: four shaders, crossfaded by section, all driven by the film clock ══
+const GREEN = BG.ramp(["#030604", "#062a15", "#0f6633", "#25a85c", "#c4efcf"]), GREY = BG.ramp(["#0c0e0d", "#141715", "#1d211f", "#2a2f2c", "#3a413d"]);
+const gr = BG.grainient($("#cvGR")), be = BG.bends($("#cvBE")), ir = BG.iridescence($("#cvIR"));
+const as = BG.gradientAscii($("#cvAS"), { colors: ["#0b4d27", "#1d8a44", "#5fd08a", "#dcfbe6"], characters: " .·•●", font: "Consolas, 'Courier New', monospace",
+  cellSize: 13, density: .92, glyphOpacity: .9, glow: 1.0, flicker: .25, softness: .55, flow: .9, gradientOpacity: .42, grain: .06, variation: 0 });
+const G = { lift: -.55, gain: 1 }, B = { intensity: 1.1 }, A = { scale: 1 };
+const WIN = { GR: [[0, 5.2], [7.8, 9.7], [13.85, 19.15], [37.85, 99]], BE: [[4.9, 8.1], [9.45, 14.1], [23.85, 28.55]], IR: [[18.85, 24.15]], AS: [[28.25, 38.1]] };
+const inWin = (key, t) => WIN[key].some(([a, b]) => t >= a && t <= b);
+const ASH = [[28.3, 0], [30.9, 2], [33.4, 0], [35.7, 3]];  // [start, shape]: horizon, rise, horizon, eclipse
+function renderBG(t, ph = t) {
+  if (inWin("GR", t)) { const end = t >= 42.9, pill = t >= 7.7 && t < 9.8;
+    gr.draw(ph, { ramp: end ? GREY : GREEN, count: 5, type: pill ? 0 : 1, angle: 0, flow: end ? .8 : 1.35, scale: 1, silk: .45, bands: 1, variation: 2,
+      lift: end ? -.05 : G.lift, gain: G.gain, grain: .07, speed: 1.6 }); }
+  if (inWin("BE", t)) be.draw(ph, { colors: ["#0a5a2c", "#1d8a44", "#38c776", "#9eeebc"], rotation: 90, autoRotate: 4, speed: .25, scale: 1.1, frequency: 1, warp: 1,
+    noise: .05, iterations: 2, intensity: B.intensity, bandWidth: 6 });
+  if (inWin("IR", t)) ir.draw(ph, { color: "#2fd17a", speed: .55, scale: 1.15, detail: 8, warp: 1, saturation: .8, brightness: .62, contrast: 1.15, grain: .3, fade: 0, rotation: 20 });
+  if (inWin("AS", t)) { const cur = ASH.filter(([s]) => t >= s).at(-1) ?? ASH[0];
+    as.draw(ph, { shape: cur[1], intro: Math.min(1, Math.max(0, (t - cur[0]) / 1.2)), scale: A.scale }); }
+}
+const fadeCv = (id, a, b, op = 1) => tl.fromTo(id, { opacity: 0 }, { opacity: op, duration: .25, immediateRender: false }, a).to(id, { opacity: 0, duration: .25 }, b - .25);
+gsap.set("#cvGR", { opacity: 1 });
+tl.to("#cvGR", { opacity: 0, duration: .25 }, 4.95); fadeCv("#cvGR", 7.8, 9.7); fadeCv("#cvGR", 13.85, 19.15, .9); tl.to("#cvGR", { opacity: 1, duration: .3 }, 37.85);
+fadeCv("#cvBE", 4.9, 8.1, .6); fadeCv("#cvBE", 9.45, 14.1, .95); fadeCv("#cvBE", 23.85, 28.55, .85);
+fadeCv("#cvIR", 18.85, 24.15, .85); fadeCv("#cvAS", 28.25, 38.1, 1);
+const k = (o, to, at, d, ease = "sine.inOut") => tl.to(o, { ...to, duration: d, ease }, at);
+k(G, { lift: .2 }, .06, .12, "power1.out"); k(G, { lift: .3 }, .2, .2); k(G, { lift: -.2 }, .45, .3); k(G, { lift: -.45 }, 1.0, .9);
+k(G, { lift: .05 }, 2.1, .25); k(G, { lift: -.38 }, 2.5, .4); k(G, { lift: -.5 }, 3.95, .12); k(G, { lift: .15 }, 4.48, .18); k(G, { lift: -.15 }, 4.75, .2);
+tl.set(G, { lift: -.4 }, 7.8); k(G, { lift: 0 }, 8.95, .35); tl.set(G, { lift: -.45 }, 13.85); k(G, { lift: -.32 }, 16.4, .4); k(G, { lift: -.45 }, 18.0, .6);
+tl.set(G, { lift: -.42 }, 37.85); k(G, { lift: -.52 }, 40.3, .4); k(G, { lift: 0 }, 42.05, .35); k(G, { lift: .2 }, 42.4, .2);
+k(B, { intensity: 1.5 }, 6.8, .3); k(B, { intensity: 1.0 }, 7.3, .4); k(B, { intensity: 1.35 }, 13.6, .3);
+
+// ══ OPENING · the reference, beat for beat ══
+const L1 = { s: 0, g: 9 }, W1 = 128, W2 = 352;
+const placeIcon = () => { $("#slot1").style.width = L1.s + 2 * L1.g + "px";
+  gsap.set("#icon", { x: 540 - (W1 + W2 + L1.s + 2 * L1.g) / 2 + W1 + L1.g + L1.s / 2, y: 960 }); };
+placeIcon();
+tl.fromTo("#wWith", { opacity: 1, filter: "blur(0px)" }, { filter: "blur(8px)", duration: .12 }, .08).to("#wWith", { filter: "blur(0px)", duration: .2 }, .22);
+tl.fromTo("#wName", { opacity: 0, filter: "blur(14px)" }, { opacity: 1, filter: "blur(0px)", duration: .3, ease: "power2.out" }, .16);
+tl.to(L1, { s: 150, g: 22, duration: .32, ease: "back.out(1.6)", onUpdate: placeIcon }, 1.0);
+tl.fromTo("#icon", { opacity: 0, scale: .2 }, { opacity: 1, scale: 1, duration: .36, ease: "back.out(2.4)" }, 1.06);
+tl.fromTo("#cursor", { opacity: 0, x: 520, y: 1010 }, { opacity: 1, duration: .2 }, 1.28);
+tl.to("#cursor", { x: 505, y: 1000, duration: .7, ease: "sine.inOut" }, 1.4);
+tl.to("#wName", { "--m": "-10%", duration: .55, ease: "power1.in" }, 1.72);
+tl.to("#wName", { color: "transparent", duration: .01 }, 2.3);
+tl.to("#wWith", { opacity: 0, filter: "blur(12px)", duration: .25 }, 2.18);
+tl.to("#icon", { x: 540, y: 1000, scale: 1.12, duration: .42, ease: "power3.inOut" }, 2.2);
+tl.to("#cursor", { x: 600, y: 1055, duration: .42, ease: "power3.inOut" }, 2.2);
+tl.fromTo("#panel", { opacity: 0, rotationX: 38, rotationY: -22, rotationZ: 4, y: -40, scale: 1.12, filter: "blur(18px)" },
+  { opacity: 1, rotationX: 26, rotationY: -14, rotationZ: 3, y: 0, scale: 1, filter: "blur(0px)", duration: .45, ease: "power3.out" }, 2.32);
+tl.to("#panel", { rotationX: 20, rotationY: 12, rotationZ: -2, y: 10, duration: 1.3, ease: "sine.inOut" }, 2.77);
+tl.fromTo("#pShine", { x: -500 }, { x: 600, duration: 1.1, ease: "power2.inOut" }, 2.6);
+tl.fromTo("#panel .pi, #panel .pl, #avatar, #pBar", { opacity: 0 }, { opacity: 1, duration: .25, stagger: .015 }, 2.5);
+tl.fromTo("#avatar", { scale: .6 }, { scale: 1, duration: .45, ease: "back.out(2)" }, 2.55);
+tl.to("#cursor", { x: 556, y: 1012, duration: .45, ease: "power2.inOut" }, 3.15);
+tl.to("#cursor", { scale: .82, duration: .07 }, 3.6).to("#cursor", { scale: 1, duration: .14 }, 3.67);
+tl.to("#icon", { scale: 1.0, duration: .07 }, 3.6).to("#icon", { scale: 1.12, duration: .2, ease: "back.out(3)" }, 3.67);
+tl.fromTo("#iconRing", { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .15 }, 3.6).to("#iconRing", { opacity: 0, scale: 1.25, duration: .35 }, 3.78);
+tl.to(["#panel", "#icon", "#cursor"], { opacity: 0, filter: "blur(16px)", duration: .1 }, 4.02);
+tl.fromTo("#w3a", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: .16 }, 4.1);
+tl.fromTo("#w3g", { maxWidth: 0, opacity: 0 }, { maxWidth: 220, opacity: 1, duration: .22, ease: "power2.out" }, 4.22);
+tl.to("#l3", { filter: "blur(7px)", duration: .1 }, 4.6).to("#l3", { filter: "blur(0px)", duration: .18 }, 4.78);
+tl.to("#l3", { opacity: 0, duration: .01 }, 5.1);
+tl.set("#l4", { opacity: 0 }, 0).set("#l4", { opacity: 1 }, 5.1);
+const PH = [
+  ["c_home", -500, -40, -380, 0, 90, 1.3, 1], ["last_m5_d_reports", 500, 40, -380, 0, -90, 1.3, 1], ["x_month", 0, -800, -680, -90, 0, 1.2, 1],
+  ["m_statement", -500, 70, -960, 0, 90, 1.3, 1], ["m_bills", 500, -60, -960, 0, -90, 1.3, 1],
+  ["x_expenses", -500, -30, -1540, 0, 90, 1.3, 1], ["c_qr", 500, 50, -1540, 0, -90, 1.3, 1],
+  ["x_reconcile", 0, -800, -1700, -90, 0, 1.2, 1], ["last_overall", 0, 800, -1700, 90, 0, 1.2, 1], ["first_m5_b_cash", 0, 800, -680, 90, 0, 1.2, 2],
+  // deeper along the rail: the camera now travels through these too
+  ["c_list", -500, 40, -2150, 0, 90, 1.3, 1], ["m_remind", 500, -50, -2150, 0, -90, 1.3, 1], ["form_fill", 0, -800, -2420, -90, 0, 1.2, 1], ["c_done", 0, 800, -2420, 90, 0, 1.2, 1],
+  ["x_fine", -500, -30, -2750, 0, 90, 1.3, 1], ["form_qr", 500, 40, -2750, 0, -90, 1.3, 1], ["form_sent", -500, 60, -3350, 0, 90, 1.3, 1], ["m_statement", 500, -40, -3350, 0, -90, 1.3, 1],
+  ["last_m5_d_reports", 0, -800, -3100, -90, 0, 1.2, 1], ["c_qr", 0, 800, -3100, 90, 0, 1.2, 1]];
+// glass tiles with our glyphs between the screens: [glyph, label, x, y, z, rx, ry]
+const GT = [["cash", "Collect", -500, 600, -670, 0, 90], ["document-text", "Statement", 500, -600, -670, 0, -90], ["bar-chart", "Reports", -500, -600, -1250, 0, 90],
+  ["receipt", "Bills", 500, 600, -1250, 0, -90], ["bell-ring", "Reminders", -500, 600, -1850, 0, 90], ["people", "Residents", 500, -600, -1850, 0, -90],
+  ["business", "Branches", -330, -800, -2050, -90, 0], ["arrow-up-circle", "Expenses", 330, 800, -2050, 90, 0], ["bed", "Rooms", -500, -600, -2450, 0, 90],
+  ["wallet", "Payments", 500, 600, -2450, 0, -90], ["sync", "Reconcile", 330, -800, -2900, -90, 0], ["calendar-clock", "Month close", -330, 800, -2900, 90, 0],
+  ["qr-code", "QR pay", -500, -600, -3050, 0, 90], ["shield-checkmark", "Secure", 500, 600, -3050, 0, -90]];
+const fog = (z) => `brightness(${Math.max(.38, .97 - (-z - 380) / 3600).toFixed(2)})`;
+const els = PH.map(([img, x, y, z, rx, ry, sc, w], i) => {
+  const d = mk("div", "ph", $(w === 2 ? "#world2" : "#world"), `<i style="background-image:url(assets/img/${img}.jpg)"></i><b></b>`);
+  gsap.set(d, { filter: fog(z) });
+  if (i >= 10) { tl.fromTo(d, { opacity: 0, x, y, z: z - 500, rotationX: rx, rotationY: ry, scale: sc * .8 }, { opacity: 1, z, scale: sc, duration: .7, ease: "power3.out" }, 5.22 + (i - 10) * .045); return d; }
+  const deep = z < -1000;
+  const sx = x === 0 ? (i % 2 ? 1 : -1) * 320 : x * 1.9, sy = y === 0 ? (i % 2 ? -1 : 1) * 700 : y * 1.7;
+  tl.fromTo(d, { opacity: 0, x: sx, y: sy, z: 520, rotationX: rx * .4 + (i % 2 ? 18 : -18), rotationY: ry * .4 + (i % 2 ? -30 : 30), rotationZ: i % 2 ? 28 : -24, scale: sc },
+    { opacity: 1, x, y, z, rotationX: rx, rotationY: ry, rotationZ: 0, duration: deep ? .6 : .48, ease: "power3.out" }, 5.1 + (deep ? .12 : 0) + (i % 3) * .03);
+  return d; });
+GT.forEach(([g, label, x, y, z, rx, ry], i) => { const d = mk("div", "gt glass", $("#world"), `<span class="gi">${svgG(g)}</span>${label}`);
+  tl.fromTo(d, { opacity: 0, x, y, z, rotationX: rx, rotationY: ry, scale: .4, filter: fog(z) }, { opacity: 1, scale: 1, duration: .4, ease: "back.out(2)" }, 5.18 + i * .04); });
+tl.fromTo("#world", { z: 0 }, { z: 760, duration: 1.2, ease: "sine.inOut" }, 5.55);
+tl.to("#world", { z: 4300, duration: .42, ease: "power2.in" }, 6.75);
+tl.to("#corr", { opacity: 0, duration: .12 }, 7.05);
+const fly = els[9];
+tl.to(fly, { z: -550, duration: 1.2, ease: "sine.inOut" }, 5.58);
+tl.to(fly, { x: -60, y: 120, z: 330, rotationX: 24, rotationZ: -30, scale: 1.3, duration: .55, ease: "power2.in" }, 6.78);
+tl.to(fly, { x: -1150, y: -180, z: 480, rotationX: 10, rotationZ: -44, filter: "brightness(.95) blur(5px)", duration: .62, ease: "power1.in" }, 7.33);
+tl.to("#corr2", { opacity: 0, duration: .08 }, 7.95);
+const S0 = "Just Tap", S1 = "See It All", CH = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghkmnpqrstuvwxyz#%&", scr = { p: 0 };
+tl.to(scr, { p: 1, duration: .32, ease: "none", onUpdate: () => { const n = Math.round(scr.p * S1.length), q = Math.floor(scr.p * 24);
+  $("#w4").textContent = scr.p === 0 ? S0 : [...S1].map((c, i) => i < n || c === " " ? c : CH[(i * 7 + q * 13) % CH.length]).join(""); } }, 5.86);
+tl.fromTo("#l4", { scale: 1 }, { scale: .9, duration: 1.4, ease: "sine.inOut" }, 5.3);
+tl.to("#l4", { opacity: 0, filter: "blur(10px)", duration: .18 }, 6.72);
+const P = [[8.0, 7, 840], [8.125, 24, 960], [8.25, 58, 1180], [8.375, 76, 1350], [8.5, 83, 1300], [8.625, 90, 1360], [8.75, 94, 1400], [8.875, 97, 1420], [9.0, 98, 1430], [9.125, 99, 1440], [9.25, 100, 1450]];
+const pc = { v: 7, w: 840 }, setP = () => { $("#pct").textContent = Math.round(pc.v) + "%"; $("#pill").style.width = pc.w + "px"; };
+tl.fromTo("#pill", { opacity: 0, x: -300 }, { opacity: 1, x: 0, duration: .14, ease: "power2.out" }, 7.98);
+tl.set(pc, { v: 7, w: 840, onUpdate: setP }, 7.98);
+P.slice(1).forEach(([t, v, w], i) => tl.to(pc, { v, w, duration: t - P[i][0], ease: "none", onUpdate: setP }, P[i][0]));
+tl.fromTo("#pct", { filter: "blur(3px)" }, { filter: "blur(0px)", duration: .6 }, 8.4);
+tl.to("#pill", { y: 30, x: -30, duration: .3, ease: "sine.inOut" }, 9.25);
+tl.fromTo("#streaks", { opacity: 0 }, { opacity: 1, duration: .2 }, 8.42);
+tl.fromTo("#streaks path", { strokeDashoffset: 1700 }, { strokeDashoffset: 0, duration: .55, stagger: .025, ease: "power2.out" }, 8.42);
+tl.fromTo("#sHi", { opacity: 0 }, { opacity: 1, duration: .25 }, 9.0).to("#sHi", { opacity: .6, duration: .3 }, 9.25);
+tl.to(["#pill", "#streaks"], { opacity: 0, duration: .06 }, 9.55);
+
+// ══ helpers for the feature sections ══
+const sec = (id, a, b) => { const s = mk("div", "sec"); s.id = id;
+  tl.fromTo(s, { autoAlpha: 0 }, { autoAlpha: 1, duration: .2, immediateRender: false }, a).to(s, { autoAlpha: 0, filter: "blur(14px)", duration: .25 }, b - .25); return s; };
+const title = (p, words, y, t, size = 62) => { const L = mk("div", "line", p); L.style.top = y + "px";
+  words.forEach((w, i) => { const g = typeof w === "object"; const s = mk("span", "word" + (g ? " grad" : ""), L); s.textContent = g ? w.t : w; s.style.fontSize = size + "px";
+    if (i) s.style.paddingLeft = size * .26 + "px";
+    tl.fromTo(s, { opacity: 0, filter: "blur(10px)", y: 14 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .3, ease: "power2.out" }, t + i * .12); }); return L; };
+const phone = (p, img, left, top) => { const e = mk("div", "phone", p, `<i style="background-image:url(assets/img/${img}.jpg)"></i><b></b>`); gsap.set(e, { left, top }); return e; };
+const swap = (ph, img, t) => { const s = mk("i", "sw", ph); s.style.backgroundImage = `url(assets/img/${img}.jpg)`; s.style.backgroundSize = "cover"; s.style.borderRadius = "46px";
+  tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: .25 }, t); };
+const tapAt = (p, x, y, t) => { const c = mk("div", "tap", p, `<span class="rg"></span>${CUR}`); c.style.left = x + "px"; c.style.top = y + "px";
+  const cur = c.querySelector(".cur"), rg = c.querySelector(".rg");
+  tl.fromTo(cur, { opacity: 0, x: 80, y: 100 }, { opacity: 1, x: 0, y: 0, duration: .45, ease: "power2.out" }, t - .55)
+    .to(cur, { scale: .8, duration: .07 }, t).to(cur, { scale: 1, duration: .15 }, t + .07)
+    .fromTo(rg, { opacity: 1, scale: .3 }, { opacity: 0, scale: 1.7, duration: .5, ease: "power2.out" }, t).to(cur, { opacity: 0, duration: .2 }, t + .5); };
+const tapPhone = (ph, sx, sy, t) => tapAt(ph, 13 + sx * 444 / 720, 13 + sy * 444 / 720, t);
+const toast = (p, head, sub, top, t, hold = 1.4) => { const d = mk("div", "toast glass", p, `<img src="assets/img/mark.png" alt=""><div><b>${head}</b><span>${sub}</span></div>`);
+  d.style.top = top + "px"; tl.fromTo(d, { opacity: 0, y: -70, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .38, ease: "back.out(1.6)" }, t).to(d, { opacity: 0, y: -30, duration: .25 }, t + hold); return d; };
+const chip = (p, icon, text, x, y, t) => { const d = mk("div", "chip glass", p, `<span class="gi">${svgG(icon)}</span>${text}`); gsap.set(d, x === "c" ? { left: 540, xPercent: -50, top: y } : { left: x, top: y });
+  tl.fromTo(d, { opacity: 0, scale: .6, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: .34, ease: "back.out(2.2)" }, t); return d; };
+const enter = (el, t, from) => tl.fromTo(el, { opacity: 0, ...from }, { opacity: 1, x: 0, y: 0, rotationY: el._ry ?? 0, rotationX: 0, rotationZ: 0, filter: "blur(0px)", duration: .6, ease: "power3.out" }, t);
+
+// ══ SPIRAL · everything, on your phone (React Bits InfiniteSpiral on the film clock) ══
+const sp = sec("sSpiral", 9.6, 14.05);
+const SPI = ["first_m5_b_cash", "c_list", "c_qr", "c_done", "m_statement", "x_month", "last_m5_d_reports",
+  "m_bills", "m_remind", "x_expenses", "x_reconcile", "form_qr", "form_sent", "last_overall"];
+const cards = SPI.map((img) => mk("div", "spc", sp, `<i style="background-image:url(assets/img/${img}.jpg)"></i>`));
+const smooth = (a, b, x) => { const v = Math.min(Math.max((x - a) / (b - a || 1), 0), 1); return v * v * (3 - 2 * v); };
+function spiral(t) {
+  if (t < 9.55 || t > 14.1) return;
+  const prog = (t - 9.6) * 1.9 + 2, n = cards.length, half = n / 2, R = 330, SPC = 165, TURN = 7, PERS = 1000;
+  cards.forEach((c, i) => { const off = ((i - prog + half) % n + n) % n - half, edge = Math.min(Math.abs(off) / half, 1);
+    const op = 1 - smooth(.7, 1, edge), focus = 1 - Math.min(Math.abs(off) / (TURN * .65), 1), sc = 1 + .25 * focus, a = off * (360 / TURN) * Math.PI / 180;
+    const x = Math.sin(a) * R, z = Math.cos(a) * R, ds = Math.min(Math.max(PERS / (PERS - z), .72), 1.45), blur = 6 * smooth(.35, 1, edge);
+    c.style.transform = `translate(-50%,-50%) translate3d(${x}px,${off * SPC}px,0) scale(${sc * ds})`; c.style.opacity = op.toFixed(3);
+    c.style.filter = `blur(${blur.toFixed(2)}px) brightness(${(.55 + .45 * ((z / R + 1) / 2)).toFixed(3)})`; c.style.zIndex = String(Math.round((z / R + 1) * 5000) + i); });
+}
+tl.fromTo(sp, { scale: .7 }, { scale: 1, duration: .7, ease: "power3.out", immediateRender: false }, 9.6);
+tl.to(sp, { scale: 1.9, duration: .4, ease: "power2.in" }, 13.7);
+const capL = mk("div", "line", sp); capL.style.top = "1560px"; capL.style.zIndex = 99999;
+["Residents", "Payments", "Finance"].forEach((w, i) => { const s = mk("span", "word", capL); s.textContent = (i ? "·  " : "") + w; s.style.cssText += "font-size:58px;padding-left:18px;text-shadow:0 4px 30px rgba(0,0,0,.6)";
+  tl.fromTo(s, { opacity: 0, filter: "blur(10px)", y: 16 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .3 }, 9.85 + i * .55); });
+const capL2 = mk("div", "line", sp); capL2.style.top = "1655px"; capL2.style.zIndex = 99999;
+const c2 = mk("span", "word grad", capL2); c2.textContent = "All on your phone."; c2.style.fontSize = "58px";
+tl.fromTo(c2, { opacity: 0, filter: "blur(10px)", y: 16 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .35 }, 11.6);
+
+// ══ F1 · RESIDENTS — "You can…": what the admin can do, no workflow ══
+// a capability beat: big blur-in line that clears for the next, glyph chips around a drifting app glimpse
+const capBeat = (p, lines, t0, t1, size = 76) => { const Ls = lines.map((ws, i) => title(p, ws, 300 + i * size * 1.25, t0 + i * .2, size));
+  tl.to(Ls, { opacity: 0, y: -26, filter: "blur(12px)", duration: .22, ease: "power2.in" }, t1 - .22); return Ls; };
+const chipsOut = (cs, t) => tl.to(cs, { opacity: 0, scale: .8, filter: "blur(8px)", duration: .2, stagger: .03 }, t - .2);
+const kick = (p, t) => { const k = title(p, ["You", { t: "can" }], 196, t, 44); k.style.letterSpacing = "1px"; return k; };
+const f1 = sec("sRes", 14.0, 19.0);
+kick(f1, 14.1);
+const fG = phone(f1, "form_fill", 305, 700); fG._ry = 0;
+enter(fG, 14.3, { y: 420, rotationX: 30, filter: "blur(12px)" });
+tl.fromTo(fG, { rotationY: -16 }, { rotationY: 16, duration: 4.5, ease: "sine.inOut" }, 14.4);
+tl.to(fG, { y: -60, duration: 4.5, ease: "sine.inOut" }, 14.4);
+capBeat(f1, [["Add", "residents"], [{ t: "in seconds." }]], 14.3, 15.85);
+chipsOut([chip(f1, "person-add", "Name · room · rent", 40, 820, 14.75), chip(f1, "time", "Under a minute", 590, 1240, 14.9)], 15.85);
+swap(fG, "form_qr", 15.8);
+capBeat(f1, [["Admission", "form"], [{ t: "by QR." }]], 15.9, 17.35);
+chipsOut([chip(f1, "qr-code", "One QR, your hostel", 40, 900, 16.2), chip(f1, "document-text", "They fill it in", 610, 1320, 16.35)], 17.35);
+swap(fG, "form_sent", 17.3);
+capBeat(f1, [["Every", "resident's"], ["details,", { t: "safe." }]], 17.4, 19.0);
+chip(f1, "shield-checkmark", "Encrypted", 60, 980, 17.75); chip(f1, "lock-closed", "Only your team sees it", 470, 1400, 17.9);
+
+// ══ F2 · COLLECT — "You can…": every way to collect, receipts by themselves, who paid ══
+const f2 = sec("sPay", 19.0, 24.0);
+kick(f2, 19.1);
+const pG = phone(f2, "c_qr", 305, 760); pG._ry = 0;
+enter(pG, 19.25, { y: 420, rotationX: 30, filter: "blur(12px)" });
+tl.fromTo(pG, { rotationY: 16 }, { rotationY: -16, duration: 4.6, ease: "sine.inOut" }, 19.35);
+capBeat(f2, [["Collect", "rent"], [{ t: "your way." }]], 19.25, 20.9);
+const PM = [["cash", "Cash"], ["qr-code", "QR"], ["wallet", "eSewa"], ["card", "Khalti"], ["business", "Bank"]]
+  .map(([g, t], i) => chip(f2, g, t, i % 2 ? 690 : 40, 820 + i * 130, 19.55 + i * .1));
+chipsOut(PM, 20.9);
+swap(pG, "c_done", 20.85);
+capBeat(f2, [["Receipts", "go", "out"], [{ t: "by themselves." }]], 20.95, 22.45);
+const rc = mk("div", "glass", f2, `<small>RECEIPT · HP-7Q2K9</small><h3>Rs 3,000</h3><p>Mangsir rent · Aarav</p><p class="ok">QR · saved ✓</p><img class="qr" src="assets/img/qr-site.svg" alt=""><div class="stamp">VERIFIED</div>`);
+rc.id = "rcpt";
+tl.fromTo(rc, { opacity: 0, x: 420, rotationZ: 12, rotationY: -40 }, { opacity: 1, x: 0, rotationZ: -3, rotationY: -8, duration: .6, ease: "power3.out" }, 21.1);
+tl.fromTo("#rcpt .stamp", { opacity: 0, scale: 2.2 }, { opacity: 1, scale: 1, duration: .25, ease: "power3.in" }, 21.6);
+tl.to(rc, { opacity: 0, x: 300, rotationZ: 8, filter: "blur(10px)", duration: .25, ease: "power2.in" }, 22.2);
+swap(pG, "c_list", 22.4);
+capBeat(f2, [["See", "who", "paid,"], [{ t: "who owes." }]], 22.5, 24.0);
+chip(f2, "checkmark-circle", 'Paid <span class="ok">· 42</span>', 40, 980, 22.85); chip(f2, "time", "Due · 6", 700, 1380, 23.0);
+
+// ══ F3 · STATEMENT → REPORTS — debit, credit, balance, then the month in one tap ══
+const f3 = sec("sFin", 24.0, 28.4);
+const t3a = title(f3, ["Debit.", "Credit.", { t: "Balance." }], 250, 24.1);
+tl.to(t3a, { opacity: 0, filter: "blur(10px)", duration: .18 }, 25.95);
+title(f3, ["Reports,", { t: "one tap." }], 250, 26.15);
+const rL = phone(f3, "m_statement", 60, 470); rL._ry = 14;
+enter(rL, 24.25, { y: 360, rotationY: 40, filter: "blur(10px)" }); tl.to(rL, { rotationY: 6, duration: 3.6, ease: "sine.inOut" }, 24.85);
+const DC = [chip(f3, "arrow-down-circle", 'Credit <span class="ok">Rs 1,31,750</span>', 575, 640, 24.75),
+  chip(f3, "arrow-up-circle", "Debit Rs 37,720", 575, 745, 24.9), chip(f3, "wallet", 'Balance <span class="ok">Rs 94,030</span>', 575, 850, 25.05)];
+tl.to(DC, { opacity: 0, x: 60, duration: .2, stagger: .04 }, 25.85);
+swap(rL, "x_month", 26.15); tapPhone(rL, 595, 178, 26.75);
+toast(f3, "Report PDF ready", "Kartik 2083 · whole month", 420, 27.05, 1.0);
+const chEl = mk("div", "glass", f3, `<small>COLLECTED · GROWING</small><h3 id="chN">Rs 0</h3><div class="bars">${[30, 45, 52, 70, 86, 98].map((h, i) => `<i style="height:${h}%"${i < 2 ? ' class="dim"' : ""}></i>`).join("")}</div>
+  <div class="lab"><span>Jes</span><span>Asa</span><span>Shr</span><span>Bha</span><span>Asw</span><span>Kar</span></div>`);
+chEl.id = "chart"; gsap.set(chEl, { top: 640 });
+tl.fromTo(chEl, { opacity: 0, y: 60, scale: .9 }, { opacity: 1, y: 0, scale: 1, duration: .45, ease: "back.out(1.6)" }, 26.45);
+tl.fromTo("#chart .bars i", { scaleY: 0 }, { scaleY: 1, duration: .5, stagger: .06, ease: "power3.out" }, 26.6);
+const cn = { v: 0 }; tl.to(cn, { v: 111750, duration: .9, ease: "power2.out", onUpdate: () => { $("#chN").textContent = "Rs " + Math.round(cn.v).toLocaleString("en-IN"); } }, 26.6);
+
+// ══ F4 · ON AUTOPILOT — bills make themselves, reminders go on time ══
+const f4 = sec("sAuto", 28.4, 33.4);
+const AB = [
+  [28.4, "Bills, made automatically", "m_bills", (p, t) => { tapPhone(p, 106, 205, t + .65); chip(f4, "calendar-clock", "New month? Everyone's bill is ready.", "c", 1530, t + .85); }],
+  [30.9, "Reminders, right on time", "m_remind", (p, t) => { toast(f4, "Payment due soon", "Sent to residents automatically", 1465, t + .45, 1.6); chip(f4, "bell-ring", "No calls. No chasing.", "c", 1640, t + 1.0); }],
+];
+AB.forEach(([t0, word, img, extra], i) => {
+  const last = i === AB.length - 1, len = 2.5;
+  const L = mk("div", "line", f4); L.style.top = "250px"; const w = mk("span", "word grad", L); w.textContent = word; w.style.fontSize = "64px";
+  tl.fromTo(w, { opacity: 0, filter: "blur(12px)", y: 18 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .25 }, t0 + .05);
+  const ph = phone(f4, img, 305, 440);
+  tl.fromTo(ph, { opacity: 0, x: 760, rotationY: -55, filter: "blur(8px)" }, { opacity: 1, x: 0, rotationY: -8, filter: "blur(0px)", duration: .35, ease: "power3.out" }, t0)
+    .to(ph, { rotationY: 8, duration: len - .55, ease: "sine.inOut" }, t0 + .35);
+  const before = f4.querySelectorAll(".chip").length;
+  extra(ph, t0);
+  if (!last) { tl.to([w, ph], { opacity: 0, filter: "blur(10px)", duration: .2 }, t0 + len - .2); tl.to(ph, { x: -760, rotationY: 55, duration: .22, ease: "power3.in" }, t0 + len - .22);
+    tl.to([...f4.querySelectorAll(".chip")].slice(before), { opacity: 0, y: -20, duration: .15 }, t0 + len - .2); }
+});
+
+// ══ F5 · TRUST — locked with PIN + fingerprint, then 24/7 support ══
+const f5 = sec("sTrust", 33.4, 38.05);
+const t5a = title(f5, ["Locked", "&", { t: "secure." }], 330, 33.5);
+const pin = mk("div", "glass", f5, `<img class="av" src="assets/img/mark.png" alt=""><b>Enter your PIN</b><div class="dots"><i></i><i></i><i></i><i></i></div><div id="fp">${svgG("finger-print")}<span id="fpR"></span></div><div id="pinOk">Unlocked ✓</div>`);
+pin.id = "pin"; gsap.set(pin, { top: 470 });
+tl.fromTo(pin, { opacity: 0, rotationX: 30, y: 80, filter: "blur(14px)" }, { opacity: 1, rotationX: 0, y: 0, filter: "blur(0px)", duration: .45, ease: "power3.out" }, 33.55);
+pin.querySelectorAll(".dots i").forEach((d, i) => tl.fromTo(d, { backgroundColor: "rgba(0,0,0,0)", scale: 1 }, { backgroundColor: "#8af5b4", borderColor: "#8af5b4", scale: 1.15, duration: .1, immediateRender: false }, 33.95 + i * .17).to(d, { scale: 1, duration: .1 }, 34.05 + i * .17));
+tl.fromTo("#fpR", { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.6, duration: .6, ease: "power2.out", immediateRender: false }, 34.55);
+tl.fromTo("#pinOk", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .25 }, 34.65);
+const SC = [chip(f5, "finger-print", "PIN + fingerprint", "c", 1330, 34.9), chip(f5, "shield-checkmark", "Every role, its own login", "c", 1435, 35.05)];
+tl.to([t5a, pin, ...SC], { opacity: 0, filter: "blur(12px)", duration: .18 }, 35.5);
+title(f5, [{ t: "24/7" }, "support."], 400, 35.72, 96);
+const chat = mk("div", "glass", f5, `<div class="hd"><img src="assets/img/mark.png" alt=""><div><b>HostelPalika Support</b><span>● online now</span></div></div>
+  <div class="bub me">रिपोर्ट PDF कसरी निकाल्ने?</div><div id="typing"><i></i><i></i><i></i></div><div class="bub th">Reports खोलेर PDF थिच्नुहोस् ✓</div>`);
+chat.id = "chat";
+tl.fromTo(chat, { opacity: 0, y: 90, scale: .94, filter: "blur(12px)" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: .4, ease: "power3.out" }, 35.85);
+tl.fromTo("#chat .me", { opacity: 0, y: 30, scale: .9 }, { opacity: 1, y: 0, scale: 1, duration: .25, ease: "back.out(2)" }, 36.1);
+tl.fromTo("#typing", { opacity: 0 }, { opacity: 1, duration: .12 }, 36.45).to("#typing", { opacity: 0, duration: .08 }, 36.9);
+tl.fromTo("#typing i", { y: 0 }, { y: -10, duration: .12, stagger: .07, yoyo: true, repeat: 3, ease: "sine.inOut" }, 36.45);
+tl.fromTo("#chat .th", { opacity: 0, y: 30, scale: .9 }, { opacity: 1, y: 0, scale: 1, duration: .25, ease: "back.out(2)" }, 36.95);
+chip(f5, "chatbubbles", "Stuck? We're one message away.", "c", 1440, 37.35);
+
+// ══ F6 · THE WHOLE ECOSYSTEM — the admin home with every part orbiting ══
+const f6 = sec("sPocket", 38.0, 40.45);
+const L6 = mk("div", "line", f6); L6.style.top = "250px";
+const w6a = mk("span", "word", L6); w6a.textContent = "Your hostel,"; w6a.style.fontSize = "62px";
+const w6g = mk("span", "grow", L6, '<span class="word grad" style="font-size:62px;padding-left:16px">in your pocket.</span>');
+tl.fromTo(w6a, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: .3 }, 38.1);
+tl.fromTo(w6g, { maxWidth: 0, opacity: 0 }, { maxWidth: 520, opacity: 1, duration: .4, ease: "power2.out" }, 38.65);
+const hp = phone(f6, "first_m5_b_cash", 305, 480);
+tl.fromTo(hp, { opacity: 0, y: 500, rotationY: -30, rotationX: 20 }, { opacity: 1, y: 0, rotationY: -14, rotationX: 0, duration: .6, ease: "power3.out" }, 38.05)
+  .to(hp, { rotationY: 14, duration: 2.2, ease: "sine.inOut" }, 38.6);
+const ORB = [["people", "Residents"], ["cash", "Collection"], ["document-text", "Statement"], ["bar-chart", "Reports"], ["bell-ring", "Reminders"], ["chatbubbles", "24/7 Support"]];
+const orbs = ORB.map(([g, t]) => { const d = mk("div", "chip glass", f6, `<span class="gi">${svgG(g)}</span>${t}`); d.style.left = "0px"; d.style.top = "0px"; return d; });
+const ob = { a: -90 }, placeOrb = () => orbs.forEach((d, i) => { const a = (ob.a + i * 360 / ORB.length) * Math.PI / 180;
+  gsap.set(d, { x: 540 + 400 * Math.cos(a), y: 1010 + 520 * Math.sin(a), xPercent: -50, yPercent: -50, zIndex: Math.sin(a) > 0 ? 20 : 5 }); });
+tl.to(ob, { a: 0, duration: 2.4, ease: "none", onUpdate: placeOrb }, 38.0);
+orbs.forEach((d, i) => tl.fromTo(d, { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .3, ease: "back.out(2)" }, 38.3 + i * .1));
+placeOrb();
+
+// ══ CLOSE · Smart Hostel → Smart Hostel Management ══
+const cl = sec("sClose", 40.4, 42.05);
+const L7 = mk("div", "line", cl); L7.style.top = "922px";
+const w7 = ["Smart", "Hostel"].map((t, i) => { const s = mk("span", "word", L7); s.textContent = t; s.style.fontSize = "60px"; if (i) s.style.paddingLeft = "15px"; return s; });
+const w7g = mk("span", "grow", L7, '<span class="word grad" style="font-size:60px;padding-left:15px">Management</span>');
+tl.fromTo(w7, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: .2, stagger: .08 }, 40.52);
+tl.fromTo(w7g, { maxWidth: 0, opacity: 0, filter: "blur(8px)" }, { maxWidth: 520, opacity: 1, filter: "blur(0px)", duration: .3, ease: "power2.out" }, 41.15);
+
+// ══ LOGO → FLASH → END CARD + chorus ══
+tl.fromTo("#logo", { opacity: 0, scale: .9, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: .14 }, 42.0);
+tl.set("#flash", { opacity: 1 }, 42.6).set("#logo", { opacity: 0 }, 42.6);
+tl.fromTo("#flashLogo", { scale: 1.08 }, { scale: 1, duration: .4, ease: "power2.out" }, 42.6);
+tl.to("#end", { opacity: 1, duration: .22 }, 43.0);
+tl.to("#flashLogo", { left: 430, top: 690, width: 220, duration: .55, ease: "power3.inOut" }, 43.0);
+tl.fromTo("#handle", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .3 }, 43.25);
+T.names.forEach((t) => tl.to("#flashLogo", { scale: 1.07, duration: .1, ease: "power2.out" }, t + .08).to("#flashLogo", { scale: 1, duration: .35, ease: "power2.inOut" }, t + .18));
+tl.fromTo("#tag span", { opacity: 0 }, { opacity: .2, duration: .3, immediateRender: false }, T.tagWords[0] - .35);
+T.tagWords.forEach((t, i) => tl.to(`#tag span:nth-child(${i + 1})`, { opacity: 1, duration: .2 }, t));
+tl.fromTo("#tag", { y: 16 }, { y: 0, duration: .5, ease: "power2.out" }, T.tagWords[0]);
+tl.fromTo("#play", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .4 }, T.tagWords.at(-1) + .6);
+
+// every frame: shaders, spiral and the team subtitles from the clock
+// ══ MASTER CLOCK — the cut above (tl) plays on, held still while each new section runs on MT ══
+const DUR = %DURATION%;
+const HOLDS = [[19.0, 3.4], [28.4, 5.2], [38.02, 3.4]];                       // [time in tl, length of the new section]
+const toOrig = (tm) => { let off = 0; for (const [o, len] of HOLDS) { if (tm < o + off) return tm - off; if (tm < o + off + len) return o; off += len; } return tm - off; };
+const NW = { W: [19.0, 22.4], B: [31.8, 37.0], M: [46.62, 50.02] };          // master windows, same as HOLDS
+const inN = (k, tm) => tm >= NW[k][0] && tm <= NW[k][1];
+const MT = gsap.timeline({ paused: true });
+MT.set({}, {}, DUR);
+const c01 = (x) => Math.min(1, Math.max(0, x)), sstep = (u) => u * u * (3 - 2 * u);
+const eio = (x) => { const t = c01(x); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }, eo5 = (x) => 1 - Math.pow(1 - c01(x), 5);
+const secM = (id, a, b) => { const s = mk("div", "nsec"); s.id = id;
+  MT.fromTo(s, { autoAlpha: 0 }, { autoAlpha: 1, duration: .2, immediateRender: false }, a).to(s, { autoAlpha: 0, filter: "blur(14px)", duration: .25 }, b - .25); return s; };
+const titleM = (p, words, y, t, size = 62) => { const L = mk("div", "line", p); L.style.top = y + "px";
+  words.forEach((w, i) => { const g = typeof w === "object"; const s = mk("span", "word" + (g ? " grad" : ""), L); s.textContent = g ? w.t : w; s.style.fontSize = size + "px";
+    if (i) s.style.paddingLeft = size * .26 + "px";
+    MT.fromTo(s, { opacity: 0, filter: "blur(10px)", y: 14 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: .3, ease: "power2.out" }, t + i * .12); }); return L; };
+
+// backdrop shared by the new sections: solid ground, its own shader, and a fluid-ink layer (React Bits SplashCursor)
+const nsBG = mk("div", "", ROOT); nsBG.id = "nsBG";
+const cvN = mk("canvas", "cvn", nsBG); cvN.width = 540; cvN.height = 960;
+const cvG = mk("canvas", "cvn", nsBG); cvG.width = 720; cvG.height = 1280;
+const nBE = BG.bends(cvN), nGR = BG.grainient(cvG), NG = { lift: -.42 };
+const cvF = mk("canvas", "", ROOT); cvF.id = "cvF"; cvF.width = 540; cvF.height = 960;
+const fl = FX.fluid(cvF, { colors: ["#0a8a4b", "#8af5b4", "#25b867", "#d4ffe3"], swirl: 3, trail: 1.3, size: 1.5, intensity: .55 });
+Object.values(NW).forEach(([a, b]) => MT.fromTo(nsBG, { opacity: 0 }, { opacity: 1, duration: .25, immediateRender: false }, a).to(nsBG, { opacity: 0, duration: .25 }, b - .25));
+MT.to(NG, { lift: .1, duration: .2 }, 32.1).to(NG, { lift: -.42, duration: .8, ease: "sine.inOut" }, 32.35);
+const preload = mk("div", "", ROOT); preload.id = "preload";
+const img = (name) => { const e = mk("img", "", preload); e.src = `assets/img/${name}.jpg`; return e; };
+
+// scripted ink: strokes [start, end, path(u) → uv] and bursts [time, x, y, seed, colour offset]; y is up
+const FLS = {
+  W: { strokes: [[19.25, 20.6, (u) => [.1 + .8 * sstep(u), .48 + .06 * Math.sin(u * Math.PI * 2)]]],
+       bursts: [[T.w[0], .34, .45, 1.3, 0, .45], [T.w[1] + .25, .82, .45, 4.1, .35, .35]] },
+  B: { strokes: [[31.85, 32.95, (u) => [.2 + .6 * sstep(u), .42 + .08 * Math.sin(sstep(u) * Math.PI * 2)]],
+       ...T.b.map((t, i) => [t - .05, t + .32, (u) => [.22 + .56 * sstep(u), .16 + .03 * Math.sin(u * 6 + i)]])],
+       bursts: [[32.25, .5, .2, 2.2, .1, .4]] },
+};
+const FL = { win: "", t: 0 };
+function fluidAt(k, tm) {
+  const a = NW[k][0], DT = 1 / 60, S = FLS[k];
+  if (FL.win !== k || tm < FL.t - 1e-6) { fl.reset(); FL.win = k; FL.t = a; }
+  while (FL.t + DT <= tm + 1e-6) {
+    const t0 = FL.t, t1 = t0 + DT;
+    for (const [s0, s1, path] of S.strokes) if (t1 > s0 && t0 < s1) {
+      const p = path(c01((t0 - s0) / (s1 - s0))), q = path(c01((t1 - s0) / (s1 - s0))); fl.stroke(p[0], p[1], q[0], q[1], DT, t1, s0 * .37); }
+    for (const [bt, x, y, seed, off, gain] of S.bursts) if (bt >= t0 && bt < t1) fl.burst(x, y, t1, seed, off, gain);
+    fl.step(DT); FL.t = t1;
+  }
+  fl.render();
+}
+
+// ══ W · THE ONE THAT MATTERS — React Bits OptionWheel lands on "Collect rent", then "in seconds." ══
+const sW = secM("sWheel", 19.0, 22.4);
+titleM(sW, ["What", "matters", { t: "most?" }], 330, 19.1, 64);
+const WI = ["Add residents", "Send bills", "Track expenses", "Check reports", "Match payments", "Collect rent", "Fill beds", "Post notices"], WSEL = 5;
+const wEls = WI.map((t) => mk("div", "wi", sW, t));
+const wGrow = mk("span", "grow", wEls[WSEL], '<span class="grad" style="padding-left:24px">in seconds.</span>');
+const WP = { p: 0, pop: 1 };
+MT.fromTo(WP, { p: 0 }, { p: WSEL, duration: T.w[0] - 19.25, ease: "power4.out", immediateRender: false }, 19.25);
+MT.to(WP, { pop: 1.07, duration: .14, ease: "power2.out" }, T.w[0]).to(WP, { pop: 1, duration: .45, ease: "power2.inOut" }, T.w[0] + .14);
+MT.fromTo(wGrow, { maxWidth: 0, opacity: 0 }, { maxWidth: 520, opacity: 1, duration: .42, ease: "power2.out" }, T.w[1]);
+const ROW = 112, TILT = 6 * Math.PI / 180, RAD = ROW / TILT;
+function wheelAt() { wEls.forEach((e, i) => { const d = i - WP.p, dist = Math.abs(d), ang = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, d * TILT));
+  e.style.transform = `translate(${(-RAD * (1 - Math.cos(ang))).toFixed(2)}px, calc(${(RAD * Math.sin(ang)).toFixed(2)}px - 50%)) rotate(${(ang * 180 / Math.PI).toFixed(3)}deg) scale(${i === WSEL ? WP.pop : 1})`;
+  e.style.opacity = Math.max(.05, 1 - dist * .25).toFixed(3); e.style.filter = `blur(${(dist * 2).toFixed(2)}px)`;
+  const c = Math.round(166 + 89 * Math.max(0, 1 - Math.min(dist, 1))); e.style.color = `rgb(${c},${c},${c})`; e.style.fontWeight = dist < .5 ? 600 : 300; }); }
+
+// ══ B · WHAT ELSE YOU CAN DO — React Bits DepthCarousel, one card per thing the admin can do ══
+const sB = secM("sBrief", 31.8, 37.0);
+titleM(sB, ["What", "else", "can", { t: "you do?" }], 250, 31.9, 66);
+const stage = mk("div", "", sB); stage.id = "dStage";
+const DCI = [["last_overall", "business", "Many branches", "Every hostel, one login"], ["x_expenses", "receipt", "Every expense", "Salary, groceries, bills"],
+  ["x_reconcile", "sync", "Bank match", "Statements matched for you"], ["x_fine", "time", "Late fines", "Added by themselves"], [null, null, "All in one app.", ""]];
+const dEls = DCI.map(([im, g, t, sub]) => mk("div", "dcard", stage, im
+  ? `<i style="background-image:url(assets/img/${im}.jpg)"></i><div class="dtx"><span class="gi">${svgG(g)}</span><b>${t}</b><span class="sub">${sub}</span></div><span class="dt"></span>`
+  : `<div class="dhp"><img src="assets/img/mark.png" alt=""><b>${t}</b></div><span class="dt"></span>`));
+const DP = { p: 0 };
+T.b.forEach((t, i) => MT.to(DP, { p: i + 1, duration: .6, ease: "power3.out" }, t));
+MT.fromTo(stage, { opacity: 0, y: 320, rotationX: 18 }, { opacity: 1, y: 0, rotationX: 0, duration: .6, ease: "power3.out", immediateRender: false }, 31.95);
+MT.to(stage, { scale: 1.12, opacity: 0, filter: "blur(10px)", duration: .3, ease: "power2.in" }, 36.65);
+gsap.set(stage, { opacity: 0 });
+function depthAt() { dEls.forEach((el, i) => { const d = i - DP.p, back = Math.max(0, d);
+  el.style.transform = `translate(-50%, -50%) translateX(${(90 * d).toFixed(2)}px) translateZ(${(-220 * d).toFixed(2)}px) rotateY(${(22 * c01(d)).toFixed(3)}deg)`;
+  el.style.opacity = (Math.abs(d) > 4.5 ? 0 : d < 0 ? Math.max(0, 1 + d) : 1).toFixed(3);
+  el.style.filter = `brightness(${Math.max(.15, 1 - back * .2).toFixed(3)}) blur(${Math.min(6, back / 4 * 6).toFixed(2)}px)`;
+  el.style.zIndex = String(Math.round(2000 - d * 20)); el.querySelector(".dt").style.opacity = Math.min(.86, back * .25).toFixed(3); }); }
+
+// ══ M · SO MUCH MORE INSIDE — React Bits Masonry wall, then the FlexCarousel row through its lens ══
+const sM = secM("sMore", 46.62, 50.02);
+const MS = [["c_list", 560], ["m_statement", 420], ["x_month", 640], ["m_bills", 460], ["x_expenses", 600], ["last_overall", 400],
+  ["x_reconcile", 520], ["m_remind", 640], ["c_done", 440], ["form_qr", 500], ["x_fine", 560], ["last_m5_d_reports", 480]];
+const wall = mk("div", "", sM); wall.id = "wall";
+const MCW = (984 - 32) / 3, mh = [0, 0, 0];
+const tiles = MS.map(([im, h]) => { const c = mh.indexOf(Math.min(...mh)), x = c * (MCW + 16), y = mh[c]; mh[c] += h + 16;
+  const e = mk("div", "mt", wall, `<i style="background-image:url(assets/img/${im}.jpg)"></i>`); gsap.set(e, { left: x, top: y, width: MCW, height: h }); return { e, x, y, h }; });
+[...tiles].sort((a, b) => a.y - b.y || a.x - b.x).forEach(({ e, h }, r) =>
+  MT.fromTo(e, { opacity: 0, y: 60 + Math.min(h, 280) * .35, scale: .96, filter: "blur(12px)" }, { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: .6, ease: "back.out(1.4)", immediateRender: false }, 46.66 + r * .05));
+MT.to(wall, { opacity: .3, filter: "blur(5px)", duration: .3 }, 47.2);
+titleM(sM, ["So", "much", "more", { t: "inside." }], 300, 47.25, 74);
+MT.to(wall, { y: -420, opacity: 0, duration: .45, ease: "power2.in" }, 47.75);
+const cvX = mk("canvas", "", sM); cvX.id = "cvX"; cvX.width = 1080; cvX.height = 1100;
+const flx = FX.flex(cvX, { radius: 26 });
+const FXI = [["c_list", "Payments"], ["m_statement", "Statement"], ["x_month", "Reports"], ["x_expenses", "Expenses"], ["x_reconcile", "Bank match"], ["last_overall", "Branches"],
+  ["m_bills", "Monthly bills"], ["m_remind", "Reminders"], ["form_qr", "Admission QR"], ["x_fine", "Late fines"], ["c_done", "Receipts"], ["first_m5_b_cash", "Home"],
+  ["form_sent", "Forms"], ["last_m5_d_reports", "Collection"]];
+const fImgs = FXI.map(([n]) => img(n));
+const xCap = mk("div", "", sM, "<b></b><span></span>"); xCap.id = "xCap";
+const XCH = 640, XCW = XCH * 720 / 1580, XSTEP = XCW + 18, XLOOP = FXI.length * XSTEP, XLAND = 11, XE = gsap.parseEase("power3.out");
+const xPos = (t) => XLAND * XSTEP * XE(c01((t - 47.95) / 1.85));
+const wrapX = (v) => ((((v + XLOOP / 2) % XLOOP) + XLOOP) % XLOOP) - XLOOP / 2;
+function flexAt(tm) {
+  const on = tm >= 47.75; cvX.style.opacity = on ? 1 : 0; xCap.style.opacity = c01((tm - 48.45) / .3).toFixed(3);
+  if (!on) return;
+  const p = xPos(tm), v = (p - xPos(tm - 1 / 60)) * 60, shrink = 1 - .2 * Math.min(Math.abs(v) / 2600, 1);
+  const it = c01((tm - 47.8) / 1.0), cards = [];
+  FXI.forEach((_, i) => { const rel = wrapX(i * XSTEP - p); if (Math.abs(rel) > 540 + XCW) return;
+    const local = c01((it - Math.min(Math.abs(rel) / 648, 1) * .34) / .6), sc = (.5 + .5 * eio((local - .18) / .82)) * shrink;
+    cards.push({ img: fImgs[i], x: 540 + rel, y: 550 + (1 - eo5(local)) * 682, w: XCW * sc, h: XCH * sc, alpha: c01(local * 4) }); });
+  flx.draw(cards, eio((it - .3) / .65), 1);
+  const cur = ((Math.round(p / XSTEP) % FXI.length) + FXI.length) % FXI.length;
+  xCap.firstChild.textContent = FXI[cur][1]; xCap.lastChild.textContent = `${String(cur + 1).padStart(2, "0")} / ${FXI.length}`;
+}
+
+function renderNew(tm) {
+  const w = inN("W", tm), b = inN("B", tm), m = inN("M", tm);
+  cvN.style.opacity = w ? .75 : m ? .6 : 0; cvG.style.opacity = b ? 1 : 0;
+  if (w || m) nBE.draw(tm, { colors: ["#0a5a2c", "#1d8a44", "#38c776", "#9eeebc"], rotation: w ? 90 : 20, autoRotate: 4, speed: .25, scale: 1.1, frequency: 1, warp: 1,
+    noise: .05, iterations: 2, intensity: 1.15, bandWidth: 6 });
+  if (b) nGR.draw(tm, { ramp: GREEN, count: 5, type: 1, angle: 0, flow: 1.35, scale: 1, silk: .45, bands: 1, variation: 2, lift: NG.lift, gain: 1, grain: .07, speed: 1.6 });
+  cvF.style.opacity = w || b ? gsap.getProperty(nsBG, "opacity") : 0;
+  if (w) { fluidAt("W", tm); wheelAt(); }
+  if (b) { fluidAt("B", tm); depthAt(); }
+  flexAt(m ? tm : 0);
+}
+
+const deepHold = (tm) => Object.values(NW).some(([a, b]) => tm > a + .3 && tm < b - .3);
+MT.eventCallback("onUpdate", () => { const tm = MT.time(), t0 = toOrig(tm); tl.seek(t0, false); if (!deepHold(tm)) renderBG(t0, tm); spiral(t0); renderNew(tm); });
+renderBG(0); wheelAt(); depthAt();
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = MT;
+
+</script></body></html>

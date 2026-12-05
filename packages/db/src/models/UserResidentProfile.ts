@@ -50,6 +50,8 @@ const userResidentProfileSchema = new Schema(
      * PRIVATE bucket: a signature is the most forgeable thing on the card.
      */
     signatureAssetId: { ref: "FileAsset", type: Schema.Types.ObjectId },
+    /** Their citizenship / national ID scan; the hostel's staff see it in the resident's Documents. */
+    idDocumentAssetId: { ref: "FileAsset", type: Schema.Types.ObjectId },
     /** Cache-buster for the signature proxy, as above. */
     signatureUpdatedAt: Date,
     /** Bumped every time a hostel pulls this profile via QR / resident id. */

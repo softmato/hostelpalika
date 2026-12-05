@@ -1,5 +1,6 @@
 "use client";
 
+import { noticePhrase } from "@hostel/shared/calendar/notice";
 import { useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
@@ -12,6 +13,7 @@ type LeavingNotice = {
   leavingOn: string | null;
   leavingOnLabel: string | null;
   noticeDays: number;
+  noticeMonths?: number;
   reason: string | null;
 };
 
@@ -61,7 +63,7 @@ export function ResidentLeavingCard() {
           {data.leavingOn
             ? `You leave on ${data.leavingOnLabel ?? data.leavingOn}. Rent stops that day.`
             : data.noticeDays > 0
-              ? `This hostel needs ${data.noticeDays} days' notice.`
+              ? `This hostel needs ${noticePhrase(data.noticeDays, data.noticeMonths)}.`
               : "Tell the hostel the day you leave. Rent stops that day."}
         </p>
       </div>

@@ -7,8 +7,10 @@ import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL } from "@hostel/sha
 
 import { BrandMark } from "@/components/brand-mark";
 import { GooglePlayBadge } from "@/components/google-play-badge";
+import { Globe } from "@/components/icons";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { locationSlug } from "@/lib/hostel-locations";
+import { socialProfiles } from "@/lib/platform-config/site-config.defaults";
 import { ROLE_LINKS } from "@/lib/role-links";
 
 /**
@@ -24,8 +26,24 @@ import { ROLE_LINKS } from "@/lib/role-links";
 
 const CITY_LINKS = 6;
 
+/** Brand marks as 24x24 paths: the icon set holds no company logos. */
+const SOCIAL_PATHS: Record<string, string> = {
+  Facebook:
+    "M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.69.24 2.69.24v2.97h-1.52c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07z",
+  Instagram:
+    "M7 0h10a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7zm0 2.4A4.6 4.6 0 0 0 2.4 7v10A4.6 4.6 0 0 0 7 21.6h10a4.6 4.6 0 0 0 4.6-4.6V7A4.6 4.6 0 0 0 17 2.4zM12 5.8a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4zm0 2.4a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zm6.4-4.1a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z",
+  LinkedIn:
+    "M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z",
+  TikTok:
+    "M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z",
+  X: "M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.46l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z",
+  YouTube:
+    "M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6z",
+};
+
 export function PublicFooter() {
-  const { features, identity, locations, seo, social } = useSiteConfig();
+  const { features, identity, locations, seo, social: savedSocial } = useSiteConfig();
+  const social = socialProfiles(savedSocial);
 
   const socialLinks = (
     [
@@ -33,6 +51,7 @@ export function PublicFooter() {
       ["Instagram", social.instagram],
       ["YouTube", social.youtube],
       ["TikTok", social.tiktok],
+      ["X", social.x],
       ["LinkedIn", social.linkedin],
       ["Website", social.website],
     ] satisfies Array<[string, string]>
@@ -128,16 +147,24 @@ export function PublicFooter() {
           </div>
 
           {socialLinks.length > 0 ? (
-            <div className="mt-5 flex flex-wrap gap-3 text-sm font-semibold text-muted-foreground">
+            <div className="mt-5 flex flex-wrap gap-3 text-muted-foreground">
               {socialLinks.map(([label, href]) => (
                 <a
-                  className="transition hover:text-primary"
+                  aria-label={label}
+                  className="grid size-10 place-items-center rounded-full border border-border transition hover:border-primary/50 hover:text-primary"
                   href={href}
                   key={label}
                   rel="me noreferrer noopener"
                   target="_blank"
+                  title={label}
                 >
-                  {label}
+                  {SOCIAL_PATHS[label] ? (
+                    <svg aria-hidden className="size-[18px] fill-current" viewBox="0 0 24 24">
+                      <path d={SOCIAL_PATHS[label]} />
+                    </svg>
+                  ) : (
+                    <Globe aria-hidden className="size-[18px]" />
+                  )}
                 </a>
               ))}
             </div>

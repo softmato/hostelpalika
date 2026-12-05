@@ -190,6 +190,7 @@ export const socialSchema = z.object({
   linkedin: optionalUrl,
   tiktok: optionalUrl,
   website: optionalUrl,
+  x: optionalUrl,
   youtube: optionalUrl,
 });
 

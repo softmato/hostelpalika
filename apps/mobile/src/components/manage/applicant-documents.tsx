@@ -30,11 +30,17 @@ import { toastError } from "@/lib/toast";
  */
 export function ApplicantDocumentsPicker({
   guardianRequired,
+  kinds = DOCUMENT_KINDS,
   onChange,
+  upload = uploadApplicantImage,
   value,
 }: {
   guardianRequired: boolean;
+  /** Which rows to show — the ID card asks only for their own. */
+  kinds?: readonly DocumentKind[];
   onChange: (kind: DocumentKind, document: ApplicantPhoto | null) => void;
+  /** The ID card uploads as the signed-in account, so the card owns the file. */
+  upload?: (picked: PickedImage, label: string) => Promise<ApplicantPhoto>;
   value: ApplicantDocuments;
 }) {
   const { colors } = useAppTheme();
@@ -44,7 +50,7 @@ export function ApplicantDocumentsPicker({
     onChange(kind, { uri: picked.uri });
 
     try {
-      onChange(kind, await uploadApplicantImage(picked, DOCUMENT_LABELS[kind]));
+      onChange(kind, await upload(picked, DOCUMENT_LABELS[kind]));
     } catch (error) {
       onChange(kind, null);
       toastError("Document not added", readApiError(error, "Try again."));
@@ -74,7 +80,7 @@ export function ApplicantDocumentsPicker({
 
   return (
     <View className="gap-4">
-      {DOCUMENT_KINDS.map((kind, index) => {
+      {kinds.map((kind, index) => {
         const document = value[kind];
         const uploading = Boolean(document && !document.fileAssetId);
         const required = kind === "APPLICANT_ID" || guardianRequired;

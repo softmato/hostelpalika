@@ -123,6 +123,8 @@ type SheetProps = {
    */
   tall?: boolean;
   title?: string;
+  /** A small button in the title row, left of Close — one action about the whole sheet. */
+  titleAction?: ReactNode;
 };
 
 /**
@@ -206,6 +208,7 @@ export function Sheet({
   open,
   tall = false,
   title,
+  titleAction,
 }: SheetProps) {
   const { colors } = useAppTheme();
   const insets = useSystemInsets();
@@ -330,35 +333,9 @@ export function Sheet({
       // the sheet instead of running under the clock.
       topInset={insets.top}
     >
-      <LastFrame frame={{ children, footer, title }} open={open}>
+      <LastFrame frame={{ children, footer, title, titleAction }} open={open}>
         {(frame) => (
           <>
-            {frame.title ? (
-              /*
-               * The title row carries an explicit close.
-               *
-               * The sheet has always been draggable and that is still its main exit —
-               * but "drag the panel down" is knowledge, not an affordance, and the
-               * people this app is for do not have it. Every caller already passes
-               * `onClose`, so the button costs nothing and no sheet has to opt in.
-               */
-              <View className="flex-row items-start gap-3 border-b border-border px-5 pb-3">
-                <View className="flex-1">
-                  <Text variant="subtitle">{frame.title}</Text>
-                </View>
-
-                <Pressable
-                  accessibilityLabel="Close"
-                  accessibilityRole="button"
-                  className="-mt-1 h-8 w-8 items-center justify-center rounded-full bg-muted active:opacity-70"
-                  hitSlop={8}
-                  onPress={onClose}
-                >
-                  <Glyph color={colors.mutedForeground} name="close" size={18} />
-                </Pressable>
-              </View>
-            ) : null}
-
             <KeyboardAwareScrollView
               ScrollViewComponent={SheetScrollView}
               // A tap on a button while a field still has focus presses the button;
@@ -366,6 +343,7 @@ export function Sheet({
               // Collect / Save in the payment sheet needed two taps.
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={!fitContent}
+              stickyHeaderIndices={frame.title ? [0] : undefined}
               // Room for the field's label and a line under it, not flush to the keys.
               bottomOffset={24}
               contentContainerStyle={{
@@ -380,11 +358,45 @@ export function Sheet({
                 // than against it once a long form does scroll.
                 paddingBottom: frame.footer ? 16 : Math.max(insets.bottom, 16),
                 paddingHorizontal: bare ? 0 : GUTTER,
-                // A title draws its own hairline; without one the content would
-                // otherwise start against the drag handle.
-                paddingTop: bare ? 0 : frame.title ? 12 : 4,
+                // The title row carries its own spacing; without one the content
+                // would otherwise start against the drag handle.
+                paddingTop: bare || frame.title ? 0 : 4,
               }}
             >
+              {frame.title ? (
+                /*
+                 * The title row is the scroll view's first child, pinned, and not a
+                 * sibling above it: dynamic sizing measures only the scroll content,
+                 * so a title outside it left every long sheet short by its own height
+                 * with the last button under the nav bar. The outer View holds only
+                 * `style`, which is what a sticky header's wrapper takes over.
+                 *
+                 * It carries an explicit close. The sheet has always been draggable
+                 * and that is still its main exit — but "drag the panel down" is
+                 * knowledge, not an affordance, and the people this app is for do not
+                 * have it. Every caller already passes `onClose`, so the button costs
+                 * nothing and no sheet has to opt in.
+                 */
+                <View style={{ marginBottom: bare ? 0 : 12, marginHorizontal: bare ? 0 : -GUTTER }}>
+                  <View className="flex-row items-start gap-3 border-b border-border bg-card px-5 pb-3 pt-1">
+                    <View className="flex-1">
+                      <Text variant="subtitle">{frame.title}</Text>
+                    </View>
+
+                    {frame.titleAction ? <View className="-mt-1">{frame.titleAction}</View> : null}
+
+                    <Pressable
+                      accessibilityLabel="Close"
+                      accessibilityRole="button"
+                      className="-mt-1 h-8 w-8 items-center justify-center rounded-full bg-muted active:opacity-70"
+                      hitSlop={8}
+                      onPress={onClose}
+                    >
+                      <Glyph color={colors.mutedForeground} name="close" size={18} />
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
               {frame.children}
             </KeyboardAwareScrollView>
 
@@ -408,6 +420,7 @@ type SheetFrame = {
   children: ReactNode;
   footer?: ReactNode;
   title?: string;
+  titleAction?: ReactNode;
 };
 
 /**

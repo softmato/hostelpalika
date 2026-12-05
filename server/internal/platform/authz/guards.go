@@ -296,7 +296,7 @@ func (g *Guards) announceWrite(c *gin.Context, hostelIDs []string) {
 var notHostelDataWrites = []string{
 	"/api/v1/auth/", "/api/v1/usage/", "/api/v1/realtime/", "/api/v1/mobile/device-token", "/api/v1/push/",
 	"/api/v1/notifications/", "/api/v1/account/email-preferences", "/api/v1/account/notification-preferences",
-	"/api/v1/account/saved-hostels", "/api/v1/email-preferences", "/api/v1/files/presign", "/api/v1/files/upload",
+	"/api/v1/account/saved-hostels", "/api/v1/account/ui-preferences", "/api/v1/email-preferences", "/api/v1/files/presign", "/api/v1/files/upload",
 }
 
 // NotHostelData reports a write path that leaves every hostel cache valid.

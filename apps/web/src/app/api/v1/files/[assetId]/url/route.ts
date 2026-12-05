@@ -9,6 +9,8 @@ import { getPresignedReadUrl } from "@/lib/r2";
 import { isValidDocumentClaimToken } from "@/lib/registration-documents";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { MaintenanceRequestModel } from "@hostel/db/models/MaintenanceRequest";
+import { ResidentModel } from "@hostel/db/models/Resident";
+import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile";
 import { ServiceProviderModel } from "@hostel/db/models/ServiceProvider";
 
 export const runtime = "nodejs";
@@ -222,7 +224,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
           ? await isAssignedProvider(fileAsset, principal.userId)
           : false;
 
-      if (!isOwner && !isPlatform && !isSameHostel && !isProvider) {
+      const isCardFileOfResident =
+        !isOwner && !isPlatform && !isSameHostel && !isProvider && HOSTEL_STAFF_ROLES.includes(principal.role)
+          ? await isResidentCardFile(fileAsset, principal.hostelIds)
+          : false;
+
+      if (!isOwner && !isPlatform && !isSameHostel && !isProvider && !isCardFileOfResident) {
         return errorResponse("Access denied", "FORBIDDEN", 403);
       }
 
@@ -251,4 +258,27 @@ export async function GET(request: NextRequest, context: RouteContext) {
   } catch (error) {
     return handleRouteError(error);
   }
+}
+
+/**
+ * A file on a resident's own ID card (photo, signature, ID scan) is open to the
+ * staff of a hostel that person is on the roll of.
+ */
+async function isResidentCardFile(
+  fileAsset: { _id: unknown; ownerId?: unknown },
+  hostelIds: string[],
+) {
+  if (!fileAsset.ownerId || hostelIds.length === 0) return false;
+
+  const onCard = await UserResidentProfileModel.exists({
+    $or: [{ photoAssetId: fileAsset._id }, { signatureAssetId: fileAsset._id }, { idDocumentAssetId: fileAsset._id }],
+    isDeleted: { $ne: true },
+    userId: fileAsset.ownerId,
+  });
+
+  if (!onCard) return false;
+
+  return Boolean(
+    await ResidentModel.exists({ hostelId: { $in: hostelIds }, isDeleted: { $ne: true }, userId: fileAsset.ownerId }),
+  );
 }

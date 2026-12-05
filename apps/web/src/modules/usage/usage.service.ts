@@ -2,6 +2,7 @@ import type { UsageAnalytics } from "@/lib/usage/usage.types";
 import { type PipelineStage, Types } from "mongoose";
 
 import { HostelModel } from "@hostel/db/models/Hostel";
+import { UiPreferenceModel } from "@hostel/db/models/UiPreference";
 import { UsageDailyModel } from "@hostel/db/models/UsageDaily";
 import { USAGE_CLIENTS, UsageEventModel } from "@hostel/db/models/UsageEvent";
 import { UserModel } from "@hostel/db/models/User";
@@ -93,6 +94,22 @@ export function rollUpUsage(events: UsageEventInput[], now = Date.now()) {
   return { events: kept, rows: [...rows.values()] };
 }
 
+/** The `$inc` one batch makes to its account's per-sidebar totals; null when it has none. */
+export function sidebarIncrements(events: (UsageEventInput & { durationMs: number })[]) {
+  const inc: Record<string, number> = {};
+
+  for (const event of events) {
+    if (event.kind !== "screen" || !event.sidebar) continue;
+
+    const views = `sidebarUsage.${event.sidebar}.views`;
+    const time = `sidebarUsage.${event.sidebar}.durationMs`;
+    inc[views] = (inc[views] ?? 0) + 1;
+    inc[time] = (inc[time] ?? 0) + event.durationMs;
+  }
+
+  return Object.keys(inc).length > 0 ? inc : null;
+}
+
 export async function recordUsage(
   principal: ApiPrincipal,
   client: (typeof USAGE_CLIENTS)[number],
@@ -107,8 +124,12 @@ export async function recordUsage(
   const userId = new Types.ObjectId(principal.userId);
   const hostel = principal.hostelIds[0];
   const hostelId = hostel && Types.ObjectId.isValid(hostel) ? new Types.ObjectId(hostel) : null;
+  const sidebar = sidebarIncrements(kept);
 
   await Promise.all([
+    sidebar
+      ? UiPreferenceModel.updateOne({ _id: userId }, { $inc: sidebar, $set: { role: principal.role } }, { upsert: true })
+      : null,
     UsageEventModel.insertMany(
       kept.map((event) => ({
         at: event.at,

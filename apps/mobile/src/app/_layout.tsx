@@ -471,7 +471,6 @@ function RootShell() {
           so they fade in like any other detail screen and keep the
           back gesture that a browser tab took away.
         */}
-        <Stack.Screen name="register-hostel/apply" />
         <Stack.Screen name="service-providers/apply" />
         <Stack.Screen name="legal/terms" />
         <Stack.Screen name="legal/privacy" />

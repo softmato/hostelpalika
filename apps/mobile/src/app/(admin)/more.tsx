@@ -47,6 +47,7 @@ type ManageRow = {
 const MANAGE_GROUPS: ManageRow[][] = [
   [
     { href: "/manage/finance/statement", icon: "receipt", title: "Statement" },
+    { href: "/manage/finance/transactions", icon: "documents", title: "Transactions" },
     { href: "/stock", icon: "cube", title: "Inventory", tone: "warning" },
     { href: "/manage/finance", icon: "cash", title: "Finance settings" },
     { href: "/manage/finance/khata", icon: "book", title: "Khata" },

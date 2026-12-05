@@ -37,7 +37,12 @@ func NewHandler(db *mongo.Database, guards *authz.Guards, limiter *ratelimit.Lim
 	return &Handler{db, guards, limiter}
 }
 
-func (h *Handler) Register(v1 *gin.RouterGroup) { v1.POST("/usage/events", h.events) }
+func (h *Handler) Register(v1 *gin.RouterGroup) {
+	v1.POST("/usage/events", h.events)
+	v1.GET("/account/ui-preferences", httpx.ETag(), h.getUIPref)
+	v1.PATCH("/account/ui-preferences", h.patchUIPref)
+	v1.GET("/platform/sidebar-usage", authz.Use(h.guards.RequireSuperadmin), h.sidebarUsage)
+}
 
 type event struct {
 	At         time.Time
@@ -45,6 +50,7 @@ type event struct {
 	Feature    string
 	Kind       string
 	Screen     string
+	Sidebar    string
 }
 
 var (
@@ -139,6 +145,7 @@ func parse(body any) (string, []event, error) {
 			e.Feature, _ = sub.Str("feature", valid.S{Opt: true, Trim: true, Max: 200})
 			e.Kind, _ = sub.Enum("kind", false, nil, "open", "screen", "feature")
 			e.Screen, _ = sub.Str("screen", valid.S{Opt: true, Trim: true, Max: 200})
+			e.Sidebar, _ = sub.Enum("sidebar", true, nil, sidebarStyles...)
 			for _, is := range sub.Is {
 				f.Is.Add(p+"."+is.Path, is.Message)
 			}
@@ -272,6 +279,14 @@ func (h *Handler) record(ctx context.Context, p *authz.Principal, client string,
 	}
 	if _, err := h.db.Collection("usagedailies").BulkWrite(ctx, models, options.BulkWrite().SetOrdered(false)); err != nil {
 		return 0, err
+	}
+	if inc := sidebarIncrements(events); len(inc) > 0 {
+		if _, err := h.db.Collection("uipreferences").UpdateOne(ctx, bson.D{{Key: "_id", Value: userID}},
+			bson.D{{Key: "$inc", Value: inc}, {Key: "$set", Value: bson.D{{Key: "role", Value: string(p.Role)}, {Key: "updatedAt", Value: now.UTC()}}},
+				{Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: now.UTC()}, {Key: "__v", Value: 0}}}},
+			options.UpdateOne().SetUpsert(true)); err != nil {
+			return 0, err
+		}
 	}
 	return len(events), nil
 }

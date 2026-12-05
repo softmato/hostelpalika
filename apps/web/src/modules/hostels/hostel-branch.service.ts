@@ -9,7 +9,7 @@ import { resolveOwnedHostel } from "@/modules/billing/subscription-access";
 import { branchPlan, planState, type PlanSub } from "@/modules/billing/plan-limits";
 import type { BranchRequestInput } from "@/lib/hostels/hostel-branch.validation";
 export { branchRequestSchema, type BranchRequestInput } from "@/lib/hostels/hostel-branch.validation";
-import { collectionTotals } from "@/modules/finance/ledger-read.service";
+import { collectionTotals, openTotal } from "@/modules/finance/ledger-read.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { ComplaintModel } from "@hostel/db/models/Complaint";
@@ -324,7 +324,7 @@ export async function getBranchesSummary(principal: ApiPrincipal) {
 
   const rows = await Promise.all(
     hostels.map(async (hostel) => {
-      const [residents, openComplaints, money] = await Promise.all([
+      const [residents, openComplaints, money, totalDue] = await Promise.all([
         ResidentModel.countDocuments({
           hostelId: hostel._id,
           isDeleted: false,
@@ -335,6 +335,7 @@ export async function getBranchesSummary(principal: ApiPrincipal) {
           status: { $in: ["PENDING", "IN_PROGRESS"] },
         }),
         collectionTotals({ hostelId: hostel._id, period }),
+        openTotal({ hostelId: hostel._id }),
       ]);
       const beds = hostel.capacitySummary?.totalBeds ?? 0;
       const vacant = hostel.capacitySummary?.vacantBeds ?? 0;
@@ -359,6 +360,8 @@ export async function getBranchesSummary(principal: ApiPrincipal) {
         residents,
         slug: hostel.slug,
         status: hostel.status,
+        /** Every unpaid bill still open, all months — not just this one. */
+        totalDue,
       };
     }),
   );

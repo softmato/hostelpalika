@@ -1,0 +1,115 @@
+<!-- The in-portal announcement film: Open ⇄ Compact sidebar (uploaded to R2: announcements/v1/sidebar-styles.mp4).
+     Silent: it autoplays muted inside a small dialog, so the type is large and the screen fills the frame.
+     assets/clip.mp4 and assets/cues.js come from capture.mjs. Background: lib/bg (the house background). -->
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080">
+<title>HostelPalika sidebar styles</title>
+<script src="assets/js/gsap.min.js"></script><script src="assets/js/bg.js"></script><script src="assets/cues.js"></script>
+<style>
+@font-face { font-family: "InterT"; src: url("assets/fonts/InterTight.ttf"); font-weight: 100 900; }
+body { margin: 0; background: #030604; font-family: "InterT", sans-serif; color: #fff; }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #030604; }
+.cv { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; }
+#vig { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 80%, rgba(0,0,0,.4)); }
+.scene { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; }
+.eyebrow { font-size: 34px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #9eeebc; }
+h1 { margin: 22px 0 0; font-size: 128px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+/* the app window */
+#win { position: absolute; z-index: 3; left: 176px; top: 132px; width: 1568px; height: 930px; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 40px 110px rgba(0,0,0,.55); opacity: 0; }
+#bar { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 22px; background: #eef1ef; }
+#bar i { width: 15px; height: 15px; border-radius: 50%; background: #c9d1cc; }
+#clip { position: absolute; left: 0; top: 48px; width: 1568px; height: 882px; }
+/* which sidebar is on screen */
+#seg { position: absolute; z-index: 6; left: 660px; top: 26px; width: 600px; height: 84px; border-radius: 999px; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); opacity: 0; }
+#thumb { position: absolute; left: 7px; top: 7px; width: 293px; height: 70px; border-radius: 999px; background: #fff; }
+#seg span { position: absolute; top: 0; width: 300px; line-height: 84px; text-align: center; font-size: 40px; font-weight: 750; }
+#lOpen { left: 300px; } #lCompact { left: 0; }
+/* pointer, click ring, spotlight */
+#spot { position: absolute; z-index: 4; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; }
+#ptr { position: absolute; z-index: 8; left: 0; top: 0; width: 52px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); opacity: 0; }
+.ring { position: absolute; z-index: 7; width: 110px; height: 110px; margin: -55px; border-radius: 50%; border: 6px solid #2fd17a; opacity: 0; }
+#end img { height: 110px; margin-bottom: 40px; }
+#end h1 { font-size: 100px; }
+#end p { margin: 28px 0 0; font-size: 44px; font-weight: 600; color: #c4efcf; }
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080" data-duration="15.3">
+  <canvas id="cvGR" class="cv" width="1280" height="720"></canvas>
+  <canvas id="cvBE" class="cv" width="960" height="540"></canvas>
+  <div id="vig"></div>
+
+  <div id="intro" class="scene"><div class="eyebrow">New on HostelPalika</div><h1>Two sidebars.<br>Pick yours.</h1></div>
+
+  <div id="win"><div id="bar"><i></i><i></i><i></i></div>
+    <video id="clip" class="clip" data-start="1.6" data-duration="10.7" data-track-index="1" muted playsinline src="assets/clip.mp4"></video>
+  </div>
+
+  <div id="seg"><div id="thumb"></div><span id="lCompact">Compact</span><span id="lOpen">Open</span></div>
+  <div id="spot"></div>
+  <div id="rings"></div>
+  <svg id="ptr" viewBox="0 0 24 24"><path d="M4 2l16 9.5-7 1.6-3.6 6.6z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+
+  <div id="end" class="scene"><img src="assets/img/hostelpalika-mark-light.png" alt=""><h1>Switch any time.</h1><p>Settings → Appearance. Compact or Open.</p></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const tl = gsap.timeline({ paused: true });
+const T0 = 1.6, CLIP = 10.7, END = T0 + CLIP, TOTAL = 15.3;
+// capture viewport (1280×720 CSS px) → the window on the film
+const K = 1568 / 1280, X = (x) => 176 + x * K, Y = (y) => 180 + y * K;
+const cues = window.CUES;
+
+const GREEN = BG.ramp(["#030604", "#062a15", "#0f6633", "#25a85c", "#c4efcf"]);
+const gr = BG.grainient($("#cvGR")), be = BG.bends($("#cvBE"));
+const WIN = { GR: [[0, 1.95], [END - .15, 99]], BE: [[1.65, END + .1]] };
+const inWin = (key, t) => WIN[key].some(([a, b]) => t >= a && t <= b);
+function renderBG(t) {
+  if (inWin("GR", t)) gr.draw(t, { ramp: GREEN, count: 5, type: 1, angle: 0, flow: 1.35, scale: 1, silk: .45, bands: 1, variation: 2, lift: -.45, gain: 1, grain: .07, speed: 1.6 });
+  if (inWin("BE", t)) be.draw(t, { colors: ["#0a5a2c", "#1d8a44", "#38c776", "#9eeebc"], rotation: 90, autoRotate: 4, speed: .25, scale: 1.1, frequency: 1, warp: 1,
+    noise: .05, iterations: 2, intensity: .9, bandWidth: 6 });
+}
+gsap.set("#cvGR", { opacity: 1 });
+tl.to("#cvGR", { opacity: 0, duration: .3 }, 1.65).fromTo("#cvBE", { opacity: 0 }, { opacity: .85, duration: .3, immediateRender: false }, 1.65)
+  .to("#cvBE", { opacity: 0, duration: .3 }, END - .15).fromTo("#cvGR", { opacity: 0 }, { opacity: 1, duration: .3, immediateRender: false }, END - .15);
+
+tl.fromTo("#intro", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .45, ease: "power3.out" }, .05)
+  .to("#intro", { opacity: 0, y: -50, duration: .3, ease: "power2.in" }, 1.3);
+tl.fromTo("#win", { opacity: 0, y: 120, scale: .94 }, { opacity: 1, y: 0, scale: 1, duration: .55, ease: "power3.out", immediateRender: false }, 1.55)
+  .fromTo("#seg", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: .45, ease: "power3.out", immediateRender: false }, 1.75)
+  .to(["#win", "#seg", "#ptr"], { opacity: 0, y: "-=50", duration: .35, ease: "power2.in" }, END - .3);
+
+// the pill follows the sidebar on screen
+gsap.set("#thumb", { x: 300 }); gsap.set("#lOpen", { color: "#0a5a2c" });
+cues.labels.slice(1).forEach(({ t, text }) => {
+  const open = text === "Open", at = T0 + t;
+  tl.to("#thumb", { x: open ? 300 : 0, duration: .45, ease: "power3.inOut" }, at)
+    .to("#lOpen", { color: open ? "#0a5a2c" : "#ffffff", duration: .3 }, at + .1)
+    .to("#lCompact", { color: open ? "#ffffff" : "#0a5a2c", duration: .3 }, at + .1);
+});
+
+// pointer glides to each recorded click; clicks in the header get a spotlight
+gsap.set("#ptr", { x: 1100, y: 700 });
+tl.to("#ptr", { opacity: 1, duration: .2 }, T0 + .35);
+cues.clicks.forEach(({ t, x, y }, i) => {
+  const at = T0 + t, px = X(x), py = Y(y);
+  tl.to("#ptr", { x: px - 9, y: py - 4, duration: .6, ease: "power2.inOut" }, at - .72)
+    .to("#ptr", { scale: .82, duration: .08, yoyo: true, repeat: 1 }, at - .08);
+  const ring = document.createElement("div");
+  ring.className = "ring"; ring.id = `ring${i}`; ring.style.left = `${px}px`; ring.style.top = `${py}px`;
+  $("#rings").appendChild(ring);
+  tl.fromTo(`#ring${i}`, { opacity: .95, scale: .2 }, { opacity: 0, scale: 1.25, duration: .5, ease: "power2.out", immediateRender: false }, at);
+  if (y < 64 && x > 600) {
+    const spot = document.createElement("div");
+    spot.id = `spot${i}`; spot.style.cssText = `position:absolute;inset:0;opacity:0;background:radial-gradient(circle at ${px}px ${py}px, rgba(0,0,0,0) 130px, rgba(2,10,5,.62) 270px)`;
+    $("#spot").appendChild(spot);
+    tl.to(`#spot${i}`, { opacity: 1, duration: .3 }, at - .55).to(`#spot${i}`, { opacity: 0, duration: .3 }, at + .12);
+  }
+});
+gsap.set("#spot", { opacity: 1 });
+
+tl.fromTo("#end", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: .55, ease: "power3.out", immediateRender: false }, END + .05)
+  .to({}, { duration: .01 }, TOTAL - .01);
+
+tl.eventCallback("onUpdate", () => renderBG(tl.time()));
+renderBG(0);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+</script></body></html>

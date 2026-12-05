@@ -4,7 +4,7 @@ import { KeyRound, Plus, Shield, ShieldOff, UserPlus } from "@/components/icons"
 import { memo, useCallback, useMemo, useState, type FormEvent } from "react";
 
 import { EmptyState, Input as FormInput, LoadingRows } from "@/app/_components/shared-ui";
-import { Glyph, type GlyphName } from "@/components/glyph";
+import { SectionPanes } from "@/components/section-panes";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -14,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import { useHostelWardens, type Warden } from "@/hooks/use-hostel-admin";
 import { browserApi } from "@/lib/browser-api";
 import {
@@ -31,8 +30,6 @@ import {
   ListPager,
   PortalPageHeader,
   RoleButton,
-  SearchField,
-  SectionCard,
   SoftBadge,
   statusToneFromLabel,
 } from "./portal-dashboard-ui";
@@ -69,20 +66,18 @@ const PERMISSION_LABELS: Record<WardenPermissionKey, string> = {
   viewNightStatus: "View night status",
 };
 
-/** The permissions in four areas, each a card with its own mark. */
-const PERMISSION_GROUPS: { glyph: GlyphName; keys: WardenPermissionKey[]; title: string }[] = [
-  { glyph: "people", keys: ["registerResidents", "manageRooms", "editHostelProfile"], title: "Residents & rooms" },
+/** The permissions in four areas. */
+const PERMISSION_GROUPS: { keys: WardenPermissionKey[]; title: string }[] = [
+  { keys: ["registerResidents", "manageRooms", "editHostelProfile"], title: "Residents & rooms" },
   {
-    glyph: "wallet",
     keys: ["viewPayments", "approvePayments", "recordCash", "reversePayments", "manageFeeSchedule", "managePaymentProfile"],
     title: "Money",
   },
   {
-    glyph: "clipboard",
     keys: ["manageFood", "manageNotices", "viewComplaints", "updateComplaints", "viewNightStatus", "updateNightStatus", "manageMaintenance"],
     title: "Daily work",
   },
-  { glyph: "cube", keys: ["recordExpenses", "expenseWithoutProof", "manageStock", "approveStockCount"], title: "Spending & stock" },
+  { keys: ["recordExpenses", "expenseWithoutProof", "manageStock", "approveStockCount"], title: "Spending & stock" },
 ];
 
 /** Stored as a waiver, offered as a rule — on by default for every warden. */
@@ -94,12 +89,12 @@ function isOn(key: WardenPermissionKey, selected: Set<string>) {
 }
 
 /**
- * Permissions as four area cards, one row per feature: its name on the left,
- * an on/off switch on the right — the app's permission sheet. "All" flips the
- * whole area. Any key added later that no area names lands in "Other", so
- * nothing silently disappears from the screen.
+ * Permissions under four area headings, one hairline row per feature: its name
+ * on the left, an on/off switch on the right. "All" flips the whole area. Any
+ * key added later that no area names lands in "Other", so nothing silently
+ * disappears from the screen.
  */
-function PermissionGrid({
+function PermissionList({
   onToggle,
   selected,
 }: {
@@ -108,51 +103,48 @@ function PermissionGrid({
 }) {
   const grouped = new Set(PERMISSION_GROUPS.flatMap((group) => group.keys));
   const other = WARDEN_PERMISSION_KEYS.filter((key) => !grouped.has(key));
-  const groups = other.length > 0 ? [...PERMISSION_GROUPS, { glyph: "ellipsis-horizontal" as GlyphName, keys: other, title: "Other" }] : PERMISSION_GROUPS;
+  const groups = other.length > 0 ? [...PERMISSION_GROUPS, { keys: other, title: "Other" }] : PERMISSION_GROUPS;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-8">
       {groups.map((group) => {
         const onCount = group.keys.filter((key) => isOn(key, selected)).length;
         const allOn = onCount === group.keys.length;
 
         return (
-          <div className="rounded-2xl border border-border/70 bg-card p-3.5" key={group.title}>
-            <div className="mb-1 flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-full bg-role-team-soft text-role-team">
-                <Glyph className="size-4" name={group.glyph} />
-              </span>
-              <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-foreground">{group.title}</p>
-              <span className="text-[11.5px] font-semibold text-muted-foreground">
-                {onCount}/{group.keys.length}
+          <section key={group.title}>
+            <div className="flex items-center gap-2 border-b border-border pb-2">
+              <h3 className="text-[14.5px] font-bold text-foreground">{group.title}</h3>
+              <span className="flex-1 text-[12px] text-muted-foreground">
+                {onCount} of {group.keys.length}
               </span>
               <button
-                className="rounded-full px-2 py-0.5 text-[11.5px] font-semibold text-role-team transition hover:bg-role-team-soft"
+                aria-label={`${allOn ? "Turn off" : "Turn on"} all: ${group.title}`}
+                className="rounded-md px-2 py-1 text-[12px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 onClick={() => group.keys.forEach((key) => onToggle(key, key === PROOF_WAIVER ? allOn : !allOn))}
                 type="button"
               >
                 {allOn ? "None" : "All"}
               </button>
             </div>
-            <div className="divide-y divide-border/70">
-              {group.keys.map((key) => {
-                const on = isOn(key, selected);
+            {group.keys.map((key) => {
+              const on = isOn(key, selected);
 
-                return (
-                  <label className="flex cursor-pointer items-center justify-between gap-3 py-2.5" key={key}>
-                    <span className={cn("text-[13.5px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
-                      {PERMISSION_LABELS[key]}
-                    </span>
-                    <Switch
-                      checked={on}
-                      label={PERMISSION_LABELS[key]}
-                      onChange={() => onToggle(key, key === PROOF_WAIVER ? on : !on)}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+              return (
+                <label
+                  className="flex cursor-pointer items-center justify-between gap-4 border-b border-border py-3.5 last:border-b-0"
+                  key={key}
+                >
+                  <span className="text-[13.5px] font-medium text-foreground">{PERMISSION_LABELS[key]}</span>
+                  <Switch
+                    checked={on}
+                    label={PERMISSION_LABELS[key]}
+                    onChange={() => onToggle(key, key === PROOF_WAIVER ? on : !on)}
+                  />
+                </label>
+              );
+            })}
+          </section>
         );
       })}
     </div>
@@ -169,7 +161,6 @@ export const HostelAdminWardensPage = memo(function HostelAdminWardensPage() {
 
   const [selectedWardenId, setSelectedWardenId] = useState("");
   const [message, setMessage] = useState("");
-  const [search, setSearch] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [issuedPassword, setIssuedPassword] = useState("");
@@ -193,20 +184,6 @@ export const HostelAdminWardensPage = memo(function HostelAdminWardensPage() {
     }
     return new Set<string>(selectedWarden?.permissions ?? []);
   }, [permissionDraft, selectedWarden]);
-
-  const filteredWardens = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) {
-      return wardens;
-    }
-    return wardens.filter((warden) =>
-      [warden.name, warden.email, warden.phone]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(query),
-    );
-  }, [search, wardens]);
 
   const handleCreateWarden = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -263,9 +240,9 @@ export const HostelAdminWardensPage = memo(function HostelAdminWardensPage() {
         body: JSON.stringify({ permissions: Array.from(editPermissions) }),
         method: "PATCH",
       });
+      await refetch();
       setPermissionDraft(null);
       setMessage("Permissions updated.");
-      await refetch();
     } catch (submitError) {
       setMessage(
         submitError instanceof Error
@@ -370,7 +347,7 @@ export const HostelAdminWardensPage = memo(function HostelAdminWardensPage() {
               <FormInput label="Phone" name="phone" />
             </div>
             <div>
-              <PermissionGrid
+              <PermissionList
                 onToggle={(key, checked) =>
                   setFormPermissions((current) => {
                     const next = new Set(current);
@@ -395,133 +372,89 @@ export const HostelAdminWardensPage = memo(function HostelAdminWardensPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
-        <SectionCard>
-          <div className="mb-3">
-            <SearchField
-              onChange={setSearch}
-              placeholder="Search wardens"
-              value={search}
-            />
-          </div>
+      {isPending ? <LoadingRows /> : null}
+      {isError ? <EmptyState label={loadError || "Wardens could not be loaded."} /> : null}
+      {!isPending && !isError && !selectedWarden ? <EmptyInline label="No wardens yet. Add your first warden." /> : null}
 
-          {isPending ? <LoadingRows /> : null}
-          {isError ? (
-            <EmptyState label={loadError || "Wardens could not be loaded."} />
-          ) : null}
-          {!isPending && !isError && filteredWardens.length === 0 ? (
-            <EmptyInline label="No wardens yet. Add your first warden." />
-          ) : null}
-
-          {!isPending && !isError && filteredWardens.length > 0 ? (
-            <div className="space-y-1.5">
-              {filteredWardens.map((warden) => {
-                const selected = selectedWarden?.id === warden.id;
-                const share = Math.round((warden.permissions.length / WARDEN_PERMISSION_KEYS.length) * 100);
-
-                return (
-                  <button
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition duration-150",
-                      selected ? "bg-role-team-soft" : "hover:bg-muted",
-                    )}
-                    key={warden.id}
-                    onClick={() => setSelectedWardenId(warden.id)}
-                    type="button"
-                  >
-                    <InitialsAvatar name={warden.name} size="sm" tone="admin" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-[13.5px] font-semibold text-foreground">{warden.name}</p>
-                        {warden.status === "ACTIVE" ? null : (
-                          <SoftBadge tone={statusToneFromLabel(warden.status)}>{warden.status.replaceAll("_", " ")}</SoftBadge>
-                        )}
-                      </div>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-brand-teal" style={{ width: `${share}%` }} />
-                        </div>
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                          {warden.permissions.length}/{WARDEN_PERMISSION_KEYS.length}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+      {!isPending && !isError && selectedWarden ? (
+        <SectionPanes
+          chosen={selectedWarden.id}
+          footer={
+            wardensResource.pagination && wardensResource.pagination.totalPages > 1 ? (
+              <ListPager
+                onPageChange={wardensResource.setPage}
+                page={wardensResource.pagination.page}
+                pageSize={wardensResource.pagination.pageSize}
+                tone="admin"
+                total={wardensResource.pagination.total}
+                unit="wardens"
+              />
+            ) : null
+          }
+          onChoose={setSelectedWardenId}
+          sections={wardens.map((warden) => ({
+            group: 0,
+            hint: warden.status === "ACTIVE" ? `${warden.permissions.length}/${WARDEN_PERMISSION_KEYS.length}` : "Off",
+            id: warden.id,
+            keywords: `${warden.email ?? ""} ${warden.phone ?? ""}`,
+            label: warden.name,
+            mark: <InitialsAvatar name={warden.name} size="sm" tone="admin" />,
+          }))}
+        >
+          <div className="animate-page-in max-w-3xl space-y-8" key={selectedWarden.id}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="truncate font-heading text-[17px] font-bold tracking-tight text-foreground">
+                    {selectedWarden.name}
+                  </h2>
+                  <SoftBadge tone={statusToneFromLabel(selectedWarden.status)}>
+                    {selectedWarden.status.replaceAll("_", " ")}
+                  </SoftBadge>
+                </div>
+                <p className="truncate text-[12.5px] text-muted-foreground">
+                  {selectedWarden.email || selectedWarden.phone || "—"}
+                </p>
+              </div>
+              <Button className="gap-2 rounded-lg" onClick={handleToggleStatus} type="button" variant="outline">
+                <ShieldOff className="size-4" />
+                {selectedWarden.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
+              </Button>
             </div>
-          ) : null}
 
-          {wardensResource.pagination && wardensResource.pagination.totalPages > 1 ? (
-            <ListPager
-              onPageChange={wardensResource.setPage}
-              page={wardensResource.pagination.page}
-              pageSize={wardensResource.pagination.pageSize}
-              tone="admin"
-              total={wardensResource.pagination.total}
-              unit="wardens"
+            <PermissionList
+              onToggle={(key, checked) =>
+                // Built on the latest draft: "All" calls this once per key.
+                setPermissionDraft((draft) => {
+                  const next = new Set(draft?.wardenId === selectedWarden.id ? draft.perms : selectedWarden.permissions);
+                  if (checked) {
+                    next.add(key);
+                  } else {
+                    next.delete(key);
+                  }
+                  return { perms: next, wardenId: selectedWarden.id };
+                })
+              }
+              selected={editPermissions}
             />
-          ) : null}
-        </SectionCard>
 
-        <div className="space-y-5">
-          <SectionCard>
-            {selectedWarden ? (
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <InitialsAvatar name={selectedWarden.name} size="lg" tone="admin" />
-                  <div className="min-w-0">
-                    <p className="text-lg font-bold text-foreground">
-                      {selectedWarden.name}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {selectedWarden.email || selectedWarden.phone || "—"}
-                    </p>
-                    <div className="mt-2">
-                      <SoftBadge tone={statusToneFromLabel(selectedWarden.status)}>
-                        {selectedWarden.status.replaceAll("_", " ")}
-                      </SoftBadge>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <PermissionGrid
-                    onToggle={(key, checked) => {
-                      const next = new Set(editPermissions);
-                      if (checked) {
-                        next.add(key);
-                      } else {
-                        next.delete(key);
-                      }
-                      setPermissionDraft({ perms: next, wardenId: selectedWarden.id });
-                    }}
-                    selected={editPermissions}
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-2">
+            {permissionDraft?.wardenId === selectedWarden.id ? (
+              <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-3 backdrop-blur">
+                <p className="text-[12.5px] text-muted-foreground">Not saved yet</p>
+                <div className="flex gap-2">
+                  <Button className="rounded-lg" onClick={() => setPermissionDraft(null)} type="button" variant="outline">
+                    Discard
+                  </Button>
                   <RoleButton onClick={handleSavePermissions} tone="admin" type="button">
                     <Shield className="size-4" />
                     Save
                   </RoleButton>
-                  <Button
-                    className="gap-2 rounded-xl"
-                    onClick={handleToggleStatus}
-                    type="button"
-                    variant="outline"
-                  >
-                    <ShieldOff className="size-4" />
-                    {selectedWarden.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
-                  </Button>
                 </div>
               </div>
-            ) : (
-              <EmptyInline label="Pick a warden to set what they can do." />
-            )}
-          </SectionCard>
-        </div>
-      </div>
+            ) : null}
+          </div>
+        </SectionPanes>
+      ) : null}
     </div>
   );
 });

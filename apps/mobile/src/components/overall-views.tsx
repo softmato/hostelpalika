@@ -142,6 +142,7 @@ const OVERALL_HREFS: Record<string, string> = {
   "/manage/cook": "/overall/cooks",
   "/manage/finance": "/(admin)/money",
   "/manage/finance/statement": "/manage/finance/statement",
+  "/manage/finance/transactions": "/manage/finance/transactions",
   "/manage/food": "/overall/food",
   "/manage/inquiries": "/overall/inquiries",
   "/manage/maintenance": "/overall/maintenance",

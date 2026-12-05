@@ -7,7 +7,7 @@ import { MetricCard, PortalPageHeader, SoftBadge, TabBar } from "@/app/_componen
 import { EmptyState, LoadingRows, Panel } from "@/app/_components/shared-ui";
 import { Button } from "@/components/ui/button";
 import { usePortalResource } from "@/lib/portal-query";
-import type { UsageAnalytics } from "@/lib/usage/usage.types";
+import type { SidebarUsage, UsageAnalytics } from "@/lib/usage/usage.types";
 
 import { Message } from "./core-portal-shared";
 
@@ -71,6 +71,33 @@ function Ranked({
   );
 }
 
+/** Compact against Open, all time: who sits on each and how much each is read. */
+function SidebarStyles() {
+  const data = usePortalResource<SidebarUsage>("/api/v1/platform/sidebar-usage").data;
+
+  if (!data) return null;
+
+  const total = Math.max(1, data.styles.reduce((sum, row) => sum + row.durationMs, 0));
+
+  return (
+    <Panel title={`Web sidebar · ${data.switches} switches`}>
+      <Ranked
+        empty="Nobody has used a web portal since this went live."
+        rows={
+          data.accounts === 0
+            ? []
+            : data.styles.map((row) => ({
+                figures: `${row.users} people · ${row.views} views · ${duration(row.durationMs)}`,
+                key: row.style,
+                label: row.style === "open" ? "Open" : "Compact",
+                share: row.durationMs / total,
+              }))
+        }
+      />
+    </Panel>
+  );
+}
+
 /**
  * Superadmin → Analytics (FIELD_REVIEW H3): our own usage watcher. Which screens
  * hold people, what gets used, who opens the app — by role and hostel, or for
@@ -126,6 +153,8 @@ export function PlatformUsagePageContent() {
             <MetricCard icon={Clock} label="Time on screens" value={duration(data.totals.durationMs)} />
             <MetricCard icon={MousePointerClick} label="Features used" value={data.totals.uses} />
           </div>
+
+          {userId ? null : <SidebarStyles />}
 
           <TabBar
             onChange={(key) => setTab(key as typeof tab)}

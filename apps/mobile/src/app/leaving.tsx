@@ -1,4 +1,5 @@
 import { formatBsDate } from "@hostel/calendar/bs";
+import { noticePhrase } from "@hostel/calendar/notice";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
@@ -118,7 +119,7 @@ export default function LeavingScreen() {
 
         <View>
           <SectionHeader
-            subtitle={data.noticeDays > 0 ? `This hostel needs ${data.noticeDays} days' notice` : undefined}
+            subtitle={data.noticeDays > 0 ? `This hostel needs ${noticePhrase(data.noticeDays, data.noticeMonths)}` : undefined}
             title={data.leavingOn ? "Pick another day" : "Your leaving day"}
           />
           <Card className="gap-3">

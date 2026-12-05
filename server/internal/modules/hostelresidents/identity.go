@@ -138,7 +138,7 @@ func (s *Service) Identity(ctx context.Context, user bson.ObjectID) (ordered.Map
 	if rec == nil {
 		id = append(id, ordered.Map{{Key: "hasPhoto", Value: false}, {Key: "hasProfile", Value: false}, {Key: "lastSharedAt", Value: nil}, {Key: "photoUpdatedAt", Value: nil},
 			{Key: "residentId", Value: card}, {Key: "shareCount", Value: 0}, {Key: "shareUrl", Value: share}, {Key: "sharingEnabled", Value: true},
-			{Key: "hasSignatureImage", Value: false}, {Key: "signatureUpdatedAt", Value: nil}, {Key: "updatedAt", Value: nil}}...)
+			{Key: "hasSignatureImage", Value: false}, {Key: "signatureUpdatedAt", Value: nil}, {Key: "updatedAt", Value: nil}, {Key: "idDocumentAssetId", Value: nil}}...)
 		return ordered.Map{{Key: "identity", Value: id}, {Key: "profile", Value: nil}}, nil
 	}
 	m, err := s.readProfile(rec)
@@ -150,7 +150,7 @@ func (s *Service) Identity(ctx context.Context, user bson.ObjectID) (ordered.Map
 	id = append(id, ordered.Map{{Key: "hasPhoto", Value: rec.PhotoAssetID != nil}, {Key: "hasProfile", Value: rec.CompletedAt != nil}, {Key: "lastSharedAt", Value: isoOrNil(rec.LastSharedAt)},
 		{Key: "photoUpdatedAt", Value: isoOrNil(rec.PhotoUpdatedAt)}, {Key: "residentId", Value: card}, {Key: "shareCount", Value: rec.ShareCount}, {Key: "shareUrl", Value: share},
 		{Key: "sharingEnabled", Value: rec.SharingEnabled == nil || *rec.SharingEnabled}, {Key: "hasSignatureImage", Value: rec.SignatureAssetID != nil},
-		{Key: "signatureUpdatedAt", Value: isoOrNil(rec.SignatureUpdatedAt)}, {Key: "updatedAt", Value: isoOrNil(rec.UpdatedAt)}}...)
+		{Key: "signatureUpdatedAt", Value: isoOrNil(rec.SignatureUpdatedAt)}, {Key: "updatedAt", Value: isoOrNil(rec.UpdatedAt)}, {Key: "idDocumentAssetId", Value: hexOrNil(rec.IDDocumentAssetID)}}...)
 	return ordered.Map{{Key: "identity", Value: id}, {Key: "profile", Value: profile}}, nil
 }
 
@@ -276,6 +276,8 @@ var assetKinds = map[string][5]string{
 	"photo": {"PHOTO_FORBIDDEN", "PHOTO_NOT_AN_IMAGE", "PHOTO_NOT_FOUND", "That upload could not be found. Please pick the photo again.", "Your ID card photo has to be an image."},
 	"signature": {"SIGNATURE_FORBIDDEN", "SIGNATURE_NOT_AN_IMAGE", "SIGNATURE_NOT_FOUND",
 		"That signature upload could not be found. Photograph your signature again.", "Your signature has to be a photo."},
+	"idDocument": {"ID_DOCUMENT_FORBIDDEN", "ID_DOCUMENT_NOT_AN_IMAGE", "ID_DOCUMENT_NOT_FOUND",
+		"That ID upload could not be found. Photograph your citizenship or ID again.", "Your citizenship or ID has to be a photo or a PDF."},
 }
 
 // ownedImage is loadOwnedImageAsset: the id came from the browser, so ownership is re-checked.
@@ -294,7 +296,7 @@ func (s *Service) ownedImage(ctx context.Context, owner bson.ObjectID, assetID, 
 	if a.OwnerID == nil || *a.OwnerID != owner {
 		return nil, identityErr("That upload does not belong to you.", k[0], http.StatusForbidden)
 	}
-	if !strings.HasPrefix(a.MimeType, "image/") {
+	if !strings.HasPrefix(a.MimeType, "image/") && !(kind == "idDocument" && a.MimeType == "application/pdf") {
 		return nil, identityErr(k[4], k[1], http.StatusUnprocessableEntity)
 	}
 	return &a, nil
@@ -331,6 +333,9 @@ func (s *Service) syncAvatar(ctx context.Context, user bson.ObjectID, version *t
 // IdentityInput is the parsed residentIdentitySaveSchema.
 type IdentityInput struct {
 	PhotoAssetID, SignatureAssetID string
+	// IDDocumentAssetID is their citizenship / national ID scan: the hostel's
+	// staff see it in the resident's Documents.
+	IDDocumentAssetID string
 	Profile                        ordered.Map
 	SharingEnabled                 bool
 }
@@ -401,6 +406,15 @@ func (s *Service) SaveIdentity(ctx context.Context, user bson.ObjectID, in Ident
 	if drawn == "" && sigImage == nil && (existing == nil || existing.SignatureAssetID == nil) {
 		return nil, identityErr("Sign your card — draw it on the screen or photograph your signature on paper.", "SIGNATURE_REQUIRED", http.StatusUnprocessableEntity)
 	}
+	var idDoc *ownedAsset
+	if in.IDDocumentAssetID != "" {
+		if idDoc, err = s.ownedImage(ctx, u.ID, in.IDDocumentAssetID, "idDocument"); err != nil {
+			return nil, err
+		}
+	}
+	if idDoc == nil && (existing == nil || existing.IDDocumentAssetID == nil) {
+		return nil, identityErr("Add a photo of your citizenship or national ID — your hostel keeps it on file.", "ID_DOCUMENT_REQUIRED", http.StatusUnprocessableEntity)
+	}
 	card := u.card()
 	if card == "" {
 		if card, err = s.mintCard(ctx, u.ID); err != nil {
@@ -424,6 +438,9 @@ func (s *Service) SaveIdentity(ctx context.Context, user bson.ObjectID, in Ident
 	}
 	if sigImage != nil {
 		set = append(set, bson.E{Key: "signatureAssetId", Value: sigImage.ID}, bson.E{Key: "signatureUpdatedAt", Value: at})
+	}
+	if idDoc != nil {
+		set = append(set, bson.E{Key: "idDocumentAssetId", Value: idDoc.ID})
 	}
 	update := bson.D{{Key: "$set", Value: set}, {Key: "$setOnInsert", Value: bson.D{{Key: "createdBy", Value: u.ID}, {Key: "createdAt", Value: at}, {Key: "shareCount", Value: 0}}}}
 	// Back to a drawn signature removes the photographed one's handle, so the card shows one.
@@ -777,7 +794,14 @@ func (s *Service) CardFromForm(ctx context.Context, residentID, owner bson.Objec
 	parsed := parseProfile(f)
 	if len(f.Is) == 0 && r.PhotoAssetID != nil {
 		if sig, _ := pstr(parsed, "signature"); sig != "" {
-			if _, err := s.SaveIdentity(ctx, owner, IdentityInput{PhotoAssetID: r.PhotoAssetID.Hex(), Profile: parsed, SharingEnabled: true}); err == nil {
+			in := IdentityInput{PhotoAssetID: r.PhotoAssetID.Hex(), Profile: parsed, SharingEnabled: true}
+			// The form's own ID scan is the card's: theirs, like the photo.
+			if doc := s.formIDScan(ctx, r.ID); doc != nil {
+				if _, err := s.DB.Collection("fileassets").UpdateOne(ctx, bson.D{{Key: "_id", Value: *doc}}, bson.D{{Key: "$set", Value: bson.D{{Key: "ownerId", Value: owner}}}}); err == nil {
+					in.IDDocumentAssetID = doc.Hex()
+				}
+			}
+			if _, err := s.SaveIdentity(ctx, owner, in); err == nil {
 				return "MADE"
 			}
 			// Saved, and only the card mail after it failed: it is a card, not a draft.
@@ -823,4 +847,22 @@ func (s *Service) HasProfile(ctx context.Context, user bson.ObjectID) (bool, err
 	}
 	rec, err := s.profileOf(ctx, user)
 	return rec != nil && rec.CompletedAt != nil, err
+}
+
+func hexOrNil(id *bson.ObjectID) any {
+	if id == nil {
+		return nil
+	}
+	return id.Hex()
+}
+
+// formIDScan is the resident's own citizenship / ID scan from the admission form, if any.
+func (s *Service) formIDScan(ctx context.Context, resident bson.ObjectID) *bson.ObjectID {
+	var row struct {
+		FileAssetID bson.ObjectID `bson:"fileAssetId"`
+	}
+	if err := s.DB.Collection("residentdocuments").FindOne(ctx, bson.D{{Key: "residentId", Value: resident}, {Key: "documentType", Value: "APPLICANT_ID"}}).Decode(&row); err != nil {
+		return nil
+	}
+	return &row.FileAssetID
 }

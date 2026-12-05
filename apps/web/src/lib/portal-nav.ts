@@ -802,10 +802,16 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
             label: "Late fine",
           },
           {
-            description: "Opening balances and how bills are cut, due and reminded.",
+            description: "How bills are cut, due and reminded, and what leaving costs.",
             href: "/hostel-admin/money-rules",
-            keywords: ["opening balance", "billing day", "due", "reminder", "rules", "same day"],
+            keywords: ["billing day", "due", "reminder", "rules", "same day", "move out", "notice", "days away"],
             label: "Money rules",
+          },
+          {
+            description: "Your bank balance the day you started, the balance now, and the owner's adjust.",
+            href: "/hostel-admin/opening-balance",
+            keywords: ["opening balance", "current balance", "balance now", "adjust balance", "bank balance"],
+            label: "Opening balance",
           },
           {
             description:

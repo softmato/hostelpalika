@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { type ApiPrincipal, requireHostelAdminPrincipal } from "@/lib/api-auth";
-import { handleRouteError } from "@/lib/api-response";
+import { errorResponse, handleRouteError } from "@/lib/api-response";
 import { currentBsPeriod, isBsPeriod } from "@/lib/hostel-day";
 import { getHostelLedger } from "@/modules/finance/invoice-list.service";
 import { getBranchesSummary } from "@/modules/hostels/hostel-branch.service";
@@ -21,6 +21,8 @@ export const runtime = "nodejs";
 const querySchema = z.object({
   kind: z.enum(["report", "statement"]).default("report"),
   month: z.string().trim().optional(),
+  /** `a,b`: only the branches the owner picked (still only ones they run). */
+  hostels: z.string().trim().optional(),
 });
 
 /**
@@ -39,11 +41,16 @@ export async function GET(request: NextRequest) {
     const current = currentBsPeriod();
     const month = query.month && isBsPeriod(query.month) && query.month <= current ? query.month : current;
     const summary = await getBranchesSummary(principal);
+    const want = query.hostels ? query.hostels.split(",") : null;
+    const branches = want ? summary.hostels.filter((branch) => want.includes(branch.id)) : summary.hostels;
+    if (branches.length === 0) {
+      return errorResponse("Pick at least one of your hostels.", "VALIDATION_ERROR", 400);
+    }
     const figures: OverallBranchFigures[] = [];
     const parts: Uint8Array[] = [];
 
     // One branch at a time: each is a full report, and a few at once is a spike nobody needs.
-    for (const branch of summary.hostels) {
+    for (const branch of branches) {
       const scoped: ApiPrincipal = { ...principal, hostelIds: [branch.id] };
       const ledger = await getHostelLedger(branch.id, { expensesFor: principal.userId });
       const statement = buildStatement(ledger, month, month);

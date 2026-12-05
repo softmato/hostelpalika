@@ -273,6 +273,8 @@ export const residentIdentitySaveSchema = z
      * The drawn alternative is `profile.signature`.
      */
     signatureAssetId: assetId.optional(),
+    /** Their citizenship / national ID scan — required until the card has one. */
+    idDocumentAssetId: assetId.optional(),
     sharingEnabled: z.boolean().default(true),
   })
   .refine((value) => !(value.profile.signature && value.signatureAssetId), {

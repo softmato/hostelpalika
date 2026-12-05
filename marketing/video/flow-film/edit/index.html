@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ne"><head><meta charset="UTF-8"><meta name="viewport" content="width=1920, height=1080">
+<title>हिसाब मिलेन — HostelPalika</title><script src="assets/js/gsap.min.js"></script><script src="assets/js/bg.js"></script>
+<style>
+@font-face { font-family: "Mukta"; src: url("assets/fonts/Mukta-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "Mukta"; src: url("assets/fonts/Mukta-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Mukta"; src: url("assets/fonts/Mukta-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Inter Tight"; src: url("assets/fonts/InterTight[wght].ttf") format("truetype"); font-weight: 100 900; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #050706; }
+#root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #050706; color: #fff; font-family: "Mukta", sans-serif; }
+.shot { position: absolute; inset: 0; }
+.shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tag { position: absolute; left: 96px; top: 86px; display: flex; flex-direction: column; gap: 14px; padding: 22px 34px 26px;
+  border-radius: 28px; background: rgba(6, 22, 13, .46); box-shadow: 0 0 0 1.5px rgba(255,255,255,.14); }
+.tag .hp { display: flex; align-items: center; gap: 12px; font: 700 30px/1 "Inter Tight"; letter-spacing: -.01em; opacity: .92; }
+.tag .hp img { width: 40px; height: 40px; }
+.tag b { display: flex; align-items: center; gap: 18px; font: 700 54px/1.15 "Inter Tight"; letter-spacing: -.01em; white-space: nowrap; }
+.tag .ck { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; background: #12a95d; }
+.tag .ck::after { content: ""; position: absolute; left: 18px; top: 9px; width: 13px; height: 25px; border: solid #fff; border-width: 0 6px 6px 0; transform: rotate(45deg); }
+.sub { position: absolute; left: 0; right: 0; bottom: 62px; display: flex; justify-content: center; z-index: 5; }
+.sub span { font: 600 44px/1.3 "Inter Tight"; padding: 6px 22px; text-shadow: 0 2px 10px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.9); white-space: nowrap; }
+.date { position: absolute; left: 120px; bottom: 200px; font: 700 64px/1 "Inter Tight"; letter-spacing: .02em; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.date i { display: block; width: 72px; height: 4px; background: #25c26a; margin-bottom: 22px; border-radius: 2px; }
+.hinge { position: absolute; left: 0; right: 0; top: 0; height: 1080px; display: flex; align-items: center; justify-content: center; }
+.hinge b { font: 700 88px/1.2 "Inter Tight"; letter-spacing: -.02em; text-shadow: 0 6px 40px rgba(0,0,0,.6); white-space: nowrap; }
+#end { position: absolute; inset: 0; }
+.cv { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; }
+#vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 100%); }
+.endc { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 22px; white-space: nowrap; }
+#tag { top: 300px; font: 600 58px/1.2 "Inter Tight"; letter-spacing: -.01em; }
+#brand { top: 420px; font: 700 76px/1 "Inter Tight"; letter-spacing: -.02em; }
+#brand img { width: 96px; height: 96px; }
+#cta { top: 590px; font: 700 60px/1.2 "Inter Tight"; letter-spacing: -.01em; }
+#cta span { background: #fff; color: #08391d; padding: 10px 40px 14px; border-radius: 999px; }
+#where { top: 740px; font: 600 44px/1 "Inter Tight"; gap: 34px; }
+#where img { height: 92px; width: auto; }
+#where b { font-weight: 700; }
+#small { top: 872px; font: 500 32px/1.2 "Inter Tight"; opacity: .8; }
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080" data-duration="177.4">
+<div class="shot" id="w_H1"><video id="v_H1" class="clip" src="assets/clips/H1.mp4" playsinline data-has-audio="true" data-start="0.000" data-duration="1.200" data-track-index="0" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="shot" id="w_H2"><video id="v_H2" class="clip" src="assets/clips/H2.mp4" playsinline data-has-audio="true" data-start="1.200" data-duration="0.900" data-track-index="1" data-volume="4" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="shot" id="w_H3"><video id="v_H3" class="clip" src="assets/clips/H3.mp4" playsinline data-has-audio="true" data-start="2.100" data-duration="0.900" data-track-index="0" data-volume="4" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="shot" id="w_H4"><video id="v_H4" class="clip" src="assets/clips/H4.mp4" playsinline data-has-audio="true" data-start="3.000" data-duration="0.800" data-track-index="1" data-volume="4" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="shot" id="w_H5"><video id="v_H5" class="clip" src="assets/clips/H5.mp4" playsinline data-has-audio="true" data-start="3.800" data-duration="3.200" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 2.989, "v": 0.25}, {"t": 3.289, "v": 1}]}]}'></video></div>
+<audio id="vo_n01" src="assets/vo/n01.mp3" data-start="4.000" data-duration="2.789" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="4.000" data-duration="1.174" data-track-index="6"><span>Know this sound?</span></div>
+<div class="sub clip" data-start="5.174" data-duration="1.615" data-track-index="6"><span>A new month has begun.</span></div>
+<div class="shot" id="w_P1"><video id="v_P1" class="clip" src="assets/clips/P1.mp4" playsinline data-has-audio="true" data-start="7.000" data-duration="5.100" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.1, "v": 1}, {"t": 0.3, "v": 0.25}, {"t": 4.833, "v": 0.25}, {"t": 5.133, "v": 1}]}]}'></video></div>
+<audio id="vo_n02" src="assets/vo/n02.mp3" data-start="7.300" data-duration="4.533" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="7.300" data-duration="0.687" data-track-index="6"><span>Kathmandu.</span></div>
+<div class="sub clip" data-start="7.987" data-duration="3.846" data-track-index="6"><span>Hari dai runs two hostels — one for girls, one for boys.</span></div>
+<div class="shot" id="w_P2"><video id="v_P2" class="clip" src="assets/clips/P2.mp4" playsinline data-has-audio="true" data-start="12.100" data-duration="6.600" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.0, "v": 1}, {"t": 0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 6.327, "v": 0.25}, {"t": 6.627, "v": 1}]}]}'></video></div>
+<audio id="vo_n03" src="assets/vo/n03.mp3" data-start="12.300" data-duration="6.127" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="12.300" data-duration="3.580" data-track-index="6"><span>Kamala didi runs the girls' hostel, Suraj the boys'.</span></div>
+<div class="sub clip" data-start="15.880" data-duration="2.547" data-track-index="6"><span>Hari dai rushes between both all day.</span></div>
+<div class="shot" id="w_A1a"><video id="v_A1a" class="clip" src="assets/clips/A1a.mp4" playsinline data-has-audio="true" data-start="18.700" data-duration="6.300" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.1, "v": 1}, {"t": 0, "v": 1}, {"t": 0.1, "v": 0.25}, {"t": 6.161, "v": 0.25}, {"t": 6.461, "v": 1}]}]}'></video></div>
+<audio id="vo_n04" src="assets/vo/n04.mp3" data-start="18.800" data-duration="6.061" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="18.800" data-duration="1.276" data-track-index="6"><span>Mangsir 1st.</span></div>
+<div class="sub clip" data-start="20.076" data-duration="4.785" data-track-index="6"><span>Rent day — the day of knocking on every door.</span></div>
+<div class="date clip" id="d_A1a" data-start="19.200" data-duration="5.600" data-track-index="7"><i></i>Mangsir 1</div>
+<div class="shot" id="w_A1b"><video id="v_A1b" class="clip" src="assets/clips/A1b.mp4" playsinline data-has-audio="true" data-start="25.000" data-duration="5.400" data-track-index="0" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="25.300" data-duration="2.600" data-track-index="6"><span>Didi, my brother will send it today.</span></div>
+<div class="sub clip" data-start="28.600" data-duration="1.700" data-track-index="6"><span>Okay, dear. Okay.</span></div>
+<div class="shot" id="w_A2a"><video id="v_A2a" class="clip" src="assets/clips/A2a.mp4" playsinline data-has-audio="true" data-start="30.400" data-duration="5.900" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 2.1, "v": 1}, {"t": 2.3, "v": 0.25}, {"t": 5.58, "v": 0.25}, {"t": 5.88, "v": 1}]}]}'></video></div>
+<audio id="vo_n05" src="assets/vo/n05.mp3" data-start="32.700" data-duration="3.280" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="32.700" data-duration="1.723" data-track-index="6"><span>Anisha's brother lives in Ilam.</span></div>
+<div class="sub clip" data-start="34.423" data-duration="1.556" data-track-index="6"><span>He sends the money by phone.</span></div>
+<div class="shot" id="w_A2b"><video id="v_A2b" class="clip" src="assets/clips/A2b.mp4" playsinline data-has-audio="true" data-start="36.300" data-duration="5.000" data-track-index="0" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 2.3, "v": 1}, {"t": 2.5, "v": 0.25}, {"t": 7.855, "v": 0.25}, {"t": 8.155, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="37.100" data-duration="1.500" data-track-index="6"><span>Didi, I've sent it.</span></div>
+<audio id="vo_n06" src="assets/vo/n06.mp3" data-start="38.800" data-duration="5.355" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="38.800" data-duration="1.388" data-track-index="6"><span>Did the money arrive?</span></div>
+<div class="sub clip" data-start="40.188" data-duration="3.570" data-track-index="6"><span>There's no one place to check — messages, screenshots,</span></div>
+<div class="sub clip" data-start="43.758" data-duration="0.397" data-track-index="6"><span>calls.</span></div>
+<div class="shot" id="w_A2c"><video id="v_A2c" class="clip" src="assets/clips/A2c.mp4" playsinline data-has-audio="true" data-start="41.300" data-duration="6.600" data-track-index="1" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -2.7, "v": 1}, {"t": -2.5, "v": 0.25}, {"t": 0, "v": 1}, {"t": 2.855, "v": 0.25}, {"t": 3.155, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="44.900" data-duration="2.800" data-track-index="6"><span>Hmm, bhai… let me check and tell you.</span></div>
+<div class="shot" id="w_A3a"><video id="v_A3a" class="clip" src="assets/clips/A3a.mp4" playsinline data-has-audio="true" data-start="47.900" data-duration="5.900" data-track-index="0" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 2.4, "v": 1}, {"t": 2.6, "v": 0.25}, {"t": 5.882, "v": 0.25}, {"t": 6.182, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="48.300" data-duration="2.100" data-track-index="6"><span>Dai, I paid mine yesterday!</span></div>
+<audio id="vo_n07" src="assets/vo/n07.mp3" data-start="50.500" data-duration="3.282" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="50.500" data-duration="0.938" data-track-index="6"><span>In the boys' hostel,</span></div>
+<div class="sub clip" data-start="51.438" data-duration="2.344" data-track-index="6"><span>the queue at Suraj's desk is longer than a bank's.</span></div>
+<div class="shot" id="w_A3b"><video id="v_A3b" class="clip" src="assets/clips/A3b.mp4" playsinline data-has-audio="true" data-start="53.800" data-duration="6.800" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.1, "v": 1}, {"t": 0, "v": 1}, {"t": 0.1, "v": 0.25}, {"t": 6.778, "v": 0.25}, {"t": 7.078, "v": 1}]}]}'></video></div>
+<audio id="vo_n08" src="assets/vo/n08.mp3" data-start="53.900" data-duration="6.678" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="53.900" data-duration="2.027" data-track-index="6"><span>Some paid in full, some paid half.</span></div>
+<div class="sub clip" data-start="55.927" data-duration="1.550" data-track-index="6"><span>Some still owe last month.</span></div>
+<div class="sub clip" data-start="57.478" data-duration="3.101" data-track-index="6"><span>The proof — somewhere among hundreds of screenshots.</span></div>
+<div class="shot" id="w_A3c"><video id="v_A3c" class="clip" src="assets/clips/A3c.mp4" playsinline data-has-audio="true" data-start="60.600" data-duration="4.700" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.05, "v": 1}, {"t": 0, "v": 1}, {"t": 0.15, "v": 0.25}, {"t": 4.615, "v": 0.25}, {"t": 4.915, "v": 1}]}]}'></video></div>
+<audio id="vo_n09" src="assets/vo/n09.mp3" data-start="60.750" data-duration="4.465" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="60.750" data-duration="2.205" data-track-index="6"><span>Which bed is free, who's changing rooms,</span></div>
+<div class="sub clip" data-start="62.955" data-duration="2.260" data-track-index="6"><span>what to cook today — all in Suraj's head.</span></div>
+<div class="shot" id="w_A4a"><video id="v_A4a" class="clip" src="assets/clips/A4a.mp4" playsinline data-has-audio="true" data-start="65.300" data-duration="5.600" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 5.494, "v": 0.25}, {"t": 5.794, "v": 1}]}]}'></video></div>
+<audio id="vo_n10" src="assets/vo/n10.mp3" data-start="65.500" data-duration="5.294" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="65.500" data-duration="0.890" data-track-index="6"><span>At night, Hari dai.</span></div>
+<div class="sub clip" data-start="66.390" data-duration="1.640" data-track-index="6"><span>How much cash does the warden hold?</span></div>
+<div class="sub clip" data-start="68.030" data-duration="1.827" data-track-index="6"><span>Where did the grocery and gas bills go?</span></div>
+<div class="sub clip" data-start="69.857" data-duration="0.937" data-track-index="6"><span>All in one notebook.</span></div>
+<div class="shot" id="w_A4b"><video id="v_A4b" class="clip" src="assets/clips/A4b.mp4" playsinline data-has-audio="true" data-start="70.900" data-duration="5.000" data-track-index="0" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="71.900" data-duration="0.900" data-track-index="6"><span>The accounts don't match.</span></div>
+<div class="sub clip" data-start="73.800" data-duration="1.700" data-track-index="6"><span>Let's check again tomorrow, dai.</span></div>
+<div class="shot" id="w_A4c"><video id="v_A4c" class="clip" src="assets/clips/A4c.mp4" playsinline data-has-audio="true" data-start="75.900" data-duration="4.600" data-track-index="1" data-volume="2" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.1, "v": 1}, {"t": 0.3, "v": 0.25}, {"t": 4.405, "v": 0.25}, {"t": 4.705, "v": 1}]}]}'></video></div>
+<audio id="vo_n11" src="assets/vo/n11.mp3" data-start="76.200" data-duration="4.105" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="76.200" data-duration="1.721" data-track-index="6"><span>Nobody did anything wrong.</span></div>
+<div class="sub clip" data-start="77.921" data-duration="2.384" data-track-index="6"><span>Everyone paid, everyone worked hard.</span></div>
+<div class="shot" id="w_A5"><video id="v_A5" class="clip" src="assets/clips/A5.mp4" playsinline data-has-audio="true" data-start="80.500" data-duration="5.800" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 5.668, "v": 0.25}, {"t": 5.968, "v": 1}]}]}'></video></div>
+<audio id="vo_n12" src="assets/vo/n12.mp3" data-start="80.700" data-duration="5.468" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="80.700" data-duration="2.448" data-track-index="6"><span>Even on the way home, the phone keeps ringing —</span></div>
+<div class="sub clip" data-start="83.148" data-duration="1.458" data-track-index="6"><span>complaints, rooms, payments.</span></div>
+<div class="sub clip" data-start="84.606" data-duration="1.562" data-track-index="6"><span>Is it the same at your hostel?</span></div>
+<div class="shot" id="w_T1"><video id="v_T1" class="clip" src="assets/clips/T1.mp4" playsinline data-has-audio="true" data-start="86.300" data-duration="7.000" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.4, "v": 1}, {"t": 0.6, "v": 0.25}, {"t": 3.05, "v": 0.25}, {"t": 3.3, "v": 1}, {"t": 3.35, "v": 1}, {"t": 3.5, "v": 0.25}, {"t": 6.854, "v": 0.25}, {"t": 7.154, "v": 1}]}]}'></video></div>
+<audio id="vo_n13" src="assets/vo/n13.mp3" data-start="86.900" data-duration="2.450" data-track-index="14" data-volume="1"></audio>
+<audio id="vo_n14" src="assets/vo/n14.mp3" data-start="89.800" data-duration="3.354" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="89.800" data-duration="0.729" data-track-index="6"><span>Poush 1st.</span></div>
+<div class="sub clip" data-start="90.529" data-duration="2.625" data-track-index="6"><span>Hari dai started using HostelPalika.</span></div>
+<div class="hinge clip" id="h_T1_0" data-start="86.900" data-duration="1.400" data-track-index="7"><b>You're not wrong.</b></div>
+<div class="hinge clip" id="h_T1_1" data-start="88.300" data-duration="1.400" data-track-index="7"><b>The notebook got too small.</b></div>
+<div class="hinge clip" id="h_T1_2" data-start="89.900" data-duration="3.300" data-track-index="7"><b>Poush 1</b></div>
+<audio id="fx_slam" src="assets/sfx/slam.wav" data-start="86.300" data-duration="1.1" data-track-index="11" data-volume="0.5"></audio>
+<div class="shot" id="w_B1"><video id="v_B1" class="clip" src="assets/clips/B1.mp4" playsinline data-has-audio="true" data-start="93.300" data-duration="3.600" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.1, "v": 1}, {"t": 0.3, "v": 0.25}, {"t": 2.955, "v": 0.25}, {"t": 3.255, "v": 1}]}]}'></video></div>
+<audio id="vo_n15" src="assets/vo/n15.mp3" data-start="93.600" data-duration="2.655" data-track-index="14" data-volume="1"></audio>
+<div class="tag clip" id="g_n15" data-start="93.750" data-duration="3.005" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Whole hostel, one phone</b></div>
+<div class="sub clip" data-start="93.600" data-duration="2.655" data-track-index="6"><span>HostelPalika — the whole hostel, in one phone.</span></div>
+<div class="shot" id="w_B2a"><video id="v_B2a" class="clip" src="assets/clips/B2a.mp4" playsinline data-has-audio="true" data-start="96.900" data-duration="6.500" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.1, "v": 1}, {"t": 0.3, "v": 0.25}, {"t": 6.219, "v": 0.25}, {"t": 6.519, "v": 1}]}]}'></video></div>
+<audio id="vo_n16" src="assets/vo/n16.mp3" data-start="97.200" data-duration="5.919" data-track-index="15" data-volume="1"></audio>
+<div class="tag clip" id="g_n16" data-start="97.350" data-duration="6.269" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Bills & reminders, automatic</b></div>
+<div class="sub clip" data-start="97.200" data-duration="1.637" data-track-index="6"><span>No more knocking on doors.</span></div>
+<div class="sub clip" data-start="98.837" data-duration="4.282" data-track-index="6"><span>HostelPalika makes the monthly bills and sends the reminders itself.</span></div>
+<div class="shot" id="w_B2b"><video id="v_B2b" class="clip" src="assets/clips/B2b.mp4" playsinline data-has-audio="true" data-start="103.400" data-duration="5.400" data-track-index="0" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="103.700" data-duration="2.900" data-track-index="6"><span>Didi, my brother sent it!</span></div>
+<div class="sub clip" data-start="107.300" data-duration="1.000" data-track-index="6"><span>It's arrived, dear.</span></div>
+<div class="shot" id="w_B3c"><video id="v_B3c" class="clip" src="assets/clips/B3c.mp4" playsinline data-has-audio="true" data-start="108.800" data-duration="6.200" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.3, "v": 1}, {"t": 0.5, "v": 0.25}, {"t": 5.306, "v": 0.25}, {"t": 5.606, "v": 1}]}]}'></video></div>
+<audio id="vo_n17" src="assets/vo/n17.mp3" data-start="109.300" data-duration="4.806" data-track-index="14" data-volume="1"></audio>
+<div class="tag clip" id="g_n17" data-start="109.450" data-duration="5.156" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Receipts sent automatically</b></div>
+<div class="sub clip" data-start="109.300" data-duration="2.256" data-track-index="6"><span>Residents send their payment proof in the app.</span></div>
+<div class="sub clip" data-start="111.556" data-duration="2.550" data-track-index="6"><span>One tap to approve — the receipt goes out by itself.</span></div>
+<div class="shot" id="w_B4a"><video id="v_B4a" class="clip" src="assets/clips/B4a.mp4" playsinline data-has-audio="true" data-start="115.000" data-duration="6.900" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 6.751, "v": 0.25}, {"t": 7.051, "v": 1}]}]}'></video></div>
+<audio id="vo_n19" src="assets/vo/n19.mp3" data-start="115.200" data-duration="6.551" data-track-index="15" data-volume="1"></audio>
+<div class="tag clip" id="g_n19" data-start="115.350" data-duration="6.901" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Every payment, every due</b></div>
+<div class="sub clip" data-start="115.200" data-duration="4.869" data-track-index="6"><span>QR or cash, full or half — every payment and every due,</span></div>
+<div class="sub clip" data-start="120.069" data-duration="1.682" data-track-index="6"><span>with name and date.</span></div>
+<div class="shot" id="w_B4b"><video id="v_B4b" class="clip" src="assets/clips/B4b.mp4" playsinline data-has-audio="true" data-start="121.900" data-duration="3.200" data-track-index="1" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="123.500" data-duration="0.800" data-track-index="6"><span>It's in!</span></div>
+<div class="shot" id="w_E1"><video id="v_E1" class="clip" src="assets/clips/E1.mp4" playsinline data-has-audio="true" data-start="125.100" data-duration="5.200" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.05, "v": 1}, {"t": 0.25, "v": 0.25}, {"t": 5.06, "v": 0.25}, {"t": 5.36, "v": 1}]}]}'></video></div>
+<audio id="vo_n20" src="assets/vo/n20.mp3" data-start="125.350" data-duration="4.810" data-track-index="14" data-volume="1"></audio>
+<div class="tag clip" id="g_n20" data-start="125.500" data-duration="5.160" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Rooms · Food · Complaints · Notices</b></div>
+<div class="sub clip" data-start="125.350" data-duration="2.763" data-track-index="6"><span>Rooms and beds, the weekly menu, complaints, notices —</span></div>
+<div class="sub clip" data-start="128.113" data-duration="2.047" data-track-index="6"><span>all of a warden's work, in HostelPalika.</span></div>
+<div class="shot" id="w_B5"><video id="v_B5" class="clip" src="assets/clips/B5.mp4" playsinline data-has-audio="true" data-start="130.300" data-duration="4.100" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.0, "v": 1}, {"t": 0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 3.958, "v": 0.25}, {"t": 4.258, "v": 1}]}]}'></video></div>
+<audio id="vo_n21" src="assets/vo/n21.mp3" data-start="130.500" data-duration="3.758" data-track-index="15" data-volume="1"></audio>
+<div class="tag clip" id="g_n21" data-start="130.650" data-duration="4.108" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Cash recorded too</b></div>
+<div class="sub clip" data-start="130.500" data-duration="2.072" data-track-index="6"><span>Cash the warden hands over is recorded too.</span></div>
+<div class="sub clip" data-start="132.572" data-duration="1.686" data-track-index="6"><span>You always know where the money is.</span></div>
+<div class="shot" id="w_E2"><video id="v_E2" class="clip" src="assets/clips/E2.mp4" playsinline data-has-audio="true" data-start="134.400" data-duration="3.900" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.0, "v": 1}, {"t": 0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 3.817, "v": 0.25}, {"t": 4.117, "v": 1}]}]}'></video></div>
+<audio id="vo_n22" src="assets/vo/n22.mp3" data-start="134.600" data-duration="3.617" data-track-index="14" data-volume="1"></audio>
+<div class="tag clip" id="g_n22" data-start="134.750" data-duration="3.967" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Expenses with bill photos</b></div>
+<div class="sub clip" data-start="134.600" data-duration="0.936" data-track-index="6"><span>Grocery and gas bills?</span></div>
+<div class="sub clip" data-start="135.536" data-duration="0.808" data-track-index="6"><span>Just snap a photo —</span></div>
+<div class="sub clip" data-start="136.344" data-duration="1.872" data-track-index="6"><span>the expense goes straight into the accounts.</span></div>
+<div class="shot" id="w_E3"><video id="v_E3" class="clip" src="assets/clips/E3.mp4" playsinline data-has-audio="true" data-start="138.300" data-duration="5.400" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.05, "v": 1}, {"t": 0, "v": 1}, {"t": 0.15, "v": 0.25}, {"t": 5.335, "v": 0.25}, {"t": 5.635, "v": 1}]}]}'></video></div>
+<audio id="vo_n23" src="assets/vo/n23.mp3" data-start="138.450" data-duration="5.185" data-track-index="15" data-volume="1"></audio>
+<div class="tag clip" id="g_n23" data-start="138.600" data-duration="5.535" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Staff permissions</b></div>
+<div class="sub clip" data-start="138.450" data-duration="2.436" data-track-index="6"><span>Every staff member has their own login.</span></div>
+<div class="sub clip" data-start="140.886" data-duration="2.749" data-track-index="6"><span>You decide who sees what, and who does what.</span></div>
+<div class="shot" id="w_B6a"><video id="v_B6a" class="clip" src="assets/clips/B6a.mp4" playsinline data-has-audio="true" data-start="143.700" data-duration="7.600" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": -0.0, "v": 1}, {"t": 0, "v": 1}, {"t": 0.2, "v": 0.25}, {"t": 3.95, "v": 1}, {"t": 3.963, "v": 0.25}, {"t": 4.15, "v": 0.25}, {"t": 4.263, "v": 1}, {"t": 7.497, "v": 0.25}, {"t": 7.797, "v": 1}]}]}'></video></div>
+<audio id="vo_n24" src="assets/vo/n24.mp3" data-start="143.900" data-duration="3.763" data-track-index="14" data-volume="1"></audio>
+<div class="tag clip" id="g_n24" data-start="144.050" data-duration="4.113" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>All branches, one place</b></div>
+<div class="sub clip" data-start="143.900" data-duration="3.763" data-track-index="6"><span>One hostel or many branches — all from one phone.</span></div>
+<audio id="vo_n25" src="assets/vo/n25.mp3" data-start="147.850" data-duration="3.347" data-track-index="15" data-volume="1"></audio>
+<div class="tag clip" id="g_n25" data-start="148.000" data-duration="3.697" data-track-index="5"><span class="hp"><img src="assets/img/mark-white.png" alt="">HostelPalika</span><b><i class="ck"></i>Reports in one tap</b></div>
+<div class="sub clip" data-start="147.850" data-duration="3.347" data-track-index="6"><span>Income, expenses, dues — the monthly report in one tap.</span></div>
+<div class="shot" id="w_B6b"><video id="v_B6b" class="clip" src="assets/clips/B6b.mp4" playsinline data-has-audio="true" data-start="151.300" data-duration="6.800" data-track-index="1" data-volume="1.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}]}]}'></video></div>
+<div class="sub clip" data-start="151.700" data-duration="1.100" data-track-index="6"><span>The accounts match.</span></div>
+<div class="sub clip" data-start="154.000" data-duration="4.000" data-track-index="6"><span>They always matched, dai… now you can just see it.</span></div>
+<div class="shot" id="w_B7"><video id="v_B7" class="clip" src="assets/clips/B7.mp4" playsinline data-has-audio="true" data-start="158.100" data-duration="3.300" data-track-index="0" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.3, "v": 1}, {"t": 0.5, "v": 0.25}, {"t": 3.087, "v": 0.25}, {"t": 3.387, "v": 1}]}]}'></video></div>
+<audio id="vo_n26" src="assets/vo/n26.mp3" data-start="158.600" data-duration="2.587" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="158.600" data-duration="2.587" data-track-index="6"><span>Now the start of the month is as calm as any other day.</span></div>
+<div class="shot" id="w_E4"><video id="v_E4" class="clip" src="assets/clips/E4.mp4" playsinline data-has-audio="true" data-start="161.400" data-duration="4.100" data-track-index="1" data-volume="1" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 1}, {"t": 0.2, "v": 1}, {"t": 0.4, "v": 0.25}, {"t": 3.958, "v": 0.25}, {"t": 4.258, "v": 1}]}]}'></video></div>
+<audio id="vo_n27" src="assets/vo/n27.mp3" data-start="161.800" data-duration="3.558" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="161.800" data-duration="3.558" data-track-index="6"><span>HostelPalika — the new, trusted way to run a hostel.</span></div>
+<audio id="vo_n28" src="assets/vo/n28.mp3" data-start="166.100" data-duration="5.019" data-track-index="14" data-volume="1"></audio>
+<div class="sub clip" data-start="166.100" data-duration="3.036" data-track-index="6"><span>Add your existing residents from Excel in one go,</span></div>
+<div class="sub clip" data-start="169.136" data-duration="1.983" data-track-index="6"><span>and start your free trial today.</span></div>
+<audio id="vo_n29" src="assets/vo/n29.mp3" data-start="171.500" data-duration="5.384" data-track-index="15" data-volume="1"></audio>
+<div class="sub clip" data-start="171.500" data-duration="1.129" data-track-index="6"><span>HostelPalika.</span></div>
+<div class="sub clip" data-start="172.629" data-duration="4.255" data-track-index="6"><span>Get it on Google Play, or visit hostelpalika.com.</span></div>
+<div id="end" class="clip" data-start="165.500" data-duration="11.9" data-track-index="8"><canvas id="cvGR" class="cv" width="1280" height="720"></canvas><div id="vig"></div><div id="tag" class="endc">The new, trusted way to run a hostel</div><div id="brand" class="endc"><img src="assets/img/mark-white.png" alt="">HostelPalika</div><div id="cta" class="endc"><span>Start your free trial today</span></div><div id="where" class="endc"><img src="assets/img/google-play-badge.png" alt="Get it on Google Play"><b>hostelpalika.com</b></div><div id="small" class="endc">Add your existing residents in one go</div></div>
+<audio id="fx_sting" src="assets/sfx/sting.wav" data-start="166.400" data-duration="1.85" data-track-index="11" data-volume="0.4"></audio>
+<audio id="bed" src="assets/audio/bed.mp3" data-start="86.300" data-duration="91.100" data-track-index="10" data-volume="0.6" data-automation='{"version": 1, "lanes": [{"target": "volume", "points": [{"t": 0, "v": 0}, {"t": 1.2, "v": 0.55}, {"t": 10.65, "v": 0.55}, {"t": 10.9, "v": 0.15}, {"t": 22.0, "v": 0.15}, {"t": 22.35, "v": 0.55}, {"t": 22.75, "v": 0.55}, {"t": 23.0, "v": 0.15}, {"t": 27.806, "v": 0.15}, {"t": 28.156, "v": 0.55}, {"t": 28.65, "v": 0.55}, {"t": 28.9, "v": 0.15}, {"t": 35.451, "v": 0.15}, {"t": 35.801, "v": 0.55}, {"t": 36.95, "v": 0.55}, {"t": 37.2, "v": 0.15}, {"t": 38.0, "v": 0.15}, {"t": 38.35, "v": 0.55}, {"t": 38.8, "v": 0.55}, {"t": 39.05, "v": 0.15}, {"t": 66.5, "v": 0.15}, {"t": 66.85, "v": 0.55}, {"t": 67.45, "v": 0.55}, {"t": 67.7, "v": 0.15}, {"t": 79.2, "v": 0.55}, {"t": 80.2, "v": 0.8}, {"t": 90.3, "v": 0.8}, {"t": 90.584, "v": 0.15}, {"t": 90.934, "v": 0.55}, {"t": 91.1, "v": 0}]}]}'></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#d_A1a", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: .5, ease: "power2.out"}, 19.200);
+tl.fromTo("#h_T1_0 b", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: .45, ease: "power2.out"}, 86.900).to("#h_T1_0 b", {opacity: 0, duration: .3}, 88.000);
+tl.fromTo("#h_T1_1 b", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: .45, ease: "power2.out"}, 88.300).to("#h_T1_1 b", {opacity: 0, duration: .3}, 89.400);
+tl.fromTo("#h_T1_2 b", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: .45, ease: "power2.out"}, 89.900).to("#h_T1_2 b", {opacity: 0, duration: .3}, 92.900);
+tl.fromTo("#g_n15", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 93.750).to("#g_n15", {opacity: 0, duration: .3}, 96.455);
+tl.fromTo("#g_n16", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 97.350).to("#g_n16", {opacity: 0, duration: .3}, 103.319);
+tl.fromTo("#g_n17", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 109.450).to("#g_n17", {opacity: 0, duration: .3}, 114.306);
+tl.fromTo("#g_n19", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 115.350).to("#g_n19", {opacity: 0, duration: .3}, 121.951);
+tl.fromTo("#g_n20", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 125.500).to("#g_n20", {opacity: 0, duration: .3}, 130.360);
+tl.fromTo("#g_n21", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 130.650).to("#g_n21", {opacity: 0, duration: .3}, 134.458);
+tl.fromTo("#g_n22", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 134.750).to("#g_n22", {opacity: 0, duration: .3}, 138.417);
+tl.fromTo("#g_n23", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 138.600).to("#g_n23", {opacity: 0, duration: .3}, 143.835);
+tl.fromTo("#g_n24", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 144.050).to("#g_n24", {opacity: 0, duration: .3}, 147.863);
+tl.fromTo("#g_n25", {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .45, ease: "power3.out"}, 148.000).to("#g_n25", {opacity: 0, duration: .3}, 151.397);
+tl.fromTo("#where", {scale: 1}, {scale: 1.12, duration: .35, yoyo: true, repeat: 1, ease: "power2.inOut"}, 171.900);
+tl.fromTo("#tag", {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: .55, ease: "power3.out"}, 165.800);
+tl.fromTo("#brand", {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: .55, ease: "power3.out"}, 166.500);
+tl.fromTo("#cta", {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: .55, ease: "power3.out"}, 167.300);
+tl.fromTo("#where", {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: .55, ease: "power3.out"}, 167.900);
+tl.fromTo("#small", {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: .55, ease: "power3.out"}, 168.400);
+tl.fromTo("#cvGR", {opacity: 0}, {opacity: 1, duration: .4}, 165.500);
+const GREEN = BG.ramp(["#030604", "#062a15", "#0f6633", "#25a85c", "#c4efcf"]), GREY = BG.ramp(["#0c0e0d", "#141715", "#1d211f", "#2a2f2c", "#3a413d"]);
+const gr = BG.grainient(document.querySelector("#cvGR"));
+const T0 = 165.5;
+tl.eventCallback("onUpdate", () => { const t = tl.time(); if (t < T0) return;
+  gr.draw(t, { ramp: GREEN, count: 5, type: 1, angle: 0, flow: 1.1, scale: 1, silk: .45, bands: 1, variation: 2, lift: -.35, gain: 1, grain: .07, speed: 1.6 }); });
+window.__timelines["main"] = tl;
+</script></body></html>

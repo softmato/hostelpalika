@@ -17,3 +17,15 @@ export type UsageAnalytics = {
     UsageFigures & { email: string | null; hostelName: string | null; lastDay: string; name: string; role: string; userId: string }
   >;
 };
+
+export type UiPreference = {
+  sidebarIntroSeen: boolean;
+  sidebarStyle: "compact" | "open";
+};
+
+export type SidebarUsage = {
+  /** Accounts with a saved choice or any counted use. */
+  accounts: number;
+  styles: { durationMs: number; style: "compact" | "open"; users: number; views: number }[];
+  switches: number;
+};

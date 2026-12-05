@@ -5,7 +5,7 @@ import { planRank } from "@hostel/shared/plans/catalog";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import {
   HostelSuspendedScreen,
@@ -30,6 +30,7 @@ import { PortalAccount } from "@/components/portal-account";
 import { PlanMark } from "@/app/_components/plan-mark";
 import { PortalPageIconProvider } from "@/components/portal-page-context";
 import { PortalSearch, revealField } from "@/components/portal-search";
+import { PortalSettingsContext, SidebarIntro, type SidebarStyle, useSidebarStyle } from "@/components/sidebar-style";
 import { SupportDialog } from "@/components/support-dialog";
 import { AppNoticeDialog } from "@/components/app-notice-dialog";
 import { RealtimeProvider } from "@/components/realtime-provider";
@@ -123,6 +124,9 @@ const NOTIFICATIONS_HREF: Record<PortalTone, string> = {
   team: "/platform/inbox",
 };
 
+/** The Open sidebar's active row: a solid green block, one per screen. */
+const ROW_SOLID = "bg-primary font-semibold text-primary-foreground shadow-sm";
+
 /*
  * Every portal wears the same green, black and white (2026-10-16), so there is
  * one row style rather than a table per tone. `role-team` is the green that
@@ -133,12 +137,14 @@ const ROW_ACTIVE =
   "bg-role-team-soft font-semibold text-foreground before:absolute before:inset-y-1.5 before:-left-2 before:w-[3px] before:rounded-full before:bg-role-team";
 
 /**
- * Past this many destinations the sidebar splits into two tiers: a rail of
- * sections and a panel with the chosen section's pages. Platform (35), the
- * hostel admin (34) and the resident (17) split; Overall (8) and the small
- * portals stay one list, where a rail would only add a click.
+ * Past this many destinations the account picks its sidebar: Compact (a rail of
+ * sections and a panel with the chosen section's pages, the default) or Open
+ * (every page in one list). Platform (35), the hostel admin (34) and the
+ * resident (17) have the choice; Overall (8) and the small portals are always
+ * one list, where a rail would only add a click.
  */
 const TWO_TIER_AFTER = 12;
+const OPEN_WIDTH = 300;
 
 type PlanState = {
   outstanding: number;
@@ -255,6 +261,9 @@ export function PortalShell({
     getIsDesktopServerSnapshot,
   );
 
+  const [builds, setBuilds] = useState(0);
+  const sidebarRef = useRef<HTMLElement>(null);
+
   // Close the mobile nav on navigation (state reset during render, per
   // react.dev "adjusting state when props change" — avoids an effect).
   if (navPathname !== pathname) {
@@ -296,6 +305,17 @@ export function PortalShell({
     0,
   );
   const twoTier = destinations > TWO_TIER_AFTER;
+  const sidebar = useSidebarStyle(twoTier);
+  const openStyle = sidebar.style === "open";
+  const sidebarWidth = openStyle ? (sidebarCollapsed ? 68 : OPEN_WIDTH) : sidebarCollapsed ? 80 : twoTier ? 312 : 248;
+  // The announcement waits for the dashboard, on a screen that has a sidebar to change.
+  const introDue =
+    twoTier &&
+    isDesktop &&
+    !suspended &&
+    !trialEnded &&
+    pathname === navGroups[0]?.items[0]?.href &&
+    sidebar.preference?.sidebarIntroSeen === false;
   const activeGroupIndex = navGroups.findIndex((group) =>
     group.items.some(
       (item) => item.href === activeHref || (item.children ?? []).some((child) => child.href === activeHref),
@@ -303,6 +323,33 @@ export function PortalShell({
   );
   const shownGroupIndex = Math.max(activeGroupIndex, 0);
   const shownGroup = navGroups[shownGroupIndex];
+
+  /** A new sidebar is laid brick by brick. */
+  function pickStyle(next: SidebarStyle) {
+    if (next === sidebar.style) return;
+    sidebar.save({ sidebarStyle: next });
+    setBuilds((count) => count + 1);
+  }
+
+  useEffect(() => {
+    if (builds === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Whatever is on screen now: the other style and shut accordions are `inert`.
+    const bricks = [...(sidebarRef.current?.querySelectorAll<HTMLElement>("[data-brick]") ?? [])].filter(
+      (brick) => !brick.closest("[inert]"),
+    );
+    const laying = bricks.map((brick, index) =>
+      brick.animate(
+        [
+          { opacity: 0, transform: "translateY(-22px) scale(0.92)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { delay: 220 + index * 40, duration: 440, easing: "cubic-bezier(0.25, 1.5, 0.4, 1)", fill: "backwards" },
+      ),
+    );
+
+    return () => laying.forEach((animation) => animation.cancel());
+  }, [builds]);
 
   // The page header wears its nav row's glyph (`PortalPageHeader`).
   const pageIcon = useMemo<GlyphName | null>(() => {
@@ -334,15 +381,19 @@ export function PortalShell({
     collapsed = false,
     item,
     onNavigate,
+    solid = false,
   }: {
     child?: boolean;
     collapsed?: boolean;
     item: PortalNavLeaf;
     onNavigate?: () => void;
+    solid?: boolean;
   }) {
     // In the collapsed rail the children are not rendered, so the parent has to
     // carry their highlight or nothing in the sidebar looks active at all.
     const isActive = isActiveHref(item.href) || hasActiveChild(item);
+    // A solid row already is the green, so its icon stays the row's own colour.
+    const iconTone = isActive && !solid && "text-role-team";
     const frozen = kycLocked && isKycFrozenPortalPath(item.href);
 
     return (
@@ -351,10 +402,11 @@ export function PortalShell({
         className={cn(
           "relative flex min-h-0 items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors duration-150",
           frozen && "opacity-60",
-          isActive ? ROW_ACTIVE : ROW_IDLE,
+          isActive ? (solid ? ROW_SOLID : ROW_ACTIVE) : ROW_IDLE,
           collapsed && "justify-center px-0 before:hidden",
           child && !collapsed && "py-1.5 pl-9 text-[13px]",
         )}
+        data-brick
         href={item.href}
         key={item.href}
         onClick={onNavigate}
@@ -366,7 +418,7 @@ export function PortalShell({
       >
         {child ? null : (
           <Glyph
-            className={cn("size-[17px] shrink-0", isActive && "text-role-team")}
+            className={cn("size-[17px] shrink-0", iconTone)}
             name={iconMap[item.icon ?? "dashboard"]}
             variant={isActive ? "solid" : "line"}
           />
@@ -384,6 +436,8 @@ export function PortalShell({
               >
                 {item.badge}
               </Badge>
+            ) : solid && isActive && !frozen ? (
+              <span aria-hidden className="ml-auto size-1.5 shrink-0 rounded-full bg-current" />
             ) : null}
           </>
         )}
@@ -391,13 +445,13 @@ export function PortalShell({
     );
   }
 
-  function renderItem(item: PortalNavItem, collapsed: boolean, onNavigate?: () => void) {
+  function renderItem(item: PortalNavItem, collapsed: boolean, onNavigate?: () => void, solid = false) {
     const children = item.children ?? [];
 
     // In the collapsed rail there is no room for an accordion — the parent
     // becomes a plain link to its first destination.
     if (children.length === 0 || collapsed) {
-      return renderLeaf({ collapsed, item, onNavigate });
+      return renderLeaf({ collapsed, item, onNavigate, solid });
     }
 
     const childActive = hasActiveChild(item);
@@ -407,6 +461,7 @@ export function PortalShell({
       <div key={item.label}>
         <button
           aria-expanded={isOpen}
+          data-brick
           className={cn(
             "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors duration-150",
             ROW_IDLE,
@@ -440,7 +495,7 @@ export function PortalShell({
             <div className="relative mt-0.5 space-y-0.5">
               <span className="absolute bottom-1 left-[20px] top-1 w-px bg-border" />
               {children.map((child) =>
-                renderLeaf({ child: true, item: child, onNavigate }),
+                renderLeaf({ child: true, item: child, onNavigate, solid }),
               )}
             </div>
           </div>
@@ -449,10 +504,10 @@ export function PortalShell({
     );
   }
 
-  function renderGroupItems(group: PortalNavGroup, collapsed = false, onNavigate?: () => void) {
+  function renderGroupItems(group: PortalNavGroup, collapsed = false, onNavigate?: () => void, solid = false) {
     return (
       <div className="space-y-0.5">
-        {group.items.map((item) => renderItem(item, collapsed, onNavigate))}
+        {group.items.map((item) => renderItem(item, collapsed, onNavigate, solid))}
       </div>
     );
   }
@@ -497,6 +552,7 @@ export function PortalShell({
                 "group/rail flex w-full flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors duration-150",
                 active ? "text-role-team" : "text-slate-500 hover:text-foreground dark:text-slate-400",
               )}
+              data-brick
               href={first.href}
               key={group.label ?? `group-${index}`}
               onFocus={() => prefetchHref(first.href)}
@@ -538,7 +594,7 @@ export function PortalShell({
     const label = planName ?? (trialEnded ? planCatalog.free?.name ?? "Free" : onFree ? "Free trial" : "No plan");
 
     return (
-      <div className="border-t border-border/70 p-2">
+      <div className="border-t border-border/70 p-2" data-brick>
         <Link
           className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-muted"
           href="/hostel-admin/billing"
@@ -595,47 +651,114 @@ export function PortalShell({
 
   const headerHeight = cleanHeader ? "h-16" : "h-14";
 
+  function renderHelp(collapsed = false) {
+    return tone === "platform" ? null : (
+      <button
+        className={cn(
+          "mx-2 mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium",
+          ROW_IDLE,
+          collapsed && "justify-center px-0",
+        )}
+        data-brick
+        onClick={() => setSupportOpen(true)}
+        title="Help & support"
+        type="button"
+      >
+        <Glyph className="size-[17px] shrink-0" name="help-circle" />
+        {collapsed ? null : <span>Help</span>}
+      </button>
+    );
+  }
+
+  /** The Open style: the plain brand over every page in one list. */
+  function renderOpenSidebar(collapsed: boolean) {
+    return (
+      <>
+        <div className={cn("flex shrink-0 items-center px-4", headerHeight, collapsed && "justify-center px-0")} data-brick>
+          {renderBrand(collapsed)}
+        </div>
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
+          <nav aria-label="Pages" className="px-2.5 py-2.5">
+            {navGroups.map((group, index) => (
+              <div
+                className={cn(index > 0 && "mt-2 border-t border-border/60 pt-2")}
+                key={group.label ?? `group-${index}`}
+              >
+                {renderGroupItems(group, collapsed, undefined, true)}
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="shrink-0">
+          {renderHelp(collapsed)}
+          {renderSidebarFooter(collapsed)}
+        </div>
+      </>
+    );
+  }
+
   return (
     /* One socket per portal tab, opened here rather than in the root layout so
        the public pages never attempt an authenticated subscription. Everything
        inside — the bell and every panel's cached queries — updates from it. */
     <RealtimeProvider>
+    <PortalSettingsContext.Provider
+      value={{
+        canPickSidebar: twoTier,
+        pickStyle,
+        style: sidebar.style,
+        tone,
+      }}
+    >
     <PortalBootSplash />
     {/* Viewport-height frame: the sidebar and top bar stay put while only the
         nav list and the content pane scroll. */}
     <div
       className="relative flex h-dvh overflow-hidden bg-muted/60 text-foreground dark:bg-background"
+      data-portal-shell
       inert={suspended}
     >
       {twoTier ? (
-        <>
-          <aside className="z-20 hidden w-[80px] shrink-0 flex-col items-center border-r border-border/70 bg-background md:flex dark:bg-card">
-            <Link className={cn("flex shrink-0 items-center justify-center", headerHeight)} href="/" title={portalName}>
-              <BrandMark adaptive className="h-6" />
-            </Link>
-            <div className="no-scrollbar min-h-0 w-full flex-1 overflow-y-auto">{renderRail()}</div>
-            {tone === "platform" ? null : (
-              <button
-                className="mb-3 flex size-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-muted hover:text-foreground dark:text-slate-400"
-                onClick={() => setSupportOpen(true)}
-                title="Help & support"
-                type="button"
-              >
-                <Glyph className="size-[18px]" name="help-circle" />
-              </button>
-            )}
-          </aside>
-
-          {/* The second tier slides shut instead of shrinking to icons: the
-              rail already is the icon view. */}
-          <aside
+        /* Both styles stay mounted and cross-fade while the width eases between
+           them, so switching is one movement rather than a swap. */
+        <aside
+          className={cn(
+            "relative z-20 hidden shrink-0 overflow-hidden bg-background transition-[width] duration-300 ease-out md:block dark:bg-card",
+            // Open runs straight into the page; only Compact draws its edge.
+            !openStyle && "border-r border-border/70",
+          )}
+          ref={sidebarRef}
+          style={{ width: sidebarWidth }}
+        >
+          <div
             className={cn(
-              "hidden shrink-0 overflow-hidden border-r border-border/70 bg-background transition-[width] duration-300 ease-out md:block dark:bg-card",
-              sidebarCollapsed ? "w-0 border-r-0" : "w-[232px]",
+              "absolute inset-y-0 left-0 flex transition-[opacity,transform] duration-300 ease-out",
+              openStyle && "pointer-events-none -translate-x-4 opacity-0",
             )}
+            inert={openStyle}
           >
-            <div className="flex h-full w-[232px] flex-col">
-              <div className={cn("flex shrink-0 flex-col justify-center border-b border-border/70 px-4", headerHeight)}>
+            <div className="flex w-[80px] shrink-0 flex-col items-center border-r border-border/70">
+              <Link className={cn("flex shrink-0 items-center justify-center", headerHeight)} data-brick href="/" title={portalName}>
+                <BrandMark adaptive className="h-6" />
+              </Link>
+              <div className="no-scrollbar min-h-0 w-full flex-1 overflow-y-auto">{renderRail()}</div>
+              {tone === "platform" ? null : (
+                <button
+                  className="mb-3 flex size-9 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-muted hover:text-foreground dark:text-slate-400"
+                  data-brick
+                  onClick={() => setSupportOpen(true)}
+                  title="Help & support"
+                  type="button"
+                >
+                  <Glyph className="size-[18px]" name="help-circle" />
+                </button>
+              )}
+            </div>
+
+            {/* The second tier slides shut instead of shrinking to icons: the
+                rail already is the icon view. */}
+            <div className="flex w-[232px] shrink-0 flex-col" inert={sidebarCollapsed}>
+              <div className={cn("flex shrink-0 flex-col justify-center border-b border-border/70 px-4", headerHeight)} data-brick>
                 <p className="truncate font-heading text-[16px] font-bold tracking-tight">
                   {shownGroup?.label ?? portalName}
                 </p>
@@ -649,8 +772,19 @@ export function PortalShell({
               </div>
               <div className="shrink-0">{renderSidebarFooter()}</div>
             </div>
-          </aside>
-        </>
+          </div>
+
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 flex flex-col transition-[width,opacity,transform] duration-300 ease-out",
+              !openStyle && "pointer-events-none translate-x-4 opacity-0",
+            )}
+            inert={!openStyle}
+            style={{ width: sidebarCollapsed ? 68 : OPEN_WIDTH }}
+          >
+            {renderOpenSidebar(sidebarCollapsed)}
+          </div>
+        </aside>
       ) : (
         <aside
           className={cn(
@@ -667,21 +801,7 @@ export function PortalShell({
           </div>
 
           <div className="shrink-0">
-            {tone === "platform" ? null : (
-              <button
-                className={cn(
-                  "mx-2 mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium",
-                  ROW_IDLE,
-                  sidebarCollapsed && "justify-center px-0",
-                )}
-                onClick={() => setSupportOpen(true)}
-                title="Help & support"
-                type="button"
-              >
-                <Glyph className="size-[17px] shrink-0" name="help-circle" />
-                {sidebarCollapsed ? null : <span>Help</span>}
-              </button>
-            )}
+            {renderHelp(sidebarCollapsed)}
             {renderSidebarFooter(sidebarCollapsed)}
           </div>
         </aside>
@@ -696,7 +816,7 @@ export function PortalShell({
           cleanHeader ? "top-8" : "top-7",
         )}
         onClick={handleNavToggle}
-        style={{ left: twoTier ? (sidebarCollapsed ? 80 : 312) : sidebarCollapsed ? 68 : 248 }}
+        style={{ left: sidebarWidth }}
         type="button"
       >
         <Glyph
@@ -807,7 +927,7 @@ export function PortalShell({
           {suspension && !suspended && tone === "admin" ? (
             <HostelSuspensionNotice suspension={suspension} />
           ) : null}
-          <UsageWatcher />
+          <UsageWatcher sidebar={twoTier && isDesktop ? sidebar.style : undefined} />
           <PortalPageIconProvider value={pageIcon}>
             {/* Keyed by path, so every navigation fades the new page in. */}
             <div className="animate-page-in" key={pathname}>
@@ -843,6 +963,14 @@ export function PortalShell({
       open={supportOpen}
     />
     <AppNoticeDialog />
+    {introDue ? (
+      <SidebarIntro
+        onClose={() => sidebar.save({ sidebarIntroSeen: true })}
+        onPick={pickStyle}
+        style={sidebar.style}
+      />
+    ) : null}
+    </PortalSettingsContext.Provider>
     </RealtimeProvider>
   );
 }

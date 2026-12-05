@@ -162,6 +162,8 @@ export type Identity = {
   sharingEnabled: boolean;
   /** Cache-buster for the signature URL, exactly as `photoUpdatedAt` is. */
   signatureUpdatedAt: string | null;
+  /** Their citizenship / ID scan on file — the hostel's staff see it. */
+  idDocumentAssetId?: string | null;
   updatedAt: string | null;
 };
 
@@ -215,6 +217,8 @@ export async function saveIdentity(input: {
    * line, so the server will not be handed two candidates for it.
    */
   signatureAssetId?: string;
+  /** Their citizenship / ID scan, uploaded through `uploadAsset`; required until the card has one. */
+  idDocumentAssetId?: string;
   sharingEnabled: boolean;
 }) {
   const response = await api.put<ApiEnvelope<IdentityResponse>>(

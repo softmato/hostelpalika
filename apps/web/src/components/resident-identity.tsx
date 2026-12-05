@@ -151,6 +151,8 @@ type ResidentIdentity = {
   hasPhoto: boolean;
   hasProfile: boolean;
   hasSignatureImage?: boolean;
+  /** Their citizenship / ID scan on file — the hostel's staff see it. */
+  idDocumentAssetId?: string | null;
   signatureUpdatedAt?: string | null;
   lastSharedAt: string | null;
   photoUpdatedAt: string | null;
@@ -720,6 +722,35 @@ function ProfileForm({
   const [signatureAssetId, setSignatureAssetId] = useState<string | null>(
     stored?.signatureAssetId ?? null,
   );
+  // Their citizenship / ID scan: required, the hostel that registers them keeps it on file.
+  const [idDocumentAssetId, setIdDocumentAssetId] = useState<string | null>(null);
+  const [idDocumentName, setIdDocumentName] = useState("");
+  const [uploadingIdDocument, setUploadingIdDocument] = useState(false);
+
+  async function handleIdDocument(file: File | undefined) {
+    if (!file) return;
+    setUploadingIdDocument(true);
+    setIdDocumentName(file.name);
+
+    try {
+      const uploaded = await uploadFile(file, {
+        accessLevel: "PRIVATE",
+        kind: "document",
+        label: "Citizenship or ID",
+        silent: true,
+        target: "asset",
+      });
+
+      if (uploaded?.assetId) {
+        setIdDocumentAssetId(uploaded.assetId);
+      } else {
+        setIdDocumentName("");
+        setError("That ID could not be uploaded. Please try another photo or PDF.");
+      }
+    } finally {
+      setUploadingIdDocument(false);
+    }
+  }
   const [signaturePreview, setSignaturePreview] = useState<string | null>(
     stored?.signaturePreview ??
       (identity.hasSignatureImage ? identitySignatureUrl(identity) : null),
@@ -893,6 +924,17 @@ function ProfileForm({
     const hasPhoto = Boolean(photoAssetId || identity.hasPhoto);
     const hasSignatureImage = Boolean(signatureAssetId || identity.hasSignatureImage);
 
+    if (uploadingIdDocument) {
+      setError("Your ID is still uploading. Try again in a moment.");
+      return;
+    }
+
+    if (!idDocumentAssetId && !identity.idDocumentAssetId) {
+      setError("Add a photo of your citizenship or national ID — your hostel keeps it on file.");
+      setStepKey("preferences");
+      return;
+    }
+
     if (!hasPhoto) {
       setError("Add a photo of yourself — it goes on the front of your card.");
       setStepKey("photo");
@@ -973,6 +1015,7 @@ function ProfileForm({
         body: JSON.stringify({
           profile: profileData,
           ...(photoAssetId ? { photoAssetId } : {}),
+          ...(idDocumentAssetId ? { idDocumentAssetId } : {}),
           sharingEnabled,
         }),
         method: "PUT",
@@ -1644,6 +1687,23 @@ function ProfileForm({
                   </div>
                 </div>
               ) : null}
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border p-3 hover:bg-muted/40">
+                <span className="flex-1 text-sm">
+                  <span className="font-medium text-foreground">Citizenship or ID *</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {uploadingIdDocument
+                      ? "Uploading…"
+                      : idDocumentName || (identity.idDocumentAssetId ? "On file — pick one only to replace it" : "Photo or PDF of the front")}
+                  </span>
+                </span>
+                <span className="text-xs font-semibold text-primary">{idDocumentAssetId || identity.idDocumentAssetId ? "Replace" : "Upload"}</span>
+                <input
+                  accept="image/*,application/pdf"
+                  className="sr-only"
+                  onChange={(event) => void handleIdDocument(event.target.files?.[0])}
+                  type="file"
+                />
+              </label>
             </div>
           </div>
         )}

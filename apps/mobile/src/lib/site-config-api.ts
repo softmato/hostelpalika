@@ -120,6 +120,7 @@ export type SiteSocial = {
   linkedin: string;
   tiktok: string;
   website: string;
+  x: string;
   youtube: string;
 };
 
@@ -281,6 +282,7 @@ export const FALLBACK_SITE_CONFIG: MobileSiteConfig = {
     linkedin: "",
     tiktok: "",
     website: "",
+    x: "",
     youtube: "",
   },
 };

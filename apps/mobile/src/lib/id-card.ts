@@ -725,13 +725,21 @@ export function validateIdentityStep(
  * exists (freshly picked, or already on the record from a previous save) and
  * whether the signature is a photograph rather than strokes.
  */
+/** What the card holds as files rather than as draft fields. */
+export type IdentityAssets = { hasIdDocument: boolean; hasPhoto: boolean; hasSignatureImage: boolean };
+
 export function identityStepComplete(
   step: IdentityStep,
   draft: IdentityDraft,
-  assets: { hasPhoto: boolean; hasSignatureImage: boolean },
+  assets: IdentityAssets,
 ): boolean {
   if (step === "photo") {
     return assets.hasPhoto;
+  }
+
+  // Their citizenship / ID scan: the hostel keeps it on file.
+  if (step === "preferences" && !assets.hasIdDocument) {
+    return false;
   }
 
   if (step === "signature") {
@@ -759,7 +767,7 @@ export function identityStepComplete(
  */
 export function firstIncompleteIdentityStep(
   draft: IdentityDraft,
-  assets: { hasPhoto: boolean; hasSignatureImage: boolean },
+  assets: IdentityAssets,
 ): IdentityStep | null {
   return (
     IDENTITY_STEPS.map((step) => step.key).find(

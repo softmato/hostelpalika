@@ -2,11 +2,13 @@ package hostelresidents
 
 import (
 	"context"
+	"errors"
 	"encoding/json"
 	"net/http"
 	"regexp"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/hostelrooms"
@@ -136,6 +138,11 @@ func (s *Service) Get(ctx context.Context, id, hostelID string, p *authz.Princip
 	if err != nil {
 		return nil, err
 	}
+	if r.UserID != nil {
+		if docs, err = s.withCardDocuments(ctx, *r.UserID, docs); err != nil {
+			return nil, err
+		}
+	}
 	m := Serialize(r)
 	m = append(m, ordered.Pair{Key: "details", Value: s.openDetails(r.DetailsData)}, ordered.Pair{Key: "documents", Value: docs})
 	return ordered.Map{{Key: "resident", Value: withAccount(m, r, accts)}}, nil
@@ -246,8 +253,46 @@ func (s *Service) Photo(ctx context.Context, id string, p *authz.Principal) (pho
 	if err != nil {
 		return nil, "", err
 	}
-	if r.PhotoAssetID == nil {
+	photo := r.PhotoAssetID
+	if photo == nil && r.UserID != nil {
+		cards, err := s.cardPhotos(ctx, bson.A{*r.UserID})
+		if err != nil {
+			return nil, "", err
+		}
+		photo = cards[*r.UserID]
+	}
+	if photo == nil {
 		return nil, "", rerr("No photo on file.", "PHOTO_MISSING", http.StatusNotFound)
 	}
-	return s.streamAsset(ctx, *r.PhotoAssetID)
+	return s.streamAsset(ctx, *photo)
+}
+
+// withCardDocuments adds what their own ID card holds — the citizenship / ID scan
+// and a photographed signature — to the hostel's file on them, once each.
+func (s *Service) withCardDocuments(ctx context.Context, user bson.ObjectID, docs []document) ([]document, error) {
+	var rec struct {
+		IDDocumentAssetID *bson.ObjectID `bson:"idDocumentAssetId"`
+		SignatureAssetID  *bson.ObjectID `bson:"signatureAssetId"`
+		ID                bson.ObjectID  `bson:"_id"`
+	}
+	err := s.DB.Collection("userresidentprofiles").FindOne(ctx, bson.D{{Key: "userId", Value: user}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "completedAt", Value: bson.D{{Key: "$ne", Value: nil}}}}).Decode(&rec)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return docs, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	have := map[string]bool{}
+	for _, d := range docs {
+		have[d.AssetID] = true
+	}
+	for _, c := range []struct {
+		id          *bson.ObjectID
+		kind, label string
+	}{{rec.IDDocumentAssetID, "CARD_ID", "Citizenship or ID (from their ID card)"}, {rec.SignatureAssetID, "CARD_SIGNATURE", "Signature (from their ID card)"}} {
+		if c.id != nil && !have[c.id.Hex()] {
+			docs = append(docs, document{c.id.Hex(), rec.ID.Hex() + "-" + c.kind, c.kind, c.label})
+		}
+	}
+	return docs, nil
 }

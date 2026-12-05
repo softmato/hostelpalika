@@ -86,6 +86,17 @@ func sum(rows []ordered.Map, key string) int {
 }
 
 // soft is a step whose failure the TS route catches and reports in its answer.
+// billingPeriod is the month a billing run bills: the one asked for, or the BS month
+// of now. Worked out on every run and never stored: the scheduled job is one closure
+// for the life of the process, and it once wrote the first run's month back into its
+// captured argument, so a process that lived across the 1st kept billing the old month.
+func billingPeriod(asked string, now time.Time) (string, error) {
+	if asked != "" {
+		return asked, nil
+	}
+	return bs.PeriodOf(now)
+}
+
 func soft(ctx context.Context, what string, out ordered.Map, err error) any {
 	if err != nil {
 		slog.ErrorContext(ctx, what, "category", "jobs", "error", err.Error())
@@ -122,12 +133,9 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 	billingCycle := func(period string, only *bson.ObjectID) func(ctx context.Context) (any, error) {
 		return func(ctx context.Context) (any, error) {
 			now := time.Now()
-			if period == "" {
-				p, err := bs.PeriodOf(now)
-				if err != nil {
-					return nil, err
-				}
-				period = p
+			period, err := billingPeriod(period, now)
+			if err != nil {
+				return nil, err
 			}
 			hostels, err := j.Engine.RunBillingCycleFor(ctx, period, only)
 			if err != nil {

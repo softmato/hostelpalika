@@ -49,6 +49,7 @@ type ProfileRecord = {
   shareCount?: number;
   signatureAssetId?: Types.ObjectId | null;
   signatureUpdatedAt?: Date | null;
+  idDocumentAssetId?: Types.ObjectId | null;
   sharingEnabled?: boolean;
   updatedAt?: Date;
   userId: Types.ObjectId;
@@ -298,6 +299,8 @@ export async function getResidentIdentity(userId: string) {
       hasSignatureImage: Boolean(record?.signatureAssetId),
       signatureUpdatedAt: record?.signatureUpdatedAt?.toISOString() ?? null,
       updatedAt: record?.updatedAt?.toISOString() ?? null,
+      /** Their citizenship / ID scan, opened by asset id through `/files/:id/url`. */
+      idDocumentAssetId: record?.idDocumentAssetId?.toString() ?? null,
     },
     profile: profile
       ? { ...profile, age: ageFromDateOfBirth(profile.dateOfBirth) }
@@ -481,9 +484,10 @@ export async function saveResidentIdentity(
     isDeleted: { $ne: true },
     userId: user._id,
   })
-    .select("completedAt photoAssetId primaryPhoneHash signatureAssetId")
+    .select("completedAt idDocumentAssetId photoAssetId primaryPhoneHash signatureAssetId")
     .lean<{
       completedAt?: Date;
+      idDocumentAssetId?: Types.ObjectId | null;
       photoAssetId?: Types.ObjectId | null;
       primaryPhoneHash?: string | null;
       signatureAssetId?: Types.ObjectId | null;
@@ -547,6 +551,18 @@ export async function saveResidentIdentity(
     );
   }
 
+  const idDocument = input.idDocumentAssetId
+    ? await loadOwnedImageAsset(user._id, input.idDocumentAssetId, "idDocument")
+    : null;
+
+  if (!idDocument && !existing?.idDocumentAssetId) {
+    throw new ResidentIdentityError(
+      "Add a photo of your citizenship or national ID — your hostel keeps it on file.",
+      "ID_DOCUMENT_REQUIRED",
+      422,
+    );
+  }
+
   const residentId = user.userResidentId || (await mintResidentId(userId));
   const photoUpdatedAt = new Date();
 
@@ -566,6 +582,7 @@ export async function saveResidentIdentity(
         ...(signatureImage
           ? { signatureAssetId: signatureImage._id, signatureUpdatedAt: photoUpdatedAt }
           : {}),
+        ...(idDocument ? { idDocumentAssetId: idDocument._id } : {}),
       },
       /*
        * Switching from a photographed signature back to a drawn one has to
@@ -737,6 +754,13 @@ const ASSET_KINDS = {
       "That signature upload could not be found. Photograph your signature again.",
     notImageMessage: "Your signature has to be a photo.",
   },
+  idDocument: {
+    forbidden: "ID_DOCUMENT_FORBIDDEN",
+    notAnImage: "ID_DOCUMENT_NOT_AN_IMAGE",
+    notFound: "ID_DOCUMENT_NOT_FOUND",
+    notFoundMessage: "That ID upload could not be found. Photograph your citizenship or ID again.",
+    notImageMessage: "Your citizenship or ID has to be a photo or a PDF.",
+  },
 } as const;
 
 async function loadOwnedImageAsset(
@@ -765,7 +789,7 @@ async function loadOwnedImageAsset(
     );
   }
 
-  if (!asset.mimeType?.startsWith("image/")) {
+  if (!asset.mimeType?.startsWith("image/") && !(kind === "idDocument" && asset.mimeType === "application/pdf")) {
     throw new ResidentIdentityError(messages.notImageMessage, messages.notAnImage, 422);
   }
 

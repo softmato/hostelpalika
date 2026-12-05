@@ -18,6 +18,7 @@ import { HostelModel } from "@hostel/db/models/Hostel";
 import { releaseGuardianAccounts } from "@/modules/guardian/guardian-account";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { UserModel } from "@hostel/db/models/User";
+import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile";
 import { SessionModel } from "@hostel/db/models/Session";
 import { sendEmail } from "@hostel/shared/email/sender";
 import { afterResponse } from "@/lib/after-response";
@@ -1400,6 +1401,63 @@ export async function createResident(
  * One query for the whole page, not one per row: this runs behind the resident
  * list, which is the most-opened screen in the portal.
  */
+/**
+ * The photo on each user's finished ID card. A resident registered off that card
+ * (scan / typed ID) has no form photo, and a Google sign-in's image is only a
+ * letter: the card photo is their face on the roll.
+ */
+async function findCardPhotos(userIds: Types.ObjectId[]) {
+  if (userIds.length === 0) return new Map<string, Types.ObjectId>();
+
+  const rows = await UserResidentProfileModel.find({
+    completedAt: { $ne: null },
+    isDeleted: { $ne: true },
+    photoAssetId: { $ne: null },
+    userId: { $in: userIds },
+  })
+    .select("userId photoAssetId")
+    .lean<{ photoAssetId: Types.ObjectId; userId: Types.ObjectId }[]>();
+
+  return new Map(rows.map((row) => [row.userId.toString(), row.photoAssetId]));
+}
+
+/** `serializeResident`, with the card photo when there is no form photo. */
+function serializeWithCardPhoto(resident: ResidentRecord, cards: Map<string, Types.ObjectId>) {
+  const card = !resident.photoAssetId && resident.userId ? cards.get(resident.userId.toString()) : undefined;
+  const row = serializeResident(resident);
+
+  return card ? { ...row, photo: residentPhotoPath(resident._id, card) } : row;
+}
+
+/**
+ * What their own ID card holds — the citizenship / ID scan and a photographed
+ * signature — added to the hostel's file on them, once each.
+ */
+async function withCardDocuments(
+  userId: Types.ObjectId | null | undefined,
+  documents: Awaited<ReturnType<typeof listResidentDocuments>>,
+) {
+  if (!userId) return documents;
+
+  const card = await UserResidentProfileModel.findOne({ completedAt: { $ne: null }, isDeleted: { $ne: true }, userId })
+    .select("idDocumentAssetId signatureAssetId")
+    .lean<{ _id: Types.ObjectId; idDocumentAssetId?: Types.ObjectId | null; signatureAssetId?: Types.ObjectId | null } | null>();
+
+  if (!card) return documents;
+
+  const have = new Set(documents.map((document) => document.assetId));
+  const extra = [
+    { id: card.idDocumentAssetId, kind: "CARD_ID", label: "Citizenship or ID (from their ID card)" },
+    { id: card.signatureAssetId, kind: "CARD_SIGNATURE", label: "Signature (from their ID card)" },
+  ].flatMap(({ id, kind, label }) =>
+    id && !have.has(id.toString())
+      ? [{ assetId: id.toString(), id: `${card._id.toString()}-${kind}`, kind, label }]
+      : [],
+  );
+
+  return [...documents, ...extra];
+}
+
 async function findResidentAccounts(residents: ResidentRecord[]) {
   const userIds = residents
     .map((resident) => resident.userId)
@@ -1479,12 +1537,13 @@ export async function listResidents(query: ResidentListQuery, principal: ApiPrin
     ResidentModel.countDocuments(filter),
   ]);
 
-  const accounts = await findResidentAccounts(residents);
+  const ids = residents.flatMap((resident) => (resident.userId ? [resident.userId] : []));
+  const [accounts, cards] = await Promise.all([findResidentAccounts(residents), findCardPhotos(ids)]);
 
   return {
     pagination: paginationMeta(query, total),
     residents: residents.map((resident) => ({
-      ...serializeResident(resident),
+      ...serializeWithCardPhoto(resident, cards),
       /*
        * `null` means no login — either nobody linked one, or the account behind
        * `userId` is gone. Both end the same way for the hostel: this person
@@ -1510,15 +1569,18 @@ export async function getResidentById(
    * checks a record against a person, so it needs the same two things the list
    * needs: the address they actually sign in with, and their photograph.
    */
-  const accounts = await findResidentAccounts([resident]);
+  const [accounts, cards] = await Promise.all([
+    findResidentAccounts([resident]),
+    findCardPhotos(resident.userId ? [resident.userId] : []),
+  ]);
 
   return {
     resident: {
-      ...serializeResident(resident),
+      ...serializeWithCardPhoto(resident, cards),
       /** The application form, opened only here — never on the list. */
       details: openDetails(resident.detailsData),
       /** Citizenship / ID scans on file, opened by asset id through the staff-only file route. */
-      documents: await listResidentDocuments(resident._id),
+      documents: await withCardDocuments(resident.userId, await listResidentDocuments(resident._id)),
       account: resident.userId
         ? (accounts.get(resident.userId.toString()) ?? null)
         : null,
@@ -1532,11 +1594,15 @@ export async function readResidentPhoto(residentId: string, principal: ApiPrinci
 
   const resident = await findResidentForPrincipal(residentId, principal);
 
-  if (!resident.photoAssetId) {
+  const photo =
+    resident.photoAssetId ??
+    (resident.userId ? (await findCardPhotos([resident.userId])).get(resident.userId.toString()) : undefined);
+
+  if (!photo) {
     throw new ResidentServiceError("No photo on file.", "PHOTO_MISSING", 404);
   }
 
-  return streamCardPhoto(resident.photoAssetId, {
+  return streamCardPhoto(photo, {
     missing: "That photo is no longer available.",
     unavailable: "Could not load that photo right now.",
   });

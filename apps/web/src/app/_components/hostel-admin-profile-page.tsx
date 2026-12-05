@@ -1,19 +1,13 @@
 "use client";
 
 import {
-  Building2,
   Check,
   Home,
   ImagePlus,
-  LayoutDashboard,
   Loader2,
-  MapPin,
-  Phone,
   Plus,
-  ShieldAlert,
   Trash2,
   X,
-  type IconComponent,
 } from "@/components/icons";
 import {
   memo,
@@ -26,7 +20,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { EmptyState, Input, Panel, Select, TextArea } from "@/app/_components/shared-ui";
+import { EmptyState, Input, Select, TextArea } from "@/app/_components/shared-ui";
 import {
   LocationPicker,
   type LocationPickerValue,
@@ -40,7 +34,8 @@ import { acceptAttribute } from "@/lib/uploads/accepts";
 import { uploadFile, uploadFiles } from "@/lib/uploads/uploader";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
-import { Glyph } from "@/components/glyph";
+import type { GlyphName } from "@/components/glyph";
+import { SectionPanes } from "@/components/section-panes";
 import {
   csvField,
   DemoDataBadge,
@@ -73,8 +68,10 @@ type SectionId =
 
 type SectionDef = {
   description: string;
-  icon: IconComponent;
+  glyph: GlyphName;
+  group: number;
   id: SectionId;
+  keywords: string;
   label: string;
 };
 
@@ -92,37 +89,49 @@ type SectionDef = {
 const SECTIONS: SectionDef[] = [
   {
     description: "What the platform has on file.",
-    icon: LayoutDashboard,
+    glyph: "dashboard",
+    group: 0,
+    keywords: "status floors rooms beds summary",
     id: "overview",
     label: "Overview",
   },
   {
     description: "Name, building details, facilities and rules for your listing.",
-    icon: Building2,
+    glyph: "business",
+    group: 1,
+    keywords: "name type facilities rules description pan arrival gate",
     id: "identity",
     label: "Identity",
   },
   {
     description: "Address and the exact map pin seekers navigate to.",
-    icon: MapPin,
+    glyph: "location",
+    group: 1,
+    keywords: "address area city map pin",
     id: "location",
     label: "Location",
   },
   {
     description: "How enquiring students and parents reach you.",
-    icon: Phone,
+    glyph: "call",
+    group: 1,
+    keywords: "phone email",
     id: "contact",
     label: "Contact",
   },
   {
     description: "Exterior and interior photos for the public gallery.",
-    icon: ImagePlus,
+    glyph: "images",
+    group: 1,
+    keywords: "gallery exterior interior pictures",
     id: "photos",
     label: "Photos",
   },
   {
     description: "Changes the platform team has to verify before they apply.",
-    icon: ShieldAlert,
+    glyph: "shield-alert",
+    group: 2,
+    keywords: "rename owner name email request",
     id: "requests",
     label: "Locked Changes",
   },
@@ -170,10 +179,10 @@ function SectionBody({
   return (
     <div className={active ? "space-y-4" : "hidden"} data-kyc={kyc} hidden={!active}>
       <div>
-        <h2 className="font-heading text-base font-bold text-foreground">
+        <h2 className="font-heading text-[17px] font-bold tracking-tight text-foreground">
           {section.label}
         </h2>
-        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+        <p className="mt-0.5 text-[12.5px] text-muted-foreground">
           {section.description}
         </p>
       </div>
@@ -793,7 +802,7 @@ export const HostelAdminProfilePageContent = memo(
       return (
         <div className="mx-auto max-w-[1100px] space-y-6">
           <PageHeader
-            description="Real hostel listing fields stored in MongoDB and shown publicly after approval."
+            description="Your listing, shown publicly after approval."
             icon={Home}
             title="Hostel Profile"
           />
@@ -804,132 +813,76 @@ export const HostelAdminProfilePageContent = memo(
     }
 
     return (
-      <div className="mx-auto max-w-[1100px] space-y-5">
+      <div className="mx-auto max-w-[1448px] space-y-5">
         <PageHeader
-          description="Real hostel listing fields stored in MongoDB and shown publicly after approval."
+          description="Your listing, shown publicly after approval."
           icon={Home}
           title="Hostel Profile"
         />
         <Message value={message} />
         {hostel.isDemoData ? <DemoDataBadge label={hostel.demoDataLabel} /> : null}
 
-        <div className="grid gap-5 md:grid-cols-[210px_1fr] md:items-start">
-          <nav
-            aria-label="Profile sections"
-            className="flex gap-1 overflow-x-auto md:sticky md:top-4 md:flex-col md:overflow-visible"
-          >
-            {SECTIONS.map((section) => {
-              const Icon = section.icon;
-              const active = section.id === activeSection;
-
-              return (
-                <button
-                  aria-current={active ? "page" : undefined}
-                  className={
-                    active
-                      ? "flex shrink-0 items-center gap-2.5 rounded-lg bg-role-admin/10 px-3 py-2 text-sm font-semibold text-role-admin"
-                      : "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
-                  }
-                  key={section.id}
-                  onClick={() => setActiveSection(section.id)}
-                  type="button"
-                >
-                  <Icon className="size-4 shrink-0" />
-                  {section.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="min-w-0 space-y-5">
-            <Panel className={activeSection === "overview" ? "" : "hidden"}>
+        <SectionPanes chosen={activeSection} onChoose={(id) => setActiveSection(id as SectionId)} sections={SECTIONS}>
+            <div className={activeSection === "overview" ? "" : "hidden"}>
               <SectionBody active section={sectionById.overview}>
-                {/* The facts as a picture: counts as tiles, the rest as icon rows
-                    and chips — nothing here is editable, so nothing reads as a form. */}
-                <div className="space-y-5">
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {(
+                {[
+                  {
+                    rows: [
+                      ["Status", (hostel.status ?? "—").replaceAll("_", " ")],
+                      ["Type", (hostel.hostelType ?? "—").replaceAll("_", " ")],
+                      ["Public page", hostel.slug ? `/${hostel.slug}` : "—"],
+                      ["PAN / VAT", hostel.panNumber || "Not given"],
+                      ["Name changes", `${hostel.nameChangeCount ?? 0} of ${NAME_CHANGE_LIMIT}`],
+                    ],
+                    title: "Listing",
+                  },
+                  {
+                    rows: [
+                      ["Floors", hostel.totalFloors ?? 0],
+                      ["Rooms", hostel.capacitySummary?.totalRooms ?? 0],
+                      ["Beds", hostel.capacitySummary?.totalBeds ?? 0],
+                      ["Beds free", hostel.capacitySummary?.vacantBeds ?? 0],
+                      ["Room types", hostel.roomTypes.join(", ") || "None yet"],
+                      ["Facilities", hostel.facilities.join(", ") || "None yet"],
+                    ],
+                    title: "Building",
+                  },
+                  {
+                    rows: [
                       [
-                        ["layers", "Floors", hostel.totalFloors ?? 0],
-                        ["door", "Rooms", hostel.capacitySummary?.totalRooms ?? 0],
-                        ["bed", "Beds", hostel.capacitySummary?.totalBeds ?? 0],
-                        ["sparkles", "Beds free", hostel.capacitySummary?.vacantBeds ?? 0],
-                      ] as const
-                    ).map(([glyph, label, value]) => (
-                      <div className="rounded-2xl bg-muted/60 p-3.5" key={label}>
-                        <Glyph className="size-[18px] text-role-team" name={glyph} />
-                        <p className="mt-2 text-[20px] font-bold leading-none tracking-tight text-foreground">{value}</p>
-                        <p className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
+                        "Address",
+                        [hostel.location?.address, hostel.location?.area, hostel.location?.city].filter(Boolean).join(", ") || "No address yet",
+                      ],
+                      [
+                        "Map pin",
+                        hostel.location?.lat != null && hostel.location?.lng != null
+                          ? `${hostel.location.lat.toFixed(5)}, ${hostel.location.lng.toFixed(5)} · ${
+                              hostel.location.locationSource === "MANUAL" ? "placed by you" : "estimated"
+                            }`
+                          : "Not set",
+                      ],
+                      ["Phone", hostel.contact?.phone || "No phone"],
+                      ["Email", hostel.contact?.email || "No email"],
+                    ],
+                    title: "Reach",
+                  },
+                ].map((group) => (
+                  <FieldGroup key={group.title} title={group.title}>
+                    {group.rows.map(([label, value]) => (
+                      <div
+                        className="flex items-start justify-between gap-6 border-b border-border/60 py-3 text-[13.5px] last:border-b-0"
+                        key={label}
+                      >
+                        <span className="shrink-0 text-muted-foreground">{label}</span>
+                        <span className="min-w-0 break-words text-right font-medium text-foreground">{value}</span>
                       </div>
                     ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-role-team-soft px-2.5 py-1 text-[12px] font-semibold text-role-team">
-                      {(hostel.status ?? "—").replaceAll("_", " ")}
-                    </span>
-                    <span className="rounded-full bg-muted px-2.5 py-1 text-[12px] font-semibold text-foreground">
-                      {hostel.hostelType ?? "—"}
-                    </span>
-                    {hostel.slug ? (
-                      <span className="truncate rounded-full bg-muted px-2.5 py-1 font-mono text-[11.5px] text-muted-foreground">
-                        /{hostel.slug}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <ul className="divide-y divide-border/60 text-[13.5px]">
-                    {(
-                      [
-                        [
-                          "location",
-                          [hostel.location?.address, hostel.location?.area, hostel.location?.city].filter(Boolean).join(", ") || "No address yet",
-                        ],
-                        [
-                          "navigate",
-                          hostel.location?.lat != null && hostel.location?.lng != null
-                            ? `${hostel.location.lat.toFixed(5)}, ${hostel.location.lng.toFixed(5)} · ${
-                                hostel.location.locationSource === "MANUAL" ? "placed by you" : "estimated"
-                              }`
-                            : "Map pin not set",
-                        ],
-                        ["call", hostel.contact?.phone || "No phone"],
-                        ["mail", hostel.contact?.email || "No email"],
-                        ["document-text", hostel.panNumber ? `PAN/VAT ${hostel.panNumber}` : "PAN/VAT not given"],
-                        ["pencil", `Name changes ${hostel.nameChangeCount ?? 0} of ${NAME_CHANGE_LIMIT}`],
-                      ] as const
-                    ).map(([glyph, value]) => (
-                      <li className="flex items-center gap-3 py-2.5" key={glyph}>
-                        <Glyph className="size-4 shrink-0 text-muted-foreground" name={glyph} />
-                        <span className="min-w-0 truncate text-foreground">{value}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {[
-                    ["Facilities", hostel.facilities],
-                    ["Room types", hostel.roomTypes],
-                  ].map(([label, items]) => (
-                    <div key={label as string}>
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label as string}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(items as string[]).length > 0 ? (
-                          (items as string[]).map((item) => (
-                            <span className="rounded-full border border-border px-2.5 py-1 text-[12.5px] text-foreground" key={item}>
-                              {item}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-[12.5px] text-muted-foreground">None yet</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                  </FieldGroup>
+                ))}
               </SectionBody>
-            </Panel>
+            </div>
 
-            <Panel className={FORM_SECTIONS.has(activeSection) ? "" : "hidden"}>
+            <div className={FORM_SECTIONS.has(activeSection) ? "" : "hidden"}>
               <form className="space-y-4" key={hostel.id} onSubmit={save}>
                 <SectionBody
                   active={activeSection === "identity"}
@@ -1235,7 +1188,7 @@ export const HostelAdminProfilePageContent = memo(
                   </FieldGroup>
                 </SectionBody>
 
-                <div className="sticky bottom-0 -mx-3.5 -mb-3.5 flex items-center justify-between gap-3 rounded-b-xl border-t border-border bg-surface/95 px-3.5 py-3 backdrop-blur">
+                <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-3 backdrop-blur">
                   <p className="text-xs font-medium text-muted-foreground">
                     One save covers every section.
                   </p>
@@ -1248,9 +1201,9 @@ export const HostelAdminProfilePageContent = memo(
                   </Button>
                 </div>
               </form>
-            </Panel>
+            </div>
 
-            <Panel className={activeSection === "photos" ? "" : "hidden"}>
+            <div className={activeSection === "photos" ? "" : "hidden"}>
               <SectionBody active kyc="photos" section={sectionById.photos}>
                 <p className="text-sm text-muted-foreground">
                   Exterior photos (max {PHOTO_LIMITS.EXTERIOR}) are shown first; interior
@@ -1368,9 +1321,9 @@ export const HostelAdminProfilePageContent = memo(
                   );
                 })}
               </SectionBody>
-            </Panel>
+            </div>
 
-            <Panel className={activeSection === "requests" ? "" : "hidden"}>
+            <div className={activeSection === "requests" ? "" : "hidden"}>
               <SectionBody active section={sectionById.requests}>
                 <p className="text-sm text-muted-foreground">
                   Extra hostel-name changes, owner-name changes and account-email changes
@@ -1408,9 +1361,8 @@ export const HostelAdminProfilePageContent = memo(
                   </div>
                 </form>
               </SectionBody>
-            </Panel>
-          </div>
-        </div>
+            </div>
+        </SectionPanes>
       </div>
     );
   },

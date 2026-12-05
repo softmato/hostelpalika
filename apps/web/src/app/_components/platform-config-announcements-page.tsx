@@ -133,6 +133,12 @@ export const PlatformConfigAnnouncementsPageContent = memo(
                 value={social.tiktok}
               />
               <TextField
+                label="X"
+                onChange={(x) => setValue("social", { ...social, x })}
+                placeholder="https://x.com/..."
+                value={social.x}
+              />
+              <TextField
                 label="LinkedIn"
                 onChange={(linkedin) => setValue("social", { ...social, linkedin })}
                 placeholder="https://linkedin.com/company/..."

@@ -211,6 +211,8 @@ const hostelSettingsSchema = new Schema(
     moveOutCharge: { default: "TILL_DAY", enum: ["FULL_MONTH", "TILL_DAY"], type: String },
     /** A resident's leaving date must be at least this many days ahead (field review E5). */
     moveOutNoticeDays: { default: 0, max: 90, min: 0, type: Number },
+    /** The same notice set in Bikram Sambat months instead; days is 0 while this is set. No default: absent means days. */
+    moveOutNoticeMonths: { max: 6, min: 0, type: Number },
     /**
      * What a resident gets off for days away (home, holiday) — see
      * `resident-leave.service`. `FOOD` = `foodPerDay` rupees a day; `FULL_DAY`

@@ -175,3 +175,14 @@ export function formatNPR(amount: number): string {
 
   return `${CURRENCY} ${amount.toLocaleString("en-US")}`;
 }
+
+/** What one away day takes off: the hostel's food figure, or a day of this bill's rent. */
+export function perDayOff(
+  rule: { foodPerDay: number; mode: "FOOD" | "FULL_DAY" },
+  rent: number,
+  billedDays: number,
+): number {
+  if (rule.mode === "FOOD") return rule.foodPerDay;
+
+  return billedDays > 0 ? rent / billedDays : 0;
+}

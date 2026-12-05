@@ -409,6 +409,8 @@ type summaryRow struct {
 	Residents        int64   `json:"residents"`
 	Slug             string  `json:"slug"`
 	Status           string  `json:"status"`
+	// TotalDue is every unpaid bill still open, all months — not just this one.
+	TotalDue int64 `json:"totalDue"`
 }
 
 type summaryOut struct {
@@ -438,11 +440,17 @@ func (a *Admin) countsBy(ctx context.Context, coll string, match bson.D) (map[bs
 
 // totalsBy is collectionTotals per hostel for one period: the billed sum and the
 // settled sum, voided invoices left out.
-func (a *Admin) totalsBy(ctx context.Context, ids []bson.ObjectID, period string) (map[bson.ObjectID][2]int64, error) {
+// totalsBy sums billed, paid and still-open per hostel; period "" is every month.
+func (a *Admin) totalsBy(ctx context.Context, ids []bson.ObjectID, period string) (map[bson.ObjectID][3]int64, error) {
 	settled := bson.D{{Key: "$ifNull", Value: bson.A{bson.D{{Key: "$arrayElemAt", Value: bson.A{"$balance.settledAmount", 0}}}, 0}}}
-	group := bson.D{{Key: "_id", Value: "$hostelId"}, {Key: "dueAmount", Value: bson.D{{Key: "$sum", Value: "$totalAmount"}}}, {Key: "paidAmount", Value: bson.D{{Key: "$sum", Value: settled}}}}
+	open := bson.D{{Key: "$max", Value: bson.A{0, bson.D{{Key: "$subtract", Value: bson.A{"$totalAmount", settled}}}}}}
+	group := bson.D{{Key: "_id", Value: "$hostelId"}, {Key: "dueAmount", Value: bson.D{{Key: "$sum", Value: "$totalAmount"}}}, {Key: "paidAmount", Value: bson.D{{Key: "$sum", Value: settled}}}, {Key: "openAmount", Value: bson.D{{Key: "$sum", Value: open}}}}
+	match := bson.D{{Key: "hostelId", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}}
+	if period != "" {
+		match = append(match, bson.E{Key: "period", Value: period})
+	}
 	cur, err := a.DB.Collection("invoices").Aggregate(ctx, bson.A{
-		bson.D{{Key: "$match", Value: bson.D{{Key: "hostelId", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "period", Value: period}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}}}},
+		bson.D{{Key: "$match", Value: match}},
 		bson.D{{Key: "$lookup", Value: bson.D{{Key: "as", Value: "balance"}, {Key: "foreignField", Value: "invoiceId"}, {Key: "from", Value: "invoicebalances"}, {Key: "localField", Value: "_id"}}}},
 		bson.D{{Key: "$group", Value: group}},
 	})
@@ -453,13 +461,14 @@ func (a *Admin) totalsBy(ctx context.Context, ids []bson.ObjectID, period string
 		ID   bson.ObjectID `bson:"_id"`
 		Due  int64         `bson:"dueAmount"`
 		Paid int64         `bson:"paidAmount"`
+		Open int64         `bson:"openAmount"`
 	}
 	if err := cur.All(ctx, &rows); err != nil {
 		return nil, err
 	}
-	out := map[bson.ObjectID][2]int64{}
+	out := map[bson.ObjectID][3]int64{}
 	for _, r := range rows {
-		out[r.ID] = [2]int64{r.Due, r.Paid}
+		out[r.ID] = [3]int64{r.Due, r.Paid, r.Open}
 	}
 	return out, nil
 }
@@ -496,12 +505,15 @@ func (a *Admin) summary(c context.Context, p *authz.Principal) (summaryOut, erro
 	}
 	residents, err := a.countsBy(c, "residents", bson.D{{Key: "hostelId", Value: bson.D{{Key: "$in", Value: found}}}, {Key: "isDeleted", Value: false}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "MOVED_OUT"}}}})
 	var complaints map[bson.ObjectID]int64
-	var money map[bson.ObjectID][2]int64
+	var money, allTime map[bson.ObjectID][3]int64
 	if err == nil {
 		complaints, err = a.countsBy(c, "complaints", bson.D{{Key: "hostelId", Value: bson.D{{Key: "$in", Value: found}}}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"PENDING", "IN_PROGRESS"}}}}})
 	}
 	if err == nil {
 		money, err = a.totalsBy(c, found, period)
+	}
+	if err == nil {
+		allTime, err = a.totalsBy(c, found, "")
 	}
 	if err != nil {
 		return summaryOut{}, err
@@ -522,7 +534,7 @@ func (a *Admin) summary(c context.Context, p *authz.Principal) (summaryOut, erro
 		}
 		m := money[id]
 		rows = append(rows, summaryRow{strField(h, "location", "area"), strField(h, "location", "city"), strField(h, "branchLabel"), beds, m[1], cover, max(0, m[0]-m[1]), id.Hex(), isBranch, strField(h, "name"), occupancy,
-			complaints[id], residents[id], strField(h, "slug"), strField(h, "status")})
+			complaints[id], residents[id], strField(h, "slug"), strField(h, "status"), allTime[id][2]})
 	}
 	order := map[string]int{}
 	for i, id := range all {

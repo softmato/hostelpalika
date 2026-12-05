@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { ApplicantPhoto } from "@/lib/resident-details";
 
 import type { IdentityDraft } from "@/lib/id-card";
 
@@ -20,6 +21,8 @@ export type IdentityDraftSnapshot = {
   sharingEnabled: boolean;
   signatureAssetId: string | null;
   signatureUri: string | null;
+  /** Their citizenship / ID scan; absent in drafts saved before it was asked for. */
+  idDocument?: ApplicantPhoto | null;
 };
 
 function keyFor(accountId: string): string {

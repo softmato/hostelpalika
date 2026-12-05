@@ -2,8 +2,7 @@
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 
-import { DoorOpen, Pencil, Settings, ShieldCheck } from "@/components/icons";
-import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { Pencil } from "@/components/icons";
 import { memo, useCallback, useState, type FormEvent } from "react";
 
 import {
@@ -12,14 +11,12 @@ import {
   LoadingRows,
   Select,
 } from "@/app/_components/shared-ui";
-import { TemporaryCredentialsPanel } from "@/app/_components/temporary-credentials-panel";
-import { Chip, RowMark } from "@/app/_components/hostel-admin-page-ui";
-import type { GlyphName } from "@/components/glyph";
+import { Chip } from "@/app/_components/hostel-admin-page-ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
-import { Message, PageHeader, field } from "./portal-shared";
+import { Message, field } from "./portal-shared";
 
 type AttendanceSettings = {
   absenceAlertDays: number;
@@ -75,22 +72,25 @@ const ATTENDANCE_ENDPOINT = "/api/v1/hostel-admin/attendance/settings";
 const COOK_ENDPOINT = "/api/v1/hostel-admin/cook-portal";
 const COMMUNITY_ENDPOINT = "/api/v1/hostel-admin/settings/community";
 
-export const HostelAdminSettingsPageContent = memo(
-  function HostelAdminSettingsPageContent() {
+type HostelSettingsAreaName = "attendance" | "community" | "cook";
+
+/** One area of the hostel's settings: its values as rows, and Edit. */
+export const HostelSettingsArea = memo(
+  function HostelSettingsArea({ area }: { area: HostelSettingsAreaName }) {
     const [message, setMessage] = useState("");
     const [busySection, setBusySection] = useState("");
     const [editing, setEditing] = useState<"" | "attendance" | "community" | "cook">("");
 
     const attendanceResource = usePortalResource<{ settings: AttendanceSettings }>(
-      ATTENDANCE_ENDPOINT,
+      area === "attendance" ? ATTENDANCE_ENDPOINT : null,
       { errorMessage: "Could not load attendance settings." },
     );
     const cookResource = usePortalResource<{ settings: CookPortalSettings }>(
-      COOK_ENDPOINT,
+      area === "cook" ? COOK_ENDPOINT : null,
       { errorMessage: "Could not load cook portal settings." },
     );
     const communityResource = usePortalResource<{ settings: CommunitySettings }>(
-      COMMUNITY_ENDPOINT,
+      area === "community" ? COMMUNITY_ENDPOINT : null,
       { errorMessage: "Could not load community settings." },
     );
 
@@ -207,99 +207,62 @@ export const HostelAdminSettingsPageContent = memo(
     );
 
     return (
-      <div className="mx-auto max-w-[1448px] space-y-5">
-        <PageHeader
-          description="Access, tracking, cook portal and moderation."
-          icon={Settings}
-          title="Settings"
-        />
+      <div>
         {editing ? null : <Message value={message} />}
 
-        <TemporaryCredentialsPanel tone="admin" />
-
-        <div className="grid gap-4 lg:grid-cols-3">
-          <SettingCard
+        {area === "attendance" ? (
+          <SettingRows
             facts={
               attendance
                 ? [
-                    `Inside ${attendance.insideZoneRadiusMeters} m`,
-                    `Nearby ${attendance.nearbyZoneRadiusMeters} m`,
-                    `Alert after ${attendance.absenceAlertDays} days`,
-                    `Logs kept ${attendance.retentionDays} days`,
-                    `Pings ${attendance.pingTimes.join(", ") || "none"}`,
-                    attendance.nightStatus.promptEnabled
-                      ? `Night ask ${attendance.nightStatus.promptTime}, every ${attendance.nightStatus.repeatEveryMinutes} min`
-                      : "Night ask off",
+                    ["Inside radius", `${attendance.insideZoneRadiusMeters} m`],
+                    ["Nearby radius", `${attendance.nearbyZoneRadiusMeters} m`],
+                    ["Absence alert", `${attendance.absenceAlertDays} days`],
+                    ["Logs kept", `${attendance.retentionDays} days`],
+                    ["Ping times", attendance.pingTimes.join(", ") || "None"],
+                    [
+                      "Night ask",
+                      attendance.nightStatus.promptEnabled
+                        ? `${attendance.nightStatus.promptTime}, every ${attendance.nightStatus.repeatEveryMinutes} min`
+                        : "Off",
+                    ],
                   ]
                 : []
             }
-            glyph="location"
             note="A zone and a distance, never coordinates."
             on={attendance?.enabled ?? null}
             onEdit={() => setEditing("attendance")}
             resourceState={attendanceResource.state}
-            title="Location & attendance"
           />
-          <SettingCard
+        ) : null}
+        {area === "cook" ? (
+          <SettingRows
             facts={
               cook
                 ? [
-                    cook.cookName ? `Name ${cook.cookName}` : "No cook name",
-                    cook.cookCredentialIssuedAt
-                      ? `Login issued ${formatHostelDate(cook.cookCredentialIssuedAt)}`
-                      : "No login issued",
+                    ["Cook name", cook.cookName || "Not set"],
+                    [
+                      "Login issued",
+                      cook.cookCredentialIssuedAt ? formatHostelDate(cook.cookCredentialIssuedAt) : "Not issued",
+                    ],
                   ]
                 : []
             }
-            glyph="chef-hat"
             note="One kitchen login that can say a meal is ready."
             on={cook?.enabled ?? null}
             onEdit={() => setEditing("cook")}
             resourceState={cookResource.state}
-            title="Cook portal"
           />
-          <SettingCard
-            facts={
-              community
-                ? [community.profanityFilterEnabled ? "Profanity filter on" : "Profanity filter off"]
-                : []
-            }
-            glyph="people"
+        ) : null}
+        {area === "community" ? (
+          <SettingRows
+            facts={community ? [["Profanity filter", community.profanityFilterEnabled ? "On" : "Off"]] : []}
             note="Off stops new posts; old ones stay for moderation."
             on={community?.enabled ?? null}
             onEdit={() => setEditing("community")}
             resourceState={communityResource.state}
-            title="Community feed"
           />
-        </div>
-
-        {/* Owner only, like Leave — the backup routes refuse wardens (FIELD_REVIEW I6). */}
-        <a
-          className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-[13.5px] hover:bg-muted/60"
-          href="backup"
-        >
-          <span className="grid size-9 place-items-center rounded-xl bg-brand-teal/10 text-brand-teal">
-            <ShieldCheck className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-foreground">Backup</span>
-            <span className="block text-[12px] text-muted-foreground">Encrypted copy in your Google Drive</span>
-          </span>
-        </a>
-
-        {/* Owner only — the leave route refuses wardens (docs/HOSTEL_LEAVE_PLATFORM.md). */}
-        <a
-          className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-[13.5px] hover:bg-muted/60"
-          href="leave"
-        >
-          <span className="grid size-9 place-items-center rounded-xl bg-destructive/10 text-destructive">
-            <DoorOpen className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold text-foreground">Leave {PLATFORM_NAME}</span>
-            <span className="block text-[12px] text-muted-foreground">Take your hostel off and get your data</span>
-          </span>
-        </a>
+        ) : null}
 
         <Dialog onOpenChange={(open) => (open ? null : setEditing(""))} open={editing === "attendance" && attendance !== null}>
           <DialogContent className="sm:max-w-3xl">
@@ -509,49 +472,40 @@ function SaveButton({ busy }: { busy: boolean }) {
   );
 }
 
-/** One area of settings as facts: its mark, on or off, the values as chips, and Edit. */
-function SettingCard({
+/** Whether it is on, what it is set to (one value a row), and Edit. */
+function SettingRows({
   facts,
-  glyph,
   note,
   on,
   onEdit,
   resourceState,
-  title,
 }: {
-  facts: string[];
-  glyph: GlyphName;
+  facts: [string, string][];
   note: string;
   on: boolean | null;
   onEdit: () => void;
   resourceState: string;
-  title: string;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4">
-      <div className="flex items-center gap-2.5">
-        <RowMark glyph={glyph} tone={on === false ? "neutral" : "brand"} />
-        <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold tracking-tight text-foreground">
-          {title}
-        </h2>
+    <section>
+      <div className="flex items-center gap-3 border-b border-border pb-4">
+        <p className="min-w-0 flex-1 text-[13px] text-muted-foreground">{note}</p>
         {on === null ? null : <Chip tone={on ? "brand" : "neutral"}>{on ? "On" : "Off"}</Chip>}
-      </div>
-      <p className="text-[12.5px] text-muted-foreground">{note}</p>
-      {resourceState === "loading" ? <LoadingRows /> : null}
-      {resourceState === "error" ? <EmptyState label="Could not be loaded." /> : null}
-      {facts.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
-          {facts.map((fact) => (
-            <Chip key={fact}>{fact}</Chip>
-          ))}
-        </div>
-      ) : null}
-      <div className="mt-auto pt-1">
         <Button disabled={on === null} onClick={onEdit} size="sm" type="button" variant="outline">
           <Pencil className="size-3.5" />
           Edit
         </Button>
       </div>
+      {resourceState === "loading" ? <LoadingRows /> : null}
+      {resourceState === "error" ? <EmptyState label="Could not be loaded." /> : null}
+      <dl className="divide-y divide-border">
+        {facts.map(([label, value]) => (
+          <div className="flex items-center justify-between gap-4 py-3.5 text-[13.5px]" key={label}>
+            <dt className="text-foreground">{label}</dt>
+            <dd className="text-right font-medium text-muted-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

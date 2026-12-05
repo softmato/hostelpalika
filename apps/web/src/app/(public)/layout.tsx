@@ -4,7 +4,7 @@ import { SiteAnnouncementBanner } from "@/components/site-announcement-banner";
 import { SiteConfigProvider } from "@/components/site-config-provider";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/json-ld";
 import { loadClientSiteConfig } from "@/lib/site-config-server";
-import { DEFAULT_SITE_CONFIG } from "@/lib/platform-config/site-config.defaults";
+import { DEFAULT_SITE_CONFIG, socialProfiles } from "@/lib/platform-config/site-config.defaults";
 
 /**
  * The owner's website configuration already comes from the root layout; this
@@ -53,7 +53,7 @@ export default async function PublicLayout({
             // already trusts; the social links follow once they exist.
             sameAs: [
               "https://softmato.com/products/hostelpalika",
-              ...Object.values(config.social).filter(Boolean),
+              ...Object.values(socialProfiles(config.social)).filter(Boolean),
             ],
             vendorLegalName: DEFAULT_SITE_CONFIG.issuer.legalName,
           }),

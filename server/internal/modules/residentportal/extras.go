@@ -707,15 +707,29 @@ func (h *Handler) noticeResident(c *gin.Context) (*noticeResident, error) {
 	return &row, nil
 }
 
-func (h *Handler) noticeDays(ctx context.Context, hostelID bson.ObjectID) (int, error) {
-	var row struct {
-		Days int `bson:"moveOutNoticeDays"`
+// The hostel's move-out notice: a count of days, or of BS months.
+type notice struct {
+	Days   int `bson:"moveOutNoticeDays"`
+	Months int `bson:"moveOutNoticeMonths"`
+}
+
+func (n notice) phrase() string {
+	switch {
+	case n.Months == 1:
+		return "1 month's notice"
+	case n.Months > 1:
+		return fmt.Sprintf("%d months' notice", n.Months)
 	}
-	err := h.DB.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostelID}}, options.FindOne().SetProjection(bson.D{{Key: "moveOutNoticeDays", Value: 1}})).Decode(&row)
+	return fmt.Sprintf("%d days' notice", n.Days)
+}
+
+func (h *Handler) notice(ctx context.Context, hostelID bson.ObjectID) (notice, error) {
+	var row notice
+	err := h.DB.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostelID}}, options.FindOne().SetProjection(bson.D{{Key: "moveOutNoticeDays", Value: 1}, {Key: "moveOutNoticeMonths", Value: 1}})).Decode(&row)
 	if err != nil && err != mongo.ErrNoDocuments {
-		return 0, err
+		return notice{}, err
 	}
-	return row.Days, nil
+	return row, nil
 }
 
 type leavingOut struct {
@@ -723,20 +737,57 @@ type leavingOut struct {
 	LeavingOn      *string `json:"leavingOn"`
 	LeavingOnLabel *string `json:"leavingOnLabel"`
 	NoticeDays     int     `json:"noticeDays"`
+	NoticeMonths   int     `json:"noticeMonths,omitempty"`
 	Reason         *string `json:"reason"`
 }
 
-func earliestDay(days int) time.Time {
-	return bs.Today(time.Now()).Add(time.Duration(max(days, 0)) * 24 * time.Hour)
+// The first day a resident may name. A month is the same day of the next Nepali
+// month (its last day when that one is shorter).
+func earliestDay(today time.Time, n notice) (time.Time, error) {
+	if n.Months <= 0 {
+		return today.Add(time.Duration(max(n.Days, 0)) * 24 * time.Hour), nil
+	}
+	day, err := bs.DayOfMonth(today)
+	if err != nil {
+		return time.Time{}, err
+	}
+	period, err := bs.PeriodOf(today)
+	if err != nil {
+		return time.Time{}, err
+	}
+	period, err = bs.AddMonths(period, n.Months)
+	if err != nil {
+		return time.Time{}, err
+	}
+	bounds, err := bs.CycleBounds(period, day)
+	return bounds.Start, err
 }
 
-func leavingSnapshot(on *time.Time, reason *string, days int) leavingOut {
-	out := leavingOut{Earliest: earliestDay(days).Format("2006-01-02"), NoticeDays: days, Reason: reason}
+func leavingSnapshot(on *time.Time, reason *string, n notice) (leavingOut, error) {
+	today := bs.Today(time.Now())
+	earliest, err := earliestDay(today, n)
+	if err != nil {
+		return leavingOut{}, err
+	}
+	out := leavingOut{Earliest: earliest.Format("2006-01-02"), NoticeDays: n.Days, NoticeMonths: n.Months, Reason: reason}
+	if n.Months > 0 {
+		// In months the count of days moves with the calendar; sent so an older app still names the wait.
+		out.NoticeDays = int(earliest.Sub(today).Round(24*time.Hour) / (24 * time.Hour))
+	}
 	if on != nil {
 		key, label := on.UTC().Format("2006-01-02"), bs.FormatDate(*on)
 		out.LeavingOn, out.LeavingOnLabel = &key, &label
 	}
-	return out
+	return out, nil
+}
+
+func replyLeaving(c *gin.Context, on *time.Time, reason *string, n notice, message string) {
+	out, err := leavingSnapshot(on, reason, n)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, out, message)
 }
 
 func (h *Handler) leavingGet(c *gin.Context) {
@@ -745,12 +796,12 @@ func (h *Handler) leavingGet(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	days, err := h.noticeDays(c, r.HostelID)
+	rule, err := h.notice(c, r.HostelID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, leavingSnapshot(r.LeavingOn, r.LeavingReason, days), "Leaving notice")
+	replyLeaving(c, r.LeavingOn, r.LeavingReason, rule, "Leaving notice")
 }
 
 func (h *Handler) tellStaff(ctx context.Context, r *noticeResident, title, body string) {
@@ -788,17 +839,21 @@ func (h *Handler) leavingPut(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	days, err := h.noticeDays(c, r.HostelID)
+	rule, err := h.notice(c, r.HostelID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 	day, perr := time.Parse("2006-01-02", date)
-	earliest := earliestDay(days)
+	earliest, err := earliestDay(bs.Today(time.Now()), rule)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	if perr != nil || day.Before(earliest) {
 		msg := "Pick today or a later day."
-		if days > 0 {
-			msg = fmt.Sprintf("This hostel needs %d days' notice. The earliest day is %s.", days, bs.FormatDate(earliest))
+		if rule.Days > 0 || rule.Months > 0 {
+			msg = fmt.Sprintf("This hostel needs %s. The earliest day is %s.", rule.phrase(), bs.FormatDate(earliest))
 		}
 		httpx.Fail(c, httpx.NewError(400, "LEAVING_TOO_SOON", msg, nil))
 		return
@@ -823,7 +878,7 @@ func (h *Handler) leavingPut(c *gin.Context) {
 		text += " " + *out
 	}
 	h.tellStaff(c, r, title, text)
-	httpx.OK(c, leavingSnapshot(&day, out, days), "Leaving day saved")
+	replyLeaving(c, &day, out, rule, "Leaving day saved")
 }
 
 func (h *Handler) leavingDelete(c *gin.Context) {
@@ -832,13 +887,13 @@ func (h *Handler) leavingDelete(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	days, err := h.noticeDays(c, r.HostelID)
+	rule, err := h.notice(c, r.HostelID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 	if r.LeavingOn == nil {
-		httpx.OK(c, leavingSnapshot(nil, r.LeavingReason, days), "Notice cancelled")
+		replyLeaving(c, nil, r.LeavingReason, rule, "Notice cancelled")
 		return
 	}
 	if _, err := h.DB.Collection("residents").UpdateOne(c, bson.D{{Key: "_id", Value: r.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "lastMonthCharge", Value: nil}, {Key: "leavingOn", Value: nil}, {Key: "leavingReason", Value: nil},
@@ -847,7 +902,7 @@ func (h *Handler) leavingDelete(c *gin.Context) {
 		return
 	}
 	h.tellStaff(c, r, r.FullName()+" is staying", "They cancelled their move-out notice.")
-	httpx.OK(c, leavingSnapshot(nil, nil, days), "Notice cancelled")
+	replyLeaving(c, nil, nil, rule, "Notice cancelled")
 }
 
 // --- my room -------------------------------------------------------------------

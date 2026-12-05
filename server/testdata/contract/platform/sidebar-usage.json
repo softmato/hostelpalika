@@ -1,0 +1,226 @@
+[
+  {
+    "name": "signed out",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/sidebar-usage",
+      "headers": {
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "not superadmin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/sidebar-usage",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This role is not allowed to perform this action.",
+        "errorCode": "FORBIDDEN"
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "nobody yet",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/sidebar-usage",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000001:SUPERADMIN}}",
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Sidebar usage loaded",
+        "data": {
+          "accounts": 0,
+          "styles": [
+            {
+              "durationMs": 0,
+              "style": "compact",
+              "users": 0,
+              "views": 0
+            },
+            {
+              "durationMs": 0,
+              "style": "open",
+              "users": 0,
+              "views": 0
+            }
+          ],
+          "switches": 0
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "choose open",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000001:SUPERADMIN}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "sidebarStyle": "open"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Display preferences saved",
+        "data": {
+          "preference": {
+            "sidebarIntroSeen": false,
+            "sidebarStyle": "open"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "back to compact",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000001:SUPERADMIN}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "sidebarStyle": "compact"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Display preferences saved",
+        "data": {
+          "preference": {
+            "sidebarIntroSeen": false,
+            "sidebarStyle": "compact"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "screens counted",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/usage/events",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000001:SUPERADMIN}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "client": "web",
+        "events": [
+          {
+            "at": "{{now}}",
+            "kind": "screen",
+            "screen": "/platform/dashboard",
+            "durationMs": 4000,
+            "sidebar": "open"
+          },
+          {
+            "at": "{{now}}",
+            "kind": "screen",
+            "screen": "/platform/dashboard",
+            "durationMs": 1500,
+            "sidebar": "compact"
+          },
+          {
+            "at": "{{now}}",
+            "kind": "screen",
+            "screen": "/platform/dashboard",
+            "durationMs": 500,
+            "sidebar": "compact"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Usage recorded",
+        "data": {
+          "recorded": 3
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "totals",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/sidebar-usage",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000001:SUPERADMIN}}",
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Sidebar usage loaded",
+        "data": {
+          "accounts": 1,
+          "styles": [
+            {
+              "durationMs": 2000,
+              "style": "compact",
+              "users": 1,
+              "views": 2
+            },
+            {
+              "durationMs": 4000,
+              "style": "open",
+              "users": 0,
+              "views": 1
+            }
+          ],
+          "switches": 2
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  }
+]

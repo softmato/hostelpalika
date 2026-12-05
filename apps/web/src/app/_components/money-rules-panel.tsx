@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 
 import { PinBoxes } from "@/components/pin-boxes";
+import { SectionPanes, SettingRow } from "@/components/section-panes";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,14 +16,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
 import { cn } from "@/lib/utils";
+import {
+  type BillLine,
+  daysAwayExample,
+  leavingMonthExample,
+  noticeExample,
+  SAMPLE_MONTH,
+  SAMPLE_RENT,
+} from "@/modules/finance/bill-example";
 
 import { currency } from "./shared-ui";
 
 /**
- * Opening balance, the leaving-month rule and days away, on the web
+ * Money rules and the opening balance, on the web
  * (docs/FIELD_FIXES_2026_10.md §1, §4, §9). Same route as the app's Money rules.
  */
 
@@ -29,11 +40,13 @@ type Rules = {
   leave: { enabled: boolean; foodPerDay: number; minDays: number; mode: "FOOD" | "FULL_DAY" };
   moveOutCharge: "FULL_MONTH" | "TILL_DAY";
   moveOutNoticeDays?: number;
+  moveOutNoticeMonths?: number;
   openingBalance: { amount: number; asOf: string } | null;
 };
 
 const ENDPOINT = "/api/v1/hostel-admin/finance/money-rules";
 const INPUT = "h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary";
+const CARD = "rounded-2xl border border-border bg-card p-5";
 
 function Pill({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
   return (
@@ -50,23 +63,13 @@ function Pill({ active, label, onClick }: { active: boolean; label: string; onCl
   );
 }
 
-export function MoneyRulesPanel() {
+function useRules() {
   const resource = usePortalResource<{ rules: Rules }>(ENDPOINT);
-  const rules = resource.data?.rules;
 
-  if (!rules) {
-    return null;
-  }
-
-  return <MoneyRulesForm key={JSON.stringify(rules)} onSaved={() => resource.refreshAsync()} rules={rules} />;
+  return { onSaved: () => resource.refreshAsync(), rules: resource.data?.rules };
 }
 
-function MoneyRulesForm({ onSaved, rules }: { onSaved: () => Promise<unknown>; rules: Rules }) {
-  const [amount, setAmount] = useState(rules.openingBalance ? String(rules.openingBalance.amount) : "");
-  const [asOf, setAsOf] = useState(rules.openingBalance?.asOf ?? "");
-  const [charge, setCharge] = useState(rules.moveOutCharge);
-  const [leave, setLeave] = useState(rules.leave);
-  const [notice, setNotice] = useState(String(rules.moveOutNoticeDays ?? 0));
+function useSaveRules(onSaved: () => Promise<unknown>) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -84,34 +87,52 @@ function MoneyRulesForm({ onSaved, rules }: { onSaved: () => Promise<unknown>; r
     }
   };
 
+  return { busy, note: message ? <p className="pt-3 text-xs text-muted-foreground">{message}</p> : null, save };
+}
+
+type SectionProps = { onSaved: () => Promise<unknown>; rules: Rules };
+
+/** How the rule above lands on a bill. */
+function ExampleBill({ children, footer, lines, note }: { children?: ReactNode; footer?: ReactNode; lines: BillLine[]; note: string }) {
+  const money = (amount: number) => `${amount < 0 ? "− " : ""}${currency(Math.abs(amount))}`;
+
   return (
-    <section className="space-y-5 rounded-2xl border border-border bg-card p-5">
-      <div>
-        <h2 className="font-semibold text-foreground">Money rules</h2>
-        {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Opening balance</h3>
-        <p className="text-xs text-muted-foreground">Your bank balance the day you started. The statement starts from it.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <input className={INPUT} inputMode="numeric" onChange={(event) => setAmount(event.target.value.replace(/[^\d-]/g, ""))} placeholder="Rs" value={amount} />
-          <input className={INPUT} onChange={(event) => setAsOf(event.target.value)} type="date" value={asOf} />
+    <figure className="mt-5 max-w-lg overflow-hidden rounded-xl border border-border bg-card">
+      <figcaption className="border-b border-dashed border-border px-4 py-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Example bill</p>
+        <p className="text-[12.5px] text-muted-foreground">
+          Rent {currency(SAMPLE_RENT)}, a {SAMPLE_MONTH}-day month. {note}
+        </p>
+      </figcaption>
+      {children}
+      <dl className="px-4 text-[13.5px]">
+        {lines.map((line) => (
+          <div className="flex items-start justify-between gap-4 border-b border-border py-2.5" key={line.label}>
+            <dt>
+              {line.label}
+              {line.hint ? <span className="block text-xs text-muted-foreground">{line.hint}</span> : null}
+            </dt>
+            <dd className={cn("shrink-0 tabular-nums", line.amount < 0 && "text-primary")}>{money(line.amount)}</dd>
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-4 py-3 font-bold">
+          <dt>Total</dt>
+          <dd className="text-base tabular-nums">{money(lines.reduce((sum, line) => sum + line.amount, 0))}</dd>
         </div>
-        <Button
-          disabled={busy || !amount || !asOf}
-          onClick={() => void save({ openingBalance: { amount: Number(amount), asOf } }, "Opening balance saved.")}
-          size="sm"
-        >
-          Save balance
-        </Button>
-      </div>
+      </dl>
+      {footer ? <div className="space-y-2 border-t border-dashed border-border px-4 py-3 text-[12.5px] text-muted-foreground">{footer}</div> : null}
+    </figure>
+  );
+}
 
-      <BalanceAdjustments />
+function LeavingMonth({ onSaved, rules }: SectionProps) {
+  const [charge, setCharge] = useState(rules.moveOutCharge);
+  const { note, save } = useSaveRules(onSaved);
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Leaving month</h3>
-        <div className="flex gap-2">
+  return (
+    <>
+      <SettingRow note="What the move-out form starts on. It can be changed per person." title="Rent for the leaving month">
+        <div className="flex w-64 gap-2">
           {(
             [
               ["FULL_MONTH", "Full month"],
@@ -129,76 +150,266 @@ function MoneyRulesForm({ onSaved, rules }: { onSaved: () => Promise<unknown>; r
             />
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">What the move-out form starts on. It can be changed per person.</p>
-      </div>
+      </SettingRow>
+      {note}
+      <ExampleBill {...leavingMonthExample(charge)} />
+    </>
+  );
+}
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Move-out notice</h3>
-        <div className="flex gap-2">
-          <input
-            className={INPUT}
-            inputMode="numeric"
-            max={90}
-            min={0}
-            onChange={(event) => setNotice(event.target.value)}
-            type="number"
-            value={notice}
-          />
-          <Button
-            disabled={busy || String(rules.moveOutNoticeDays ?? 0) === notice}
-            onClick={() => void save({ moveOutNoticeDays: Number(notice) }, "Notice days saved.")}
-            type="button"
-            variant="outline"
-          >
-            Save
-          </Button>
+function MoveOutNotice({ onSaved, rules }: SectionProps) {
+  const savedMonths = rules.moveOutNoticeMonths ?? 0;
+  const saved = { count: String(savedMonths || (rules.moveOutNoticeDays ?? 0)), unit: savedMonths ? "months" : "days" } as const;
+  const [unit, setUnit] = useState<"days" | "months">(saved.unit);
+  const [count, setCount] = useState<string>(saved.count);
+  const { busy, note, save } = useSaveRules(onSaved);
+  const value = Number(count);
+  const max = unit === "months" ? 6 : 90;
+  const valid = count !== "" && Number.isInteger(value) && value >= 0 && value <= max;
+
+  return (
+    <>
+      <SettingRow note="How far ahead of today a resident's leaving day must be. 0 means any day." title="Notice period">
+        <input
+          aria-label={`Notice in ${unit}`}
+          className={cn(INPUT, "w-20")}
+          inputMode="numeric"
+          onChange={(event) => setCount(event.target.value.replace(/\D/g, ""))}
+          value={count}
+        />
+        <div className="flex w-40 gap-2">
+          {(
+            [
+              ["days", "Days"],
+              ["months", "Months"],
+            ] as const
+          ).map(([key, label]) => (
+            <Pill
+              active={unit === key}
+              key={key}
+              label={label}
+              onClick={() => {
+                if (key === unit) return;
+                setUnit(key);
+                // 15 days is not 15 months: a new unit starts from its own usual figure.
+                setCount(key === saved.unit ? saved.count : key === "months" ? "1" : "15");
+              }}
+            />
+          ))}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Days ahead a resident&apos;s leaving day must be. Rent stops on the day they pick.
-        </p>
-      </div>
+        <Button
+          disabled={busy || !valid || (unit === saved.unit && count === saved.count)}
+          onClick={() =>
+            void save(
+              unit === "months" ? { moveOutNoticeDays: 0, moveOutNoticeMonths: value } : { moveOutNoticeDays: value, moveOutNoticeMonths: 0 },
+              "Notice period saved.",
+            )
+          }
+          type="button"
+          variant="outline"
+        >
+          Save
+        </Button>
+      </SettingRow>
+      {valid || count === "" ? note : <p className="pt-3 text-xs text-destructive">{`0 to ${max} ${unit}.`}</p>}
+      <NoticeStory charge={rules.moveOutCharge} count={value} unit={unit} />
+    </>
+  );
+}
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Days away</h3>
-        <label className="flex items-center gap-2 text-sm">
-          <input checked={leave.enabled} onChange={(event) => setLeave({ ...leave, enabled: event.target.checked })} type="checkbox" />
-          Money off for days at home or on holiday
-        </label>
-        {leave.enabled ? (
-          <>
-            <div className="flex gap-2">
+/** Tell, wait, leave, and the bills that follow. */
+function NoticeStory({ charge, count, unit }: { charge: Rules["moveOutCharge"]; count: number; unit: "days" | "months" }) {
+  const { leaves, lines, timeline, why } = noticeExample(count, unit);
+
+  return (
+    <ExampleBill
+      footer={
+        <>
+          <p>No bill after {leaves}.</p>
+          {why ? (
+            <p>
+              {why}{" "}
+              {charge === "TILL_DAY"
+                ? "If the whole month was already billed, move-out takes the unused days off."
+                : "If the whole month was already billed, it stays whole unless you pick Till the day at move-out."}
+            </p>
+          ) : null}
+          <p>This limits only the resident. You can move anyone out on any day.</p>
+        </>
+      }
+      lines={lines}
+      note="A resident wants to leave."
+    >
+      <ol className="border-b border-dashed border-border px-4 py-3">
+        {timeline.map((step, index) => (
+          <li className="relative flex gap-3 pb-3 last:pb-0" key={step.what}>
+            {index < timeline.length - 1 ? <span className="absolute bottom-0 left-[4.5px] top-3.5 w-px bg-border" /> : null}
+            <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", index === timeline.length - 1 ? "bg-primary" : "bg-border")} />
+            <p className="w-24 shrink-0 text-[13.5px] font-semibold">{step.when}</p>
+            <p className="text-[13px] text-muted-foreground">{step.what}</p>
+          </li>
+        ))}
+      </ol>
+    </ExampleBill>
+  );
+}
+
+function DaysAway({ onSaved, rules }: SectionProps) {
+  const [leave, setLeave] = useState(rules.leave);
+  const { busy, note, save } = useSaveRules(onSaved);
+
+  return (
+    <>
+      <SettingRow note="For days at home or on holiday." title="Money off for days away">
+        <input
+          aria-label="Money off for days away"
+          checked={leave.enabled}
+          className="size-5 accent-primary"
+          onChange={(event) => setLeave({ ...leave, enabled: event.target.checked })}
+          type="checkbox"
+        />
+      </SettingRow>
+      {leave.enabled ? (
+        <>
+          <SettingRow title="What comes off">
+            <div className="flex w-64 gap-2">
               <Pill active={leave.mode === "FOOD"} label="Food only" onClick={() => setLeave({ ...leave, mode: "FOOD" })} />
               <Pill active={leave.mode === "FULL_DAY"} label="Full day" onClick={() => setLeave({ ...leave, mode: "FULL_DAY" })} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {leave.mode === "FOOD" ? (
-                <label className="grid gap-1 text-xs font-semibold">
-                  Food a day (Rs)
-                  <input
-                    className={INPUT}
-                    inputMode="numeric"
-                    onChange={(event) => setLeave({ ...leave, foodPerDay: Number(event.target.value) || 0 })}
-                    value={leave.foodPerDay || ""}
-                  />
-                </label>
-              ) : null}
-              <label className="grid gap-1 text-xs font-semibold">
-                At least (days)
-                <input
-                  className={INPUT}
-                  inputMode="numeric"
-                  onChange={(event) => setLeave({ ...leave, minDays: Number(event.target.value) || 1 })}
-                  value={leave.minDays}
-                />
-              </label>
-            </div>
-          </>
-        ) : null}
-        <Button disabled={busy} onClick={() => void save({ leave }, "Days away saved.")} size="sm" variant="outline">
+          </SettingRow>
+          {leave.mode === "FOOD" ? (
+            <SettingRow title="Food a day (Rs)">
+              <input
+                aria-label="Food a day (Rs)"
+                className={cn(INPUT, "w-32")}
+                inputMode="numeric"
+                onChange={(event) => setLeave({ ...leave, foodPerDay: Number(event.target.value) || 0 })}
+                value={leave.foodPerDay || ""}
+              />
+            </SettingRow>
+          ) : null}
+          <SettingRow note="Shorter stays away take nothing off." title="At least (days)">
+            <input
+              aria-label="At least (days)"
+              className={cn(INPUT, "w-24")}
+              inputMode="numeric"
+              onChange={(event) => setLeave({ ...leave, minDays: Number(event.target.value) || 1 })}
+              value={leave.minDays}
+            />
+          </SettingRow>
+        </>
+      ) : null}
+      <div className="pt-4">
+        <Button disabled={busy} onClick={() => void save({ leave }, "Days away saved.")} size="sm">
           Save days away
         </Button>
       </div>
-    </section>
+      {note}
+      <ExampleBill {...daysAwayExample(leave)} />
+    </>
+  );
+}
+
+const BILL_FACTS = [
+  ["First bill", "At registration: to the month end, or a whole month on Same day."],
+  ["Then", "One bill a month: on the 1st, or on their own day."],
+  ["Due", "On the bill's last day, or after the late-fine free days."],
+  ["Reminders", "7 and 5 days before, then twice a day from 3 days until paid."],
+  ["Leaving", "They pick the day, rent stops on it, the warden moves them out."],
+] as const;
+
+/** The leaving-month rule, move-out notice, days away and how bills work, one section each. */
+export function MoneyRulesPanel() {
+  const { onSaved, rules } = useRules();
+
+  if (!rules) {
+    return null;
+  }
+
+  return (
+    <SectionPanes
+      sections={[
+        {
+          content: <LeavingMonth onSaved={onSaved} rules={rules} />,
+          glyph: "log-out",
+          group: 0,
+          id: "leaving",
+          keywords: "rent full month till the day move out",
+          label: "Leaving month",
+        },
+        {
+          content: <MoveOutNotice onSaved={onSaved} rules={rules} />,
+          glyph: "calendar",
+          group: 0,
+          id: "notice",
+          keywords: "days ahead move out",
+          label: "Move-out notice",
+        },
+        {
+          content: <DaysAway onSaved={onSaved} rules={rules} />,
+          glyph: "home",
+          group: 0,
+          id: "away",
+          keywords: "holiday leave food discount",
+          label: "Days away",
+        },
+        {
+          content: BILL_FACTS.map(([title, note]) => <SettingRow key={title} note={note} title={title} />),
+          glyph: "receipt",
+          group: 1,
+          id: "bills",
+          keywords: "billing due reminder",
+          label: "How bills work",
+        },
+      ]}
+    />
+  );
+}
+
+/** The bank balance the hostel started with, then the balance now and the owner's corrections. */
+export function OpeningBalancePanel() {
+  const { onSaved, rules } = useRules();
+
+  if (!rules) {
+    return null;
+  }
+
+  return (
+    <>
+      <section className={CARD} data-kyc="opening">
+        <OpeningBalanceForm onSaved={onSaved} rules={rules} />
+      </section>
+      <BalanceAdjustments />
+    </>
+  );
+}
+
+function OpeningBalanceForm({ onSaved, rules }: SectionProps) {
+  const [amount, setAmount] = useState(rules.openingBalance ? String(rules.openingBalance.amount) : "");
+  const [asOf, setAsOf] = useState(rules.openingBalance?.asOf ?? "");
+  const { busy, note, save } = useSaveRules(onSaved);
+
+  return (
+    <>
+      <SettingRow note="Your bank balance the day you started. The statement starts from it." title="Opening balance">
+        <input
+          aria-label="Opening balance (Rs)"
+          className={cn(INPUT, "w-36")}
+          inputMode="numeric"
+          onChange={(event) => setAmount(event.target.value.replace(/[^\d-]/g, ""))}
+          placeholder="Rs"
+          value={amount}
+        />
+        <input aria-label="On the day" className={cn(INPUT, "w-44")} onChange={(event) => setAsOf(event.target.value)} type="date" value={asOf} />
+        <Button
+          disabled={busy || !amount || !asOf}
+          onClick={() => void save({ openingBalance: { amount: Number(amount), asOf } }, "Opening balance saved.")}
+        >
+          Save
+        </Button>
+      </SettingRow>
+      {note}
+    </>
   );
 }
 
@@ -221,6 +432,65 @@ const MODES = [
 ] as const;
 
 /**
+ * The app's Home headline on the web: the statement balance now, the opening
+ * balance it counts from, and the owner's Adjust. Owner only — a warden's read
+ * is refused and the card is not drawn.
+ */
+export function BalanceNowCard() {
+  const workspaceHref = useWorkspaceHref();
+  const resource = usePortalResource<{ adjustments: Adjustment[]; balance: number | null }>(ADJUST_ENDPOINT);
+  const rules = usePortalResource<{ rules: Rules }>(ENDPOINT);
+  const [open, setOpen] = useState(false);
+
+  if (!resource.data) {
+    return null;
+  }
+
+  const { balance } = resource.data;
+  const opening = rules.data?.rules.openingBalance ?? null;
+
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4">
+      <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Balance now</p>
+          <p className={cn("text-2xl font-bold tabular-nums", balance !== null && balance < 0 && "text-destructive")}>
+            {balance === null ? "Too long to total" : currency(balance)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Opening balance</p>
+          {opening ? (
+            <p className="text-sm font-semibold tabular-nums">
+              {currency(opening.amount)}
+              <span className="font-normal text-muted-foreground">
+                {" "}
+                on {formatHostelDate(`${opening.asOf}T00:00:00+05:45`)}
+              </span>
+            </p>
+          ) : (
+            <Link className="text-sm font-semibold text-primary hover:underline" href={workspaceHref("/hostel-admin/opening-balance")}>
+              Not set — add it
+            </Link>
+          )}
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button asChild size="sm" variant="outline">
+          <Link href={workspaceHref("/hostel-admin/statement")}>Statement</Link>
+        </Button>
+        <Button onClick={() => setOpen(true)} size="sm" variant="outline">
+          Adjust balance
+        </Button>
+      </div>
+      {open ? (
+        <AdjustBalanceDialog balance={balance} onClose={() => setOpen(false)} onDone={() => resource.refreshAsync()} />
+      ) : null}
+    </section>
+  );
+}
+
+/**
  * The owner's correction to the statement balance: add, remove, or set it to
  * what the bank says. Owner only — a warden's read is refused and nothing shows.
  */
@@ -235,7 +505,7 @@ function BalanceAdjustments() {
   const { adjustments, balance } = resource.data;
 
   return (
-    <div className="space-y-2">
+    <section className={cn(CARD, "space-y-3")}>
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold">Balance now</h3>
@@ -267,7 +537,7 @@ function BalanceAdjustments() {
       {open ? (
         <AdjustBalanceDialog balance={balance} onClose={() => setOpen(false)} onDone={() => resource.refreshAsync()} />
       ) : null}
-    </div>
+    </section>
   );
 }
 

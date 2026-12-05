@@ -24,6 +24,8 @@ export type MoneyRules = {
   moveOutCharge: "FULL_MONTH" | "TILL_DAY";
   /** Leaving dates must be at least this many days ahead. */
   moveOutNoticeDays: number;
+  /** Set when the notice is counted in BS months instead (then days is 0). */
+  moveOutNoticeMonths?: number;
   openingBalance: { amount: number; asOf: string } | null;
 };
 
@@ -39,6 +41,7 @@ export const moneyRulesSchema = z.object({
     .optional(),
   moveOutCharge: z.enum(["FULL_MONTH", "TILL_DAY"]).optional(),
   moveOutNoticeDays: z.coerce.number().int().min(0).max(90).optional(),
+  moveOutNoticeMonths: z.coerce.number().int().min(0).max(6).optional(),
   /** Null clears it. `asOf` is a `YYYY-MM-DD` day. */
   openingBalance: z
     .object({
@@ -53,6 +56,7 @@ type Stored = {
   leave?: Partial<MoneyRules["leave"]>;
   moveOutCharge?: MoneyRules["moveOutCharge"];
   moveOutNoticeDays?: number;
+  moveOutNoticeMonths?: number;
   openingBalance?: { amount: number; asOf: Date } | null;
 };
 
@@ -62,7 +66,7 @@ export async function getMoneyRules(hostelId: Types.ObjectId | string): Promise<
   await connectToDatabase();
 
   const stored = await HostelSettingsModel.findOne({ hostelId: oid(hostelId) })
-    .select("leave moveOutCharge moveOutNoticeDays openingBalance")
+    .select("leave moveOutCharge moveOutNoticeDays moveOutNoticeMonths openingBalance")
     .lean<Stored | null>();
 
   return {
@@ -74,6 +78,7 @@ export async function getMoneyRules(hostelId: Types.ObjectId | string): Promise<
     },
     moveOutCharge: stored?.moveOutCharge ?? "TILL_DAY",
     moveOutNoticeDays: stored?.moveOutNoticeDays ?? 0,
+    ...(stored?.moveOutNoticeMonths ? { moveOutNoticeMonths: stored.moveOutNoticeMonths } : {}),
     openingBalance: stored?.openingBalance
       ? { amount: stored.openingBalance.amount, asOf: stored.openingBalance.asOf.toISOString().slice(0, 10) }
       : null,
@@ -93,7 +98,14 @@ export async function saveMoneyRules(
 
   if (input.leave) set.leave = input.leave;
   if (input.moveOutCharge) set.moveOutCharge = input.moveOutCharge;
-  if (input.moveOutNoticeDays !== undefined) set.moveOutNoticeDays = input.moveOutNoticeDays;
+  // One unit at a time: months clear the days, and days (an older app sends only those) clear the months.
+  if (input.moveOutNoticeMonths) {
+    set.moveOutNoticeMonths = input.moveOutNoticeMonths;
+    set.moveOutNoticeDays = 0;
+  } else if (input.moveOutNoticeDays !== undefined || input.moveOutNoticeMonths !== undefined) {
+    unset.moveOutNoticeMonths = "";
+    if (input.moveOutNoticeDays !== undefined) set.moveOutNoticeDays = input.moveOutNoticeDays;
+  }
 
   if (input.openingBalance === null) {
     unset.openingBalance = "";

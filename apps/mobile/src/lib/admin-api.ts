@@ -187,6 +187,8 @@ export type AdminBranchRow = {
   residents: number;
   slug: string;
   status: string;
+  /** Every unpaid bill still open, all months. Missing from an older server. */
+  totalDue?: number;
 };
 
 /** The main hostel's branches and how many more its plan allows (`GET /hostel-admin/branches`). */

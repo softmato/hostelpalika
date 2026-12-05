@@ -201,6 +201,7 @@ func parseSave(body any) (IdentityInput, error) {
 	in.PhotoAssetID = asset("photoAssetId")
 	f.Nest("profile", false, func(sub *valid.Form) { in.Profile = parseProfile(sub) })
 	in.SignatureAssetID = asset("signatureAssetId")
+	in.IDDocumentAssetID = asset("idDocumentAssetId")
 	yes := true
 	in.SharingEnabled, _ = f.Bool("sharingEnabled", false, &yes)
 	if !f.Hard {

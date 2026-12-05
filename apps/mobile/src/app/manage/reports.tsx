@@ -37,9 +37,11 @@ import {
   type PerformanceReport,
   REPORT_EXPORTS,
   type ReportExport,
+  overallPdfPath,
   performanceReportPdfPath,
   statementPdfPath,
 } from "@/lib/admin-manage-api";
+import { branchesFromMain } from "@/components/hostel-switcher";
 import { type AdminReportsData, adminQuery } from "@/lib/admin-queries";
 import { API_BASE_URL } from "@/lib/api";
 import { readApiError } from "@/lib/api-contract";
@@ -62,6 +64,14 @@ const EXPORT_FORMATS = [
   { label: "PDF", value: "pdf" },
   { label: "CSV", value: "csv" },
 ] as const;
+
+/** Main hostel only: which hostels a download covers. */
+const SCOPES = [
+  { label: "This hostel", value: "this" },
+  { label: "All branches", value: "all" },
+  { label: "Choose", value: "pick" },
+] as const;
+type Scope = (typeof SCOPES)[number]["value"];
 
 /** Monthly performance with exports beside the reporting period. */
 
@@ -408,6 +418,36 @@ export default function ManageReportsScreen() {
   const [exporting, setExporting] = useState<ReportExport | "">("");
   const [exportFormat, setExportFormat] = useState<"pdf" | "csv">("pdf");
   const [exportMonths, setExportMonths] = useState<ExportMonths>("6");
+  const hostels = useMemo(() => branchesFromMain(), []);
+  const [scope, setScope] = useState<Scope>("this");
+  const [picked, setPicked] = useState<string[]>([]);
+  const many = hostels.length > 1 && scope !== "this";
+
+  /** Several hostels in one PDF (the all-branches document), one month. */
+  const downloadBranches = useCallback(
+    async (kind: "report" | "statement", period: string) => {
+      const ids = scope === "pick" ? picked : undefined;
+      if (ids && ids.length === 0) {
+        toastError("Pick a hostel", "Choose at least one hostel to include.");
+        return;
+      }
+      setDownloading(true);
+      try {
+        await downloadToDevice({
+          extension: "pdf",
+          fileName: `branches-${kind}-${period}`,
+          label: `${dates.period(period)} ${kind} · ${ids ? `${ids.length} hostels` : "all branches"}`,
+          mimeType: "application/pdf",
+          url: `${API_BASE_URL}${overallPdfPath(kind, period, ids)}`,
+        });
+      } catch (error) {
+        toastError("Could not download", readApiError(error, "The download did not finish."));
+      } finally {
+        setDownloading(false);
+      }
+    },
+    [dates, picked, scope],
+  );
 
   const query = adminQuery.reports(month);
   const reports = useResource<AdminReportsData>(query.load, {
@@ -897,25 +937,56 @@ export default function ManageReportsScreen() {
 
       <DownloadSheet
         busy={downloading}
+        // Several hostels come as one month's PDF, so the range and CSV step aside.
+        formats={many ? ["pdf"] : undefined}
         onClose={() => setSheet(null)}
         onDownload={({ format, months }) => {
           setSheet(null);
           const to = report.period.month;
+          if (many) {
+            void downloadBranches("statement", to);
+            return;
+          }
           const earliest = byMonth.at(-1)?.month ?? addBsMonths(to, -23);
           const range = spanPeriods(months, to, earliest, addBsMonths);
           if (format === "pdf") void downloadStatement(range.from, range.to);
           else void exportStatementCsv(months);
         }}
         open={sheet === "pdf"}
+        spans={many ? ["1"] : undefined}
         title="Download statement"
       >
+        {hostels.length > 1 ? (
+          <View className="gap-2">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Hostels</Text>
+            <Segmented onChange={setScope} options={SCOPES} value={scope} />
+            {scope === "pick"
+              ? hostels.map((hostel) => {
+                  const on = picked.includes(hostel.id);
+                  return (
+                    <SheetRow
+                      key={hostel.id}
+                      label={hostel.name}
+                      onPress={() =>
+                        setPicked((list) => (on ? list.filter((id) => id !== hostel.id) : [...list, hostel.id]))
+                      }
+                      selected={on}
+                      subtitle={hostel.isBranch ? hostel.branchLabel || "Branch" : "Main hostel"}
+                      trailing={on ? <Glyph color={colors.primary} name="checkmark" size={18} /> : null}
+                    />
+                  );
+                })
+              : null}
+          </View>
+        ) : null}
         <View className="gap-2">
           <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Also</Text>
           <SheetRow
             label={`Performance report · ${dates.period(report.period.month)}`}
             onPress={() => {
               setSheet(null);
-              void downloadPdf();
+              if (many) void downloadBranches("report", report.period.month);
+              else void downloadPdf();
             }}
             subtitle="Rent, residents and listing for the month"
             trailing={<Glyph color={colors.mutedForeground} name="bar-chart" size={20} />}

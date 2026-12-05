@@ -448,6 +448,16 @@ export async function collectionTotals(scope: LedgerScope): Promise<LedgerTotals
   };
 }
 
+/** What is still owed across the scope: each bill's unpaid part, summed (all months unless scoped). */
+export async function openTotal(scope: LedgerScope): Promise<number> {
+  const [result] = await InvoiceModel.aggregate<{ open: number }>([
+    ...ledgerPipeline(scope),
+    { $group: { _id: null, open: { $sum: { $max: [0, { $subtract: ["$totalAmount", "$paidAmount"] }] } } } },
+  ]);
+
+  return result?.open ?? 0;
+}
+
 /**
  * How many invoices sit in each value of a field across a scope.
  *

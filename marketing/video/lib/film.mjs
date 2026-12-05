@@ -37,7 +37,7 @@ export function makeFilm(o) {
   const timed = o.scenes.map((sc) => {
     const vo = (sc.vo || []).map((v) => ({ ...v, len: voLen(v.file) }));
     const d = sc.dur ?? Math.round((Math.max(...vo.map((v) => v.at + v.len)) + o.tail) * 30) / 30;
-    const extra = sc.segs ? buildScene(sc, d, { dir: o.dir, config: o.config, lag: o.lag }) : {};
+    const extra = sc.segs ? buildScene(sc, d, { dir: o.dir, config: o.config, lag: o.lag, snap: o.snap }) : {};
     const out = { ...sc, ...extra, start: t, dur: d, vo: vo.map((v) => ({ ...v, at: t + v.at })) };
     t += d;
     return out;
@@ -56,18 +56,21 @@ export function makeFilm(o) {
     .matchAll(/silence_start: ([\d.]+)[\s\S]*?silence_end: ([\d.]+)/g)].map((m) => [+m[1], +m[2]]);
   const sentences = (v) => {
     const text = v.text ?? voText(v.file), parts = o.subSplit ? text.match(/[^।?!]+[।?!]?/g).map((s) => s.trim()).filter(Boolean) : [text];
-    if (parts.length < 2) return [{ ...v, text }];
+    if (parts.length < 2) return [{ ...v, text: v.en?.[0] ?? text }];
     const gaps = pauses(v.file), total = parts.reduce((a, p) => a + p.length, 0);
     let chars = 0, from = 0;
     return parts.map((p, k) => {
       chars += p.length;
       const guess = (v.len * chars) / total, gap = gaps.reduce((b, g) => (Math.abs(g[0] - guess) < Math.abs(b[0] - guess) ? g : b), [v.len, v.len]);
-      const to = k === parts.length - 1 ? v.len : gap[0], out = { ...v, text: p, at: v.at + from, len: to - from };
+      const to = k === parts.length - 1 ? v.len : gap[0], out = { ...v, text: v.en?.[k] ?? p, at: v.at + from, len: to - from };
       from = k === parts.length - 1 ? v.len : gap[1];
       return out;
     });
   };
-  timed.flatMap((sc) => sc.vo.filter((v) => v.sub).flatMap((v) => sentences(v).map((s) => ({ ...s, kind: sc.kind })))).forEach((v, i) => {
+  // `v.en`: a translation shown instead of the spoken text (one entry per sentence); `o.subShow(a, b)` → the part
+  // of [a, b] where a subtitle may show, or null (a film can keep subtitles off its busy stretches)
+  const shown = (v) => { const w = o.subShow ? o.subShow(v.at, v.at + v.len) : [v.at, v.at + v.len]; return w ? [{ ...v, at: w[0], len: w[1] - w[0] }] : []; };
+  timed.flatMap((sc) => sc.vo.filter((v) => v.sub).flatMap((v) => sentences(v).map((s) => ({ ...s, kind: sc.kind })))).flatMap(shown).forEach((v, i) => {
     const text = v.text, n = text.split(" ").length;
     const pos = v.kind === "phone" ? "" : `left:${L.W * 0.08}px;width:${L.W * 0.84}px;text-align:center;top:${L.H * 0.86}px`;
     e.clip(`sub${i}`, v.at - 0.05, v.len + 0.45, `<div class="sub" style="${pos}"><span class="box">${words(text)}</span></div>`, "full");
@@ -78,7 +81,7 @@ export function makeFilm(o) {
   });
 
   // brand bug in the corner while the product is on screen
-  const bugFrom = phones[0].start - 0.3, bugTo = S.end.start;
+  const bugFrom = phones[0].start - 0.3, bugTo = S.end?.start ?? phones.at(-1).start + phones.at(-1).dur; // a module part has no end card
   e.clip("bug", bugFrom, bugTo - bugFrom, `<div class="bug"><img class="m" src="assets/img/logo-mark.png"><img class="w" src="assets/img/wordmark.png"></div>`, "full");
   e.code(`tl.fromTo("#bug .bug",{opacity:0,x:-16},{opacity:1,x:0,duration:.6,ease:"expo.out"},${e.r(bugFrom + 0.6)});
 tl.to("#bug .bug",{opacity:0,duration:.3},${e.r(bugTo - 0.4)});`);

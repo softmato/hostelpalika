@@ -540,6 +540,35 @@ func (a *Assets) assignedProvider(c *gin.Context, row *assetRow, userID string) 
 	return err == nil, err
 }
 
+// residentCardFile: a file on a resident's own ID card (photo, signature, ID scan)
+// is open to the staff of a hostel that person is on the roll of.
+func (a *Assets) residentCardFile(c *gin.Context, row *assetRow, hostels []string) (bool, error) {
+	if row.OwnerID == nil || len(hostels) == 0 {
+		return false, nil
+	}
+	err := a.DB.Collection("userresidentprofiles").FindOne(c, bson.D{{Key: "userId", Value: *row.OwnerID}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
+		{Key: "$or", Value: bson.A{bson.D{{Key: "photoAssetId", Value: row.ID}}, bson.D{{Key: "signatureAssetId", Value: row.ID}}, bson.D{{Key: "idDocumentAssetId", Value: row.ID}}}}},
+		options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+	if err == mongo.ErrNoDocuments {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	ids := bson.A{}
+	for _, h := range hostels {
+		if oid, err := bson.ObjectIDFromHex(h); err == nil {
+			ids = append(ids, oid)
+		}
+	}
+	err = a.DB.Collection("residents").FindOne(c, bson.D{{Key: "userId", Value: *row.OwnerID}, {Key: "hostelId", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}},
+		options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+	if err == mongo.ErrNoDocuments {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 type resolved struct {
 	URL string `json:"url"`
 }
@@ -583,6 +612,12 @@ func (a *Assets) url(c *gin.Context) {
 			row.HostelID != nil && slices.Contains(p.HostelIDs, row.HostelID.Hex()) && (!slices.Contains(staffOnlyKinds, row.Kind) || slices.Contains(authz.HostelStaffRoles, p.Role))
 		if !allowed {
 			if allowed, err = a.assignedProvider(c, row, p.UserID); err != nil {
+				httpx.Fail(c, err)
+				return
+			}
+		}
+		if !allowed && slices.Contains(authz.HostelStaffRoles, p.Role) {
+			if allowed, err = a.residentCardFile(c, row, p.HostelIDs); err != nil {
 				httpx.Fail(c, err)
 				return
 			}

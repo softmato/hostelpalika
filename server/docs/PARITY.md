@@ -155,7 +155,7 @@ all of its routes in §5 are ☑.
 | ☑ | `stock` | 3 |
 | ☑ | `store` | 9 |
 | ☑ | `team` | 8 |
-| ☑ | `usage` | 2 |
+| ☑ | `usage` | 4 |
 | ☑ | `users` | 12 |
 | ☑ | `wardens` | 3 |
 
@@ -217,7 +217,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | Group | Route files |
 |---|---|
 | `(non-v1)` | 5 |
-| `account` | 9 |
+| `account` | 10 |
 | `auth` | 20 |
 | `bookings` | 11 |
 | `community` | 10 |
@@ -233,7 +233,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | `integrations` | 2 |
 | `mobile` | 1 |
 | `notifications` | 4 |
-| `platform` | 99 |
+| `platform` | 100 |
 | `platform-admin` | 2 |
 | `public` | 32 |
 | `push` | 4 |
@@ -244,7 +244,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | `usage` | 1 |
 | `users` | 11 |
 | `webhooks` | 2 |
-| **Total** | **513** |
+| **Total** | **515** |
 
 ### `(non-v1)` (5)
 
@@ -256,7 +256,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/llms-full.txt` | public | stays in Next.js (§6 note above) |  |
 | ☑ | GET | `/llms.txt` | public | stays in Next.js (§6 note above) |  |
 
-### `account` (9)
+### `account` (10)
 
 | ☐ | Methods | Path | Guard | Notes | Modules |
 |---|---|---|---|---|---|
@@ -269,6 +269,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/api/v1/account/residency-invite` | requireApiPrincipal | etag | residents |
 | ☑ | POST | `/api/v1/account/residency-invite/:residentId/accept` | requireApiPrincipal |  | residents |
 | ☑ | POST | `/api/v1/account/residency-invite/:residentId/decline` | requireApiPrincipal |  | residents |
+| ☑ | GET PATCH | `/api/v1/account/ui-preferences` | requireApiPrincipal | etag | usage |
 
 ### `auth` (20)
 
@@ -630,7 +631,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | PATCH | `/api/v1/notifications/:id/resolve` | requireApiPrincipal |  | notifications |
 | ☑ | PATCH | `/api/v1/notifications/read-all` | requireApiPrincipal |  | notifications |
 
-### `platform` (99)
+### `platform` (100)
 
 | ☐ | Methods | Path | Guard | Notes | Modules |
 |---|---|---|---|---|---|
@@ -709,6 +710,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | PATCH | `/api/v1/platform/service-providers/:id/reject` | requirePlatformPrincipal |  | service-providers |
 | ☑ | DELETE | `/api/v1/platform/setting-changes/:id` | requireSuperadminPrincipal |  | platform-config |
 | ☑ | GET POST | `/api/v1/platform/setting-changes/confirm` | requireSuperadminPrincipal | etag | platform-config |
+| ☑ | GET | `/api/v1/platform/sidebar-usage` | requireSuperadminPrincipal |  | usage |
 | ☑ | GET | `/api/v1/platform/site-config` | requireSuperadminPrincipal | etag | platform-config |
 | ☑ | PUT | `/api/v1/platform/site-config/:section` | requireSuperadminPrincipal |  | platform-config |
 | ☑ | GET POST | `/api/v1/platform/sponsors` | requireSuperadminPrincipal | etag | sponsors |
@@ -914,7 +916,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 
 Same collections, same field names, same indexes. ☑ when the Go struct exists, every Mongoose default/hook/virtual/enum for it is reproduced (DATABASE.md §3), and a document written by Go reads back identically in TS and vice versa.
 
-**146 models.**
+**147 models.**
 
 | ☐ | Model | ☐ | Model | ☐ | Model |
 |---|---|---|---|---|---|
@@ -966,7 +968,7 @@ Same collections, same field names, same indexes. ☑ when the Go struct exists,
 | ☑ | `StoreOrder` | ☑ | `StoreProduct` | ☑ | `SubscriptionInvoice` |
 | ☑ | `SubscriptionPayment` | ☑ | `TeamPrepayment` | ☑ | `TeamWalletEntry` |
 | ☑ | `TemporaryCredential` | ☑ | `UsageDaily` | ☑ | `UsageEvent` |
-| ☑ | `User` | ☑ | `UserResidentProfile` |  |  |
+| ☑ | `User` | ☑ | `UserResidentProfile` | ☑ | `UiPreference` |
 
 ---
 

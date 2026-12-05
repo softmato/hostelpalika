@@ -1,5 +1,5 @@
-import { ResidentSettingsPageContent } from "@/app/_components/resident-settings-page";
+import { PortalSettingsPage } from "@/app/_components/portal-settings";
 
 export default function ResidentSettingsPage() {
-  return <ResidentSettingsPageContent />;
+  return <PortalSettingsPage />;
 }

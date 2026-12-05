@@ -111,6 +111,7 @@ export default function BrowseProfileScreen() {
       ["Instagram", social.instagram],
       ["YouTube", social.youtube],
       ["TikTok", social.tiktok],
+      ["X", social.x],
       ["LinkedIn", social.linkedin],
       ["Website", social.website],
     ] as const

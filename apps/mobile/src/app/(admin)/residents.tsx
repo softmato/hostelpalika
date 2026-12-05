@@ -382,7 +382,7 @@ function BranchAdminResidentsScreen() {
                */
               left={
                 <PersonAvatar
-                  image={resident.account?.image ?? resident.photo}
+                  image={resident.photo ?? resident.account?.image}
                   name={`${resident.firstName} ${resident.lastName}`.trim()}
                   size="md"
                 />

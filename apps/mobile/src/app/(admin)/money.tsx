@@ -45,7 +45,7 @@ import {
   adminQuery,
   prefetchAdminResident,
 } from "@/lib/admin-queries";
-import { voidInvoice } from "@/lib/admin-manage-api";
+import { runBilling, voidInvoice } from "@/lib/admin-manage-api";
 import {
   amountOwed,
   type InvoiceSegment,
@@ -406,7 +406,7 @@ function BranchAdminMoneyScreen() {
    * buttons at once, so the sheet reported that it was voiding an invoice while
    * it was banking a payment.
    */
-  const [busy, setBusy] = useState<"cash" | "void" | null>(null);
+  const [busy, setBusy] = useState<"bill" | "cash" | "void" | null>(null);
 
   const openRow = useCallback((row: AdminInvoiceRow) => {
     setOpen(row);
@@ -514,6 +514,35 @@ function BranchAdminMoneyScreen() {
       setBusy(null);
     }
   }, [money, open, voidReason]);
+
+  /* An unbilled row, billed now for the month on screen: the same run, one resident. */
+  const billNow = useCallback(async () => {
+    if (!open || open.payment) {
+      return;
+    }
+
+    setBusy("bill");
+
+    try {
+      const result = await runBilling({ period, residentIds: [open.resident.id] });
+      if (result.billed.length > 0) {
+        toastSuccess("Bill sent", `${open.resident.fullName} · ${dates.period(period)}`);
+        setOpen(null);
+      } else {
+        toastError(
+          "Not billed",
+          result.failures.length > 0
+            ? "Their room type has no price. Set it in the fee schedule."
+            : "Nothing to bill for this month.",
+        );
+      }
+      money.refresh();
+    } catch (error) {
+      toastError("Could not bill", readApiError(error));
+    } finally {
+      setBusy(null);
+    }
+  }, [dates, money, open, period]);
 
   /*
    * "Payments", in step with the tab and with the portal — see `_layout.tsx`.
@@ -923,6 +952,17 @@ function BranchAdminMoneyScreen() {
               */}
               {!open.payment && notBilledReason(open) ? (
                 <Text variant="caption">{notBilledReason(open)}</Text>
+              ) : null}
+
+              {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
+              {!open.payment && open.notBilled?.reason === "NOT_YET_RUN" ? (
+                <Button
+                  disabled={busy !== null}
+                  label="Bill now"
+                  loading={busy === "bill"}
+                  onPress={() => void billNow()}
+                  variant="secondary"
+                />
               ) : null}
 
               {/*

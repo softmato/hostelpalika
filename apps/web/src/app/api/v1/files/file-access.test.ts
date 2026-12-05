@@ -47,6 +47,12 @@ vi.mock("@hostel/db/models/FileAsset", () => ({
   FileAssetModel: { create: mocks.create, findOne: mocks.findOne },
 }));
 
+// Not on anyone's ID card: the resident-card rule grants nothing here.
+vi.mock("@hostel/db/models/UserResidentProfile", () => ({
+  UserResidentProfileModel: { exists: vi.fn(async () => null) },
+}));
+vi.mock("@hostel/db/models/Resident", () => ({ ResidentModel: { exists: vi.fn(async () => null) } }));
+
 vi.mock("@/lib/r2", () => ({
   // Mirrors the real split: anything not PUBLIC belongs in the bucket with no
   // public base URL. Named distinctly so an assertion on the chosen bucket

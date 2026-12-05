@@ -375,8 +375,8 @@ describe("draftFromProfile", () => {
   });
 });
 
-const NO_ASSETS = { hasPhoto: false, hasSignatureImage: false };
-const BOTH_ASSETS = { hasPhoto: true, hasSignatureImage: true };
+const NO_ASSETS = { hasIdDocument: false, hasPhoto: false, hasSignatureImage: false };
+const BOTH_ASSETS = { hasIdDocument: true, hasPhoto: true, hasSignatureImage: true };
 
 describe("the step split", () => {
   /*
@@ -439,7 +439,9 @@ describe("the step split", () => {
 
   it("sends the user to the first thing that is actually missing", () => {
     expect(firstIncompleteIdentityStep(emptyIdentityDraft(), NO_ASSETS)).toBe("about");
-    expect(firstIncompleteIdentityStep(validDraft(), NO_ASSETS)).toBe("photo");
+    // The ID scan sits in the preferences step, before the photo.
+    expect(firstIncompleteIdentityStep(validDraft(), NO_ASSETS)).toBe("preferences");
+    expect(firstIncompleteIdentityStep(validDraft(), { ...NO_ASSETS, hasIdDocument: true })).toBe("photo");
     expect(firstIncompleteIdentityStep(validDraft(), BOTH_ASSETS)).toBeNull();
   });
 

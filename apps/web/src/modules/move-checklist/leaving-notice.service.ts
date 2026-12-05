@@ -1,9 +1,10 @@
 import { Types } from "mongoose";
 import { z } from "zod";
 
+import { noticePhrase } from "@hostel/shared/calendar/notice";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
-import { formatBsDate, hostelToday } from "@/lib/hostel-day";
+import { addBsMonths, bsCycleBounds, bsDayOfMonth, bsPeriodOf, formatBsDate, hostelToday } from "@/lib/hostel-day";
 import { getMoneyRules } from "@/modules/finance/money-rules.service";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { findCurrentResident } from "@/modules/residents/resident-access";
@@ -14,7 +15,7 @@ import { ResidentModel } from "@hostel/db/models/Resident";
  * A resident's move-out notice (field review E5).
  *
  * The resident names the day; nobody approves it. The day must be at least the
- * hostel's notice days ahead (Money rules), and the server is what enforces it.
+ * hostel's notice ahead (Money rules: days or BS months), and the server is what enforces it.
  * Giving notice sets `moveOutDate` with `TILL_DAY`, so the billing run already
  * stops the rent on that day; the move-out checklist on the day cuts any bill
  * raised before and finishes the rest. Cancelling clears all of it.
@@ -29,8 +30,15 @@ export const leavingNoticeSchema = z.object({
 
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
 
-/** The first day a resident may name: today plus the hostel's notice days. */
-export function earliestLeavingDay(today: Date, noticeDays: number): Date {
+/**
+ * The first day a resident may name: today plus the hostel's notice. A month is
+ * the same day of the next Nepali month (its last day when that one is shorter).
+ */
+export function earliestLeavingDay(today: Date, noticeDays: number, noticeMonths = 0): Date {
+  if (noticeMonths > 0) {
+    return bsCycleBounds(addBsMonths(bsPeriodOf(today), noticeMonths), bsDayOfMonth(today)).start;
+  }
+
   return new Date(today.getTime() + Math.max(noticeDays, 0) * DAY);
 }
 
@@ -45,13 +53,17 @@ type NoticeResident = {
 };
 
 async function snapshot(resident: NoticeResident) {
-  const { moveOutNoticeDays } = await getMoneyRules(resident.hostelId);
+  const { moveOutNoticeDays, moveOutNoticeMonths = 0 } = await getMoneyRules(resident.hostelId);
+  const today = hostelToday();
+  const earliest = earliestLeavingDay(today, moveOutNoticeDays, moveOutNoticeMonths);
 
   return {
-    earliest: dayKey(earliestLeavingDay(hostelToday(), moveOutNoticeDays)),
+    earliest: dayKey(earliest),
     leavingOn: resident.leavingOn ? dayKey(resident.leavingOn) : null,
     leavingOnLabel: resident.leavingOn ? formatBsDate(resident.leavingOn) : null,
-    noticeDays: moveOutNoticeDays,
+    // In months the count of days moves with the calendar; sent so an older app still names the wait.
+    noticeDays: moveOutNoticeMonths ? Math.round((earliest.getTime() - today.getTime()) / DAY) : moveOutNoticeDays,
+    ...(moveOutNoticeMonths ? { noticeMonths: moveOutNoticeMonths } : {}),
     reason: resident.leavingReason ?? null,
   };
 }
@@ -90,13 +102,13 @@ export async function giveLeavingNotice(
 
   const resident = (await findCurrentResident(principal)) as unknown as NoticeResident;
   const day = new Date(`${input.date}T00:00:00.000Z`);
-  const { moveOutNoticeDays } = await getMoneyRules(resident.hostelId);
-  const earliest = earliestLeavingDay(hostelToday(), moveOutNoticeDays);
+  const { moveOutNoticeDays, moveOutNoticeMonths = 0 } = await getMoneyRules(resident.hostelId);
+  const earliest = earliestLeavingDay(hostelToday(), moveOutNoticeDays, moveOutNoticeMonths);
 
   if (Number.isNaN(day.getTime()) || day < earliest) {
     throw new LeavingNoticeError(
-      moveOutNoticeDays > 0
-        ? `This hostel needs ${moveOutNoticeDays} days' notice. The earliest day is ${formatBsDate(earliest)}.`
+      moveOutNoticeDays > 0 || moveOutNoticeMonths > 0
+        ? `This hostel needs ${noticePhrase(moveOutNoticeDays, moveOutNoticeMonths)}. The earliest day is ${formatBsDate(earliest)}.`
         : "Pick today or a later day.",
     );
   }

@@ -11,6 +11,7 @@ import {
   residentPeriodOf,
 } from "@/modules/finance/fee-schedule.service";
 import { setAdjustment } from "@/modules/finance/invoice-adjust";
+import { perDayOff } from "@/modules/finance/money";
 import { getMoneyRules } from "@/modules/finance/money-rules.service";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { ResidentLeaveModel } from "@hostel/db/models/ResidentLeave";
@@ -30,6 +31,8 @@ import { ResidentModel } from "@hostel/db/models/Resident";
  * same line and the overpayment becomes the resident's credit for next month.
  * A month not billed yet picks the entries up when the billing run makes it.
  */
+
+export { perDayOff };
 
 export const leaveAddSchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -93,17 +96,6 @@ async function rentBill(hostelId: Types.ObjectId, residentId: Types.ObjectId, pe
   return InvoiceModel.findOne({ hostelId, kind: "MONTHLY_RENT", period, residentId, status: { $ne: "VOID" } })
     .select("lines")
     .lean<{ _id: Types.ObjectId; lines: { adjust?: string; amount: number; basis: string }[] } | null>();
-}
-
-/** What one away day takes off: the hostel's food figure, or a day of this bill's rent. */
-export function perDayOff(
-  rule: { foodPerDay: number; mode: "FOOD" | "FULL_DAY" },
-  rent: number,
-  billedDays: number,
-): number {
-  if (rule.mode === "FOOD") return rule.foodPerDay;
-
-  return billedDays > 0 ? rent / billedDays : 0;
 }
 
 /** Re-sums a month's away days onto its rent bill, when the bill exists. */

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -767,6 +768,7 @@ func (h *Handler) overallPDF(c *gin.Context) {
 	def := "report"
 	kind, _ := f.Enum("kind", true, &def, "report", "statement")
 	f.Str("month", valid.S{Opt: true, Trim: true})
+	f.Str("hostels", valid.S{Opt: true, Trim: true})
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
@@ -781,6 +783,21 @@ func (h *Handler) overallPDF(c *gin.Context) {
 	if err != nil {
 		httpx.Fail(c, err)
 		return
+	}
+	// `hostels=a,b`: only the branches the owner picked, and only ones they run.
+	if pick := valid.Trim(q["hostels"]); pick != "" {
+		want := strings.Split(pick, ",")
+		kept := branches[:0]
+		for _, b := range branches {
+			if slices.Contains(want, b.ID) {
+				kept = append(kept, b)
+			}
+		}
+		if len(kept) == 0 {
+			httpx.Fail(c, httpx.NewError(400, "VALIDATION_ERROR", "Pick at least one of your hostels.", nil)) // same as the TS route
+			return
+		}
+		branches = kept
 	}
 	var figures []overallFigures
 	var parts [][]byte

@@ -51,6 +51,7 @@ type profileRec struct {
 	SharingEnabled         *bool          `bson:"sharingEnabled"`
 	SignatureAssetID       *bson.ObjectID `bson:"signatureAssetId"`
 	SignatureUpdatedAt     *time.Time     `bson:"signatureUpdatedAt"`
+	IDDocumentAssetID      *bson.ObjectID `bson:"idDocumentAssetId"`
 	PrimaryPhoneHash       *string        `bson:"primaryPhoneHash"`
 	ShareCount             float64        `bson:"shareCount"`
 	UpdatedAt              *time.Time     `bson:"updatedAt"`

@@ -70,6 +70,7 @@ const OPEN_AFTER_TRIAL = [
   "/hostel-admin/festival-discounts",
   "/hostel-admin/late-fine",
   "/hostel-admin/money-rules",
+  "/hostel-admin/opening-balance",
   "/hostel-admin/food",
   "/hostel-admin/kyc",
   "/hostel-admin/payment-gateways",

@@ -1,7 +1,7 @@
 // Cut each phone scene's footage out of the 30fps recordings into one mp4, and map the
 // logged touches into scene time so the composition can draw a finger where it happened.
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const CFR = new URL("../assets/cfr/", import.meta.url);
 const RAW = new URL("../assets/raw/clips/", import.meta.url);
@@ -11,13 +11,60 @@ const p = (u) => decodeURIComponent(u.pathname).replace(/^\/([A-Z]:)/, "$1");
 const probe = (file) =>
   Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString());
 
-function touches(clip, lag) {
+// Phone B records 720×1640; phone A (1080×2340) is scaled to 720 wide (nothing cut at the sides) and its
+// bottom row is smeared down to 1640, so its 30 fps copy and its logged touches share one 720×1640 space.
+const dims = new Map();
+function rawSize(clip) {
+  const f = p(new URL(`${clip}.mp4`, RAW));
+  if (!dims.has(clip)) dims.set(clip, existsSync(f)
+    ? execFileSync("ffprobe", ["-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", f]).toString().trim().split(",").map(Number)
+    : [720, 1640]);
+  return dims.get(clip);
+}
+function ensureCfr(clip) {
+  const out = p(new URL(`${clip}.mp4`, CFR));
+  if (existsSync(out)) return;
+  const [w, h] = rawSize(clip), sh = Math.round((h * 720) / w / 2) * 2;
+  // the smeared band is blurred sideways: a raw smear turns any sheet or list crossing the last row into
+  // barcode-like stripes (M3 owner note, 2026-11-24)
+  const fit = sh >= 1640 ? "crop=720:1640:0:0"
+    : `pad=720:1640:0:0,fillborders=bottom=${1640 - sh}:mode=smear,split[m][b];[b]crop=720:${1640 - sh}:0:${sh},gblur=sigma=30:steps=2[bb];[m][bb]overlay=0:${sh}`;
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", p(new URL(`${clip}.mp4`, RAW)), "-vf", `fps=30,scale=720:${sh}:flags=lanczos,${fit}`,
+    "-an", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", out]);
+}
+
+// How much each 30 fps frame differs from the one before (cached beside the copy). The demo shoot's tap
+// logs drift up to ~1.5 s from the video, so with `film.snap = [before, after]` each tap moves to the
+// biggest change in that window around its logged time (the screen answers ~0.12 s after the finger).
+function changes(clip) {
+  const f = p(new URL(`${clip}.scene.json`, CFR));
+  if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
+  const out = spawnSync("ffmpeg", ["-v", "error", "-i", p(new URL(`${clip}.mp4`, CFR)), "-vf", "scale=120:-2,select='gte(scene,0)',metadata=print:file=-", "-f", "null", "-"],
+    { maxBuffer: 1 << 28 }).stdout.toString();
+  const list = [];
+  let t = 0;
+  for (const l of out.split("\n")) {
+    const m = l.match(/pts_time:([\d.]+)/), sc = l.match(/scene_score=([\d.]+)/);
+    if (m) t = +m[1];
+    if (sc) list.push([t, +sc[1]]);
+  }
+  writeFileSync(f, JSON.stringify(list));
+  return list;
+}
+function snapTap(clip, t, [a, b]) {
+  const c = changes(clip).filter(([x]) => x >= t + a && x <= t + b);
+  const best = c.reduce((m, x) => (x[1] > m[1] ? x : m), [t, 0]);
+  return best[1] > 0.004 ? best[0] - 0.12 : t;
+}
+
+function touches(clip, lag, snap) {
   const f = p(new URL(`${clip}.touches`, RAW));
   if (!existsSync(f)) return [];
+  const [w] = rawSize(clip), k = 720 / w, dx = 0;
   return readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => {
     const [t, kind, ...n] = l.trim().split(/\s+/);
-    const [x1, y1, x2, y2, ms] = n.map(Number);
-    return kind === "tap" ? { t: +t + lag, kind, x1, y1 } : { t: +t + lag, kind, x1, y1, x2, y2, dur: ms / 1000 };
+    const [x1, y1, x2, y2, ms] = n.map(Number).map((v, i) => (i === 4 ? v : i % 2 ? v * k : v * k - dx));
+    return kind === "tap" ? { t: snap ? snapTap(clip, +t, snap) : +t + lag, kind, x1, y1 } : { t: +t + lag, kind, x1, y1, x2, y2, dur: ms / 1000 };
   });
 }
 
@@ -32,6 +79,7 @@ export function buildScene(scene, target, film) {
     scene = { ...scene, segs: scene.segs.map((s) => ({ ...s, speed: Math.min(4, Math.max(0.75, s.speed * k)) })) };
   }
   const inputs = [], filters = [];
+  scene.segs.forEach((s) => ensureCfr(s.clip));
   scene.segs.forEach((s, i) => {
     inputs.push("-ss", String(s.from), "-to", String(s.to), "-i", p(new URL(`${s.clip}.mp4`, CFR)));
     const dec = s.decimate ? "mpdecimate=hi=64*12:lo=64*5:frac=0.33," : "";
@@ -58,7 +106,7 @@ export function buildScene(scene, target, film) {
   let offset = 0;
   for (const s of scene.segs) {
     const len = s.decimate ? null : (s.to - s.from) / s.speed;
-    if (!s.decimate) for (const t of touches(s.clip, film.lag)) {
+    if (!s.decimate) for (const t of touches(s.clip, film.lag, film.snap)) {
       if (t.t < s.from || t.t > s.to) continue;
       marks.push({ ...t, t: offset + (t.t - s.from) / s.speed, dur: t.dur ? t.dur / s.speed : undefined, clip: s.clip, src: t.t });
     }

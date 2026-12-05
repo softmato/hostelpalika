@@ -83,6 +83,7 @@ import { ShareBar } from "./hostel-admin-page-ui";
 import { WalletMark } from "@/components/wallet-mark";
 import { BusyForm, SubmitButton } from "./busy-form";
 import { useSessionStore } from "@/stores/session-store";
+import { BalanceNowCard } from "./money-rules-panel";
 
 /** "No fee set" only when nothing prices the room; a priceable row is just not billed yet. */
 function notBilledLabel(reason: string | undefined) {
@@ -475,6 +476,36 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
     [refreshPayments],
   );
 
+  /* One unbilled row, billed now for the month on screen: the same run, one resident. */
+  const [billingResidentId, setBillingResidentId] = useState<string | null>(null);
+  const billOne = useCallback(
+    async (residentId: string, residentName: string) => {
+      setBillingResidentId(residentId);
+      try {
+        const result = await browserApi<{
+          billed: { residentId: string }[];
+          failures: { errorCode: string; residentId: string }[];
+        }>(hostelAdminEndpoints.billingRuns, {
+          body: JSON.stringify({ period: month, residentIds: [residentId] }),
+          method: "POST",
+        });
+        setActionMessage(
+          result.billed.length > 0
+            ? `${residentName} billed for ${monthLabel(month)}.`
+            : result.failures.length > 0
+              ? `${residentName} could not be priced — check their room type and the fee schedule.`
+              : `${residentName} has nothing to bill for ${monthLabel(month)}.`,
+        );
+        refreshPayments();
+      } catch (error) {
+        setActionMessage(error instanceof Error ? error.message : "Could not bill this resident.");
+      } finally {
+        setBillingResidentId(null);
+      }
+    },
+    [month, refreshPayments],
+  );
+
   /* Takes the late fine off one bill; the matrix refetch shows the smaller due. */
   const waiveFine = useCallback(
     async (invoiceId: string, residentName: string) => {
@@ -771,6 +802,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
           value={String(overall?.overdueResidents ?? 0)}
         />
       </div>
+
+      <BalanceNowCard />
 
       {overall && overall.collected + overall.outstanding > 0 ? (
         <div
@@ -1272,6 +1305,24 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                 ? notBilledLabel(row.notBilled?.reason)
                                 : row.displayStatus.replaceAll("_", " ")}
                             </SoftBadge>
+                            {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
+                            {row.displayStatus === "NOT_BILLED" &&
+                            row.notBilled?.reason === "NOT_YET_RUN" ? (
+                              <Button
+                                className="ml-2 h-7 px-2.5 text-xs"
+                                disabled={billingResidentId !== null}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  void billOne(row.resident.id, name);
+                                }}
+                                onKeyDown={(event) => event.stopPropagation()}
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                              >
+                                {billingResidentId === row.resident.id ? "Billing…" : "Bill now"}
+                              </Button>
+                            ) : null}
                           </TableCell>
                           {/* Both calendars, BS leading, stacked rather than
                               joined: this is a column the owner scans down, and

@@ -126,7 +126,7 @@ export default function MoneyRulesScreen() {
           </Card>
         </View>
 
-        <NoticeDays onSaved={() => rules.refresh()} saved={data.moveOutNoticeDays ?? 0} />
+        <NoticeDays days={data.moveOutNoticeDays ?? 0} months={data.moveOutNoticeMonths ?? 0} onSaved={() => rules.refresh()} />
 
         <DaysAway onSaved={() => rules.refresh()} saved={data.leave} />
         </>
@@ -280,33 +280,54 @@ function BalanceAdjust() {
   );
 }
 
-/** How far ahead a resident's leaving day must be (E5). */
-function NoticeDays({ onSaved, saved }: { onSaved: () => Promise<void> | void; saved: number }) {
-  const [days, setDays] = useState(String(saved));
+/** How far ahead a resident's leaving day must be (E5), in days or Nepali months. */
+function NoticeDays({ days, months, onSaved }: { days: number; months: number; onSaved: () => Promise<void> | void }) {
+  const savedUnit: "days" | "months" = months ? "months" : "days";
+  const savedCount = String(months || days);
+  const [unit, setUnit] = useState(savedUnit);
+  const [count, setCount] = useState(savedCount);
   const [busy, setBusy] = useState(false);
-  const value = Number.parseInt(days, 10);
-  const valid = Number.isInteger(value) && value >= 0 && value <= 90;
+  const value = Number.parseInt(count, 10);
+  const max = unit === "months" ? 6 : 90;
+  const valid = Number.isInteger(value) && value >= 0 && value <= max;
+  const wait = unit === "months" ? `${value} ${value === 1 ? "month" : "months"} or more` : `${value} or more days`;
 
   return (
     <View>
       <SectionHeader subtitle="Residents give notice in the app" title="Move-out notice" />
       <Card className="gap-3">
+        <Segmented
+          onChange={(next) => {
+            setUnit(next);
+            // 15 days is not 15 months: a new unit starts from its own usual figure.
+            setCount(next === savedUnit ? savedCount : next === "months" ? "1" : "15");
+          }}
+          options={[
+            { label: "Days", value: "days" },
+            { label: "Months", value: "months" },
+          ]}
+          value={unit}
+        />
         <Input
-          hint={valid ? `A resident can pick a leaving day ${value} or more days from today.` : "0 to 90 days."}
+          hint={
+            !valid ? `0 to ${max} ${unit}.` : value === 0 ? "A resident can pick today or any later day." : `A resident can pick a leaving day ${wait} from today.`
+          }
           keyboardType="number-pad"
-          label="Notice days"
-          onChangeText={setDays}
-          value={days}
+          label={unit === "months" ? "Notice months" : "Notice days"}
+          onChangeText={setCount}
+          value={count}
         />
         <Button
-          disabled={!valid || value === saved}
+          disabled={!valid || (unit === savedUnit && count === savedCount)}
           label="Save"
           loading={busy}
           onPress={() => {
             setBusy(true);
-            void saveMoneyRules({ moveOutNoticeDays: value })
+            void saveMoneyRules(
+              unit === "months" ? { moveOutNoticeDays: 0, moveOutNoticeMonths: value } : { moveOutNoticeDays: value, moveOutNoticeMonths: 0 },
+            )
               .then(async () => {
-                toastSuccess("Notice days saved");
+                toastSuccess("Notice period saved");
                 await onSaved();
               })
               .catch((error) => toastError("Not saved", readApiError(error)))

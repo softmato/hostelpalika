@@ -357,7 +357,7 @@ export default function ManageResidentScreen() {
               who have not uploaded one.
             */}
             <PersonAvatar
-              image={resident.account?.image ?? resident.photo}
+              image={resident.photo ?? resident.account?.image}
               name={fullName}
               size="lg"
             />

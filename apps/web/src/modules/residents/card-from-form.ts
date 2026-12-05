@@ -7,6 +7,7 @@ import { saveResidentIdentity } from "@/modules/users/resident-identity.service"
 import { residentProfileDataSchema } from "@/lib/users/resident-identity.validation";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { ResidentDocumentModel } from "@hostel/db/models/ResidentDocument";
 import { UserModel } from "@hostel/db/models/User";
 import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile";
 
@@ -53,8 +54,9 @@ export async function cardFromAdmissionForm(
     const owner = new Types.ObjectId(String(userId));
     const [resident, user, existing] = await Promise.all([
       ResidentModel.findById(residentId)
-        .select("detailsData firstName lastName phone photoAssetId residentType")
+        .select("_id detailsData firstName lastName phone photoAssetId residentType")
         .lean<{
+          _id: Types.ObjectId;
           detailsData?: string | null;
           firstName: string;
           lastName: string;
@@ -97,7 +99,15 @@ export async function cardFromAdmissionForm(
 
     if (complete.success && complete.data.signature && photoId) {
       try {
+        // The form's own ID scan is the card's: theirs, like the photo.
+        const scan = await ResidentDocumentModel.findOne({ documentType: "APPLICANT_ID", residentId: resident._id })
+          .select("fileAssetId")
+          .lean<{ fileAssetId: Types.ObjectId } | null>();
+
+        if (scan) await FileAssetModel.updateOne({ _id: scan.fileAssetId }, { $set: { ownerId: owner } });
+
         await saveResidentIdentity(owner.toString(), {
+          ...(scan ? { idDocumentAssetId: scan.fileAssetId.toString() } : {}),
           photoAssetId: photoId.toString(),
           profile: complete.data,
           sharingEnabled: true,

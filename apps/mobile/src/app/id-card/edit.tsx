@@ -40,6 +40,7 @@ import {
   idCardTypeForAccount,
   IDENTITY_STEPS,
   identityStepComplete,
+  type IdentityAssets,
   isResidentPhone,
   type IdentityDraft,
   type IdentityErrors,
@@ -73,6 +74,9 @@ import { residentQuery } from "@/lib/resident-queries";
 import { signatureStrokes } from "@/lib/signature";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { uploadAsset } from "@/lib/uploads";
+import { ApplicantDocumentsPicker } from "@/components/manage/applicant-documents";
+import type { PickedImage } from "@/components/manage/applicant-photo";
+import type { ApplicantPhoto } from "@/lib/resident-details";
 
 /**
  * The one-time profile behind the ID card, collected one question-group at a
@@ -385,6 +389,7 @@ function IdentityWizard({
   const [signatureAssetId, setSignatureAssetId] = useState<string | null>(
     stored?.signatureAssetId ?? null,
   );
+  const [idDocument, setIdDocument] = useState<ApplicantPhoto | null>(stored?.idDocument ?? null);
 
   /*
    * Autosave: one second after the last change, the whole form goes to the
@@ -396,6 +401,7 @@ function IdentityWizard({
   const snapshot = useMemo<IdentityDraftSnapshot>(
     () => ({
       draft,
+      idDocument,
       index,
       interestsText,
       photoAssetId,
@@ -406,6 +412,7 @@ function IdentityWizard({
     }),
     [
       draft,
+      idDocument,
       index,
       interestsText,
       photoAssetId,
@@ -483,7 +490,8 @@ function IdentityWizard({
   );
 
   const step = IDENTITY_STEPS[index]!;
-  const assets = { hasPhoto, hasSignatureImage };
+  const hasIdDocument = Boolean(idDocument?.fileAssetId || identity.idDocumentAssetId);
+  const assets = { hasIdDocument, hasPhoto, hasSignatureImage };
 
   const goTo = useCallback((next: number, direction: boolean) => {
     setForward(direction);
@@ -608,7 +616,7 @@ function IdentityWizard({
 
     setErrors(found);
 
-    if (uploading) {
+    if (uploading || (idDocument && !idDocument.fileAssetId)) {
       toastError("Something is still uploading", "Try again in a moment.");
 
       return;
@@ -637,6 +645,7 @@ function IdentityWizard({
         ...(photoAssetId ? { photoAssetId } : {}),
         profile: toProfileInput(full),
         ...(signatureAssetId ? { signatureAssetId } : {}),
+        ...(idDocument?.fileAssetId ? { idDocumentAssetId: idDocument.fileAssetId } : {}),
         sharingEnabled,
       });
 
@@ -668,6 +677,7 @@ function IdentityWizard({
     emailLocked,
     full,
     goTo,
+    idDocument,
     isFirstSave,
     phoneCheck,
     photoAssetId,
@@ -783,6 +793,9 @@ function IdentityWizard({
           {step.key === "preferences" ? (
             <PreferencesStep
               control={control}
+              idDocument={idDocument}
+              idDocumentOnFile={Boolean(identity.idDocumentAssetId)}
+              onIdDocument={setIdDocument}
               interestsText={interestsText}
               onInterestsChange={setInterestsText}
             />
@@ -859,7 +872,7 @@ const SUCCESS_ANIMATION = require("../../../assets/lottie/success.lottie");
 function continueLabel(
   step: IdentityStep,
   draft: IdentityDraft,
-  assets: { hasPhoto: boolean; hasSignatureImage: boolean },
+  assets: IdentityAssets,
 ): string {
   const optional = step === "work" || step === "preferences";
   const untouched =
@@ -1245,13 +1258,26 @@ const ID_TYPE_CHIPS: { label: string; value: GovernmentIdType | "" }[] = [
   { label: "Other", value: "OTHER" },
 ];
 
+const CARD_DOCUMENT_KINDS = ["APPLICANT_ID"] as const;
+
+/** Uploaded as the signed-in account, so the card owns the file. */
+async function uploadCardDocument(picked: PickedImage, label: string): Promise<ApplicantPhoto> {
+  return { fileAssetId: await uploadAsset({ uri: picked.uri }, { kind: "GENERIC", label }), uri: picked.uri };
+}
+
 function PreferencesStep({
   control,
+  idDocument,
+  idDocumentOnFile,
   interestsText,
+  onIdDocument,
   onInterestsChange,
 }: {
   control: FormControl;
+  idDocument: ApplicantPhoto | null;
+  idDocumentOnFile: boolean;
   interestsText: string;
+  onIdDocument: (document: ApplicantPhoto | null) => void;
   onInterestsChange: (value: string) => void;
 }) {
   const { draft, errors, set } = control;
@@ -1351,6 +1377,17 @@ function PreferencesStep({
             <TextField control={control} label="Date of issue" name="governmentIdIssuedOn" placeholder="2078-04-12" />
             <TextField control={control} label="Place of issue" name="governmentIdIssuedAt" placeholder="DAO Kathmandu" />
           </>
+        ) : null}
+        {/* Their own scan, required: the hostel that registers them keeps it on file. */}
+        <ApplicantDocumentsPicker
+          guardianRequired={false}
+          kinds={CARD_DOCUMENT_KINDS}
+          onChange={(_, document) => onIdDocument(document)}
+          upload={uploadCardDocument}
+          value={idDocument ? { APPLICANT_ID: idDocument } : {}}
+        />
+        {idDocumentOnFile && !idDocument ? (
+          <Text variant="caption">Your ID is on file. Add a new one only to replace it.</Text>
         ) : null}
       </StepSection>
     </View>
@@ -1522,7 +1559,7 @@ function ReviewStep({
   /** `null` on an edit: the card already exists, so consent was given. */
   agreed: boolean | null;
   onAgreedChange: (value: boolean) => void;
-  assets: { hasPhoto: boolean; hasSignatureImage: boolean };
+  assets: IdentityAssets;
   cardNoun: string;
   draft: IdentityDraft;
   interestsText: string;

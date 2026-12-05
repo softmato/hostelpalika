@@ -308,8 +308,8 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
           </div>
         ) : null}
 
-        <form className="grid gap-2" onSubmit={create}>
-          <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_0.9fr_1.2fr_auto]">
+        <form className="@container grid gap-2" onSubmit={create}>
+          <div className="grid items-end gap-3 @md:grid-cols-2 @3xl:grid-cols-[1.2fr_0.9fr_1.2fr_auto]">
             <Input label="Username" name="username" placeholder="e.g. accountant-oct" required />
             <Select defaultValue="24" label="Expires after" name="expiresInHours">
               {EXPIRY_OPTIONS.map((option) => (

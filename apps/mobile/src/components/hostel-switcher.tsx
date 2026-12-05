@@ -24,7 +24,6 @@ import {
   getActiveHostelId,
   getChosenHostelId,
   isOverall,
-  OVERALL,
   setActiveHostelId,
   subscribeActiveHostel,
 } from "@/lib/active-hostel";
@@ -182,6 +181,14 @@ async function switchTo(row: BranchName, rows: BranchName[]) {
 /** The main hostel works under no id; a branch under its own. */
 function scopeOf(row: BranchName, rows: BranchName[]) {
   return row.id === rows[0]?.id && !row.isBranch ? null : row.id;
+}
+
+/** The owner's hostels while the main one is open — Reports asks which to include — else none. */
+export function branchesFromMain(): BranchName[] {
+  const rows =
+    readQuery<{ hostels: BranchName[] }>(BRANCHES_KEY, { maxAgeMs: Number.POSITIVE_INFINITY })?.data.hostels ?? [];
+  const active = getActiveHostelId();
+  return rows.length > 1 && !isOverall(active) && !currentRow(rows, active)?.isBranch ? rows : [];
 }
 
 function currentRow(rows: BranchName[], active: string | null) {
@@ -407,6 +414,26 @@ export function HostelSwitcher({
         onOpen={warden ? undefined : photographBranch}
         open={open}
         title={warden ? "Branches" : "Switch hostel"}
+        // Short lists hug their rows; a long one stops at 70% and scrolls.
+        {...(rows.length > 4 ? { height: 0.7 } : { fitContent: true })}
+        titleAction={
+          rows.length > 1 && !warden ? (
+            // Opens over the hostel you are in; it does not switch away from it.
+            <Pressable
+              accessibilityRole="button"
+              className="h-8 flex-row items-center gap-1.5 rounded-full bg-primary/10 px-3 active:opacity-70"
+              onPress={() => {
+                afterClose.current = () => router.push("/manage/overall");
+                setOpen(false);
+              }}
+            >
+              <Glyph color={colors.primary} name="overall" size={14} />
+              <Text className="text-xs font-semibold text-primary" variant={null}>
+                All branches
+              </Text>
+            </Pressable>
+          ) : undefined
+        }
       >
         <View className="gap-4 px-4 pb-10 pt-4">
           <View className="gap-1.5">
@@ -441,19 +468,9 @@ export function HostelSwitcher({
             </View>
           </View>
           {rows.length > 1 && !warden ? (
-            <View className="overflow-hidden rounded-2xl bg-card">
-              <SheetRow
-                label="Overall"
-                leading={tile("overall", overall)}
-                onPress={() => {
-                  afterClose.current = overall ? null : () => void setActiveWhenOnline(OVERALL);
-                  setOpen(false);
-                }}
-                selected={overall}
-                subtitle={`All ${rows.length} branches together`}
-                trailing={mark(overall)}
-              />
-            </View>
+            <Text className="px-1 text-xs text-muted-foreground" variant={null}>
+              To download all branches at once, use Reports in the main hostel.
+            </Text>
           ) : null}
           {label ? (
             <View className="overflow-hidden rounded-2xl bg-card">

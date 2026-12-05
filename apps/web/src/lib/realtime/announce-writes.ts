@@ -43,7 +43,7 @@ const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 const NOT_HOSTEL_DATA = [
   "/api/v1/auth/", "/api/v1/usage/", "/api/v1/realtime/", "/api/v1/mobile/device-token", "/api/v1/push/",
   "/api/v1/notifications/", "/api/v1/account/email-preferences", "/api/v1/account/notification-preferences",
-  "/api/v1/account/saved-hostels", "/api/v1/email-preferences", "/api/v1/files/presign", "/api/v1/files/upload",
+  "/api/v1/account/saved-hostels", "/api/v1/account/ui-preferences", "/api/v1/email-preferences", "/api/v1/files/presign", "/api/v1/files/upload",
 ];
 
 export function topicsForWrite(method: string, path: string): RealtimeTopic[] {

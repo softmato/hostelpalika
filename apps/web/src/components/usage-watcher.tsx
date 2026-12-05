@@ -20,6 +20,7 @@ type UsageEvent = {
   feature?: string;
   kind: "feature" | "open" | "screen";
   screen?: string;
+  sidebar?: "compact" | "open";
 };
 
 const ENDPOINT = "/api/v1/usage/events";
@@ -49,8 +50,13 @@ function flush(keepalive = false) {
   }).catch(() => undefined);
 }
 
-export function UsageWatcher() {
+export function UsageWatcher({ sidebar }: { sidebar?: "compact" | "open" }) {
   const pathname = usePathname();
+  const style = useRef(sidebar);
+
+  useEffect(() => {
+    style.current = sidebar;
+  }, [sidebar]);
   const current = useRef({ screen: pathname, since: 0 });
 
   useEffect(() => {
@@ -68,7 +74,7 @@ export function UsageWatcher() {
 
       if (document.visibilityState === "hidden") {
         const elapsed = now - current.current.since;
-        if (elapsed >= MIN_SCREEN_MS) push({ durationMs: elapsed, kind: "screen", screen: current.current.screen });
+        if (elapsed >= MIN_SCREEN_MS) push({ durationMs: elapsed, kind: "screen", screen: current.current.screen, sidebar: style.current });
         flush(true);
       } else {
         push({ kind: "open" });
@@ -93,7 +99,7 @@ export function UsageWatcher() {
 
     if (previous.screen !== pathname) {
       if (now - previous.since >= MIN_SCREEN_MS && document.visibilityState === "visible") {
-        push({ durationMs: now - previous.since, kind: "screen", screen: previous.screen });
+        push({ durationMs: now - previous.since, kind: "screen", screen: previous.screen, sidebar: style.current });
       }
       current.current = { screen: pathname, since: now };
     }

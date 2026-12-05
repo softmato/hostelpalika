@@ -1,0 +1,153 @@
+[
+ {
+  "id": "n01",
+  "text": "यो आवाज चिन्नुहुन्छ? महिनाको सुरु भयो।",
+  "en": "Know this sound? A new month has begun."
+ },
+ {
+  "id": "n02",
+  "text": "काठमाडौं। हरि दाइका दुईवटा होस्टल छन् — एउटा केटीहरूको, एउटा केटाहरूको।",
+  "en": "Kathmandu. Hari dai runs two hostels — one for girls, one for boys."
+ },
+ {
+  "id": "n03",
+  "text": "केटीहरूको होस्टल कमला दिदीले सम्हाल्छिन्, केटाहरूको सुरजले। हरि दाइ दिनभरि दुवैतिर दौडिन्छन्।",
+  "en": "Kamala didi runs the girls' hostel, Suraj the boys'. Hari dai rushes between both all day."
+ },
+ {
+  "id": "n04",
+  "text": "मंसिर एक गते। भाडा उठाउने दिन — ढोका-ढोका पुगेर सोध्ने दिन।",
+  "en": "Mangsir 1st. Rent day — the day of knocking on every door."
+ },
+ {
+  "id": "n05",
+  "text": "अनिशाको दाइ इलाममा छन्। पैसा फोनबाटै पठाउँछन्।",
+  "en": "Anisha's brother lives in Ilam. He sends the money by phone."
+ },
+ {
+  "id": "n06",
+  "text": "पैसा आयो कि आएन? हेर्ने ठाउँ एउटा छैन — म्यासेज, स्क्रिनसट, कल।",
+  "en": "Did the money arrive? There's no one place to check — messages, screenshots, calls."
+ },
+ {
+  "id": "n07",
+  "text": "केटाहरूको होस्टलमा, सुरजको टेबलमा बैंकभन्दा लामो लाइन।",
+  "en": "In the boys' hostel, the queue at Suraj's desk is longer than a bank's."
+ },
+ {
+  "id": "n08",
+  "text": "कसैले पूरै तिर्यो, कसैले आधा। कसैको अघिल्लो महिनाको बाँकी छ। प्रमाण — सयौं स्क्रिनसटको बीचमा कतै।",
+  "en": "Some paid in full, some paid half. Some still owe last month. The proof — somewhere among hundreds of screenshots."
+ },
+ {
+  "id": "n09",
+  "text": "कुन बेड खाली छ, को कोठा सर्दैछ, आज के पकाउने — त्यो पनि सुरजकै दिमागमा।",
+  "en": "Which bed is free, who's changing rooms, what to cook today — all in Suraj's head."
+ },
+ {
+  "id": "n10",
+  "text": "राति, हरि दाइ। वार्डनसँग क्यास कति छ? किराना र ग्यासको बिल कहाँ गयो? सबै एउटा कापीमा।",
+  "en": "At night, Hari dai. How much cash does the warden hold? Where did the grocery and gas bills go? All in one notebook."
+ },
+ {
+  "id": "n11",
+  "text": "कसैले गल्ती गरेको छैन। सबैले तिरेका छन्, सबैले मेहनत गरेका छन्।",
+  "en": "Nobody did anything wrong. Everyone paid, everyone worked hard."
+ },
+ {
+  "id": "n12",
+  "text": "घर जाँदा पनि फोन बजिरहन्छ — कम्प्लेन, कोठा, पेमेन्ट। तपाईंको होस्टलमा पनि यस्तै हुन्छ?",
+  "en": "Even on the way home, the phone keeps ringing — complaints, rooms, payments. Is it the same at your hostel?"
+ },
+ {
+  "id": "n13",
+  "text": "तपाईं गलत हुनुहुन्न। कापी सानो भयो।",
+  "nosub": true,
+  "en": "You're not wrong. The notebook got too small."
+ },
+ {
+  "id": "n14",
+  "text": "पुस एक गते। हरि दाइले होस्टलपालिका चलाउन थाले।",
+  "en": "Poush 1st. Hari dai started using HostelPalika."
+ },
+ {
+  "id": "n15",
+  "text": "होस्टलपालिका — पूरै होस्टल, एउटै फोनमा।",
+  "tag": "Whole hostel, one phone",
+  "en": "HostelPalika — the whole hostel, in one phone."
+ },
+ {
+  "id": "n16",
+  "text": "अब ढोका ढकढकाउनु पर्दैन। होस्टलपालिकाले महिनाको बिल आफैं बनाउँछ, रिमाइन्डर आफैं पठाउँछ।",
+  "tag": "Bills & reminders, automatic",
+  "en": "No more knocking on doors. HostelPalika makes the monthly bills and sends the reminders itself."
+ },
+ {
+  "id": "n17",
+  "text": "रेसिडेन्टले पेमेन्टको प्रमाण एपमै पठाउँछ। एक ट्यापमा अप्रुभ — रसिद आफैं जान्छ।",
+  "tag": "Receipts sent automatically",
+  "en": "Residents send their payment proof in the app. One tap to approve — the receipt goes out by itself."
+ },
+ {
+  "id": "n19",
+  "text": "क्युआर होस् या क्यास, पूरै होस् या आधा — हरेक पेमेन्ट र हरेक बाँकी, नाम र मितिसहित।",
+  "tag": "Every payment, every due",
+  "en": "QR or cash, full or half — every payment and every due, with name and date."
+ },
+ {
+  "id": "n20",
+  "text": "कोठा र बेड, हप्ताको खाना, कम्प्लेन, नोटिस — वार्डनको सबै काम होस्टलपालिकामै।",
+  "tag": "Rooms · Food · Complaints · Notices",
+  "en": "Rooms and beds, the weekly menu, complaints, notices — all of a warden's work, in HostelPalika."
+ },
+ {
+  "id": "n21",
+  "text": "वार्डनले दिएको क्यास पनि रेकर्ड हुन्छ। कुन पैसा कहाँ छ, सधैं थाहा।",
+  "tag": "Cash recorded too",
+  "en": "Cash the warden hands over is recorded too. You always know where the money is."
+ },
+ {
+  "id": "n22",
+  "text": "किराना र ग्यासको बिल? फोटो खिचे पुग्छ — खर्च आफैं हिसाबमा।",
+  "tag": "Expenses with bill photos",
+  "en": "Grocery and gas bills? Just snap a photo — the expense goes straight into the accounts."
+ },
+ {
+  "id": "n23",
+  "text": "हरेक स्टाफको आफ्नै लगइन। कसले के देख्ने, के गर्ने — तपाईं आफैं छान्नुहुन्छ।",
+  "tag": "Staff permissions",
+  "en": "Every staff member has their own login. You decide who sees what, and who does what."
+ },
+ {
+  "id": "n24",
+  "text": "एउटा होस्टल होस् या धेरै ब्रान्च — सबै एउटै फोनबाट।",
+  "tag": "All branches, one place",
+  "en": "One hostel or many branches — all from one phone."
+ },
+ {
+  "id": "n25",
+  "text": "आम्दानी, खर्च, बाँकी — महिनाको रिपोर्ट एक ट्यापमा।",
+  "tag": "Reports in one tap",
+  "en": "Income, expenses, dues — the monthly report in one tap."
+ },
+ {
+  "id": "n26",
+  "text": "अब महिनाको सुरु पनि अरू दिनजस्तै शान्त।",
+  "en": "Now the start of the month is as calm as any other day."
+ },
+ {
+  "id": "n27",
+  "text": "होस्टलपालिका — होस्टल चलाउने नयाँ र विश्वासिलो तरिका।",
+  "en": "HostelPalika — the new, trusted way to run a hostel."
+ },
+ {
+  "id": "n28",
+  "text": "भइरहेका रेसिडेन्ट एक्सेलबाट एकैचोटि थप्नुहोस्, र आजै फ्री ट्रायल सुरु गर्नुहोस्।",
+  "en": "Add your existing residents from Excel in one go, and start your free trial today."
+ },
+ {
+  "id": "n29",
+  "text": "होस्टलपालिका। गुगल प्लेबाट डाउनलोड गर्नुहोस्, वा होस्टलपालिका डट कम हेर्नुहोस्।",
+  "en": "HostelPalika. Get it on Google Play, or visit hostelpalika.com."
+ }
+]

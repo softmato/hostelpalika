@@ -41,6 +41,9 @@ export default function NewBranchScreen() {
     setSaving(true);
     try {
       const { branch } = await requestBranch({ branchLabel: label.trim(), name: name.trim() });
+      // The token carries the hostel list the switcher reads; without this the
+      // new branch stays missing after "Later" until the token next rotates.
+      await rotateAccessToken().catch(() => null);
       invalidateQuery("admin:branch-list");
       invalidateQuery("account:admin:branches");
       setCreated({ id: branch.id, label: label.trim() });
@@ -53,10 +56,6 @@ export default function NewBranchScreen() {
 
   async function openKyc() {
     if (!created) return;
-    setSaving(true);
-    // The branch joined this account's hostels just now; the token learns it here.
-    await rotateAccessToken().catch(() => null);
-    setSaving(false);
     router.back();
     openInBranch({ id: created.id, isBranch: true }, "/manage/kyc");
   }

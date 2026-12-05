@@ -952,8 +952,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     facebook: "https://www.facebook.com/hostelpalika",
     instagram: "https://www.instagram.com/hostelpalika",
     linkedin: "",
-    tiktok: "",
+    tiktok: "https://www.tiktok.com/@hostelpalika",
     website: "",
+    x: "https://x.com/hostelpalika",
     youtube: "https://www.youtube.com/@hostelpalika",
   },
   stats: [
@@ -987,3 +988,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     },
   ],
 };
+
+/**
+ * The profiles to show. A config saved before the accounts existed holds a blank
+ * in every field, which would otherwise hide the shipped ones for good.
+ */
+export function socialProfiles(social: typeof DEFAULT_SITE_CONFIG.social) {
+  return Object.values(social).some(Boolean) ? social : DEFAULT_SITE_CONFIG.social;
+}

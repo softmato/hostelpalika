@@ -1064,3 +1064,12 @@ html:not([data-guide-lang="ne"]) .guide-ne,
 html[data-guide-lang="ne"] .guide-en {
   display: none !important;
 }
+
+/*
+ * A dark portal is one colour: the page, its inputs and its pinned bars take the
+ * sidebar's, and borders draw the edges. Re-pointing the token covers every
+ * `bg-background` inside the shell at once.
+ */
+.dark [data-portal-shell] {
+  --background: var(--card);
+}

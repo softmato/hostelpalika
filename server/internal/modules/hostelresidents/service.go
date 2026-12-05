@@ -220,6 +220,10 @@ type Account struct {
 	Name  string  `json:"name"`
 	// SignedIn is false until their first sign-in: the proof the login email is right.
 	SignedIn bool `json:"signedIn"`
+	// cardPhoto is the photo on their own ID card. A resident registered off
+	// that card (scan / typed ID) has no form photo, and a Google sign-in's
+	// image is only a letter: the card photo is their face on the roll.
+	cardPhoto *bson.ObjectID
 }
 
 // accounts is findResidentAccounts.
@@ -259,8 +263,34 @@ func (s *Service) accounts(ctx context.Context, rows []Resident) (map[bson.Objec
 	for _, id := range opened {
 		seen[id] = true
 	}
+	cards, err := s.cardPhotos(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	for _, u := range users {
-		out[u.ID] = &Account{u.Email, u.Image, u.Name, u.LastLogin != nil || seen[u.ID]}
+		out[u.ID] = &Account{u.Email, u.Image, u.Name, u.LastLogin != nil || seen[u.ID], cards[u.ID]}
+	}
+	return out, nil
+}
+
+// cardPhotos maps each user to the photo on their finished ID card.
+func (s *Service) cardPhotos(ctx context.Context, ids bson.A) (map[bson.ObjectID]*bson.ObjectID, error) {
+	cur, err := s.DB.Collection("userresidentprofiles").Find(ctx, bson.D{{Key: "userId", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
+		{Key: "completedAt", Value: bson.D{{Key: "$ne", Value: nil}}}, {Key: "photoAssetId", Value: bson.D{{Key: "$ne", Value: nil}}}},
+		options.Find().SetProjection(bson.D{{Key: "userId", Value: 1}, {Key: "photoAssetId", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		UserID  bson.ObjectID `bson:"userId"`
+		PhotoID bson.ObjectID `bson:"photoAssetId"`
+	}
+	if err := cur.All(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[bson.ObjectID]*bson.ObjectID, len(rows))
+	for i := range rows {
+		out[rows[i].UserID] = &rows[i].PhotoID
 	}
 	return out, nil
 }
@@ -270,6 +300,9 @@ func withAccount(m ordered.Map, r *Resident, accts map[bson.ObjectID]*Account) o
 	if r.UserID != nil {
 		if acc, ok := accts[*r.UserID]; ok {
 			a = acc
+			if r.PhotoAssetID == nil && acc.cardPhoto != nil {
+				m = m.Set("photo", PhotoPath(r.ID, *acc.cardPhoto))
+			}
 		}
 	}
 	return append(m, ordered.Pair{Key: "account", Value: a})

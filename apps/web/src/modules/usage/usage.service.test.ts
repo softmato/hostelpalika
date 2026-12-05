@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
 vi.mock("@hostel/db/models/Hostel", () => ({ HostelModel: {} }));
+vi.mock("@hostel/db/models/UiPreference", () => ({ SIDEBAR_STYLES: ["compact", "open"], UiPreferenceModel: {} }));
 vi.mock("@hostel/db/models/User", () => ({ UserModel: {} }));
 vi.mock("@hostel/db/models/UsageDaily", () => ({ UsageDailyModel: {} }));
 vi.mock("@hostel/db/models/UsageEvent", () => ({ UsageEventModel: {} }));
 
-import { rollUpUsage, usageFeature, usagePath } from "./usage.service";
+import { rollUpUsage, sidebarIncrements, usageFeature, usagePath } from "./usage.service";
 
 const NOW = Date.parse("2026-10-28T00:00:00Z");
 
@@ -44,5 +45,27 @@ describe("usage roll-up", () => {
       { day: "2026-10-28", durationMs: 1000, feature: "", opens: 0, screen: "/(admin)/residents", uses: 0, views: 1 },
       { day: "2026-10-27", durationMs: 0, feature: "POST /hostel-admin/expenses", opens: 0, screen: "", uses: 1, views: 0 },
     ]);
+  });
+});
+
+describe("sidebarIncrements", () => {
+  it("counts screens per sidebar and ignores everything else", () => {
+    const at = new Date();
+
+    expect(
+      sidebarIncrements([
+        { at, durationMs: 1000, kind: "screen", sidebar: "open" },
+        { at, durationMs: 500, kind: "screen", sidebar: "open" },
+        { at, durationMs: 200, kind: "screen", sidebar: "compact" },
+        { at, durationMs: 0, kind: "open" },
+        { at, durationMs: 900, kind: "screen" },
+      ]),
+    ).toEqual({
+      "sidebarUsage.compact.durationMs": 200,
+      "sidebarUsage.compact.views": 1,
+      "sidebarUsage.open.durationMs": 1500,
+      "sidebarUsage.open.views": 2,
+    });
+    expect(sidebarIncrements([{ at, durationMs: 0, kind: "open" }])).toBeNull();
   });
 });

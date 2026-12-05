@@ -3,7 +3,8 @@
 import { execFileSync } from "node:child_process";
 
 const env = { ...process.env, MSYS_NO_PATHCONV: "1" };
-execFileSync("adb", ["shell", "uiautomator", "dump", "/sdcard/ui.xml"], { env, stdio: "ignore" });
+// rm first: a failed dump (screen mid-animation) must not hand back the previous screen.
+execFileSync("adb", ["shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml || (sleep 0.6; uiautomator dump /sdcard/ui.xml)"], { env, stdio: "ignore" });
 const xml = execFileSync("adb", ["exec-out", "cat", "/sdcard/ui.xml"], { env }).toString("utf8");
 
 const nodes = [...xml.matchAll(/<node [^>]*>/g)].map(([n]) => {

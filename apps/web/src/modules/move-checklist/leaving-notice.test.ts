@@ -20,6 +20,7 @@ vi.mock("@/lib/hostel-day", async (original) => ({
   hostelToday: () => new Date("2026-10-27T00:00:00.000Z"),
 }));
 
+import { addBsMonths, bsDayOfMonth, bsPeriodOf } from "@/lib/hostel-day";
 import {
   cancelLeavingNotice,
   earliestLeavingDay,
@@ -45,6 +46,21 @@ describe("move-out notice (field review E5)", () => {
 
   it("counts the notice from today", () => {
     expect(earliestLeavingDay(new Date("2026-10-27T00:00:00.000Z"), 7).toISOString().slice(0, 10)).toBe("2026-11-03");
+  });
+
+  it("counts a month as the same Nepali day next month", () => {
+    const today = new Date("2026-10-27T00:00:00.000Z");
+    const next = earliestLeavingDay(today, 0, 1);
+
+    expect(bsDayOfMonth(next)).toBe(bsDayOfMonth(today));
+    expect(bsPeriodOf(next)).toBe(addBsMonths(bsPeriodOf(today), 1));
+    expect(next.toISOString().slice(11)).toBe("00:00:00.000Z");
+  });
+
+  it("names a month's notice when it refuses", async () => {
+    mocks.rules.mockResolvedValue({ moveOutNoticeDays: 0, moveOutNoticeMonths: 1 });
+
+    await expect(giveLeavingNotice(principal, { date: "2026-11-03" })).rejects.toThrow("1 month's notice");
   });
 
   it("refuses a day inside the notice, on the server", async () => {

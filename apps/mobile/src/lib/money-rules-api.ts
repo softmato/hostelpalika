@@ -14,6 +14,8 @@ export type MoneyRules = {
   moveOutCharge: "FULL_MONTH" | "TILL_DAY";
   /** A resident's leaving day must be at least this many days ahead (E5). */
   moveOutNoticeDays?: number;
+  /** Set when the notice is counted in BS months instead. */
+  moveOutNoticeMonths?: number;
   openingBalance: { amount: number; asOf: string } | null;
 };
 
@@ -100,6 +102,7 @@ export type LeavingNotice = {
   leavingOn: string | null;
   leavingOnLabel: string | null;
   noticeDays: number;
+  noticeMonths?: number;
   reason: string | null;
 };
 

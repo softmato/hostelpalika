@@ -1,0 +1,213 @@
+[
+  {
+    "name": "signed out",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "never chosen",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Display preferences loaded",
+        "data": {
+          "preference": {
+            "sidebarIntroSeen": false,
+            "sidebarStyle": "compact"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "bad body",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "sidebarStyle": "wide",
+        "sidebarIntroSeen": false
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "sidebarIntroSeen": [
+              "Invalid input: expected true"
+            ],
+            "sidebarStyle": [
+              "Invalid option: expected one of \"compact\"|\"open\""
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected true",
+              "path": "sidebarIntroSeen"
+            },
+            {
+              "message": "Invalid option: expected one of \"compact\"|\"open\"",
+              "path": "sidebarStyle"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "choose open",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "sidebarStyle": "open"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Display preferences saved",
+        "data": {
+          "preference": {
+            "sidebarIntroSeen": false,
+            "sidebarStyle": "open"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "intro seen",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "sidebarIntroSeen": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Display preferences saved",
+        "data": {
+          "preference": {
+            "sidebarIntroSeen": true,
+            "sidebarStyle": "open"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "saved",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/ui-preferences",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Display preferences loaded",
+        "data": {
+          "preference": {
+            "sidebarIntroSeen": true,
+            "sidebarStyle": "open"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  },
+  {
+    "name": "screens counted",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/usage/events",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}",
+        "user-agent": "uip"
+      },
+      "body": {
+        "client": "web",
+        "events": [
+          {
+            "at": "{{now}}",
+            "kind": "screen",
+            "screen": "/platform/dashboard",
+            "durationMs": 4000,
+            "sidebar": "open"
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Usage recorded",
+        "data": {
+          "recorded": 1
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 3da228a9"
+  }
+]

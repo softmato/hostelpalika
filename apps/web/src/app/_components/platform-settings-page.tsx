@@ -24,6 +24,7 @@ import {
 import Link from "next/link";
 import { memo, useEffect, useState } from "react";
 
+import { Appearance } from "@/app/_components/portal-settings";
 import { EmptyState, LoadingRows, Panel } from "@/app/_components/shared-ui";
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import {
@@ -548,6 +549,9 @@ export const PlatformSettingsPageContent = memo(function PlatformSettingsPageCon
         description="Your account, who runs the platform, and how it behaves."
         title="Settings"
       />
+      <Panel title="Appearance">
+        <Appearance />
+      </Panel>
 
       {message ? (
         <div className="flex items-center gap-2 rounded-xl border border-role-team/20 bg-role-team-soft px-3 py-2 text-[12.5px] font-medium text-role-team">

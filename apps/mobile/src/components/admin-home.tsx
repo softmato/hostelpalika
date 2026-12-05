@@ -1,5 +1,7 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 
 import {
   FLOAT_SHADOW,
@@ -450,6 +452,28 @@ export function HostelHero({
             </Pressable>
           </View>
 
+          {/*
+            A minus balance is a ledger to fix, not a figure to read: more
+            was entered as spent than as received (or the opening balance is
+            missing). Says why, and opens the Statement where it is fixed.
+          */}
+          {shown && balance !== null && balance < 0 ? (
+            <Animated.View
+              entering={FadeIn.duration(220).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System)}
+              exiting={FadeOut.duration(160).easing(Easing.in(Easing.cubic)).reduceMotion(ReduceMotion.System)}
+              style={{ alignSelf: "flex-start", marginTop: 6 }}
+            >
+              <Pressable
+                accessibilityLabel="Minus because more was spent than received. Open the statement."
+                accessibilityRole="button"
+                className="active:opacity-70"
+                hitSlop={8}
+                onPress={() => router.push("/manage/finance/statement")}
+              >
+                <ListingPill listing={{ live: false, note: "Spent > received" }} />
+              </Pressable>
+            </Animated.View>
+          ) : null}
         </View>
 
         {/*

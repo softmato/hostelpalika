@@ -34,6 +34,7 @@ import type { TrendPoint } from "@/components/monthly-trend-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BillingHistory } from "@/lib/billing/billing.types";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
+import { BalanceNowCard } from "./money-rules-panel";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
 import { Hostel, Message, ReportRecord } from "./core-portal-shared";
@@ -467,6 +468,7 @@ export const HostelAdminDashboardPageContent = memo(
         <HostelKycBanner />
         <HostelFreeMonthCard />
         {loading ? <HostelAdminDashboardSkeleton /> : null}
+        <BalanceNowCard />
 
         {/* Persistent by design (target §6.4): Tier 0.5 only catches a
             fabricated transaction id if somebody actually uploads the file, and

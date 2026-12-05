@@ -64,7 +64,7 @@ new machine reinstall them with `npx skills add heygen-com/hyperframes`.
 - **Never pass Devanagari through the shell** — curl in Git Bash mangled UTF-8
   (`invalid_unicode`). Write the line to a `.txt`, call `tts.mjs`.
 - TTS: model `eleven_v3`, `language_code: "ne"`.
-  Sunita `kiOHzNtCRPG6PpJF256k`, Bishnu `HkUjoHqRfXAnlMzQfp8a`.
+  Sarita `ljCTqT1biPnI7ZjS5gyi` (M5b on, 2026-11-25), Aswin `9P6nFewEyR3y0aY0G6Bs` (M5a re-voices); Sunita `kiOHzNtCRPG6PpJF256k` is gone, Bishnu `HkUjoHqRfXAnlMzQfp8a`.
   (Other Nepali library voices tried: Prakash, Kaanchi — rejected.)
   ~10–15 credits per line; Sunita speaks ≈ 10 Devanagari chars/second.
 - Music: `POST /v1/music` with `music_length_ms`. Prompt by **time-coded sections**
@@ -156,6 +156,23 @@ and render them with PyMuPDF for the "report flies out of the phone" beat.
 - Review: `npx hyperframes snapshot --at t1,t2,… --no-end --describe false` and read the
   contact sheet. Render: `npx hyperframes render -o renders/<name>.mp4` (~7.5 min each
   locally; run both formats in one background command).
+
+## 4b. House background — use it in every new film
+
+Owner, 2026-11-28: "save this bg for new future videos, we will use this type of bg animation in future too."
+It is the launch film's background: never shapes or circles, always random and smoothly moving.
+
+- **Start from `lib/bg/`.** `index.html` is a runnable 20 s HyperFrames starter, and `bg.js` holds the four shaders.
+  Copy `bg.js` and `gsap.min.js` into the new film's `assets/js/`. Then lift the canvases, the `BG` setup and
+  `renderBG()` from `index.html`, and set `WIN` to the film's own sections.
+- **Four looks, crossfaded by time window** (overlapping by about 0.3 s):
+  - **Grainient** (silky green): openings and calm scenes; the GREY ramp on the end card.
+  - **ColorBends** (flowing bands): energetic beats.
+  - **Iridescence** (liquid sheen): money moments.
+  - **GradientASCII** (dot field): tech and trust scenes. Its shapes are horizon, pinch, rise and eclipse.
+- **Seek-safe.** Shaders draw only from `tl.eventCallback("onUpdate", ...)` with `tl.time()`. Tween the `G.lift` and
+  `B.intensity` knobs on beats for flares, and keep the edge vignette on top.
+- **Preview:** `npx --yes hyperframes@0.8.140 snapshot lib/bg --describe false --at 2,7.5,11.5,15,18.5`.
 
 ## 5. Audio mix
 
