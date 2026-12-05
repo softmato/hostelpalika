@@ -2,8 +2,8 @@ package hostelresidents
 
 import (
 	"context"
-	"errors"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 

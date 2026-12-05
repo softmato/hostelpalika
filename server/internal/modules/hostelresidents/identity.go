@@ -336,8 +336,8 @@ type IdentityInput struct {
 	// IDDocumentAssetID is their citizenship / national ID scan: the hostel's
 	// staff see it in the resident's Documents.
 	IDDocumentAssetID string
-	Profile                        ordered.Map
-	SharingEnabled                 bool
+	Profile           ordered.Map
+	SharingEnabled    bool
 }
 
 func missingProfile(msg string) error {
