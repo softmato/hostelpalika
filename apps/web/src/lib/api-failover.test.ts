@@ -87,3 +87,45 @@ describe("ApiBreaker", () => {
     expect(calls).toEqual(["/api/v1/x"]);
   });
 });
+
+describe("ApiBreaker on a route only Go has", () => {
+  /** Go is down for `/x` once (trips nothing on its own); the standby has no `/system`. */
+  function standbyWithout(path: string, goUp = true) {
+    const calls: string[] = [];
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.startsWith(GO) && !goUp) throw new TypeError("fetch failed");
+      if (url === `${TS}${path}`) return new Response("<!DOCTYPE html>", { headers: { "content-type": "text/html" }, status: 404 });
+      return new Response("{}", { headers: { "content-type": "application/json" }, status: 200 });
+    }) as typeof fetch;
+    return { breaker: new ApiBreaker(GO, TS, fetcher, () => 1_000_000), calls };
+  }
+
+  it("sends a standby miss to Go while tripped", async () => {
+    const { breaker, calls } = standbyWithout("/api/v1/system", false);
+    await breaker.fetch("/api/v1/x");
+    await settle();
+    expect(breaker.onStandby).toBe(true);
+    calls.length = 0;
+    const flipped = standbyWithout("/api/v1/system");
+    // Same breaker state, Go reachable again before the probe says so.
+    Object.assign(breaker, { fetcher: (flipped.breaker as unknown as { fetcher: typeof fetch }).fetcher });
+    const response = await breaker.fetch("/api/v1/system");
+    expect(response.status).toBe(200);
+    expect(flipped.calls).toEqual([`GET ${TS}/api/v1/system`, `GET ${GO}/api/v1/system`]);
+  });
+
+  it("keeps a TS route's JSON 404", async () => {
+    const fetcher = (async () => new Response("{}", { headers: { "content-type": "application/json" }, status: 404 })) as unknown as typeof fetch;
+    const breaker = new ApiBreaker(GO, TS, fetcher, () => 1);
+    Object.assign(breaker, { trippedAt: 1, lastProbe: 1 });
+    expect((await breaker.fetch("/api/v1/x")).status).toBe(404);
+  });
+
+  it("returns the standby's 404 when Go is unreachable too", async () => {
+    const { breaker } = standbyWithout("/api/v1/system", false);
+    Object.assign(breaker, { trippedAt: 1, lastProbe: 1_000_000 });
+    expect((await breaker.fetch("/api/v1/system")).status).toBe(404);
+  });
+});

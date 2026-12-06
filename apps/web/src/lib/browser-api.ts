@@ -1,4 +1,4 @@
-import { apiUrl } from "@/lib/api-url";
+import { apiUrl, standbyMissUrl } from "@/lib/api-url";
 import { refreshSession } from "@/lib/auth-refresh";
 
 type ApiPayload<T> =
@@ -150,11 +150,18 @@ async function sendRequest(input: RequestInfo | URL, init?: RequestInit): Promis
 
   if (remembered && !headers.has("if-none-match")) headers.set("if-none-match", remembered.etag);
 
-  const response = await fetch(typeof input === "string" ? apiUrl(input) : input, {
-    credentials: "include",
-    ...init,
-    headers,
-  });
+  const url = typeof input === "string" ? apiUrl(input) : input;
+  let response = await fetch(url, { credentials: "include", ...init, headers });
+  // On the standby, a Go-only route (the System tabs) is Next's HTML 404: no
+  // handler ran, so Go gets the request instead, a write included.
+  const go = typeof input === "string" && typeof url === "string" ? standbyMissUrl(input, url, response) : null;
+  if (go) {
+    try {
+      response = await fetch(go, { credentials: "include", ...init, headers });
+    } catch {
+      // Go unreachable too: the standby's 404 stands.
+    }
+  }
 
   if (response.status === 304 && remembered) {
     return new Response(remembered.body, { headers: { "content-type": remembered.type }, status: 200 });

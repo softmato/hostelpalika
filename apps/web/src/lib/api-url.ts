@@ -1,4 +1,4 @@
-import { ApiBreaker } from "@hostel/constants/api-failover";
+import { ApiBreaker, isStandbyMiss } from "@hostel/constants/api-failover";
 
 /**
  * The one setting that says where the browser reaches the API. Empty means this
@@ -14,6 +14,17 @@ const breaker = new ApiBreaker(API_ORIGIN, "");
 
 export function apiUrl(path: string) {
   return path.startsWith("/api/") ? `${breaker.origin()}${path}` : path;
+}
+
+/**
+ * Where to resend a request that {@link apiUrl} sent to the standby and the
+ * standby had no route for (Next's HTML 404): Go, which has every route. Null
+ * when there is no second origin to try.
+ */
+export function standbyMissUrl(path: string, sentTo: string, response: Response): string | null {
+  if (!API_ORIGIN || !path.startsWith("/api/") || !isStandbyMiss(response)) return null;
+  const go = `${API_ORIGIN}${path}`;
+  return go === sentTo ? null : go;
 }
 
 /** `fetch` for our API: on another host, cookies only travel when asked for. */

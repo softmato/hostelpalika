@@ -16,6 +16,9 @@
  * - A GET that fails is retried on the standby at once. A write is not: after
  *   a network error Go may have saved it, so the caller sees the error and its
  *   retry goes to whichever side is up. No double writes.
+ * - The standby does not have every route: Go-only ones (the superadmin System
+ *   tabs, for one) are Next's HTML 404 there. That page means no handler ran,
+ *   so the request goes to Go instead, a write included ({@link isStandbyMiss}).
  */
 export const FAIL_WINDOW_MS = 30_000;
 export const PROBE_EVERY_MS = 15_000;
@@ -31,6 +34,14 @@ function timeoutSignal(ms: number) {
 }
 
 type Fetch = typeof fetch;
+
+/**
+ * The standby has no such route: Next's own 404 page, never a JSON answer. A
+ * TS route's JSON 404 ("not found") is a real answer and stays.
+ */
+export function isStandbyMiss(response: Pick<Response, "headers" | "status">) {
+  return response.status === 404 && !(response.headers.get("content-type") ?? "").includes("json");
+}
 
 export class ApiBreaker {
   private lastFailure = 0;
@@ -62,7 +73,7 @@ export class ApiBreaker {
     if (!this.enabled) return this.fetcher(this.primary + path, init);
     if (this.onStandby) {
       this.probeIfDue();
-      return this.fetcher(this.standby + path, init);
+      return this.fromStandby(path, init);
     }
     const method = (init.method ?? "GET").toUpperCase();
     const retryable = method === "GET" || method === "HEAD";
@@ -75,12 +86,23 @@ export class ApiBreaker {
       }
       void this.reportFailure();
       // Caddy answered for Go: the request never reached it, so even a write is safe to resend.
-      return this.fetcher(this.standby + path, init);
+      return this.fromStandby(path, init);
     } catch (error) {
       if (init.signal?.aborted) throw error; // the caller cancelled it
       void this.reportFailure();
-      if (retryable) return this.fetcher(this.standby + path, init);
+      if (retryable) return this.fromStandby(path, init);
       throw error;
+    }
+  }
+
+  /** The standby's answer, or Go's when the standby has no such route. */
+  private async fromStandby(path: string, init: RequestInit): Promise<Response> {
+    const response = await this.fetcher(this.standby + path, init);
+    if (!isStandbyMiss(response)) return response;
+    try {
+      return await this.fetcher(this.primary + path, init);
+    } catch {
+      return response;
     }
   }
 
