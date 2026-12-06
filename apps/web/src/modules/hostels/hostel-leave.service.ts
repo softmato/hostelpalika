@@ -68,7 +68,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * How long the original files stay downloadable after leaving — the agreement's
- * point 9 ("ask us ... within 30 days after"). A fact of the signed agreement,
+ * point 10 ("ask us ... within 30 days after"). A fact of the signed agreement,
  * not a setting: changing it means changing the agreement first.
  */
 export const LEAVE_FILES_DAYS = 30;
@@ -860,7 +860,7 @@ export async function reclaimHostel(principal: ApiPrincipal, requestId: string) 
 /* ── Owner: the original files ─────────────────────────────────────────── */
 
 /**
- * The hostel's uploaded files, handed back as the agreement's point 9 promises
+ * The hostel's uploaded files, handed back as the agreement's point 10 promises
  * ("the original files") — while the hold runs, to the signed-in owner only.
  *
  * Never a lasting URL: one file opens through a 15-minute presigned link (the

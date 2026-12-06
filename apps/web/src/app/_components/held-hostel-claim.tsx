@@ -220,7 +220,7 @@ function size(bytes: number) {
 }
 
 /**
- * The hostel's original files (agreement point 9), the owner's choice of how:
+ * The hostel's original files (agreement point 10), the owner's choice of how:
  * everything at once as a ZIP — in parts when it is big — or file by file.
  * Both go through our routes; no lasting link to a file ever exists.
  */

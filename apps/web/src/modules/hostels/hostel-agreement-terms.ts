@@ -64,15 +64,16 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
     {
       heading: "2. What HostelPalika gets",
       points: [
-        "The fee for the plan you choose.",
+        "The fee for the plan you choose: a Standard plan or a Lifetime plan.",
         "A share of online booking fees, as shown on hostelpalika.com on the day of the booking (now 40% for us and 60% for you).",
         "True information about your hostel, so residents can trust what they see.",
       ],
     },
     {
-      heading: "3. Your plan and payments",
+      heading: "3. Standard plan and payments",
       points: [
-        "Your plan starts on the day your hostel goes live and is counted in Bikram Sambat months.",
+        "There are two kinds of plan. A Standard plan is paid for each period, as this point says. A Lifetime plan is paid once, as point 4 says.",
+        "A Standard plan starts on the day your hostel goes live and is counted in Bikram Sambat months.",
         "Each plan period is paid before it starts. An invoice is due by the end of the 3rd day after we send it.",
         "Pay only to HostelPalika: through the link in your invoice email, or our official QR or bank account. You get an official receipt for every payment. We are not responsible for money given to anyone without our receipt.",
         "If a plan stays unpaid, we remind you first. After a written notice, your portal pauses 3 days later, except the billing page. Paying in full opens it again at once. Nothing is deleted while it is paused.",
@@ -81,7 +82,24 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
       ],
     },
     {
-      heading: "4. Your residents' money",
+      heading: "4. The Lifetime plan",
+      points: [
+        "A Lifetime plan is paid once, at the price shown when you buy it. It starts on the day it is paid. There are no renewals and no more plan fees for it.",
+        "It gives your hostel every feature and limit of the plan it was bought on, such as rooms, beds and logins, for as long as HostelPalika runs.",
+        "Lifetime means the life of the HostelPalika service, not the life of a person. The plan belongs to the hostel named in this agreement and cannot be moved to another hostel. If the hostel gets a new owner, it moves to them when both of you write to us.",
+        "Maintenance is included for life at no extra cost: fixes, security updates, backups, support and every improvement to the features of your plan (point 8).",
+        "We never take a main feature away from a Lifetime plan, and we never charge again for it. We may change how a feature looks or works, or replace it with one that does the same job.",
+        "If we later build a big new product or module that is not part of your plan, we may offer it as an optional extra, with its price shown first. It is always your choice, and saying no never changes what you already have.",
+        "To move to a bigger plan, you pay the upgrade price we show at that time.",
+        "Services from other companies that you choose to add, which show their own price before you use them, are not part of any plan.",
+        "The price of a Lifetime plan is not returned, except for a payment made twice or by mistake, or as the next point says.",
+        "If HostelPalika stops running, or we end your Lifetime plan when it is not your fault, within 3 years of your payment, we return the unused part, counted as if the price covered 36 months.",
+        "If we ever have to stop running HostelPalika, we tell you at least 90 days before, and you can take your data as in point 10.",
+        "A Lifetime plan can still be ended for false information, illegal use or a serious break of this agreement (point 11). Then nothing is returned.",
+      ],
+    },
+    {
+      heading: "5. Your residents' money",
       points: [
         "Rent, deposits and fees that your residents pay go straight to your own eSewa, Khalti, bank or QR. HostelPalika never holds this money.",
         "For online bookings, the guest pays the booking fee to us, and we send your share to the payout account you gave us.",
@@ -89,7 +107,7 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
       ],
     },
     {
-      heading: "5. Your data belongs to you",
+      heading: "6. Your data belongs to you",
       points: [
         "Everything your hostel puts into HostelPalika - residents, rooms, payments, receipts, documents and photos - belongs to your hostel.",
         "We use your data only to run HostelPalika for you. We never sell it, and we never show it to another hostel.",
@@ -98,28 +116,31 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
       ],
     },
     {
-      heading: "6. How we keep your data safe",
+      heading: "7. How we keep your data safe",
       points: [
         "ID cards and documents are kept in private storage. Only your hostel's logins and our verification team can open them.",
         "Data always travels encrypted (HTTPS), and private details like admission forms are also encrypted when stored.",
         "Every login has its own role: a warden or a cook sees only what that role allows.",
         "You can lock the app with your PIN and your fingerprint.",
-        "We keep backup copies of your data, so it can be brought back if something goes wrong.",
+        "We back up your data at least once a day and keep the copies for at least 30 days, so it can be brought back if something goes wrong.",
         "If we find a security problem that affects your data, we tell you as soon as we can.",
       ],
     },
     {
-      heading: "7. Help and support",
+      heading: "8. Maintenance and support",
       points: [
         `You can reach us at ${support || "the contacts on hostelpalika.com"}.`,
-        "We run HostelPalika with care, fix faults as fast as we can, and tell you before a big change.",
-        "No main feature of your plan is taken away during a period you have already paid for.",
+        "Maintenance is part of every plan, Standard and Lifetime, at no extra cost: fixing faults, security updates, keeping the app working on new phones and browsers, backups and looking after our servers.",
+        "We reply to every support request within 1 working day (Sunday to Friday). A fault that stops your hostel from using a main feature is worked on first, until it is fixed.",
+        "Planned work that may stop the service is done at night where we can, and we tell you at least 24 hours before, in the app or by email.",
+        "Before a big change - one that moves or removes something your team uses every day - we tell you at least 7 days before.",
+        "No main feature of your plan is taken away during a period you have already paid for, or ever from a Lifetime plan.",
         "We are not responsible when internet, power, mobile networks, app stores or payment services fail.",
         "SOS, night check-in and attendance help your team, but they are not an emergency service. In an emergency, call 100 (Police), 101 (Fire) or 102 (Ambulance) first.",
       ],
     },
     {
-      heading: "8. What you promise",
+      heading: "9. What you promise",
       points: [
         "You have every registration and licence the law asks for to run your hostel.",
         "Your listing is true: real photos, real prices and real free beds.",
@@ -129,25 +150,25 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
       ],
     },
     {
-      heading: "9. If you want to leave HostelPalika",
+      heading: "10. If you want to leave HostelPalika",
       points: [
         `You can leave at any time. Just stop renewing your plan, or write to us at ${company.email || "our email"}.`,
         "Ask us before you leave, or within 30 days after, and we hand over a full copy of your hostel's data: residents, rooms, payments, receipts, invoices, food menus, notices and every file you uploaded.",
         "You get it free of charge, in files you can open anywhere (Excel or CSV, PDF, and the original files).",
         "After the handover we delete your data, except the records the law asks us to keep, like tax and payment records.",
         "Any amount already due must still be paid.",
-        "If we end this agreement when it is not your fault, we return the unused full months of a plan you paid for in advance.",
+        "If we end this agreement when it is not your fault, we return the unused full months of a plan you paid for in advance (for a Lifetime plan, as in point 4).",
       ],
     },
     {
-      heading: "10. If we have to end this agreement",
+      heading: "11. If we have to end this agreement",
       points: [
         "We may pause or end this agreement, after a written notice, for an unpaid plan, false information, illegal use or a serious break of this agreement.",
-        "Even then, you can still ask for your data as in point 9.",
+        "Even then, you can still ask for your data as in point 10.",
       ],
     },
     {
-      heading: "11. Limits",
+      heading: "12. Limits",
       points: [
         "We are not part of any disagreement between your hostel and its residents, guardians, staff or service providers.",
         "We are not responsible for loss caused by wrong information that your hostel enters.",
@@ -157,14 +178,15 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
       ],
     },
     {
-      heading: "12. Changes to this agreement",
+      heading: "13. Changes to this agreement",
       points: [
         "If we change this agreement, we email you at least 15 days before the change.",
-        "If you do not agree with a change, you can leave and take your data as in point 9.",
+        "A change never touches a period you have already paid for, or what your Lifetime plan gives you.",
+        "If you do not agree with a change, you can leave and take your data as in point 10.",
       ],
     },
     {
-      heading: "13. Other terms",
+      heading: "14. Other terms",
       points: [
         "Each of us keeps the other's private business information secret.",
         "The HostelPalika Terms and Privacy Policy on hostelpalika.com also apply. Where they differ, this agreement wins.",
@@ -173,7 +195,7 @@ export function agreementTerms(parties: AgreementParties, how: "electronic" | "p
       ],
     },
     {
-      heading: "14. Signing",
+      heading: "15. Signing",
       points: [
         "You confirm that you are over 18, that you own or run this hostel, that the details you gave us are true, and that you read and understood this agreement and sign it by your own choice.",
         how === "paper"
