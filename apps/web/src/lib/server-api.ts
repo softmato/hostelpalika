@@ -57,6 +57,16 @@ export const PAGE_REVALIDATE = 86400;
 /** Tag on reads of listing data; `revalidatePublicPages` clears it. */
 export const HOSTELS_TAG = "hostels";
 
+/**
+ * Every hostel's own page (`/hostels/[slug]`), which shows only that hostel's
+ * beds and rates. Kept apart from `HOSTELS_TAG` so a bed change at one hostel
+ * re-renders that page and the lists, not all of them (`hostelTag`).
+ */
+export const HOSTEL_PAGES_TAG = "hostel-pages";
+
+/** One hostel's own page. */
+export const hostelTag = (slug: string) => `hostel:${slug}`;
+
 let breaker: ApiBreaker | null = null;
 
 /** Go first; this deployment's own TS routes while Go is unreachable (api-failover.ts). */

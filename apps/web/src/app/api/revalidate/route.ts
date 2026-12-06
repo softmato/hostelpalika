@@ -6,7 +6,7 @@ import { revalidatePublicPages, revalidateWholeSite } from "@/lib/revalidate-pub
  * listing (only listing pages drop their copy), `cache.SiteChanged` with
  * `?scope=site` for the website config (every page does). Outside `/api/v1` on
  * purpose: that prefix is rewritten to the API. Bearer `REVALIDATE_SECRET`, same
- * value on both sides.
+ * value on both sides. `cache.HostelChanged` adds `?hostel=<slug>`.
  */
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET?.trim() ?? "";
@@ -16,10 +16,12 @@ export async function POST(request: Request) {
     return Response.json({ ok: false }, { status: 401 });
   }
 
-  if (new URL(request.url).searchParams.get("scope") === "site") {
+  const params = new URL(request.url).searchParams;
+  if (params.get("scope") === "site") {
     revalidateWholeSite();
   } else {
-    revalidatePublicPages();
+    // `?hostel=<slug>`: one hostel's beds or rates; its page and the lists go.
+    revalidatePublicPages(params.get("hostel")?.trim() || undefined);
   }
   return Response.json({ ok: true });
 }

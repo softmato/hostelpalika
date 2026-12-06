@@ -54,3 +54,38 @@ func TestSiteChangedScopesWholeSite(t *testing.T) {
 		t.Fatal("web never called")
 	}
 }
+
+// HostelChanged names the hostel so the web drops only its page; an unknown
+// slug, or no lookup at all, falls back to every listing page.
+func TestHostelChangedNamesTheHostel(t *testing.T) {
+	got := make(chan string, 3)
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.URL.RequestURI()
+	}))
+	defer web.Close()
+
+	slugs := map[string]string{"a1": "green view/boys"}
+	slugOf := func(_ context.Context, id string) string { return slugs[id] }
+	for _, tc := range []struct {
+		name string
+		web  Web
+		id   string
+		want string
+	}{
+		{"known", Web{URL: web.URL, Secret: "s3", SlugOf: slugOf}, "a1", "/api/revalidate?hostel=green+view%2Fboys"},
+		{"unknown slug", Web{URL: web.URL, Secret: "s3", SlugOf: slugOf}, "zz", "/api/revalidate"},
+		{"no lookup", Web{URL: web.URL, Secret: "s3"}, "a1", "/api/revalidate"},
+	} {
+		HostelChangedOn(context.Background(), &Cache{Web: tc.web}, tc.id)
+		select {
+		case uri := <-got:
+			if uri != tc.want {
+				t.Fatalf("%s: web got %q, want %q", tc.name, uri, tc.want)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatalf("%s: web never called", tc.name)
+		}
+	}
+	(*Cache)(nil).HostelChanged(context.Background(), "a1")
+	HostelChangedOn(context.Background(), nil, "a1")
+}

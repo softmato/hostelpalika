@@ -189,7 +189,7 @@ func (h *Hostel) SaveShortStays(ctx context.Context, hostel bson.ObjectID, in Sh
 		return nil, err
 	}
 	_ = h.Audit.Write(ctx, audit.Entry{ActorID: actor, HostelID: hostel, Action: "HOSTEL_SHORT_STAYS_SAVED", EntityType: "Hostel", EntityID: hostel.Hex(), Metadata: stays})
-	cache.PublicChangedOn(ctx, h.Bump)
+	cache.HostelChangedOn(ctx, h.Bump, hostel.Hex())
 	return h.ShortStays(ctx, hostel)
 }
 

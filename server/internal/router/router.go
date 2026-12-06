@@ -14,6 +14,7 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/jobs"
 	"github.com/softmato/hostelpalika/server/internal/modules/arrivals"
@@ -150,6 +151,21 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	// reaches the web from wherever a listing is written.
 	ch := cache.New(d.Redis, d.RedisCache)
 	ch.Web = cache.Web{URL: cfg.AppURL, Secret: cfg.RevalidateSecret}
+	if d.DB != nil {
+		ch.Web.SlugOf = func(ctx context.Context, hostelID string) string {
+			id, err := bson.ObjectIDFromHex(hostelID)
+			if err != nil {
+				return ""
+			}
+			var h struct {
+				Slug string `bson:"slug"`
+			}
+			if d.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: id}}, options.FindOne().SetProjection(bson.D{{Key: "slug", Value: 1}})).Decode(&h) != nil {
+				return ""
+			}
+			return h.Slug
+		}
+	}
 	guards := authz.New(tokens, cookies, d.DB, ch, bg)
 	limiter := ratelimit.New(d.Redis, cfg.Limits.PublicFormMax, cfg.Limits.PublicFormWindow)
 	sender := email.NewSender(cfg.Email.ResendAPIKey, cfg.Email.Domain, cfg.Email.ReplyTo, d.DB)

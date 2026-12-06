@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -21,6 +22,9 @@ const PublicTTL = 10 * time.Minute
 type Web struct {
 	URL    string // APP_URL, no trailing slash
 	Secret string // REVALIDATE_SECRET; empty = the web is never called
+	// SlugOf finds a hostel's public slug for HostelChanged; nil or "" falls
+	// back to PublicChanged's every-listing drop.
+	SlugOf func(ctx context.Context, hostelID string) string
 }
 
 // PublicChangedOn is PublicChanged on a field typed as realtime.Bumper: the
@@ -32,6 +36,41 @@ func PublicChangedOn(ctx context.Context, b any) {
 }
 
 var webClient = &http.Client{Timeout: 5 * time.Second}
+
+// HostelChangedOn is HostelChanged on a field typed as realtime.Bumper.
+func HostelChangedOn(ctx context.Context, b any, hostelID string) {
+	if c, ok := b.(*Cache); ok {
+		c.HostelChanged(ctx, hostelID)
+	}
+}
+
+// HostelChanged: one hostel's beds or rates changed. The web drops the list
+// pages and that hostel's own page, not every hostel page — a bed change used
+// to re-render all of them on their next visit, which was most of the web's
+// Vercel CPU and ISR writes. Only for fields no other hostel's page shows
+// (otherBranches carries name, place and photo, so profile saves stay broad).
+func (c *Cache) HostelChanged(ctx context.Context, hostelID string) {
+	if c == nil {
+		return
+	}
+	if c.Web.SlugOf == nil {
+		c.publicChanged(ctx, "")
+		return
+	}
+	c.Bump(ctx, PublicScope)
+	if c.Web.URL == "" || c.Web.Secret == "" {
+		return
+	}
+	go func() {
+		lctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		query := ""
+		if slug := c.Web.SlugOf(lctx, hostelID); slug != "" {
+			query = "?hostel=" + url.QueryEscape(slug)
+		}
+		c.postWeb(query)
+	}()
+}
 
 // PublicChanged is revalidatePublicPages: something a listing shows changed, so
 // the cached public reads here and the web's listing pages are both dropped.
@@ -53,21 +92,23 @@ func (c *Cache) publicChanged(ctx context.Context, query string) {
 	}
 	// ponytail: one POST per call; a burst of writes sends a few, which the
 	// web absorbs (revalidateTag only marks the pages stale). Coalesce if it shows up.
-	go func() {
-		req, err := http.NewRequest(http.MethodPost, c.Web.URL+"/api/revalidate"+query, nil)
-		if err != nil {
+	go c.postWeb(query)
+}
+
+func (c *Cache) postWeb(query string) {
+	req, err := http.NewRequest(http.MethodPost, c.Web.URL+"/api/revalidate"+query, nil)
+	if err != nil {
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+c.Web.Secret)
+	res, err := webClient.Do(req)
+	if err == nil {
+		_ = res.Body.Close()
+		if res.StatusCode == http.StatusOK {
 			return
 		}
-		req.Header.Set("Authorization", "Bearer "+c.Web.Secret)
-		res, err := webClient.Do(req)
-		if err == nil {
-			_ = res.Body.Close()
-			if res.StatusCode == http.StatusOK {
-				return
-			}
-			slog.Warn("web revalidate refused", "category", "cache", "status", res.StatusCode)
-			return
-		}
-		slog.Warn("web revalidate failed", "category", "cache", "error", err.Error())
-	}()
+		slog.Warn("web revalidate refused", "category", "cache", "status", res.StatusCode)
+		return
+	}
+	slog.Warn("web revalidate failed", "category", "cache", "error", err.Error())
 }
