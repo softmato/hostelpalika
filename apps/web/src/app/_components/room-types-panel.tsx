@@ -403,6 +403,83 @@ function AddRoomTypeDialog({
   );
 }
 
+/**
+ * Room photos on the Hostel Profile's Photos section, one block per room type,
+ * so the whole public gallery is in one place. Same profile read and the same
+ * dialog as the Rooms & Beds screen, so the two can never disagree.
+ */
+export function RoomPhotosSection() {
+  const profile = usePortalResource<{ hostel: { photos?: HostelPhoto[]; roomConfigurations: RoomConfiguration[] } }>(
+    hostelAdminEndpoints.profile,
+    { errorMessage: "Could not load room types." },
+  );
+  const { open: openViewer } = useMediaViewer();
+  const [photosFor, setPhotosFor] = useState<string | null>(null);
+  const photos = profile.data?.hostel.photos ?? [];
+  const types = profile.data?.hostel.roomConfigurations ?? [];
+
+  if (!profile.data) return null;
+
+  return (
+    <>
+      {types.length === 0 ? (
+        <div className="py-3.5">
+          <h3 className="text-sm font-medium text-foreground">Room photos</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Add a room type on Rooms &amp; Beds first.</p>
+        </div>
+      ) : null}
+      {types.map((config) => {
+        const own = photosOfKind(photos, "ROOM", config.roomType);
+
+        return (
+          <div className="border-b border-border/60 py-3.5 last:border-b-0" key={config.roomType}>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-medium text-foreground">
+                {roomTypeLabel(config.roomType)} photos{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {own.length}/{ROOM_PHOTO_LIMIT}
+                </span>
+              </h3>
+              <button
+                className="inline-flex items-center gap-2 rounded-md border border-role-admin px-3 py-1.5 text-xs font-semibold text-role-admin transition hover:bg-role-admin/10"
+                onClick={() => setPhotosFor(config.roomType)}
+                type="button"
+              >
+                <ImagePlus className="size-4" />
+                {own.length ? "Manage photos" : "Add photos"}
+              </button>
+            </div>
+            {own.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No photos yet.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {own.map((photo, index) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    alt={photo.alt || roomTypeLabel(config.roomType)}
+                    className="h-28 w-full cursor-zoom-in rounded-lg border border-border object-cover"
+                    key={photo.id ?? photo.url}
+                    onClick={() => openViewer(own.map((item) => ({ src: item.url ?? "", title: roomTypeLabel(config.roomType) })), index)}
+                    src={photo.url}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {photosFor ? (
+        <RoomPhotosDialog
+          onChanged={() => void profile.refreshAsync()}
+          onClose={() => setPhotosFor(null)}
+          photos={photosOfKind(photos, "ROOM", photosFor)}
+          roomType={photosFor}
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** Up to ten photos a visitor sees when they open this room type. */
 function RoomPhotosDialog({
   onChanged,

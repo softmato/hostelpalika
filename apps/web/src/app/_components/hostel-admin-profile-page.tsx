@@ -28,6 +28,7 @@ import {
   type LocationPickerValue,
 } from "@/components/maps/location-picker";
 import { facilityOptions } from "@/app/_components/registration-fields";
+import { RoomPhotosSection } from "@/app/_components/room-types-panel";
 import { useMediaViewer } from "@/components/media-viewer";
 import { Button } from "@/components/ui/button";
 import { browserApi } from "@/lib/browser-api";
@@ -1210,8 +1211,8 @@ export const HostelAdminProfilePageContent = memo(
               <SectionBody active kyc="photos" section={sectionById.photos}>
                 <p className="text-sm text-muted-foreground">
                   Exterior photos (max {PHOTO_LIMITS.EXTERIOR}) are shown first; interior
-                  photos (max {PHOTO_LIMITS.INTERIOR}) fill the gallery. Room photos live
-                  on the Rooms &amp; Beds screen.
+                  photos (max {PHOTO_LIMITS.INTERIOR}) fill the gallery. Room photos show
+                  when a visitor opens that room type.
                 </p>
                 {(
                   [
@@ -1323,6 +1324,7 @@ export const HostelAdminProfilePageContent = memo(
                     </div>
                   );
                 })}
+                <RoomPhotosSection />
               </SectionBody>
             </div>
 
