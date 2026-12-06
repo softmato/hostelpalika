@@ -142,9 +142,29 @@ async function readPermission(): Promise<boolean> {
   return status?.granted ?? false;
 }
 
+/**
+ * Takes the sticky progress notification down, now and again shortly after.
+ *
+ * A resolved `scheduleNotificationAsync` means "handed to Android", not "on
+ * screen": the post can land after a dismiss that ran right behind it. A quick
+ * upload hit exactly that — progress at 1.2 s, done at 1.3 s — and left an
+ * "Uploading… 100%" that could not be swiped away, for ever. The later sweeps
+ * catch the straggler; each one stands down if a new batch is posting progress.
+ */
+function dismissProgress() {
+  void Notifications.dismissNotificationAsync(UPLOAD_NOTIFICATION_ID).catch(() => {});
+  for (const ms of [1_500, 5_000]) {
+    setTimeout(() => {
+      if (!posted?.ongoing) {
+        void Notifications.dismissNotificationAsync(UPLOAD_NOTIFICATION_ID).catch(() => {});
+      }
+    }, ms);
+  }
+}
+
 async function apply(notice: UploadNotice | null) {
   if (notice === null) {
-    await Notifications.dismissNotificationAsync(UPLOAD_NOTIFICATION_ID).catch(() => {});
+    dismissProgress();
 
     return;
   }
@@ -154,7 +174,7 @@ async function apply(notice: UploadNotice | null) {
   if (!notice.ongoing) {
     // Terminal notices post fresh under their own id — see
     // `UPLOAD_DONE_NOTIFICATION_ID` — so the progress one has to go.
-    await Notifications.dismissNotificationAsync(UPLOAD_NOTIFICATION_ID).catch(() => {});
+    dismissProgress();
   }
 
   await Notifications.scheduleNotificationAsync({
@@ -316,6 +336,8 @@ export function startUploadNotifications(): () => void {
 
   started = true;
   void ensureChannel();
+  // A progress notification left by an earlier run has no transfer behind it now.
+  void Notifications.dismissNotificationAsync(UPLOAD_NOTIFICATION_ID).catch(() => {});
 
   const unsubscribe = subscribeToUploads(onQueueChanged);
 

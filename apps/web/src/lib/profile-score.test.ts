@@ -7,7 +7,7 @@ describe("profileScore", () => {
     const { missing, score } = profileScore({});
     expect(score).toBe(0);
     expect(missing.map((row) => row.key)).toEqual([
-      "photos", "roomPhoto", "description", "rooms", "facilities", "gate", "rules", "phone", "address",
+      "photos", "roomPhoto", "description", "rooms", "facilities", "food", "gate", "rules", "phone", "address",
     ]);
   });
 
@@ -18,8 +18,8 @@ describe("profileScore", () => {
       location: { landmark: "Near the stadium" },
       photos: [{ kind: "ROOM" }],
     });
-    expect(score).toBe(44);
-    expect(missing.map((row) => row.key)).toEqual(["photos", "description", "rooms", "gate", "rules"]);
+    expect(score).toBe(40);
+    expect(missing.map((row) => row.key)).toEqual(["photos", "description", "rooms", "food", "gate", "rules"]);
   });
 });
 

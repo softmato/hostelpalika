@@ -1,11 +1,18 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { useFoodWeek } from "@/components/manage/food-week";
 import { FoodWeekEditor } from "@/components/manage/food-week-editor";
 import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, SectionHeader } from "@/components/ui/card";
+import { Chip } from "@/components/ui/layout";
+import { Text } from "@/components/ui/text";
+import { useResource } from "@/hooks/use-resource";
+import { getManagedHostel, updateManagedHostel } from "@/lib/admin-manage-api";
+import { readApiError } from "@/lib/api-contract";
+import { toastError, toastSuccess } from "@/lib/toast";
 import { ListRow } from "@/components/ui/list-row";
 import { Meter } from "@/components/ui/meter";
 import { Screen } from "@/components/ui/screen";
@@ -109,6 +116,8 @@ export default function ManageFoodScreen() {
           </>
         )}
 
+        <ListingFood />
+
         <Card padding="px-4 py-1">
           {cook === null ? (
             <ListRow icon="flame" subtitle="No access" title="Cooks" />
@@ -129,5 +138,77 @@ export default function ManageFoodScreen() {
         </Card>
       </View>
     </Screen>
+  );
+}
+
+type ListingFoodValue = { hasNonVeg?: boolean; hasVeg?: boolean; mealsPerDay?: number; notes?: string };
+
+/**
+ * What the public listing says about food — meals a day, veg, non-veg — and a
+ * listing-completeness check. The week above is the residents' menu; this is
+ * what a student searching sees. The profile PATCH replaces `food` whole, so
+ * every field is sent and the notes are kept. Same card as the web Food page.
+ */
+function ListingFood() {
+  const hostel = useResource(() => getManagedHostel());
+  const saved = hostel.data?.food as ListingFoodValue | undefined;
+  const [draft, setDraft] = useState<ListingFoodValue | null>(null);
+  const [saving, setSaving] = useState(false);
+  const value = draft ?? saved ?? {};
+
+  if (!hostel.data) return null;
+
+  async function save() {
+    setSaving(true);
+    try {
+      await updateManagedHostel({
+        food: {
+          hasNonVeg: Boolean(value.hasNonVeg),
+          hasVeg: Boolean(value.hasVeg),
+          mealsPerDay: value.mealsPerDay ?? 0,
+          ...(saved?.notes ? { notes: saved.notes } : {}),
+        },
+      });
+      setDraft(null);
+      hostel.refresh();
+      toastSuccess("Saved");
+    } catch (error) {
+      toastError(readApiError(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View>
+      <SectionHeader subtitle="Shown on your public listing" title="On your listing" />
+      <Card padding="px-4 py-3">
+        <View className="gap-3">
+          <Text variant="caption">Meals a day</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {[1, 2, 3, 4, 5].map((count) => (
+              <Chip
+                key={count}
+                label={String(count)}
+                onPress={() => setDraft({ ...value, mealsPerDay: count })}
+                tone={value.mealsPerDay === count ? "brand" : "neutral"}
+              />
+            ))}
+          </View>
+          <View className="flex-row flex-wrap gap-2">
+            {(["hasVeg", "hasNonVeg"] as const).map((key) => (
+              <Chip
+                icon={value[key] ? "checkmark" : undefined}
+                key={key}
+                label={key === "hasVeg" ? "Veg" : "Non-veg"}
+                onPress={() => setDraft({ ...value, [key]: !value[key] })}
+                tone={value[key] ? "brand" : "neutral"}
+              />
+            ))}
+          </View>
+          {draft ? <Button label="Save" loading={saving} onPress={() => void save()} /> : null}
+        </View>
+      </Card>
+    </View>
   );
 }

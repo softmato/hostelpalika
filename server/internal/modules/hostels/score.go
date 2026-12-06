@@ -36,6 +36,7 @@ var profileChecks = []profileCheck{
 		return false
 	}},
 	{"facilities", "List at least 5 facilities", func(h hostelDoc) bool { return arrayLen(h, "facilities") >= 5 }},
+	{"food", "Say how many meals a day you give", func(h hostelDoc) bool { return h.num("food", "mealsPerDay") > 0 }},
 	{"gate", "Show visitors how to find your gate", func(h hostelDoc) bool { return arrivalGuide(h) != nil }},
 	{"rules", "Add your hostel rules", func(h hostelDoc) bool { return arrayLen(h, "rules") > 0 }},
 	{"phone", "Add a contact phone", func(h hostelDoc) bool { return zschema.JSTrim(h.str("contact", "phone")) != "" }},

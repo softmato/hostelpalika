@@ -564,6 +564,40 @@ const MARK = 26;
  * *their hostel's page*, a guardian is looking at *their ward's hostel*. The
  * glyph is shared; the sentence a screen reader speaks is the caller's.
  */
+/**
+ * The mark and the name at the top of every portal: the hostel's own (Custom
+ * Branding) or the platform's. Shared with the Branding screen's preview, so
+ * what the owner sees there is what the header draws.
+ */
+export function BrandLockup({ compact = false, logoUrl, name }: { compact?: boolean; logoUrl: string | null; name: string | null }) {
+  const { colors, isDark } = useAppTheme();
+
+  return (
+    <>
+      {/* markLight has a white H: the plain mark's dark H vanishes on a dark page. */}
+      <Image
+        cachePolicy="memory-disk"
+        contentFit="contain"
+        source={logoUrl ? { uri: logoUrl } : isDark ? logo.markLight : logo.mark}
+        style={{ height: MARK, width: MARK }}
+      />
+
+      <View accessibilityLabel={name ?? APP_NAME} accessibilityRole="header" className="min-w-0 flex-1">
+        <Text numberOfLines={1} adjustsFontSizeToFit={compact} minimumFontScale={0.6} style={{ fontSize: compact ? 18 : WORDMARK, fontWeight: "800", letterSpacing: -0.4 }}>
+          {name ? (
+            <Text style={{ color: colors.foreground }}>{name}</Text>
+          ) : (
+            <>
+              <Text style={{ color: colors.foreground }}>{APP_NAME_PARTS.head}</Text>
+              <Text style={{ color: colors.primary }}>{APP_NAME_PARTS.tail}</Text>
+            </>
+          )}
+        </Text>
+      </View>
+    </>
+  );
+}
+
 export function PortalBrandHeader({
   actions,
   compactBrand = false,
@@ -587,7 +621,6 @@ export function PortalBrandHeader({
   /** Omitted, and the eye hidden, when there is no live listing to open. */
   onHostelPage?: () => void;
 }) {
-  const { colors, isDark } = useAppTheme();
   const insets = useSystemInsets();
   // Custom Branding: the hostel's own logo and name, while its plan includes it.
   const branding = useShownBranding().data;
@@ -595,26 +628,7 @@ export function PortalBrandHeader({
   return (
     <View className="bg-background" style={{ paddingTop: insets.top }}>
       <View className="min-h-14 flex-row items-center gap-2.5 px-5 pb-2 pt-1">
-        {/* markLight has a white H: the plain mark's dark H vanishes on a dark page. */}
-        <Image
-          cachePolicy="memory-disk"
-          contentFit="contain"
-          source={branding?.logoUrl ? { uri: branding.logoUrl } : isDark ? logo.markLight : logo.mark}
-          style={{ height: MARK, width: MARK }}
-        />
-
-        <View accessibilityLabel={branding?.name ?? APP_NAME} accessibilityRole="header" className="min-w-0 flex-1">
-          <Text numberOfLines={1} adjustsFontSizeToFit={compactBrand} minimumFontScale={0.6} style={{ fontSize: compactBrand ? 18 : WORDMARK, fontWeight: "800", letterSpacing: -0.4 }}>
-            {branding?.name ? (
-              <Text style={{ color: colors.foreground }}>{branding.name}</Text>
-            ) : (
-              <>
-                <Text style={{ color: colors.foreground }}>{APP_NAME_PARTS.head}</Text>
-                <Text style={{ color: colors.primary }}>{APP_NAME_PARTS.tail}</Text>
-              </>
-            )}
-          </Text>
-        </View>
+        <BrandLockup compact={compactBrand} logoUrl={branding?.logoUrl ?? null} name={branding?.name ?? null} />
 
         {actions}
 

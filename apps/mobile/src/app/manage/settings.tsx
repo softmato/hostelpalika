@@ -1082,6 +1082,7 @@ const FIX: Record<ProfileCheck, NonNullable<Panel> | `/${string}`> = {
   address: "location",
   description: "about",
   facilities: "facilities",
+  food: "/manage/food",
   gate: "gate",
   phone: "contact",
   photos: "/manage/rooms",

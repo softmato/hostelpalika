@@ -11,6 +11,7 @@ export type ProfileInput = {
   contact?: { phone?: string | null } | null;
   description?: string | null;
   facilities?: string[] | null;
+  food?: { mealsPerDay?: number | null } | null;
   location?: { address?: string | null; landmark?: string | null } | null;
   photos?: Array<{ kind?: string | null }> | null;
   roomConfigurations?: Array<{ monthlyRent?: number | null }> | null;
@@ -23,6 +24,7 @@ export const PROFILE_CHECKS = [
   { key: "description", label: "Write a description of at least 150 letters" },
   { key: "rooms", label: "Add room types with their rent" },
   { key: "facilities", label: "List at least 5 facilities" },
+  { key: "food", label: "Say how many meals a day you give" },
   { key: "gate", label: "Show visitors how to find your gate" },
   { key: "rules", label: "Add your hostel rules" },
   { key: "phone", label: "Add a contact phone" },
@@ -43,6 +45,8 @@ function passes(hostel: ProfileInput, key: ProfileCheck) {
       return Boolean(hostel.roomConfigurations?.some((room) => (room.monthlyRent ?? 0) > 0));
     case "facilities":
       return (hostel.facilities?.length ?? 0) >= 5;
+    case "food":
+      return (hostel.food?.mealsPerDay ?? 0) > 0;
     case "gate":
       return Boolean(hostel.arrivalGuide?.note?.trim() || hostel.arrivalGuide?.photoUrl?.trim());
     case "rules":

@@ -1376,6 +1376,7 @@ const FIX: Record<ProfileCheck, SectionId | `/${string}`> = {
   address: "location",
   description: "identity",
   facilities: "identity",
+  food: "/hostel-admin/food",
   gate: "location",
   phone: "contact",
   photos: "photos",

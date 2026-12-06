@@ -667,9 +667,94 @@ export const HostelAdminFoodPage = memo(function HostelAdminFoodPage() {
         </div>
       ) : null}
 
+      <ListingFood />
       <div data-kyc="food">{renderRoutineCard()}</div>
       {routineEditor}
       {confirmDialog}
     </div>
   );
 });
+
+type ListingFoodValue = { hasNonVeg?: boolean; hasVeg?: boolean; mealsPerDay?: number; notes?: string };
+
+/**
+ * What the public listing says about food: meals a day, veg, non-veg. The
+ * weekly menu below is for residents; this is what a student searching sees
+ * (and a listing-completeness check). Saved through the profile PATCH, which
+ * replaces `food` whole, so every field is sent and the notes are kept.
+ */
+function ListingFood() {
+  const invalidate = useInvalidateResources();
+  const profile = usePortalResource<{ hostel: { food?: ListingFoodValue } }>(hostelAdminEndpoints.profile, {
+    errorMessage: "Could not load the listing.",
+  });
+  const saved = profile.data?.hostel.food;
+  const [draft, setDraft] = useState<ListingFoodValue | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const value = draft ?? saved ?? {};
+
+  if (!profile.data) return null;
+
+  async function save() {
+    setBusy(true);
+    setMessage("");
+    try {
+      await browserApi(hostelAdminEndpoints.profile, {
+        body: JSON.stringify({
+          food: {
+            hasNonVeg: Boolean(value.hasNonVeg),
+            hasVeg: Boolean(value.hasVeg),
+            mealsPerDay: value.mealsPerDay ?? 0,
+            ...(saved?.notes ? { notes: saved.notes } : {}),
+          },
+        }),
+        method: "PATCH",
+      });
+      setDraft(null);
+      setMessage("Saved.");
+      invalidate(hostelAdminEndpoints.profile);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <h2 className="text-sm font-semibold">On your listing</h2>
+        <label className="flex items-center gap-2 text-[13px]">
+          Meals a day
+          <select
+            className="h-9 rounded-lg border border-border bg-card px-2"
+            onChange={(event) => setDraft({ ...value, mealsPerDay: Number(event.target.value) })}
+            value={value.mealsPerDay ?? 0}
+          >
+            {[0, 1, 2, 3, 4, 5, 6].map((count) => (
+              <option key={count} value={count}>
+                {count}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(["hasVeg", "hasNonVeg"] as const).map((key) => (
+          <label className="flex items-center gap-2 text-[13px]" key={key}>
+            <input
+              checked={Boolean(value[key])}
+              className="size-4 accent-[var(--primary)]"
+              onChange={(event) => setDraft({ ...value, [key]: event.target.checked })}
+              type="checkbox"
+            />
+            {key === "hasVeg" ? "Veg" : "Non-veg"}
+          </label>
+        ))}
+        <Button disabled={busy || !draft} onClick={() => void save()} size="sm" type="button">
+          Save
+        </Button>
+        {message ? <span className="text-[12.5px] text-muted-foreground">{message}</span> : null}
+      </div>
+    </Panel>
+  );
+}
