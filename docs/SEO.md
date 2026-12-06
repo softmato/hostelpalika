@@ -202,7 +202,7 @@ Rules every page follows:
        `hostelpalika.com`. Facebook, Instagram and other social sites refuse robots, so a link there
        is saved on the owner's word (SELF_REPORTED). A dashboard card nudges until one is saved.
        Optional and earns nothing in our ranking: paying in ranking for links is a link scheme to
-       Google. Not yet: a periodic re-check of saved links.
+       Google. The `backlink-recheck` job (daily, 30 a run) re-fetches links checked over a week ago; a lost link brings the dashboard card back.
 
     Stored overrides: titles, the software page and its FAQ come from Website Config → SEO when an
     owner has saved them there. The new defaults show only where those fields are blank — check the
