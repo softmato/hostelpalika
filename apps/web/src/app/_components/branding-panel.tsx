@@ -19,7 +19,7 @@ type Settings = { branding: Branding; requiredPlan: string | null; unlocked: boo
 
 /**
  * Settings → Branding: the hostel's own name and logo in place of the
- * platform's inside the portal, the app and receipts. Every plan sees it; below
+ * platform's inside the portal, the app and resident emails. Receipts stay the platform's. Every plan sees it; below
  * the plan that includes it the form is locked and points to billing. The app
  * icon, splash and colours never change.
  */
@@ -77,7 +77,7 @@ export function BrandingPanel() {
       ) : null}
       <fieldset className="grid gap-4 disabled:opacity-60" disabled={locked || busy}>
         <Input
-          hint="Shown at the top of the portal, the app and receipts."
+          hint="Shown at the top of the portal, the app and resident emails."
           label="Display name"
           name="displayName"
           onChange={(event) => setDraft({ ...current, displayName: event.target.value.slice(0, 40) })}

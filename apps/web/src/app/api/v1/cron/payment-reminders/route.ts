@@ -7,6 +7,7 @@ import { sendTrialEndingReminders } from "@/modules/billing/trial-reminders.serv
 import { runPaymentReminders } from "@/modules/finance/dunning.service";
 import { sendAdminPaymentDigest } from "@/modules/finance/finance-notify";
 import { sendLeavingReminders } from "@/modules/move-checklist/leaving-notice.service";
+import { sendKycReminders } from "@/modules/hostels/kyc-reminders.service";
 
 export const runtime = "nodejs";
 // Emails are external I/O; a large hostel roster needs more than the default.
@@ -48,8 +49,10 @@ export async function POST(request: NextRequest) {
     const digest = await sendAdminPaymentDigest();
     // Move-out notices (E5): the day before, on the day, and after it until done.
     const leaving = await sendLeavingReminders().catch(() => ({ leavingReminders: 0 }));
+    // Daily "Complete your KYC" naming the steps left (Go: hostels.KycReminders).
+    const kycReminders = await sendKycReminders().catch(() => ({ error: "KYC reminders failed." }));
 
-    return successResponse({ ...reminders, ...leaving, digest, renewals, trials }, "Payment reminders processed");
+    return successResponse({ ...reminders, ...leaving, digest, kycReminders, renewals, trials }, "Payment reminders processed");
   } catch (error) {
     return handleRouteError(error);
   }

@@ -347,10 +347,8 @@ export async function getBranchesSummary(principal: ApiPrincipal) {
         beds,
         collected: money.paidAmount,
         /** First exterior photo — the branch's face in the app's switcher. */
-        // A branch with no exterior photo of its own wears its main hostel's.
-        coverUrl:
-          exterior.get(hostel._id.toString()) ??
-          (hostel.parentHostelId ? (exterior.get(hostel.parentHostelId.toString()) ?? null) : null),
+        // Its own photo only: a branch without one shows the branch mark, not its main hostel's building.
+        coverUrl: exterior.get(hostel._id.toString()) ?? null,
         due: Math.max(0, money.dueAmount - money.paidAmount),
         id: hostel._id.toString(),
         isBranch: Boolean(hostel.parentHostelId),

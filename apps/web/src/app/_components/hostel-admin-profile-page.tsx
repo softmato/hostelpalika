@@ -28,6 +28,7 @@ import {
   type LocationPickerValue,
 } from "@/components/maps/location-picker";
 import { facilityOptions } from "@/app/_components/registration-fields";
+import { BacklinkPanel } from "@/app/_components/backlink-panel";
 import { RoomPhotosSection } from "@/app/_components/room-types-panel";
 import { useMediaViewer } from "@/components/media-viewer";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,7 @@ type SectionId =
   | "location"
   | "contact"
   | "photos"
+  | "link"
   | "requests";
 
 type SectionDef = {
@@ -129,6 +131,14 @@ const SECTIONS: SectionDef[] = [
     keywords: "gallery exterior interior pictures",
     id: "photos",
     label: "Photos",
+  },
+  {
+    description: "Link your own website or page here to rank higher.",
+    glyph: "link",
+    group: 1,
+    keywords: "backlink website facebook seo google link",
+    id: "link",
+    label: "Link to Us",
   },
   {
     description: "Changes the platform team has to verify before they apply.",
@@ -377,7 +387,10 @@ export const HostelAdminProfilePageContent = memo(
     const searchParams = useSearchParams();
     // Sent here by a Hostel KYC step (`?kyc=`): open the section it fills in.
     const [activeSection, setActiveSection] = useState<SectionId>(
-      () => KYC_SECTION[searchParams.get("kyc") ?? ""] ?? "overview",
+      () =>
+        KYC_SECTION[searchParams.get("kyc") ?? ""] ??
+        SECTIONS.find((section) => section.id === searchParams.get("section"))?.id ??
+        "overview",
     );
     // The admin's unsaved pin, tagged with the hostel it belongs to so a
     // workspace switch cannot carry one hostel's marker onto another.
@@ -1325,6 +1338,12 @@ export const HostelAdminProfilePageContent = memo(
                   );
                 })}
                 <RoomPhotosSection />
+              </SectionBody>
+            </div>
+
+            <div className={activeSection === "link" ? "" : "hidden"}>
+              <SectionBody active section={sectionById.link}>
+                {activeSection === "link" ? <BacklinkPanel /> : null}
               </SectionBody>
             </div>
 

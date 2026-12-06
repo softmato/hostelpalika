@@ -7,7 +7,8 @@ import { Glyph } from "@/components/glyph";
 import { usePortalResource } from "@/lib/portal-query";
 import { bsMonthName } from "@hostel/shared/calendar/bs";
 
-import { SectionCard } from "./portal-dashboard-ui";
+import { hostelStatus } from "./hostel-status";
+import { SectionCard, SoftBadge } from "./portal-dashboard-ui";
 
 type Summary = {
   hostels: Array<{
@@ -83,7 +84,10 @@ export function HostelBranchesCard() {
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold text-foreground">{row.name}</span>
-                <span className="block text-xs text-muted-foreground">{row.isBranch ? "Branch" : "Main hostel"}</span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {row.isBranch ? "Branch" : "Main hostel"}
+                  <SoftBadge tone={hostelStatus(row.status).tone}>{hostelStatus(row.status).label}</SoftBadge>
+                </span>
               </span>
               <Glyph className="size-4 text-muted-foreground transition-colors group-hover:text-brand-teal md:order-last" name="open" />
               <span className="col-span-3 grid grid-cols-4 gap-3 text-sm md:contents">

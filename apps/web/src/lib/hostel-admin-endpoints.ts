@@ -98,6 +98,8 @@ export const hostelAdminEndpoints = {
   /** Per-provider online checkout setup. Separate from the profile: it carries keys. */
   paymentGateways: "/api/v1/hostel-admin/finance/payment-gateways",
   paymentsReport: "/api/v1/hostel-admin/reports/payments",
+  /** The owner's own page that links to its public listing, and its last check. */
+  backlink: "/api/v1/hostel-admin/backlink",
   profile: "/api/v1/hostel-admin/profile",
   /** `near` disambiguates a bare place name with the hostel's saved locality. */
   profileGeocode: (query: string, near?: string) =>

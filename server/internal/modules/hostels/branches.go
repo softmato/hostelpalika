@@ -521,17 +521,16 @@ func (a *Admin) summary(c context.Context, p *authz.Principal) (summaryOut, erro
 	rows := make([]summaryRow, 0, len(hostels))
 	for _, h := range hostels {
 		id, _ := h.Lookup("_id").ObjectIDOK()
-		parent, isBranch := h.Lookup("parentHostelId").ObjectIDOK()
+		_, isBranch := h.Lookup("parentHostelId").ObjectIDOK()
 		beds := rawNum(h.Lookup("capacitySummary", "totalBeds"), 0)
 		vacant := rawNum(h.Lookup("capacitySummary", "vacantBeds"), 0)
 		var occupancy any
 		if beds > 0 {
 			occupancy = math.Floor((beds-vacant)/beds*100 + 0.5)
 		}
+		// A branch shows only its own photo; without one the client draws the branch mark,
+		// never the main hostel's building, which read as the branch being that hostel.
 		cover := exterior[id]
-		if cover == nil && isBranch {
-			cover = exterior[parent]
-		}
 		m := money[id]
 		rows = append(rows, summaryRow{strField(h, "location", "area"), strField(h, "location", "city"), strField(h, "branchLabel"), beds, m[1], cover, max(0, m[0]-m[1]), id.Hex(), isBranch, strField(h, "name"), occupancy,
 			complaints[id], residents[id], strField(h, "slug"), strField(h, "status"), allTime[id][2]})

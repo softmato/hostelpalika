@@ -29,11 +29,15 @@ export const GLYPHS = {
     "M3 20.5h18",
     "M8 9h1.5M8 12.5h1.5M8 16h1.5M16 13.5h.5M16 17h.5",
   ],
+  // A hostel and its smaller branch, the arc running from one roof to the other —
+  // a building, so it never reads as the code fork (`git-branch`) it used to be.
   branch: [
-    "M6 3.5v10",
-    "M8.5 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
-    "M20.5 6.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
-    "M18 9c0 4.6-3.4 6.6-9.4 7.6",
+    "M3.5 20.5v-9L7.5 8l4 3.5v9",
+    "M6.3 20.5v-3.2h2.4v3.2",
+    "M14 20.5V15l3.25-2.8 3.25 2.8v5.5",
+    "M3 20.5h18",
+    "M8.2 5.6c3.3-2.6 7.6-1.6 8.8 4.4",
+    "M15.3 8.8l1.7 1.3 1.2-1.8",
   ],
   daily: [
     "M8.5 5H7a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.5",

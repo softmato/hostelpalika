@@ -199,6 +199,14 @@ midnight bills each month on its first day. Every other day's run answers
 - Header: `x-cron-secret`: `<CRON_SECRET>`
 - Crontab: `5 * * * *` (hourly; each connected hostel is backed up once a day, oldest first)
 
+## 19. Backlink recheck
+
+- Title: `Backlink recheck`
+- URL: `https://hostelpalika.com/api/v1/cron/backlink-recheck`
+- Method: `POST`
+- Header: `x-cron-secret`: `<CRON_SECRET>`
+- Crontab: `30 11 * * *` (daily; up to 30 saved hostel links older than a week are fetched again)
+
 `/api/v1/cron/platform-backup` is not scheduled here: the GitHub backup workflow and the
 restore drill post to it (docs/BACKUP.md).
 

@@ -35,6 +35,7 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.POST("/billing/checkout", admin, a.checkout)
 	g.POST("/billing/claim", admin, a.claim)
 	g.POST("/billing/renew", admin, a.renew)
+	g.POST("/billing/cancel-invoice", admin, a.cancelInvoice)
 	g.GET("/billing/pay-instructions", admin, httpx.ETag(), a.payInstructions)
 	g.GET("/billing/documents/:kind/:number", staff, a.document)
 }

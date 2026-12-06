@@ -504,6 +504,14 @@ export default function ManageSettingsScreen() {
               subtitle="Your name and logo in the app"
               title="Branding"
             />
+            <RowDivider inset />
+            <ListRow
+              icon="link"
+              iconBgColor="#007AFF"
+              onPress={() => router.push("/manage/backlink")}
+              subtitle="Link your website to rank higher"
+              title="Link to Us"
+            />
             {attendance ? (
               <>
                 <RowDivider inset />

@@ -186,6 +186,7 @@ switched off.
 | ☑ | `hostel-purge` | daily 08:45 | `45 8 * * *` | erases archived hostels past grace, incl. R2 objects |
 | ☑ | `ledger-drift` | daily 08:45 | `45 8 * * *` | scans every invoice for drift |
 | ☑ | `complaint-sla` | daily 09:45 | `45 9 * * *` | flags complaints past SLA, alerts once |
+| ☑ | `backlink-recheck` | daily 11:30 | `30 11 * * *` | re-fetches up to 30 hostel backlinks checked over a week ago |
 | ☑ | `attendance-maintenance` | daily 10:45 | `45 10 * * *` | absence alerts + attendance-log retention purge |
 | ☑ | `gateway-health` | daily 12:15 | `15 12 * * *` | is each hostel's online checkout working |
 | ☑ | `gateway-settlement-recon` | Mondays 09:45 | `45 9 * * 1` | weekly settlement reconciliation |
@@ -350,6 +351,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | POST | `/api/v1/cron/account-purge` | validateCronRequest | max60s | users |
 | ☑ | POST | `/api/v1/cron/attendance-maintenance` | validateCronRequest | max60s | attendance |
 | ☑ | POST | `/api/v1/cron/billing-cycle` | validateCronRequest | max60s | finance |
+| ☑ | POST | `/api/v1/cron/backlink-recheck` | validateCronRequest | max300s | hostels |
 | ☑ | POST | `/api/v1/cron/complaint-sla` | validateCronRequest | max60s | complaints |
 | ☑ | POST | `/api/v1/cron/customer-backup` | validateCronRequest | max300s | backup |
 | ☑ | POST | `/api/v1/cron/gateway-expiry-sweep` | validateCronRequest | max120s | finance |
@@ -422,6 +424,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/api/v1/hostel-admin/attendance/alerts` | cap:viewNightStatus | etag | attendance |
 | ☑ | PATCH | `/api/v1/hostel-admin/attendance/alerts/:id/resolve` | cap:updateNightStatus |  | attendance |
 | ☑ | GET PATCH | `/api/v1/hostel-admin/attendance/settings` | requireHostelAdminPrincipal | etag | attendance |
+| ☑ | GET PUT | `/api/v1/hostel-admin/backlink` | requireHostelAdminPrincipal | etag | hostels |
 | ☑ | GET POST | `/api/v1/hostel-admin/backup` | requireHostelAdminPrincipal | max300s | backup |
 | ☑ | DELETE POST | `/api/v1/hostel-admin/backup/drive` | requireHostelAdminPrincipal |  | backup |
 | ☑ | GET | `/api/v1/hostel-admin/backup/drive/callback` | public |  | backup |
@@ -433,6 +436,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | POST | `/api/v1/hostel-admin/billing/claim` | requireHostelAdminPrincipal |  | billing |
 | ☑ | GET | `/api/v1/hostel-admin/billing/documents/:kind/:number` | requireHostelStaffPrincipal |  | billing |
 | ☑ | GET | `/api/v1/hostel-admin/billing/pay-instructions` | requireHostelAdminPrincipal | etag | billing |
+| ☑ | POST | `/api/v1/hostel-admin/billing/cancel-invoice` | requireHostelAdminPrincipal |  | billing |
 | ☑ | POST | `/api/v1/hostel-admin/billing/renew` | requireHostelAdminPrincipal |  | billing |
 | ☑ | GET | `/api/v1/hostel-admin/bookings` | requireHostelAdminPrincipal | etag | bookings, hostels |
 | ☑ | POST | `/api/v1/hostel-admin/bookings/:id/:action` | requireHostelAdminPrincipal |  | bookings |
@@ -443,6 +447,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/api/v1/hostel-admin/branches/:branchId` | requireHostelAdminPrincipal | etag | billing, hostels |
 | ☑ | GET | `/api/v1/hostel-admin/branches/names` | requireHostelStaffPrincipal | etag | hostels |
 | ☑ | GET | `/api/v1/hostel-admin/branches/summary` | requireHostelAdminPrincipal | etag | hostels |
+| ☑ | GET PUT | `/api/v1/hostel-admin/branding` | requireHostelAdminPrincipal | etag | hostels |
 | ☑ | GET POST | `/api/v1/hostel-admin/community` | requireHostelStaffPrincipal | etag | community |
 | ☑ | DELETE PATCH | `/api/v1/hostel-admin/community/:postId/hide` | requireHostelStaffPrincipal |  | community |
 | ☑ | GET | `/api/v1/hostel-admin/complaints` | cap:viewComplaints | redis etag | complaints |

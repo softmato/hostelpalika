@@ -11,6 +11,7 @@ import { useState } from "react";
 import { BranchForm } from "./branch-registration-form";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 
+import { hostelStatus } from "./hostel-status";
 import { PortalPageHeader, SectionCard, SoftBadge } from "./portal-dashboard-ui";
 
 const BRANCHES = "/api/v1/hostel-admin/branches";
@@ -38,14 +39,6 @@ type BranchesView = {
   };
 };
 
-const STATUS: Record<
-  string,
-  { label: string; tone: "amber" | "green" | "rose" | "slate" }
-> = {
-  PENDING_APPROVAL: { label: "Waiting for our call", tone: "amber" },
-  PUBLISHED: { label: "Live", tone: "green" },
-  REJECTED: { label: "Not approved", tone: "rose" },
-};
 
 /** `lock` — why this workspace can't use branches (`branchesLock`); the screen says so instead of fetching. */
 export function HostelBranchesPageContent({ lock = null }: { lock?: string | null }) {
@@ -122,10 +115,7 @@ export function HostelBranchesPageContent({ lock = null }: { lock?: string | nul
         {view ? (
           <ul className="grid gap-3 sm:grid-cols-2">
             {[view.main, ...view.branches].map((branch, index) => {
-              const status = STATUS[branch.status] ?? {
-                label: branch.status,
-                tone: "slate" as const,
-              };
+              const status = hostelStatus(branch.status);
 
               return (
                 <li key={branch.id}>

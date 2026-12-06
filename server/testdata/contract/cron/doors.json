@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "platform-push wrong secret",
@@ -40,7 +40,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "gateway-expiry-sweep no secret",
@@ -60,7 +60,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "gateway-expiry-sweep wrong secret",
@@ -83,7 +83,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "notification-dispatch no secret",
@@ -103,7 +103,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "notification-dispatch wrong secret",
@@ -126,7 +126,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "meal-call-reminders no secret",
@@ -146,7 +146,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "meal-call-reminders wrong secret",
@@ -169,7 +169,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "night-status-prompt no secret",
@@ -189,7 +189,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "night-status-prompt wrong secret",
@@ -212,7 +212,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "push-receipts no secret",
@@ -232,7 +232,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "push-receipts wrong secret",
@@ -255,7 +255,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "refresh-nearby-places no secret",
@@ -275,7 +275,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "refresh-nearby-places wrong secret",
@@ -298,7 +298,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "customer-backup no secret",
@@ -318,7 +318,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "customer-backup wrong secret",
@@ -341,7 +341,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "billing-cycle no secret",
@@ -361,7 +361,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "billing-cycle wrong secret",
@@ -384,7 +384,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "payment-reminders no secret",
@@ -404,7 +404,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "payment-reminders wrong secret",
@@ -427,7 +427,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "purge-expired-otps no secret",
@@ -447,7 +447,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "purge-expired-otps wrong secret",
@@ -470,7 +470,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "account-purge no secret",
@@ -490,7 +490,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "account-purge wrong secret",
@@ -513,7 +513,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "hostel-purge no secret",
@@ -533,7 +533,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "hostel-purge wrong secret",
@@ -556,7 +556,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "ledger-drift no secret",
@@ -576,7 +576,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "ledger-drift wrong secret",
@@ -599,7 +599,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "complaint-sla no secret",
@@ -619,7 +619,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "complaint-sla wrong secret",
@@ -642,7 +642,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "attendance-maintenance no secret",
@@ -662,7 +662,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "attendance-maintenance wrong secret",
@@ -685,7 +685,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "gateway-health no secret",
@@ -705,7 +705,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "gateway-health wrong secret",
@@ -728,7 +728,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "gateway-settlement-recon no secret",
@@ -748,7 +748,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "gateway-settlement-recon wrong secret",
@@ -771,7 +771,50 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink-recheck no secret",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/cron/backlink-recheck"
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Unauthorized",
+        "errorCode": "UNAUTHORIZED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink-recheck wrong secret",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/cron/backlink-recheck",
+      "headers": {
+        "x-cron-secret": "wrong-secret"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Unauthorized",
+        "errorCode": "UNAUTHORIZED"
+      }
+    },
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "platform-backup no secret",
@@ -791,7 +834,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "platform-backup wrong secret",
@@ -814,7 +857,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "purge-expired-otps bearer wrong",
@@ -837,7 +880,7 @@
         "errorCode": "UNAUTHORIZED"
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "purge-expired-otps run",
@@ -862,7 +905,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "purge-expired-otps run bearer",
@@ -887,7 +930,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "platform-backup invalid body",
@@ -934,6 +977,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 2bcde4d2"
+    "recorded": "http://localhost:3100"
   }
 ]

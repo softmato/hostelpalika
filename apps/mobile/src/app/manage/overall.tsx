@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { openInBranch } from "@/components/hostel-switcher";
 import { AppBar } from "@/components/ui/app-bar";
+import { Badge } from "@/components/ui/badge";
 import { Glyph } from "@/components/ui/glyph";
 import { Meter } from "@/components/ui/meter";
 import { Screen } from "@/components/ui/screen";
@@ -15,6 +16,7 @@ import { useResource } from "@/hooks/use-resource";
 import { type AdminBranchRow, getBranchesSummary } from "@/lib/admin-api";
 import { API_BASE_URL } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
+import { hostelStatus } from "@/lib/hostel-status";
 import { absoluteMediaUrl } from "@/lib/media";
 
 /** All months owed; the month's own shortfall on a server too old to say. */
@@ -68,6 +70,7 @@ function HostelCard({ month, row }: { month: string; row: AdminBranchRow }) {
             {[kind, row.area].filter(Boolean).join(" · ")}
           </Text>
         </View>
+        <Badge label={hostelStatus(row.status).label} tone={hostelStatus(row.status).tone} />
         <Glyph color={colors.mutedForeground} name="chevron-forward" size={16} />
       </View>
 

@@ -57,6 +57,8 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.PATCH("/settings/community", admin, a.communityPatch)
 	g.GET("/branding", admin, httpx.ETag(), a.brandingGet)
 	g.PUT("/branding", admin, a.brandingPut)
+	g.GET("/backlink", admin, httpx.ETag(), a.backlinkGet)
+	g.PUT("/backlink", admin, a.backlinkPut)
 	v1.GET("/account/branding", httpx.ETag(), a.brandingRead)
 	g.GET("/payout-account", admin, httpx.ETag(), a.payoutGet)
 	g.PUT("/payout-account", admin, a.payoutPut)

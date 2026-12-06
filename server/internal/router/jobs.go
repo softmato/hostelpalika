@@ -285,7 +285,9 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 					slog.WarnContext(ctx, "leaving reminders failed", "category", "jobs", "error", err.Error())
 					leaving = ordered.Map{{Key: "leavingReminders", Value: 0}}
 				}
-				return append(append(out, leaving...), ordered.Map{{Key: "digest", Value: digest}, {Key: "renewals", Value: renewals}, {Key: "trials", Value: trials}}...), nil
+				kycSent, err := (&hostels.Admin{DB: db}).KycReminders(ctx, s.Notify, now)
+				kyc := soft(ctx, "KYC reminders failed.", kycSent, err)
+				return append(append(out, leaving...), ordered.Map{{Key: "digest", Value: digest}, {Key: "kycReminders", Value: kyc}, {Key: "renewals", Value: renewals}, {Key: "trials", Value: trials}}...), nil
 			}},
 		&jobs.Job{Name: "purge-expired-otps", Schedule: "45 8 * * *", Deadline: minute, Message: "Expired OTP challenges purged",
 			Run: func(ctx context.Context) (any, error) {
@@ -311,6 +313,8 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 			Run: func(ctx context.Context) (any, error) { return j.Complaints.RunSLA(ctx, time.Now()) }},
 		&jobs.Job{Name: "attendance-maintenance", Schedule: "45 10 * * *", Deadline: minute, Message: "Attendance maintenance processed",
 			Run: func(ctx context.Context) (any, error) { return attendanceJobs.Maintenance(ctx, time.Now()) }},
+		&jobs.Job{Name: "backlink-recheck", Schedule: "30 11 * * *", Deadline: 5 * minute, Heavy: true, Message: "Backlinks rechecked",
+			Run: func(ctx context.Context) (any, error) { return hostels.RecheckBacklinks(ctx, db, time.Now()) }},
 		&jobs.Job{Name: "gateway-health", Schedule: "15 12 * * *", Deadline: 5 * minute, Heavy: true, Message: "Gateway health checked",
 			Run: func(ctx context.Context) (any, error) {
 				hostels, err := j.Gateway.RunGatewayHealth(ctx, time.Now(), "CRON")

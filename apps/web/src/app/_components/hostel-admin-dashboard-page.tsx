@@ -25,6 +25,7 @@ import Link from "next/link";
 import { memo, useState } from "react";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
+import { BacklinkCard } from "@/app/_components/backlink-panel";
 import { HostelBranchesCard } from "@/app/_components/hostel-branches-card";
 import { HostelFreeMonthCard } from "@/app/_components/hostel-free-month-card";
 import { HostelKycBanner } from "@/app/_components/hostel-admin-kyc-page";
@@ -467,6 +468,7 @@ export const HostelAdminDashboardPageContent = memo(
         <Message value={message} />
         <HostelKycBanner />
         <HostelFreeMonthCard />
+        <BacklinkCard />
         {loading ? <HostelAdminDashboardSkeleton /> : null}
         <BalanceNowCard />
 

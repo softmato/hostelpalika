@@ -1,0 +1,213 @@
+[
+  {
+    "name": "backlink empty",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Link loaded",
+        "data": {
+          "backlink": {
+            "checkedAt": null,
+            "status": null,
+            "url": ""
+          },
+          "pageUrl": "https://hostelpalika.com/hostels/main-hostel"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink bad scheme",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {
+        "url": "ftp://example.com/"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Paste the full link, starting with https://",
+        "errorCode": "INVALID_URL"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink url required",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "url": [
+              "Invalid input: expected string, received undefined"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected string, received undefined",
+              "path": "url"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink private address refused",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {
+        "url": "http://127.0.0.1/admin"
+      }
+    },
+    "masks": [
+      "data.backlink.checkedAt"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Link checked",
+        "data": {
+          "backlink": {
+            "checkedAt": "2026-12-06T12:50:03.995Z",
+            "status": "UNREACHABLE",
+            "url": "http://127.0.0.1/admin"
+          },
+          "pageUrl": "https://hostelpalika.com/hostels/main-hostel"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink social page taken on trust",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {
+        "url": "https://www.facebook.com/mainhostel"
+      }
+    },
+    "masks": [
+      "data.backlink.checkedAt"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Link checked",
+        "data": {
+          "backlink": {
+            "checkedAt": "2026-12-06T12:50:04.077Z",
+            "status": "SELF_REPORTED",
+            "url": "https://www.facebook.com/mainhostel"
+          },
+          "pageUrl": "https://hostelpalika.com/hostels/main-hostel"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink reads back",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      }
+    },
+    "masks": [
+      "data.backlink.checkedAt"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Link loaded",
+        "data": {
+          "backlink": {
+            "checkedAt": "2026-12-06T12:50:04.077Z",
+            "status": "SELF_REPORTED",
+            "url": "https://www.facebook.com/mainhostel"
+          },
+          "pageUrl": "https://hostelpalika.com/hostels/main-hostel"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "backlink cleared",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/backlink",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {
+        "url": ""
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Link checked",
+        "data": {
+          "backlink": {
+            "checkedAt": null,
+            "status": null,
+            "url": ""
+          },
+          "pageUrl": "https://hostelpalika.com/hostels/main-hostel"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

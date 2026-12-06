@@ -6,6 +6,7 @@ import { Pressable, View } from "react-native";
 import { useBranchesLock } from "@/components/hostel-switcher";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
+import { hostelStatus } from "@/lib/hostel-status";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Glyph } from "@/components/ui/glyph";
@@ -25,15 +26,6 @@ import { toastError, toastSuccess } from "@/lib/toast";
 import { API_BASE_URL } from "@/lib/api";
 import { absoluteMediaUrl } from "@/lib/media";
 
-const STATUS: Record<
-  string,
-  { label: string; tone: "neutral" | "success" | "warning" | "danger" }
-> = {
-  DRAFT: { label: "KYC to finish", tone: "warning" },
-  PENDING_APPROVAL: { label: "Waiting for our call", tone: "warning" },
-  PUBLISHED: { label: "Live", tone: "success" },
-  REJECTED: { label: "Not approved", tone: "danger" },
-};
 
 /** Max only, owner only (`useBranchesLock`) — says so instead of fetching a 403. */
 export default function BranchesScreen() {
@@ -128,10 +120,7 @@ function BranchList({ header }: { header: ReactNode }) {
           />
           <Card className="gap-1" padding="px-4 py-1">
             {[main, ...branches.data.branches].map((branch) => {
-              const status = STATUS[branch.status] ?? {
-                label: branch.status,
-                tone: "neutral" as const,
-              };
+              const status = hostelStatus(branch.status);
               const cover = absoluteMediaUrl(branch.coverUrl, API_BASE_URL);
 
               return (

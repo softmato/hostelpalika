@@ -4,8 +4,8 @@ import { resolveHostelPhotoUrls } from "@/lib/hostel-photos";
 import type { PublicListingTier } from "@/lib/listing-tier";
 import type { NearbyPlaceType } from "@/lib/maps/types";
 
-export const DEFAULT_HOSTEL_IMAGE =
-  "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1400&q=80";
+/** Shown for a published hostel with no photo yet: HostelPalika, "Hostel has not uploaded photos yet". */
+export const DEFAULT_HOSTEL_IMAGE = "/hostel-no-photo.webp";
 
 export type PublicHostel = {
   otherBranches?: PublicBranch[];

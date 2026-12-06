@@ -160,6 +160,12 @@ const hostelSettingsSchema = new Schema(
       logoAssetId: { default: null, ref: "FileAsset", type: Schema.Types.ObjectId },
       logoUrl: { default: "", trim: true, type: String },
     },
+    /** A page of the hostel's own that links to its HostelPalika page. See `hostel-backlink.service`. */
+    backlink: {
+      checkedAt: { default: null, type: Date },
+      status: { default: null, enum: ["NOT_FOUND", "SELF_REPORTED", "UNREACHABLE", "VERIFIED", null], type: String },
+      url: { default: "", maxlength: 500, trim: true, type: String },
+    },
     /** What a resident can take on khata, and its price. See `khata.service`. */
     khataItems: {
       type: [

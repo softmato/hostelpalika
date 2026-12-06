@@ -13,12 +13,16 @@ import {
 import { useEffect, useState } from "react";
 
 import { formatBsAdDate } from "@hostel/shared/calendar/bs";
-import { billingCycles, cycleTotal, planRank, type BillingCycle } from "@hostel/shared/plans/catalog";
+import { billingCycles, cycleTotal, getPlan, planRank, type BillingCycle } from "@hostel/shared/plans/catalog";
+import { lifetimeOfferFor, lifetimeWindow } from "@hostel/shared/plans/lifetime";
 
-import { CheckoutHandoffButton } from "@/app/_components/checkout-handoff";
+import { CheckoutHandoffButton, useCheckoutHandoff } from "@/app/_components/checkout-handoff";
+import { useConfirm } from "@/app/_components/confirm-dialog";
 import { HostelFreeMonthCard } from "@/app/_components/hostel-free-month-card";
+import { LifetimeDeal, useLifetimeAvailability } from "@/app/_components/lifetime-deal";
 import { PayPlanButton, PayPlanPanel } from "@/app/_components/hostel-admin-pay-plan";
 import { PlanMark } from "@/app/_components/plan-mark";
+import { BillingToggle, PlanCards, type PlanBuy } from "@/app/_components/plans-cards";
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
 import { useSiteConfig } from "@/components/site-config-provider";
 import {
@@ -376,9 +380,229 @@ function UpgradeDialog({
   );
 }
 
+/** An unpaid plan invoice the owner raised, and nothing paid on it: theirs to withdraw. */
+function cancellable(plan: BillingPlan) {
+  return plan.amountDue > 0 && plan.amountPaid <= 0 && !plan.lifetime;
+}
+
+/**
+ * Withdraws the open plan invoice so another plan can be bought. The server
+ * refuses when money or a proof is on it, or our team raised it, and says why.
+ */
+function CancelInvoiceButton({ onCancelled }: { onCancelled: () => void }) {
+  const { confirm, confirmDialog } = useConfirm();
+  const [busy, setBusy] = useState(false);
+
+  async function cancel() {
+    const ok = await confirm({
+      actionLabel: "Cancel invoice",
+      cancelLabel: "Keep it",
+      description: "Nothing will be owed on it, and you can buy any plan.",
+      title: "Cancel this invoice?",
+      tone: "destructive",
+    });
+
+    if (!ok) return;
+    setBusy(true);
+
+    try {
+      await browserApi("/api/v1/hostel-admin/billing/cancel-invoice", { method: "POST" });
+      toast.success({ description: "Choose the plan you want.", title: "Invoice cancelled" });
+      onCancelled();
+    } catch (error) {
+      toast.error({
+        description: error instanceof Error ? error.message : "Try again.",
+        title: "Could not cancel the invoice",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-destructive transition hover:border-destructive/40 disabled:opacity-60"
+        disabled={busy}
+        onClick={() => void cancel()}
+        type="button"
+      >
+        {busy ? <Loader2 className="size-3.5 animate-spin" /> : null}
+        Cancel invoice
+      </button>
+      {confirmDialog}
+    </>
+  );
+}
+
+/**
+ * The `/plans-pricing` cards, opened over the bill. A card's button raises the
+ * plan invoice and goes straight to Softmato checkout, so the owner buys here
+ * instead of comparing on the public page and finding their way back. The
+ * server takes the same plan or a bigger one; anything else is shown, disabled,
+ * with the reason on its button.
+ */
+function PlansDialog({
+  onClose,
+  onRaised,
+  plan,
+}: {
+  onClose: () => void;
+  onRaised: () => void;
+  plan: BillingPlan;
+}) {
+  const { identity, lifetime, plans: catalog } = useSiteConfig();
+  const [cycle, setCycle] = useState<BillingCycle>(
+    (["monthly", "halfYearly", "annual"] as const).find((id) => id === plan.cycle) ?? "annual",
+  );
+  const [busy, setBusy] = useState("");
+  const [tab, setTab] = useState<"standard" | "lifetime">("standard");
+  const { availability } = useLifetimeAvailability();
+  // The same test the public page uses: on sale, with a plan to sell. A lifetime
+  // hostel has nothing left to buy, so it never sees the tab.
+  const lifetimeOpen =
+    !plan.lifetime &&
+    lifetimeWindow(lifetime) === "open" &&
+    lifetime.offers.some((offer) => getPlan(catalog, offer.planId) && lifetimeOfferFor(lifetime, offer.planId));
+  const shown = lifetimeOpen ? tab : "standard";
+  // Hidden, not unmounted, while the checkout overlay runs: a modal dialog
+  // would block clicks on that overlay's Retry and Close.
+  const [away, setAway] = useState(false);
+  const handoff = useCheckoutHandoff();
+  const current = plan.planId ?? "";
+
+  async function buy(planId: string) {
+    setBusy(planId);
+
+    try {
+      const result = await browserApi<{ reused: boolean }>("/api/v1/hostel-admin/billing/renew", {
+        body: JSON.stringify({ cycle, planId }),
+        method: "POST",
+      });
+      onRaised();
+
+      if (result.reused) {
+        toast.success({
+          description: "You already have an open plan invoice — pay that one below.",
+          title: "Invoice already open",
+        });
+        onClose();
+        return;
+      }
+
+      setAway(true);
+      await handoff.start({
+        endpoint: "/api/v1/hostel-admin/billing/checkout",
+        onClose,
+        preparing: "Setting up your plan payment",
+      });
+    } catch (error) {
+      failed(error);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const action: PlanBuy = (tier) => {
+    const blocked = plan.lifetime
+      ? "You're on Lifetime"
+      : plan.amountDue > 0
+        ? "Invoice open, see above"
+        : current && planRank(catalog, tier.id) < planRank(catalog, current)
+          ? "Below your plan"
+          : "";
+
+    return {
+      disabled: Boolean(blocked) || Boolean(busy) || handoff.busy,
+      label:
+        blocked ||
+        (busy === tier.id ? "Opening checkout…" : tier.id === current ? `Extend ${tier.name}` : `Buy ${tier.name}`),
+      onClick: () => void buy(tier.id),
+    };
+  };
+
+  return (
+    <>
+    <Dialog onOpenChange={(open) => (open ? undefined : onClose())} open={!away}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
+        <DialogHeader>
+          <DialogTitle>Plans</DialogTitle>
+          <DialogDescription>
+            Paid on Softmato&apos;s secure checkout. A new plan&apos;s time is added after your current period.
+          </DialogDescription>
+        </DialogHeader>
+        {plan.lifetime ? (
+          <p className="rounded-xl border border-brand-teal/30 bg-brand-teal/10 px-4 py-3 text-sm text-foreground">
+            Your hostel is on the Lifetime plan. There is nothing to renew or pay, ever.
+          </p>
+        ) : (
+          <>
+            {plan.amountDue > 0 ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+                <p className="min-w-0 flex-1 text-foreground">
+                  An invoice of {rupees(plan.amountDue)} is open.{" "}
+                  {cancellable(plan) ? "Pay it from the bill, or cancel it to choose another plan." : "Pay it from the bill first."}
+                </p>
+                {cancellable(plan) ? <CancelInvoiceButton onCancelled={onRaised} /> : null}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {lifetimeOpen ? (
+                <div className="inline-flex rounded-full border border-border bg-muted/60 p-1">
+                  {(
+                    [
+                      { id: "standard", label: "Standard plans" },
+                      { id: "lifetime", label: "Lifetime offer" },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      aria-pressed={shown === chip.id}
+                      className={cn(
+                        "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+                        shown === chip.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                      )}
+                      key={chip.id}
+                      onClick={() => setTab(chip.id)}
+                      type="button"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {shown === "standard" ? <BillingToggle catalog={catalog} cycle={cycle} onCycleChange={setCycle} /> : null}
+            </div>
+            {shown === "standard" ? (
+              <div className="[&>div]:mt-2">
+                <PlanCards buy={action} catalog={catalog} cycle={cycle} />
+              </div>
+            ) : (
+              // Its buttons go to the lifetime checkout, which skips the sign-in step for a signed-in owner.
+              <div className="[&>section]:mt-0">
+                <LifetimeDeal availability={availability} catalog={catalog} deal={lifetime} identity={identity} />
+              </div>
+            )}
+            <a
+              className="mx-auto text-xs font-semibold text-brand-teal hover:underline"
+              href="/plans-pricing"
+              rel="noopener"
+              target="_blank"
+            >
+              Full plan details
+            </a>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+    {handoff.overlay}
+    </>
+  );
+}
+
 function PlanCard({ onRaised, plan }: { onRaised: () => void; plan: BillingPlan }) {
   const { plans: catalog } = useSiteConfig();
   const [upgrading, setUpgrading] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
   const [renewing, setRenewing] = useState(false);
   const days = plan.daysRemaining;
   const expiring = days !== null && days <= 14;
@@ -502,16 +726,15 @@ function PlanCard({ onRaised, plan }: { onRaised: () => void; plan: BillingPlan 
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {isRunning(plan) ? null : <PayPlanButton />}
-          {/* A new tab: the owner compares plans and comes back to this bill. */}
-          <a
+          {cancellable(plan) ? <CancelInvoiceButton onCancelled={onRaised} /> : null}
+          <button
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-foreground transition hover:border-brand-teal/40"
-            href="/plans-pricing"
-            rel="noopener"
-            target="_blank"
+            onClick={() => setPlansOpen(true)}
+            type="button"
           >
             <LayoutList className="size-3.5" />
             See plans
-          </a>
+          </button>
           {canChoose ? (
             <button
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-teal px-3 text-xs font-bold text-white transition hover:brightness-110"
@@ -556,6 +779,9 @@ function PlanCard({ onRaised, plan }: { onRaised: () => void; plan: BillingPlan 
         </div>
       </div>
 
+      {plansOpen ? (
+        <PlansDialog onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} />
+      ) : null}
       {upgrading ? (
         <UpgradeDialog
           current={plan.planId ?? ""}

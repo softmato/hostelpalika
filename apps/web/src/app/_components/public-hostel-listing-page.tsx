@@ -260,16 +260,43 @@ function PublicHostelListingPageContent() {
     return rows.map(({ summary }) => summary);
   }, [selectedFood, hostelRows, sortBy, selectedCollege]);
 
-  const areaOptions = useMemo(() => {
-    const areas = new Set<string>(["All Areas"]);
+  // Area list: each city with its areas nested under it, counted from the same
+  // rows the result panel shows. A city's count already includes its areas, so
+  // the areas are indented — side by side they read as extra hostels.
+  const liveAreaOptions = useMemo(() => {
+    const cities = new Map<string, { count: number; areas: Map<string, number> }>();
 
-    hostels.forEach((hostel) => {
-      if (hostel.location.city) areas.add(hostel.location.city);
-      if (hostel.location.area) areas.add(hostel.location.area);
+    filtered.forEach(({ area, city }) => {
+      const cityName = city?.trim() || area?.trim();
+      if (!cityName) return;
+      const entry = cities.get(cityName) ?? { areas: new Map<string, number>(), count: 0 };
+      entry.count += 1;
+      const areaName = area?.trim();
+      if (areaName && areaName !== cityName) {
+        entry.areas.set(areaName, (entry.areas.get(areaName) ?? 0) + 1);
+      }
+      cities.set(cityName, entry);
     });
 
-    return [...areas];
-  }, [hostels]);
+    const options: { count: number; name: string; nested: boolean }[] = [
+      { count: filtered.length, name: "All Areas", nested: false },
+    ];
+    [...cities.entries()]
+      .sort((a, b) => b[1].count - a[1].count)
+      .forEach(([cityName, entry]) => {
+        options.push({ count: entry.count, name: cityName, nested: false });
+        [...entry.areas.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .forEach(([areaName, count]) => options.push({ count, name: areaName, nested: true }));
+      });
+    return options;
+  }, [filtered]);
+
+  // The server narrows results to the picked area, so keep the list from the
+  // last unnarrowed fetch — otherwise picking an area hides every other one.
+  // Adjusted during render (React's "state from props" pattern), not in an effect.
+  const [areaOptions, setAreaOptions] = useState(liveAreaOptions);
+  if (selectedArea === "All Areas" && !isPending && areaOptions !== liveAreaOptions) setAreaOptions(liveAreaOptions);
 
   const handleClearAll = () => {
     reset();
@@ -361,32 +388,24 @@ function PublicHostelListingPageContent() {
                   Area
                 </p>
                 <div className="space-y-1 max-h-40 overflow-y-auto scrollbar-thin pr-1">
-                  {areaOptions.map((areaName) => {
+                  {areaOptions.map(({ count, name: areaName, nested }) => {
                     const active = selectedArea === areaName;
                     return (
                       <button
-                        key={areaName}
+                        key={`${nested ? "a" : "c"}:${areaName}`}
                         onClick={() => update({ area: areaName })}
                         className={cn(
-                          "flex items-center justify-between w-full text-left px-2 py-1.5 rounded-md text-xs font-semibold transition",
+                          "flex items-center justify-between w-full text-left px-2 py-1.5 rounded-md text-xs transition",
+                          nested ? "pl-5 font-medium" : "font-semibold",
                           active
                             ? "bg-brand-teal-soft/30 text-brand-teal"
                             : "text-foreground hover:bg-muted",
                         )}
                       >
-                        <span>{areaName}</span>
-                        {areaName !== "All Areas" && (
-                          <span className="text-[10px] font-normal text-muted-foreground">
-                            (
-                            {
-                              hostelRows.filter(
-                                ({ summary }) =>
-                                  summary.area === areaName || summary.city === areaName,
-                              ).length
-                            }
-                            )
-                          </span>
-                        )}
+                        <span className="truncate">{areaName}</span>
+                        <span className="ml-2 shrink-0 text-[10px] font-normal text-muted-foreground">
+                          ({count})
+                        </span>
                       </button>
                     );
                   })}

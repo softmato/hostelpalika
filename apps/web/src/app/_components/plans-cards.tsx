@@ -102,6 +102,13 @@ export type PlansEditor = {
  * setting. Under `prefers-reduced-motion` the content still fades — what goes
  * is the travel and the stagger, which is the part that causes trouble.
  */
+/**
+ * Inside the portal the card's button buys for the signed-in hostel instead of
+ * going to registration or the public checkout. `disabled` keeps the card but
+ * says why it cannot be bought (below the current plan, a bill already open).
+ */
+export type PlanBuy = (plan: PlanTier) => { disabled: boolean; label: string; onClick: () => void };
+
 export function useEntranceVariants() {
   const reduced = useReducedMotion();
 
@@ -389,12 +396,14 @@ function OpenServiceButton({ href, name }: { href: string; name: string }) {
 }
 
 export function PlanCard({
+  buy,
   catalog,
   cycle,
   editor,
   plan,
   reduced,
 }: {
+  buy?: PlanBuy;
   catalog: PlansConfig;
   cycle: BillingCycle;
   editor?: PlansEditor;
@@ -582,6 +591,20 @@ export function PlanCard({
               value={plan.ctaLabel}
             />
           </span>
+        ) : buy ? (
+          (() => {
+            const action = buy(plan);
+            return (
+              <button
+                className={cn(ctaClass, "disabled:pointer-events-none disabled:opacity-50")}
+                disabled={action.disabled}
+                onClick={action.onClick}
+                type="button"
+              >
+                {action.label}
+              </button>
+            );
+          })()
         ) : plan.ctaHref.startsWith("/register-hostel") ? (
           <GetPlanButton
             className={ctaClass}
@@ -700,11 +723,13 @@ export function PlanCard({
  */
 export function PlanCards({
   animate = true,
+  buy,
   catalog,
   cycle,
   editor,
 }: {
   animate?: boolean;
+  buy?: PlanBuy;
   catalog: PlansConfig;
   cycle: BillingCycle;
   editor?: PlansEditor;
@@ -718,6 +743,7 @@ export function PlanCards({
         {catalog.plans.map((plan) => (
           <div className="flex" key={plan.id}>
             <PlanCard
+              buy={buy}
               catalog={catalog}
               cycle={cycle}
               editor={editor}
@@ -740,6 +766,7 @@ export function PlanCards({
       {catalog.plans.map((plan) => (
         <motion.div className="flex" key={plan.id} variants={item}>
           <PlanCard
+            buy={buy}
             catalog={catalog}
             cycle={cycle}
             editor={editor}

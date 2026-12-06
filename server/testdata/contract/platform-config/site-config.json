@@ -2634,7 +2634,7 @@
                 },
                 "features": {
                   "description": "Everything the {siteName} hostel management system does — residents and rooms, fee collection, food, attendance and safety, notices, maintenance, parents and reports.",
-                  "title": "Hostel Management System Features"
+                  "title": "{siteName} Features — Hostel Management System"
                 },
                 "home": {
                   "description": "{siteName} is hostel management software for Nepal: owners, wardens, cooks, residents and parents manage rent, food and attendance. Find verified boys, girls and co-living hostels with photos, rent and reviews.",
@@ -2646,7 +2646,7 @@
                 },
                 "login": {
                   "description": "Log in to {siteName}. Residents, parents, hostel owners, wardens and cooks all sign in here.",
-                  "title": "Log in"
+                  "title": "{siteName} Login"
                 },
                 "map": {
                   "description": "Every verified hostel on {siteName} on one map of Nepal. Search by area, see what is nearby and get directions to the door.",
@@ -2658,7 +2658,7 @@
                 },
                 "plansPricing": {
                   "description": "Hostel management system pricing in Nepal. Plans from {fromPrice} a month — see what each plan includes for residents, fees, food, safety and reports.",
-                  "title": "Hostel Management Software Pricing — Plans \u0026 Features"
+                  "title": "{siteName} Pricing — Hostel Management Software Plans in Nepal"
                 },
                 "privacy": {
                   "description": "How {siteName} collects, uses and protects the personal data of residents, guardians, hostel staff and visitors.",
@@ -2674,7 +2674,7 @@
                 },
                 "signup": {
                   "description": "Create your {siteName} account to contact hostels in Nepal, join the hostel community and follow your hostel once you check in.",
-                  "title": "Create an Account"
+                  "title": "Sign Up for {siteName}"
                 },
                 "software": {
                   "description": "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",
@@ -5728,7 +5728,7 @@
                 },
                 "features": {
                   "description": "Everything the {siteName} hostel management system does — residents and rooms, fee collection, food, attendance and safety, notices, maintenance, parents and reports.",
-                  "title": "Hostel Management System Features"
+                  "title": "{siteName} Features — Hostel Management System"
                 },
                 "home": {
                   "description": "{siteName} is hostel management software for Nepal: owners, wardens, cooks, residents and parents manage rent, food and attendance. Find verified boys, girls and co-living hostels with photos, rent and reviews.",
@@ -5740,7 +5740,7 @@
                 },
                 "login": {
                   "description": "Log in to {siteName}. Residents, parents, hostel owners, wardens and cooks all sign in here.",
-                  "title": "Log in"
+                  "title": "{siteName} Login"
                 },
                 "map": {
                   "description": "Every verified hostel on {siteName} on one map of Nepal. Search by area, see what is nearby and get directions to the door.",
@@ -5752,7 +5752,7 @@
                 },
                 "plansPricing": {
                   "description": "Hostel management system pricing in Nepal. Plans from {fromPrice} a month — see what each plan includes for residents, fees, food, safety and reports.",
-                  "title": "Hostel Management Software Pricing — Plans \u0026 Features"
+                  "title": "{siteName} Pricing — Hostel Management Software Plans in Nepal"
                 },
                 "privacy": {
                   "description": "How {siteName} collects, uses and protects the personal data of residents, guardians, hostel staff and visitors.",
@@ -5768,7 +5768,7 @@
                 },
                 "signup": {
                   "description": "Create your {siteName} account to contact hostels in Nepal, join the hostel community and follow your hostel once you check in.",
-                  "title": "Create an Account"
+                  "title": "Sign Up for {siteName}"
                 },
                 "software": {
                   "description": "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",
@@ -8578,7 +8578,7 @@
                 },
                 "features": {
                   "description": "Everything the {siteName} hostel management system does — residents and rooms, fee collection, food, attendance and safety, notices, maintenance, parents and reports.",
-                  "title": "Hostel Management System Features"
+                  "title": "{siteName} Features — Hostel Management System"
                 },
                 "home": {
                   "description": "{siteName} is hostel management software for Nepal: owners, wardens, cooks, residents and parents manage rent, food and attendance. Find verified boys, girls and co-living hostels with photos, rent and reviews.",
@@ -8590,7 +8590,7 @@
                 },
                 "login": {
                   "description": "Log in to {siteName}. Residents, parents, hostel owners, wardens and cooks all sign in here.",
-                  "title": "Log in"
+                  "title": "{siteName} Login"
                 },
                 "map": {
                   "description": "Every verified hostel on {siteName} on one map of Nepal. Search by area, see what is nearby and get directions to the door.",
@@ -8602,7 +8602,7 @@
                 },
                 "plansPricing": {
                   "description": "Hostel management system pricing in Nepal. Plans from {fromPrice} a month — see what each plan includes for residents, fees, food, safety and reports.",
-                  "title": "Hostel Management Software Pricing — Plans \u0026 Features"
+                  "title": "{siteName} Pricing — Hostel Management Software Plans in Nepal"
                 },
                 "privacy": {
                   "description": "How {siteName} collects, uses and protects the personal data of residents, guardians, hostel staff and visitors.",
@@ -8618,7 +8618,7 @@
                 },
                 "signup": {
                   "description": "Create your {siteName} account to contact hostels in Nepal, join the hostel community and follow your hostel once you check in.",
-                  "title": "Create an Account"
+                  "title": "Sign Up for {siteName}"
                 },
                 "software": {
                   "description": "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",

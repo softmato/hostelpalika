@@ -202,6 +202,8 @@ const hostelSchema = new Schema(
     // and out of its own portal — `billing/subscription-access.ts` refuses an
     // archived hostel, which locks its staff out without a separate check.
     isDeleted: { type: Boolean, default: false },
+    /** Kathmandu date (YYYY-MM-DD) of the last daily KYC reminder (`kyc-reminders.service.ts`). */
+    kycRemindedOn: { default: null, type: String },
     deletedAt: Date,
     deletedBy: { ref: "User", type: Schema.Types.ObjectId },
     /**

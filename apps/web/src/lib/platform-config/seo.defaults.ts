@@ -354,7 +354,7 @@ export const DEFAULT_SEO: SeoConfig = {
     features: {
       description:
         "Everything the {siteName} hostel management system does — residents and rooms, fee collection, food, attendance and safety, notices, maintenance, parents and reports.",
-      title: "Hostel Management System Features",
+      title: "{siteName} Features — Hostel Management System",
     },
     home: {
       description:
@@ -369,7 +369,7 @@ export const DEFAULT_SEO: SeoConfig = {
     login: {
       description:
         "Log in to {siteName}. Residents, parents, hostel owners, wardens and cooks all sign in here.",
-      title: "Log in",
+      title: "{siteName} Login",
     },
     map: {
       description:
@@ -384,7 +384,7 @@ export const DEFAULT_SEO: SeoConfig = {
     plansPricing: {
       description:
         "Hostel management system pricing in Nepal. Plans from {fromPrice} a month — see what each plan includes for residents, fees, food, safety and reports.",
-      title: "Hostel Management Software Pricing — Plans & Features",
+      title: "{siteName} Pricing — Hostel Management Software Plans in Nepal",
     },
     privacy: {
       description:
@@ -404,7 +404,7 @@ export const DEFAULT_SEO: SeoConfig = {
     signup: {
       description:
         "Create your {siteName} account to contact hostels in Nepal, join the hostel community and follow your hostel once you check in.",
-      title: "Create an Account",
+      title: "Sign Up for {siteName}",
     },
     software: {
       description:

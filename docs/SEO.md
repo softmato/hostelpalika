@@ -190,6 +190,19 @@ Rules every page follows:
        what each person does, how they get access, the PIN/fingerprint lock, FAQ + FAQPage. Each
        claim maps to a portal route or a warden permission. Linked from the footer ("The app"),
        the software page, llms.txt and the sitemap.
+    m. ☑ **Brand-first titles where people search the brand** (2026-12-06). "hostelpalika pricing" was
+       answered by softmato.com because our pricing title never said "HostelPalika Pricing". Now:
+       "{siteName} Pricing — Hostel Management Software Plans in Nepal", "{siteName} Login",
+       "Sign Up for {siteName}", "{siteName} Features — Hostel Management System" (a title naming
+       the brand skips the ` · HostelPalika` suffix, `lib/seo.ts`).
+    n. ☑ **Hostels link back** (2026-12-06). Profile → Link to Us (web) and Settings → Link to Us
+       (app): the hostel's page URL and an HTML snippet to copy, a diagram of why, and a Check that
+       fetches the owner's page (`lib/safe-fetch.ts` / Go `platform/safefetch`: http(s) only,
+       private addresses refused at the socket, 8 s, 1 MB, 3 redirects) and looks for
+       `hostelpalika.com`. Facebook, Instagram and other social sites refuse robots, so a link there
+       is saved on the owner's word (SELF_REPORTED). A dashboard card nudges until one is saved.
+       Optional and earns nothing in our ranking: paying in ranking for links is a link scheme to
+       Google. Not yet: a periodic re-check of saved links.
 
     Stored overrides: titles, the software page and its FAQ come from Website Config → SEO when an
     owner has saved them there. The new defaults show only where those fields are blank — check the
