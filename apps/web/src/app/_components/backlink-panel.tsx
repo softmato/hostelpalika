@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Message } from "@/app/_components/portal-shared";
 import { Input } from "@/app/_components/shared-ui";
-import { Glyph } from "@/components/glyph";
+import { Glyph, type GlyphName } from "@/components/glyph";
 import { Button } from "@/components/ui/button";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { browserApi } from "@/lib/browser-api";
@@ -32,8 +32,8 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="grid gap-1">
-      <span className="text-[12px] font-semibold text-muted-foreground">{label}</span>
+    <div className="grid gap-2">
+      <span className="text-sm font-semibold text-foreground">{label}</span>
       <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 py-1.5 pl-3 pr-1.5">
         <code className="min-w-0 flex-1 truncate text-[12.5px]">{value}</code>
         <Button
@@ -54,29 +54,30 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+function Node({ glyph, highlight, title }: { glyph: GlyphName; highlight?: boolean; title: string }) {
+  return (
+    <div className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-2 py-3 text-center">
+      <span
+        className={`flex size-10 items-center justify-center rounded-full ${highlight ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}
+      >
+        <Glyph className="size-5" name={glyph} />
+      </span>
+      <span className="w-full truncate text-[12.5px] font-semibold">{title}</span>
+    </div>
+  );
+}
+
 /** Your page → your HostelPalika page → Google: why the link helps, drawn rather than told. */
 function Diagram({ pageUrl }: { pageUrl: string }) {
-  const node = "flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-center";
-  const arrow = <span aria-hidden className="h-px flex-1 min-w-4 bg-brand/50 after:float-right after:-mt-[3px] after:size-[7px] after:rotate-45 after:border-r after:border-t after:border-brand/70" />;
+  const arrow = <Glyph className="size-4 self-center text-primary" name="arrow-forward" />;
 
   return (
-    <figure className="grid gap-2">
-      <div className="flex items-center gap-2">
-        <div className={node}>
-          <Glyph className="size-5 text-foreground" name="globe" />
-          <span className="text-[12px] font-semibold">Your website or Facebook</span>
-        </div>
-        {arrow}
-        <div className={`${node} border-brand/40 bg-brand/5`}>
-          <Glyph className="size-5 text-brand" name="link" />
-          <span className="max-w-40 truncate text-[12px] font-semibold">{pageUrl.replace(/^https?:\/\//, "")}</span>
-        </div>
-        {arrow}
-        <div className={node}>
-          <Glyph className="size-5 text-foreground" name="trending-up" />
-          <span className="text-[12px] font-semibold">Higher on Google</span>
-        </div>
-      </div>
+    <figure className="grid grid-cols-[1fr_auto_1fr_auto_1fr] gap-2 rounded-xl border border-border bg-muted/40 p-3">
+      <Node glyph="globe" title="Your website or Facebook" />
+      {arrow}
+      <Node glyph="link" highlight title={pageUrl.replace(/^https?:\/\//, "")} />
+      {arrow}
+      <Node glyph="trending-up" title="Higher on Google" />
       <figcaption className="sr-only">
         A link from your own site to your {PLATFORM_NAME} page tells search engines both pages are real, so your
         page shows up higher for people searching for hostels near you.
@@ -120,25 +121,25 @@ export function BacklinkPanel() {
         <CopyRow label="Your page" value={data.pageUrl} />
         <CopyRow label="For a website (HTML)" value={snippet(data.pageUrl)} />
       </div>
-      <form className="grid gap-2" onSubmit={(event) => void save(value.trim(), event)}>
-        <Input
-          label="Where did you add it?"
-          name="backlinkUrl"
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder="https://yourhostel.com"
-          type="url"
-          value={value}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={busy || !value.trim()} loading={busy} size="sm" type="submit">
-            Check
-          </Button>
-          {data.backlink.url ? (
-            <Button disabled={busy} onClick={() => void save("")} size="sm" type="button" variant="ghost">
-              Remove
-            </Button>
-          ) : null}
+      <form className="flex items-end gap-2" onSubmit={(event) => void save(value.trim(), event)}>
+        <div className="min-w-0 flex-1">
+          <Input
+            label="Where did you add it?"
+            name="backlinkUrl"
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://yourhostel.com"
+            type="url"
+            value={value}
+          />
         </div>
+        <Button className="h-11 px-5" disabled={busy || !value.trim()} loading={busy} type="submit">
+          Check
+        </Button>
+        {data.backlink.url ? (
+          <Button className="h-11" disabled={busy} onClick={() => void save("")} type="button" variant="ghost">
+            Remove
+          </Button>
+        ) : null}
       </form>
       {status ? (
         <p className={`flex items-center gap-2 text-[13px] ${status.done ? "text-success" : "text-warning"}`}>
@@ -168,7 +169,7 @@ export function BacklinkCard() {
       className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:bg-muted/40"
       href={workspaceHref("/hostel-admin/profile?section=link")}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <Glyph className="size-[18px]" name="link" />
       </span>
       <span className="min-w-0 flex-1">
