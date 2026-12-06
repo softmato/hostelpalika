@@ -1227,7 +1227,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "Pick a move-in date between today and 60 days from now.",
+        "message": "Pick a check-in date between today and 60 days from now.",
         "errorCode": "VALIDATION_ERROR"
       }
     },

@@ -44,7 +44,7 @@ export function wardRegisteredEmail(input: {
         detailsTable([
           { label: "Hostel", value: input.hostelName },
           { label: "Room", value: input.roomType?.replaceAll("_", " ") ?? "" },
-          { label: "Moving in", value: emailDate(input.moveInDate) ?? "" },
+          { label: "Checking in", value: emailDate(input.moveInDate) ?? "" },
           { label: "Hostel phone", value: input.hostelPhone ?? "" },
         ]),
         paragraph("The hostel will call you in an emergency. Something wrong? Tell the hostel."),

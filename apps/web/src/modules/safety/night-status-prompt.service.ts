@@ -207,7 +207,7 @@ export function promptMessage(promptTime: string, kind: "PROMPT" | "REMINDER" = 
         title: "Still waiting on your night status",
       }
     : {
-        body: `Your hostel checks in at ${at}. Answer here — you do not need to open the app.`,
+        body: `Your hostel asks at ${at}. Answer here — you do not need to open the app.`,
         title: "Are you in the hostel tonight?",
       };
 }

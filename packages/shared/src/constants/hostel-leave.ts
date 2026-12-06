@@ -5,7 +5,7 @@
  * to today. `description` is the line the workbook's About sheet gives it.
  */
 export const HOSTEL_LEAVE_SECTIONS = [
-  { key: "residents", label: "Residents", description: "Everyone who has lived here, current and moved out." },
+  { key: "residents", label: "Residents", description: "Everyone who has lived here, current and checked out." },
   { key: "rooms", label: "Rooms and beds", description: "Each room, its floor, type and number of beds." },
   { key: "bills", label: "Rent bills", description: "Every bill raised to a resident, what was paid on it and its status." },
   { key: "payments", label: "Payments", description: "Every payment in and refund out, with how it was paid." },
@@ -17,7 +17,7 @@ export const HOSTEL_LEAVE_SECTIONS = [
   { key: "food", label: "Food menu", description: "The weekly menu and meal times." },
   { key: "complaints", label: "Complaints", description: "Complaints from residents and your replies." },
   { key: "repairs", label: "Repairs", description: "Repair and maintenance jobs." },
-  { key: "attendance", label: "Attendance", description: "Check-ins: the zone only, never a location." },
+  { key: "attendance", label: "Attendance", description: "Night status: the zone only, never a location." },
   { key: "notices", label: "Notices", description: "Notices sent to residents." },
   { key: "files", label: "Files list", description: "Every file uploaded: photos, documents and receipts, by name." },
 ] as const;

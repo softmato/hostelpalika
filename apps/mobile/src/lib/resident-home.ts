@@ -135,6 +135,6 @@ export function stayPill(
   }
 
   return nightStanding(status, now, sos).answered
-    ? { label: "Checked in", settled: true }
-    : { label: "Not checked in", settled: false };
+    ? { label: "Answered", settled: true }
+    : { label: "Not answered", settled: false };
 }

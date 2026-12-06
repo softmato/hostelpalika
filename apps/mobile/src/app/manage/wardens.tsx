@@ -95,7 +95,7 @@ const PERMISSION_LABELS: Record<WardenPermission, { hint: string; label: string 
     hint: "Add money they spend for the hostel. They never see the hostel's totals.",
     label: "Add expenses",
   },
-  registerResidents: { hint: "Admit and move out residents.", label: "Residents" },
+  registerResidents: { hint: "Admit and check out residents.", label: "Residents" },
   reversePayments: {
     hint: "Undo a settled payment. Off by default.",
     label: "Reverse payments",

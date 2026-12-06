@@ -37,7 +37,7 @@ vi.mock("@/modules/residents/resident-notify", () => ({
 }));
 vi.mock("@/modules/notifications/notification.service", () => ({ createInAppNotification: mocks.notify }));
 
-import { assertPlanRoom, planState, seatsOver } from "@/modules/billing/plan-limits";
+import { assertPlanRoom, planState, seatsOver, serviceUnlocked } from "@/modules/billing/plan-limits";
 
 const hostelId = new Types.ObjectId();
 
@@ -126,3 +126,27 @@ describe("planState", () => {
   });
 });
 
+
+describe("serviceUnlocked", () => {
+  const catalog = {
+    free: { maxResidents: 10, name: "Free", portalAccess: { cooks: 1, wardens: 1 } },
+    plans: [{ id: "go" }, { id: "pro" }, { id: "max" }],
+    services: [{ plan: "max", slug: "public-page-branding" }],
+  } as never;
+  const day = 86_400_000;
+  const now = new Date("2026-12-06T00:00:00Z");
+  const live = new Date(now.getTime() + day);
+  const gone = new Date(now.getTime() - day);
+
+  it("opens on a live Max plan and a running trial, and nowhere else", () => {
+    const slug = "public-page-branding";
+    expect(serviceUnlocked(catalog, { currentPeriodEnd: live, planId: "max" }, slug, now)).toBe(true);
+    expect(serviceUnlocked(catalog, { lifetimeSince: gone, planId: "max" }, slug, now)).toBe(true);
+    expect(serviceUnlocked(catalog, { trialEndsAt: live }, slug, now)).toBe(true);
+    expect(serviceUnlocked(catalog, { currentPeriodEnd: live, planId: "pro" }, slug, now)).toBe(false);
+    expect(serviceUnlocked(catalog, { currentPeriodEnd: gone, planId: "max" }, slug, now)).toBe(false);
+    expect(serviceUnlocked(catalog, { trialEndsAt: gone }, slug, now)).toBe(false);
+    expect(serviceUnlocked(catalog, null, slug, now)).toBe(false);
+    expect(serviceUnlocked(catalog, { currentPeriodEnd: live, planId: "max" }, "no-such-service", now)).toBe(false);
+  });
+});

@@ -32,5 +32,5 @@ export const moveOutChecklistSchema = z.object({
 
 export const writeOffSchema = z.object({
   hostelId: objectIdSchema.optional(),
-  reason: z.string().trim().min(3).max(200).default("Written off after move-out"),
+  reason: z.string().trim().min(3).max(200).default("Written off after check-out"),
 });

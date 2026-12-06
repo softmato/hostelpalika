@@ -151,7 +151,7 @@ export function bookingConfirmedEmail(
 ): EmailContent {
   return {
     category: "billing",
-    subject: `Your bed is booked at ${input.booking.hostelName} — move in by ${input.holdEndsAt}`,
+    subject: `Your bed is booked at ${input.booking.hostelName} — check in by ${input.holdEndsAt}`,
     html: emailLayout({
       bodyHtml: [
         greeting(input.name),
@@ -162,14 +162,14 @@ export function bookingConfirmedEmail(
           { label: "Booking", value: input.booking.code },
           { label: "Room type", value: input.booking.roomType },
           { label: "Monthly rent", value: rupees(input.booking.monthlyRent) },
-          { emphasis: true, label: "Move in by", value: input.holdEndsAt },
+          { emphasis: true, label: "Check in by", value: input.holdEndsAt },
           { label: "Address", value: input.address ?? "" },
           { label: "Landmark", value: input.landmark ?? "" },
           { label: "Hostel phone", value: input.hostelPhone ?? "" },
         ]),
         input.directionsUrl ? ctaButton(input.directionsUrl, "Get directions") : "",
         paragraph(
-          `At the hostel, show your ${PLATFORM_NAME} ID card. The hostel scans it and you can move in.`,
+          `At the hostel, show your ${PLATFORM_NAME} ID card. The hostel scans it and you can check in.`,
         ),
         paragraph("<strong>If you cancel</strong>"),
         detailsTable([
@@ -177,7 +177,7 @@ export function bookingConfirmedEmail(
             label: `Cancel before ${step.until}`,
             value: `${rupees(step.refund)} back (${step.refundPercent}%)`,
           })),
-          { label: `Not moved in by ${input.holdEndsAt}`, value: `${rupees(input.noShowRefund)} back` },
+          { label: `Not checked in by ${input.holdEndsAt}`, value: `${rupees(input.noShowRefund)} back` },
         ]),
         smallPrint(
           `The booking fee is not part of your rent, admission fee or deposit. You pay those to the hostel. ${textLink(input.bookingUrl, "View booking")}.`,
@@ -203,7 +203,7 @@ export function bookingMoveInReminderEmail(
 ): EmailContent {
   return {
     category: "billing",
-    subject: `Move in by ${input.holdEndsAt} — booking ${input.booking.code}`,
+    subject: `Check in by ${input.holdEndsAt} — booking ${input.booking.code}`,
     html: emailLayout({
       bodyHtml: [
         greeting(input.name),
@@ -213,13 +213,13 @@ export function bookingMoveInReminderEmail(
         detailsTable([
           { label: "Booking", value: input.booking.code },
           { label: "Room type", value: input.booking.roomType },
-          { emphasis: true, label: "Move in by", value: input.holdEndsAt },
+          { emphasis: true, label: "Check in by", value: input.holdEndsAt },
           { label: "Address", value: input.address ?? "" },
           { label: "Hostel phone", value: input.hostelPhone ?? "" },
         ]),
         ctaButton(input.directionsUrl || input.bookingUrl, input.directionsUrl ? "Get directions" : "View booking"),
         paragraph(
-          `Show your ${PLATFORM_NAME} ID card at the hostel. If you do not move in by then, you lose the bed and ${
+          `Show your ${PLATFORM_NAME} ID card at the hostel. If you do not check in by then, you lose the bed and ${
             input.noShowRefund > 0
               ? `you get back ${rupees(input.noShowRefund)} of the booking fee`
               : "you do not get the booking fee back"
@@ -228,8 +228,8 @@ export function bookingMoveInReminderEmail(
         smallPrint(`Not coming? Cancel early to get more money back. ${textLink(input.bookingUrl, "View booking")}.`),
       ].join(""),
       eyebrow: "Reminder",
-      heading: "Time to move in",
-      preheader: `Move in at ${input.booking.hostelName} by ${input.holdEndsAt}.`,
+      heading: "Time to check in",
+      preheader: `Check in at ${input.booking.hostelName} by ${input.holdEndsAt}.`,
       urgent: true,
     }),
   };
@@ -315,7 +315,7 @@ const ENDED_COPY: Record<BookingEndCause, { heading: string; line: (hostel: stri
   },
   NO_SHOW: {
     heading: "Your booking has ended",
-    line: () => "You did not move in on time, so the bed is no longer kept for you.",
+    line: () => "You did not check in on time, so the bed is no longer kept for you.",
   },
 };
 

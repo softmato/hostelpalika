@@ -52,7 +52,7 @@ export function PlanLimitBanner({ usage }: { usage: PlanUsage | null }) {
             {usage.readOnly ? "Your portal is read-only" : `Read-only from ${shortDate(usage.readOnlyFrom)}`}
           </Text>
           <Text className="text-xs text-muted-foreground" variant={null}>
-            {`You have ${overLine(usage)} on ${usage.planName ?? "Free"}. Choose a plan, or move residents out.`}
+            {`You have ${overLine(usage)} on ${usage.planName ?? "Free"}. Choose a plan, or check residents out.`}
           </Text>
         </View>
         <Glyph color={colors.mutedForeground} name="chevron-forward" size={18} />

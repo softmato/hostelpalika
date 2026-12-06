@@ -195,13 +195,13 @@ const EVENT_VARIANTS: readonly EventVariant[] = [
   {
     categories: ["ACCOUNT", "RESIDENT"],
     icon: "person-add",
-    match: /\b(registered|registration|signed up|welcome|joined|moved in|onboarded)\b/i,
+    match: /\b(registered|registration|signed up|welcome|joined|moved in|checked in|onboarded)\b/i,
     tone: "success",
   },
   {
     categories: ["RESIDENT"],
     icon: "person-remove",
-    match: /\b(moved out|move-out|checked out|vacated)\b/i,
+    match: /\b(moved out|move-out|checked out|check-out|vacated)\b/i,
     tone: "neutral",
   },
 

@@ -559,12 +559,12 @@ function peoplePage(cursor: Cursor, report: PerformanceReport) {
       value: count(now.total),
     },
     {
-      label: `Moved in (${monthName})`,
+      label: `Checked in (${monthName})`,
       sub: "New residents this month",
       value: count(residents.movedIn),
     },
     {
-      label: `Moved out (${monthName})`,
+      label: `Checked out (${monthName})`,
       sub: `Net ${residents.movedIn - residents.movedOut >= 0 ? "+" : ""}${residents.movedIn - residents.movedOut}`,
       value: count(residents.movedOut),
     },

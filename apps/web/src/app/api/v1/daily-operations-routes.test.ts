@@ -374,7 +374,7 @@ describe("daily operations routes", () => {
     expect(safety.status).toBe(200);
   });
 
-  it("handles move-in and move-out checklist routes", async () => {
+  it("handles check-in and check-out checklist routes", async () => {
     routeMocks.getMoveInChecklist.mockResolvedValue({ checklist: null });
     routeMocks.createMoveInChecklist.mockResolvedValue({ checklist: { id: entityId } });
     routeMocks.getMoveOutChecklist.mockResolvedValue({ checklist: null });

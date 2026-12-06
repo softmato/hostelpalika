@@ -60,8 +60,8 @@ const CLOSED_COPY: Record<HostelBookingClosedCause, { heading: string; line: str
     line: "Nobody answered this booking in time. The guest gets all the money back. This counts as a missed booking for your hostel.",
   },
   NO_SHOW: {
-    heading: "Guest did not move in",
-    line: "The guest did not move in on time. The bed is free again.",
+    heading: "Guest did not check in",
+    line: "The guest did not check in on time. The bed is free again.",
   },
 };
 
@@ -164,7 +164,7 @@ export function bookingAnswerReminderEmail(
           { label: "Phone", value: input.guestPhone ?? "" },
           { label: "Room type", value: input.roomType },
           { emphasis: true, label: "Answer by", value: input.answerBy },
-          { label: "You get after they move in", value: rupees(input.hostelShare) },
+          { label: "You get after they check in", value: rupees(input.hostelShare) },
         ]),
         ctaButton(input.bookingsUrl, "Say yes or no"),
         smallPrint(
@@ -234,10 +234,10 @@ export function bookingRequestEmail(
           { label: "Phone", value: input.guestPhone ?? "" },
           { label: "Room type", value: input.roomType },
           { emphasis: true, label: "Answer by", value: input.answerBy },
-          { label: "You get after they move in", value: rupees(input.hostelShare) },
+          { label: "You get after they check in", value: rupees(input.hostelShare) },
         ]),
         paragraph(
-          `Say yes to keep one bed for ${input.holdDays} days. They move in when you scan their ${PLATFORM_NAME} ID card.`,
+          `Say yes to keep one bed for ${input.holdDays} days. They check in when you scan their ${PLATFORM_NAME} ID card.`,
         ),
         ctaButton(input.bookingsUrl, "Say yes or no"),
         smallPrint(

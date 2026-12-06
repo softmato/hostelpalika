@@ -437,7 +437,7 @@ func (s *Service) tellResident(ctx context.Context, row *Row, response string, s
 		if row.Status == "RESOLVED" {
 			mail = email.ComplaintResolved(url, hostelName, response, row.Title)
 		}
-		s.Mail.Notify(ctx, email.Notification{Action: "complaint_status_updated", HTML: mail.HTML, Subject: mail.Subject, To: to, Category: mail.Category, Topic: "COMPLAINT_UPDATES"})
+		s.Mail.Notify(ctx, email.Notification{Action: "complaint_status_updated", HTML: mail.HTML, Subject: mail.Subject, To: to, Category: mail.Category, Topic: "COMPLAINT_UPDATES", HostelID: row.HostelID.Hex()})
 	}
 	if r.UserID != nil {
 		_, _ = s.Notify.CreateInApp(ctx, notifications.Input{Body: "“" + row.Title + "” is now " + strings.Replace(strings.ToLower(row.Status), "_", " ", 1) + ".", Category: "COMPLAINT",

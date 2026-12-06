@@ -118,6 +118,7 @@ import type {
 } from "@/lib/hostels/hostel.validation";
 import type { z } from "zod";
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { nameMatch, profileScore } from "@hostel/shared/constants/profile-score";
 
 import { hostelNameKey } from "@/modules/hostels/hostel-name-key";
 import { revalidatePublicPages } from "@/lib/revalidate-public";
@@ -3658,11 +3659,19 @@ export async function listPublicHostels(query: PublicHostelListQuery) {
       seen.add(id);
       return true;
     })
-    .map((hostel) => ({ hostel, listingTier: tierOfHostel(hostel, tiers) }))
-    // Badge first, then cheapest-first as before; Array.sort is stable.
+    .map((hostel) => ({
+      hostel,
+      listingTier: tierOfHostel(hostel, tiers),
+      match: nameMatch(hostel.name, query.q),
+      score: profileScore(hostel).score,
+    }))
+    // A searched name first, so a hostel looked up by name leads whatever its
+    // plan; then the badge, then the fuller profile, then cheapest-first.
     .sort(
       (a, b) =>
+        b.match - a.match ||
         compareListingTier(a, b) ||
+        b.score - a.score ||
         (a.hostel.pricing?.monthlyRentMin ?? 0) - (b.hostel.pricing?.monthlyRentMin ?? 0),
     );
 

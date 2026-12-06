@@ -286,7 +286,7 @@ export async function settleLeavingMonth(
     const cut = charge === "TILL_DAY" ? unusedDaysCut(rentOf(leaving), days.billed, days.stayed) : 0;
 
     await setAdjustment({
-      description: `Moved out ${label} — ${days.billed - days.stayed} days not charged`,
+      description: `Checked out ${label} — ${days.billed - days.stayed} days not charged`,
       invoiceId: leaving._id,
       kind: "MOVE_OUT",
       principal,
@@ -299,7 +299,7 @@ export async function settleLeavingMonth(
       bill,
       resident.hostelId,
       "MOVE_OUT",
-      `Moved out ${label} — no rent after that`,
+      `Checked out ${label} — no rent after that`,
       settled.get(bill._id.toString()) ?? 0,
       principal,
     );
@@ -311,7 +311,7 @@ export async function settleLeavingMonth(
  * old dues — is cancelled, or cut to what was paid, so it leaves every total:
  * the dashboard's due, Money, Overall and the resident's own statement.
  */
-export async function writeOffDues(resident: Resident, principal: ApiPrincipal, reason = "Written off at move-out") {
+export async function writeOffDues(resident: Resident, principal: ApiPrincipal, reason = "Written off at check-out") {
   const open = await InvoiceModel.find({
     hostelId: resident.hostelId,
     residentId: resident._id,

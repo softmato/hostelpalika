@@ -247,7 +247,7 @@ export async function buildHostelAdminReportExport(
 
     return {
       columns: [
-        { key: "month", label: "Move-in month" },
+        { key: "month", label: "Check-in month" },
         { key: "count", label: "Residents" },
       ],
       filenamePrefix: "residents-over-time",

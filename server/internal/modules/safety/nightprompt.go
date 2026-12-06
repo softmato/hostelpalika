@@ -80,7 +80,7 @@ func promptMessage(promptTime string, reminder bool) (title, body string) {
 	if m, ok := bs.ParsePromptTime(promptTime); ok {
 		at = bs.FormatPromptTime(m)
 	}
-	return "Are you in the hostel tonight?", "Your hostel checks in at " + at + ". Answer here — you do not need to open the app."
+	return "Are you in the hostel tonight?", "Your hostel asks at " + at + ". Answer here — you do not need to open the app."
 }
 
 // RunNightPrompts is runNightStatusPrompts (the night-status-prompt job): each

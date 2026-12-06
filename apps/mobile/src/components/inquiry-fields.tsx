@@ -70,7 +70,7 @@ export function InquiryFields({
         <Input
           editable={!busy}
           error={errors.message}
-          hint="When you'd move in, how many sharing, anything you need to know."
+          hint="When you'd check in, how many sharing, anything you need to know."
           label="Message"
           multiline
           onChangeText={(message) => onChange({ message })}

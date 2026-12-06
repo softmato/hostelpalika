@@ -434,7 +434,7 @@ function RequestCard({
     ["Deposit paid", rupees(request.depositPaid)],
     ...(request.partPaid ? ([["Part paid", rupees(request.partPaid)]] as [string, string][]) : []),
     ...(request.joinedDate
-      ? ([["Moved in", formatBsDate(new Date(request.joinedDate))]] as [string, string][])
+      ? ([["Checked in", formatBsDate(new Date(request.joinedDate))]] as [string, string][])
       : []),
   ];
 

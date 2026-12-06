@@ -92,9 +92,10 @@ export function adDateTime(value: unknown): Cell {
   return date ? new Date(date.getTime() + NEPAL_OFFSET_MS).toISOString().slice(0, 16).replace("T", " ") : null;
 }
 
-/** `MOVED_OUT` → `Moved out`. **Pure.** */
+/** `MOVED_OUT` → `Checked out` (the stay's user-facing word), else `PENDING` → `Pending`. **Pure.** */
 export function words(value: unknown): Cell {
   if (typeof value !== "string" || !value) return null;
+  if (value === "MOVED_OUT") return "Checked out";
 
   const spaced = value.replaceAll("_", " ").toLowerCase();
 
@@ -132,9 +133,9 @@ const SECTIONS: Record<HostelLeaveSection, SectionSpec> = {
       col("room", "Room"),
       col("floor", "Floor"),
       col("status", "Status"),
-      col("moved_in", "Moved in"),
-      col("moved_in_bs", "Moved in (BS)"),
-      col("moved_out", "Moved out"),
+      col("moved_in", "Checked in"),
+      col("moved_in_bs", "Checked in (BS)"),
+      col("moved_out", "Checked out"),
       col("monthly_fee", "Monthly fee (Rs)"),
       col("deposit", "Deposit (Rs)"),
       col("admission_fee", "Admission fee (Rs)"),

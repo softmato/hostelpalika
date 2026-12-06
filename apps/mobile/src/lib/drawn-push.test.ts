@@ -5,7 +5,7 @@ import { readDrawnPush } from "@/lib/drawn-push";
 const pushData = {
   category: "NIGHT_STATUS",
   draw: {
-    body: "Your hostel checks in at 20:00.",
+    body: "Your hostel asks at 20:00.",
     categoryId: "night-status",
     channelId: "default_v2",
     title: "Are you in the hostel tonight?",
@@ -28,7 +28,7 @@ function fcmMessage(data: Record<string, unknown>) {
 describe("readDrawnPush", () => {
   it("reads the title, body and category out of a data-only message", () => {
     expect(readDrawnPush(fcmMessage(pushData))).toEqual({
-      body: "Your hostel checks in at 20:00.",
+      body: "Your hostel asks at 20:00.",
       categoryId: "night-status",
       channelId: "default_v2",
       data: { category: "NIGHT_STATUS", night: "2026-09-14", path: "/night-status" },

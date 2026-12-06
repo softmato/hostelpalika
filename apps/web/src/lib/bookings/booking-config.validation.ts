@@ -154,7 +154,7 @@ export const bookingConfigSchema = z
     if (!uniqueNumbers(config.moveInReminderHoursLeft)) {
       context.addIssue({
         code: "custom",
-        message: "Each move-in reminder time can be listed once.",
+        message: "Each check-in reminder time can be listed once.",
         path: ["moveInReminderHoursLeft"],
       });
     }
@@ -162,7 +162,7 @@ export const bookingConfigSchema = z
     if (config.moveInReminderHoursLeft.some((hours) => hours >= config.holdDays * 24)) {
       context.addIssue({
         code: "custom",
-        message: "A move-in reminder must fall inside the hold.",
+        message: "A check-in reminder must fall inside the hold.",
         path: ["moveInReminderHoursLeft"],
       });
     }

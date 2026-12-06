@@ -116,6 +116,9 @@ type Message struct {
 	// Unsubscribe is for optional mail only: a footer line (PageURL) and the
 	// RFC 8058 List-Unsubscribe headers (OneClickURL).
 	Unsubscribe *Unsubscribe
+	// HostelID is the hostel the mail is sent for: its custom branding, if
+	// any, heads the mail (BrandEmail). "" = the platform's own.
+	HostelID string
 }
 
 type Unsubscribe struct{ OneClickURL, PageURL string }
@@ -161,6 +164,9 @@ type Sender struct {
 	URL     string // tests point this at a fake; the batch endpoint is URL + "/batch"
 	// For opt-out links: JWT_ACCESS_SECRET signs the token, Outbound is OutboundURL().
 	PrefSecret, Outbound string
+	// Branding is brandingForHostel, wired by the router (the email package
+	// cannot import modules). Nil or a nil answer leaves the mail as laid out.
+	Branding func(ctx context.Context, hostelID string) *Brand
 
 	mu       sync.Mutex
 	cached   *Identity
@@ -295,7 +301,21 @@ func ValidEmail(s string) bool {
 }
 
 // Send is sendEmail: never fails the caller; no key or no domain → not_configured.
+// branded is m.HTML under its hostel's branding; cache spans one batch.
+func (s *Sender) branded(ctx context.Context, m Message, cache map[string]*Brand) string {
+	if m.HostelID == "" || s.Branding == nil {
+		return m.HTML
+	}
+	b, ok := cache[m.HostelID]
+	if !ok {
+		b = s.Branding(ctx, m.HostelID)
+		cache[m.HostelID] = b
+	}
+	return BrandEmail(m.HTML, b)
+}
+
 func (s *Sender) Send(ctx context.Context, m Message) Result {
+	m.HTML = s.branded(ctx, m, map[string]*Brand{})
 	cat := m.Category
 	if cat == "" {
 		cat = Info
@@ -374,6 +394,7 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		return results
 	}
 	id := s.Identity(ctx)
+	brands := map[string]*Brand{}
 	for start := 0; start < len(msgs); start += batchLimit {
 		slice := msgs[start:min(start+batchLimit, len(msgs))]
 		fail := func(reason, detail string) {
@@ -383,6 +404,7 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		}
 		bodies := make([]map[string]any, 0, len(slice))
 		for _, m := range slice {
+			m.HTML = s.branded(ctx, m, brands)
 			cat := m.Category
 			if cat == "" {
 				cat = Info

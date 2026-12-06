@@ -32,7 +32,7 @@
         "success": true,
         "message": "Account deletion status loaded",
         "data": {
-          "blockedReason": "You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have moved out.",
+          "blockedReason": "You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have checked out.",
           "graceperiodDays": 60,
           "hostelNames": [],
           "pathway": "BLOCKED",
@@ -200,7 +200,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have moved out.",
+        "message": "You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have checked out.",
         "errorCode": "DELETION_NOT_ALLOWED"
       }
     },

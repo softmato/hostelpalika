@@ -149,8 +149,8 @@ func (s *Signed) remindMoveIn(ctx context.Context, b *Booking, hoursLeft float64
 	}
 	refund := settleBooking(at, b.ConfirmedAt, "NO_SHOW", b.Fee, b.Stay, b.Terms).Refund
 	m := email.BookingMoveInReminder(facts(b), b.HostelSnapshot.Address, s.appURL(guestPath(b)), directionsURL(hs.Location), holdEnds, phone, hoursLeft, b.Guest.Name, refund)
-	s.notifyGuest(ctx, b, "booking_move_in_reminder", "Move in at "+b.HostelSnapshot.Name+" by "+holdEnds+", or the bed held for you is released.", &m, nil,
-		"Less than "+email.HoursWord(hoursLeft)+" to move in", "BOOKING_MOVE_IN_REMINDER")
+	s.notifyGuest(ctx, b, "booking_move_in_reminder", "Check in at "+b.HostelSnapshot.Name+" by "+holdEnds+", or the bed held for you is released.", &m, nil,
+		"Less than "+email.HoursWord(hoursLeft)+" to check in", "BOOKING_MOVE_IN_REMINDER")
 }
 
 // Sweep is sweepBookings (inside the platform-push job): unpaid, unanswered and

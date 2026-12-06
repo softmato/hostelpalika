@@ -3375,7 +3375,7 @@
                 "hostelShare": 750
               },
               "status": "CHECKED_IN",
-              "statusLabel": "Moved in",
+              "statusLabel": "Checked in",
               "stay": null,
               "strike": false
             },

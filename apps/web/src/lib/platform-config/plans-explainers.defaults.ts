@@ -23,7 +23,7 @@ export const DEFAULT_SERVICE_EXPLAINERS: Record<string, ServiceExplainer> = {
       "It is raised once, when the resident joins, and it carries no month the way rent does — one invoice, one reference code, both amounts on it.",
     ],
     what: [
-      "The admission fee and the security deposit raised together as a single invoice when a resident moves in.",
+      "The admission fee and the security deposit raised together as a single invoice when a resident checks in.",
     ],
     why: [
       "Joining is one moment for the resident, so it should be one payment and one receipt. Splitting it into two bills means two things to chase, two things to reconcile, and a deposit that goes missing from the paperwork the day it has to be returned.",
@@ -165,7 +165,7 @@ export const DEFAULT_SERVICE_EXPLAINERS: Record<string, ServiceExplainer> = {
   },
   "move-checklist": {
     how: [
-      "The same list is ticked twice — once at move-in, once at move-out — and kept against both the room and the resident who signed it.",
+      "The same list is ticked twice — once at check-in, once at check-out — and kept against both the room and the resident who signed it.",
     ],
     what: ["The room's handover list, ticked on the way in and on the way out."],
     why: [
@@ -297,13 +297,41 @@ export const DEFAULT_SERVICE_EXPLAINERS: Record<string, ServiceExplainer> = {
       "A listing maintained separately from the hostel's own data is out of date the day after it is written, and the first thing a visitor finds wrong is the price.",
     ],
   },
+  "room-bookings": {
+    how: [
+      "A student picks a room type on the hostel's page and pays a booking fee, and the hostel has a set time to accept. Once accepted, the bed is held until the check-in deadline.",
+      "Short-stay guests choose their nights and pay them upfront with the fee. Scanning the guest's ID card at the desk checks them in, and the booking closes.",
+    ],
+    what: ["Beds booked online for a month or for a few nights, held until the guest checks in."],
+    why: [
+      "A student who has paid something turns up. A bed held for someone who never comes is rent lost, so the hold has an end and the refund rules are written down before anyone pays.",
+    ],
+  },
+  "search-placement": {
+    how: [
+      "Hostels on Pro carry a Platinum badge and hostels on Max a Gold one. In the hostel directory and its search, badged hostels come first, then the rest by price.",
+      "Searching for a hostel by its name still finds it, whatever its plan.",
+    ],
+    what: ["A badge and a place at the top of the directory."],
+    why: [
+      "Most students pick from the first screen of results. A hostel that pays for the full product should be seen first, but never at the cost of someone finding the hostel they searched for.",
+    ],
+  },
+  "resident-join-link": {
+    how: [
+      "The hostel shares one link or QR code with the residents who already live there. Each one fills in their own details from their phone, and a warden confirms them before they are added.",
+    ],
+    what: ["Current residents add themselves, and staff approve each one."],
+    why: [
+      "A hostel moving to new software already has dozens of residents. Typing every one in is the step that makes owners give up, so the residents do it themselves.",
+    ],
+  },
   "public-page-branding": {
     how: [
-      "Sections, order and imagery are chosen for the hostel instead of fixed by one template, and the hostel's name and colours are carried through the portal, the resident app and every document it produces.",
+      "The owner sets a display name and uploads a logo in Settings. They replace the platform's name and mark at the top of the web portal and of the app, for the owner, wardens, cooks, residents and guardians, and head the emails residents get about rent, payments, notices and complaints. Receipts stay certified by the platform.",
+      "The app's home-screen icon, its opening screen and its colours stay the same for every hostel. Every plan can see the setting; it is unlocked on Max, and a hostel that leaves Max keeps what it saved.",
     ],
-    what: [
-      "The public page arranged the way the hostel wants it, and its brand on everything the software prints.",
-    ],
+    what: ["The hostel's own name and logo at the top of every screen its people use."],
     why: [
       "At a certain size a hostel is a business with a name of its own, and looking like every other listing on the platform costs it the thing it has spent years building.",
     ],

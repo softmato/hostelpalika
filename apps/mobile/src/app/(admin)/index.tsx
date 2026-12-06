@@ -439,7 +439,7 @@ function BranchAdminHomeScreen() {
               icon="log-out"
               key={row.id}
               onPress={() => router.push(`/manage/resident/${row.id}?panel=moveOut`)}
-              right={<Badge label="Move out" tone="warning" />}
+              right={<Badge label="Check out" tone="warning" />}
               subtitle={row.roomNumber ? `Room ${row.roomNumber}` : "Their notice day has come"}
               title={`Leaving today · ${row.name}`}
               tone="warning"

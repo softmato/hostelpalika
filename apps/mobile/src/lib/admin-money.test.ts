@@ -293,7 +293,7 @@ describe("the first-month note", () => {
   const moved = (moveInDate: string) =>
     row("Asha", "UNPAID", { dueAmount: 4200, paidAmount: 0 }, { moveInDate });
 
-  it("marks the month a resident moved in, and no other", () => {
+  it("marks the month a resident checked in, and no other", () => {
     // The point of the note: 4,200 next to everyone else's 8,500 is arithmetic,
     // not a billing fault, and an owner with no way to tell will go looking.
     expect(isFirstMonth(moved("2026-08-17T00:00:00.000Z"), "2026-08")).toBe(true);
@@ -312,7 +312,7 @@ describe("the first-month note", () => {
     expect(isProRated(moved("2026-08-17T00:00:00.000Z"), "2026-08")).toBe(true);
   });
 
-  it("says nothing at all when the move-in date is missing", () => {
+  it("says nothing at all when the check-in date is missing", () => {
     // An unknown start is a data gap, not a first month. Guessing either way
     // puts a claim about money on a row the server could not support.
     expect(isFirstMonth(moved(""), "2026-08")).toBe(false);

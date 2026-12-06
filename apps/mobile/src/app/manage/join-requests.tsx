@@ -315,7 +315,7 @@ function RequestCard({
         <FactRow label="Rent" value={request.rentLabel} />
         {request.partPaid ? <FactRow label="Part paid" value={formatMoney(request.partPaid)} /> : null}
         <FactRow label="Deposit paid" value={formatMoney(request.depositPaid)} />
-        {request.joinedDate ? <FactRow label="Moved in" value={dates.date(request.joinedDate)} /> : null}
+        {request.joinedDate ? <FactRow label="Checked in" value={dates.date(request.joinedDate)} /> : null}
         {bills ? (
           <FactRow
             label="Bill on add"

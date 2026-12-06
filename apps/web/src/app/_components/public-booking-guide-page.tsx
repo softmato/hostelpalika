@@ -20,7 +20,7 @@ export function PublicBookingGuidePage({ guide }: { guide: BookingGuide }) {
       <div className="mx-auto max-w-3xl px-6 py-20">
         <ContentHeader
           icon="bed"
-          subtitle="Booking a bed, from the fee to the day you move in"
+          subtitle="Booking a bed, from the fee to the day you check in"
           title="How Booking Works"
         />
 

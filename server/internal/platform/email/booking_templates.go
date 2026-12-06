@@ -63,8 +63,8 @@ func refundLadderTable(fee, noShowRefund int64, rows []RefundRow, stay *BookingS
 	out := []DetailRow{{Label: "Cancel before the hostel says yes", Value: Rupees(fee)}, {Label: "Hostel says no or does not answer", Value: Rupees(fee)}}
 	if stay != nil {
 		oneNight := int64(float64(stay.Amount)/float64(stay.Nights) + 0.5) // Math.round
-		out = append(out, DetailRow{Label: "Nights, cancelled before the move-in day", Value: Rupees(stay.Amount) + " (all)"},
-			DetailRow{Label: "Nights, cancelled on the move-in day or never checked in", Value: Rupees(stay.Amount-oneNight) + " (one night kept)"},
+		out = append(out, DetailRow{Label: "Nights, cancelled before the check-in day", Value: Rupees(stay.Amount) + " (all)"},
+			DetailRow{Label: "Nights, cancelled on the check-in day or never checked in", Value: Rupees(stay.Amount-oneNight) + " (one night kept)"},
 			DetailRow{Label: "Booking fee, after the hostel says yes", Value: "As below"})
 	}
 	for _, r := range rows {
@@ -74,7 +74,7 @@ func refundLadderTable(fee, noShowRefund int64, rows []RefundRow, stay *BookingS
 		}
 		out = append(out, DetailRow{Label: label, Value: Rupees(r.Refund) + " (" + r.RefundPercent + "%)"})
 	}
-	return DetailsTable(append(out, DetailRow{Label: "Never move in", Value: Rupees(noShowRefund)}))
+	return DetailsTable(append(out, DetailRow{Label: "Never check in", Value: Rupees(noShowRefund)}))
 }
 
 // BookingInvoiceInput is bookingInvoiceEmail's argument.
@@ -113,7 +113,7 @@ var bookingEndedCopy = map[string][2]string{
 	"DECLINED":                      {"The hostel said no", "{h} said no to your booking."},
 	"EXPIRED":                       {"Booking closed", "We did not get your payment screenshot in time, so this booking is closed."},
 	"HOSTEL_NO_RESPONSE":            {"The hostel did not answer", "{h} did not answer in time, so the booking is cancelled."},
-	"NO_SHOW":                       {"Your booking has ended", "You did not move in on time, so the bed is no longer kept for you."},
+	"NO_SHOW":                       {"Your booking has ended", "You did not check in on time, so the bed is no longer kept for you."},
 }
 
 // BookingEnded is bookingEndedEmail: sent on every ending.
@@ -145,7 +145,7 @@ var bookingClosedCopy = map[string][2]string{
 	"DECLINED":                      {"You said no to a booking", "You said no to this booking. " + PlatformName + " gives the guest all the money back. You do not need to do anything."},
 	"CANCELLED_BY_USER":             {"Booking cancelled by the guest", "The guest cancelled. The bed is free again."},
 	"HOSTEL_NO_RESPONSE":            {"Booking missed", "Nobody answered this booking in time. The guest gets all the money back. This counts as a missed booking for your hostel."},
-	"NO_SHOW":                       {"Guest did not move in", "The guest did not move in on time. The bed is free again."},
+	"NO_SHOW":                       {"Guest did not check in", "The guest did not check in on time. The bed is free again."},
 }
 
 // BookingClosedForHostel is bookingClosedForHostelEmail.
@@ -209,7 +209,7 @@ func BookingConfirmed(b BookingFacts, address, bookingURL, directionsURL, holdEn
 	for _, s := range schedule {
 		steps = append(steps, DetailRow{Label: "Cancel before " + s.Until, Value: Rupees(s.Refund) + " back (" + s.RefundPercent + "%)"})
 	}
-	steps = append(steps, DetailRow{Label: "Not moved in by " + holdEndsAt, Value: Rupees(noShowRefund) + " back"})
+	steps = append(steps, DetailRow{Label: "Not checked in by " + holdEndsAt, Value: Rupees(noShowRefund) + " back"})
 	directions := ""
 	if directionsURL != "" {
 		directions = CTAButton(directionsURL, "Get directions")
@@ -217,13 +217,13 @@ func BookingConfirmed(b BookingFacts, address, bookingURL, directionsURL, holdEn
 	body := strings.Join([]string{Greeting(name),
 		Paragraph("<strong>" + EscapeHTML(b.HostelName) + "</strong> said yes. One " + EscapeHTML(b.RoomType) + " bed is kept for you until <strong>" + EscapeHTML(holdEndsAt) + "</strong>."),
 		DetailsTable([]DetailRow{{Label: "Booking", Value: b.Code}, {Label: "Room type", Value: b.RoomType}, {Label: "Monthly rent", Value: Rupees(b.MonthlyRent)},
-			{Emphasis: true, Label: "Move in by", Value: holdEndsAt}, {Label: "Address", Value: address}, {Label: "Landmark", Value: landmark}, {Label: "Hostel phone", Value: hostelPhone}}),
+			{Emphasis: true, Label: "Check in by", Value: holdEndsAt}, {Label: "Address", Value: address}, {Label: "Landmark", Value: landmark}, {Label: "Hostel phone", Value: hostelPhone}}),
 		directions,
-		Paragraph("At the hostel, show your " + PlatformName + " ID card. The hostel scans it and you can move in."),
+		Paragraph("At the hostel, show your " + PlatformName + " ID card. The hostel scans it and you can check in."),
 		Paragraph("<strong>If you cancel</strong>"), DetailsTable(steps),
 		SmallPrint("The booking fee is not part of your rent, admission fee or deposit. You pay those to the hostel. " + TextLink(bookingURL, "View booking") + "."),
 	}, "")
-	return Content{Category: Billing, Subject: "Your bed is booked at " + b.HostelName + " — move in by " + holdEndsAt, HTML: EmailLayout(Layout{BodyHTML: body, Eyebrow: "Booked", Heading: "Your bed is booked",
+	return Content{Category: Billing, Subject: "Your bed is booked at " + b.HostelName + " — check in by " + holdEndsAt, HTML: EmailLayout(Layout{BodyHTML: body, Eyebrow: "Booked", Heading: "Your bed is booked",
 		Preheader: "One " + RoomTypeLabel(b.RoomType) + " bed at " + b.HostelName + " is kept for you until " + holdEndsAt + "."})}
 }
 
@@ -252,8 +252,8 @@ func BookingRequest(answerBy string, answerHours float64, bookingsURL, code, gue
 	body := strings.Join([]string{Greeting(name),
 		Paragraph("<strong>" + EscapeHTML(guestName) + "</strong> booked a <strong>" + EscapeHTML(roomType) + "</strong> at " + EscapeHTML(hostelName) + " and paid the booking fee to " + PlatformName + "."),
 		DetailsTable([]DetailRow{{Label: "Booking", Value: code}, {Label: "Guest", Value: guestName}, {Label: "Phone", Value: guestPhone}, {Label: "Room type", Value: roomType},
-			{Emphasis: true, Label: "Answer by", Value: answerBy}, {Label: "You get after they move in", Value: Rupees(hostelShare)}}),
-		Paragraph("Say yes to keep one bed for " + num(holdDays) + " days. They move in when you scan their " + PlatformName + " ID card."),
+			{Emphasis: true, Label: "Answer by", Value: answerBy}, {Label: "You get after they check in", Value: Rupees(hostelShare)}}),
+		Paragraph("Say yes to keep one bed for " + num(holdDays) + " days. They check in when you scan their " + PlatformName + " ID card."),
 		CTAButton(bookingsURL, "Say yes or no"),
 		SmallPrint("If you do not answer in " + num(answerHours) + " hours, the booking is cancelled, the guest gets all the money back, and it counts as a missed booking."),
 	}, "")

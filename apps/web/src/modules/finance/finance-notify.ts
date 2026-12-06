@@ -576,6 +576,7 @@ export async function notifyClaimReviewed(input: {
     action: `payment_${input.outcome.kind}`,
     attachments,
     category: email.category, html: email.html,
+    hostelId: input.hostelId,
     subject: email.subject,
     to: contact.email,
   });
@@ -797,6 +798,7 @@ export async function notifyPaymentReversed(input: {
     await sendNotificationEmail({
       action: "payment_reversed",
       category: email.category, html: email.html,
+      hostelId: input.hostelId,
       subject: email.subject,
       to: contact.email,
     });

@@ -55,7 +55,7 @@ func (s *Signed) CheckIn(ctx context.Context, b *Booking, actor, resident bson.O
 	}
 	if ended.Settlement != nil && ended.Settlement.HostelShare != nil && *ended.Settlement.HostelShare > 0 {
 		share := *ended.Settlement.HostelShare
-		s.notifyPlatform(ctx, ended, "booking_checked_in", ended.Code+": "+ended.Guest.Name+" moved in at "+ended.HostelSnapshot.Name+". Payout "+email.Rupees(share)+" to send.", nil, "payouts", "Payout to send", "BOOKING_MONEY_DUE")
+		s.notifyPlatform(ctx, ended, "booking_checked_in", ended.Code+": "+ended.Guest.Name+" checked in at "+ended.HostelSnapshot.Name+". Payout "+email.Rupees(share)+" to send.", nil, "payouts", "Payout to send", "BOOKING_MONEY_DUE")
 	}
 	return ended, nil
 }

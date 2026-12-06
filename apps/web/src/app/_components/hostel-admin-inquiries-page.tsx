@@ -121,7 +121,7 @@ export const HostelAdminInquiriesPageContent = memo(
             label="Contacted or visiting"
             value={count("CONTACTED") + count("VISIT_SCHEDULED")}
           />
-          <MetricCard icon={CheckCircle2} label="Moved in" value={count("CONVERTED")} />
+          <MetricCard icon={CheckCircle2} label="Checked in" value={count("CONVERTED")} />
         </div>
 
         <Panel>

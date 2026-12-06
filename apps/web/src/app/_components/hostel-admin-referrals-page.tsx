@@ -163,7 +163,7 @@ export const HostelAdminReferralsPageContent = React.memo(
             value={summary?.total ?? 0}
           />
           <StatTile
-            hint="Referred people who moved in"
+            hint="Referred people who checked in"
             icon={UserCheck}
             label="Joined"
             tone="good"

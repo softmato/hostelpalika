@@ -284,7 +284,7 @@ async function announceConfirmed(booking: BookingRecord) {
 
   await notifyGuest(booking, {
     action: "booking_confirmed",
-    body: `${booking.hostelSnapshot.name} confirmed ${booking.code}. Move in by ${holdEnds}.`,
+    body: `${booking.hostelSnapshot.name} confirmed ${booking.code}. Check in by ${holdEnds}.`,
     email: bookingConfirmedEmail({
       address: booking.hostelSnapshot.address,
       booking: bookingFacts(booking),
@@ -539,7 +539,7 @@ export async function cancelMyBooking(
     await endAsNoShow(booking, now);
 
     throw new BookingError(
-      "The time to move in has passed, so this booking has ended as not moved in.",
+      "The time to check in has passed, so this booking has ended as not checked in.",
       "HOLD_ENDED",
       409,
     );

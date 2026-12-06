@@ -67,10 +67,10 @@ describe("a short stay's money", () => {
     expect(() => quoteStay({ ...base, moveIn: "2026-10-01", moveOut: "2026-10-31" })).toThrow(/at most 29/);
     expect(() => quoteStay({ ...base, moveIn: "2026-09-26", moveOut: "2026-09-29" })).toThrow(/between today/);
     expect(() => quoteStay({ ...base, moveIn: "2026-11-27", moveOut: "2026-11-29" })).toThrow(/60 days/);
-    expect(() => quoteStay({ ...base, moveIn: "2026-10-04", moveOut: "2026-10-04" })).toThrow(/later move-out/);
+    expect(() => quoteStay({ ...base, moveIn: "2026-10-04", moveOut: "2026-10-04" })).toThrow(/later check-out/);
   });
 
-  it("settles the nights beside the fee: full back before move-in day, one night kept after", () => {
+  it("settles the nights beside the fee: full back before check-in day, one night kept after", () => {
     const stay = quoteStay({ ...base, moveIn: "2026-10-04", moveOut: "2026-10-07" });
     const settle = (ending: Parameters<typeof settleBooking>[0]["ending"], at: Date) =>
       settleBooking({ at, confirmedAt: now, ending, fee: 630, stay, terms: termsFromConfig(DEFAULT_BOOKING_CONFIG) });
@@ -87,7 +87,7 @@ describe("a short stay's money", () => {
     expect(settle("CANCELLED_BY_USER", new Date("2026-10-03T03:00:00.000Z")).stayRefund).toBe(1_500);
   });
 
-  it("gives until the end of the day after move-in to check in", () => {
+  it("gives until the end of the day after check-in to check in", () => {
     const stay = quoteStay({ ...base, moveIn: "2026-10-04", moveOut: "2026-10-07" });
 
     expect(stayCheckInBy(stay).toISOString()).toBe("2026-10-05T18:14:59.999Z");

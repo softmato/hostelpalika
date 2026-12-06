@@ -103,7 +103,7 @@ func (d *Deletion) pathway(ctx context.Context, u accountRow) (path string, bloc
 		return "", nil, nil, err
 	}
 	if n > 0 {
-		return block("You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have moved out.")
+		return block("You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have checked out.")
 	}
 	return "SELF_SERVICE", nil, hostelNames, nil
 }

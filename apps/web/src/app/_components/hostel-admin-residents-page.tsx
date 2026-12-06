@@ -827,7 +827,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
           { key: "roomType", label: "Room type" },
           { key: "residentType", label: "Type" },
           { key: "status", label: "Status" },
-          { key: "moveInDate", label: "Move-in" },
+          { key: "moveInDate", label: "Check-in" },
           { key: "monthlyFee", label: "Monthly fee" },
           { key: "depositAmount", label: "Deposit" },
         ],
@@ -1548,7 +1548,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             onSubmit={handleCreateResident}
           >
             <FormSection
-              description="Who is moving in and how to reach them."
+              description="Who is checking in and how to reach them."
               title="Resident"
             >
               <FormInput
@@ -1636,10 +1636,10 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                   ))}
                 </FormSelect>
               ) : null}
-              <FormInput label="Move-in date" name="moveInDate" required type="date" />
+              <FormInput label="Check-in date" name="moveInDate" required type="date" />
               <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
                 <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
-                <option value="SAME_DAY">Same day each month — move-in day to that day next month</option>
+                <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
               </FormSelect>
               {/* Optional: credits the resident whose code brought this person
                   in. A wrong code is rejected before the bed is taken. */}
@@ -1706,7 +1706,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
               {(
                 [
                   ["ACTIVE", "Living here"],
-                  ["PENDING", "To move in"],
+                  ["PENDING", "To check in"],
                   ["ALL", "Everyone"],
                 ] as const
               ).map(([value, label]) => (
@@ -1889,7 +1889,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                                 variant="destructive"
                               >
                                 <LogOut className="size-4" />
-                                Move out
+                                Check out
                               </DropdownMenuItem>
                             ) : (
                               <DropdownMenuItem onSelect={() => void handleWriteOff(resident)}>
@@ -1964,7 +1964,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       variant="destructive"
                     >
                       <LogOut className="size-4" />
-                      Move out
+                      Check out
                     </Button>
                   ) : null}
                 </div>
@@ -2049,7 +2049,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       </div>
                     ) : null}
                     <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">Move-in</dt>
+                      <dt className="text-muted-foreground">Check-in</dt>
                       <dd className="font-medium text-foreground">
                         {selectedResident.moveInDate
                           ? formatHostelDate(selectedResident.moveInDate)

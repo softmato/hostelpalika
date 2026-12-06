@@ -197,7 +197,7 @@ export function rentBasisNote(
   }
 
   if (basis === "ROOM_CONFIGURATION") {
-    return "From this room type's listed rent — no rate card covers the move-in date yet.";
+    return "From this room type's listed rent — no rate card covers the check-in date yet.";
   }
 
   return "Nothing prices this room type yet. Set a rate card before the first bill.";

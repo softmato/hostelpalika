@@ -965,7 +965,7 @@
     "recorded": "http://localhost:3100 6fbd83e1"
   },
   {
-    "name": "list status moved out",
+    "name": "list status checked out",
     "request": {
       "method": "GET",
       "path": "/api/v1/hostel-admin/residents?status=MOVED_OUT",
@@ -1597,7 +1597,7 @@
     "recorded": "http://localhost:3100 6fbd83e1"
   },
   {
-    "name": "get moved out",
+    "name": "get checked out",
     "request": {
       "method": "GET",
       "path": "/api/v1/hostel-admin/residents/6d010000000000000000002e",
@@ -3882,7 +3882,7 @@
     "recorded": "http://localhost:3100 6fbd83e1"
   },
   {
-    "name": "delete moved out",
+    "name": "delete checked out",
     "request": {
       "method": "DELETE",
       "path": "/api/v1/hostel-admin/residents/6d010000000000000000002f",

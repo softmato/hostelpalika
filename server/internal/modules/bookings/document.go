@@ -81,7 +81,7 @@ func refundPolicyNotes(b *Booking, moneyText func(int64) string) []string {
 		}
 		notes = append(notes, "- Cancelled on day"+span+" after confirmation: "+jsNum(r.RefundPercent)+"% ("+moneyText(r.Refund)+").")
 	}
-	return append(notes, "- Not moved in within "+jsNum(t.HoldDays)+" days of confirmation: "+jsNum(t.NoShowRefundPercent)+"% ("+moneyText(settlementFor(b.Fee, t.NoShowRefundPercent, t.HostelSharePercent).Refund)+").",
+	return append(notes, "- Not checked in within "+jsNum(t.HoldDays)+" days of confirmation: "+jsNum(t.NoShowRefundPercent)+"% ("+moneyText(settlementFor(b.Fee, t.NoShowRefundPercent, t.HostelSharePercent).Refund)+").",
 		"The booking fee does not count towards rent, admission fee or deposit.")
 }
 

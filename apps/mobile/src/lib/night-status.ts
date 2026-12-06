@@ -131,7 +131,7 @@ export function nightStanding(
       /*
         Never answered, even when the alert was raised tonight. `checkedAt` on an
         SOS row is the moment the alert fired, not the moment the resident said
-        where they were — and `answered` is what puts "Checked in" on the home
+        where they were — and `answered` is what puts "Answered" on the home
         card and "Update my status" on this screen's button. Somebody in the
         middle of an emergency has told the hostel nothing about their night.
       */
@@ -157,7 +157,7 @@ export function nightStanding(
 
   return {
     answered: true,
-    headline: `Your hostel has you as ${option?.label.toLowerCase() ?? "checked in"} tonight.`,
+    headline: `Your hostel has you as ${option?.label.toLowerCase() ?? "in"} tonight.`,
     suggested: status.status,
   };
 }

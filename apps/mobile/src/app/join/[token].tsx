@@ -430,7 +430,7 @@ function JoinForm({
           <Input
             hint={joinedIso ? formatDateIn("BS", joinedIso) : "YYYY-MM-DD"}
             keyboardType="numbers-and-punctuation"
-            label="Moved in on"
+            label="Checked in on"
             onChangeText={(text) => set({ joinedDate: text })}
             placeholder="YYYY-MM-DD"
             value={draft.joinedDate}

@@ -152,7 +152,7 @@ export async function cancelLeavingNotice(principal: ApiPrincipal) {
       $set: { lastMonthCharge: null, leavingOn: null, leavingReason: null, moveOutDate: null },
     },
   );
-  await tellStaff(resident, `${name(resident)} is staying`, "They cancelled their move-out notice.");
+  await tellStaff(resident, `${name(resident)} is staying`, "They cancelled their check-out notice.");
 
   return snapshot({ ...resident, leavingOn: null, leavingReason: null });
 }
@@ -205,21 +205,21 @@ export async function sendLeavingReminders(now = new Date()) {
     if (resident.userId && !overdue) {
       await createInAppNotification({
         actionUrl: "/resident/dashboard",
-        body: `You are moving out ${when}. Settle anything still owed with the hostel.`,
+        body: `You are checking out ${when}. Settle anything still owed with the hostel.`,
         category: "ACCOUNT",
         data: { type: "RESIDENT_LEAVING" },
         hostelId: resident.hostelId.toString(),
-        title: when === "today" ? "Moving out today" : "Moving out tomorrow",
+        title: when === "today" ? "Checking out today" : "Checking out tomorrow",
         userId: resident.userId.toString(),
       }).catch(() => null);
     }
 
     await tellStaff(
       resident,
-      overdue ? `${name(resident)} has not been moved out` : `${name(resident)} leaves ${when}`,
+      overdue ? `${name(resident)} has not been checked out` : `${name(resident)} leaves ${when}`,
       overdue
-        ? `They left on ${formatBsDate(resident.leavingOn!)}. Open Move out to finish.`
-        : `Open Move out on ${when === "today" ? "Home" : "their page"} to finish.`,
+        ? `They left on ${formatBsDate(resident.leavingOn!)}. Open Check out to finish.`
+        : `Open Check out on ${when === "today" ? "Home" : "their page"} to finish.`,
     );
     sent += 1;
   }

@@ -214,10 +214,10 @@ func quoteStay(dailyRate int64, holdDays, sharePercent, maxAdvanceDays, maxNight
 	moveIn, moveOut := parseDay(moveInRaw), parseDay(moveOutRaw)
 	today := bs.Today(now)
 	if moveIn == nil || moveOut == nil || !moveOut.After(*moveIn) {
-		return nil, httpx.NewError(422, "SHORT_STAY_DATES_INVALID", "Pick a move-in date and a later move-out date.", nil)
+		return nil, httpx.NewError(422, "SHORT_STAY_DATES_INVALID", "Pick a check-in date and a later check-out date.", nil)
 	}
 	if moveIn.Before(today) || moveIn.After(addDays(today, maxAdvanceDays)) {
-		return nil, httpx.NewError(422, "SHORT_STAY_DATES_INVALID", "Pick a move-in date between today and "+jsNum(maxAdvanceDays)+" days from now.", nil)
+		return nil, httpx.NewError(422, "SHORT_STAY_DATES_INVALID", "Pick a check-in date between today and "+jsNum(maxAdvanceDays)+" days from now.", nil)
 	}
 	nights := int64(moveOut.Sub(*moveIn) / oneDay)
 	if float64(nights) < minNights {

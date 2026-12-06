@@ -1525,7 +1525,7 @@ func (a *Admin) buildExport(ctx context.Context, p *authz.Principal, hostel, rep
 			}
 			rows[i] = map[string]any{"count": r.Count, "month": month}
 		}
-		return export.Report{Columns: []export.Column{{Key: "month", Label: "Move-in month"}, {Key: "count", Label: "Residents"}}, FilenamePrefix: "residents-over-time", Period: window.label, Rows: rows}, nil
+		return export.Report{Columns: []export.Column{{Key: "month", Label: "Check-in month"}, {Key: "count", Label: "Residents"}}, FilenamePrefix: "residents-over-time", Period: window.label, Rows: rows}, nil
 	case "payments":
 		cur, err := a.invoices(ctx, ledgerScope{hostel: in, joins: finance.JoinBalance}.stages(
 			sumGroup(bson.D{{Key: "period", Value: "$period"}}, bson.E{Key: "invoiceCount", Value: bson.D{{Key: "$sum", Value: 1}}}),

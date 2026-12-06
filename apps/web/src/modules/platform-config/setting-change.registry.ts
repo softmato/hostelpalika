@@ -112,7 +112,7 @@ const bookings: SettingChangeDefinition<BookingConfig> = {
       hoursList(next.hostelReminderHoursLeft),
     ),
     ...row(
-      "Move-in reminders",
+      "Check-in reminders",
       hoursList(previous.moveInReminderHoursLeft),
       hoursList(next.moveInReminderHoursLeft),
     ),

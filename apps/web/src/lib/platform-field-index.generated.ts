@@ -85,6 +85,7 @@ export const PLATFORM_FIELDS: ReadonlyArray<{
   { href: "/platform/config/announcements", label: "Instagram", section: "Social Profiles", tab: "" },
   { href: "/platform/config/announcements", label: "YouTube", section: "Social Profiles", tab: "" },
   { href: "/platform/config/announcements", label: "TikTok", section: "Social Profiles", tab: "" },
+  { href: "/platform/config/announcements", label: "X", section: "Social Profiles", tab: "" },
   { href: "/platform/config/announcements", label: "LinkedIn", section: "Social Profiles", tab: "" },
   { href: "/platform/config/announcements", label: "Website", section: "Social Profiles", tab: "" },
   { href: "/platform/config/content", label: "Subtitle", section: "Privacy Policy", tab: "" },

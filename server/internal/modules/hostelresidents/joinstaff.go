@@ -317,7 +317,7 @@ func (s *Service) tellReturned(ctx context.Context, r *residents.JoinRequest, re
 			who = first[0]
 		}
 		c := email.JoinRequestReturned(s.AppURL(path), name, reason, who)
-		s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{r.Email}, Subject: c.Subject, HTML: c.HTML})
+		s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{r.Email}, Subject: c.Subject, HTML: c.HTML, HostelID: s.requestHostel(ctx, r.ID).Hex()})
 	}
 }
 

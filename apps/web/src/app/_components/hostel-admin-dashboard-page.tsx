@@ -449,7 +449,7 @@ export const HostelAdminDashboardPageContent = memo(
     ];
 
     const quickLinks = [
-      { href: "/hostel-admin/residents", icon: Users, label: "Manage residents", meta: "Add, edit, move out" },
+      { href: "/hostel-admin/residents", icon: Users, label: "Manage residents", meta: "Add, edit, check out" },
       { href: "/hostel-admin/payments", icon: WalletCards, label: "Review payments", meta: "Dues and proofs" },
       { href: "/hostel-admin/inquiries", icon: MessageSquare, label: "New inquiries", meta: "Reply to visitors" },
       { href: "/hostel-admin/night-status", icon: Moon, label: "Night status", meta: "Who is in tonight" },

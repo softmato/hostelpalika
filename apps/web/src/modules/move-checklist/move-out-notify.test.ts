@@ -97,7 +97,7 @@ describe("notifyMoveOutCompleted", () => {
     expect(mocks.createNotification).not.toHaveBeenCalled();
   });
 
-  it("never lets a notification failure escape into the move-out", async () => {
+  it("never lets a notification failure escape into the check-out", async () => {
     mocks.createNotification.mockRejectedValue(new Error("mongo is down"));
 
     await expect(moveOut()).resolves.toBeUndefined();

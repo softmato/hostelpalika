@@ -80,12 +80,12 @@ export function quoteStay(input: {
   const today = hostelToday(input.now);
 
   if (!moveIn || !moveOut || moveOut.getTime() <= moveIn.getTime()) {
-    throw new BookingError("Pick a move-in date and a later move-out date.", "SHORT_STAY_DATES_INVALID", 422);
+    throw new BookingError("Pick a check-in date and a later check-out date.", "SHORT_STAY_DATES_INVALID", 422);
   }
 
   if (moveIn.getTime() < today.getTime() || moveIn.getTime() > today.getTime() + input.maxAdvanceDays * DAY_MS) {
     throw new BookingError(
-      `Pick a move-in date between today and ${input.maxAdvanceDays} days from now.`,
+      `Pick a check-in date between today and ${input.maxAdvanceDays} days from now.`,
       "SHORT_STAY_DATES_INVALID",
       422,
     );

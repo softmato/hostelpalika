@@ -229,7 +229,7 @@ describe("issuing invoices", () => {
     expect(mocks.invoiceCreate.mock.calls[0]![0].dueDate).toEqual(bhadra(31));
   });
 
-  it("prorates a mid-month move-in, which the bulk fee run never did", async () => {
+  it("prorates a mid-month check-in, which the bulk fee run never did", async () => {
     mocks.residentFind.mockReturnValue(lean([resident({ moveInDate: bhadra(17) })]));
 
     await runBillingCycle({ hostelId, period: BHADRA }, principal);
@@ -241,7 +241,7 @@ describe("issuing invoices", () => {
     );
   });
 
-  it("prorates a move-out, which no current path does at all", async () => {
+  it("prorates a check-out, which no current path does at all", async () => {
     mocks.residentFind.mockReturnValue(
       lean([resident({ moveOutDate: bhadra(8), status: "MOVED_OUT" })]),
     );
@@ -355,7 +355,7 @@ describe("skips and failures are returned, never swallowed", () => {
     expect(result.billed).toHaveLength(0);
   });
 
-  it("skips a resident who moved out before the period, with the reason", async () => {
+  it("skips a resident who checked out before the period, with the reason", async () => {
     mocks.residentFind.mockReturnValue(
       lean([
         resident({
@@ -370,7 +370,7 @@ describe("skips and failures are returned, never swallowed", () => {
 
     expect(result.skipped).toEqual([
       {
-        detail: "already moved out",
+        detail: "already checked out",
         reason: "ALREADY_MOVED_OUT",
         residentId: residentA.toString(),
       },

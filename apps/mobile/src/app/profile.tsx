@@ -113,7 +113,7 @@ export default function ProfileScreen() {
           <Card>
             <ListRow title="Room type" value={roomTypeLabel(accommodation.roomType)} />
             <RowDivider />
-            <ListRow title="Moved in" value={dates.date(resident.moveInDate)} />
+            <ListRow title="Checked in" value={dates.date(resident.moveInDate)} />
             <RowDivider />
             {/*
               The deposit is shown because a resident cannot otherwise find out
@@ -187,7 +187,7 @@ export default function ProfileScreen() {
 
         <PeopleSection
           /* Same wording as `app/sos.tsx` — one gap, one explanation. */
-          emptyBody="Your hostel records these when you move in. Ask the office to add someone — they can't be added from the app yet."
+          emptyBody="Your hostel records these when you check in. Ask the office to add someone — they can't be added from the app yet."
           emptyTitle="No contacts on file"
           footnote="These are who your hostel rings in an emergency. Only the office can change them."
           people={emergencyContacts.map((contact) => ({

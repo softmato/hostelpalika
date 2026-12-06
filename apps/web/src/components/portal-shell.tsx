@@ -47,6 +47,7 @@ import type {
   PortalNavLeaf,
   PortalSearchEntry,
 } from "@/lib/portal-nav";
+import { SHOWN_BRANDING } from "@/app/_components/branding-panel";
 import { usePortalResource, usePrefetchPortalHref } from "@/lib/portal-query";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { cn } from "@/lib/utils";
@@ -237,7 +238,17 @@ export function PortalShell({
   useEffect(() => revealField(window.location.href), []);
   const { identity, plans: planCatalog } = useSiteConfig();
   // Admin-configured branding wins; the prop is only an explicit override.
-  const portalName = portalNameProp ?? identity.siteName;
+  // A hostel's own name and logo (Custom Branding, its plan permitting) win
+  // inside its portals, then an explicit prop, then the platform's name.
+  const shownBranding = usePortalResource<{ branding: { logoUrl: string | null; name: string | null } | null }>(
+    tone === "platform" ? null : SHOWN_BRANDING,
+  ).data?.branding;
+  const portalName = shownBranding?.name ?? portalNameProp ?? identity.siteName;
+  const brandMark = shownBranding?.logoUrl ? (
+    <img alt="" className="h-6 w-auto max-w-[96px] rounded object-contain" src={shownBranding.logoUrl} />
+  ) : (
+    <BrandMark adaptive className="h-6" />
+  );
   const cleanHeader = tone === "admin" || tone === "resident";
   // Only the hostel workspace buys a plan; the card reads the real subscription.
   const planResource = usePortalResource<{ state: PlanState }>(
@@ -634,7 +645,7 @@ export function PortalShell({
         href="/"
         title={collapsed ? portalName : undefined}
       >
-        <BrandMark adaptive className="h-6" />
+        {brandMark}
         {collapsed ? null : (
           <div className="min-w-0 leading-tight">
             <p className="font-heading text-[15px] font-bold tracking-tight text-foreground">
@@ -739,7 +750,7 @@ export function PortalShell({
           >
             <div className="flex w-[80px] shrink-0 flex-col items-center border-r border-border/70">
               <Link className={cn("flex shrink-0 items-center justify-center", headerHeight)} data-brick href="/" title={portalName}>
-                <BrandMark adaptive className="h-6" />
+                {brandMark}
               </Link>
               <div className="no-scrollbar min-h-0 w-full flex-1 overflow-y-auto">{renderRail()}</div>
               {tone === "platform" ? null : (

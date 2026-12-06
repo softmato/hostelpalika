@@ -24,7 +24,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const hostelId = request.nextUrl.searchParams.get("hostelId") ?? undefined;
     const result = await getMoveInChecklist(id, principal, hostelId);
 
-    return withEtag(request, successResponse(result, "Move-in checklist loaded"));
+    return withEtag(request, successResponse(result, "Check-in checklist loaded"));
   } catch (error) {
     return handleRouteError(error);
   }
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const input = moveInChecklistSchema.parse(await request.json());
     const result = await createMoveInChecklist(id, input, principal);
 
-    return successResponse(result, "Move-in checklist saved", { status: 201 });
+    return successResponse(result, "Check-in checklist saved", { status: 201 });
   } catch (error) {
     return handleRouteError(error);
   }

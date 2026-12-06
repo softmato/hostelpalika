@@ -146,6 +146,25 @@ export function emailLayout(options: {
 }
 
 /**
+ * A hostel's custom branding on a mail sent for it: its logo and name replace
+ * the platform name at the top. The footer still says who sent it. Applied at
+ * send time (`sendNotificationEmail` with a `hostelId`), so no template knows
+ * about it; mail without the layout is returned as it came. Go: `BrandEmail`.
+ */
+export function brandEmail(html: string, brand: { logoUrl: string | null; name: string | null } | null) {
+  if (!brand || (!brand.logoUrl && !brand.name)) return html;
+  const start = html.indexOf(`<td style="padding:0 4px 16px;`);
+  if (start < 0) return html;
+  const open = html.indexOf(">", start) + 1;
+  const close = html.indexOf("</td>", open);
+  const logo = brand.logoUrl
+    ? `<img src="${escapeHtml(brand.logoUrl)}" alt="" height="32" style="height:32px;width:auto;max-width:120px;border-radius:6px;vertical-align:middle;${brand.name ? "margin-right:10px;" : ""}">`
+    : "";
+
+  return `${html.slice(0, open)}${logo}${brand.name ? `<span style="vertical-align:middle;">${escapeHtml(brand.name)}</span>` : ""}${html.slice(close)}`;
+}
+
+/**
  * The one action an email asks for.
  *
  * A table cell painted green with the link inside, rather than a styled link on

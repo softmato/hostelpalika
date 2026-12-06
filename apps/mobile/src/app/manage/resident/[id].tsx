@@ -91,14 +91,14 @@ type Panel =
   | null;
 
 const STATUS_OPTIONS = [
-  { description: "Registered, not moved in yet.", label: "Pending", value: "PENDING" },
+  { description: "Registered, not checked in yet.", label: "Pending", value: "PENDING" },
   { description: "Living here now.", label: "Active", value: "ACTIVE" },
   {
     description: "Still on the roll, but access is withdrawn.",
     label: "Suspended",
     value: "SUSPENDED",
   },
-  { description: "Gone. Their bed goes back to the pool.", label: "Moved out", value: "MOVED_OUT" },
+  { description: "Gone. Their bed goes back to the pool.", label: "Checked out", value: "MOVED_OUT" },
 ] as const;
 
 const DEPOSIT_LABELS: Record<string, string> = {
@@ -480,7 +480,7 @@ export default function ManageResidentScreen() {
 
         <DetailSection title="Their tenancy">
           <FactRow label="Room type" value={roomTypeLabel(resident.roomType)} />
-          <FactRow label="Moved in" value={dates.date(resident.moveInDate)} />
+          <FactRow label="Checked in" value={dates.date(resident.moveInDate)} />
           {resident.billsOn ? <FactRow label="Billing" value={resident.billsOn} /> : null}
           {resident.leavingOn ? (
             <FactRow
@@ -497,7 +497,7 @@ export default function ManageResidentScreen() {
         {/*
           The money, which is what this panel gets opened for as often as the
           phone number. Both figures come from the ledger route — totalled by
-          the server across every invoice since move-in, rather than added up
+          the server across every invoice since check-in, rather than added up
           here from the one month the Money tab happens to be showing.
         */}
         <DetailSection title="What they have paid">
@@ -650,7 +650,7 @@ export default function ManageResidentScreen() {
         <View>
           <SectionHeader
             subtitle="What was handed over, and what came back"
-            title="Moving in and out"
+            title="Checking in and out"
           />
           <Card padding="px-4 py-1">
             <ListRow
@@ -661,7 +661,7 @@ export default function ManageResidentScreen() {
                   ? `Recorded ${dates.date(data.data.moveIn.completedAt)}`
                   : "Not recorded yet"
               }
-              title="Move-in checklist"
+              title="Check-in checklist"
             />
             {moveOut?.completedAt ? (
               <>
@@ -672,7 +672,7 @@ export default function ManageResidentScreen() {
                   subtitle={`${dates.date(moveOut.completedAt)} · Deposit ${
                     DEPOSIT_LABELS[moveOut.depositRefundDecision] ?? "not settled yet"
                   }`}
-                  title="Moved out"
+                  title="Checked out"
                 />
               </>
             ) : null}
@@ -765,7 +765,7 @@ export default function ManageResidentScreen() {
         {resident.status !== "MOVED_OUT" ? (
           <Button
             icon="log-out"
-            label="Move out"
+            label="Check out"
             onPress={() => openPanel("moveOut")}
             variant="danger"
           />
@@ -918,7 +918,7 @@ export default function ManageResidentScreen() {
             value={form.status ?? null}
           />
           {resident.status === "MOVED_OUT" ? null : (
-            <Text variant="caption">{"Leaving? Use Move out below."}</Text>
+            <Text variant="caption">{"Leaving? Use Check out below."}</Text>
           )}
         </View>
       </Sheet>
@@ -1049,14 +1049,14 @@ export default function ManageResidentScreen() {
                     roomPhotoAssetIds: [],
                     rulesAccepted: flags.rulesAccepted ?? false,
                   }),
-                "Move-in recorded",
+                "Check-in recorded",
               )
             }
           />
         }
         onClose={() => setPanel(null)}
         open={panel === "moveIn"}
-        title="Move-in checklist"
+        title="Check-in checklist"
       >
         <View className="gap-3 pb-2">
           <Input

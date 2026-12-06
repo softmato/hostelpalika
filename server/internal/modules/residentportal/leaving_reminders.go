@@ -40,19 +40,19 @@ func (h *Handler) SendLeavingReminders(ctx context.Context, now time.Time) (orde
 		overdue := on.Before(today)
 		name := strings.TrimSpace(r.FirstName + " " + r.LastName)
 		if r.UserID != nil && !overdue {
-			title := "Moving out tomorrow"
+			title := "Checking out tomorrow"
 			if when == "today" {
-				title = "Moving out today"
+				title = "Checking out today"
 			}
-			_, _ = h.Notify.CreateInApp(ctx, notifications.Input{ActionURL: "/resident/dashboard", Body: "You are moving out " + when + ". Settle anything still owed with the hostel.",
+			_, _ = h.Notify.CreateInApp(ctx, notifications.Input{ActionURL: "/resident/dashboard", Body: "You are checking out " + when + ". Settle anything still owed with the hostel.",
 				Category: "ACCOUNT", Data: ordered.Map{{Key: "type", Value: "RESIDENT_LEAVING"}}, HostelID: r.HostelID.Hex(), Title: title, UserID: r.UserID.Hex()})
 		}
-		title, body := name+" leaves "+when, "Open Move out on their page to finish."
+		title, body := name+" leaves "+when, "Open Check out on their page to finish."
 		if when == "today" {
-			body = "Open Move out on Home to finish."
+			body = "Open Check out on Home to finish."
 		}
 		if overdue {
-			title, body = name+" has not been moved out", "They left on "+bs.FormatDate(on)+". Open Move out to finish."
+			title, body = name+" has not been checked out", "They left on "+bs.FormatDate(on)+". Open Check out to finish."
 		}
 		h.tellStaff(ctx, r, title, body)
 		sent++

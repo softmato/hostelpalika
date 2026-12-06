@@ -158,7 +158,7 @@ export async function checkInBooking(
   if (hostelShare > 0) {
     await notifyPlatform(ended, {
       action: "booking_checked_in",
-      body: `${ended.code}: ${ended.guest.name} moved in at ${ended.hostelSnapshot.name}. Payout ${rupees(hostelShare)} to send.`,
+      body: `${ended.code}: ${ended.guest.name} checked in at ${ended.hostelSnapshot.name}. Payout ${rupees(hostelShare)} to send.`,
       tab: "payouts",
       title: "Payout to send",
       type: "BOOKING_MONEY_DUE",

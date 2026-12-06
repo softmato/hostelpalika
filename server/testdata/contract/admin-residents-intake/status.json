@@ -759,7 +759,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "moved out clash",
+    "name": "checked out clash",
     "request": {
       "method": "PATCH",
       "path": "/api/v1/hostel-admin/residents/6d010000000000000000002f/status",
@@ -855,7 +855,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "move out",
+    "name": "check out",
     "request": {
       "method": "PATCH",
       "path": "/api/v1/hostel-admin/residents/6d010000000000000000002a/status",
@@ -918,7 +918,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "move out again",
+    "name": "check out again",
     "request": {
       "method": "PATCH",
       "path": "/api/v1/hostel-admin/residents/6d010000000000000000002a/status",
@@ -1043,7 +1043,7 @@
                   {
                     "amount": -321,
                     "basis": "CREDIT",
-                    "description": "Moved out Mangsir 2, 2083 BS — 27 days not charged"
+                    "description": "Checked out Mangsir 2, 2083 BS — 27 days not charged"
                   }
                 ]
               },

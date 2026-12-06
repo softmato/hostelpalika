@@ -241,7 +241,7 @@ function ReviewForm({
           maxLength={MAX_COMMENT}
           multiline
           onChangeText={(value) => set("comment", value)}
-          placeholder="What you would tell a friend who was thinking of moving in."
+          placeholder="What you would tell a friend who was thinking of checking in."
           style={{ height: 112, paddingTop: 12, textAlignVertical: "top" }}
           value={draft.comment}
         />

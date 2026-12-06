@@ -180,7 +180,7 @@ type InvoiceAmount struct {
 	Days        int
 	Proration   *string
 	NotResident bool // "not yet resident"
-	MovedOut    bool // "already moved out"
+	MovedOut    bool // "already checked out"
 }
 
 // ComputeInvoiceAmount is computeInvoiceAmount: the month's rent prorated to the
@@ -191,7 +191,7 @@ func ComputeInvoiceAmount(monthly int64, moveIn, moveOut *time.Time, b bs.Bounds
 		return InvoiceAmount{Proration: label("not yet resident"), NotResident: true}, nil
 	}
 	if moveOut != nil && moveOut.Before(b.Start) {
-		return InvoiceAmount{Proration: label("already moved out"), MovedOut: true}, nil
+		return InvoiceAmount{Proration: label("already checked out"), MovedOut: true}, nil
 	}
 	start, end := b.Start, b.LastDay
 	if moveIn != nil && moveIn.After(start) {

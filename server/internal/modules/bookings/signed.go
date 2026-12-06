@@ -142,8 +142,8 @@ type Transfer struct {
 
 var statusLabels = map[string]string{
 	"AWAITING_HOSTEL": "Waiting for the hostel", "AWAITING_PAYMENT": "Waiting for payment", "CANCELLED_BY_HOSTEL": "Cancelled by the hostel",
-	"CANCELLED_BY_PLATFORM": "Cancelled by " + platformName, "CANCELLED_BY_USER": "Cancelled", "CHECKED_IN": "Moved in", "CONFIRMED": "Confirmed",
-	"DECLINED": "Declined by the hostel", "EXPIRED": "Not paid in time", "HOSTEL_NO_RESPONSE": "Hostel did not answer", "NO_SHOW": "Did not move in", "PAYMENT_IN_REVIEW": "Checking payment",
+	"CANCELLED_BY_PLATFORM": "Cancelled by " + platformName, "CANCELLED_BY_USER": "Cancelled", "CHECKED_IN": "Checked in", "CONFIRMED": "Confirmed",
+	"DECLINED": "Declined by the hostel", "EXPIRED": "Not paid in time", "HOSTEL_NO_RESPONSE": "Hostel did not answer", "NO_SHOW": "Did not check in", "PAYMENT_IN_REVIEW": "Checking payment",
 }
 
 func masked(last4 string) string { return "••••" + last4 }
@@ -781,7 +781,7 @@ func (s *Signed) createBooking(ctx *gin.Context, body any, p *authz.Principal, s
 		date := parseDay(planned)
 		today := bs.Today(now)
 		if date == nil || date.Before(today) || date.After(today.Add(60*oneDay)) {
-			return nil, httpx.NewError(422, "VALIDATION_ERROR", "Pick a move-in date between today and 60 days from now.", nil)
+			return nil, httpx.NewError(422, "VALIDATION_ERROR", "Pick a check-in date between today and 60 days from now.", nil)
 		}
 		plannedMoveIn = date
 	}
@@ -1286,7 +1286,7 @@ func (s *Signed) cancelMine(ctx context.Context, id string, expected float64, ha
 		if ended != nil {
 			s.announceEnding(ctx, ended, b.Status)
 		}
-		return nil, httpx.NewError(409, "HOLD_ENDED", "The time to move in has passed, so this booking has ended as not moved in.", nil)
+		return nil, httpx.NewError(409, "HOLD_ENDED", "The time to check in has passed, so this booking has ended as not checked in.", nil)
 	}
 	preview := cancelPreview(b, now)
 	if hasExpected && int64(expected) != preview.Refund {

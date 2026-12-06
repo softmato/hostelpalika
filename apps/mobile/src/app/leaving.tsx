@@ -58,7 +58,7 @@ export default function LeavingScreen() {
     [notice],
   );
 
-  const header = <AppBar accent centerTitle showBack title="Moving out" />;
+  const header = <AppBar accent centerTitle showBack title="Checking out" />;
 
   if (notice.loading) {
     return (

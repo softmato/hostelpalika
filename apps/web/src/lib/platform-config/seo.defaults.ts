@@ -232,11 +232,11 @@ export const DEFAULT_SEO: SeoConfig = {
   modulePages: [
     {
       description:
-        "A resident management system for hostels: every resident, room and bed in one list, a live bed map, one joining bill, QR resident cards and move-in checks.",
+        "A resident management system for hostels: every resident, room and bed in one list, a live bed map, one joining bill, QR resident cards and check-in checks.",
       headline: "Resident Management System for Hostels",
       intro: [
         "Every resident, the bed they hold, their guardian and their history sit in one list your wardens work from — no register book to reconcile at the end of the month.",
-        "Rooms and vacancies show as a map you allocate from, a new resident's admission fee and deposit go out as a single bill, and every move-in and move-out is ticked against the same checklist.",
+        "Rooms and vacancies show as a map you allocate from, a new resident's admission fee and deposit go out as a single bill, and every check-in and check-out is ticked against the same checklist.",
       ],
       moduleId: "residents-rooms",
       slug: "resident-room-management",
@@ -403,7 +403,7 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     signup: {
       description:
-        "Create your {siteName} account to contact hostels in Nepal, join the hostel community and follow your hostel once you move in.",
+        "Create your {siteName} account to contact hostels in Nepal, join the hostel community and follow your hostel once you check in.",
       title: "Create an Account",
     },
     software: {
@@ -423,7 +423,7 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     howBookingWorks: {
       description:
-        "How booking a hostel bed on {siteName} works: the booking fee, the payment check, how long the hostel has to answer, how long your bed is held and how you move in.",
+        "How booking a hostel bed on {siteName} works: the booking fee, the payment check, how long the hostel has to answer, how long your bed is held and how you check in.",
       title: "How Booking Works",
     },
   },

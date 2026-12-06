@@ -824,7 +824,7 @@ export const HostelAdminFeeSchedulePageContent = memo(
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <Input
                     defaultValue={open?.admissionFee ?? ""}
-                    hint="Once, at move-in."
+                    hint="Once, at check-in."
                     label="Admission fee (NPR)"
                     min="0"
                     name="admissionFee"

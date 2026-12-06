@@ -967,7 +967,7 @@ function BranchAdminMoneyScreen() {
 
               {/*
                 The row said "First month"; this says what that did to the
-                figure above it. Only when the move-in is past the 1st — a
+                figure above it. Only when the check-in is past the 1st — a
                 resident admitted on the 1st has a first month billed in full,
                 and calling that pro-rated would explain a discount they never
                 got.

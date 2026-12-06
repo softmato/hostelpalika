@@ -68,7 +68,7 @@ describe("rosterSegmentRows", () => {
     expect(rosterSegmentRows(rows, "active").map((r) => r.status)).toEqual(["ACTIVE"]);
   });
 
-  it("shows only who is still to move in", () => {
+  it("shows only who is still to check in", () => {
     expect(rosterSegmentRows(rows, "pending").map((r) => r.status)).toEqual(["PENDING"]);
   });
 

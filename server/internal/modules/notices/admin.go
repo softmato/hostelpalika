@@ -291,7 +291,7 @@ func (a *Admin) deliver(ctx context.Context, n *Row, o Options) (Delivery, error
 			_, _ = a.Notify.CreateInApp(ctx, notifications.Input{ActionURL: "/resident/notices", Body: text, Category: "NOTICE", Data: ordered.Map{{Key: "noticeId", Value: n.ID.Hex()}},
 				HostelID: n.HostelID.Hex(), Kind: "NORMAL", Priority: priority, Title: title, UserID: r.UserID})
 		}
-		if sendMail && a.Mail.Notify(ctx, email.Notification{Action: "resident_new_notice", HTML: mail.HTML, Subject: mail.Subject, To: r.Email, Category: mail.Category, Topic: "NOTICES"}) {
+		if sendMail && a.Mail.Notify(ctx, email.Notification{Action: "resident_new_notice", HTML: mail.HTML, Subject: mail.Subject, To: r.Email, Category: mail.Category, Topic: "NOTICES", HostelID: n.HostelID.Hex()}) {
 			emailed.Add(1)
 		}
 	})

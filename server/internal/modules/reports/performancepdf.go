@@ -500,8 +500,8 @@ func (p perfPen) peoplePage(r *perfReport) {
 	}
 	p.figures([]perfFigure{
 		{"Living here", fmt.Sprintf("%d active, %d pending, %d suspended", res.Now.Active, res.Now.Pending, res.Now.Suspended), pdfCount(float64(res.Now.Total))},
-		{"Moved in (" + month + ")", "New residents this month", pdfCount(float64(res.MovedIn))},
-		{"Moved out (" + month + ")", fmt.Sprintf("Net %s%d", sign, net), pdfCount(float64(res.MovedOut))},
+		{"Checked in (" + month + ")", "New residents this month", pdfCount(float64(res.MovedIn))},
+		{"Checked out (" + month + ")", fmt.Sprintf("Net %s%d", sign, net), pdfCount(float64(res.MovedOut))},
 	})
 	p.Down(pdf.SpaceTight)
 	p.Eyebrow(pdf.AtX, pageLeft, "Tonight")

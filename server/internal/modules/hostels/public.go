@@ -374,8 +374,9 @@ func ids(list []hostelDoc) []bson.ObjectID {
 }
 
 type listed struct {
-	h    hostelDoc
-	tier *Tier
+	h            hostelDoc
+	tier         *Tier
+	match, score int
 }
 
 // List is listPublicHostels: badged hostels first (read on their own, so the
@@ -413,11 +414,19 @@ func (p *Public) List(ctx context.Context, q ListQuery) (ordered.Map, error) {
 	for _, h := range append(badged, cheapest...) {
 		if id := h.id(); !seen[id] {
 			seen[id] = true
-			found = append(found, listed{h, tierOf(h, tiers)})
+			score, _ := profileScore(h)
+			found = append(found, listed{h, tierOf(h, tiers), nameMatch(h.str("name"), q.Q), score})
 		}
 	}
+	// A searched name first, then the badge, then the fuller profile, then cheapest.
 	slices.SortStableFunc(found, func(a, b listed) int {
+		if d := b.match - a.match; d != 0 {
+			return d
+		}
 		if d := rank(b.tier) - rank(a.tier); d != 0 {
+			return d
+		}
+		if d := b.score - a.score; d != 0 {
 			return d
 		}
 		return cmpNum(a.h.num("pricing", "monthlyRentMin"), b.h.num("pricing", "monthlyRentMin"))
@@ -438,7 +447,7 @@ func (p *Public) List(ctx context.Context, q ListQuery) (ordered.Map, error) {
 	}
 	slices.SortStableFunc(demos, func(a, b demoHostel) int { return cmpNum(a.rentMin, b.rentMin) })
 	for _, d := range demos {
-		found = append(found, listed{hostelDoc{d.raw}, nil})
+		found = append(found, listed{h: hostelDoc{d.raw}})
 	}
 	out := make([]any, len(found))
 	for i, f := range found {

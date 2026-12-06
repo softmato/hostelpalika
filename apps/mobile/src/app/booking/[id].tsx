@@ -48,9 +48,9 @@ function whatNext(booking: BookingDetail, dateTime: (value: string | null | unde
     case "AWAITING_HOSTEL":
       return `${booking.hostel.name} confirms by ${dateTime(booking.hostelAnswerBy)}. If it declines or does not answer, the full fee comes back.`;
     case "CONFIRMED":
-      return `Your bed is held until ${dateTime(booking.holdEndsAt)}. Show your ${APP_NAME} ID card at the hostel to move in.`;
+      return `Your bed is held until ${dateTime(booking.holdEndsAt)}. Show your ${APP_NAME} ID card at the hostel to check in.`;
     case "CHECKED_IN":
-      return "You have moved in. The booking is complete.";
+      return "You have checked in. The booking is complete.";
     default:
       if (!booking.settlement) return "This booking has ended. Nothing was paid.";
 
@@ -216,7 +216,7 @@ export default function BookingScreen() {
                     `Before ${dateTime(step.until)}`,
                     `${formatMoney(step.refund)} (${step.refundPercent}%)`,
                   ]),
-                  [`Not moved in by ${dateTime(data.schedule.noShow.after)}`, formatMoney(data.schedule.noShow.refund)],
+                  [`Not checked in by ${dateTime(data.schedule.noShow.after)}`, formatMoney(data.schedule.noShow.refund)],
                 ]}
               />
             </Card>

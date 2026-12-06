@@ -67,7 +67,7 @@ const MANAGE_GROUPS: ManageRow[][] = [
     { href: "/manage/complaints", icon: "chatbox-ellipses", title: "Complaints", tone: "danger" },
     { href: "/manage/bookings", icon: "calendar", title: "Bookings" },
     { href: "/manage/attendance", icon: "location", title: "Attendance" },
-    { href: "/manage/move-history", icon: "swap-horizontal", title: "Move in / out", tone: "neutral" },
+    { href: "/manage/move-history", icon: "swap-horizontal", title: "Check in / out", tone: "neutral" },
     { href: "/manage/reports", icon: "bar-chart", title: "Reports" },
   ],
   [

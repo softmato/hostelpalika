@@ -29,7 +29,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       request.nextUrl.searchParams.get("date"),
     );
 
-    return withEtag(request, successResponse(result, "Move-out checklist loaded"));
+    return withEtag(request, successResponse(result, "Check-out checklist loaded"));
   } catch (error) {
     return handleRouteError(error);
   }
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const result = await createMoveOutChecklist(id, input, principal);
 
-    return successResponse(result, "Move-out checklist saved", { status: 201 });
+    return successResponse(result, "Check-out checklist saved", { status: 201 });
   } catch (error) {
     return handleRouteError(error);
   }

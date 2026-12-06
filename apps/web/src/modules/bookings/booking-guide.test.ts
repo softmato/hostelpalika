@@ -19,7 +19,7 @@ describe("how booking works", () => {
       "We check the screenshot within 24 hours and email you the receipt. If something is wrong with it we say why, and you can send another.",
       "The hostel then has 24 hours to confirm or decline. We tell you either way.",
       "Once it confirms, one bed is held for you for 7 days, counted in 24-hour blocks from that moment.",
-      "Move in inside that window. The hostel scans your HostelPalika ID card, the held bed becomes yours, and the booking is finished.",
+      "Check in inside that window. The hostel scans your HostelPalika ID card, the held bed becomes yours, and the booking is finished.",
     ]);
   });
 

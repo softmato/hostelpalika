@@ -155,7 +155,7 @@ describe("account deletion — which pathway an account gets", () => {
     const status = await getAccountDeletionStatus(principal(Role.RESIDENT));
 
     expect(status.pathway).toBe("BLOCKED");
-    expect(status.blockedReason).toContain("moved out");
+    expect(status.blockedReason).toContain("checked out");
 
     await expect(
       requestAccountDeletion(input, principal(Role.RESIDENT)),
@@ -166,7 +166,7 @@ describe("account deletion — which pathway an account gets", () => {
     expect(mocks.userUpdateOne).not.toHaveBeenCalled();
   });
 
-  it("lets a moved-out resident through", async () => {
+  it("lets a checked-out resident through", async () => {
     mocks.userFindOne.mockReturnValue(userOf(Role.RESIDENT));
     mocks.residentFindOne.mockReturnValue(selectResult(null));
 

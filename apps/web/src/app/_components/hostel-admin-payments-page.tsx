@@ -1256,7 +1256,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                     : ""}
                                   {row.resident.phone}
                                   {movedInThisMonth
-                                    ? ` · moved in ${dayMonthYear(row.resident.moveInDate)} (pro-rated)`
+                                    ? ` · checked in ${dayMonthYear(row.resident.moveInDate)} (pro-rated)`
                                     : ""}
                                 </p>
                               </div>

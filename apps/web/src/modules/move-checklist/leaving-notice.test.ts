@@ -35,7 +35,7 @@ const resident = {
   lastName: "Rai",
 };
 
-describe("move-out notice (field review E5)", () => {
+describe("check-out notice (field review E5)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.rules.mockResolvedValue({ moveOutNoticeDays: 7 });

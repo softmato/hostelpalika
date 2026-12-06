@@ -59,6 +59,7 @@ import {
 } from "./public-hostel-data";
 import { SiteName } from "@/components/site-config-provider";
 import { useSiteConfig } from "@/components/site-config-provider";
+import { hostelFaq } from "@/lib/hostel-faq";
 
 const GALLERY_PAGE_SIZE = 12;
 
@@ -1236,6 +1237,19 @@ export function PublicHostelDetailPage({
                   security.
                 </p>
               </div>
+            </div>
+          </section>
+
+          {/* The same list feeds the page's FAQPage markup (`lib/hostel-faq`), which must match what shows. */}
+          <section className="rounded-lg border border-border bg-surface p-5 shadow-sm" id="hostel-faq">
+            <h2 className="text-lg font-extrabold text-foreground">Quick facts</h2>
+            <div className="mt-3 divide-y divide-border">
+              {hostelFaq(hostel).map((entry) => (
+                <details className="py-2.5" key={entry.question}>
+                  <summary className="cursor-pointer text-sm font-semibold text-foreground">{entry.question}</summary>
+                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{entry.answer}</p>
+                </details>
+              ))}
             </div>
           </section>
 

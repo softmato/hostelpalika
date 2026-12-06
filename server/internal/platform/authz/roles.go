@@ -102,7 +102,7 @@ func IsOpenWhileSuspended(path string) bool { return underAny(path, openWhileSus
 
 const (
 	KycRequiredMessage   = "Please complete your hostel KYC. This opens once our team has approved it."
-	PlanOverLimitMessage = "Your hostel is over its free plan's limits, so the portal is read-only. Upgrade your plan, or move residents out or remove staff to get back within them."
+	PlanOverLimitMessage = "Your hostel is over its free plan's limits, so the portal is read-only. Upgrade your plan, or check residents out or remove staff to get back within them."
 	TrialEndedKycMessage = "Your free trial has ended. Please complete your KYC — once our team approves it, you can get your plan."
 )
 

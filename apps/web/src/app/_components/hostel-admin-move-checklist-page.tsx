@@ -150,12 +150,12 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
             method: "POST",
           },
         );
-        setActionMessage("Move-in checklist saved.");
+        setActionMessage("Check-in checklist saved.");
         setDrawerResidentId("");
         invalidate(hostelAdminEndpoints.moveEvents);
       } catch (error) {
         setActionMessage(
-          error instanceof Error ? error.message : "Could not save move-in.",
+          error instanceof Error ? error.message : "Could not save check-in.",
         );
       }
     },
@@ -181,12 +181,12 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
             method: "POST",
           },
         );
-        setActionMessage("Move-out checklist saved.");
+        setActionMessage("Check-out checklist saved.");
         setDrawerResidentId("");
         invalidate(hostelAdminEndpoints.residents, hostelAdminEndpoints.moveEvents);
       } catch (error) {
         setActionMessage(
-          error instanceof Error ? error.message : "Could not save move-out.",
+          error instanceof Error ? error.message : "Could not save check-out.",
         );
       }
     },
@@ -202,15 +202,15 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
             Open checklist
           </RoleButton>
         }
-        description="Move-in condition and move-out settlement, per resident."
+        description="Check-in condition and check-out settlement, per resident."
         icon={ClipboardCheck}
         title="Move-In/Move-Out"
       />
       <Message value={message} />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <MetricCard icon={LogIn} label="Moved in" value={movedInCount} />
-        <MetricCard icon={LogOut} label="Moved out" tone="slate" value={movedOutIds.size} />
+        <MetricCard icon={LogIn} label="Checked in" value={movedInCount} />
+        <MetricCard icon={LogOut} label="Checked out" tone="slate" value={movedOutIds.size} />
         <MetricCard icon={Home} label="Still living here" value={livingHere} />
       </div>
 
@@ -231,8 +231,8 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
               onChange={setTypeFilter}
               options={[
                 { label: "All", value: "ALL" },
-                { label: "Move-in", value: "MOVE_IN" },
-                { label: "Move-out", value: "MOVE_OUT" },
+                { label: "Check-in", value: "MOVE_IN" },
+                { label: "Check-out", value: "MOVE_OUT" },
               ]}
               value={typeFilter}
             />
@@ -257,7 +257,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-foreground">{event.residentName}</p>
                   <p className="text-[12px] text-muted-foreground">
-                    {event.type === "MOVE_IN" ? "Moved in" : "Moved out"}
+                    {event.type === "MOVE_IN" ? "Checked in" : "Checked out"}
                     {event.roomType ? ` · ${roomTypeLabel(event.roomType)}` : ""}
                   </p>
                 </div>
@@ -278,7 +278,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
                   variant="outline"
                 >
                   {event.type === "MOVE_IN" && !movedOutIds.has(event.residentId)
-                    ? "Settle move-out"
+                    ? "Settle check-out"
                     : "Checklist"}
                 </Button>
               </div>
@@ -335,7 +335,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
                 ? `${drawerResident.firstName} ${drawerResident.lastName}`
                 : "Resident"}
             </SheetTitle>
-            <SheetDescription>Move-in records the handover; move-out settles the deposit.</SheetDescription>
+            <SheetDescription>Check-in records the handover; check-out settles the deposit.</SheetDescription>
           </SheetHeader>
 
           <div className="mx-4 flex gap-1 rounded-xl bg-muted p-1">
@@ -349,7 +349,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
                 onClick={() => setDrawerTab(tab)}
                 type="button"
               >
-                {tab === "MOVE_IN" ? "Move-In" : "Move-Out"}
+                {tab === "MOVE_IN" ? "Check-In" : "Check-Out"}
               </button>
             ))}
           </div>
@@ -368,7 +368,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
                   Rules accepted
                 </label>
                 <SubmitButton className="h-10 rounded-xl bg-brand-teal text-white hover:bg-brand-teal/90">
-                  Save Move-In
+                  Save Check-In
                 </SubmitButton>
               </BusyForm>
             ) : (
@@ -385,7 +385,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
                 </Select>
                 <Input label="Final receipt asset id" name="finalReceiptAssetId" />
                 <SubmitButton className="h-10 rounded-xl bg-brand-teal text-white hover:bg-brand-teal/90">
-                  Save Move-Out
+                  Save Check-Out
                 </SubmitButton>
               </BusyForm>
             )}

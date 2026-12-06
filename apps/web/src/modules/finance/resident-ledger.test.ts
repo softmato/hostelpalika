@@ -120,7 +120,7 @@ it("puts the frozen day in Bhadra 2083", () => {
 });
 
 describe("getResidentLedger", () => {
-  it("returns one row per month from move-in to now, with no gaps", async () => {
+  it("returns one row per month from check-in to now, with no gaps", async () => {
     const ledger = await getResidentLedger(hostelId, residentId.toString());
 
     // Move-in month, the one after, and the current month.
@@ -201,7 +201,7 @@ describe("getResidentLedger", () => {
     expect(mocks.residentFindOne).not.toHaveBeenCalled();
   });
 
-  it("caps the window so a bad move-in date cannot render a century of rows", async () => {
+  it("caps the window so a bad check-in date cannot render a century of rows", async () => {
     mocks.residentFindOne.mockReturnValue(
       chain({
         _id: residentId,

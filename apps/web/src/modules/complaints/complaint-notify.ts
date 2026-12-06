@@ -187,6 +187,7 @@ export async function notifyResidentOfComplaintStatus(input: {
         sendNotificationEmail({
           action: "complaint_status_updated",
           category: email.category, html: email.html,
+          hostelId: input.hostelId,
           subject: email.subject,
           to: contact.email,
           topic: "COMPLAINT_UPDATES",

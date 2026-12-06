@@ -690,7 +690,7 @@
               "Too small: expected number to be \u003e=30"
             ],
             "nightStatus": [
-              "The check-in time must be between 17:00 and 23:45.",
+              "The night status time must be between 17:00 and 23:45.",
               "Invalid input"
             ]
           },
@@ -712,7 +712,7 @@
               "path": "retentionDays"
             },
             {
-              "message": "The check-in time must be between 17:00 and 23:45.",
+              "message": "The night status time must be between 17:00 and 23:45.",
               "path": "nightStatus.promptTime"
             },
             {

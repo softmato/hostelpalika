@@ -101,7 +101,7 @@ export function PlanLimitBanner() {
                 : `Your portal turns read-only on ${formatBsAdDate(new Date(usage.readOnlyFrom))}.`}
           </strong>{" "}
           <span className="text-muted-foreground">
-            You have {overLine(usage)}. Upgrade, or move residents out or remove staff to get back within it.
+            You have {overLine(usage)}. Upgrade, or check residents out or remove staff to get back within it.
           </span>
         </p>
         <Link

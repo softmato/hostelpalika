@@ -90,7 +90,7 @@ export function PayPlanButton() {
   }
 
   return (
-    <div title="You will be taken to Softmato, our secure checkout, and brought back here when it is done.">
+    <div title="You will be taken to Softmato, our secure payment page, and brought back here when it is done.">
       <CheckoutHandoffButton
         className="h-9 px-3.5 text-xs"
         endpoint="/api/v1/hostel-admin/billing/checkout"

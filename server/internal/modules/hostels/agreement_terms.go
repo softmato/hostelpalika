@@ -78,7 +78,7 @@ func agreementTerms(support, companyEmail string) []agreementSection {
 			"Before a big change - one that moves or removes something your team uses every day - we tell you at least 7 days before.",
 			"No main feature of your plan is taken away during a period you have already paid for, or ever from a Lifetime plan.",
 			"We are not responsible when internet, power, mobile networks, app stores or payment services fail.",
-			"SOS, night check-in and attendance help your team, but they are not an emergency service. In an emergency, call 100 (Police), 101 (Fire) or 102 (Ambulance) first.",
+			"SOS, night status and attendance help your team, but they are not an emergency service. In an emergency, call 100 (Police), 101 (Fire) or 102 (Ambulance) first.",
 		}},
 		{Heading: "9. What you promise", Points: []string{
 			"You have every registration and licence the law asks for to run your hostel.",

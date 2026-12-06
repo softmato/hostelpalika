@@ -195,12 +195,12 @@ func (e *Engine) NotifyClaimReviewed(ctx context.Context, in ClaimReview) {
 	} else {
 		content = email.PaymentRejected(hostel, month, e.AppURL("/resident/payments"), in.RejectionReason, name)
 	}
-	e.send(ctx, "payment_"+in.Kind, contact.Email, content, attach)
+	e.send(ctx, "payment_"+in.Kind, contact.Email, in.HostelID, content, attach)
 }
 
-func (e *Engine) send(ctx context.Context, action, to string, c email.Content, attach []email.Attachment) {
+func (e *Engine) send(ctx context.Context, action, to string, hostel bson.ObjectID, c email.Content, attach []email.Attachment) {
 	_ = action
-	e.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{to}, Subject: c.Subject, HTML: c.HTML, Attachments: attach}) // the sender logs a failed send
+	e.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{to}, Subject: c.Subject, HTML: c.HTML, Attachments: attach, HostelID: hostel.Hex()}) // the sender logs a failed send
 }
 
 // notifyPaymentReversed is notifyPaymentReversed. The bell always fires: a reversal
@@ -229,5 +229,5 @@ func (e *Engine) notifyPaymentReversed(ctx context.Context, ev *Event, outstandi
 	if name == "" {
 		name = "there"
 	}
-	e.send(ctx, "payment_reversed", contact.Email, email.PaymentReversed(ev.Amount, e.hostelName(ctx, ev.HostelID), outstanding, e.AppURL("/resident/payments"), e.PeriodOf(ctx, ev.InvoiceID), reason, name), nil)
+	e.send(ctx, "payment_reversed", contact.Email, ev.HostelID, email.PaymentReversed(ev.Amount, e.hostelName(ctx, ev.HostelID), outstanding, e.AppURL("/resident/payments"), e.PeriodOf(ctx, ev.InvoiceID), reason, name), nil)
 }

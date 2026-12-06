@@ -101,7 +101,7 @@ const OPEN_AFTER_TRIAL = [
 ];
 
 export const PLAN_OVER_LIMIT_MESSAGE =
-  "Your hostel is over its free plan's limits, so the portal is read-only. Upgrade your plan, or move residents out or remove staff to get back within them.";
+  "Your hostel is over its free plan's limits, so the portal is read-only. Upgrade your plan, or check residents out or remove staff to get back within them.";
 
 /** What brings a hostel back within its caps: a move-out, a status change, removing a resident, warden or cook. */
 const REDUCES_USAGE = [

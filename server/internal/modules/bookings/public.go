@@ -140,7 +140,7 @@ func guideSections(c Config) []Section {
 		{Body: []string{
 			"You pay a booking fee to " + platformName + ", not to the hostel, and we ask the hostel to hold one bed of that room type for you.",
 			"The fee is " + jsNum(c.FeePercent) + "% of one month's rent for that room type. You see the exact amount in rupees before you pay anything.",
-			"It is not rent, admission fee or deposit. The hostel charges those in the ordinary way when you move in.",
+			"It is not rent, admission fee or deposit. The hostel charges those in the ordinary way when you check in.",
 			"One booking at a time: finish or cancel the one you have before you start another.",
 		}, Icon: "bed", Title: "What a booking is"},
 		{Body: []string{
@@ -155,14 +155,14 @@ func guideSections(c Config) []Section {
 			"We check the screenshot within " + hoursText(c.PaymentCheckHours) + " and email you the receipt. If something is wrong with it we say why, and you can send another.",
 			"The hostel then has " + hoursText(c.HostelAnswerHours) + " to confirm or decline. We tell you either way.",
 			"Once it confirms, one bed is held for you for " + daysText(c.HoldDays) + ", counted in 24-hour blocks from that moment.",
-			"Move in inside that window. The hostel scans your " + platformName + " ID card, the held bed becomes yours, and the booking is finished.",
+			"Check in inside that window. The hostel scans your " + platformName + " ID card, the held bed becomes yours, and the booking is finished.",
 		}, Icon: "receipt", Title: "Step by step"},
 		{Body: []string{
 			"Send your screenshot within " + hoursText(c.UnpaidWindowHours) + " of booking.",
 			"We answer it within " + hoursText(c.PaymentCheckHours) + ".",
 			"The hostel answers within " + hoursText(c.HostelAnswerHours) + " of our check. If it never answers, the booking ends and you get the whole fee back.",
 			moveInReminder(c),
-			"If you have not moved in when the hold ends, the booking ends as a no-show and the bed goes back to the hostel.",
+			"If you have not checked in when the hold ends, the booking ends as a no-show and the bed goes back to the hostel.",
 		}, Icon: "alert-triangle", Title: "The deadlines"},
 		{Body: []string{
 			"Cancel from My bookings whenever you like. The screen shows exactly what comes back before you press anything.",
@@ -239,7 +239,7 @@ func policySections(c Config) []Section {
 		steps = append(steps, "Cancel on "+span+" of the hold: "+jsNum(st.RefundPercent)+"% back.")
 	}
 	after := append([]string{"One bed is held for you for " + daysText(c.HoldDays) + ", counted in 24-hour blocks from the moment the hostel confirms."}, steps...)
-	after = append(after, "Not moved in when the hold ends: "+jsNum(c.NoShowRefundPercent)+"% back.",
+	after = append(after, "Not checked in when the hold ends: "+jsNum(c.NoShowRefundPercent)+"% back.",
 		"When the hostel scans your ID card and admits you, the booking is complete and nothing is refunded.")
 	return []Section{
 		{Body: []string{
@@ -255,10 +255,10 @@ func policySections(c Config) []Section {
 		}, Icon: "badge-check", Title: "Full refund"},
 		{Body: after, Icon: "alert-triangle", Title: "After the hostel confirms"},
 		{Body: []string{
-			"A short stay is a few nights, paid upfront with the booking fee. The fee is charged once for every started week between booking and move-in.",
-			"Cancelled before the move-in day, declined, or not answered by the hostel: every night is refunded.",
-			"Cancelled on the move-in day, or not checked in by the end of the next day: one night is kept and the rest refunded.",
-			"Leaving before the move-out date: nights not stayed are not refunded.",
+			"A short stay is a few nights, paid upfront with the booking fee. The fee is charged once for every started week between booking and check-in.",
+			"Cancelled before the check-in day, declined, or not answered by the hostel: every night is refunded.",
+			"Cancelled on the check-in day, or not checked in by the end of the next day: one night is kept and the rest refunded.",
+			"Leaving before the check-out date: nights not stayed are not refunded.",
 		}, Icon: "calendar", Title: "Short stays"},
 		{Body: []string{
 			"Refunds go to the eSewa, Khalti or bank account you give when you book.",

@@ -531,7 +531,7 @@ function TenancySection({ membership }: { membership: ScannedMembership }) {
         <FactRow label="Room type" value={roomTypeLabel(resident.roomType)} />
         <FactRow label="Status" value={<StatusPill status={resident.status} />} />
         <FactRow label="They are a" value={humanizeEnum(resident.residentType)} />
-        <FactRow label="Moved in" value={dates.date(resident.moveInDate)} />
+        <FactRow label="Checked in" value={dates.date(resident.moveInDate)} />
         <FactRow
           label="Monthly fee"
           value={

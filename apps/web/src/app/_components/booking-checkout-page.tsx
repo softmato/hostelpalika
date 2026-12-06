@@ -251,7 +251,7 @@ function PolicyRows({ quote }: { quote: BookingQuote }) {
             : `Cancel on days ${row.fromDay}–${row.throughDay} of the hold`,
           `${rupees(row.refund)} (${row.refundPercent}%)`,
         ]),
-        [`Not moved in within ${policy.holdDays} days`, rupees(policy.noShowRefund)],
+        [`Not checked in within ${policy.holdDays} days`, rupees(policy.noShowRefund)],
       ]}
     />
   );
@@ -307,7 +307,7 @@ function StayPicker({
           <div className="grid grid-cols-2 gap-3">
             {(["moveIn", "moveOut"] as const).map((key) => (
               <label className="text-muted-foreground" key={key}>
-                {key === "moveIn" ? "Move in" : "Move out"}
+                {key === "moveIn" ? "Check in" : "Check out"}
                 <input
                   className="input-field mt-1"
                   max={dayOffset(limits.maxAdvanceDays + (key === "moveOut" ? limits.maxNights : 0))}
@@ -320,7 +320,7 @@ function StayPicker({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            {limits.minNights}–{limits.maxNights} nights, moving in up to {limits.maxAdvanceDays} days ahead.
+            {limits.minNights}–{limits.maxNights} nights, checking in up to {limits.maxAdvanceDays} days ahead.
           </p>
           {offer.error ? <Notice tone="danger">{offer.error.message}</Notice> : null}
           {offer.quote ? (
@@ -330,7 +330,7 @@ function StayPicker({
                 [
                   "Booking fee",
                   offer.quote.holdBlocks > 1
-                    ? `${rupees(offer.quote.fee)} (${offer.quote.holdBlocks} weeks held before move-in)`
+                    ? `${rupees(offer.quote.fee)} (${offer.quote.holdBlocks} weeks held before check-in)`
                     : rupees(offer.quote.fee),
                 ],
                 ["Total, paid now", rupees(offer.quote.total)],
@@ -496,7 +496,7 @@ function BookingForm({
           <Link className="font-semibold text-brand-teal hover:underline" href="/how-booking-works" target="_blank">
             How booking works
           </Link>{" "}
-          walks through every step and deadline, from this payment to the day you move in.
+          walks through every step and deadline, from this payment to the day you check in.
         </p>
       </Card>
 
@@ -542,9 +542,9 @@ function nextStep(booking: GuestBookingDetail) {
     case "AWAITING_HOSTEL":
       return `Payment received. ${booking.hostel.name} confirms by ${at(booking.hostelAnswerBy)}. If it declines or does not answer, the full fee comes back.`;
     case "CONFIRMED":
-      return `Your bed is held until ${at(booking.holdEndsAt)}. Show your ${PLATFORM_NAME} ID card at the hostel to move in.`;
+      return `Your bed is held until ${at(booking.holdEndsAt)}. Show your ${PLATFORM_NAME} ID card at the hostel to check in.`;
     case "CHECKED_IN":
-      return "You have moved in.";
+      return "You have checked in.";
     default:
       return booking.settlement
         ? booking.settlement.refund > 0

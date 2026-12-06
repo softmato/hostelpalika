@@ -711,11 +711,11 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
       },
       {
         description:
-          "Move-in and move-out checklists, provided items, and deposit refunds.",
+          "Check-in and check-out checklists, provided items, and deposit refunds.",
         href: "/hostel-admin/move-in-out",
         icon: "clipboard",
-        keywords: ["move in", "move out", "checklist", "deposit", "refund", "handover"],
-        label: "Move in / out",
+        keywords: ["check in", "check out", "checklist", "deposit", "refund", "handover"],
+        label: "Check in / out",
       },
     ],
     icon: "users",
@@ -804,7 +804,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
           {
             description: "How bills are cut, due and reminded, and what leaving costs.",
             href: "/hostel-admin/money-rules",
-            keywords: ["billing day", "due", "reminder", "rules", "same day", "move out", "notice", "days away"],
+            keywords: ["billing day", "due", "reminder", "rules", "same day", "check out", "notice", "days away"],
             label: "Money rules",
           },
           {

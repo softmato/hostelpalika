@@ -441,7 +441,7 @@ function PublicInquiryPageContent() {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-foreground">
-                      Expected Move-in Date *
+                      Expected Check-in Date *
                       <span className="mt-2 flex h-12 items-center gap-3 rounded-lg border border-border bg-surface px-3 shadow-sm focus-within:border-brand-teal transition">
                         <Calendar className="size-4 text-muted-foreground" />
                         <input
@@ -673,7 +673,7 @@ function ReferredInquiryForm({ code }: { code: string }) {
                   className="mt-2 w-full rounded-lg border border-border bg-surface p-3 text-sm font-normal outline-none transition focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/15"
                   maxLength={1200}
                   name="message"
-                  placeholder="When you are looking to move in, or anything you want to ask."
+                  placeholder="When you are looking to check in, or anything you want to ask."
                   rows={4}
                 />
               </label>

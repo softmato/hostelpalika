@@ -167,7 +167,7 @@ export function checkExistingResidents(rows: ListRow[], context: CheckContext): 
       } else if (context.livingElsewhere.has(email)) {
         add(
           "email",
-          `This person is already living in ${context.livingElsewhere.get(email)}. They must move out there first.`,
+          `This person is already living in ${context.livingElsewhere.get(email)}. They must check out there first.`,
         );
       } else {
         firstLineWithEmail.set(email, line);

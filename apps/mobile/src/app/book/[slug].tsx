@@ -234,7 +234,7 @@ function StayPicker({
           <Input
             hint={`Up to ${offer.limits.maxAdvanceDays} days ahead`}
             keyboardType="numbers-and-punctuation"
-            label="Move in"
+            label="Check in"
             onChangeText={(moveIn) => onDates({ ...dates, moveIn })}
             placeholder="YYYY-MM-DD"
             value={dates.moveIn}
@@ -242,7 +242,7 @@ function StayPicker({
           <Input
             hint={`${offer.limits.minNights}–${offer.limits.maxNights} nights`}
             keyboardType="numbers-and-punctuation"
-            label="Move out"
+            label="Check out"
             onChangeText={(moveOut) => onDates({ ...dates, moveOut })}
             placeholder="YYYY-MM-DD"
             value={dates.moveOut}
@@ -357,7 +357,7 @@ function BookingForm({
                   row.fromDay === row.throughDay ? `Cancel on day ${row.fromDay}` : `Cancel on days ${row.fromDay}–${row.throughDay}`,
                   `${formatMoney(row.refund)} (${row.refundPercent}%)`,
                 ]),
-                [`Not moved in within ${policy.holdDays} days`, formatMoney(policy.noShowRefund)],
+                [`Not checked in within ${policy.holdDays} days`, formatMoney(policy.noShowRefund)],
               ]}
             />
             <Pressable

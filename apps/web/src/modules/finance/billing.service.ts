@@ -347,7 +347,7 @@ function skipReasonFor(
     return "NOT_YET_RESIDENT";
   }
 
-  if (prorationBasis === "already moved out") {
+  if (prorationBasis === "already checked out") {
     return "ALREADY_MOVED_OUT";
   }
 

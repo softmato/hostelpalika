@@ -912,7 +912,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "The time to move in has passed, so this booking has ended as not moved in.",
+        "message": "The time to check in has passed, so this booking has ended as not checked in.",
         "errorCode": "HOLD_ENDED"
       }
     },
@@ -1054,7 +1054,7 @@
               "refundPercent": 0
             },
             "status": "NO_SHOW",
-            "statusLabel": "Did not move in",
+            "statusLabel": "Did not check in",
             "stay": null,
             "total": 1500,
             "coverPhotoUrl": "https://cdn.contract.test/front.webp",

@@ -5,7 +5,8 @@ import type { PublicHostel } from "@/app/_components/public-hostel-data";
 import { PublicHostelDetailPage } from "@/app/_components/public-hostel-detail-page";
 import { JsonLd } from "@/components/json-ld";
 import { hostelTypeLabel, locationSlug } from "@/lib/hostel-locations";
-import { breadcrumbJsonLd, formatNpr, hostelJsonLd } from "@/lib/json-ld";
+import { hostelFaq } from "@/lib/hostel-faq";
+import { breadcrumbJsonLd, faqJsonLd, formatNpr, hostelJsonLd } from "@/lib/json-ld";
 import { NOINDEX, pageMetadata, snippet } from "@/lib/seo";
 
 import { loadHostel, loadSearchPhotos } from "./load-hostel";
@@ -117,6 +118,7 @@ export default async function HostelDetailPage({ params }: PageParams) {
             rooms: hostel.roomConfigurations,
             slug: hostel.slug,
           }),
+          faqJsonLd(hostelFaq(hostel)),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
             { name: "Hostels", path: "/hostels" },

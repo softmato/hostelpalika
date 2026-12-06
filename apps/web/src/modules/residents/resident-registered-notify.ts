@@ -198,7 +198,7 @@ async function notifyTheHostel(input: {
     staff.map(async (userId) => {
       await createInAppNotification({
         actionUrl: "/hostel-admin/residents",
-        body: `${input.residentName} — ${input.room || "no room recorded"}, moving in ${input.resident.moveInDate.toDateString()}.`,
+        body: `${input.residentName} — ${input.room || "no room recorded"}, checking in ${input.resident.moveInDate.toDateString()}.`,
         category: "RESIDENT",
         data: { residentId: input.resident._id.toString() },
         hostelId: input.hostelId.toString(),
@@ -223,6 +223,7 @@ async function notifyTheHostel(input: {
  */
 async function emailTheResident(input: {
   admissionFee: number | null;
+  hostelId: Types.ObjectId | string;
   depositAmount: number | null;
   firstMonth: {
     amount: number;
@@ -299,6 +300,7 @@ async function emailTheResident(input: {
 
   await sendNotificationEmail({
     action: "resident_registered",
+    hostelId: input.hostelId,
     category: email.category, html: email.html,
     subject: email.subject,
     to: contact.email,

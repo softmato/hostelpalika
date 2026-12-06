@@ -155,7 +155,7 @@ function BranchAdminResidentsScreen() {
     }
 
     if (segment === "pending") {
-      return roster.pending === 1 ? "1 person to move in" : `${roster.pending} to move in`;
+      return roster.pending === 1 ? "1 person to check in" : `${roster.pending} to check in`;
     }
 
     if (segment === "all") {
@@ -320,7 +320,7 @@ function BranchAdminResidentsScreen() {
               onChange={setSegment}
               options={[
                 { count: roster.active, label: "Living here", value: "active" },
-                { count: roster.pending, label: "To move in", value: "pending" },
+                { count: roster.pending, label: "To check in", value: "pending" },
                 { count: roster.total, label: "Everyone", value: "all" },
               ]}
               value={segment}

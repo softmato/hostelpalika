@@ -480,7 +480,7 @@ describe("resident management service behavior", () => {
     expect(serviceMocks.claimBedForRoomType).not.toHaveBeenCalled();
   });
 
-  it("lets somebody who moved out of their last hostel be registered", async () => {
+  it("lets somebody who checked out of their last hostel be registered", async () => {
     // `find` is asked for live rows only, so a MOVED_OUT row never comes back —
     // the default empty answer is that case.
     serviceMocks.residentCreate.mockResolvedValueOnce(residentRecord());

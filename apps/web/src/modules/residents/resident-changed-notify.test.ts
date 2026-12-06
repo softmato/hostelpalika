@@ -107,7 +107,7 @@ describe("notifyResidentStatusChanged", () => {
     expect(mocks.createNotification.mock.calls[0][0].title).toBe("You are admitted");
   });
 
-  it("announces a move-out", async () => {
+  it("announces a check-out", async () => {
     await change("MOVED_OUT");
 
     expect(mocks.createNotification.mock.calls[0][0].title).toBe("Your stay has ended");

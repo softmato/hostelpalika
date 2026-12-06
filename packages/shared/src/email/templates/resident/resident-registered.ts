@@ -98,7 +98,7 @@ export function residentRegisteredEmail(input: {
           { label: "Pay by", value: emailDate(first.dueDate) ?? "" },
           { label: "Reference code", value: first.referenceCode ?? "" },
         ]),
-        first.prorated ? smallPrint("Only from the day you move in, not the full month.") : "",
+        first.prorated ? smallPrint("Only from the day you check in, not the full month.") : "",
         first.referenceCode
           ? smallPrint("Write the reference code when you pay, so the hostel knows it is you.")
           : "",
@@ -119,7 +119,7 @@ export function residentRegisteredEmail(input: {
             label: "Room",
             value: [roomTypeLabel(input.roomType), input.roomNumber].filter(Boolean).join(" · "),
           },
-          { label: "Moving in", value: emailDate(input.moveInDate) ?? "" },
+          { label: "Checking in", value: emailDate(input.moveInDate) ?? "" },
           { label: "Monthly rent", value: money(input.monthlyRent) },
           { label: "Admission fee", value: money(input.admissionFee) },
           { label: "Deposit", value: money(input.depositAmount) },

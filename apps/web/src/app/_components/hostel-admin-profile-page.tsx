@@ -18,7 +18,9 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { type ProfileCheck, profileScore } from "@hostel/shared/constants/profile-score";
 
 import { EmptyState, Input, Select, TextArea } from "@/app/_components/shared-ui";
 import {
@@ -821,6 +823,7 @@ export const HostelAdminProfilePageContent = memo(
         />
         <Message value={message} />
         {hostel.isDemoData ? <DemoDataBadge label={hostel.demoDataLabel} /> : null}
+        <ProfileChecklist hostel={hostel} onSection={(id) => setActiveSection(id)} />
 
         <SectionPanes chosen={activeSection} onChoose={(id) => setActiveSection(id as SectionId)} sections={SECTIONS}>
             <div className={activeSection === "overview" ? "" : "hidden"}>
@@ -1367,3 +1370,57 @@ export const HostelAdminProfilePageContent = memo(
     );
   },
 );
+
+/** Where each profile check is fixed: a section of this page, or another screen. */
+const FIX: Record<ProfileCheck, SectionId | `/${string}`> = {
+  address: "location",
+  description: "identity",
+  facilities: "identity",
+  gate: "location",
+  phone: "contact",
+  photos: "photos",
+  roomPhoto: "photos",
+  rooms: "/hostel-admin/fee-schedule",
+  rules: "identity",
+};
+
+/**
+ * How complete the public listing is (`profileScore`, the checks the directory
+ * ranks by), each missing item one click from where it is fixed. Gone once done.
+ */
+function ProfileChecklist({ hostel, onSection }: { hostel: Hostel; onSection: (id: SectionId) => void }) {
+  const { missing, score } = profileScore(hostel);
+  if (!missing.length) return null;
+
+  return (
+    <section aria-label="Listing completeness" className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">{`Listing ${score}% complete`}</h2>
+        <span className="sr-only">A fuller listing shows higher in search.</span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${score}%` }} />
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {missing.map((item) => {
+          const go = FIX[item.key];
+          const className = "rounded-full border border-border px-3 py-1 text-xs hover:bg-muted";
+
+          return (
+            <li key={item.key}>
+              {go.startsWith("/") ? (
+                <Link className={className} href={go}>
+                  {item.label}
+                </Link>
+              ) : (
+                <button className={className} onClick={() => onSection(go as SectionId)} type="button">
+                  {item.label}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

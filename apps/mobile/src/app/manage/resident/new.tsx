@@ -548,7 +548,7 @@ export default function NewResidentScreen() {
     const iso = startOfDayIso(moveInDate);
 
     if (!iso) {
-      toastError("Check the move-in date", "Write it as YYYY-MM-DD.");
+      toastError("Check the check-in date", "Write it as YYYY-MM-DD.");
       return;
     }
 
@@ -1372,7 +1372,7 @@ function TermsStep({
             <Input
               hint={moveInHint}
               keyboardType="numbers-and-punctuation"
-              label="Moving in on"
+              label="Checking in on"
               onChangeText={onChangeMoveInDate}
               placeholder="YYYY-MM-DD"
               value={moveInDate}
@@ -1389,8 +1389,8 @@ function TermsStep({
               />
               <Text className="text-muted-foreground" variant="caption">
                 {billingCycle === "SAME_DAY"
-                  ? "Move-in day to the same day next month, then every month on that day."
-                  : "Move-in day to the end of the month, then every month from the 1st."}
+                  ? "Check-in day to the same day next month, then every month on that day."
+                  : "Check-in day to the end of the month, then every month from the 1st."}
               </Text>
             </View>
           )}
@@ -1682,7 +1682,7 @@ function MoneyCard({
         {admissionPayable + depositAmount + formFee > 0 ? (
           <View className="border-t border-border">
             <FactRow
-              label="Due at move-in"
+              label="Due at check-in"
               value={<Money size="large" value={admissionPayable + depositAmount + formFee} />}
             />
           </View>

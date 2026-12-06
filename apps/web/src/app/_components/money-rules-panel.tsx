@@ -131,7 +131,7 @@ function LeavingMonth({ onSaved, rules }: SectionProps) {
 
   return (
     <>
-      <SettingRow note="What the move-out form starts on. It can be changed per person." title="Rent for the leaving month">
+      <SettingRow note="What the check-out form starts on. It can be changed per person." title="Rent for the leaving month">
         <div className="flex w-64 gap-2">
           {(
             [
@@ -230,8 +230,8 @@ function NoticeStory({ charge, count, unit }: { charge: Rules["moveOutCharge"]; 
             <p>
               {why}{" "}
               {charge === "TILL_DAY"
-                ? "If the whole month was already billed, move-out takes the unused days off."
-                : "If the whole month was already billed, it stays whole unless you pick Till the day at move-out."}
+                ? "If the whole month was already billed, check-out takes the unused days off."
+                : "If the whole month was already billed, it stays whole unless you pick Till the day at check-out."}
             </p>
           ) : null}
           <p>This limits only the resident. You can move anyone out on any day.</p>
@@ -334,7 +334,7 @@ export function MoneyRulesPanel() {
           glyph: "log-out",
           group: 0,
           id: "leaving",
-          keywords: "rent full month till the day move out",
+          keywords: "rent full month till the day check out",
           label: "Leaving month",
         },
         {
@@ -342,8 +342,8 @@ export function MoneyRulesPanel() {
           glyph: "calendar",
           group: 0,
           id: "notice",
-          keywords: "days ahead move out",
-          label: "Move-out notice",
+          keywords: "days ahead check out",
+          label: "Check-out notice",
         },
         {
           content: <DaysAway onSaved={onSaved} rules={rules} />,

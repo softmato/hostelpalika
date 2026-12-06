@@ -256,7 +256,7 @@ export async function createMoveInChecklist(
 
   if (!checklist) {
     throw new MoveChecklistServiceError(
-      "Move-in checklist could not be saved.",
+      "Check-in checklist could not be saved.",
       "MOVE_IN_SAVE_FAILED",
       500,
     );
@@ -331,7 +331,7 @@ export async function createMoveOutChecklist(
 
   if (leavingNow && resident.moveInDate && leftOn < hostelCalendarDay(resident.moveInDate)) {
     throw new MoveChecklistServiceError(
-      "They can't leave before the day they moved in.",
+      "They can't leave before the day they checked in.",
       "MOVE_OUT_BEFORE_MOVE_IN",
     );
   }
@@ -374,7 +374,7 @@ export async function createMoveOutChecklist(
 
   if (!checklist) {
     throw new MoveChecklistServiceError(
-      "Move-out checklist could not be saved.",
+      "Check-out checklist could not be saved.",
       "MOVE_OUT_SAVE_FAILED",
       500,
     );
@@ -453,7 +453,7 @@ export async function writeOffResidentDues(
 
   if (resident.status !== "MOVED_OUT") {
     throw new MoveChecklistServiceError(
-      "Only what a moved-out resident owes can be written off. Move them out first.",
+      "Only what a checked-out resident owes can be written off. Check them out first.",
       "RESIDENT_STILL_HERE",
       409,
     );

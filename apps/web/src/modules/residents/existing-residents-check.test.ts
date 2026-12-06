@@ -220,7 +220,7 @@ describe("problems, in plain words", () => {
     );
 
     expect(messages(result)).toEqual([
-      "This person is already living in Everest Boys Hostel. They must move out there first.",
+      "This person is already living in Everest Boys Hostel. They must check out there first.",
     ]);
   });
 

@@ -476,7 +476,7 @@ export function computeInvoiceAmount(
   }
 
   if (moveOutDate && moveOutDate < start) {
-    return { amount: 0, billableDays: 0, prorationBasis: "already moved out" };
+    return { amount: 0, billableDays: 0, prorationBasis: "already checked out" };
   }
 
   const billableStart = moveInDate && moveInDate > start ? moveInDate : start;

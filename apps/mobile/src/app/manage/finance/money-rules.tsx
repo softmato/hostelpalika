@@ -51,7 +51,7 @@ export default function MoneyRulesScreen() {
     section === "opening"
       ? "Opening balance"
       : section === "leaving"
-        ? "Move-out & days away"
+        ? "Check-out & days away"
         : section === "adjust"
           ? "Adjust balance"
           : "Money rules";
@@ -103,7 +103,7 @@ export default function MoneyRulesScreen() {
         {section === "opening" || section === "adjust" ? null : (
         <>
         <View>
-          <SectionHeader subtitle="What the move-out sheet starts on" title="Leaving month" />
+          <SectionHeader subtitle="What the check-out sheet starts on" title="Leaving month" />
           <Card className="gap-3">
             <Segmented
               onChange={(moveOutCharge) =>
@@ -294,7 +294,7 @@ function NoticeDays({ days, months, onSaved }: { days: number; months: number; o
 
   return (
     <View>
-      <SectionHeader subtitle="Residents give notice in the app" title="Move-out notice" />
+      <SectionHeader subtitle="Residents give notice in the app" title="Check-out notice" />
       <Card className="gap-3">
         <Segmented
           onChange={(next) => {

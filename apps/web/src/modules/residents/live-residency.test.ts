@@ -31,7 +31,7 @@ const hostelId = new Types.ObjectId();
 describe("releaseResidentAccount", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("hands a moved-out resident who lives nowhere back a public account", async () => {
+  it("hands a checked-out resident who lives nowhere back a public account", async () => {
     mocks.residentExists.mockResolvedValue(null);
 
     await releaseResidentAccount(userId, hostelId);

@@ -181,7 +181,7 @@ export default function ManageFinanceScreen() {
                   ? `Leaving month: ${rules.data.moveOutCharge === "FULL_MONTH" ? "full month" : "till the day"} · Days away ${rules.data.leave.enabled ? "on" : "off"}`
                   : "…"
               }
-              title="Move-out & days away"
+              title="Check-out & days away"
             />
             <RowDivider inset />
             <ListRow

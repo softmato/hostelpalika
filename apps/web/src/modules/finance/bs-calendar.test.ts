@@ -174,7 +174,7 @@ describe("period keys", () => {
   });
 });
 
-describe("the move-in this change came from", () => {
+describe("the check-in this change came from", () => {
   /*
    * A resident admitted 4 September 2026 on a rent of NPR 18,000.
    *
@@ -184,7 +184,7 @@ describe("the move-in this change came from", () => {
    */
   const moveIn = new Date("2026-09-04T00:00:00.000Z");
 
-  it("puts the move-in in Bhadra, on the day the hostel would call it", () => {
+  it("puts the check-in in Bhadra, on the day the hostel would call it", () => {
     expect(bsPeriodOf(moveIn)).toBe("2083-05");
     expect(bsDayOfMonth(moveIn)).toBe(19);
   });

@@ -757,7 +757,7 @@
               "dailyRate": 1000,
               "error": {
                 "code": "SHORT_STAY_DATES_INVALID",
-                "message": "Pick a move-in date and a later move-out date."
+                "message": "Pick a check-in date and a later check-out date."
               },
               "limits": {
                 "maxAdvanceDays": 60,
@@ -856,7 +856,7 @@
               "dailyRate": 1000,
               "error": {
                 "code": "SHORT_STAY_DATES_INVALID",
-                "message": "Pick a move-in date between today and 60 days from now."
+                "message": "Pick a check-in date between today and 60 days from now."
               },
               "limits": {
                 "maxAdvanceDays": 60,
@@ -955,7 +955,7 @@
               "dailyRate": 1000,
               "error": {
                 "code": "SHORT_STAY_DATES_INVALID",
-                "message": "Pick a move-in date between today and 60 days from now."
+                "message": "Pick a check-in date between today and 60 days from now."
               },
               "limits": {
                 "maxAdvanceDays": 60,

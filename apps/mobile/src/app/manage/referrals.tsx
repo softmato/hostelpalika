@@ -374,7 +374,7 @@ export default function ManageReferralsScreen() {
           <View className="gap-3 pb-2">
             <Text variant="caption">
               {open.status === "INQUIRY_CREATED"
-                ? `Confirming says ${open.name} actually moved in, and opens a reward for ${open.referrerName || "the referrer"}.`
+                ? `Confirming says ${open.name} actually checked in, and opens a reward for ${open.referrerName || "the referrer"}.`
                 : `Referred by ${open.referrerName || "a resident"}. A reward marked paid also marks the referral rewarded.`}
             </Text>
 

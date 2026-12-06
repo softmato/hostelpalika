@@ -106,6 +106,35 @@ func EmailLayout(o Layout) string {
 </html>`
 }
 
+// Brand is a hostel's custom branding: either part may be empty.
+type Brand struct{ LogoURL, Name string }
+
+// BrandEmail is brandEmail: the hostel's logo and name in place of the
+// platform name at the top of a laid-out mail; anything else comes back as is.
+func BrandEmail(html string, b *Brand) string {
+	if b == nil || (b.LogoURL == "" && b.Name == "") {
+		return html
+	}
+	start := strings.Index(html, `<td style="padding:0 4px 16px;`)
+	if start < 0 {
+		return html
+	}
+	open := start + strings.Index(html[start:], ">") + 1
+	end := open + strings.Index(html[open:], "</td>")
+	logo, name := "", ""
+	if b.LogoURL != "" {
+		gap := ""
+		if b.Name != "" {
+			gap = "margin-right:10px;"
+		}
+		logo = `<img src="` + EscapeHTML(b.LogoURL) + `" alt="" height="32" style="height:32px;width:auto;max-width:120px;border-radius:6px;vertical-align:middle;` + gap + `">`
+	}
+	if b.Name != "" {
+		name = `<span style="vertical-align:middle;">` + EscapeHTML(b.Name) + `</span>`
+	}
+	return html[:open] + logo + name + html[end:]
+}
+
 // CTAButton is ctaButton: the one action an email asks for.
 func CTAButton(url, label string) string {
 	href := EscapeHTML(url)

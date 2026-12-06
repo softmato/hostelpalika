@@ -901,7 +901,7 @@ func (h *Handler) leavingDelete(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	h.tellStaff(c, r, r.FullName()+" is staying", "They cancelled their move-out notice.")
+	h.tellStaff(c, r, r.FullName()+" is staying", "They cancelled their check-out notice.")
 	replyLeaving(c, nil, nil, rule, "Notice cancelled")
 }
 

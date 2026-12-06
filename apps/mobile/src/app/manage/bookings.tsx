@@ -129,7 +129,7 @@ export default function ManageBookingsScreen() {
             ["Answer by", booking.status === "AWAITING_HOSTEL" ? dateTime(booking.hostelAnswerBy) : null],
             ["Bed held until", booking.status === "CONFIRMED" ? dateTime(booking.holdEndsAt) : null],
             ["Plans to arrive", booking.plannedMoveIn],
-            ["Your share after they move in", booking.status === "AWAITING_HOSTEL" ? formatMoney(booking.hostelShareIfKept) : null],
+            ["Your share after they check in", booking.status === "AWAITING_HOSTEL" ? formatMoney(booking.hostelShareIfKept) : null],
             ["Ended", booking.endedAt ? dateTime(booking.endedAt) : null],
             ["Reason", booking.endReason],
             [

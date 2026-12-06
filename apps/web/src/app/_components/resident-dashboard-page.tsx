@@ -38,7 +38,7 @@ import {
 const NIGHT_STATUS: Record<string, { label: string; tone: "amber" | "rose" | "teal" }> = {
   INSIDE_HOSTEL: { label: "In the hostel", tone: "teal" },
   MARKED_SAFE: { label: "Marked safe", tone: "teal" },
-  NOT_VERIFIED: { label: "Not checked in", tone: "amber" },
+  NOT_VERIFIED: { label: "Not answered", tone: "amber" },
   OUTSIDE_HOSTEL: { label: "Out tonight", tone: "amber" },
   SOS_TRIGGERED: { label: "SOS sent", tone: "rose" },
 };
@@ -92,7 +92,7 @@ export const ResidentDashboardPageContent = memo(function ResidentDashboardPageC
       {dashboard ? (
         <>
           {/* What a resident opens this page to learn, in order: what they owe,
-              whether tonight's check-in is answered, and who to call. The hostel
+              whether tonight's night status is answered, and who to call. The hostel
               is context here, so it is a strip, not a photo hero. */}
           <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
             <HostelBillCard

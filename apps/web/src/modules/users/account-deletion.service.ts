@@ -143,7 +143,7 @@ async function resolvePathway(user: UserRecord): Promise<{
   if (activeResidency) {
     return {
       blockedReason:
-        "You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have moved out.",
+        "You are currently registered as a resident. Your hostel needs this record while you are living there — you can delete your account once you have checked out.",
       hostelNames: [],
       pathway: "BLOCKED",
     };

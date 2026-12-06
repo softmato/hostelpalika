@@ -10,7 +10,7 @@ import {
 const iso = (date: Date) => date.toISOString();
 
 describe("hostelCalendarDay", () => {
-  it("keeps a midnight-in-Nepal move-in on the day the resident actually arrived", () => {
+  it("keeps a midnight-in-Nepal check-in on the day the resident actually arrived", () => {
     // What a Nepali date picker sends for "3 September".
     expect(iso(hostelCalendarDay(new Date("2026-09-02T18:15:00.000Z")))).toBe(
       "2026-09-03T00:00:00.000Z",

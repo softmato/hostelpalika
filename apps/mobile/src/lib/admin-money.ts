@@ -205,9 +205,9 @@ export function notBilledReason(row: AdminInvoiceRow): string | null {
     case "FEE_SCHEDULE_MISSING":
       return "Nothing prices this room type — set a rent for it in Finance.";
     case "NOT_YET_RESIDENT":
-      return "They move in after this month.";
+      return "They check in after this month.";
     case "ALREADY_MOVED_OUT":
-      return "They had already moved out.";
+      return "They had already checked out.";
     case "NO_BILLABLE_DAYS":
       return "No days of this month are billable.";
     case "PAID_BEFORE_JOINING":

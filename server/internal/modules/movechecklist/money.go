@@ -352,7 +352,7 @@ func (m *Money) SettleLeavingMonth(ctx context.Context, r Resident, moveOut time
 			if charge == "TILL_DAY" {
 				cut = UnusedDaysCut(rentOf(b), days.Billed, days.Stayed)
 			}
-			if _, _, _, _, err := m.Ledger.SetAdjustment(ctx, b.ID, "MOVE_OUT", "Moved out "+label+" — "+itoa(days.Billed-days.Stayed)+" days not charged", int64(cut), p); err != nil {
+			if _, _, _, _, err := m.Ledger.SetAdjustment(ctx, b.ID, "MOVE_OUT", "Checked out "+label+" — "+itoa(days.Billed-days.Stayed)+" days not charged", int64(cut), p); err != nil {
 				return err
 			}
 			break
@@ -360,7 +360,7 @@ func (m *Money) SettleLeavingMonth(ctx context.Context, r Resident, moveOut time
 	}
 	for _, b := range bills {
 		if b.Period != nil && *b.Period > period {
-			if err := m.clearBill(ctx, b, r.HostelID, "MOVE_OUT", "Moved out "+label+" — no rent after that", settled[b.ID], p); err != nil {
+			if err := m.clearBill(ctx, b, r.HostelID, "MOVE_OUT", "Checked out "+label+" — no rent after that", settled[b.ID], p); err != nil {
 				return err
 			}
 		}

@@ -109,7 +109,7 @@ const ROLES: Array<{
     Icon: HardHat,
     does: [
       "Scans a resident's QR card at the gate, takes roll call and sees who is in tonight.",
-      "Handles move-in and move-out checks, complaints, repair requests and SOS alerts.",
+      "Handles check-in and check-out checks, complaints, repair requests and SOS alerts.",
       "Receives cash from residents and hands it to the owner with a confirmation on both sides.",
     ],
     name: "Warden",
@@ -295,12 +295,12 @@ const WORKFLOW: Array<{
   {
     Icon: Undo2,
     details: [
-      "A move-out checklist is ticked on the way out, and the money owed either way is settled and written to the statement.",
+      "A check-out checklist is ticked on the way out, and the money owed either way is settled and written to the statement.",
       "The resident's login returns to a public account, so they keep the app and their history.",
       "A hostel that ends its plan clears its bills, leaves through a request, and receives its records.",
     ],
     summary: "Checklist, settlement and a clean exit.",
-    title: "Move out and leave",
+    title: "Check out and leave",
   },
 ];
 

@@ -404,7 +404,7 @@ func (e *Engine) deliverDunning(ctx context.Context, it dunningItem, hostelName 
 	} else {
 		c = email.PaymentDueReminder(it.outstanding, it.inv.DueDate, hostelName, period, url, contact.Name, stage)
 	}
-	return &email.Notification{Action: action, Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: contact.Email, Topic: "RENT_REMINDERS"}, true
+	return &email.Notification{Action: action, Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: contact.Email, Topic: "RENT_REMINDERS", HostelID: it.inv.HostelID.Hex()}, true
 }
 
 // emailEscalations is one email per admin for everyone escalated in this run.

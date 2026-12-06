@@ -252,9 +252,9 @@ function whatNext(booking: GuestBookingDetail) {
     case "AWAITING_HOSTEL":
       return `${booking.hostel.name} confirms by ${at(booking.hostelAnswerBy)}. If it declines or does not answer, the full fee comes back.`;
     case "CONFIRMED":
-      return `Your bed is held until ${at(booking.holdEndsAt)}. Show your ${PLATFORM_NAME} ID card at the hostel to move in.`;
+      return `Your bed is held until ${at(booking.holdEndsAt)}. Show your ${PLATFORM_NAME} ID card at the hostel to check in.`;
     case "CHECKED_IN":
-      return "You have moved in. The booking is complete.";
+      return "You have checked in. The booking is complete.";
     default:
       if (!booking.settlement) {
         return "This booking has ended. Nothing was paid.";
@@ -272,7 +272,7 @@ function timeline(booking: GuestBookingDetail): Array<[string, string]> {
     ["Screenshot sent", at(booking.paymentSubmittedAt)],
     ["Payment checked", at(booking.paymentVerifiedAt)],
     ["Confirmed by the hostel", at(booking.confirmedAt)],
-    ["Moved in", at(booking.checkedInAt)],
+    ["Checked in", at(booking.checkedInAt)],
     [booking.checkedInAt ? "" : booking.statusLabel, booking.checkedInAt ? "" : at(booking.endedAt)],
     ["Refund sent", booking.refund?.status === "SENT" ? at(booking.refund.sentAt) : ""],
   ];
@@ -439,7 +439,7 @@ function BookingDetail({ bookingId, portal = false }: { bookingId: string; porta
                 `Before ${at(step.until)}`,
                 `${rupees(step.refund)} (${step.refundPercent}%)`,
               ]),
-              [`Not moved in by ${at(current.schedule.noShow.after)}`, rupees(current.schedule.noShow.refund)],
+              [`Not checked in by ${at(current.schedule.noShow.after)}`, rupees(current.schedule.noShow.refund)],
             ]}
           />
         </Card>
@@ -457,7 +457,7 @@ function BookingDetail({ bookingId, portal = false }: { bookingId: string; porta
                   ["Total paid", rupees(current.total)],
                 ] as [string, string][])
               : []),
-            ["Planned move-in", current.plannedMoveIn ?? ""],
+            ["Planned check-in", current.plannedMoveIn ?? ""],
             ["Refund account", `${current.refundAccount.methodLabel} ${current.refundAccount.maskedNumber}`],
             ["Hostel phone", current.hostel.phone],
             ["Address", current.hostel.address],

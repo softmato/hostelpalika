@@ -246,7 +246,7 @@ func CheckExistingResidents(rows []ListRow, ctx CheckContext) CheckResult {
 			} else if who, ok := ctx.TakenEmails[email]; ok {
 				add("email", who+" already uses this email in this hostel.")
 			} else if where, ok := ctx.LivingElsewhere[email]; ok {
-				add("email", "This person is already living in "+where+". They must move out there first.")
+				add("email", "This person is already living in "+where+". They must check out there first.")
 			} else {
 				firstEmail[email] = line
 			}

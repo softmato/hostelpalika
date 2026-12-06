@@ -87,7 +87,7 @@ export function refundPolicySections(terms: PolicyTerms): PolicySection[] {
       body: [
         `One bed is held for you for ${daysText(terms.holdDays)}, counted in 24-hour blocks from the moment the hostel confirms.`,
         ...steps,
-        `Not moved in when the hold ends: ${terms.noShowRefundPercent}% back.`,
+        `Not checked in when the hold ends: ${terms.noShowRefundPercent}% back.`,
         "When the hostel scans your ID card and admits you, the booking is complete and nothing is refunded.",
       ],
       icon: "alert-triangle",
@@ -95,10 +95,10 @@ export function refundPolicySections(terms: PolicyTerms): PolicySection[] {
     },
     {
       body: [
-        "A short stay is a few nights, paid upfront with the booking fee. The fee is charged once for every started week between booking and move-in.",
-        "Cancelled before the move-in day, declined, or not answered by the hostel: every night is refunded.",
-        "Cancelled on the move-in day, or not checked in by the end of the next day: one night is kept and the rest refunded.",
-        "Leaving before the move-out date: nights not stayed are not refunded.",
+        "A short stay is a few nights, paid upfront with the booking fee. The fee is charged once for every started week between booking and check-in.",
+        "Cancelled before the check-in day, declined, or not answered by the hostel: every night is refunded.",
+        "Cancelled on the check-in day, or not checked in by the end of the next day: one night is kept and the rest refunded.",
+        "Leaving before the check-out date: nights not stayed are not refunded.",
       ],
       icon: "calendar",
       title: "Short stays",

@@ -158,7 +158,7 @@ export function MoveOutSheet({
               moveOutDate: date,
             }),
       });
-      toastSuccess(gone ? "Deposit updated" : `${resident.firstName} has moved out`);
+      toastSuccess(gone ? "Deposit updated" : `${resident.firstName} has checked out`);
       onClose();
       onDone();
     } catch (error) {
@@ -193,7 +193,7 @@ export function MoveOutSheet({
       footer={
         <Button
           icon={gone ? undefined : "log-out"}
-          label={gone ? "Save" : "Move out"}
+          label={gone ? "Save" : "Check out"}
           loading={busy}
           onPress={() => void submit()}
           variant={gone ? "primary" : "danger"}
@@ -202,7 +202,7 @@ export function MoveOutSheet({
       onClose={onClose}
       open={open}
       tall
-      title={gone ? "Deposit" : `Move out ${resident.firstName}`}
+      title={gone ? "Deposit" : `Check out ${resident.firstName}`}
     >
       <View className="gap-4 pb-2">
         {gone ? null : (

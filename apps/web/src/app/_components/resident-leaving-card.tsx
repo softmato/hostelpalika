@@ -58,7 +58,7 @@ export function ResidentLeavingCard() {
     <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
       {confirmDialog}
       <div>
-        <h3 className="text-sm font-semibold">Moving out</h3>
+        <h3 className="text-sm font-semibold">Checking out</h3>
         <p className="text-xs text-muted-foreground">
           {data.leavingOn
             ? `You leave on ${data.leavingOnLabel ?? data.leavingOn}. Rent stops that day.`

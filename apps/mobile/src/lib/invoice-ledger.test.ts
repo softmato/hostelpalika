@@ -440,7 +440,7 @@ describe("invoiceRowCopy", () => {
    * only when the basis names its own month. `Due Bhadra · Bhadra 19–31 · 13 of
    * 31 days` would say Bhadra twice to fit less in.
    */
-  it("says which days a mid-month move-in is charged for", () => {
+  it("says which days a mid-month check-in is charged for", () => {
     const row = copy(
       invoice({
         lines: [

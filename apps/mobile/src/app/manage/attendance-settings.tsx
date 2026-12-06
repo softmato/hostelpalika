@@ -121,8 +121,8 @@ export default function AttendanceSettingsScreen() {
             }
             subtitle={
               form.enabled
-                ? `${form.pingTimes.length} check-in(s) a day`
-                : "Residents are not asked to check in"
+                ? `${form.pingTimes.length} time(s) a day`
+                : "Residents are not asked for night status"
             }
             title="Tracking"
           />
@@ -145,7 +145,7 @@ export default function AttendanceSettingsScreen() {
           />
           <Input
             hint="Up to six, as HH:mm, separated by commas."
-            label="Check-in times"
+            label="Night status times"
             onChangeText={(value) =>
               edit({
                 pingTimes: value
@@ -166,7 +166,7 @@ export default function AttendanceSettingsScreen() {
             value={String(form.absenceAlertDays)}
           />
           <Input
-            hint="30–1095. Older check-in rows are deleted."
+            hint="30–1095. Older night status rows are deleted."
             keyboardType="number-pad"
             label="Keep records for (days)"
             onChangeText={(value) => edit({ retentionDays: toNumber(value) })}

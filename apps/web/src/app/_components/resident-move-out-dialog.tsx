@@ -171,9 +171,9 @@ function MoveOutForm({
         }),
         method: "POST",
       });
-      onMovedOut(`${fullName} has moved out. Their bed is free.`);
+      onMovedOut(`${fullName} has checked out. Their bed is free.`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not move them out.");
+      setError(caught instanceof Error ? caught.message : "Could not check them out.");
     } finally {
       setBusy(false);
     }
@@ -183,7 +183,7 @@ function MoveOutForm({
     <Dialog onOpenChange={(open) => !open && !busy && onClose()} open>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Move out {fullName}</DialogTitle>
+          <DialogTitle>Check out {fullName}</DialogTitle>
           <DialogDescription>Their bed is freed and they get no new bills.</DialogDescription>
         </DialogHeader>
 
@@ -333,7 +333,7 @@ function MoveOutForm({
               type="submit"
             >
               {busy ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
-              Move out
+              Check out
             </Button>
           </DialogFooter>
         </form>

@@ -12,7 +12,7 @@ import { HostelMemberModel } from "@hostel/db/models/HostelMember";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { hostelDayEnd } from "@hostel/shared/calendar/bs";
-import { getPlan, type PlansCatalog, type PlanTierLike } from "@hostel/shared/plans/catalog";
+import { getPlan, planIncludes, type PlansCatalog, type PlanTierLike } from "@hostel/shared/plans/catalog";
 
 /**
  * The plan's ceilings — residents, wardens, cooks — held on the server.
@@ -97,6 +97,38 @@ export function branchPlan(catalog: PlansCatalog, sub: PlanSub | null, now = new
   if (planState(catalog, sub, now).kind === "trial") return catalog.plans[catalog.plans.length - 1] ?? null;
 
   return sub?.planId ? (getPlan(catalog, sub.planId) ?? null) : null;
+}
+
+/**
+ * Whether a plans service (by slug) is unlocked: a running trial is everything
+ * in Max, so it is; otherwise only a live paid plan that includes the service.
+ * Free, lapsed and pre-trial hostels are not. A slug the catalogue no longer has
+ * is locked — an unknown service must not read as free. **Pure.**
+ */
+export function serviceUnlocked(catalog: PlansCatalog, sub: PlanSub | null, slug: string, now = new Date()) {
+  const service = catalog.services.find((row) => row.slug === slug);
+  if (!service) return false;
+
+  const state = planState(catalog, sub, now).kind;
+  if (state === "trial") return true;
+
+  return state === "paid" && Boolean(sub?.planId) && planIncludes(catalog, sub!.planId!, service);
+}
+
+/** {@link serviceUnlocked} for a hostel; a branch answers for its main hostel. */
+export async function hostelServiceUnlocked(hostelId: string | Types.ObjectId, slug: string, now = new Date()) {
+  const subscription = await HostelSubscriptionModel.findOne({ hostelId: await billingHostelId(hostelId) })
+    .select(SUB_FIELDS)
+    .lean<PlanSub | null>();
+
+  return serviceUnlocked(await getSiteConfigSection("plans"), subscription, slug, now);
+}
+
+/** The cheapest plan that includes a service, for "Upgrade to …". */
+export function planNameFor(catalog: PlansCatalog, slug: string) {
+  const service = catalog.services.find((row) => row.slug === slug);
+
+  return service ? (getPlan(catalog, service.plan)?.name ?? null) : null;
 }
 
 /** Branches this hostel's plan includes — 0 on every plan but Max, Max's on a running trial. A branch answers for its main hostel. */

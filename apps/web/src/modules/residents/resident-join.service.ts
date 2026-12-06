@@ -761,6 +761,7 @@ async function tellReturned(request: RequestDoc, reason: string) {
 
       await sendNotificationEmail({
         action: "join_request_returned",
+        hostelId: request.hostelId,
         category: email.category, html: email.html,
         subject: email.subject,
         to: request.email,

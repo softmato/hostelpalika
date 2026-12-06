@@ -526,7 +526,7 @@ function JoinForm({
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-semibold">
-            Moved in on <span className="font-normal text-muted-foreground">Optional</span>
+            Checked in on <span className="font-normal text-muted-foreground">Optional</span>
           </span>
           <input
             className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand-teal"
@@ -604,7 +604,7 @@ function RequestStatus({
     ["Rent", request.rentLabel],
     ...(request.partPaid ? ([["Part paid", rupees(request.partPaid)]] as [string, string][]) : []),
     ["Deposit paid", rupees(request.depositPaid)],
-    ...(request.joinedDate ? ([["Moved in", formatBsDate(new Date(request.joinedDate))]] as [string, string][]) : []),
+    ...(request.joinedDate ? ([["Checked in", formatBsDate(new Date(request.joinedDate))]] as [string, string][]) : []),
     ...(request.bills ? ([["Due when added", rupees(request.bills.total)]] as [string, string][]) : []),
   ];
 

@@ -23,7 +23,7 @@ var (
 	JoinOneName  = oid("56") // card name has one word
 	JoinReturned = oid("57") // a request sent back
 	JoinBusy     = oid("58") // staff are adding them
-	JoinAgain    = oid("59") // added once, moved out since
+	JoinAgain    = oid("59") // added once, checked out since
 )
 
 func cardUser(id bson.ObjectID, email, name, cardID string, now time.Time) d {

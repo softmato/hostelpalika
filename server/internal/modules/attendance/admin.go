@@ -422,7 +422,7 @@ func (a *Admin) setSettings(c *gin.Context) {
 				h, _ := strconv.Atoi(s[:2])
 				m, _ := strconv.Atoi(s[3:])
 				if minute := h*60 + m; minute < 17*60 || minute > 23*60+45 {
-					sub.Is.Add("promptTime", "The check-in time must be between 17:00 and 23:45.")
+					sub.Is.Add("promptTime", "The night status time must be between 17:00 and 23:45.")
 				} else {
 					promptTime, hasTime = s, true
 					night = append(night, bson.E{Key: "promptTime", Value: s})

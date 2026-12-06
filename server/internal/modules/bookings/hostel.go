@@ -325,7 +325,7 @@ func (h *Hostel) announceConfirmed(ctx context.Context, b *Booking) {
 	}
 	noShow := settlementFor(b.Fee, b.Terms.NoShowRefundPercent, b.Terms.HostelSharePercent).Refund
 	mail := email.BookingConfirmed(facts(b), b.HostelSnapshot.Address, h.appURL(guestPath(b)), directionsURL(hs.Location), holdEnds, phone, landmark, b.Guest.Name, noShow, steps)
-	h.notifyGuest(ctx, b, "booking_confirmed", b.HostelSnapshot.Name+" confirmed "+b.Code+". Move in by "+holdEnds+".", &mail, nil, "Booking confirmed", "BOOKING_CONFIRMED")
+	h.notifyGuest(ctx, b, "booking_confirmed", b.HostelSnapshot.Name+" confirmed "+b.Code+". Check in by "+holdEnds+".", &mail, nil, "Booking confirmed", "BOOKING_CONFIRMED")
 }
 
 func whenText(t time.Time) string { return email.EmailDateTime(t) }

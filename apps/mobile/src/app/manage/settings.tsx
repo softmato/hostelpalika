@@ -12,6 +12,7 @@ import { Card, SectionHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Chip } from "@/components/ui/layout";
 import { ListRow, RowDivider } from "@/components/ui/list-row";
+import { Meter } from "@/components/ui/meter";
 import { Screen } from "@/components/ui/screen";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
@@ -23,6 +24,7 @@ import { useResource } from "@/hooks/use-resource";
 import {
   geocodeHostelLocation,
   type GeocodeHit,
+  type ManagedHostel,
   requestHostelChange,
   updateManagedHostel,
 } from "@/lib/admin-manage-api";
@@ -33,6 +35,7 @@ import { formatMoney, humanizeEnum } from "@/lib/format";
 import { uploadPublicFile } from "@/lib/public-uploads";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { PLATFORM_NAME } from "@hostel/brand/brand";
+import { type ProfileCheck, profileScore } from "@hostel/constants/profile-score";
 
 /**
  * Settings — the hostel itself, and the switches that change how it behaves.
@@ -347,6 +350,12 @@ export default function ManageSettingsScreen() {
           ) : null}
         </Card>
 
+        <ProfileChecklist hostel={hostel} onFix={(key) => {
+          const go = FIX[key];
+          if (go.startsWith("/")) router.push(go as never);
+          else openPanel(go as Panel);
+        }} />
+
         <View>
           <SectionHeader subtitle="What the public listing says" title="The hostel" />
           <Card padding="px-4 py-1">
@@ -487,6 +496,14 @@ export default function ManageSettingsScreen() {
               subtitle="What the admission form asks for"
               title="Admission form"
             />
+            <RowDivider inset />
+            <ListRow
+              icon="image"
+              iconBgColor="#0a8a4b"
+              onPress={() => router.push("/manage/branding")}
+              subtitle="Your name and logo in the app"
+              title="Branding"
+            />
             {attendance ? (
               <>
                 <RowDivider inset />
@@ -496,7 +513,7 @@ export default function ManageSettingsScreen() {
                   onPress={() => router.push("/manage/attendance-settings")}
                   subtitle={
                     attendance.enabled
-                      ? `On · ${attendance.pingTimes.length} check-in(s) a day`
+                      ? `On · ${attendance.pingTimes.length} time(s) a day`
                       : "Off"
                   }
                   title="Attendance"
@@ -1060,3 +1077,40 @@ export default function ManageSettingsScreen() {
   );
 }
 
+/** Where each profile check is fixed: a settings panel, or a screen. */
+const FIX: Record<ProfileCheck, NonNullable<Panel> | `/${string}`> = {
+  address: "location",
+  description: "about",
+  facilities: "facilities",
+  gate: "gate",
+  phone: "contact",
+  photos: "/manage/rooms",
+  roomPhoto: "/manage/rooms",
+  rooms: "/manage/finance/rates",
+  rules: "rules",
+};
+
+/**
+ * How complete the public listing is (`profileScore`, the same checks the
+ * directory ranks by), with each missing item one tap from where it is fixed.
+ * Gone once everything is done.
+ */
+function ProfileChecklist({ hostel, onFix }: { hostel: ManagedHostel; onFix: (key: ProfileCheck) => void }) {
+  const { missing, score } = profileScore(hostel);
+  if (!missing.length) return null;
+
+  return (
+    <View>
+      <SectionHeader subtitle="A fuller listing shows higher in search" title={`Listing ${score}% complete`} />
+      <Card padding="px-4 py-3">
+        <Meter label={null} percent={score} reading="collected" />
+        {missing.map((item, index) => (
+          <View key={item.key}>
+            {index ? <RowDivider /> : null}
+            <ListRow onPress={() => onFix(item.key)} title={item.label} />
+          </View>
+        ))}
+      </Card>
+    </View>
+  );
+}

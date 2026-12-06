@@ -157,12 +157,12 @@ describe("the events with their own picture", () => {
     expect(visual.tone).toBe("success");
   });
 
-  it("marks a move-out as neither", () => {
+  it("marks a check-out as neither", () => {
     expect(
       notificationVisual({
-        body: "Ram Thapa has moved out of room 204.",
+        body: "Ram Thapa has checked out of room 204.",
         category: "RESIDENT",
-        title: "Resident moved out",
+        title: "Resident checked out",
       }).icon,
     ).toBe("person-remove");
   });

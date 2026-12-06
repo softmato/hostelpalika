@@ -9,6 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { CURRENCY_SCALE } from "@/components/ui/money";
 import { Text } from "@/components/ui/text";
 import { APP_NAME, APP_NAME_PARTS, logo } from "@/constants/branding";
+import { useShownBranding } from "@/lib/branding-api";
 import { MOTION } from "@/constants/motion";
 import { adminHero } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -588,17 +589,30 @@ export function PortalBrandHeader({
 }) {
   const { colors, isDark } = useAppTheme();
   const insets = useSystemInsets();
+  // Custom Branding: the hostel's own logo and name, while its plan includes it.
+  const branding = useShownBranding().data;
 
   return (
     <View className="bg-background" style={{ paddingTop: insets.top }}>
       <View className="min-h-14 flex-row items-center gap-2.5 px-5 pb-2 pt-1">
         {/* markLight has a white H: the plain mark's dark H vanishes on a dark page. */}
-        <Image cachePolicy="memory-disk" contentFit="contain" source={isDark ? logo.markLight : logo.mark} style={{ height: MARK, width: MARK }} />
+        <Image
+          cachePolicy="memory-disk"
+          contentFit="contain"
+          source={branding?.logoUrl ? { uri: branding.logoUrl } : isDark ? logo.markLight : logo.mark}
+          style={{ height: MARK, width: MARK }}
+        />
 
-        <View accessibilityLabel={APP_NAME} accessibilityRole="header" className="min-w-0 flex-1">
+        <View accessibilityLabel={branding?.name ?? APP_NAME} accessibilityRole="header" className="min-w-0 flex-1">
           <Text numberOfLines={1} adjustsFontSizeToFit={compactBrand} minimumFontScale={0.6} style={{ fontSize: compactBrand ? 18 : WORDMARK, fontWeight: "800", letterSpacing: -0.4 }}>
-            <Text style={{ color: colors.foreground }}>{APP_NAME_PARTS.head}</Text>
-            <Text style={{ color: colors.primary }}>{APP_NAME_PARTS.tail}</Text>
+            {branding?.name ? (
+              <Text style={{ color: colors.foreground }}>{branding.name}</Text>
+            ) : (
+              <>
+                <Text style={{ color: colors.foreground }}>{APP_NAME_PARTS.head}</Text>
+                <Text style={{ color: colors.primary }}>{APP_NAME_PARTS.tail}</Text>
+              </>
+            )}
           </Text>
         </View>
 

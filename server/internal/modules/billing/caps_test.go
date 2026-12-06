@@ -77,3 +77,33 @@ func TestCouponPrice(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceUnlocked(t *testing.T) {
+	catalog, _ := plans.Defaults()
+	now := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	past, future := now.AddDate(0, 0, -3), now.AddDate(0, 0, 3)
+	maxID, proID := "max", "pro"
+	const slug = "public-page-branding"
+	for _, tc := range []struct {
+		name string
+		sub  *capsSubscription
+		slug string
+		want bool
+	}{
+		{"live Max", &capsSubscription{PlanID: &maxID, CurrentPeriodEnd: &future}, slug, true},
+		{"lifetime Max", &capsSubscription{PlanID: &maxID, LifetimeSince: &past}, slug, true},
+		{"trial running", &capsSubscription{TrialEndsAt: &future}, slug, true},
+		{"live Pro", &capsSubscription{PlanID: &proID, CurrentPeriodEnd: &future}, slug, false},
+		{"Max lapsed", &capsSubscription{PlanID: &maxID, CurrentPeriodEnd: &past}, slug, false},
+		{"trial over", &capsSubscription{TrialEndsAt: &past}, slug, false},
+		{"no subscription", nil, slug, false},
+		{"unknown service", &capsSubscription{PlanID: &maxID, CurrentPeriodEnd: &future}, "no-such-service", false},
+	} {
+		if got := serviceUnlocked(catalog, tc.sub, tc.slug, now); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	if got := PlanNameFor(catalog, slug); got != "Max" {
+		t.Errorf("PlanNameFor: %q", got)
+	}
+}

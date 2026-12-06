@@ -75,9 +75,9 @@ export function refundLadderTable(input: {
     { label: "Hostel says no or does not answer", value: rupees(input.fee) },
     ...(input.stay
       ? [
-          { label: "Nights, cancelled before the move-in day", value: `${rupees(input.stay.amount)} (all)` },
+          { label: "Nights, cancelled before the check-in day", value: `${rupees(input.stay.amount)} (all)` },
           {
-            label: "Nights, cancelled on the move-in day or never checked in",
+            label: "Nights, cancelled on the check-in day or never checked in",
             value: `${rupees(input.stay.amount - input.stay.oneNight)} (one night kept)`,
           },
           { label: "Booking fee, after the hostel says yes", value: "As below" },
@@ -90,6 +90,6 @@ export function refundLadderTable(input: {
           : `Cancel on days ${row.fromDay}–${row.throughDay} after the hostel says yes`,
       value: `${rupees(row.refund)} (${row.refundPercent}%)`,
     })),
-    { label: "Never move in", value: rupees(input.noShowRefund) },
+    { label: "Never check in", value: rupees(input.noShowRefund) },
   ]);
 }

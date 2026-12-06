@@ -688,14 +688,14 @@ export default function ManageReportsScreen() {
             <View className="flex-row gap-3">
               <StatTile
                 icon="log-in"
-                label="Moved in"
+                label="Checked in"
                 tone={residents.movedIn > 0 ? "success" : "neutral"}
                 trend={`in ${monthName}`}
                 value={String(residents.movedIn)}
               />
               <StatTile
                 icon="log-out"
-                label="Moved out"
+                label="Checked out"
                 tone="neutral"
                 trend={`in ${monthName}`}
                 value={String(residents.movedOut)}
@@ -745,7 +745,7 @@ export default function ManageReportsScreen() {
                   <Text variant="subtitle">Turn visits into move-ins</Text>
                   <Text variant="caption">
                     {listing.inquiries.current} inquiries ·{" "}
-                    {listing.inquiriesConverted} moved in
+                    {listing.inquiriesConverted} checked in
                   </Text>
                   <Text className="text-primary" variant="label">
                     View inquiries
@@ -784,7 +784,7 @@ export default function ManageReportsScreen() {
                 label="Inquiries"
                 onPress={() => router.push("/manage/inquiries")}
                 tone="brand"
-                trend={`${listing.inquiriesConverted} moved in`}
+                trend={`${listing.inquiriesConverted} checked in`}
                 value={String(listing.inquiries.current)}
               />
             </View>
@@ -1002,7 +1002,7 @@ export default function ManageReportsScreen() {
       >
         {attendance ? (
           <SheetRow
-            label="Night check-ins"
+            label="Night status"
             subtitle="Last 30 days"
             onPress={() => setSheet("night")}
           />
@@ -1042,12 +1042,12 @@ export default function ManageReportsScreen() {
       <Sheet
         onClose={() => setSheet(null)}
         open={sheet === "night"}
-        title="Night check-ins"
+        title="Night status"
       >
         {attendance ? (
           <View className="gap-4 pb-2">
             <Text variant="caption">
-              {`Last ${attendance.summary.windowDays} days · ${plural(attendance.summary.pings, "check-in")}`}
+              {`Last ${attendance.summary.windowDays} days · ${plural(attendance.summary.pings, "answer")}`}
             </Text>
             <Meter
               label={`${Math.round(attendance.summary.averageAttendanceRate * 100)}% accounted for`}

@@ -111,7 +111,7 @@ describe("export cells", () => {
   });
 
   it("turns codes into words", () => {
-    expect(words("MOVED_OUT")).toBe("Moved out");
+    expect(words("MOVED_OUT")).toBe("Checked out");
     expect(words("")).toBeNull();
   });
 });

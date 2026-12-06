@@ -168,7 +168,7 @@ func (s *Service) SaveMoveIn(ctx context.Context, id, hostelID string, in MoveIn
 		bson.D{{Key: "$set", Value: set}, {Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: at}, {Key: "__v", Value: 0}}}},
 		options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)).Decode(&row)
 	if err != nil {
-		return nil, rerr("Move-in checklist could not be saved.", "MOVE_IN_SAVE_FAILED", http.StatusInternalServerError)
+		return nil, rerr("Check-in checklist could not be saved.", "MOVE_IN_SAVE_FAILED", http.StatusInternalServerError)
 	}
 	items := s.DB.Collection("provideditems")
 	if _, err := items.DeleteMany(ctx, bson.D{{Key: "checklistId", Value: row.ID}}); err != nil {
@@ -249,7 +249,7 @@ func (s *Service) SaveMoveOut(ctx context.Context, id, hostelID string, in MoveO
 	leavingNow := r.Status != "MOVED_OUT"
 	leftOn := movechecklist.MoveOutDay(in.MoveOutDate)
 	if leavingNow && leftOn.Before(bs.CalendarDay(r.MoveInDate)) {
-		return nil, rerr("They can't leave before the day they moved in.", "MOVE_OUT_BEFORE_MOVE_IN", http.StatusBadRequest)
+		return nil, rerr("They can't leave before the day they checked in.", "MOVE_OUT_BEFORE_MOVE_IN", http.StatusBadRequest)
 	}
 	m := s.money()
 	if leavingNow {
@@ -269,7 +269,7 @@ func (s *Service) SaveMoveOut(ctx context.Context, id, hostelID string, in MoveO
 	}
 	var written float64
 	if in.Dues == "WRITE_OFF" {
-		if written, err = m.WriteOffDues(ctx, r.mover(), p, "Written off at move-out"); err != nil {
+		if written, err = m.WriteOffDues(ctx, r.mover(), p, "Written off at check-out"); err != nil {
 			return nil, err
 		}
 	}
@@ -296,7 +296,7 @@ func (s *Service) SaveMoveOut(ctx context.Context, id, hostelID string, in MoveO
 		bson.D{{Key: "$set", Value: set}, {Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: at}, {Key: "__v", Value: 0}}}},
 		options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)).Decode(&row)
 	if err != nil {
-		return nil, rerr("Move-out checklist could not be saved.", "MOVE_OUT_SAVE_FAILED", http.StatusInternalServerError)
+		return nil, rerr("Check-out checklist could not be saved.", "MOVE_OUT_SAVE_FAILED", http.StatusInternalServerError)
 	}
 	if _, err := s.DB.Collection("depositrefunds").UpdateOne(ctx, bson.D{{Key: "moveOutChecklistId", Value: row.ID}},
 		bson.D{{Key: "$set", Value: bson.D{{Key: "amount", Value: refund}, {Key: "decidedAt", Value: at}, {Key: "decidedBy", Value: by}, {Key: "decision", Value: in.DepositRefundDecision},
@@ -359,7 +359,7 @@ func (s *Service) WriteOff(ctx context.Context, id, hostelID, reason string, p *
 		return nil, err
 	}
 	if r.Status != "MOVED_OUT" {
-		return nil, rerr("Only what a moved-out resident owes can be written off. Move them out first.", "RESIDENT_STILL_HERE", http.StatusConflict)
+		return nil, rerr("Only what a checked-out resident owes can be written off. Check them out first.", "RESIDENT_STILL_HERE", http.StatusConflict)
 	}
 	written, err := s.money().WriteOffDues(ctx, r.mover(), p, reason)
 	if err != nil {

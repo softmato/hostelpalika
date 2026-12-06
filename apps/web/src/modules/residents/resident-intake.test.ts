@@ -100,7 +100,7 @@ describe("intake quote", () => {
     expect(result.depositAmount).toBe(8000);
   });
 
-  it("falls back to the room configuration when no rate card covers the move-in", () => {
+  it("falls back to the room configuration when no rate card covers the check-in", () => {
     const result = quoteIntake({
       hostel,
       referralCodeActive: false,
@@ -211,7 +211,7 @@ describe("intake quote", () => {
     expect(result.referral.reason).toMatch(/no admission fee/i);
   });
 
-  it("prices the move-in month from the move-in day, not as a whole month", () => {
+  it("prices the check-in month from the check-in day, not as a whole month", () => {
     // 6000 a month, arriving on Bhadra 20: twelve days of a thirty-one-day
     // month. The figure the warden reads out at the desk has to be the one the
     // invoice raises seconds later, which is why both come from
@@ -267,7 +267,7 @@ describe("intake quote", () => {
     expect(result.firstMonth).toBeNull();
   });
 
-  it("reads the move-in month in the hostel's own day, not in UTC", () => {
+  it("reads the check-in month in the hostel's own day, not in UTC", () => {
     /*
      * This asserted UTC, and UTC is the bug. Nepal is UTC+05:45, so the last
      * five and three-quarter hours of every UTC day are already the next day on
@@ -288,7 +288,7 @@ describe("intake quote", () => {
     expect(periodOfDate(new Date("2026-09-16T18:14:00.000Z"))).toBe("2083-05");
   });
 
-  it("prices the move-in month from the day the resident arrived, not the day before", () => {
+  it("prices the check-in month from the day the resident arrived, not the day before", () => {
     /*
      * The number this was reported as: a resident who moved in on 3 September
      * was billed a day too many, because "3 September" reaches the server as

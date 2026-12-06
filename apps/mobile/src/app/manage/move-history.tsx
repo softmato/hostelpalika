@@ -43,7 +43,7 @@ export default function MoveHistoryScreen() {
     return [...byYear.entries()];
   }, [dates, events.data, filter]);
 
-  const header = <AppBar accent centerTitle showBack title="Move in / out" />;
+  const header = <AppBar accent centerTitle showBack title="Check in / out" />;
 
   return (
     <Screen header={header} onRefresh={events.refresh} refreshing={events.refreshing} scroll>
@@ -52,8 +52,8 @@ export default function MoveHistoryScreen() {
           onChange={setFilter}
           options={[
             { label: "All", value: "ALL" },
-            { label: "Moved in", value: "MOVE_IN" },
-            { label: "Moved out", value: "MOVE_OUT" },
+            { label: "Checked in", value: "MOVE_IN" },
+            { label: "Checked out", value: "MOVE_OUT" },
           ]}
           value={filter}
         />
@@ -63,7 +63,7 @@ export default function MoveHistoryScreen() {
         ) : events.error ? (
           <ErrorState message={events.error} onRetry={events.reload} />
         ) : groups.length === 0 ? (
-          <EmptyCard description="Admitting or moving out a resident records it here." title="No moves yet" />
+          <EmptyCard description="Admitting or checking out a resident records it here." title="No check-ins or check-outs yet" />
         ) : (
           groups.map(([year, rows]) => (
             <View key={year}>

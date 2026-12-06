@@ -128,7 +128,7 @@ describe("stayPill", () => {
         null,
         now,
       ),
-    ).toEqual({ label: "Checked in", settled: true });
+    ).toEqual({ label: "Answered", settled: true });
 
     expect(
       stayPill(
@@ -136,12 +136,12 @@ describe("stayPill", () => {
         null,
         now,
       ),
-    ).toEqual({ label: "Checked in", settled: true });
+    ).toEqual({ label: "Answered", settled: true });
   });
 
   it("flags a resident who has not answered tonight", () => {
     expect(stayPill(night(), null, now)).toEqual({
-      label: "Not checked in",
+      label: "Not answered",
       settled: false,
     });
   });
@@ -153,7 +153,7 @@ describe("stayPill", () => {
         null,
         now,
       ),
-    ).toEqual({ label: "Not checked in", settled: false });
+    ).toEqual({ label: "Not answered", settled: false });
   });
 
   it("names an SOS raised today that the hostel has not settled", () => {
@@ -189,7 +189,7 @@ describe("stayPill", () => {
           alert({ status }),
           now,
         ),
-      ).toEqual({ label: "Not checked in", settled: false });
+      ).toEqual({ label: "Not answered", settled: false });
     }
   });
 
@@ -200,7 +200,7 @@ describe("stayPill", () => {
         alert({ createdAt: "2026-09-01T14:00:00.000Z" }),
         now,
       ),
-    ).toEqual({ label: "Not checked in", settled: false });
+    ).toEqual({ label: "Not answered", settled: false });
   });
 
   it("says nothing about an SOS when it has no alert to read", () => {
@@ -210,6 +210,6 @@ describe("stayPill", () => {
         null,
         now,
       ),
-    ).toEqual({ label: "Not checked in", settled: false });
+    ).toEqual({ label: "Not answered", settled: false });
   });
 });

@@ -237,7 +237,7 @@ describe("the cook's own reads", () => {
     expect(query.select).toHaveBeenCalledWith("firstName lastName roomType");
   });
 
-  it("lists nobody who has moved out", async () => {
+  it("lists nobody who has checked out", async () => {
     await listCookResidents(cookPrincipal);
 
     expect(mocks.residentFind).toHaveBeenCalledWith(

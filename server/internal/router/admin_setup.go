@@ -22,8 +22,10 @@ func mountAdminSetup(v1 *gin.RouterGroup, s *shared) {
 	limits := &billing.Limits{DB: s.D.DB, Config: s.Config, Notify: s.Notify}
 	s.Guards.PlanLimitRecheck = limits.ReadOnly
 	(&billing.Admin{Service: plan, Guards: s.Guards, Cache: s.Cache, Audit: s.Audit, Mail: s.Mail, Limits: limits}).Register(v1)
-	(&hostels.Admin{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, Mail: s.Mail, Notify: s.Notify, Cache: s.Cache, Billing: plan, Outbound: s.Outbound,
-		FinanceKey: s.Cfg.Crypto.FinanceMasterKey, FinancePrev: s.Cfg.Crypto.FinanceMasterKeyPrev, PersonalKey: s.Cfg.Crypto.PersonalDataKey, RT: s.RT, Claims: s.Claims, Config: s.Config, R2: s.R2, BG: s.BG, Maps: maps.NewClient(s.Cfg.Google.MapsAPIKey, s.Cfg.AppURL)}).Register(v1)
+	hostelAdmin := &hostels.Admin{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, Mail: s.Mail, Notify: s.Notify, Cache: s.Cache, Billing: plan, Outbound: s.Outbound,
+		FinanceKey: s.Cfg.Crypto.FinanceMasterKey, FinancePrev: s.Cfg.Crypto.FinanceMasterKeyPrev, PersonalKey: s.Cfg.Crypto.PersonalDataKey, RT: s.RT, Claims: s.Claims, Config: s.Config, R2: s.R2, BG: s.BG, Maps: maps.NewClient(s.Cfg.Google.MapsAPIKey, s.Cfg.AppURL)}
+	hostelAdmin.Register(v1)
+	s.Mail.Branding = hostelAdmin.BrandingFor // resident mail carries the hostel's branding
 	(&hostelleave.Owner{Handler: &hostelleave.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, BG: s.BG, Mail: s.Mail, Audit: s.Audit, AppURL: s.AppURL, Public: s.Cache}, Notify: s.Notify, RT: s.RT, Cache: s.Cache,
 		HoldBounds: func(ctx context.Context) (int, int) {
 			ops := s.Config.OperationsTyped(ctx)

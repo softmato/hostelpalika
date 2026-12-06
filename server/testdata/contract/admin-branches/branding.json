@@ -1,0 +1,216 @@
+[
+  {
+    "name": "branding unlocked on max",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null
+          },
+          "requiredPlan": "Max",
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding foreign logo refused",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {
+        "displayName": "Main",
+        "logoAssetId": "6d11000000000000000000ff"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Upload the logo as an image first.",
+        "errorCode": "INVALID_LOGO"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding save from the branch",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000003}}"
+      },
+      "body": {
+        "displayName": "Main Hostels",
+        "logoAssetId": null
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding saved",
+        "data": {
+          "branding": {
+            "displayName": "Main Hostels",
+            "logoAssetId": null,
+            "logoUrl": null
+          },
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding main reads it back",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "displayName": "Main Hostels",
+            "logoAssetId": null,
+            "logoUrl": null
+          },
+          "requiredPlan": "Max",
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding shown on main",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "logoUrl": null,
+            "name": "Main Hostels"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding shown on branch",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000003}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "logoUrl": null,
+            "name": "Main Hostels"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding cleared",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      },
+      "body": {
+        "displayName": "",
+        "logoAssetId": null
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding saved",
+        "data": {
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null
+          },
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding shown none once cleared",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1100000000000000000002}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": null
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

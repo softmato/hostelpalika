@@ -28,7 +28,7 @@ const rowCap = 100_000
 
 // leaveSections is HOSTEL_LEAVE_SECTIONS: what the approval form can tick, in order.
 var leaveSections = []struct{ key, label, description string }{
-	{"residents", "Residents", "Everyone who has lived here, current and moved out."},
+	{"residents", "Residents", "Everyone who has lived here, current and checked out."},
 	{"rooms", "Rooms and beds", "Each room, its floor, type and number of beds."},
 	{"bills", "Rent bills", "Every bill raised to a resident, what was paid on it and its status."},
 	{"payments", "Payments", "Every payment in and refund out, with how it was paid."},
@@ -40,7 +40,7 @@ var leaveSections = []struct{ key, label, description string }{
 	{"food", "Food menu", "The weekly menu and meal times."},
 	{"complaints", "Complaints", "Complaints from residents and your replies."},
 	{"repairs", "Repairs", "Repair and maintenance jobs."},
-	{"attendance", "Attendance", "Check-ins: the zone only, never a location."},
+	{"attendance", "Attendance", "Night status: the zone only, never a location."},
 	{"notices", "Notices", "Notices sent to residents."},
 	{"files", "Files list", "Every file uploaded: photos, documents and receipts, by name."},
 }
@@ -116,6 +116,9 @@ func words(v any) any {
 	s, ok := v.(string)
 	if !ok || s == "" {
 		return nil
+	}
+	if s == "MOVED_OUT" {
+		return "Checked out"
 	}
 	spaced := strings.ToLower(strings.ReplaceAll(s, "_", " "))
 	return strings.ToUpper(spaced[:1]) + spaced[1:]
@@ -278,7 +281,7 @@ func numberOrNil(v any) any {
 
 var specs = map[string]sectionSpec{
 	"residents": {cols("resident_id", "Resident ID", "hostel", "", "name", "Name", "phone", "Phone", "email", "Email", "resident_type", "Type", "room", "Room", "floor", "Floor", "status", "Status",
-		"moved_in", "Moved in", "moved_in_bs", "Moved in (BS)", "moved_out", "Moved out", "monthly_fee", "Monthly fee (Rs)", "deposit", "Deposit (Rs)", "admission_fee", "Admission fee (Rs)", "paid_till", "Paid till"),
+		"moved_in", "Checked in", "moved_in_bs", "Checked in (BS)", "moved_out", "Checked out", "monthly_fee", "Monthly fee (Rs)", "deposit", "Deposit (Rs)", "admission_fee", "Admission fee (Rs)", "paid_till", "Paid till"),
 		simple("residents", "moveInDate", strings.Fields("hostelId firstName lastName phone email residentType roomNumber floor status moveInDate moveOutDate monthlyFee depositAmount admissionFee paidTill isDeleted"), false,
 			func(m bson.M, l lookup) xrow {
 				status := words(m["status"])

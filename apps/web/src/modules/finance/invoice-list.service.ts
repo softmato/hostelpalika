@@ -445,7 +445,7 @@ function priceUnbilled(
         reason:
           invoiceAmount.prorationBasis === "not yet resident"
             ? "NOT_YET_RESIDENT"
-            : invoiceAmount.prorationBasis === "already moved out"
+            : invoiceAmount.prorationBasis === "already checked out"
               ? "ALREADY_MOVED_OUT"
               : charge.amount === 0
                 ? "ZERO_CHARGE"

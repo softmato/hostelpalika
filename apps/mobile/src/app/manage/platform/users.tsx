@@ -190,7 +190,7 @@ export default function PlatformUsersScreen() {
                 <SectionHeader title="Stay" />
                 <Card>
                   {open.stayType ? <FactRow label="Room type" value={open.stayType} /> : null}
-                  {open.moveInDate ? <FactRow label="Moved in" value={dates.date(open.moveInDate)} /> : null}
+                  {open.moveInDate ? <FactRow label="Checked in" value={dates.date(open.moveInDate)} /> : null}
                   {open.residentStatus ? <FactRow label="Status" value={statusLabel(open.residentStatus)} /> : null}
                   {open.feeStatus ? <FactRow label="Fee" value={`${statusLabel(open.feeStatus)}${open.feeMonth ? ` · ${open.feeMonth}` : ""}`} /> : null}
                   <FactRow label="App" value={statusLabel(open.activationStatus || "NOT_GENERATED")} />

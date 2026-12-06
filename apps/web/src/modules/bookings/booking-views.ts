@@ -106,12 +106,12 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   CANCELLED_BY_HOSTEL: "Cancelled by the hostel",
   CANCELLED_BY_PLATFORM: `Cancelled by ${PLATFORM_NAME}`,
   CANCELLED_BY_USER: "Cancelled",
-  CHECKED_IN: "Moved in",
+  CHECKED_IN: "Checked in",
   CONFIRMED: "Confirmed",
   DECLINED: "Declined by the hostel",
   EXPIRED: "Not paid in time",
   HOSTEL_NO_RESPONSE: "Hostel did not answer",
-  NO_SHOW: "Did not move in",
+  NO_SHOW: "Did not check in",
   PAYMENT_IN_REVIEW: "Checking payment",
 };
 

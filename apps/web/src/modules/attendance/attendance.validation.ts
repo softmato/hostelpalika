@@ -70,7 +70,7 @@ export const attendanceSettingsSchema = z.object({
 
             return minute >= 17 * 60 && minute <= 23 * 60 + 45;
           },
-          { message: "The check-in time must be between 17:00 and 23:45." },
+          { message: "The night status time must be between 17:00 and 23:45." },
         )
         .optional(),
       /** See `promptRound` in `night-window.ts`. */

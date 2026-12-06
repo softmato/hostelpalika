@@ -276,7 +276,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
             "If you live in a hostel that uses {siteName}, the hostel decides what it records about you. The hostel must collect it fairly and with your consent, as the Individual Privacy Act, 2075 asks. We only store and handle it for the hostel.",
             "Your hostel's staff can see their own residents' records. Other hostels cannot.",
             "To see, fix or remove what a hostel has recorded about you, ask the hostel first. If they cannot help, write to us and we will work with them.",
-            "When you move out, the hostel keeps the records it needs, such as your stay and payments.",
+            "When you check out, the hostel keeps the records it needs, such as your stay and payments.",
           ],
           icon: "building",
           title: "Your hostel and your details",
@@ -360,8 +360,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
           body: [
             "You can see and change your profile details any time while signed in.",
             "You can ask us at {supportEmail} for a copy of your personal data, or to correct it.",
-            "You can ask to delete your account from Privacy & your data in your account. What happens depends on who you are: a public user or a resident who has moved out is closed at once; a guardian's account goes back to a normal account; a hostel owner's request is checked by us first, and the account stays open until we approve it.",
-            "A resident still living in a hostel cannot delete their account, because the hostel needs a true record of who lives there. Ask your hostel to complete your move-out first.",
+            "You can ask to delete your account from Privacy & your data in your account. What happens depends on who you are: a public user or a resident who has checked out is closed at once; a guardian's account goes back to a normal account; a hostel owner's request is checked by us first, and the account stays open until we approve it.",
+            "A resident still living in a hostel cannot delete their account, because the hostel needs a true record of who lives there. Ask your hostel to complete your check-out first.",
             "Once deletion starts, the account is closed at once and fully erased 60 days later. In those 60 days you can cancel with the link in the email — you cannot sign in to cancel, which is why the link exists.",
             "Erasing removes your account, profile, notifications, devices, sign-ins and attendance records. Payment and receipt records stay, because a hostel's money records cannot have gaps, but they keep only amounts and dates, with nothing linking them to you. Posts and comments you wrote stay, shown as anonymous.",
             "You can turn off non-essential messages in your notification settings.",
@@ -446,7 +446,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
             "One person can live in only one hostel at a time",
           ],
           icon: "qr-code",
-          title: "Know who is moving in",
+          title: "Know who is checking in",
         },
         {
           body: [
@@ -483,7 +483,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
             "Residents see their room, bill, food menu and notices on their phone.",
             "This week's menu and today's meals",
             "Report a complaint with a photo",
-            "Night check-in and an SOS button",
+            "Night status and an SOS button",
           ],
           icon: "home",
           title: "An app for your residents",
@@ -513,7 +513,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
             "Parents get their own login with just what they need to see.",
             "Fee status and receipts",
             "Food menu and hostel notices",
-            "Night check-in summary and emergency contact",
+            "Night status summary and emergency contact",
           ],
           icon: "heart",
           title: "Parents stay in the loop",
@@ -647,7 +647,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
           body: [
             "{siteName} is software. We do not own, run or check any hostel. We are not a landlord or an agent, and we are not part of any deal between a hostel and its residents, guardians, staff or service providers.",
             "Each hostel is fully responsible for its building, licences, safety, services, prices, rules and staff, and for what it shows on {siteName}.",
-            "The Verified badge only means we checked the papers a hostel sent us at that time. It does not promise that the hostel is good, safe or legal. Check for yourself before you pay or move in.",
+            "The Verified badge only means we checked the papers a hostel sent us at that time. It does not promise that the hostel is good, safe or legal. Check for yourself before you pay or check in.",
             "Ratings, reviews and posts are written by users. We do not check them first and we are not responsible for them.",
             "Service providers work for themselves. The hostel and the provider agree the job and the price between them.",
           ],
@@ -714,7 +714,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         },
         {
           body: [
-            "SOS, night check-in, attendance and notifications help a hostel stay in touch with its residents. They are not an emergency service and do not replace the police, fire brigade or ambulance.",
+            "SOS, night status, attendance and notifications help a hostel stay in touch with its residents. They are not an emergency service and do not replace the police, fire brigade or ambulance.",
             "In an emergency, first call Police on 100, Fire on 101 or Ambulance on 102.",
             "Alerts need phones, internet, app stores and push services that we do not control, so we cannot promise that any alert arrives, is seen or is acted on in time.",
             "Attendance uses the phone's location, which can be wrong. It is not proof of where someone was.",
@@ -877,7 +877,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     vatRegistered: false,
   },
   legal: {
-    guide: { updatedAt: "18 November 2026", version: "1.0" },
+    guide: { updatedAt: "6 December 2026", version: "1.1" },
     privacy: { body: "", updatedAt: "18 November 2026" },
     refund: { body: "", updatedAt: "" },
     terms: { body: "", updatedAt: "18 November 2026" },

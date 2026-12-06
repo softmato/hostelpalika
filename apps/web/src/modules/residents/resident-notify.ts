@@ -14,6 +14,8 @@ import { UserModel } from "@hostel/db/models/User";
 import { sendEmail, sendEmailBatch } from "@hostel/shared/email/sender";
 import type { EmailAttachment } from "@hostel/shared/email/sender";
 import type { EmailCategory } from "@hostel/shared/email/identity";
+import { brandEmail } from "@hostel/shared/email/templates/layout";
+import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
 
 export type Contact = {
   email: string;
@@ -236,6 +238,8 @@ export async function sendNotificationEmail(input: {
   attachments?: EmailAttachment[];
   /** The template's mailbox (`email.category`); without it the mail leaves from the default one. */
   category?: EmailCategory;
+  /** The hostel the mail is sent for: its custom branding, if any, heads the mail (`brandEmail`). */
+  hostelId?: string | Types.ObjectId;
   html: string;
   subject: string;
   to: string;
@@ -249,7 +253,7 @@ export async function sendNotificationEmail(input: {
     const delivery = await sendEmail({
       ...(input.attachments?.length ? { attachments: input.attachments } : {}),
       ...(input.category ? { category: input.category } : {}),
-      html: input.html,
+      html: input.hostelId ? brandEmail(input.html, await brandingForHostel(input.hostelId).catch(() => null)) : input.html,
       subject: input.subject,
       to: input.to,
       ...(input.topic ? { unsubscribe: emailPreferenceLinks(input.to, input.topic) } : {}),
@@ -288,7 +292,15 @@ export async function sendNotificationEmail(input: {
  * attachments. One result per input, in order.
  */
 export async function sendNotificationEmailBatch(
-  inputs: Array<{ action: string; category?: EmailCategory; html: string; subject: string; to: string; topic?: EmailTopic }>,
+  inputs: Array<{
+    action: string;
+    category?: EmailCategory;
+    hostelId?: string | Types.ObjectId;
+    html: string;
+    subject: string;
+    to: string;
+    topic?: EmailTopic;
+  }>,
 ): Promise<boolean[]> {
   try {
     const muted = await Promise.all(
@@ -297,10 +309,15 @@ export async function sendNotificationEmailBatch(
       ),
     );
     const outgoing = inputs.filter((_, index) => !muted[index]);
+    const brands = new Map<string, Awaited<ReturnType<typeof brandingForHostel>>>();
+    for (const input of outgoing) {
+      const id = input.hostelId?.toString();
+      if (id && !brands.has(id)) brands.set(id, await brandingForHostel(id).catch(() => null));
+    }
     const deliveries = await sendEmailBatch(
       outgoing.map((input) => ({
         ...(input.category ? { category: input.category } : {}),
-        html: input.html,
+        html: brandEmail(input.html, brands.get(input.hostelId?.toString() ?? "") ?? null),
         subject: input.subject,
         to: input.to,
         ...(input.topic ? { unsubscribe: emailPreferenceLinks(input.to, input.topic) } : {}),

@@ -410,7 +410,7 @@ export const HostelAdminPaymentGatewaysPageContent = memo(
         <PageHeader
           description="One-tap rent payments that settle themselves."
           icon={Zap}
-          title="Online checkout"
+          title="Online payment"
         />
 
         <Message value={message} />

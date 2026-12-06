@@ -989,7 +989,7 @@ func (s *Service) tellOne(ctx context.Context, a addedResident, hostel bson.Obje
 		}
 	}
 	mail := email.ExistingResidentAdded(in)
-	res := s.Mail.Send(ctx, email.Message{Category: mail.Category, To: []string{contact.Email}, Subject: mail.Subject, HTML: mail.HTML})
+	res := s.Mail.Send(ctx, email.Message{Category: mail.Category, To: []string{contact.Email}, Subject: mail.Subject, HTML: mail.HTML, HostelID: hostel.Hex()})
 	switch {
 	case res.Sent:
 		return "emailed"

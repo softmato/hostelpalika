@@ -136,7 +136,7 @@ describe("hostel capacity counts", () => {
       ]);
     });
 
-    it("ignores a room type that no longer exists so move-out still works", async () => {
+    it("ignores a room type that no longer exists so check-out still works", async () => {
       withConfigurations([
         { bedsPerRoom: 1, rooms: 1, roomType: "Single Room", vacantBeds: 0 },
       ]);

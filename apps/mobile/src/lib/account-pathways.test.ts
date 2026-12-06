@@ -70,7 +70,7 @@ describe("canRequestDeletion", () => {
 
 describe("deletionReasonError", () => {
   it("holds the server's 10-character floor", () => {
-    expect(deletionReasonError("Moving out", "SELF_SERVICE")).toBeNull();
+    expect(deletionReasonError("Checking out", "SELF_SERVICE")).toBeNull();
     expect(deletionReasonError("too short", "SELF_SERVICE")).toBeTruthy();
     expect(deletionReasonError("x".repeat(MIN_DELETION_REASON), "SELF_SERVICE")).toBeNull();
   });

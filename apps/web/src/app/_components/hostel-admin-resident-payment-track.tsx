@@ -270,7 +270,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
             <>
               <div className="grid grid-cols-2 gap-2">
                 <StatSlab
-                  hint="received since move-in"
+                  hint="received since check-in"
                   label="Total paid"
                   value={currency(data.totals.paid)}
                 />
@@ -285,7 +285,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                   value={String(data.totals.monthsPaid)}
                 />
                 <StatSlab
-                  hint="months since they moved in"
+                  hint="months since they checked in"
                   label="Months here"
                   value={String(data.months.length)}
                 />
@@ -303,7 +303,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
               ) : null}
 
               {data.months.length === 0 ? (
-                <EmptyInline label="Nothing billed since move-in." />
+                <EmptyInline label="Nothing billed since check-in." />
               ) : (
                 <ul className="space-y-2.5">
                   {data.months.map((month) => (
@@ -314,7 +314,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
 
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <CalendarDays className="size-3" />
-                Every month since move-in is listed, billed or not.
+                Every month since check-in is listed, billed or not.
               </p>
             </>
           ) : null}

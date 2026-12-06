@@ -332,7 +332,7 @@ var settingChanges = map[string]changeDef{
 			add(row("Refund for a no-show", pct(get(p, "noShowRefundPercent")), pct(get(n, "noShowRefundPercent"))))
 			add(row("Strikes that pause a hostel", numText(get(p, "strikeLimit"))+" in "+days(p, "strikeWindowDays"), numText(get(n, "strikeLimit"))+" in "+days(n, "strikeWindowDays")))
 			add(row("Hostel reminders", hoursList(get(p, "hostelReminderHoursLeft")), hoursList(get(n, "hostelReminderHoursLeft"))))
-			add(row("Move-in reminders", hoursList(get(p, "moveInReminderHoursLeft")), hoursList(get(n, "moveInReminderHoursLeft"))))
+			add(row("Check-in reminders", hoursList(get(p, "moveInReminderHoursLeft")), hoursList(get(n, "moveInReminderHoursLeft"))))
 			add(row("Short stay: daily rate above monthly ÷ 30", pct(get(p, "shortStayMinMarkupPercent")), pct(get(n, "shortStayMinMarkupPercent"))))
 			add(row("Short stay: hostel's share of the nights", pct(get(p, "shortStayHostelSharePercent")), pct(get(n, "shortStayHostelSharePercent"))))
 			add(row("Short stay: longest stay", numText(get(p, "shortStayMaxNights"))+" nights", numText(get(n, "shortStayMaxNights"))+" nights"))

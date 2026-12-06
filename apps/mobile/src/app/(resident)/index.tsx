@@ -157,7 +157,7 @@ export default function ResidentHomeScreen() {
     () =>
       dashboard
         ? stayPill(dashboard.nightStatus, dashboard.sos)
-        : { label: "Not checked in", settled: false },
+        : { label: "Not answered", settled: false },
     [dashboard],
   );
 

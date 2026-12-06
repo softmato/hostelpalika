@@ -652,7 +652,7 @@ describe("answering, cancelling and strikes", () => {
     expect(await current(id)).toMatchObject({ bedHeld: true });
     expect(sent.emails).toEqual([
       expect.objectContaining({
-        subject: expect.stringMatching(/^Your bed is booked at Everest Boys Hostel — move in by /),
+        subject: expect.stringMatching(/^Your bed is booked at Everest Boys Hostel — check in by /),
         to: "sita@example.test",
       }),
     ]);
@@ -1118,13 +1118,13 @@ describe("answering, cancelling and strikes", () => {
       expect(await sweepBookings()).toMatchObject({ missedAnswers: 0 });
     });
 
-    it("reminds the person to move in, then releases the bed as a no-show", async () => {
+    it("reminds the person to check in, then releases the bed as a no-show", async () => {
       const id = await confirmed();
 
       await holdAge(id, 7 * 24 - 20);
       expect(await sweepBookings()).toMatchObject({ moveInReminders: 1 });
       expect(sent.emails).toEqual([
-        expect.objectContaining({ subject: expect.stringMatching(/^Move in by .* — booking BK-/), to: "sita@example.test" }),
+        expect.objectContaining({ subject: expect.stringMatching(/^Check in by .* — booking BK-/), to: "sita@example.test" }),
       ]);
 
       await holdAge(id, 7 * 24 + 1);

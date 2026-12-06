@@ -1044,7 +1044,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "moved out and back",
+    "name": "checked out and back",
     "request": {
       "method": "POST",
       "path": "/api/v1/public/join/joinopen0001",

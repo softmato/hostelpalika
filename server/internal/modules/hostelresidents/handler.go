@@ -573,7 +573,7 @@ func (h *Handler) moveIn(c *gin.Context) {
 	if fail(c, err) {
 		return
 	}
-	httpx.OK(c, out, "Move-in checklist loaded")
+	httpx.OK(c, out, "Check-in checklist loaded")
 }
 
 func (h *Handler) saveMoveIn(c *gin.Context) {
@@ -599,7 +599,7 @@ func (h *Handler) saveMoveIn(c *gin.Context) {
 	if fail(c, err) {
 		return
 	}
-	httpx.Write(c, http.StatusCreated, out, "Move-in checklist saved")
+	httpx.Write(c, http.StatusCreated, out, "Check-in checklist saved")
 }
 
 func (h *Handler) moveOut(c *gin.Context) {
@@ -608,7 +608,7 @@ func (h *Handler) moveOut(c *gin.Context) {
 	if fail(c, err) {
 		return
 	}
-	httpx.OK(c, out, "Move-out checklist loaded")
+	httpx.OK(c, out, "Check-out checklist loaded")
 }
 
 func (h *Handler) saveMoveOut(c *gin.Context) {
@@ -646,11 +646,11 @@ func (h *Handler) saveMoveOut(c *gin.Context) {
 	if fail(c, err) {
 		return
 	}
-	httpx.Write(c, http.StatusCreated, out, "Move-out checklist saved")
+	httpx.Write(c, http.StatusCreated, out, "Check-out checklist saved")
 }
 
 func (h *Handler) writeOff(c *gin.Context) {
-	reason, hid := "Written off after move-out", ""
+	reason, hid := "Written off after check-out", ""
 	if body, err := valid.Body(c); err == nil {
 		if _, isObj := body.(map[string]any); isObj {
 			f := valid.NewForm(body)

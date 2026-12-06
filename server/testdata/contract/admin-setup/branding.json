@@ -1,0 +1,311 @@
+[
+  {
+    "name": "settings anon",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding"
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "settings resident refused",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000007:RESIDENT:6c00000000000000000000a1}}"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This role is not allowed to perform this action.",
+        "errorCode": "FORBIDDEN"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "settings warden refused",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000003:WARDEN:6d0400000000000000000001}}"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This role is not allowed to perform this action.",
+        "errorCode": "FORBIDDEN"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "settings owner",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null
+          },
+          "requiredPlan": "Max",
+          "unlocked": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "settings other hostel 404",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding?hostelId=6d0400000000000000000006",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Not found.",
+        "errorCode": "NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "save bad body",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      },
+      "body": {
+        "displayName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "logoAssetId": "nope"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "displayName": [
+              "Too big: expected string to have \u003c=40 characters"
+            ],
+            "logoAssetId": [
+              "Invalid string: must match pattern /^[a-f\\d]{24}$/i"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Too big: expected string to have \u003c=40 characters",
+              "path": "displayName"
+            },
+            {
+              "message": "Invalid string: must match pattern /^[a-f\\d]{24}$/i",
+              "path": "logoAssetId"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "save foreign logo",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      },
+      "body": {
+        "displayName": "Lakeside",
+        "logoAssetId": "6d04000000000000000000ff"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Custom branding comes with Max.",
+        "errorCode": "PLAN_FEATURE_LOCKED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "save name only",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      },
+      "body": {
+        "displayName": "Lakeside Boys",
+        "logoAssetId": null
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Custom branding comes with Max.",
+        "errorCode": "PLAN_FEATURE_LOCKED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "settings read back",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null
+          },
+          "requiredPlan": "Max",
+          "unlocked": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "shown anon",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding"
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "shown owner",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": null
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "shown warden",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000003:WARDEN:6d0400000000000000000001}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": null
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "shown resident elsewhere",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000007:RESIDENT:6c00000000000000000000a1}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": null
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

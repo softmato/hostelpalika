@@ -148,6 +148,18 @@ const hostelSettingsSchema = new Schema(
       },
       default: () => ({}),
     },
+    /**
+     * Custom branding (plans service `public-page-branding`): the name and logo
+     * shown in place of the platform's inside the portal, the app and receipts.
+     * Kept when the plan lapses; served only while the plan includes it. Read
+     * from the main hostel, so branches carry their parent's. `logoUrl` is the
+     * public-bucket URL resolved by the server from `logoAssetId`, never sent in.
+     */
+    branding: {
+      displayName: { default: "", maxlength: 40, trim: true, type: String },
+      logoAssetId: { default: null, ref: "FileAsset", type: Schema.Types.ObjectId },
+      logoUrl: { default: "", trim: true, type: String },
+    },
     /** What a resident can take on khata, and its price. See `khata.service`. */
     khataItems: {
       type: [

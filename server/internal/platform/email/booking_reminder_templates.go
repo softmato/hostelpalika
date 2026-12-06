@@ -19,7 +19,7 @@ func BookingAnswerReminder(answerBy, bookingsURL, code, guestName, guestPhone, h
 	body := strings.Join([]string{Greeting(name),
 		Paragraph("<strong>" + EscapeHTML(guestName) + "</strong> is still waiting for your answer."),
 		DetailsTable([]DetailRow{{Label: "Booking", Value: code}, {Label: "Guest", Value: guestName}, {Label: "Phone", Value: guestPhone}, {Label: "Room type", Value: roomType},
-			{Emphasis: true, Label: "Answer by", Value: answerBy}, {Label: "You get after they move in", Value: Rupees(hostelShare)}}),
+			{Emphasis: true, Label: "Answer by", Value: answerBy}, {Label: "You get after they check in", Value: Rupees(hostelShare)}}),
 		CTAButton(bookingsURL, "Say yes or no"),
 		SmallPrint("If you do not answer by " + EscapeHTML(answerBy) + ", the booking is cancelled, the guest gets all the money back, and it counts as a missed booking."),
 	}, "")
@@ -39,12 +39,12 @@ func BookingMoveInReminder(b BookingFacts, address, bookingURL, directionsURL, h
 	}
 	body := strings.Join([]string{Greeting(name),
 		Paragraph("Your bed at <strong>" + EscapeHTML(b.HostelName) + "</strong> is kept until <strong>" + EscapeHTML(holdEndsAt) + "</strong>. Only " + HoursWord(hoursLeft) + " left."),
-		DetailsTable([]DetailRow{{Label: "Booking", Value: b.Code}, {Label: "Room type", Value: b.RoomType}, {Emphasis: true, Label: "Move in by", Value: holdEndsAt},
+		DetailsTable([]DetailRow{{Label: "Booking", Value: b.Code}, {Label: "Room type", Value: b.RoomType}, {Emphasis: true, Label: "Check in by", Value: holdEndsAt},
 			{Label: "Address", Value: address}, {Label: "Hostel phone", Value: hostelPhone}}),
 		button,
-		Paragraph("Show your " + PlatformName + " ID card at the hostel. If you do not move in by then, you lose the bed and " + refund + "."),
+		Paragraph("Show your " + PlatformName + " ID card at the hostel. If you do not check in by then, you lose the bed and " + refund + "."),
 		SmallPrint("Not coming? Cancel early to get more money back. " + TextLink(bookingURL, "View booking") + "."),
 	}, "")
-	return Content{Category: Billing, Subject: "Move in by " + holdEndsAt + " — booking " + b.Code,
-		HTML: EmailLayout(Layout{BodyHTML: body, Eyebrow: "Reminder", Heading: "Time to move in", Preheader: "Move in at " + b.HostelName + " by " + holdEndsAt + ".", Urgent: true})}
+	return Content{Category: Billing, Subject: "Check in by " + holdEndsAt + " — booking " + b.Code,
+		HTML: EmailLayout(Layout{BodyHTML: body, Eyebrow: "Reminder", Heading: "Time to check in", Preheader: "Check in at " + b.HostelName + " by " + holdEndsAt + ".", Urgent: true})}
 }

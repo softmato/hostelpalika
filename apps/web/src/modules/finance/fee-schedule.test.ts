@@ -215,14 +215,14 @@ describe("computeInvoiceAmount — proration, target §3.5", () => {
     });
   });
 
-  it("charges the full month for a move-in on the 1st", () => {
+  it("charges the full month for a check-in on the 1st", () => {
     expect(computeInvoiceAmount(12000, bhadra(1), null, BHADRA)).toMatchObject({
       amount: 12000,
       billableDays: 31,
     });
   });
 
-  it("prorates a mid-month move-in", () => {
+  it("prorates a mid-month check-in", () => {
     // Bhadra 14 → 18 of 31 days. 12000 / 31 * 18 = 6967.74 → 6968.
     expect(computeInvoiceAmount(12000, bhadra(14), null, BHADRA)).toMatchObject({
       amount: 6968,
@@ -237,7 +237,7 @@ describe("computeInvoiceAmount — proration, target §3.5", () => {
    * NPR 16,800 — and printed "Bhadra" over it. Bhadra 19 to Bhadra 31 is 13 of
    * 31 days, which is less than half of what was charged.
    */
-  it("bills the move-in that exposed the Gregorian month", () => {
+  it("bills the check-in that exposed the Gregorian month", () => {
     expect(computeInvoiceAmount(18000, bhadra(19), null, BHADRA)).toMatchObject({
       amount: 7548,
       billableDays: 13,
@@ -247,7 +247,7 @@ describe("computeInvoiceAmount — proration, target §3.5", () => {
 
   // Nothing in the current system does this at all: a resident leaving on the
   // 8th is charged the whole month.
-  it("prorates a mid-month move-out", () => {
+  it("prorates a mid-month check-out", () => {
     expect(
       computeInvoiceAmount(12000, d("2025-01-01"), bhadra(8), BHADRA),
     ).toMatchObject({
@@ -257,7 +257,7 @@ describe("computeInvoiceAmount — proration, target §3.5", () => {
     });
   });
 
-  it("prorates a move-in and move-out in the same month", () => {
+  it("prorates a check-in and check-out in the same month", () => {
     // Bhadra 10 to Bhadra 20 inclusive → 11 days.
     expect(computeInvoiceAmount(12000, bhadra(10), bhadra(20), BHADRA)).toMatchObject({
       amount: 4258,
@@ -289,7 +289,7 @@ describe("computeInvoiceAmount — proration, target §3.5", () => {
         fromBs({ day: 20, month: 4, year: 2083 }),
         BHADRA,
       ),
-    ).toMatchObject({ amount: 0, prorationBasis: "already moved out" });
+    ).toMatchObject({ amount: 0, prorationBasis: "already checked out" });
   });
 
   it("charges the full month when tenancy spans it entirely", () => {
@@ -362,7 +362,7 @@ describe("computeInvoiceAmount — proration, target §3.5", () => {
 
   // The move-out-before-move-in case can only arise from bad data, but it must
   // bill zero rather than a negative amount.
-  it("charges nothing when move-out precedes move-in", () => {
+  it("charges nothing when check-out precedes check-in", () => {
     expect(computeInvoiceAmount(12000, bhadra(20), bhadra(10), BHADRA)).toMatchObject({
       amount: 0,
     });

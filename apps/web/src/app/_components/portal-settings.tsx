@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useContext } from "react";
 
+import { BrandingPanel } from "@/app/_components/branding-panel";
 import { HostelSettingsArea } from "@/app/_components/hostel-admin-settings-page";
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
 import { TemporaryCredentialsPanel } from "@/app/_components/temporary-credentials-panel";
@@ -77,6 +78,14 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
   return [
     access("admin"),
     appearance,
+    {
+      content: <BrandingPanel />,
+      glyph: "image",
+      group: 1,
+      id: "branding",
+      keywords: "logo name brand custom heading",
+      label: "Branding",
+    },
     {
       content: <HostelSettingsArea area="attendance" />,
       glyph: "location",

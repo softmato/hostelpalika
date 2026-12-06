@@ -174,7 +174,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-in checklist loaded",
+        "message": "Check-in checklist loaded",
         "data": {
           "checklist": null,
           "resident": {
@@ -436,7 +436,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-in checklist saved",
+        "message": "Check-in checklist saved",
         "data": {
           "checklist": {
             "bedCondition": "",
@@ -490,7 +490,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-in checklist loaded",
+        "message": "Check-in checklist loaded",
         "data": {
           "checklist": {
             "bedCondition": "",
@@ -561,7 +561,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-in checklist saved",
+        "message": "Check-in checklist saved",
         "data": {
           "checklist": {
             "bedCondition": "Good",
@@ -629,7 +629,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-in checklist saved",
+        "message": "Check-in checklist saved",
         "data": {
           "checklist": {
             "bedCondition": "Good",
@@ -685,7 +685,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-in checklist loaded",
+        "message": "Check-in checklist loaded",
         "data": {
           "checklist": {
             "bedCondition": "Good",
@@ -853,7 +853,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist loaded",
+        "message": "Check-out checklist loaded",
         "data": {
           "checklist": null,
           "pendingFeeAmount": 500000,
@@ -913,7 +913,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist loaded",
+        "message": "Check-out checklist loaded",
         "data": {
           "checklist": null,
           "pendingFeeAmount": 0,
@@ -973,7 +973,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist loaded",
+        "message": "Check-out checklist loaded",
         "data": {
           "checklist": null,
           "pendingFeeAmount": 500000,
@@ -1017,7 +1017,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "out preview moved out",
+    "name": "out preview checked out",
     "request": {
       "method": "GET",
       "path": "/api/v1/hostel-admin/residents/6d010000000000000000002e/move-out",
@@ -1033,7 +1033,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist loaded",
+        "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
             "completedAt": "2026-10-17T06:00:00.000Z",
@@ -1221,7 +1221,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "out save before move in",
+    "name": "out save before check in",
     "request": {
       "method": "POST",
       "path": "/api/v1/hostel-admin/residents/6d0100000000000000000028/move-out",
@@ -1240,7 +1240,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "They can't leave before the day they moved in.",
+        "message": "They can't leave before the day they checked in.",
         "errorCode": "MOVE_OUT_BEFORE_MOVE_IN"
       }
     },
@@ -1320,7 +1320,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist saved",
+        "message": "Check-out checklist saved",
         "data": {
           "checklist": {
             "completedAt": "2026-11-18T12:19:43.085Z",
@@ -1374,7 +1374,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist loaded",
+        "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
             "completedAt": "2026-11-18T12:19:43.085Z",
@@ -1586,7 +1586,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist saved",
+        "message": "Check-out checklist saved",
         "data": {
           "checklist": {
             "completedAt": "2026-11-18T12:19:43.970Z",
@@ -1645,7 +1645,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist saved",
+        "message": "Check-out checklist saved",
         "data": {
           "checklist": {
             "completedAt": "2026-11-18T12:19:44.380Z",
@@ -1923,7 +1923,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "Only what a moved-out resident owes can be written off. Move them out first.",
+        "message": "Only what a checked-out resident owes can be written off. Check them out first.",
         "errorCode": "RESIDENT_STILL_HERE"
       }
     },
@@ -2047,7 +2047,7 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "Move-out checklist loaded",
+        "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
             "completedAt": "2026-11-18T12:19:44.380Z",

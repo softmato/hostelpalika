@@ -172,7 +172,7 @@ func WardRegistered(guardianName, hostelName, hostelPhone string, moveInDate tim
 			DetailsTable([]DetailRow{
 				{Label: "Hostel", Value: hostelName},
 				{Label: "Room", Value: strings.ReplaceAll(roomType, "_", " ")},
-				{Label: "Moving in", Value: EmailDate(moveInDate)},
+				{Label: "Checking in", Value: EmailDate(moveInDate)},
 				{Label: "Hostel phone", Value: hostelPhone},
 			}),
 			Paragraph("The hostel will call you in an emergency. Something wrong? Tell the hostel."),
@@ -221,7 +221,7 @@ func ResidentRegistered(in RegisteredInput) Content {
 			{Label: "Reference code", Value: f.ReferenceCode},
 		})}
 		if f.Prorated {
-			parts = append(parts, SmallPrint("Only from the day you move in, not the full month."))
+			parts = append(parts, SmallPrint("Only from the day you check in, not the full month."))
 		} else {
 			parts = append(parts, "")
 		}
@@ -252,7 +252,7 @@ func ResidentRegistered(in RegisteredInput) Content {
 	var body []string
 	for _, b := range []string{
 		Paragraph("Hi " + EscapeHTML(in.ResidentName) + ", <strong>" + EscapeHTML(in.HostelName) + "</strong> added you as a resident."),
-		DetailsTable([]DetailRow{{Label: "Room", Value: room}, {Label: "Moving in", Value: EmailDate(in.MoveInDate)}, {Label: "Monthly rent", Value: money(in.MonthlyRent)},
+		DetailsTable([]DetailRow{{Label: "Room", Value: room}, {Label: "Checking in", Value: EmailDate(in.MoveInDate)}, {Label: "Monthly rent", Value: money(in.MonthlyRent)},
 			{Label: "Admission fee", Value: money(in.AdmissionFee)}, {Label: "Deposit", Value: money(in.DepositAmount)}}),
 		first, CTAButton(in.DashboardURL, "Open my account"), SmallPrint(signIn), SmallPrint("Something wrong? Tell the hostel before you pay."),
 	} {

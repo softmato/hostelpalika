@@ -17,7 +17,7 @@ describe("refund policy text", () => {
       "Cancel on days 1–2 of the hold: 75% back.",
       "Cancel on days 3–5 of the hold: 50% back.",
       "Cancel on days 6–7 of the hold: 25% back.",
-      "Not moved in when the hold ends: 0% back.",
+      "Not checked in when the hold ends: 0% back.",
       "When the hostel scans your ID card and admits you, the booking is complete and nothing is refunded.",
     ]);
   });

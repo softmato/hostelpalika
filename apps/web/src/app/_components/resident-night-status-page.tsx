@@ -90,7 +90,7 @@ export const ResidentNightStatusPageContent = memo(
               <p className="text-[13px] text-muted-foreground">
                 {/* No timestamp when nothing has been recorded — an empty
                     status is not the same as "checked and absent". */}
-                {status?.checkedAt ? formatHostelDateTime(status.checkedAt) : "Not checked in yet today."}
+                {status?.checkedAt ? formatHostelDateTime(status.checkedAt) : "No night status yet today."}
               </p>
             </div>
           </section>

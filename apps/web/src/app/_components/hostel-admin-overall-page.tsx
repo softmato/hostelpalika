@@ -803,7 +803,7 @@ function BranchBody({ row, screen }: { row: BranchData; screen: OverallScreen })
               <Figures
                 items={[
                   ["Residents", String(report.residents.now.total)],
-                  ["Moved in / out", `${report.residents.movedIn} / ${report.residents.movedOut}`],
+                  ["Checked in / out", `${report.residents.movedIn} / ${report.residents.movedOut}`],
                   ["Open complaints / repairs", `${report.operations.complaints.open} / ${report.operations.repairs.open}`],
                 ]}
               />

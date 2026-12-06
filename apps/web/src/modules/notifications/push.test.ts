@@ -233,7 +233,7 @@ describe("sendPushToUsers", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await sendPushToUsers(["user-1", "user-2"], {
-      body: "Your hostel checks in at 20:00.",
+      body: "Your hostel asks at 20:00.",
       category: "NIGHT_STATUS",
       categoryId: "night-status",
       data: { night: "2026-09-14" },
@@ -249,7 +249,7 @@ describe("sendPushToUsers", () => {
     expect(drawn.body).toBeUndefined();
     expect(drawn.priority).toBe("high");
     expect(drawn.data.draw).toEqual({
-      body: "Your hostel checks in at 20:00.",
+      body: "Your hostel asks at 20:00.",
       categoryId: "night-status",
       channelId: "default_v2",
       title: "Are you in the hostel tonight?",

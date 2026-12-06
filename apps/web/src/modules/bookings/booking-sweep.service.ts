@@ -213,7 +213,7 @@ async function remindMoveIn(booking: BookingRecord, hoursLeft: number) {
 
   await notifyGuest(booking, {
     action: "booking_move_in_reminder",
-    body: `Move in at ${booking.hostelSnapshot.name} by ${holdEnds}, or the bed held for you is released.`,
+    body: `Check in at ${booking.hostelSnapshot.name} by ${holdEnds}, or the bed held for you is released.`,
     email: bookingMoveInReminderEmail({
       address: booking.hostelSnapshot.address,
       booking: bookingFacts(booking),
@@ -225,7 +225,7 @@ async function remindMoveIn(booking: BookingRecord, hoursLeft: number) {
       name: booking.guest.name,
       noShowRefund: noShowRefund(booking),
     }),
-    title: `Less than ${hoursWord(hoursLeft)} to move in`,
+    title: `Less than ${hoursWord(hoursLeft)} to check in`,
     type: "BOOKING_MOVE_IN_REMINDER",
   });
 }

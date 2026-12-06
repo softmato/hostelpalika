@@ -66,7 +66,7 @@ function refundPolicyNotes(booking: BookingRecord, money: (amount: number) => st
       (row) =>
         `- Cancelled on day${row.fromDay === row.throughDay ? ` ${row.fromDay}` : `s ${row.fromDay}-${row.throughDay}`} after confirmation: ${row.refundPercent}% (${money(row.refund)}).`,
     ),
-    `- Not moved in within ${terms.holdDays} days of confirmation: ${terms.noShowRefundPercent}% (${money(settlementFor(fee, terms.noShowRefundPercent, terms).refund)}).`,
+    `- Not checked in within ${terms.holdDays} days of confirmation: ${terms.noShowRefundPercent}% (${money(settlementFor(fee, terms.noShowRefundPercent, terms).refund)}).`,
     "The booking fee does not count towards rent, admission fee or deposit.",
   ];
 }

@@ -263,3 +263,43 @@ func (l *Limits) RefreshAll(ctx context.Context, now time.Time) error {
 	}
 	return nil
 }
+
+// serviceUnlocked is serviceUnlocked: a running trial is everything in Max, so
+// every service is open; otherwise only a live paid plan that includes it. A
+// slug the catalogue no longer has is locked, never free.
+func serviceUnlocked(c plans.Catalog, sub *capsSubscription, slug string, now time.Time) bool {
+	service := plans.GetService(c, slug)
+	if service == nil {
+		return false
+	}
+	switch planState(c, sub, now).kind {
+	case "trial":
+		return true
+	case "paid":
+		return plans.PlanIncludes(c, *sub.PlanID, *service)
+	}
+	return false
+}
+
+// ServiceUnlocked is hostelServiceUnlocked for a billing (main) hostel.
+func ServiceUnlocked(ctx context.Context, db *mongo.Database, c plans.Catalog, billing bson.ObjectID, slug string, now time.Time) (bool, error) {
+	var sub capsSubscription
+	err := db.Collection("hostelsubscriptions").FindOne(ctx, bson.D{{Key: "hostelId", Value: billing}}, options.FindOne().SetProjection(subFields)).Decode(&sub)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return serviceUnlocked(c, &sub, slug, now), nil
+}
+
+// PlanNameFor is planNameFor: the cheapest plan that includes a service, or "".
+func PlanNameFor(c plans.Catalog, slug string) string {
+	if s := plans.GetService(c, slug); s != nil {
+		if p := plans.GetPlan(c, s.Plan); p != nil {
+			return p.Name
+		}
+	}
+	return ""
+}

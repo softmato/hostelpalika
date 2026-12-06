@@ -79,7 +79,7 @@ func (s *Service) notifyRegistered(ctx context.Context, n registeredNotice) {
 			where = "no room recorded"
 		}
 		for _, uid := range staff {
-			_, err := s.Notify.CreateInApp(ctx, notifications.Input{ActionURL: "/hostel-admin/residents", Body: fmt.Sprintf("%s — %s, moving in %s.", name, where, n.moveIn.UTC().Format("Mon Jan 02 2006")),
+			_, err := s.Notify.CreateInApp(ctx, notifications.Input{ActionURL: "/hostel-admin/residents", Body: fmt.Sprintf("%s — %s, checking in %s.", name, where, n.moveIn.UTC().Format("Mon Jan 02 2006")),
 				Category: "RESIDENT", Data: ordered.Map{{Key: "residentId", Value: r.ID.Hex()}}, HostelID: n.hostel.Hex(), Title: "New resident registered", UserID: uid})
 			nonFatal(ctx, err)
 		}
@@ -121,5 +121,5 @@ func (s *Service) notifyRegistered(ctx context.Context, n registeredNotice) {
 		in.FirstMonth = &email.RegisteredFirstMonth{Amount: n.first.Amount, DueDate: due, Period: n.first.Period, Prorated: n.prorated, ReferenceCode: n.first.ReferenceCode}
 	}
 	c := email.ResidentRegistered(in)
-	s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{contact.Email}, Subject: c.Subject, HTML: c.HTML})
+	s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{contact.Email}, Subject: c.Subject, HTML: c.HTML, HostelID: n.hostel.Hex()})
 }

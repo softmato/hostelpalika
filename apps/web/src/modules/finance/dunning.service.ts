@@ -606,6 +606,7 @@ async function deliver(input: {
     input.emails.push({
       action: overdue ? "payment_overdue" : "payment_due_reminder",
       category: email.category,
+      hostelId: input.invoice.hostelId,
       html: email.html,
       subject: email.subject,
       to: contact.email,

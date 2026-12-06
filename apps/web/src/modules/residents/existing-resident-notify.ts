@@ -204,6 +204,7 @@ async function tellOne(
   const sent = await sendNotificationEmail({
     action: "existing_resident_added",
     category: email.category, html: email.html,
+    hostelId: context.hostelId,
     subject: email.subject,
     to: contact.email,
   });

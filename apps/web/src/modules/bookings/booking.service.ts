@@ -311,7 +311,7 @@ function parsePlannedMoveIn(value: string | null | undefined, now: Date) {
     date.getTime() > today.getTime() + PLANNED_MOVE_IN_MAX_DAYS * DAY_MS
   ) {
     throw new BookingError(
-      `Pick a move-in date between today and ${PLANNED_MOVE_IN_MAX_DAYS} days from now.`,
+      `Pick a check-in date between today and ${PLANNED_MOVE_IN_MAX_DAYS} days from now.`,
       "VALIDATION_ERROR",
       422,
     );
