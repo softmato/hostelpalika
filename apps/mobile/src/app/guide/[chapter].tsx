@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
+import { WebView } from "react-native-webview";
 
 import { ShareReceiptGuide } from "@/components/share-receipt-guide";
 import { AppBar } from "@/components/ui/app-bar";
@@ -11,7 +12,29 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { GUIDE_LANG_OPTIONS, useGuide, useGuideLang } from "@/hooks/use-guide";
-import { GUIDE_ROLES, type Guide, type GuidePicture } from "@/lib/guide-api";
+import { GUIDE_ROLES, type Guide, type GuideChapter, type GuidePicture } from "@/lib/guide-api";
+import { SITE_URL } from "@/lib/site-url";
+
+/**
+ * The chapter's YouTube video, played in place. Loaded as a page of ours (baseUrl
+ * = the site) rather than the embed URL itself: YouTube refuses an embed that
+ * arrives with no referrer, which is what a bare WebView request sends.
+ */
+function Video({ video }: { video: NonNullable<GuideChapter["video"]> }) {
+  const src = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0&playsinline=1${video.start ? `&start=${video.start}` : ""}`;
+  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body><iframe src="${src}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></body></html>`;
+  return (
+    <View className="overflow-hidden rounded-2xl border border-border bg-black" style={{ aspectRatio: 16 / 9, width: "100%" }}>
+      <WebView
+        allowsFullscreenVideo
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        source={{ baseUrl: SITE_URL, html }}
+        style={{ backgroundColor: "#000" }}
+      />
+    </View>
+  );
+}
 
 /** One picture, full width; cached by name so a fresh signature never downloads it again. */
 function Picture({ caption, picture }: { caption: string; picture: GuidePicture }) {
@@ -104,6 +127,7 @@ export default function GuideChapterScreen() {
         <Segmented onChange={setLang} options={GUIDE_LANG_OPTIONS} value={lang} />
         <Text className="text-sm text-muted-foreground">{ne?.summary ?? c.summary}</Text>
 
+        {c.video ? <Video video={c.video} /> : null}
         {c.flow ? <Picture caption={(ne && g.ne.chapters[c.id]?.flow) || c.flow.caption} picture={c.flow} /> : null}
         {c.widget === "share-receipt" ? <ShareReceiptGuide /> : null}
         {c.widget === "access-table" ? <AccessTable guide={g} ne={lang === "ne"} /> : null}

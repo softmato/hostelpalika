@@ -5,7 +5,7 @@ type Props = {
   injectedJavaScript?: string;
   onLoadEnd?: () => void;
   onMessage?: (event: { nativeEvent: { data: string } }) => void;
-  source: { html: string } | { uri: string };
+  source: { baseUrl?: string; html: string } | { uri: string };
   style?: StyleProp<ViewStyle>;
 };
 
@@ -52,6 +52,9 @@ export const WebView = forwardRef<{ injectJavaScript(code: string): void }, Prop
     return (
       <View style={[{ flex: 1, overflow: "hidden" }, style]}>
         <iframe
+          // The guide's YouTube player sits in a page of ours: let it play and go fullscreen.
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
           onLoad={onLoadEnd}
           ref={frame}
           src={"uri" in source ? source.uri : undefined}

@@ -7,6 +7,7 @@ import { GUIDE_NE_UI, type GuideChapterNe } from "@hostel/shared/guide/guide-ne"
 import { AutoBillingDemo } from "@/app/_components/guide/guide-auto-billing";
 import { L } from "@/app/_components/guide/guide-l";
 import { GuideReader } from "@/app/_components/guide/guide-reader";
+import { GuideVideoPlayer } from "@/app/_components/guide/guide-video";
 import { chapterKey, type GuidePageEntry } from "@/app/_components/guide/guide-toc";
 import { ShareReceiptSteps } from "@/app/_components/share-receipt-steps";
 import { ArrowUpRight, ChevronRight, House } from "@/components/icons";
@@ -171,6 +172,7 @@ function Chapter({ first, guide, own, page }: { first: boolean; guide: GuideCont
       </header>
 
       <div className="mt-8 space-y-8">
+        {c.video ? <GuideVideoPlayer title={c.title} video={c.video} /> : null}
         {c.flow ? <Figure caption={ne?.flow} id={`${k}-flow`} label="Step by step" picture={c.flow} priority={own} /> : null}
         {c.widget === "share-receipt" ? (
           <section aria-label="Share a receipt" className="scroll-mt-24" id={`${k}-walkthrough`}>

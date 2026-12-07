@@ -142,6 +142,34 @@ export default async function GuideChapterPage({ params }: { params: Params }) {
                 url,
               }
             : null,
+          // The chapter's video, so search can show it (and, from `start`, the moment
+          // this chapter covers) beside the result.
+          c.video
+            ? {
+                "@context": "https://schema.org",
+                "@type": "VideoObject",
+                description: describe(found),
+                embedUrl: `https://www.youtube.com/embed/${c.video.id}`,
+                ...(c.video.start
+                  ? {
+                      hasPart: [
+                        {
+                          "@type": "Clip",
+                          name: c.title,
+                          startOffset: c.video.start,
+                          url: `https://www.youtube.com/watch?v=${c.video.id}&t=${c.video.start}`,
+                        },
+                      ],
+                    }
+                  : {}),
+                inLanguage: "ne",
+                name: `${c.title} — ${PLATFORM_NAME}`,
+                publisher: { "@id": organizationId() },
+                thumbnailUrl: `https://i.ytimg.com/vi/${c.video.id}/maxresdefault.jpg`,
+                uploadDate: c.video.uploaded,
+                url: `https://www.youtube.com/watch?v=${c.video.id}`,
+              }
+            : null,
         ]}
       />
       ) : null}

@@ -1,13 +1,13 @@
 /**
  * The user guide's shape and rules — never its words.
  *
- * The guide is how we run a hostel, written down, and this repository is public.
- * So the content (chapters in English and Nepali, the tables, the pictures) lives
- * in the private R2 bucket as `guide/content.json` + `guide/pictures/*`, edited in
- * the gitignored `guide-content/` folder and uploaded with `scripts/guide-sync.ts`.
- * The web server and the Go server load it, keep only what the reader's role may
- * read (`guideForReader`), and sign each picture for a short time. Nothing here
- * may hold a sentence of the guide.
+ * The content (chapters in English and Nepali, the tables, the pictures) lives in
+ * the private R2 bucket as `guide/content.json` + `guide/pictures/*`, edited in the
+ * gitignored `guide-content/` folder and uploaded with `scripts/guide-sync.ts`, so
+ * it changes without a deploy and a chapter can still be kept private. Every other
+ * chapter is open to anyone (`canReadChapter`). The web server and the Go server
+ * load it, keep what the reader may read (`guideForReader`), and sign each picture
+ * for a short time. Nothing here may hold a sentence of the guide.
  *
  * Import-free apart from the brand name, so the Go port and the app can mirror it.
  */
@@ -21,6 +21,14 @@ export interface GuidePicture {
   caption: string;
   /** `food.webp` — set beside a signed `src`, so a client can cache by name. */
   name?: string;
+}
+
+/** A YouTube video on the channel (Nepali), opened at `start` seconds: the part of it this chapter covers. */
+export interface GuideVideo {
+  id: string;
+  start?: number;
+  /** `2026-12-07`: the day it went up, for the page's VideoObject. */
+  uploaded: string;
 }
 
 export interface GuideLink {
@@ -49,7 +57,8 @@ export interface GuideChapter {
   /** A numbered row of phone screens, one per step. */
   flow?: GuidePicture;
   widget?: GuideWidget;
-  /** Who may read it, when fewer people than its group (see `canReadChapter`). */
+  video?: GuideVideo;
+  /** Set only to keep a chapter private: then only these (and the owner) may read it. */
   audience?: GuideRole[];
 }
 
@@ -58,7 +67,7 @@ export interface GuideGroup {
   slug: string;
   /** Sidebar heading. */
   label: string;
-  /** Who reads this group. */
+  /** Who this part is written for: it comes first in their own guide. Everyone may read it. */
   audience: GuideRole[];
   /** One line under the group heading. */
   intro: string;
@@ -146,11 +155,19 @@ export function lockedGroups(content: GuideContent, reader: GuideReader): GuideL
 }
 
 /**
- * A signed-out visitor reads only the parts meant for the public, each role reads
- * its own parts, and the owner reads everything (they teach their staff).
+ * The guide is open (owner, 2026-12-07: "make it open so everyone understands us"):
+ * anyone, signed in or not, reads every chapter, except one given its own
+ * `audience` to keep it private. The owner reads everything (they teach their staff).
  */
-export function canReadChapter(reader: GuideReader, group: GuideGroup, chapter: GuideChapter) {
-  return reader === "all" || reader === "owner" || (chapter.audience ?? group.audience).includes(reader);
+export function canReadChapter(reader: GuideReader, _group: GuideGroup, chapter: GuideChapter) {
+  return reader === "all" || reader === "owner" || !chapter.audience || chapter.audience.includes(reader);
+}
+
+/** A resident, warden, cook or guardian reads their own parts first; everyone else, the guide's order. */
+function ownPartsFirst(groups: GuideGroup[], reader: GuideReader) {
+  if (reader === "all" || reader === "owner" || reader === "visitor") return groups;
+  const own = (g: GuideGroup) => g.audience.includes(reader);
+  return [...groups.filter(own), ...groups.filter((g) => !own(g))];
 }
 
 export interface GuidePageEntry {
@@ -180,9 +197,12 @@ export function findGuidePage(content: Pick<GuideContent, "groups">, groupSlug: 
  * chapters are open. This is what leaves the server — the API's `guide`.
  */
 export function guideForReader(content: GuideContent, reader: GuideReader): GuideContent {
-  const groups = content.groups
-    .map((g) => ({ ...g, chapters: g.chapters.filter((c) => canReadChapter(reader, g, c)) }))
-    .filter((g) => g.chapters.length > 0);
+  const groups = ownPartsFirst(
+    content.groups
+      .map((g) => ({ ...g, chapters: g.chapters.filter((c) => canReadChapter(reader, g, c)) }))
+      .filter((g) => g.chapters.length > 0),
+    reader,
+  );
   const ids = new Set(groups.flatMap((g) => g.chapters.map((c) => c.id)));
   const table = ids.has("who-can-do-what");
   const trouble = ids.has("troubleshooting");
@@ -235,6 +255,9 @@ export function guideProblems(content: GuideContent): string[] {
     for (const c of g.chapters) {
       if (seen.has(c.id)) out.push(`chapter ${c.id}: id used twice`);
       seen.add(c.id);
+      if (c.video && (!/^[\w-]{11}$/.test(c.video.id) || (c.video.start !== undefined && !(Number.isInteger(c.video.start) && c.video.start >= 0)) || !/^\d{4}-\d{2}-\d{2}$/.test(c.video.uploaded))) {
+        out.push(`chapter ${c.id}: video needs an 11-character YouTube id, a whole-second start and an uploaded date`);
+      }
       const ne = content.ne.chapters[c.id];
       if (!ne) {
         out.push(`chapter ${c.id}: no Nepali`);

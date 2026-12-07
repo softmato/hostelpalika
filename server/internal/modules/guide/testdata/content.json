@@ -14,7 +14,7 @@
     },
     {
       "audience": ["owner", "warden"],
-      "chapters": [{ "body": ["Petty cash."], "flow": { "caption": "Cash", "src": "/guide/cash.webp" }, "id": "owner-and-staff", "summary": "Staff.", "title": "Owner and staff", "extra": { "kept": true } }],
+      "chapters": [{ "body": ["Petty cash."], "flow": { "caption": "Cash", "src": "/guide/cash.webp" }, "id": "owner-and-staff", "audience": ["owner", "warden"], "summary": "Staff.", "title": "Owner and staff", "extra": { "kept": true } }],
       "intro": "Connects.",
       "label": "How it connects",
       "slug": "connects"

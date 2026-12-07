@@ -54,6 +54,7 @@ Once every printed line is handled, **move the baseline**: replace `6281d03d` in
 | 2026-10-30 | `2be44935` → `8e965ad8` | `PUT /hostel-admin/rooms/order` (new, ☐, hostels); `Hostel.photos[].mediumUrl` is committed now (`8e965ad8`), so the working-tree entry above is closed | `GET /public/hostels`, `/:slug`, `/compare` — `mediumUrl` is in the Go serializers and the three fixtures were re-recorded; `hostel-profile.service.ts`, `hostel-rooms.service.ts` and `notifications/web-routing.ts` changed (all ☐, to read when their module is ported) | — |
 | 2026-11-05 | `6281d03d` → `9a29795f` | 134 TS server files changed; only two commits did not touch `server/`: `dfb807f1` (saved hostels, platform hostel billing, plan grace, BS date format, report charts — all on Go, R31) and `be39f565` (TS side of Go-review bugs: `INVALID_JSON`/`INVALID_FORM`/`STORAGE_NOT_CONFIGURED`, per-IP budget — all already in Go). Every other commit changed Go and TS together. `ROUTES_COMPLETE=1 TestRoutesMatchWeb`: TS 630, Go 642, 0 missing | — | — |
 | 2026-11-01 | `8e965ad8` → `6281d03d` | — (Phase 4: client base URL, `lib/api-url.ts`, cookie domain; Go `auth.Cookies` already matches) | — | — |
+| 2026-12-07 | `2c4d75d6` → working tree | — (`packages/shared/src/guide/guide.ts`: the guide is open — `canReadChapter` reads only a chapter's own audience, `ownPartsFirst` orders a role's parts; chapters may carry `video`. Ported in the same change: `modules/guide/reader.go`, goldens re-written by `scripts/guide-golden.ts`) | — | — |
 
 ---
 
@@ -407,7 +408,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 
 | ☐ | Methods | Path | Guard | Notes | Modules |
 |---|---|---|---|---|---|
-| ☑ | GET | `/api/v1/guide` | loadApiPrincipal | private R2 content, signed pictures; contract covers 503/401 (R2 off), goldens cover the filter | guide |
+| ☑ | GET | `/api/v1/guide` | loadApiPrincipal | R2 content (open to all but a chapter with its own audience), signed pictures; contract covers 503/401 (R2 off), goldens cover the filter | guide |
 
 ### `health` (1)
 

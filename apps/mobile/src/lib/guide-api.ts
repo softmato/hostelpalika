@@ -20,6 +20,8 @@ export type GuideChapter = {
   shot?: GuidePicture;
   flow?: GuidePicture;
   widget?: "share-receipt" | "access-table" | "troubleshooting" | "auto-billing";
+  /** A YouTube video (Nepali), opened at `start` seconds. */
+  video?: { id: string; start?: number };
 };
 
 export type GuideGroup = { slug: string; label: string; intro: string; chapters: GuideChapter[] };

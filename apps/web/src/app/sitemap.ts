@@ -142,7 +142,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog = config.plans;
 
   const marketingEntries: Entry[] = [
-    // The public guide chapters only; the rest is behind sign-in (lib/guide-access.ts).
+    // Every chapter a signed-out visitor may read: all of them but a private one (guide.ts canReadChapter).
     ...(publicGuide ? guidePages(publicGuide.guide) : []).map((page) => ({
       changeFrequency: "monthly" as const,
       priority: 0.5,

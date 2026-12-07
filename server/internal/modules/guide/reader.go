@@ -22,21 +22,43 @@ func ReaderForRole(role string) string {
 	return "visitor"
 }
 
-// CanRead is canReadChapter: the chapter's own audience, else its group's.
-func CanRead(reader string, group, chapter ordered.Map) bool {
+// CanRead is canReadChapter: the guide is open, so anyone reads a chapter unless
+// it has its own audience (a private chapter). The group's audience no longer
+// gates; it only orders a role's own parts first (ownPartsFirst).
+func CanRead(reader string, _ ordered.Map, chapter ordered.Map) bool {
 	if reader == "all" || reader == "owner" {
 		return true
 	}
-	audience := list(chapter, "audience")
-	if audience == nil {
-		audience = list(group, "audience")
+	if v, ok := chapter.Get("audience"); !ok || v == nil { // TS: !chapter.audience
+		return true
 	}
-	for _, r := range audience {
-		if r == reader {
+	return contains(list(chapter, "audience"), reader)
+}
+
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
 			return true
 		}
 	}
 	return false
+}
+
+// ownPartsFirst is ownPartsFirst: a resident, warden, cook or guardian reads their
+// own parts first; everyone else, the guide's order.
+func ownPartsFirst(groups []any, reader string) []any {
+	if reader == "all" || reader == "owner" || reader == "visitor" {
+		return groups
+	}
+	own, rest := []any{}, []any{}
+	for _, g := range groups {
+		if contains(list(g.(ordered.Map), "audience"), reader) {
+			own = append(own, g)
+		} else {
+			rest = append(rest, g)
+		}
+	}
+	return append(own, rest...)
 }
 
 // ForReader is guideForReader. It never changes `content` (the cached copy):
@@ -58,6 +80,7 @@ func ForReader(content ordered.Map, reader string) ordered.Map {
 			slugs[str(g, "slug")] = true
 		}
 	}
+	groups = ownPartsFirst(groups, reader)
 	table, trouble := ids["who-can-do-what"], ids["troubleshooting"]
 	ne := mapAt(content, "ne")
 
