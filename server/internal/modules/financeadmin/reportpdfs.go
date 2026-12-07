@@ -319,52 +319,7 @@ func buildStatement(l *ledgerDoc, from, to string) (*hostelStatement, error) {
 	return st, nil
 }
 
-var (
-	debitInk = pdf.RGB{R: 0.72, G: 0.11, B: 0.11}
-	zebra    = pdf.RGB{R: 0.957, G: 0.973, B: 0.965}
-	white    = pdf.RGB{R: 1, G: 1, B: 1}
-	stLeft   = 52.0
-	stRight  = pdf.PageWidth - 52.0
-)
-
-const (
-	stRow    = 17.0
-	stBanner = 54.0
-)
-
-type stCols struct{ snX, dateX, partX, partW, debitR, creditR, balanceR float64 }
-
-func statementCols() stCols {
-	sn, date, mon := 28.0, 86.0, 72.0
-	part := pdf.ContentWidth - sn - date - mon*3
-	x0 := pdf.MarginLeft
-	return stCols{x0 + 4, x0 + sn, x0 + sn + date, part - 8, x0 + sn + date + part + mon - 4, x0 + sn + date + part + mon*2 - 4, x0 + pdf.ContentWidth - 4}
-}
-
-type stPen struct{ *pdf.Cursor }
-
-func (p stPen) at(x float64, v string, s pdf.Style) { p.Text(pdf.AtX, x, v, s) }
-func (p stPen) right(edge float64, v string, s pdf.Style) {
-	p.Text(pdf.AtX, edge-p.Width(v, s), v, s)
-}
-func (p stPen) hairline(strong bool) {
-	if strong {
-		p.Doc.Line(stLeft, p.Top(), stLeft+pdf.ContentWidth, p.Top(), 1.1, pdf.ColorRuleStrong)
-		return
-	}
-	p.Doc.Line(stLeft, p.Top(), stLeft+pdf.ContentWidth, p.Top(), 0.6, pdf.ColorRule)
-}
-
-func (p stPen) clip(text string, width, size float64) string {
-	if p.Doc.Width(text, pdf.Regular, size) <= width {
-		return text
-	}
-	r := []rune(text)
-	for len(r) > 1 && p.Doc.Width(string(r)+"...", pdf.Regular, size) > width {
-		r = r[:len(r)-1]
-	}
-	return strings.TrimRight(string(r), " \t\n") + "..."
-}
+var stMargin = 52.0
 
 func rangeTitle(s *hostelStatement) string {
 	from := bs.FormatPeriod(s.from)
@@ -374,232 +329,64 @@ func rangeTitle(s *hostelStatement) string {
 	return from + " to " + bs.FormatPeriod(s.to)
 }
 
-func (p stPen) banner(hostel string, s *hostelStatement, generated time.Time) {
-	p.Doc.Rect(0, pdf.PageHeight-stBanner, pdf.PageWidth, stBanner, nil, 0, &pdf.ColorAccent)
-	p.To(pdf.PageHeight - stBanner/2 - 6)
-	p.at(stLeft, "HostelPalika", pdf.Style{Color: &white, Font: pdf.Bold, Size: 17})
-	p.right(stRight, "ACCOUNT STATEMENT", pdf.Style{Color: &white, Font: pdf.Bold, Size: 9, Tracking: 1.4})
-	p.To(pdf.PageHeight - stBanner - 30)
-	p.at(stLeft, hostel, pdf.Style{Font: pdf.Bold, Size: 15})
-	p.Down(17)
-	p.at(stLeft, "Statement period: "+rangeTitle(s), pdf.Style{Size: pdf.SizeBody})
-	p.right(stRight, "Generated "+bs.DocumentBsDate(generated), pdf.Style{Color: &pdf.ColorMuted, Size: pdf.SizeLabel})
-	p.Down(14)
-	p.hairline(true)
-	p.Down(26)
-}
-
-func (p stPen) tableHead(c stCols) {
-	top := p.Top() + 11
-	p.Doc.Rect(stLeft, top-stRow-2, pdf.ContentWidth, stRow+2, nil, 0, &pdf.ColorRuleStrong)
-	head := pdf.Style{Color: &white, Font: pdf.Bold, Size: pdf.SizeLabel}
-	p.at(c.snX, "S.N.", head)
-	p.at(c.dateX, "Date (BS)", head)
-	p.at(c.partX, "Particulars", head)
-	p.right(c.debitR, "Debit", head)
-	p.right(c.creditR, "Credit", head)
-	p.right(c.balanceR, "Balance", head)
-	p.Down(stRow + 2)
-}
-
-type stCells struct {
-	balance, credit, debit int64
-	date, particulars, sn  string
-}
-
-func (p stPen) row(c stCols, cells stCells, shade, bold bool) {
-	font := pdf.Regular
-	if bold {
-		font = pdf.Bold
-	}
-	size := pdf.SizeLabel
-	if shade {
-		p.Doc.Rect(stLeft, p.Top()-5, pdf.ContentWidth, stRow, nil, 0, &zebra)
-	}
-	p.at(c.snX, cells.sn, pdf.Style{Color: &pdf.ColorMuted, Font: font, Size: size})
-	p.at(c.dateX, cells.date, pdf.Style{Font: font, Size: size})
-	p.at(c.partX, p.clip(cells.particulars, c.partW, size), pdf.Style{Font: font, Size: size})
-	if cells.debit != 0 {
-		p.right(c.debitR, rupees(cells.debit), pdf.Style{Color: &debitInk, Font: font, Size: size})
-	}
-	if cells.credit != 0 {
-		p.right(c.creditR, rupees(cells.credit), pdf.Style{Color: &pdf.ColorAccent, Font: font, Size: size})
-	}
-	p.right(c.balanceR, rupees(cells.balance), pdf.Style{Font: pdf.Bold, Size: size})
-	p.Down(stRow)
-}
-
-func (p stPen) summary(s *hostelStatement) {
-	type pair struct {
-		label, value string
-		strong       bool
-	}
-	pairs := []pair{{"Opening balance", rupees(s.opening), false}, {"Total credit (money in)", rupees(s.credit), false}, {"Total debit (money out)", rupees(s.debit), false},
-		{"Net for the period", rupees(s.credit - s.debit), false}, {"Closing balance", rupees(s.closing), true}}
-	box := 250.0
-	x := pdf.PageWidth - 52.0 - box
-	height := float64(len(pairs))*stRow + 12
-	p.Doc.Rect(x, p.Top()-height+12, box, height, &pdf.ColorRuleStrong, 0.8, nil)
-	p.Down(4)
-	for _, pr := range pairs {
-		font := pdf.Regular
-		if pr.strong {
-			font = pdf.Bold
-		}
-		p.at(x+10, pr.label, pdf.Style{Font: font, Size: pdf.SizeBody})
-		p.right(x+box-10, pr.value, pdf.Style{Font: pdf.Bold, Size: pdf.SizeBody})
-		p.Down(stRow)
-	}
-	p.Down(10)
-}
-
-func (p stPen) eyebrow(v string) {
-	p.at(stLeft, v, pdf.Style{Color: &pdf.ColorMuted, Font: pdf.Bold, Size: pdf.SizeEyebrow, Tracking: 1.4})
-	p.Down(14)
-}
-
-func (p stPen) monthTable(months []stMonth) {
-	debitX, creditX, netX, monthX := stLeft+200, stLeft+300, stLeft+400, stLeft+4
-	p.eyebrow("MONTH BY MONTH")
-	head := pdf.Style{Font: pdf.Bold, Size: pdf.SizeLabel}
-	p.at(monthX, "Month", head)
-	p.right(debitX, "Debit", head)
-	p.right(creditX, "Credit", head)
-	p.right(netX, "Net", head)
-	p.Down(6)
-	p.hairline(false)
-	p.Down(14)
-	for _, m := range months {
-		s := pdf.Style{Size: pdf.SizeLabel}
-		p.at(monthX, bs.FormatPeriod(m.month), s)
-		p.right(debitX, rupees(m.debit), pdf.Style{Color: &debitInk, Size: pdf.SizeLabel})
-		p.right(creditX, rupees(m.credit), pdf.Style{Color: &pdf.ColorAccent, Size: pdf.SizeLabel})
-		p.right(netX, rupees(m.credit-m.debit), pdf.Style{Font: pdf.Bold, Size: pdf.SizeLabel})
-		p.Down(stRow - 2)
-	}
-	p.Down(8)
-}
-
-func (p stPen) staffTable(staff []stStaff) {
-	givenX, leftX, nameX, spentX := stLeft+290, stLeft+pdf.ContentWidth-4, stLeft+4, stLeft+390
-	size := pdf.SizeLabel
-	p.eyebrow("STAFF CASH")
-	head := pdf.Style{Font: pdf.Bold, Size: size}
-	p.at(nameX, "Warden", head)
-	p.right(givenX, "Given", head)
-	p.right(spentX, "Spent", head)
-	p.right(leftX, "Left with them", head)
-	p.Down(6)
-	p.hairline(false)
-	p.Down(14)
-	for _, l := range staff {
-		waiting := ""
-		if l.pending > 0 {
-			waiting = " (" + rupees(l.pending) + " not confirmed)"
-		}
-		p.at(nameX, p.clip(export.Sanitize(l.name+waiting), 260, size), pdf.Style{Size: size})
-		p.right(givenX, rupees(l.given), pdf.Style{Color: &pdf.ColorAccent, Size: size})
-		p.right(spentX, rupees(l.spent), pdf.Style{Color: &debitInk, Size: size})
-		left := rupees(l.left)
-		if l.left < 0 {
-			left = "Hostel owes " + rupees(-l.left)
-		}
-		p.right(leftX, left, pdf.Style{Font: pdf.Bold, Size: size})
-		p.Down(stRow - 2)
-	}
-	p.Down(8)
-}
-
-// drawStatement paints the statement onto d, its first page being the page d is on.
+// drawStatement paints the statement onto d in the receipt's layout, its first
+// page being the page d is on: the totals first, then every line, then the
+// month-by-month and staff cash tables.
 func drawStatement(d *pdf.Doc, s *hostelStatement, hostelName string, generated time.Time) {
 	name := strings.TrimSpace(export.Sanitize(hostelName))
 	if name == "" {
 		name = "Your hostel"
 	}
-	cols := statementCols()
-	var pages []stPen
-	newPage := func(first bool) stPen {
-		if len(pages) > 0 {
-			d.AddPage()
-		}
-		p := stPen{pdf.NewCursor(d)}
-		if first {
-			p.banner(name, s, generated)
-		} else {
-			s1 := pdf.Style{Color: &pdf.ColorMuted, Size: pdf.SizeLabel}
-			p.at(stLeft, "HostelPalika - "+name, s1)
-			p.right(stRight, rangeTitle(s), s1)
-			p.Down(10)
-			p.hairline(false)
-			p.Down(26)
-		}
-		pages = append(pages, p)
-		return p
-	}
-	floor := pdf.MarginBottom + 40
-	p := newPage(true)
-	p.tableHead(cols)
-	p.row(cols, stCells{balance: s.opening, particulars: "Balance brought forward"}, false, true)
+	f := pdf.NewForm(d, stMargin, "Account statement", name)
+	f.Section("Statement details")
+	f.Fields(false, pdf.Field{Label: "Period", Value: rangeTitle(s)}, pdf.Field{Label: "Generated on", Value: bs.DocumentBsDate(generated)})
+	f.Section("Summary")
+	f.Fields(false, pdf.Field{Label: "Opening balance", Value: rupees(s.opening)}, pdf.Field{Label: "Closing balance", Value: rupees(s.closing), Big: true})
+	f.Fields(false, pdf.Field{Label: "Money in (credit)", Value: rupees(s.credit)}, pdf.Field{Label: "Money out (debit)", Value: rupees(s.debit)})
+	f.Fields(true, pdf.Field{Label: "Net for the period", Value: rupees(s.credit - s.debit)})
+	f.Section("Transactions")
+	t := f.Table(pdf.Column{Label: "S.N.", Weight: 26}, pdf.Column{Label: "Date (BS)", Weight: 104}, pdf.Column{Label: "Particulars", Weight: 169},
+		pdf.Column{Label: "Debit", Weight: 70, Right: true}, pdf.Column{Label: "Credit", Weight: 70, Right: true}, pdf.Column{Label: "Balance", Weight: 75, Right: true})
+	t.Row("", "", "Balance brought forward", "", "", rupees(s.opening))
 	balance := s.opening
 	for i, ln := range s.lines {
-		if p.Top() < floor {
-			p = newPage(false)
-			p.tableHead(cols)
-		}
 		balance += signedAmount(ln)
-		c := stCells{balance: balance, date: bs.DocumentBsDate(ln.at), particulars: export.Sanitize(ln.particulars), sn: fmt.Sprint(i + 1)}
+		debit, credit := "", ""
 		switch ln.kind {
 		case "credit":
-			c.credit = ln.amount
+			credit = rupees(ln.amount)
 		case "debit":
-			c.debit = ln.amount
+			debit = rupees(ln.amount)
 		}
-		p.row(cols, c, i%2 == 0, false)
+		t.Row(fmt.Sprint(i+1), bs.DocumentBsDate(ln.at), export.Sanitize(ln.particulars), debit, credit, rupees(balance))
 	}
 	if len(s.lines) == 0 {
-		p.at(cols.partX, "No money moved in this period.", pdf.Style{Color: &pdf.ColorMuted, Size: pdf.SizeLabel})
-		p.Down(stRow)
+		f.Note("No money moved in this period.")
 	}
-	p.Down(stRow - 12)
-	p.hairline(true)
-	p.Down(14)
-	b := pdf.Style{Font: pdf.Bold, Size: pdf.SizeLabel}
-	p.at(cols.partX, "Total", b)
-	p.right(cols.debitR, rupees(s.debit), pdf.Style{Color: &debitInk, Font: pdf.Bold, Size: pdf.SizeLabel})
-	p.right(cols.creditR, rupees(s.credit), pdf.Style{Color: &pdf.ColorAccent, Font: pdf.Bold, Size: pdf.SizeLabel})
-	p.right(cols.balanceR, rupees(s.closing), b)
-	p.Down(28)
-	if p.Top()-(5*stRow+12) < floor {
-		p = newPage(false)
-	}
-	p.summary(s)
+	t.Total("", "", "Total", rupees(s.debit), rupees(s.credit), rupees(s.closing))
 	if len(s.months) > 1 {
-		if p.Top()-(34+float64(len(s.months))*(stRow-2)) < floor {
-			p = newPage(false)
+		f.Section("Month by month")
+		mt := f.Table(pdf.Column{Label: "Month", Weight: 3}, pdf.Column{Label: "Debit", Weight: 2, Right: true}, pdf.Column{Label: "Credit", Weight: 2, Right: true}, pdf.Column{Label: "Net", Weight: 2, Right: true})
+		for _, m := range s.months {
+			mt.Row(bs.FormatPeriod(m.month), rupees(m.debit), rupees(m.credit), rupees(m.credit-m.debit))
 		}
-		p.monthTable(s.months)
 	}
 	if len(s.staff) > 0 {
-		if p.Top()-(34+float64(len(s.staff))*(stRow-2)) < floor {
-			p = newPage(false)
+		f.Section("Staff cash")
+		st := f.Table(pdf.Column{Label: "Warden", Weight: 3.4}, pdf.Column{Label: "Given", Weight: 1.6, Right: true}, pdf.Column{Label: "Spent", Weight: 1.6, Right: true}, pdf.Column{Label: "Left with them", Weight: 2, Right: true})
+		for _, l := range s.staff {
+			waiting := ""
+			if l.pending > 0 {
+				waiting = " (" + rupees(l.pending) + " not confirmed)"
+			}
+			left := rupees(l.left)
+			if l.left < 0 {
+				left = "Hostel owes " + rupees(-l.left)
+			}
+			st.Row(export.Sanitize(l.name+waiting), rupees(l.given), rupees(l.spent), left)
 		}
-		p.staffTable(s.staff)
 	}
-	note := export.Sanitize("HostelPalika - generated " + bs.DocumentInstant(generated) + " from live records. Debit = money out, Credit = money in.")
-	first := d.Pages() - len(pages) + 1
-	for i, pg := range pages {
-		d.GoToPage(first + i)
-		footer(pg.Cursor, note, fmt.Sprintf("Page %d of %d", i+1, len(pages)))
-	}
-	d.GoToPage(d.Pages())
-}
-
-func footer(c *pdf.Cursor, note, reference string) {
-	c.To(pdf.MarginBottom + pdf.SpaceRule)
-	c.Rule(pdf.RuleOptions{})
-	c.To(pdf.MarginBottom)
-	c.Text(pdf.AtX, stLeft, note, pdf.Style{Color: &pdf.ColorMuted, Size: pdf.SizeFootnote})
-	c.Text(pdf.AtX, stRight-c.Width(reference, pdf.Style{Font: pdf.Mono, Size: pdf.SizeFootnote}), reference, pdf.Style{Color: &pdf.ColorMuted, Font: pdf.Mono, Size: pdf.SizeFootnote})
+	f.Finish(export.Sanitize("Generated "+bs.DocumentInstant(generated)+" from live records."), "Debit is money out, credit is money in.")
 }
 
 func statementFilename(from, to string) string {
@@ -886,71 +673,27 @@ func toFloat(v any) float64 {
 }
 
 func drawOverallCover(d *pdf.Doc, kind, month string, headers []string, rows [][]string, total []string, generated time.Time) {
-	const rowH, nameW = 18.0, 170.0
-	cur := stPen{pdf.NewCursor(d)}
-	title := "ALL BRANCHES REPORT"
+	title := "All branches report"
 	if kind != "report" {
-		title = "ALL BRANCHES STATEMENT"
+		title = "All branches statement"
 	}
 	period := bs.FormatPeriod(month)
 	d.SetMeta("HostelPalika - all branches "+kind+" "+period, "HostelPalika", "HostelPalika")
-	d.Rect(0, pdf.PageHeight-stBanner, pdf.PageWidth, stBanner, nil, 0, &pdf.ColorAccent)
-	cur.To(pdf.PageHeight - stBanner/2 - 6)
-	cur.at(stLeft, "HostelPalika", pdf.Style{Color: &white, Font: pdf.Bold, Size: 17})
-	cur.right(stRight, title, pdf.Style{Color: &white, Font: pdf.Bold, Size: 9, Tracking: 1.4})
-	cur.To(pdf.PageHeight - stBanner - 30)
-	cur.at(stLeft, fmt.Sprintf("%d branches", len(rows)), pdf.Style{Font: pdf.Bold, Size: 15})
-	cur.Down(17)
-	cur.at(stLeft, "Period: "+period, pdf.Style{Size: pdf.SizeBody})
-	cur.right(stRight, "Generated "+bs.DocumentBsDate(generated), pdf.Style{Color: &pdf.ColorMuted, Size: pdf.SizeLabel})
-	cur.Down(36)
-
-	size := pdf.SizeLabel
-	money := len(headers) - 1
-	step := (pdf.ContentWidth - nameW) / float64(money)
-	edge := func(i int) float64 { return stLeft + nameW + step*float64(i+1) - 6 }
-	clip := func(text string, bold bool) string {
-		font := pdf.Regular
-		if bold {
-			font = pdf.Bold
-		}
-		r := []rune(text)
-		cut := r
-		for len(cut) > 1 && d.Width(string(cut), font, size) > nameW-12 {
-			cut = cut[:len(cut)-1]
-		}
-		if len(cut) == len(r) {
-			return text
-		}
-		return strings.TrimRight(string(cut), " \t\n") + "..."
+	f := pdf.NewForm(d, stMargin, title, fmt.Sprintf("%d branches", len(rows)))
+	f.Section("Report details")
+	f.Fields(false, pdf.Field{Label: "Period", Value: period}, pdf.Field{Label: "Generated on", Value: bs.DocumentBsDate(generated)})
+	f.Section("Branches")
+	cols := []pdf.Column{{Label: headers[0], Weight: 2.4}}
+	for _, h := range headers[1:] {
+		cols = append(cols, pdf.Column{Label: h, Weight: 1, Right: true})
 	}
-	line := func(cells []string, bold bool) {
-		font := pdf.Regular
-		if bold {
-			font = pdf.Bold
-		}
-		cur.at(stLeft+6, clip(export.Sanitize(cells[0]), bold), pdf.Style{Font: font, Size: size})
-		for i, cell := range cells[1:] {
-			cur.right(edge(i), cell, pdf.Style{Font: font, Size: size})
-		}
+	t := f.Table(cols...)
+	for _, cells := range rows {
+		cells[0] = export.Sanitize(cells[0])
+		t.Row(cells...)
 	}
-	d.Rect(stLeft, cur.Top()-6, pdf.ContentWidth, rowH+2, nil, 0, &pdf.ColorRuleStrong)
-	cur.at(stLeft+6, headers[0], pdf.Style{Color: &white, Font: pdf.Bold, Size: size})
-	for i, hd := range headers[1:] {
-		cur.right(edge(i), hd, pdf.Style{Color: &white, Font: pdf.Bold, Size: size})
-	}
-	cur.Down(rowH + 4)
-	for i, cells := range rows {
-		if i%2 == 0 {
-			d.Rect(stLeft, cur.Top()-5, pdf.ContentWidth, rowH, nil, 0, &zebra)
-		}
-		line(cells, false)
-		cur.Down(rowH)
-	}
-	d.Line(stLeft, cur.Top()+12, stLeft+pdf.ContentWidth, cur.Top()+12, 1.1, pdf.ColorRuleStrong)
-	line(total, true)
-	cur.Down(rowH)
-	cur.Down(10)
-	cur.at(stLeft, "Each branch's own pages follow, in this order.", pdf.Style{Color: &pdf.ColorMuted, Size: pdf.SizeLabel})
-	footer(cur.Cursor, export.Sanitize("HostelPalika - generated "+bs.DocumentInstant(generated)+" from live records."), "Cover")
+	t.Total(total...)
+	f.Gap(8)
+	f.Note("Each branch's own pages follow, in this order.")
+	f.Finish(export.Sanitize("Generated " + bs.DocumentInstant(generated) + " from live records."))
 }

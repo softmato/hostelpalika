@@ -1,10 +1,10 @@
-import { PDFDocument, rgb } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { formatBsPeriod } from "@hostel/shared/calendar/bs";
-import { documentBsDate, documentInstant, drawFooter, loadInk } from "@/modules/billing/documents/document-parts";
-import { Cursor } from "@/modules/billing/documents/layout";
-import { COLORS, CONTENT_WIDTH, MARGIN, PAGE, SIZE } from "@/modules/billing/documents/theme";
+import { documentBsDate, documentInstant, loadInk } from "@/modules/billing/documents/document-parts";
+import { MARGIN, PAGE } from "@/modules/billing/documents/theme";
+import { Form } from "@/lib/reports/pdf-form";
 import { sanitize } from "@/lib/reports/report-pdf";
 
 /**
@@ -78,69 +78,6 @@ export function overallTable(kind: OverallKind, branches: OverallBranchFigures[]
   };
 }
 
-const ROW = 18;
-const BANNER = 54;
-const WHITE = rgb(1, 1, 1);
-const ZEBRA = rgb(0.957, 0.973, 0.965);
-const NAME_WIDTH = 170;
-
-function right(cursor: Cursor, edge: number, text: string, options: Parameters<Cursor["text"]>[2] = {}) {
-  cursor.text(edge - cursor.width(text, options), text, options);
-}
-
-function clip(cursor: Cursor, text: string, width: number, size: number, bold: boolean) {
-  const font = bold ? cursor.ink.bold : cursor.ink.regular;
-  let cut = text;
-
-  while (cut.length > 1 && font.widthOfTextAtSize(cut, size) > width) cut = cut.slice(0, -1);
-
-  return cut === text ? text : `${cut.trimEnd()}...`;
-}
-
-function drawTable(cursor: Cursor, table: OverallTable) {
-  const size = SIZE.label;
-  const money = table.headers.length - 1;
-  const step = (CONTENT_WIDTH - NAME_WIDTH) / money;
-  const edge = (index: number) => MARGIN.left + NAME_WIDTH + step * (index + 1) - 6;
-  const line = (cells: string[], bold: boolean) => {
-    const font = bold ? cursor.ink.bold : cursor.ink.regular;
-
-    cursor.text(MARGIN.left + 6, clip(cursor, sanitize(cells[0] ?? ""), NAME_WIDTH - 12, size, bold), { font, size });
-    cells.slice(1).forEach((cell, index) => right(cursor, edge(index), cell, { font, size }));
-  };
-
-  cursor.page.drawRectangle({
-    color: COLORS.ruleStrong,
-    height: ROW + 2,
-    width: CONTENT_WIDTH,
-    x: MARGIN.left,
-    y: cursor.top - 6,
-  });
-  cursor.text(MARGIN.left + 6, table.headers[0] ?? "", { color: WHITE, font: cursor.ink.bold, size });
-  table.headers.slice(1).forEach((head, index) =>
-    right(cursor, edge(index), head, { color: WHITE, font: cursor.ink.bold, size }),
-  );
-  cursor.down(ROW + 4);
-
-  table.rows.forEach((cells, index) => {
-    if (index % 2 === 0) {
-      cursor.page.drawRectangle({ color: ZEBRA, height: ROW, width: CONTENT_WIDTH, x: MARGIN.left, y: cursor.top - 5 });
-    }
-
-    line(cells, false);
-    cursor.down(ROW);
-  });
-
-  cursor.page.drawLine({
-    color: COLORS.ruleStrong,
-    end: { x: MARGIN.left + CONTENT_WIDTH, y: cursor.top + 12 },
-    start: { x: MARGIN.left, y: cursor.top + 12 },
-    thickness: 1.1,
-  });
-  line(table.total, true);
-  cursor.down(ROW);
-}
-
 /** The cover, then every branch's own PDF appended page for page. */
 export async function renderOverallPdf(input: {
   generatedAt?: Date;
@@ -151,37 +88,23 @@ export async function renderOverallPdf(input: {
 }): Promise<Uint8Array> {
   const generatedAt = input.generatedAt ?? new Date();
   const pdf = await PDFDocument.create();
-  const ink = await loadInk(pdf);
-  const cursor = new Cursor(pdf.addPage([PAGE.width, PAGE.height]), ink);
-  const title = input.kind === "report" ? "ALL BRANCHES REPORT" : "ALL BRANCHES STATEMENT";
+  const title = input.kind === "report" ? "All branches report" : "All branches statement";
   const period = formatBsPeriod(input.period);
 
   pdf.setTitle(`${PLATFORM_NAME} - all branches ${input.kind} ${period}`);
   pdf.setCreator(PLATFORM_NAME);
 
-  cursor.page.drawRectangle({ color: COLORS.accent, height: BANNER, width: PAGE.width, x: 0, y: PAGE.height - BANNER });
-  cursor.to(PAGE.height - BANNER / 2 - 6);
-  cursor.text(MARGIN.left, PLATFORM_NAME, { color: WHITE, font: ink.bold, size: 17 });
-  right(cursor, PAGE.width - MARGIN.right, title, { color: WHITE, font: ink.bold, size: 9, tracking: 1.4 });
-
-  cursor.to(PAGE.height - BANNER - 30);
-  cursor.text(MARGIN.left, `${input.table.rows.length} branches`, { font: ink.bold, size: 15 });
-  cursor.down(17);
-  cursor.text(MARGIN.left, `Period: ${period}`, { size: SIZE.body });
-  right(cursor, PAGE.width - MARGIN.right, `Generated ${documentBsDate(generatedAt)}`, {
-    color: COLORS.muted,
-    size: SIZE.label,
-  });
-  cursor.down(36);
-
-  drawTable(cursor, input.table);
-  cursor.down(10);
-  cursor.text(MARGIN.left, "Each branch's own pages follow, in this order.", { color: COLORS.muted, size: SIZE.label });
-
-  drawFooter(cursor, {
-    note: sanitize(`${PLATFORM_NAME} - generated ${documentInstant(generatedAt)} from live records.`),
-    reference: "Cover",
-  });
+  const form = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), await loadInk(pdf), MARGIN.left, title, `${input.table.rows.length} branches`);
+  form.section("Report details");
+  form.fields(false, { label: "Period", value: period }, { label: "Generated on", value: documentBsDate(generatedAt) });
+  form.section("Branches");
+  const [first = "Branch", ...money] = input.table.headers;
+  const table = form.openTable({ label: first, weight: 2.4 }, ...money.map((label) => ({ label, right: true, weight: 1 })));
+  for (const [name = "", ...cells] of input.table.rows) table.row(sanitize(name), ...cells);
+  table.total(...input.table.total);
+  form.gap(8);
+  form.note("Each branch's own pages follow, in this order.");
+  form.finish(sanitize(`Generated ${documentInstant(generatedAt)} from live records.`));
 
   for (const part of input.parts) {
     const source = await PDFDocument.load(part);

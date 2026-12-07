@@ -1,10 +1,10 @@
-import { PDFDocument, rgb } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { bsPeriodBounds, formatBsPeriod, periodParts } from "@hostel/shared/calendar/bs";
-import { documentBsDate, documentInstant, drawFooter, loadInk } from "@/modules/billing/documents/document-parts";
-import { Cursor } from "@/modules/billing/documents/layout";
-import { COLORS, CONTENT_WIDTH, MARGIN, PAGE, SIZE } from "@/modules/billing/documents/theme";
+import { documentBsDate, documentInstant, loadInk } from "@/modules/billing/documents/document-parts";
+import { MARGIN, PAGE } from "@/modules/billing/documents/theme";
+import { Form } from "@/lib/reports/pdf-form";
 import { hostelPeriodOf } from "@/lib/hostel-day";
 import type { HostelLedger } from "@/modules/finance/invoice-list.service";
 import { sanitize } from "@/lib/reports/report-pdf";
@@ -234,67 +234,11 @@ export function buildStatement(ledger: HostelLedger, from: string, to: string): 
 
 /* ── Drawing ───────────────────────────────────────────────────────────── */
 
-const ROW = 17;
-const BANNER = 54;
-const BRAND_INK = COLORS.accent;
-const WHITE = rgb(1, 1, 1);
-/** Money out. The app's `--destructive`, darkened for print. */
-const DEBIT_INK = rgb(0.72, 0.11, 0.11);
-const ZEBRA = rgb(0.957, 0.973, 0.965);
-
-/** S.N. · Date · Particulars · Debit · Credit · Balance — widths sum to the content width. */
-const COLUMNS = (() => {
-  const sn = 28;
-  const date = 86;
-  const money = 72;
-  const particulars = CONTENT_WIDTH - sn - date - money * 3;
-  const x0 = MARGIN.left;
-
-  return {
-    balance: { right: x0 + CONTENT_WIDTH - 4 },
-    credit: { right: x0 + sn + date + particulars + money * 2 - 4 },
-    date: { x: x0 + sn },
-    debit: { right: x0 + sn + date + particulars + money - 4 },
-    particulars: { width: particulars - 8, x: x0 + sn + date },
-    sn: { x: x0 + 4 },
-  };
-})();
-
 /** `Rs 1,20,000`, and `-Rs 650` for a negative — whole rupees, lakh grouping. */
 function rupees(value: number): string {
   const amount = `Rs ${Math.abs(Math.round(value)).toLocaleString("en-IN")}`;
 
   return Math.round(value) < 0 ? `-${amount}` : amount;
-}
-
-/** A full-width line at the current height. Unlike `Cursor.rule()`, it does not move. */
-function hairline(cursor: Cursor, strong = false) {
-  cursor.page.drawLine({
-    color: strong ? COLORS.ruleStrong : COLORS.rule,
-    end: { x: MARGIN.left + CONTENT_WIDTH, y: cursor.top },
-    start: { x: MARGIN.left, y: cursor.top },
-    thickness: strong ? 1.1 : 0.6,
-  });
-}
-
-function clip(cursor: Cursor, text: string, width: number, size: number): string {
-  const font = cursor.ink.regular;
-
-  if (font.widthOfTextAtSize(text, size) <= width) {
-    return text;
-  }
-
-  let cut = text;
-
-  while (cut.length > 1 && font.widthOfTextAtSize(`${cut}...`, size) > width) {
-    cut = cut.slice(0, -1);
-  }
-
-  return `${cut.trimEnd()}...`;
-}
-
-function right(cursor: Cursor, edge: number, text: string, options: Parameters<Cursor["text"]>[2] = {}) {
-  cursor.text(edge - cursor.width(text, options), text, options);
 }
 
 function rangeTitle(statement: HostelStatement): string {
@@ -303,195 +247,10 @@ function rangeTitle(statement: HostelStatement): string {
   return statement.from === statement.to ? from : `${from} to ${formatBsPeriod(statement.to)}`;
 }
 
-/** The green banner, the hostel's name under it, and the period. */
-function banner(cursor: Cursor, hostelName: string, statement: HostelStatement, generatedAt: Date) {
-  const { page, ink } = cursor;
-
-  page.drawRectangle({ color: BRAND_INK, height: BANNER, width: PAGE.width, x: 0, y: PAGE.height - BANNER });
-  cursor.to(PAGE.height - BANNER / 2 - 6);
-  cursor.text(MARGIN.left, PLATFORM_NAME, { color: WHITE, font: ink.bold, size: 17 });
-  right(cursor, PAGE.width - MARGIN.right, "ACCOUNT STATEMENT", {
-    color: WHITE,
-    font: ink.bold,
-    size: 9,
-    tracking: 1.4,
-  });
-
-  cursor.to(PAGE.height - BANNER - 30);
-  cursor.text(MARGIN.left, hostelName, { font: ink.bold, size: 15 });
-  cursor.down(17);
-  cursor.text(MARGIN.left, `Statement period: ${rangeTitle(statement)}`, { size: SIZE.body });
-  right(cursor, PAGE.width - MARGIN.right, `Generated ${documentBsDate(generatedAt)}`, {
-    color: COLORS.muted,
-    size: SIZE.label,
-  });
-  cursor.down(14);
-  hairline(cursor, true);
-  cursor.down(26);
-}
-
-function tableHead(cursor: Cursor) {
-  const { ink } = cursor;
-  const top = cursor.top + 11;
-
-  cursor.page.drawRectangle({
-    color: COLORS.ruleStrong,
-    height: ROW + 2,
-    width: CONTENT_WIDTH,
-    x: MARGIN.left,
-    y: top - ROW - 2,
-  });
-
-  const head = { color: WHITE, font: ink.bold, size: SIZE.label };
-
-  cursor.text(COLUMNS.sn.x, "S.N.", head);
-  cursor.text(COLUMNS.date.x, "Date (BS)", head);
-  cursor.text(COLUMNS.particulars.x, "Particulars", head);
-  right(cursor, COLUMNS.debit.right, "Debit", head);
-  right(cursor, COLUMNS.credit.right, "Credit", head);
-  right(cursor, COLUMNS.balance.right, "Balance", head);
-  cursor.down(ROW + 2);
-}
-
-function row(
-  cursor: Cursor,
-  cells: { balance: number; credit?: number; date: string; debit?: number; particulars: string; sn: string },
-  shade: boolean,
-  bold = false,
-) {
-  const font = bold ? cursor.ink.bold : cursor.ink.regular;
-  const size = SIZE.label;
-
-  if (shade) {
-    cursor.page.drawRectangle({
-      color: ZEBRA,
-      height: ROW,
-      width: CONTENT_WIDTH,
-      x: MARGIN.left,
-      y: cursor.top - 5,
-    });
-  }
-
-  cursor.text(COLUMNS.sn.x, cells.sn, { color: COLORS.muted, font, size });
-  cursor.text(COLUMNS.date.x, cells.date, { font, size });
-  cursor.text(COLUMNS.particulars.x, clip(cursor, cells.particulars, COLUMNS.particulars.width, size), {
-    font,
-    size,
-  });
-
-  if (cells.debit) {
-    right(cursor, COLUMNS.debit.right, rupees(cells.debit), { color: DEBIT_INK, font, size });
-  }
-
-  if (cells.credit) {
-    right(cursor, COLUMNS.credit.right, rupees(cells.credit), { color: BRAND_INK, font, size });
-  }
-
-  right(cursor, COLUMNS.balance.right, rupees(cells.balance), { font: cursor.ink.bold, size });
-  cursor.down(ROW);
-}
-
-function summary(cursor: Cursor, statement: HostelStatement) {
-  const { ink } = cursor;
-  const pairs: [string, string, boolean?][] = [
-    ["Opening balance", rupees(statement.opening)],
-    ["Total credit (money in)", rupees(statement.totals.credit)],
-    ["Total debit (money out)", rupees(statement.totals.debit)],
-    ["Net for the period", rupees(statement.totals.credit - statement.totals.debit)],
-    ["Closing balance", rupees(statement.closing), true],
-  ];
-  const boxWidth = 250;
-  const x = PAGE.width - MARGIN.right - boxWidth;
-  const height = pairs.length * ROW + 12;
-
-  cursor.page.drawRectangle({
-    borderColor: COLORS.ruleStrong,
-    borderWidth: 0.8,
-    height,
-    width: boxWidth,
-    x,
-    y: cursor.top - height + 12,
-  });
-
-  cursor.down(4);
-
-  for (const [label, value, strong] of pairs) {
-    cursor.text(x + 10, label, { font: strong ? ink.bold : ink.regular, size: SIZE.body });
-    right(cursor, x + boxWidth - 10, value, { font: ink.bold, size: SIZE.body });
-    cursor.down(ROW);
-  }
-
-  cursor.down(10);
-}
-
-function monthTable(cursor: Cursor, months: StatementMonth[]) {
-  const { ink } = cursor;
-  const cols = { credit: MARGIN.left + 300, debit: MARGIN.left + 200, month: MARGIN.left + 4, net: MARGIN.left + 400 };
-
-  cursor.text(MARGIN.left, "MONTH BY MONTH", { color: COLORS.muted, font: ink.bold, size: SIZE.eyebrow, tracking: 1.4 });
-  cursor.down(14);
-
-  const head = { font: ink.bold, size: SIZE.label };
-
-  cursor.text(cols.month, "Month", head);
-  right(cursor, cols.debit, "Debit", head);
-  right(cursor, cols.credit, "Credit", head);
-  right(cursor, cols.net, "Net", head);
-  cursor.down(6);
-  hairline(cursor);
-  cursor.down(14);
-
-  for (const month of months) {
-    const size = SIZE.label;
-
-    cursor.text(cols.month, formatBsPeriod(month.month), { size });
-    right(cursor, cols.debit, rupees(month.debit), { color: DEBIT_INK, size });
-    right(cursor, cols.credit, rupees(month.credit), { color: BRAND_INK, size });
-    right(cursor, cols.net, rupees(month.credit - month.debit), { font: ink.bold, size });
-    cursor.down(ROW - 2);
-  }
-
-  cursor.down(8);
-}
-
-/** Per warden: handed over, spent, and what they still hold — or what the hostel owes them. */
-function staffTable(cursor: Cursor, staff: StaffCashLine[]) {
-  const { ink } = cursor;
-  const cols = { given: MARGIN.left + 290, left: MARGIN.left + CONTENT_WIDTH - 4, name: MARGIN.left + 4, spent: MARGIN.left + 390 };
-  const size = SIZE.label;
-
-  cursor.text(MARGIN.left, "STAFF CASH", { color: COLORS.muted, font: ink.bold, size: SIZE.eyebrow, tracking: 1.4 });
-  cursor.down(14);
-
-  const head = { font: ink.bold, size };
-
-  cursor.text(cols.name, "Warden", head);
-  right(cursor, cols.given, "Given", head);
-  right(cursor, cols.spent, "Spent", head);
-  right(cursor, cols.left, "Left with them", head);
-  cursor.down(6);
-  hairline(cursor);
-  cursor.down(14);
-
-  for (const line of staff) {
-    const waiting = line.pending > 0 ? ` (${rupees(line.pending)} not confirmed)` : "";
-
-    cursor.text(cols.name, clip(cursor, sanitize(`${line.name}${waiting}`), 260, size), { size });
-    right(cursor, cols.given, rupees(line.given), { color: BRAND_INK, size });
-    right(cursor, cols.spent, rupees(line.spent), { color: DEBIT_INK, size });
-    right(cursor, cols.left, line.left < 0 ? `Hostel owes ${rupees(-line.left)}` : rupees(line.left), {
-      font: ink.bold,
-      size,
-    });
-    cursor.down(ROW - 2);
-  }
-
-  cursor.down(8);
-}
-
 /**
- * The statement, paginated: the banner on page one, the table head repeated on
- * every page, and the totals after the last line.
+ * The statement in the receipt's layout: the totals first, then every line
+ * (the form pages it and repeats the table head), then month by month and
+ * each warden's cash box.
  */
 export async function renderStatementPdf(
   statement: HostelStatement,
@@ -499,103 +258,77 @@ export async function renderStatementPdf(
   generatedAt: Date = new Date(),
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  const ink = await loadInk(pdf);
   const name = sanitize(hostelName).trim() || "Your hostel";
-  const pages: Cursor[] = [];
-  const newPage = (first: boolean) => {
-    const cursor = new Cursor(pdf.addPage([PAGE.width, PAGE.height]), ink);
-
-    if (first) {
-      banner(cursor, name, statement, generatedAt);
-    } else {
-      cursor.text(MARGIN.left, `${PLATFORM_NAME} - ${name}`, { color: COLORS.muted, size: SIZE.label });
-      right(cursor, PAGE.width - MARGIN.right, rangeTitle(statement), { color: COLORS.muted, size: SIZE.label });
-      cursor.down(10);
-      hairline(cursor);
-      cursor.down(26);
-    }
-
-    pages.push(cursor);
-
-    return cursor;
-  };
-  const floor = MARGIN.bottom + 40;
 
   pdf.setTitle(`${name} - statement ${rangeTitle(statement)}`);
   pdf.setCreator(PLATFORM_NAME);
 
-  let cursor = newPage(true);
+  const form = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), await loadInk(pdf), MARGIN.left, "Account statement", name);
 
-  tableHead(cursor);
-  row(cursor, { balance: statement.opening, date: "", particulars: "Balance brought forward", sn: "" }, false, true);
+  form.section("Statement details");
+  form.fields(false, { label: "Period", value: rangeTitle(statement) }, { label: "Generated on", value: documentBsDate(generatedAt) });
+  form.section("Summary");
+  form.fields(false, { label: "Opening balance", value: rupees(statement.opening) }, { big: true, label: "Closing balance", value: rupees(statement.closing) });
+  form.fields(false, { label: "Money in (credit)", value: rupees(statement.totals.credit) }, { label: "Money out (debit)", value: rupees(statement.totals.debit) });
+  form.fields(true, { label: "Net for the period", value: rupees(statement.totals.credit - statement.totals.debit) });
 
+  form.section("Transactions");
+  const table = form.openTable(
+    { label: "S.N.", weight: 26 },
+    { label: "Date (BS)", weight: 104 },
+    { label: "Particulars", weight: 169 },
+    { label: "Debit", right: true, weight: 70 },
+    { label: "Credit", right: true, weight: 70 },
+    { label: "Balance", right: true, weight: 75 },
+  );
+  table.row("", "", "Balance brought forward", "", "", rupees(statement.opening));
   let balance = statement.opening;
-
   statement.lines.forEach((line, index) => {
-    if (cursor.top < floor) {
-      cursor = newPage(false);
-      tableHead(cursor);
-    }
-
     balance += signed(line);
-    row(
-      cursor,
-      {
-        balance,
-        // A transfer prints in neither column: its amount is in the particulars.
-        credit: line.kind === "credit" ? line.amount : undefined,
-        date: documentBsDate(line.at),
-        debit: line.kind === "debit" ? line.amount : undefined,
-        particulars: sanitize(line.particulars),
-        sn: String(index + 1),
-      },
-      index % 2 === 0,
+    // A transfer prints in neither column: its amount is in the particulars.
+    table.row(
+      String(index + 1),
+      documentBsDate(line.at),
+      sanitize(line.particulars),
+      line.kind === "debit" ? rupees(line.amount) : "",
+      line.kind === "credit" ? rupees(line.amount) : "",
+      rupees(balance),
     );
   });
-
-  if (statement.lines.length === 0) {
-    cursor.text(COLUMNS.particulars.x, "No money moved in this period.", { color: COLORS.muted, size: SIZE.label });
-    cursor.down(ROW);
-  }
-
-  cursor.down(ROW - 12);
-  hairline(cursor, true);
-  cursor.down(14);
-
-  // Totals line under the columns, the way a passbook closes a page.
-  cursor.text(COLUMNS.particulars.x, "Total", { font: ink.bold, size: SIZE.label });
-  right(cursor, COLUMNS.debit.right, rupees(statement.totals.debit), { color: DEBIT_INK, font: ink.bold, size: SIZE.label });
-  right(cursor, COLUMNS.credit.right, rupees(statement.totals.credit), { color: BRAND_INK, font: ink.bold, size: SIZE.label });
-  right(cursor, COLUMNS.balance.right, rupees(statement.closing), { font: ink.bold, size: SIZE.label });
-  cursor.down(28);
-
-  if (cursor.top - (5 * ROW + 12) < floor) {
-    cursor = newPage(false);
-  }
-
-  summary(cursor, statement);
+  if (statement.lines.length === 0) form.note("No money moved in this period.");
+  table.total("", "", "Total", rupees(statement.totals.debit), rupees(statement.totals.credit), rupees(statement.closing));
 
   if (statement.months.length > 1) {
-    if (cursor.top - (34 + statement.months.length * (ROW - 2)) < floor) {
-      cursor = newPage(false);
-    }
-
-    monthTable(cursor, statement.months);
+    form.section("Month by month");
+    const months = form.openTable(
+      { label: "Month", weight: 3 },
+      { label: "Debit", right: true, weight: 2 },
+      { label: "Credit", right: true, weight: 2 },
+      { label: "Net", right: true, weight: 2 },
+    );
+    for (const m of statement.months) months.row(formatBsPeriod(m.month), rupees(m.debit), rupees(m.credit), rupees(m.credit - m.debit));
   }
 
   if (statement.staff.length > 0) {
-    if (cursor.top - (34 + statement.staff.length * (ROW - 2)) < floor) {
-      cursor = newPage(false);
+    form.section("Staff cash");
+    const staff = form.openTable(
+      { label: "Warden", weight: 3.4 },
+      { label: "Given", right: true, weight: 1.6 },
+      { label: "Spent", right: true, weight: 1.6 },
+      { label: "Left with them", right: true, weight: 2 },
+    );
+    for (const line of statement.staff) {
+      const waiting = line.pending > 0 ? ` (${rupees(line.pending)} not confirmed)` : "";
+      staff.row(
+        sanitize(`${line.name}${waiting}`),
+        rupees(line.given),
+        rupees(line.spent),
+        line.left < 0 ? `Hostel owes ${rupees(-line.left)}` : rupees(line.left),
+      );
     }
-
-    staffTable(cursor, statement.staff);
   }
 
-  const note = sanitize(
-    `${PLATFORM_NAME} - generated ${documentInstant(generatedAt)} from live records. Debit = money out, Credit = money in.`,
-  );
-
-  pages.forEach((page, index) => drawFooter(page, { note, reference: `Page ${index + 1} of ${pages.length}` }));
+  form.finish(sanitize(`Generated ${documentInstant(generatedAt)} from live records.`), "Debit is money out, credit is money in.");
 
   return pdf.save();
 }

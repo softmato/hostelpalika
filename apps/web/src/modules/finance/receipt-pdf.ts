@@ -2,6 +2,8 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { PDFDocument as PDFDocumentType } from "pdf-lib";
 
 import { formatNPR } from "@/modules/finance/money";
+import { loadInk } from "@/modules/billing/documents/document-parts";
+import { Form } from "@/lib/reports/pdf-form";
 import { PLATFORM_NAME, PLATFORM_NAME_PARTS, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 
 /**
@@ -460,123 +462,39 @@ export type StatementPdfInput = {
  * has been promising since it was built (current §7.12).
  *
  * A statement is not a receipt: it is the whole account, including what is still
- * owed, which is the thing a resident is usually asked to produce. Both live in
- * this module because they share the font handling and the WinAnsi constraint.
- *
- * Rows are rendered newest first and the page is not paginated — a hostel stay
- * is measured in months, so one page holds a realistic history. A stay long
- * enough to overflow gets truncated with a line saying so, rather than silently
- * losing the oldest months.
+ * owed, which is the thing a resident is usually asked to produce — so the
+ * balance comes first. Drawn in the receipt's layout through the shared form,
+ * which pages a long stay rather than cutting its oldest months.
  */
-const MAX_STATEMENT_ROWS = 28;
-
 export async function renderStatementPdf(
   input: StatementPdfInput,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595.28, 841.89]);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-
-  const ink = rgb(0.1, 0.12, 0.11);
-  const muted = rgb(0, 0, 0);
-  const margin = 56;
-  const columns = [margin, margin + 150, margin + 270, margin + 390];
-  let cursor = 785;
-
-  const row = (
-    cells: string[],
-    options: { bold?: boolean; color?: typeof ink; size?: number } = {},
-  ) => {
-    cells.forEach((cell, index) => {
-      page.drawText(sanitize(cell), {
-        color: options.color ?? ink,
-        font: options.bold ? bold : regular,
-        size: options.size ?? 11,
-        x: columns[index] ?? margin,
-        y: cursor,
-      });
-    });
-    cursor -= 20;
-  };
-
-  page.drawText(sanitize(input.hostelName), {
-    color: ink,
-    font: bold,
-    size: 18,
-    x: margin,
-    y: cursor,
-  });
-  cursor -= 22;
-  page.drawText(sanitize(`Statement for ${input.residentName}`), {
-    color: muted,
-    font: regular,
-    size: 12,
-    x: margin,
-    y: cursor,
-  });
-  cursor -= 16;
-  page.drawText(`Generated ${formatDate(input.generatedAt)}`, {
-    color: muted,
-    font: regular,
-    size: 10,
-    x: margin,
-    y: cursor,
-  });
-  cursor -= 30;
-
-  row(["Period", "Billed", "Paid", "Status"], { bold: true, color: muted, size: 10 });
-
-  page.drawLine({
-    color: rgb(0.85, 0.87, 0.86),
-    end: { x: 595.28 - margin, y: cursor + 12 },
-    start: { x: margin, y: cursor + 12 },
-    thickness: 1,
-  });
-  cursor -= 6;
-
-  const shown = input.rows.slice(0, MAX_STATEMENT_ROWS);
-
-  for (const entry of shown) {
-    row([
-      entry.period,
-      formatNPR(entry.dueAmount),
-      formatNPR(entry.paidAmount),
-      entry.status,
-    ]);
-  }
-
-  if (input.rows.length > shown.length) {
-    row([`… ${input.rows.length - shown.length} earlier periods not shown`], {
-      color: muted,
-      size: 9,
-    });
-  }
-
+  const form = new Form(pdf, page, await loadInk(pdf), 56, "Statement", sanitize(`Issued on behalf of ${input.hostelName}`));
   const billed = input.rows.reduce((sum, entry) => sum + entry.dueAmount, 0);
   const paid = input.rows.reduce((sum, entry) => sum + entry.paidAmount, 0);
 
-  cursor -= 10;
-  page.drawLine({
-    color: rgb(0.85, 0.87, 0.86),
-    end: { x: 595.28 - margin, y: cursor + 12 },
-    start: { x: margin, y: cursor + 12 },
-    thickness: 1,
-  });
-  cursor -= 8;
-
-  row(["Total", formatNPR(billed), formatNPR(paid), ""], { bold: true });
-  // Outstanding is stated rather than left to the reader's arithmetic: it is the
-  // number the statement is usually produced to answer.
-  row([`Outstanding: ${formatNPR(Math.max(billed - paid, 0))}`], { bold: true });
-
-  page.drawText(footerLine("statement"), {
-    color: muted,
-    font: regular,
-    size: 9,
-    x: margin,
-    y: 56,
-  });
+  form.section("Statement for");
+  form.fields(false, { label: "Resident", value: sanitize(input.residentName) }, { label: "Generated on", value: formatLongDate(input.generatedAt) });
+  form.section("Balance");
+  form.fields(
+    false,
+    { big: true, label: "Outstanding", value: formatNPR(Math.max(billed - paid, 0)) },
+    { label: "Paid", value: `${formatNPR(paid)} of ${formatNPR(billed)}` },
+  );
+  form.section("Bills");
+  const table = form.openTable(
+    { label: "Period", weight: 3 },
+    { label: "Billed", right: true, weight: 2 },
+    { label: "Paid", right: true, weight: 2 },
+    { label: "Status", right: true, weight: 1.6 },
+  );
+  for (const entry of input.rows) {
+    table.row(sanitize(entry.period), formatNPR(entry.dueAmount), formatNPR(entry.paidAmount), sanitize(entry.status));
+  }
+  table.total("Total", formatNPR(billed), formatNPR(paid), "");
+  form.finish(sanitize(`Issued by ${PLATFORM_NAME} on behalf of ${input.hostelName}.`), footerLine("statement"));
 
   stampSystemDocument(pdf, "STATEMENT");
 

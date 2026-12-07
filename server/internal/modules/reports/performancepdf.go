@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -96,6 +97,7 @@ type perfReport struct {
 		} `json:"repairs"`
 	} `json:"operations"`
 	MoneyOut *perfMoneyOut `json:"moneyOut"`
+	Details  *perfDetails  `json:"details"`
 }
 
 type perfPoint struct {
@@ -141,6 +143,12 @@ type perfMoneyOut struct {
 
 func pdfRupees(v float64) string { return "Rs " + pdfCount(v) }
 func pdfCount(v float64) string  { return money.GroupIN(int64(plans.JSRound(v))) }
+func pdfSigned(v float64) string {
+	if plans.JSRound(v) < 0 {
+		return "-" + pdfRupees(-v)
+	}
+	return pdfRupees(v)
+}
 
 func pdfPlural(v float64, noun string) string {
 	if v == 1 {
@@ -214,7 +222,15 @@ func methodLabel(method string) string {
 	case "KHALTI":
 		return "Khalti"
 	}
-	words := strings.Split(strings.ToLower(method), "_")
+	return human(method)
+}
+
+// human is a stored code as words: IN_PROGRESS reads "In progress".
+func human(code string) string {
+	if code == "" {
+		return "-"
+	}
+	words := strings.Split(strings.ToLower(code), "_")
 	if words[0] != "" {
 		words[0] = strings.ToUpper(words[0][:1]) + words[0][1:]
 	}
@@ -247,13 +263,16 @@ func (p perfPen) rightAt(edge float64, value string, s pdf.Style) {
 
 func (p perfPen) hair(y, from, to float64) { p.Doc.Line(from, y, to, y, 0.6, inkRule) }
 
+// label names a chart or bar above it.
+func (p perfPen) label(v string) {
+	p.at(pageLeft, v, pdf.Style{Font: pdf.Bold, Size: 9})
+	p.Down(pdf.SpaceTight)
+}
+
+// section is the receipt's shaded band; the eyebrow names the part of the report.
 func (p perfPen) section(eyebrow, title, note string) {
-	p.Eyebrow(pdf.AtX, pageLeft, eyebrow)
-	p.at(pageLeft, title, pdf.Style{Font: pdf.Bold, Size: pdf.SizePartyName})
-	if note != "" {
-		p.rightAt(pageRight, note, pdf.Style{Color: &inkMuted, Size: pdf.SizeFootnote})
-	}
-	p.Down(pdf.SpaceLine + 4)
+	pdf.Band(p.Doc, pageLeft, pageRight, p.Top(), title, note)
+	p.Down(30)
 }
 
 type perfFigure struct{ label, sub, value string }
@@ -265,9 +284,9 @@ func (p perfPen) figures(figures []perfFigure) {
 	for i, f := range figures {
 		x := pageLeft + float64(i)*(width+pdfGutter)
 		p.To(top)
-		p.Eyebrow(pdf.AtX, x, f.label)
-		p.Down(5)
-		p.at(x, f.value, pdf.Style{Font: pdf.MonoBold, Size: p.fitted(pdf.MonoBold, f.value, 16, width-4)})
+		p.at(x, f.label, pdf.Style{Size: 9})
+		p.Down(19)
+		p.at(x, f.value, pdf.Style{Font: pdf.Bold, Size: p.fitted(pdf.Bold, f.value, 16, width-4)})
 		p.Down(15)
 		p.at(x, f.sub, pdf.Style{Color: &inkMuted, Size: p.fitted(pdf.Regular, f.sub, pdf.SizeFootnote, width-4)})
 		if i > 0 {
@@ -302,26 +321,22 @@ func (p perfPen) table(columns []perfColumn, rows []perfRow) {
 		x += c.width * scale
 		rights[i] = x
 	}
-	head := pdf.Style{Color: &inkLabel, Size: pdf.SizeEyebrow}
+	head := pdf.Style{Font: pdf.Bold, Size: 9}
 	for i, c := range columns {
-		label := strings.ToUpper(c.label)
+		label := c.label
 		if c.right {
 			p.rightAt(rights[i], label, head)
 		} else {
 			p.at(lefts[i], label, head)
 		}
 	}
-	p.hair(p.Top()-6, pageLeft, pageRight)
+	p.Doc.Line(pageLeft, p.Top()-6, pageRight, p.Top()-6, 0.8, pdf.Ink)
 	p.Down(pdfRow)
 	for _, r := range rows {
 		for i, cell := range r.cells {
 			c := columns[i]
 			font := pdf.Regular
 			switch {
-			case c.right && r.strong:
-				font = pdf.MonoBold
-			case c.right:
-				font = pdf.Mono
 			case r.strong:
 				font = pdf.Bold
 			}
@@ -331,13 +346,14 @@ func (p perfPen) table(columns []perfColumn, rows []perfRow) {
 				p.at(lefts[i], cell, pdf.Style{Font: font})
 			}
 		}
+		p.Doc.Line(pageLeft, p.Top()-6, pageRight, p.Top()-6, 0.5, pdf.RowRule)
 		p.Down(pdfRow)
 	}
 }
 
 func (p perfPen) pair(left, right float64, label, value string) {
-	p.at(left, label, pdf.Style{Color: &inkLabel, Size: pdf.SizeLabel})
-	p.rightAt(right, value, pdf.Style{Font: pdf.Mono})
+	p.at(left, label, pdf.Style{Size: 9})
+	p.rightAt(right, value, pdf.Style{Font: pdf.Bold})
 }
 
 type perfPart struct {
@@ -365,7 +381,7 @@ func (p perfPen) splitBar(parts []perfPart, total float64) {
 		p.Doc.Rect(x, p.Top()-0.5, 7, 7, nil, 0, &parts[i].color)
 		x += 11
 		x += p.at(x, parts[i].label, pdf.Style{Color: &inkMuted, Size: pdf.SizeLabel}) + 6
-		x += p.at(x, pdfCount(parts[i].value), pdf.Style{Font: pdf.MonoBold, Size: pdf.SizeLabel}) + 18
+		x += p.at(x, pdfCount(parts[i].value), pdf.Style{Font: pdf.Bold, Size: pdf.SizeLabel}) + 18
 	}
 	p.Down(pdf.SpaceLine)
 }
@@ -385,7 +401,7 @@ func (p perfPen) trendChart(trend []perfPoint) {
 	}
 	p.hair(top, pageLeft, pageRight)
 	p.To(top + 4)
-	p.rightAt(pageRight, pdfRupees(peak), pdf.Style{Color: &inkMuted, Font: pdf.Mono, Size: pdf.SizeFootnote})
+	p.rightAt(pageRight, pdfRupees(peak), pdf.Style{Color: &inkMuted, Size: pdf.SizeFootnote})
 	group := pdf.ContentWidth / float64(len(trend))
 	bar := math.Min(22, group*0.26)
 	for i, t := range trend {
@@ -415,27 +431,17 @@ func (p perfPen) trendChart(trend []perfPoint) {
 }
 
 func (p perfPen) masthead(r *perfReport, hostel string) {
-	top := p.Top()
-	title := periodName(r.Period.Month)
 	span := rangeLabel(r.Period.Start, r.Period.End)
 	if r.Period.IsCurrent {
 		span += " (so far)"
 	}
-	p.at(pageLeft, hostel, pdf.Style{Font: pdf.Bold, Size: p.fitted(pdf.Bold, hostel, pdf.SizeIssuer+3, pdf.ContentWidth*0.55)})
-	p.rightAt(pageRight, title, pdf.Style{Font: pdf.Bold, Size: pdf.SizeIssuer + 3})
-	p.To(top - 17)
-	p.at(pageLeft, "Monthly performance report", pdf.Style{Color: &inkLabel, Size: pdf.SizeLabel})
-	p.rightAt(pageRight, span, pdf.Style{Color: &inkMuted, Size: pdf.SizeLabel})
-	p.Down(pdf.SpaceTight)
-	p.RuleStrong()
+	f := pdf.NewForm(p.Doc, pageLeft, "Performance report", hostel)
+	f.Fields(false, pdf.Field{Label: "Month", Value: periodName(r.Period.Month)}, pdf.Field{Label: "Covers", Value: span})
+	p.To(f.Y - 6)
 }
 
 func (p perfPen) runningHeader(r *perfReport, hostel string) {
-	s := pdf.Style{Color: &inkLabel, Size: pdf.SizeLabel}
-	p.at(pageLeft, hostel, s)
-	p.rightAt(pageRight, periodName(r.Period.Month), s)
-	p.Down(pdf.SpaceTight)
-	p.RuleStrong()
+	p.To(pdf.RunningHead(p.Doc, pageLeft, pageRight, export.Sanitize(hostel+" - "+periodName(r.Period.Month))))
 }
 
 func (p perfPen) moneyPage(r *perfReport) {
@@ -470,7 +476,7 @@ func (p perfPen) moneyPage(r *perfReport) {
 		p.Down(pdfRow)
 	}
 	p.Down(pdf.SpaceTight + 6)
-	p.Eyebrow(pdf.AtX, pageLeft, "Last six months")
+	p.label("Last six months")
 	p.Down(10)
 	p.trendChart(f.Trend)
 	rows := make([]perfRow, len(f.Trend))
@@ -504,11 +510,11 @@ func (p perfPen) peoplePage(r *perfReport) {
 		{"Checked out (" + month + ")", fmt.Sprintf("Net %s%d", sign, net), pdfCount(float64(res.MovedOut))},
 	})
 	p.Down(pdf.SpaceTight)
-	p.Eyebrow(pdf.AtX, pageLeft, "Tonight")
+	p.label("Tonight")
 	p.Down(2)
 	p.splitBar([]perfPart{{inkAccent, "Inside", res.Tonight.Inside}, {inkLabel, "Outside", res.Tonight.Outside}, {inkRule, "Not answered", res.Tonight.NotAnswered}}, float64(res.Now.Total))
 	p.Down(10)
-	p.Eyebrow(pdf.AtX, pageLeft, "Beds")
+	p.label("Beds")
 	p.Down(2)
 	p.splitBar([]perfPart{{inkAccent, "Occupied", r.Beds.Occupied}, {inkRule, "Free", r.Beds.Vacant}}, r.Beds.Total)
 	p.Down(4)
@@ -579,11 +585,27 @@ func moneyOutPages(d *pdf.Doc, r *perfReport, hostel string) []perfPen {
 		}
 	}
 	p.section("MONEY OUT", "Where the money went", monthOnly(r.Period.Month))
-	p.figures([]perfFigure{
-		{"Spent", fmt.Sprintf("%d expenses", spent), pdfRupees(out.Out)},
+	if r.Details != nil {
+		var received float64
+		for _, x := range r.Details.Received {
+			received += x.Amount
+		}
+		p.figures([]perfFigure{
+			{"Received", fmt.Sprintf("%d payments came in", len(r.Details.Received)), pdfRupees(received)},
+			{"Spent", "Expenses this month", pdfRupees(out.Out)},
+			{"Net", "Received less spent", pdfSigned(received - out.Out)},
+		})
+		p.Down(pdf.SpaceLine)
+	}
+	wardens := []perfFigure{
+		{"Spent", pdfPlural(float64(spent), "expense"), pdfRupees(out.Out)},
 		{"With wardens", "Cash they still hold", pdfRupees(withStaff)},
 		{"Owed to wardens", "Paid from their pocket", pdfRupees(owed)},
-	})
+	}
+	if r.Details != nil {
+		wardens[0] = perfFigure{"Expenses", "Recorded this month", pdfCount(float64(spent))}
+	}
+	p.figures(wardens)
 	p.Down(pdf.SpaceLine)
 	if len(out.ByCategory) > 0 {
 		rows := make([]perfRow, len(out.ByCategory))
@@ -646,7 +668,7 @@ func moneyOutPages(d *pdf.Doc, r *perfReport, hostel string) []perfPen {
 		}
 		date := ""
 		if day, err := time.ParseInLocation("2006-01-02T15:04", row.SpentOn+"T12:00", time.FixedZone("NPT", 345*60)); err == nil {
-			date = bs.DocumentBsDate(day)
+			date = shortDay(day, strings.SplitN(r.Period.Month, "-", 2)[0])
 		}
 		lines[i] = perfRow{cells: []string{date, clipText(export.Sanitize(what), 48), clipText(export.Sanitize(by), 22), paid, pdfRupees(row.Amount)}}
 	}
@@ -692,14 +714,14 @@ func RenderPerformancePDF(payload ordered.Map) ([]byte, string, error) {
 	second := perfPen{pdf.NewCursor(d)}
 	second.runningHeader(&r, hostel)
 	second.peoplePage(&r)
-	pages := append([]perfPen{first, second}, moneyOutPages(d, &r, hostel)...)
-	for i, p := range pages {
-		d.GoToPage(i + 1)
-		p.To(pdf.MarginBottom + pdf.SpaceRule)
-		p.Rule(pdf.RuleOptions{})
-		p.To(pdf.MarginBottom)
-		p.at(pageLeft, note, pdf.Style{Color: &inkMuted, Size: pdf.SizeFootnote})
-		p.rightAt(pageRight, fmt.Sprintf("Page %d of %d", i+1, len(pages)), pdf.Style{Color: &inkMuted, Font: pdf.Mono, Size: pdf.SizeFootnote})
+	moneyOutPages(d, &r, hostel)
+	detailPages(d, &r, hostel)
+	total := d.Pages()
+	for n := 1; n <= total; n++ {
+		d.GoToPage(n)
+		label := fmt.Sprintf("Page %d of %d", n, total)
+		d.Text(pageLeft, 56, note, pdf.Regular, 9, pdf.Ink)
+		d.Text(pageRight-d.Width(label, pdf.Regular, 9), 56, label, pdf.Regular, 9, pdf.Ink)
 	}
 	out, err := d.Bytes()
 	return out, "performance-" + r.Period.Month + ".pdf", err
@@ -711,6 +733,9 @@ func (a *Admin) performancePDF(c *gin.Context) {
 		return
 	}
 	report, err := a.Performance(c, p, s, month)
+	if err == nil {
+		report, err = a.withDetails(c, s, report)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -724,4 +749,185 @@ func (a *Admin) performancePDF(c *gin.Context) {
 	c.Header("cache-control", "no-store")
 	c.Header("content-disposition", `attachment; filename="`+name+`"`)
 	c.Data(200, "application/pdf", body)
+}
+
+// detailPages lists the people and bills behind the figures: who paid and who
+// still owes, every payment that came in, who checked in and out, every room
+// type, and what is still open.
+func detailPages(d *pdf.Doc, r *perfReport, hostel string) {
+	x := r.Details
+	if x == nil {
+		return
+	}
+	clean := export.Sanitize
+	month := monthOnly(r.Period.Month)
+	year := strings.SplitN(r.Period.Month, "-", 2)[0]
+	day := func(t *time.Time) string {
+		if t == nil {
+			return "-"
+		}
+		return shortDay(*t, year)
+	}
+	f := pdf.ContinueForm(d, pageLeft, clean(hostel+" - "+periodName(r.Period.Month)))
+
+	f.Section("Rent for " + month + " by resident")
+	if len(x.Rent) == 0 {
+		f.Note("No bills for " + month + ".")
+	} else {
+		t := f.Table(pdf.Column{Label: "Resident", Weight: 112}, pdf.Column{Label: "Room", Weight: 112}, pdf.Column{Label: "Billed", Weight: 62, Right: true},
+			pdf.Column{Label: "Paid", Weight: 62, Right: true}, pdf.Column{Label: "Still owed", Weight: 62, Right: true}, pdf.Column{Label: "Last paid", Weight: 81})
+		var billed, paid float64
+		for _, row := range x.Rent {
+			billed += row.Billed
+			paid += row.Paid
+			last := "-"
+			if row.PaidOn != nil {
+				last = day(row.PaidOn)
+				if row.Method != "" {
+					last += ", " + methodLabel(row.Method)
+				}
+			}
+			t.Row(clean(row.Name), clean(row.Room), pdfRupees(row.Billed), pdfRupees(row.Paid), pdfRupees(max(row.Billed-row.Paid, 0)), last)
+		}
+		t.Total(pdfPlural(float64(len(x.Rent)), "resident"), "", pdfRupees(billed), pdfRupees(paid), pdfRupees(max(billed-paid, 0)), "")
+	}
+
+	f.Section("Money received in " + month)
+	if len(x.Received) == 0 {
+		f.Note("No payments came in during " + month + ".")
+	} else {
+		f.Note("Every payment that came in during " + month + ", whichever month's bill it paid.")
+		t := f.Table(pdf.Column{Label: "Date (BS)", Weight: 52}, pdf.Column{Label: "Resident", Weight: 100}, pdf.Column{Label: "Room", Weight: 100},
+			pdf.Column{Label: "Method", Weight: 46}, pdf.Column{Label: "Receipt", Weight: 118}, pdf.Column{Label: "Amount", Weight: 62, Right: true})
+		type tally struct {
+			count  int
+			amount float64
+		}
+		var total float64
+		byMethod := map[string]*tally{}
+		methods := []string{}
+		for _, row := range x.Received {
+			total += row.Amount
+			t.Row(day(&row.At), clean(row.Name), clean(row.Room), methodLabel(row.Method), clean(row.Receipt), pdfRupees(row.Amount))
+			label := methodLabel(row.Method)
+			if byMethod[label] == nil {
+				byMethod[label] = &tally{}
+				methods = append(methods, label)
+			}
+			byMethod[label].count++
+			byMethod[label].amount += row.Amount
+		}
+		t.Total("Total", pdfPlural(float64(len(x.Received)), "payment"), "", "", "", pdfRupees(total))
+		sort.SliceStable(methods, func(i, j int) bool { return byMethod[methods[i]].amount > byMethod[methods[j]].amount })
+		f.Section("Received by method")
+		mt := f.Table(pdf.Column{Label: "Method", Weight: 3}, pdf.Column{Label: "Payments", Weight: 1.5, Right: true}, pdf.Column{Label: "Amount", Weight: 2, Right: true}, pdf.Column{Label: "Share", Weight: 1.2, Right: true})
+		for _, m := range methods {
+			share := "-"
+			if total > 0 {
+				share = fmt.Sprintf("%d%%", int64(plans.JSRound(byMethod[m].amount/total*100)))
+			}
+			mt.Row(m, pdfCount(float64(byMethod[m].count)), pdfRupees(byMethod[m].amount), share)
+		}
+		mt.Total("Total", pdfCount(float64(len(x.Received))), pdfRupees(total), "")
+	}
+
+	f.Section("Still owed, all months")
+	if len(x.Owing) == 0 {
+		f.Note("Nobody owes anything.")
+	} else {
+		t := f.Table(pdf.Column{Label: "Resident", Weight: 2.6}, pdf.Column{Label: "Room", Weight: 2.2}, pdf.Column{Label: "Bills", Weight: 1, Right: true},
+			pdf.Column{Label: "Oldest", Weight: 1.8}, pdf.Column{Label: "Owed", Weight: 1.4, Right: true})
+		var owed float64
+		var bills int64
+		for _, row := range x.Owing {
+			owed += row.Owed
+			bills += row.Bills
+			oldest := "One-off"
+			if row.Oldest != "" {
+				oldest = periodName(row.Oldest)
+			}
+			t.Row(clean(row.Name), clean(row.Room), fmt.Sprint(row.Bills), oldest, pdfRupees(row.Owed))
+		}
+		t.Total(pdfPlural(float64(len(x.Owing)), "resident"), "", fmt.Sprint(bills), "", pdfRupees(owed))
+	}
+
+	moves := func(title, empty string, rows []perfMove) {
+		f.Section(title)
+		if len(rows) == 0 {
+			f.Note(empty)
+			return
+		}
+		t := f.Table(pdf.Column{Label: "Date (BS)", Weight: 1.2}, pdf.Column{Label: "Resident", Weight: 3}, pdf.Column{Label: "Room", Weight: 3})
+		for _, row := range rows {
+			t.Row(day(row.At), clean(row.Name), clean(row.Room))
+		}
+	}
+	moves("Checked in during "+month, "Nobody checked in during "+month+".", x.MovedIn)
+	moves("Checked out during "+month, "Nobody checked out during "+month+".", x.MovedOut)
+
+	f.Section("Rooms and beds")
+	if len(x.Rooms) == 0 {
+		f.Note("No rooms are set up yet.")
+	} else {
+		cols := []pdf.Column{{Label: "Room type", Weight: 3}, {Label: "Rooms", Weight: 1, Right: true}, {Label: "Beds", Weight: 1, Right: true},
+			{Label: "Occupied", Weight: 1.2, Right: true}, {Label: "Free", Weight: 1, Right: true}, {Label: "Occupancy", Weight: 1.3, Right: true}}
+		multi := x.Rooms[0].Hostel != ""
+		if multi {
+			cols = append([]pdf.Column{{Label: "Hostel", Weight: 2.4}}, cols...)
+		}
+		t := f.Table(cols...)
+		rate := func(occupied, beds float64) string {
+			if beds <= 0 {
+				return "-"
+			}
+			return fmt.Sprintf("%d%%", int64(plans.JSRound(occupied/beds*100)))
+		}
+		var rooms, beds, occupied, free float64
+		for _, row := range x.Rooms {
+			rooms, beds, occupied, free = rooms+row.Rooms, beds+row.Beds, occupied+row.Occupied, free+row.Free
+			cells := []string{human(row.Type), pdfCount(row.Rooms), pdfCount(row.Beds), pdfCount(row.Occupied), pdfCount(row.Free), rate(row.Occupied, row.Beds)}
+			if multi {
+				cells = append([]string{clean(row.Hostel)}, cells...)
+			}
+			t.Row(cells...)
+		}
+		total := []string{"Total", pdfCount(rooms), pdfCount(beds), pdfCount(occupied), pdfCount(free), rate(occupied, beds)}
+		if multi {
+			total = append([]string{"Total"}, append([]string{""}, total[1:]...)...)
+		}
+		t.Total(total...)
+	}
+
+	f.Section("Open complaints")
+	if len(x.Complaints) == 0 {
+		f.Note("No complaints are open.")
+	} else {
+		t := f.Table(pdf.Column{Label: "Raised (BS)", Weight: 1.2}, pdf.Column{Label: "Complaint", Weight: 3.4}, pdf.Column{Label: "Category", Weight: 1.5},
+			pdf.Column{Label: "Status", Weight: 1.3}, pdf.Column{Label: "Due", Weight: 1})
+		for _, row := range x.Complaints {
+			due := "On time"
+			if row.Late {
+				due = "Past due"
+			}
+			t.Row(day(row.At), clean(row.Title), human(row.Category), human(row.Status), due)
+		}
+	}
+
+	f.Section("Open repairs")
+	if len(x.Repairs) == 0 {
+		f.Note("No repairs are open.")
+	} else {
+		t := f.Table(pdf.Column{Label: "Raised (BS)", Weight: 1.2}, pdf.Column{Label: "Repair", Weight: 3.4}, pdf.Column{Label: "Category", Weight: 1.5},
+			pdf.Column{Label: "Priority", Weight: 1.1}, pdf.Column{Label: "Status", Weight: 1.3})
+		for _, row := range x.Repairs {
+			t.Row(day(row.At), clean(row.Title), human(row.Category), human(row.Priority), human(row.Status))
+		}
+	}
+}
+
+// shortDay is a BS date without the year when it is the report's own year:
+// "16 Bhadra", or "28 Chaitra 2082".
+func shortDay(t time.Time, year string) string {
+	full := strings.TrimSuffix(bs.DocumentBsDate(t), " BS")
+	return strings.TrimSuffix(full, " "+year)
 }

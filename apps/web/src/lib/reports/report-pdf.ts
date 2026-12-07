@@ -1,10 +1,12 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
 import { exportCellText } from "@/lib/csv";
 
 import type { ReportExport } from "@/lib/reports/report.types";
+import { Form } from "@/lib/reports/pdf-form";
+import { loadInk } from "@/modules/billing/documents/document-parts";
 
 /**
  * A report export as a PDF — the same table the CSV carries, laid out to be read
@@ -24,10 +26,10 @@ import type { ReportExport } from "@/lib/reports/report.types";
  *
  * ## The layout
  *
- * A green band with the platform, the title and its scope; a summary line with
- * when it was made and the period it covers; a table with a filled header row,
- * striped rows, columns sized to what they hold and numbers right-aligned; a
- * footer with page n of N. Landscape once a table is wider than six columns.
+ * The receipt's, through the shared form (`pdf-form.ts`): the wordmark with the
+ * title flush right and the scope under it, a band of report details, then the
+ * table — columns sized to what they hold, numbers right-aligned, the head
+ * repeated on every page, page n of N. Landscape once wider than six columns.
  *
  * ## Not `receipt-pdf.ts`
  *
@@ -37,20 +39,7 @@ import type { ReportExport } from "@/lib/reports/report.types";
  */
 
 const PORTRAIT = { height: 841.89, width: 595.28 } as const;
-const MARGIN = 36;
-const ROW_HEIGHT = 20;
-const BODY_SIZE = 8.5;
-const HEAD_SIZE = 8;
-const CELL_PAD = 6;
-const FOOTER_SPACE = 30;
-
-const BRAND = rgb(10 / 255, 138 / 255, 75 / 255);
-const INK = rgb(0.09, 0.11, 0.1);
-const MUTED = rgb(0.42, 0.45, 0.44);
-const RULE = rgb(0.87, 0.89, 0.88);
-const STRIPE = rgb(0.965, 0.975, 0.97);
-const HEAD_FILL = rgb(0.91, 0.96, 0.93);
-const WHITE = rgb(1, 1, 1);
+const BODY_SIZE = 9;
 
 /**
  * `pdf-lib`'s standard fonts are WinAnsi, which throws on anything outside it —
@@ -66,19 +55,6 @@ export function sanitize(text: string): string {
     .replace(/[^\x20-\x7E·]/g, "");
 }
 
-/** Clipped to its column with an ellipsis, so a shortened value is visibly shortened. */
-function fit(text: string, width: number, font: PDFFont, size: number): string {
-  if (font.widthOfTextAtSize(text, size) <= width) return text;
-
-  let clipped = text;
-
-  while (clipped.length > 1 && font.widthOfTextAtSize(`${clipped}...`, size) > width) {
-    clipped = clipped.slice(0, -1);
-  }
-
-  return `${clipped}...`;
-}
-
 const NUMERIC = /^-?[\d,]+(\.\d+)?%?$/;
 
 export type ReportPdfInput = {
@@ -91,137 +67,46 @@ export type ReportPdfInput = {
   title: string;
 } & Pick<ReportExport, "columns" | "rows">;
 
+/** The receipt's layout through the shared form; landscape past six columns. */
 export async function renderReportPdf(input: ReportPdfInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const ink = await loadInk(pdf);
+  const title = sanitize(input.title);
 
-  pdf.setTitle(sanitize(input.title));
+  pdf.setTitle(title);
   pdf.setProducer("HostelPalika");
 
-  const size = input.columns.length > 6
-    ? { height: PORTRAIT.width, width: PORTRAIT.height }
-    : PORTRAIT;
-  const usable = size.width - MARGIN * 2;
-
+  const wide = input.columns.length > 6;
+  const page = pdf.addPage(wide ? [PORTRAIT.height, PORTRAIT.width] : [PORTRAIT.width, PORTRAIT.height]);
   const rows = input.rows.map((row) => input.columns.map((column) => sanitize(exportCellText(row[column.key]))));
-  const heads = input.columns.map((column) => sanitize(column.label).toUpperCase());
-
-  // A column is numeric when every filled cell is a number: those align right.
-  const numeric = input.columns.map((_, index) => {
-    const filled = rows.map((row) => row[index]).filter(Boolean);
-
-    return filled.length > 0 && filled.every((cell) => NUMERIC.test(cell));
-  });
-
-  // Widths from what each column holds (header and a sample of rows), scaled to the page.
   const sample = rows.slice(0, 300);
-  const natural = input.columns.map((_, index) => {
+
+  // Widths from what each column holds (header and a sample of rows); a column
+  // is numeric, and aligns right, when every filled cell is a number.
+  const columns = input.columns.map((column, index) => {
+    const label = sanitize(column.label);
+    const filled = rows.map((row) => row[index] ?? "").filter(Boolean);
     const widest = Math.max(
-      bold.widthOfTextAtSize(heads[index], HEAD_SIZE),
-      ...sample.map((row) => regular.widthOfTextAtSize(row[index] ?? "", BODY_SIZE)),
+      ink.bold.widthOfTextAtSize(label, BODY_SIZE),
+      ...sample.map((row) => ink.regular.widthOfTextAtSize(row[index] ?? "", BODY_SIZE)),
     );
 
-    return Math.min(Math.max(widest + CELL_PAD * 2, 44), 220);
-  });
-  const total = natural.reduce((sum, width) => sum + width, 0);
-  const widths = natural.map((width) => (width / total) * usable);
-  const xs = widths.map((_, index) => MARGIN + widths.slice(0, index).reduce((sum, width) => sum + width, 0));
-
-  let page: PDFPage = pdf.addPage([size.width, size.height]);
-  let cursor = size.height;
-
-  const text = (value: string, x: number, y: number, font: PDFFont, fontSize: number, color = INK) =>
-    page.drawText(value, { color, font, size: fontSize, x, y });
-
-  const cell = (value: string, index: number, y: number, font: PDFFont, fontSize: number, color = INK) => {
-    const room = widths[index] - CELL_PAD * 2;
-    const shown = fit(value, room, font, fontSize);
-    const x = numeric[index]
-      ? xs[index] + widths[index] - CELL_PAD - font.widthOfTextAtSize(shown, fontSize)
-      : xs[index] + CELL_PAD;
-
-    text(shown, x, y, font, fontSize, color);
-  };
-
-  const drawTableHead = () => {
-    page.drawRectangle({ color: HEAD_FILL, height: ROW_HEIGHT, width: usable, x: MARGIN, y: cursor - ROW_HEIGHT });
-    heads.forEach((head, index) => cell(head, index, cursor - 13.5, bold, HEAD_SIZE, BRAND));
-    cursor -= ROW_HEIGHT;
-  };
-
-  /* ---- First page: the band, the summary line ---- */
-  const bandHeight = 74;
-
-  page.drawRectangle({ color: BRAND, height: bandHeight, width: size.width, x: 0, y: size.height - bandHeight });
-  text("HostelPalika", MARGIN, size.height - 26, bold, 10, WHITE);
-  text(sanitize(input.title), MARGIN, size.height - 50, bold, 20, WHITE);
-
-  if (input.scopeName) {
-    const scope = fit(sanitize(input.scopeName), usable / 2, regular, 10);
-
-    text(scope, size.width - MARGIN - regular.widthOfTextAtSize(scope, 10), size.height - 26, regular, 10, WHITE);
-  }
-
-  cursor = size.height - bandHeight - 22;
-
-  const summary = [
-    `Generated ${formatHostelDateTime(input.generatedAt)}`,
-    input.period ? `Period: ${input.period}` : "",
-    `${rows.length} ${rows.length === 1 ? "row" : "rows"}`,
-  ]
-    .filter(Boolean)
-    .join("   |   ");
-
-  text(sanitize(summary), MARGIN, cursor, regular, 9, MUTED);
-  cursor -= 16;
-
-  drawTableHead();
-
-  if (rows.length === 0) {
-    text("Nothing to report for this period.", MARGIN + CELL_PAD, cursor - 16, regular, 10, MUTED);
-  }
-
-  /* ---- Rows, paginated; nothing is dropped ---- */
-  rows.forEach((row, rowIndex) => {
-    if (cursor - ROW_HEIGHT < MARGIN + FOOTER_SPACE) {
-      page = pdf.addPage([size.width, size.height]);
-      cursor = size.height - MARGIN;
-      text(sanitize(input.title), MARGIN, cursor - 4, bold, 11, INK);
-      cursor -= 18;
-      drawTableHead();
-    }
-
-    if (rowIndex % 2 === 1) {
-      page.drawRectangle({ color: STRIPE, height: ROW_HEIGHT, width: usable, x: MARGIN, y: cursor - ROW_HEIGHT });
-    }
-
-    row.forEach((value, index) => cell(value, index, cursor - 13.5, regular, BODY_SIZE));
-    page.drawLine({
-      color: RULE,
-      end: { x: MARGIN + usable, y: cursor - ROW_HEIGHT },
-      start: { x: MARGIN, y: cursor - ROW_HEIGHT },
-      thickness: 0.5,
-    });
-    cursor -= ROW_HEIGHT;
+    return { label, right: filled.length > 0 && filled.every((cell) => NUMERIC.test(cell)), weight: Math.min(Math.max(widest + 12, 44), 220) };
   });
 
-  /* ---- Footer on every page, once the count is known ---- */
-  const pages = pdf.getPages();
-
-  pages.forEach((each, index) => {
-    const label = `Page ${index + 1} of ${pages.length}`;
-
-    each.drawLine({ color: RULE, end: { x: size.width - MARGIN, y: MARGIN + 12 }, start: { x: MARGIN, y: MARGIN + 12 }, thickness: 0.5 });
-    each.drawText(sanitize(`HostelPalika · ${input.title}`), { color: MUTED, font: regular, size: 8, x: MARGIN, y: MARGIN });
-    each.drawText(label, {
-      color: MUTED,
-      font: regular,
-      size: 8,
-      x: size.width - MARGIN - regular.widthOfTextAtSize(label, 8),
-      y: MARGIN,
-    });
-  });
+  const form = new Form(pdf, page, ink, wide ? 40 : 56, title, sanitize(input.scopeName));
+  form.section("Report details");
+  form.fields(
+    false,
+    { label: "Generated on", value: sanitize(formatHostelDateTime(input.generatedAt)) },
+    { label: "Period", value: sanitize(input.period ?? "") },
+  );
+  form.fields(false, { label: "Rows", value: `${rows.length} ${rows.length === 1 ? "row" : "rows"}` });
+  form.section(title);
+  const table = form.openTable(...columns);
+  if (rows.length === 0) form.note("Nothing to report for this period.");
+  for (const row of rows) table.row(...row);
+  form.finish(`HostelPalika - ${title}.`);
 
   return pdf.save();
 }

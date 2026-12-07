@@ -63,7 +63,7 @@ type Doc struct {
 	encode func(string) string
 	images int
 	imp    *gofpdi.Importer
-	h      float64
+	w, h   float64
 }
 
 // New starts a document with one A4 page.
@@ -73,7 +73,7 @@ func New() *Doc {
 	f.SetAutoPageBreak(false, 0)
 	f.SetCompression(true)
 	f.SetCreator("HostelPalika", true)
-	d := &Doc{f: f, encode: f.UnicodeTranslatorFromDescriptor("cp1252"), h: PageHeight}
+	d := &Doc{f: f, encode: f.UnicodeTranslatorFromDescriptor("cp1252"), w: PageWidth, h: PageHeight}
 	f.AddPage()
 	return d
 }
@@ -85,13 +85,16 @@ func NewSized(w, h float64) *Doc {
 	f.SetAutoPageBreak(false, 0)
 	f.SetCompression(true)
 	f.SetCreator("HostelPalika", true)
-	d := &Doc{f: f, encode: f.UnicodeTranslatorFromDescriptor("cp1252"), h: h}
+	d := &Doc{f: f, encode: f.UnicodeTranslatorFromDescriptor("cp1252"), w: w, h: h}
 	f.AddPage()
 	return d
 }
 
 // Pages is how many pages exist; GoToPage goes back to draw on one.
 func (d *Doc) Pages() int { return d.f.PageCount() }
+
+// Page is the 1-based page being drawn on.
+func (d *Doc) Page() int { return d.f.PageNo() }
 
 // GoToPage is 1-based.
 func (d *Doc) GoToPage(n int) { d.f.SetPage(n) }

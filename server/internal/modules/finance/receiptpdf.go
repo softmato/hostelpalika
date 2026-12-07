@@ -23,7 +23,6 @@ import (
 const (
 	offerProgramTitle = "Resident Offer Program"
 	receiptMargin     = 56.0
-	maxStatementRows  = 28
 	receiptPageWidth  = 595.28
 )
 
@@ -261,46 +260,27 @@ type StatementRow struct {
 	Period, Status        string
 }
 
-// RenderStatementPDF is renderStatementPdf.
+// RenderStatementPDF is renderStatementPdf: the receipt's layout, the balance
+// first, then the bills.
 func RenderStatementPDF(generated time.Time, hostelName, residentName string, rows []StatementRow) ([]byte, error) {
 	d := pdf.New()
-	ink := pdf.RGB{R: 0.1, G: 0.12, B: 0.11}
-	muted := pdf.RGB{}
-	columns := []float64{receiptMargin, receiptMargin + 150, receiptMargin + 270, receiptMargin + 390}
-	cursor := 785.0
-	row := func(cells []string, font pdf.Font, size float64, color pdf.RGB) {
-		for i, cell := range cells {
-			d.Text(columns[i], cursor, pdfSanitize(cell), font, size, color)
-		}
-		cursor -= 20
-	}
-	d.Text(receiptMargin, cursor, pdfSanitize(hostelName), pdf.Bold, 18, ink)
-	cursor -= 22
-	d.Text(receiptMargin, cursor, pdfSanitize("Statement for "+residentName), pdf.Regular, 12, muted)
-	cursor -= 16
-	d.Text(receiptMargin, cursor, "Generated "+isoDay(generated), pdf.Regular, 10, muted)
-	cursor -= 30
-	row([]string{"Period", "Billed", "Paid", "Status"}, pdf.Bold, 10, muted)
-	rule := pdf.RGB{R: 0.85, G: 0.87, B: 0.86}
-	d.Line(receiptMargin, cursor+12, receiptPageWidth-receiptMargin, cursor+12, 1, rule)
-	cursor -= 6
+	f := pdf.NewForm(d, receiptMargin, "Statement", pdfSanitize("Issued on behalf of "+hostelName))
 	var billed, paid int64
-	for i, e := range rows {
+	for _, e := range rows {
 		billed += e.DueAmount
 		paid += e.PaidAmount
-		if i < maxStatementRows {
-			row([]string{e.Period, money.FormatNPR(e.DueAmount), money.FormatNPR(e.PaidAmount), e.Status}, pdf.Regular, 11, ink)
-		}
 	}
-	if len(rows) > maxStatementRows {
-		row([]string{"… " + strconv.Itoa(len(rows)-maxStatementRows) + " earlier periods not shown"}, pdf.Regular, 9, muted)
+	f.Section("Statement for")
+	f.Fields(false, pdf.Field{Label: "Resident", Value: pdfSanitize(residentName)}, pdf.Field{Label: "Generated on", Value: longDate(generated)})
+	f.Section("Balance")
+	f.Fields(false, pdf.Field{Label: "Outstanding", Value: money.FormatNPR(max(billed-paid, 0)), Big: true}, pdf.Field{Label: "Paid", Value: money.FormatNPR(paid) + " of " + money.FormatNPR(billed)})
+	f.Section("Bills")
+	t := f.Table(pdf.Column{Label: "Period", Weight: 3}, pdf.Column{Label: "Billed", Weight: 2, Right: true}, pdf.Column{Label: "Paid", Weight: 2, Right: true}, pdf.Column{Label: "Status", Weight: 1.6, Right: true})
+	for _, e := range rows {
+		t.Row(pdfSanitize(e.Period), money.FormatNPR(e.DueAmount), money.FormatNPR(e.PaidAmount), pdfSanitize(e.Status))
 	}
-	cursor -= 10
-	d.Line(receiptMargin, cursor+12, receiptPageWidth-receiptMargin, cursor+12, 1, rule)
-	cursor -= 8
-	row([]string{"Total", money.FormatNPR(billed), money.FormatNPR(paid), ""}, pdf.Bold, 11, ink)
-	row([]string{"Outstanding: " + money.FormatNPR(max(billed-paid, 0))}, pdf.Bold, 11, ink)
-	d.Text(receiptMargin, 56, "Computer-generated statement issued by the hostel. Not a proof-of-payment upload.", pdf.Regular, 9, muted)
+	t.Total("Total", money.FormatNPR(billed), money.FormatNPR(paid), "")
+	f.Finish("Issued by "+email.PlatformName+" on behalf of "+pdfSanitize(hostelName)+".", "Computer-generated statement issued by the hostel. Not a proof-of-payment upload.")
 	d.StampSystem(systemDocumentMarker + "-STATEMENT")
 	return d.Bytes()
 }

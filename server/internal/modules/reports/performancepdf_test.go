@@ -3,6 +3,7 @@ package reports
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 )
@@ -34,5 +35,30 @@ func TestPerformancePDFRenders(t *testing.T) {
 	})
 	if err != nil || name != "performance-2083-05.pdf" || !bytes.HasPrefix(body, []byte("%PDF")) {
 		t.Fatalf("name %q, err %v", name, err)
+	}
+}
+
+// The lists behind the figures run onto as many pages as they need; nothing is cut.
+func TestPerformancePDFPrintsEveryDetailRow(t *testing.T) {
+	pages := func(rows int) int {
+		at := time.Date(2026, 9, 2, 6, 0, 0, 0, time.UTC)
+		det := &perfDetails{Rooms: []perfRoom{{Type: "DOUBLE_SHARING", Rooms: 10, Beds: 20, Occupied: 17, Free: 3}}}
+		for i := 0; i < rows; i++ {
+			det.Rent = append(det.Rent, perfRent{Name: "Resident", Room: "204, Double Sharing", Billed: 12000, Paid: 5000, Method: "ESEWA", PaidOn: &at})
+			det.Received = append(det.Received, perfReceived{At: at, Name: "Resident", Method: "CASH", Receipt: "RCP-EDU-2083-05-00012", Amount: 5000})
+		}
+		body, _, err := RenderPerformancePDF(ordered.Map{
+			{Key: "generatedAt", Value: "2026-10-01T00:00:00.000Z"}, {Key: "hostelName", Value: "Test"},
+			{Key: "period", Value: ordered.Map{{Key: "month", Value: "2083-05"}, {Key: "previousMonth", Value: "2083-04"}, {Key: "start", Value: "2026-08-17T00:00:00.000Z"}, {Key: "end", Value: "2026-09-16T00:00:00.000Z"}}},
+			{Key: "details", Value: det},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return bytes.Count(body, []byte("/Type /Page\n")) + bytes.Count(body, []byte("/Type /Page "))
+	}
+	short, long := pages(2), pages(60)
+	if short < 3 || long <= short+1 {
+		t.Fatalf("pages: %d rows of 2, %d rows of 60", short, long)
 	}
 }

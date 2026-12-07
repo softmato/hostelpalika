@@ -6,12 +6,14 @@ import {
   performancePdfFilename,
   renderPerformanceReportPdf,
 } from "@/modules/reports/performance-report-pdf";
+import { getPerformanceDetails } from "@/modules/reports/performance-details.service";
 import { getHostelPerformanceReport } from "@/modules/reports/performance-report.service";
+import { hostelFilter } from "@/modules/reports/report.service";
 import { performanceReportQuerySchema } from "@/modules/reports/report.validation";
 
 export const runtime = "nodejs";
 
-/** The same payload as `reports/performance`, as a two-page A4 PDF. */
+/** The same payload as `reports/performance`, as an A4 PDF, with the people and bills behind it. */
 export async function GET(request: NextRequest) {
   try {
     const principal = await requireHostelStaffPrincipal(request);
@@ -19,7 +21,8 @@ export async function GET(request: NextRequest) {
       Object.fromEntries(request.nextUrl.searchParams.entries()),
     );
     const report = await getHostelPerformanceReport(query, principal);
-    const bytes = await renderPerformanceReportPdf(report);
+    const details = await getPerformanceDetails(hostelFilter(principal, query.hostelId), report.period.month);
+    const bytes = await renderPerformanceReportPdf(report, details);
 
     return new Response(bytes as BodyInit, {
       headers: {

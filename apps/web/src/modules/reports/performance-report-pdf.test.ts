@@ -6,6 +6,7 @@ import {
   renderPerformanceReportPdf,
   rupees,
 } from "@/modules/reports/performance-report-pdf";
+import type { PerformanceDetails } from "@/modules/reports/performance-details.service";
 import type { PerformanceReport } from "@/modules/reports/performance-report.service";
 
 /**
@@ -73,7 +74,32 @@ function report(overrides: Partial<PerformanceReport> = {}): PerformanceReport {
   };
 }
 
+function details(rows: number): PerformanceDetails {
+  const at = new Date("2026-09-02T06:00:00.000Z");
+  const list = Array.from({ length: rows }, (_, i) => i);
+
+  return {
+    complaints: [{ at, category: "PLUMBING", late: true, status: "IN_PROGRESS", title: "Water leaking from the bathroom tap" }],
+    movedIn: [{ at, name: "Sita Sharma", room: "101, Single" }],
+    movedOut: [],
+    owing: list.filter((i) => i % 3 === 0).map((i) => ({ bills: 1, name: `Resident ${i + 1}`, oldest: "2083-04", owed: 7000, room: "204, Double Sharing" })),
+    received: list.map((i) => ({ amount: 12_000, at, method: "ESEWA", name: `Resident ${i + 1}`, receipt: `RCP-GRN-2083-05-${String(i).padStart(5, "0")}`, room: "204, Double Sharing" })),
+    rent: list.map((i) => ({ billed: 12_000, method: "ESEWA", name: `Resident ${i + 1}`, paid: i % 3 ? 12_000 : 5_000, paidOn: at, room: "204, Double Sharing" })),
+    repairs: [{ at, category: "ELECTRICAL", priority: "HIGH", status: "PENDING", title: "Fix the fan in room 204" }],
+    rooms: [{ beds: 20, free: 3, hostel: "", occupied: 17, rooms: 10, type: "DOUBLE_SHARING" }],
+  };
+}
+
 describe("renderPerformanceReportPdf", () => {
+  // The lists behind the figures run onto as many pages as they need; nothing is cut.
+  it("prints every detail row on pages after the summary", async () => {
+    const short = await PDFDocument.load(await renderPerformanceReportPdf(report(), details(2)));
+    const long = await PDFDocument.load(await renderPerformanceReportPdf(report(), details(60)));
+
+    expect(short.getPageCount()).toBeGreaterThanOrEqual(3);
+    expect(long.getPageCount()).toBeGreaterThan(short.getPageCount() + 1);
+  });
+
   it("renders two pages", async () => {
     const pdf = await renderPerformanceReportPdf(report());
 

@@ -2,7 +2,9 @@ import { PDFDocument, type PDFFont, type RGB } from "pdf-lib";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { bsMonthName, formatBsPeriod, periodParts, toBs } from "@hostel/shared/calendar/bs";
-import { documentBsDate, documentInstant, drawFooter, loadInk } from "@/modules/billing/documents/document-parts";
+import { documentBsDate, documentInstant, loadInk } from "@/modules/billing/documents/document-parts";
+import { band, Form, FORM_INK, ROW_RULE, runningHead } from "@/lib/reports/pdf-form";
+import type { PerformanceDetails } from "@/modules/reports/performance-details.service";
 import { Cursor } from "@/modules/billing/documents/layout";
 import {
   COLORS,
@@ -109,14 +111,27 @@ function methodLabel(method: string): string {
     KHALTI: "Khalti",
   };
 
-  return (
-    known[method] ??
-    method
-      .toLowerCase()
-      .split("_")
-      .map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
-      .join(" ")
-  );
+  return known[method] ?? human(method);
+}
+
+/** A stored code as words: IN_PROGRESS reads "In progress". */
+function human(code: string): string {
+  if (!code) return "-";
+
+  return code
+    .toLowerCase()
+    .split("_")
+    .map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(" ");
+}
+
+function signedRupees(value: number): string {
+  return Math.round(value) < 0 ? `-${rupees(-value)}` : rupees(value);
+}
+
+/** A BS date without the year when it is the report's own year: "16 Bhadra", or "28 Chaitra 2082". */
+function shortDay(date: Date, year: string): string {
+  return documentBsDate(date).replace(/ BS$/, "").replace(new RegExp(` ${year}$`), "");
 }
 
 /* ── Drawing helpers ───────────────────────────────────────────────────── */
@@ -153,19 +168,16 @@ function hairline(cursor: Cursor, y: number, from = MARGIN.left, to = PAGE.width
   });
 }
 
-/** An eyebrow and a section name under it. */
-function sectionTitle(cursor: Cursor, eyebrow: string, title: string, note?: string) {
-  cursor.eyebrow(MARGIN.left, eyebrow);
-  cursor.text(MARGIN.left, title, { font: cursor.ink.bold, size: SIZE.partyName });
+/** A chart's or bar's name above it. */
+function label(cursor: Cursor, text: string) {
+  cursor.text(MARGIN.left, text, { font: cursor.ink.bold, size: 9 });
+  cursor.down(SPACE.tight);
+}
 
-  if (note) {
-    rightText(cursor, PAGE.width - MARGIN.right, note, {
-      color: COLORS.muted,
-      size: SIZE.footnote,
-    });
-  }
-
-  cursor.down(SPACE.line + 4);
+/** The receipt's shaded band; the eyebrow names the part of the report. */
+function sectionTitle(cursor: Cursor, _eyebrow: string, title: string, note?: string) {
+  band(cursor.page, cursor.ink, MARGIN.left, PAGE.width - MARGIN.right, cursor.top, title, note);
+  cursor.down(30);
 }
 
 type Figure = { label: string; sub: string; value: string };
@@ -180,12 +192,12 @@ function figureRow(cursor: Cursor, figures: Figure[]) {
 
   figures.forEach((figure, index) => {
     const x = MARGIN.left + index * (width + GUTTER);
-    const valueSize = fittedSize(cursor.ink.monoBold, figure.value, 16, width - 4);
+    const valueSize = fittedSize(cursor.ink.bold, figure.value, 16, width - 4);
 
     cursor.to(top);
-    cursor.eyebrow(x, figure.label);
-    cursor.down(5);
-    cursor.text(x, figure.value, { font: cursor.ink.monoBold, size: valueSize });
+    cursor.text(x, figure.label, { size: 9 });
+    cursor.down(19);
+    cursor.text(x, figure.value, { font: cursor.ink.bold, size: valueSize });
     cursor.down(15);
     cursor.text(x, figure.sub, {
       color: COLORS.muted,
@@ -227,29 +239,22 @@ function table(
   });
 
   columns.forEach((column, index) => {
-    const label = column.label.toUpperCase();
+    const head = { font: cursor.ink.bold, size: 9 };
 
     if (column.align === "right") {
-      rightText(cursor, edges[index].right, label, { color: COLORS.label, size: SIZE.eyebrow });
+      rightText(cursor, edges[index].right, column.label, head);
     } else {
-      cursor.text(edges[index].left, label, { color: COLORS.label, size: SIZE.eyebrow });
+      cursor.text(edges[index].left, column.label, head);
     }
   });
 
-  hairline(cursor, cursor.top - 6);
+  rowLine(cursor, 0.8, FORM_INK);
   cursor.down(ROW);
 
   for (const row of rows) {
     row.cells.forEach((cell, index) => {
       const column = columns[index];
-      const font =
-        column.align === "right"
-          ? row.strong
-            ? cursor.ink.monoBold
-            : cursor.ink.mono
-          : row.strong
-            ? cursor.ink.bold
-            : cursor.ink.regular;
+      const font = row.strong ? cursor.ink.bold : cursor.ink.regular;
 
       if (column.align === "right") {
         rightText(cursor, edges[index].right, cell, { font });
@@ -258,8 +263,14 @@ function table(
       }
     });
 
+    rowLine(cursor, 0.5, ROW_RULE);
     cursor.down(ROW);
   }
+}
+
+function rowLine(cursor: Cursor, thickness: number, color: RGB) {
+  const y = cursor.top - 6;
+  cursor.page.drawLine({ color, end: { x: PAGE.width - MARGIN.right, y }, start: { x: MARGIN.left, y }, thickness });
 }
 
 /** Label on the left of a column, value against its right edge. */
@@ -269,12 +280,9 @@ function pair(
   right: number,
   label: string,
   value: string,
-  options: { strong?: boolean } = {},
 ) {
-  cursor.text(left, label, { color: COLORS.label, size: SIZE.label });
-  rightText(cursor, right, value, {
-    font: options.strong ? cursor.ink.monoBold : cursor.ink.mono,
-  });
+  cursor.text(left, label, { size: 9 });
+  rightText(cursor, right, value, { font: cursor.ink.bold });
 }
 
 /**
@@ -319,7 +327,7 @@ function splitBar(
     cursor.page.drawRectangle({ color: part.color, height: 7, width: 7, x, y: cursor.top - 0.5 });
     x += 11;
     x += cursor.text(x, part.label, { color: COLORS.muted, size: SIZE.label }) + 6;
-    x += cursor.text(x, count(part.value), { font: cursor.ink.monoBold, size: SIZE.label }) + 18;
+    x += cursor.text(x, count(part.value), { font: cursor.ink.bold, size: SIZE.label }) + 18;
   }
 
   cursor.down(SPACE.line);
@@ -344,11 +352,7 @@ function trendChart(cursor: Cursor, trend: PerformanceReport["finance"]["trend"]
   // The peak as a faint top line, so the bars have a scale to be read against.
   hairline(cursor, top);
   cursor.to(top + 4);
-  rightText(cursor, PAGE.width - MARGIN.right, rupees(peak), {
-    color: COLORS.muted,
-    font: cursor.ink.mono,
-    size: SIZE.footnote,
-  });
+  rightText(cursor, PAGE.width - MARGIN.right, rupees(peak), { color: COLORS.muted, size: SIZE.footnote });
 
   const group = CONTENT_WIDTH / trend.length;
   const bar = Math.min(22, group * 0.26);
@@ -416,36 +420,17 @@ function trendChart(cursor: Cursor, trend: PerformanceReport["finance"]["trend"]
 /* ── Pages ─────────────────────────────────────────────────────────────── */
 
 function masthead(cursor: Cursor, report: PerformanceReport, hostelName: string) {
-  const right = PAGE.width - MARGIN.right;
-  const top = cursor.top;
-  const title = periodName(report.period.month);
   const range = `${rangeLabel(new Date(report.period.start), new Date(report.period.end))}${
     report.period.isCurrent ? " (so far)" : ""
   }`;
+  const form = new Form(cursor.page.doc, cursor.page, cursor.ink, MARGIN.left, "Performance report", hostelName);
 
-  cursor.text(MARGIN.left, hostelName, {
-    font: cursor.ink.bold,
-    size: fittedSize(cursor.ink.bold, hostelName, SIZE.issuer + 3, CONTENT_WIDTH * 0.55),
-  });
-  rightText(cursor, right, title, { font: cursor.ink.bold, size: SIZE.issuer + 3 });
-  cursor.to(top - 17);
-  cursor.text(MARGIN.left, "Monthly performance report", {
-    color: COLORS.label,
-    size: SIZE.label,
-  });
-  rightText(cursor, right, range, { color: COLORS.muted, size: SIZE.label });
-  cursor.down(SPACE.tight);
-  cursor.ruleStrong();
+  form.fields(false, { label: "Month", value: periodName(report.period.month) }, { label: "Covers", value: range });
+  cursor.to(form.y - 6);
 }
 
 function runningHeader(cursor: Cursor, report: PerformanceReport, hostelName: string) {
-  cursor.text(MARGIN.left, hostelName, { color: COLORS.label, size: SIZE.label });
-  rightText(cursor, PAGE.width - MARGIN.right, periodName(report.period.month), {
-    color: COLORS.label,
-    size: SIZE.label,
-  });
-  cursor.down(SPACE.tight);
-  cursor.ruleStrong();
+  cursor.to(runningHead(cursor.page, cursor.ink, MARGIN.left, PAGE.width - MARGIN.right, sanitize(`${hostelName} - ${periodName(report.period.month)}`)));
 }
 
 function moneyPage(cursor: Cursor, report: PerformanceReport) {
@@ -505,7 +490,7 @@ function moneyPage(cursor: Cursor, report: PerformanceReport) {
   }
 
   cursor.down(SPACE.tight + 6);
-  cursor.eyebrow(MARGIN.left, "Last six months");
+  label(cursor, "Last six months");
   cursor.down(10);
   trendChart(cursor, finance.trend);
 
@@ -571,7 +556,7 @@ function peoplePage(cursor: Cursor, report: PerformanceReport) {
   ]);
 
   cursor.down(SPACE.tight);
-  cursor.eyebrow(MARGIN.left, "Tonight");
+  label(cursor, "Tonight");
   cursor.down(2);
   splitBar(
     cursor,
@@ -584,7 +569,7 @@ function peoplePage(cursor: Cursor, report: PerformanceReport) {
   );
 
   cursor.down(10);
-  cursor.eyebrow(MARGIN.left, "Beds");
+  label(cursor, "Beds");
   cursor.down(2);
   splitBar(
     cursor,
@@ -688,6 +673,7 @@ function moneyOutPages(
   ink: Ink,
   report: PerformanceReport,
   hostelName: string,
+  details?: PerformanceDetails,
 ): Cursor[] {
   const out = report.moneyOut;
 
@@ -708,8 +694,20 @@ function moneyOutPages(
   const owed = out.staff.reduce((sum, box) => sum + Math.max(0, -box.left), 0);
 
   sectionTitle(cursor, "MONEY OUT", "Where the money went", monthOnly(report.period.month));
+  const spent = out.rows.filter((row) => !row.cashTo).length;
+  if (details) {
+    const received = details.received.reduce((sum, row) => sum + row.amount, 0);
+    figureRow(cursor, [
+      { label: "Received", sub: `${details.received.length} payments came in`, value: rupees(received) },
+      { label: "Spent", sub: "Expenses this month", value: rupees(out.out) },
+      { label: "Net", sub: "Received less spent", value: signedRupees(received - out.out) },
+    ]);
+    cursor.down(SPACE.line);
+  }
   figureRow(cursor, [
-    { label: "Spent", sub: `${out.rows.filter((row) => !row.cashTo).length} expenses`, value: rupees(out.out) },
+    details
+      ? { label: "Expenses", sub: "Recorded this month", value: count(spent) }
+      : { label: "Spent", sub: plural(spent, "expense"), value: rupees(out.out) },
     { label: "With wardens", sub: "Cash they still hold", value: rupees(withStaff) },
     { label: "Owed to wardens", sub: "Paid from their pocket", value: rupees(owed) },
   ]);
@@ -767,7 +765,7 @@ function moneyOutPages(
   ];
   const lines = out.rows.map((row) => ({
     cells: [
-      documentBsDate(new Date(`${row.spentOn}T12:00:00+05:45`)),
+      shortDay(new Date(`${row.spentOn}T12:00:00+05:45`), report.period.month.split("-")[0] ?? ""),
       sanitize(
         row.cashTo
           ? `Cash to ${row.cashTo.name}${row.cashStatus === "PENDING" ? " (waiting)" : ""}`
@@ -803,7 +801,10 @@ function moneyOutPages(
   return pages;
 }
 
-export async function renderPerformanceReportPdf(report: PerformanceReport): Promise<Uint8Array> {
+export async function renderPerformanceReportPdf(
+  report: PerformanceReport,
+  details?: PerformanceDetails,
+): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const ink: Ink = await loadInk(pdf);
   const hostelName = sanitize(report.hostelName).trim() || "Your hostel";
@@ -823,11 +824,180 @@ export async function renderPerformanceReportPdf(report: PerformanceReport): Pro
   runningHeader(second, report, hostelName);
   peoplePage(second, report);
 
-  const pages = [first, second, ...moneyOutPages(pdf, ink, report, hostelName)];
+  moneyOutPages(pdf, ink, report, hostelName, details);
+  if (details) detailPages(pdf, ink, report, hostelName, details);
 
-  pages.forEach((page, index) => drawFooter(page, { note, reference: `Page ${index + 1} of ${pages.length}` }));
+  const pages = pdf.getPages();
+  pages.forEach((page, index) => {
+    const label = `Page ${index + 1} of ${pages.length}`;
+
+    page.drawText(note, { color: FORM_INK, font: ink.regular, size: 9, x: MARGIN.left, y: 56 });
+    page.drawText(label, { color: FORM_INK, font: ink.regular, size: 9, x: PAGE.width - MARGIN.right - ink.regular.widthOfTextAtSize(label, 9), y: 56 });
+  });
 
   return pdf.save();
+}
+
+/**
+ * The people and bills behind the figures: who paid and who still owes, every
+ * payment that came in, who checked in and out, every room type, and what is
+ * still open.
+ */
+function detailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, hostelName: string, x: PerformanceDetails) {
+  const month = monthOnly(report.period.month);
+  const year = report.period.month.split("-")[0] ?? "";
+  const day = (date: Date | string | null) => (date ? shortDay(new Date(date), year) : "-");
+  const f = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), ink, MARGIN.left, sanitize(`${hostelName} - ${periodName(report.period.month)}`), "", true);
+
+  f.section(`Rent for ${month} by resident`);
+  if (x.rent.length === 0) {
+    f.note(`No bills for ${month}.`);
+  } else {
+    const t = f.openTable(
+      { label: "Resident", weight: 112 },
+      { label: "Room", weight: 112 },
+      { label: "Billed", right: true, weight: 62 },
+      { label: "Paid", right: true, weight: 62 },
+      { label: "Still owed", right: true, weight: 62 },
+      { label: "Last paid", weight: 81 },
+    );
+    let billed = 0;
+    let paid = 0;
+    for (const row of x.rent) {
+      billed += row.billed;
+      paid += row.paid;
+      const last = row.paidOn ? `${day(row.paidOn)}${row.method ? `, ${methodLabel(row.method)}` : ""}` : "-";
+      t.row(sanitize(row.name), sanitize(row.room), rupees(row.billed), rupees(row.paid), rupees(Math.max(row.billed - row.paid, 0)), last);
+    }
+    t.total(plural(x.rent.length, "resident"), "", rupees(billed), rupees(paid), rupees(Math.max(billed - paid, 0)), "");
+  }
+
+  f.section(`Money received in ${month}`);
+  if (x.received.length === 0) {
+    f.note(`No payments came in during ${month}.`);
+  } else {
+    f.note(`Every payment that came in during ${month}, whichever month's bill it paid.`);
+    const t = f.openTable(
+      { label: "Date (BS)", weight: 52 },
+      { label: "Resident", weight: 100 },
+      { label: "Room", weight: 100 },
+      { label: "Method", weight: 46 },
+      { label: "Receipt", weight: 118 },
+      { label: "Amount", right: true, weight: 62 },
+    );
+    let total = 0;
+    const byMethod = new Map<string, { amount: number; count: number }>();
+    for (const row of x.received) {
+      total += row.amount;
+      t.row(day(row.at), sanitize(row.name), sanitize(row.room), methodLabel(row.method), sanitize(row.receipt), rupees(row.amount));
+      const label = methodLabel(row.method);
+      const tally = byMethod.get(label) ?? { amount: 0, count: 0 };
+      tally.amount += row.amount;
+      tally.count += 1;
+      byMethod.set(label, tally);
+    }
+    t.total("Total", plural(x.received.length, "payment"), "", "", "", rupees(total));
+    f.section("Received by method");
+    const mt = f.openTable(
+      { label: "Method", weight: 3 },
+      { label: "Payments", right: true, weight: 1.5 },
+      { label: "Amount", right: true, weight: 2 },
+      { label: "Share", right: true, weight: 1.2 },
+    );
+    for (const [label, tally] of [...byMethod.entries()].sort((a, b) => b[1].amount - a[1].amount)) {
+      mt.row(label, count(tally.count), rupees(tally.amount), total > 0 ? `${Math.round((tally.amount / total) * 100)}%` : "-");
+    }
+    mt.total("Total", count(x.received.length), rupees(total), "");
+  }
+
+  f.section("Still owed, all months");
+  if (x.owing.length === 0) {
+    f.note("Nobody owes anything.");
+  } else {
+    const t = f.openTable(
+      { label: "Resident", weight: 2.6 },
+      { label: "Room", weight: 2.2 },
+      { label: "Bills", right: true, weight: 1 },
+      { label: "Oldest", weight: 1.8 },
+      { label: "Owed", right: true, weight: 1.4 },
+    );
+    let owed = 0;
+    let bills = 0;
+    for (const row of x.owing) {
+      owed += row.owed;
+      bills += row.bills;
+      t.row(sanitize(row.name), sanitize(row.room), String(row.bills), row.oldest ? periodName(row.oldest) : "One-off", rupees(row.owed));
+    }
+    t.total(plural(x.owing.length, "resident"), "", String(bills), "", rupees(owed));
+  }
+
+  const moves = (title: string, empty: string, rows: PerformanceDetails["movedIn"]) => {
+    f.section(title);
+    if (rows.length === 0) {
+      f.note(empty);
+      return;
+    }
+    const t = f.openTable({ label: "Date (BS)", weight: 1.2 }, { label: "Resident", weight: 3 }, { label: "Room", weight: 3 });
+    for (const row of rows) t.row(day(row.at), sanitize(row.name), sanitize(row.room));
+  };
+  moves(`Checked in during ${month}`, `Nobody checked in during ${month}.`, x.movedIn);
+  moves(`Checked out during ${month}`, `Nobody checked out during ${month}.`, x.movedOut);
+
+  f.section("Rooms and beds");
+  if (x.rooms.length === 0) {
+    f.note("No rooms are set up yet.");
+  } else {
+    const multi = x.rooms[0]?.hostel !== "";
+    const rate = (occupied: number, beds: number) => (beds > 0 ? `${Math.round((occupied / beds) * 100)}%` : "-");
+    const t = f.openTable(
+      ...(multi ? [{ label: "Hostel", weight: 2.4 }] : []),
+      { label: "Room type", weight: 3 },
+      { label: "Rooms", right: true, weight: 1 },
+      { label: "Beds", right: true, weight: 1 },
+      { label: "Occupied", right: true, weight: 1.2 },
+      { label: "Free", right: true, weight: 1 },
+      { label: "Occupancy", right: true, weight: 1.3 },
+    );
+    const sum = { beds: 0, free: 0, occupied: 0, rooms: 0 };
+    for (const row of x.rooms) {
+      sum.rooms += row.rooms;
+      sum.beds += row.beds;
+      sum.occupied += row.occupied;
+      sum.free += row.free;
+      const cells = [human(row.type), count(row.rooms), count(row.beds), count(row.occupied), count(row.free), rate(row.occupied, row.beds)];
+      t.row(...(multi ? [sanitize(row.hostel), ...cells] : cells));
+    }
+    const total = [count(sum.rooms), count(sum.beds), count(sum.occupied), count(sum.free), rate(sum.occupied, sum.beds)];
+    t.total(...(multi ? ["Total", "", ...total] : ["Total", ...total]));
+  }
+
+  f.section("Open complaints");
+  if (x.complaints.length === 0) {
+    f.note("No complaints are open.");
+  } else {
+    const t = f.openTable(
+      { label: "Raised (BS)", weight: 1.2 },
+      { label: "Complaint", weight: 3.4 },
+      { label: "Category", weight: 1.5 },
+      { label: "Status", weight: 1.3 },
+      { label: "Due", weight: 1 },
+    );
+    for (const row of x.complaints) t.row(day(row.at), sanitize(row.title), human(row.category), human(row.status), row.late ? "Past due" : "On time");
+  }
+
+  f.section("Open repairs");
+  if (x.repairs.length === 0) {
+    f.note("No repairs are open.");
+  } else {
+    const t = f.openTable(
+      { label: "Raised (BS)", weight: 1.2 },
+      { label: "Repair", weight: 3.4 },
+      { label: "Category", weight: 1.5 },
+      { label: "Priority", weight: 1.1 },
+      { label: "Status", weight: 1.3 },
+    );
+    for (const row of x.repairs) t.row(day(row.at), sanitize(row.title), human(row.category), human(row.priority), human(row.status));
+  }
 }
 
 /** `performance-2083-05.pdf`. */

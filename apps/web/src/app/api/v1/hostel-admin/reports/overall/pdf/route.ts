@@ -13,7 +13,9 @@ import {
   renderOverallPdf,
 } from "@/modules/reports/overall-pdf";
 import { renderPerformanceReportPdf } from "@/modules/reports/performance-report-pdf";
+import { getPerformanceDetails } from "@/modules/reports/performance-details.service";
 import { getHostelPerformanceReport } from "@/modules/reports/performance-report.service";
+import { hostelFilter } from "@/modules/reports/report.service";
 import { buildStatement, renderStatementPdf } from "@/modules/reports/statement-pdf";
 
 export const runtime = "nodejs";
@@ -63,7 +65,8 @@ export async function GET(request: NextRequest) {
 
         collected = report.finance.collected;
         due = report.finance.outstanding;
-        parts.push(await renderPerformanceReportPdf(report));
+        const details = await getPerformanceDetails(hostelFilter(scoped), report.period.month);
+        parts.push(await renderPerformanceReportPdf(report, details));
       } else {
         parts.push(await renderStatementPdf(statement, branch.name));
       }

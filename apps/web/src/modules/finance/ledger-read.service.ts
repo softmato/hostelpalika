@@ -212,7 +212,7 @@ export function ledgerFilterFor(scope: LedgerScope): Record<string, unknown> {
  * `paidDate` and `method` are properties of *a payment*, and the ledger's answer
  * is "the latest settled one".
  */
-function ledgerPipeline(scope: LedgerScope): PipelineStage[] {
+export function ledgerPipeline(scope: LedgerScope): PipelineStage[] {
   const stages: PipelineStage[] = [
     { $match: ledgerFilterFor(scope) },
     {

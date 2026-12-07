@@ -1620,11 +1620,15 @@ func sortStable[T any](rows []T, less func(a, b T) bool) {
 }
 
 // PerformanceFor is getHostelPerformanceReport for a principal already narrowed to one
-// hostel, as the all-branches document builds it.
+// hostel, as the all-branches document builds it, with the PDF's detail lists.
 func (a *Admin) PerformanceFor(ctx context.Context, p *authz.Principal, month string) (ordered.Map, error) {
 	s, err := hostelScope(p, "")
 	if err != nil {
 		return nil, err
 	}
-	return a.Performance(ctx, p, s, month)
+	report, err := a.Performance(ctx, p, s, month)
+	if err != nil {
+		return nil, err
+	}
+	return a.withDetails(ctx, s, report)
 }
