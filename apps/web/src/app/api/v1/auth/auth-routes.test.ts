@@ -128,7 +128,7 @@ describe("phase 1 auth routes", () => {
           email: "public@example.com",
           name: "Public User",
           otpChallengeId: "64f0f0f0f0f0f0f0f0f0f0f0",
-          password: "ChangeMe123!",
+          password: "owner-test-password-1",
         },
         { "x-hostelhub-client": "mobile" },
       ),

@@ -4,6 +4,9 @@ import {
   ArrowRight,
   BedDouble,
   ChefHat,
+  Layers,
+  Monitor,
+  Moon,
   Receipt,
   Search,
   ShieldCheck,
@@ -16,8 +19,11 @@ import {
 } from "@/components/icons";
 import type { IconComponent } from "@/components/icons";
 import Link from "next/link";
+import { useRef, useState } from "react";
 
+import CardSwap, { type CardSwapHandle } from "@/components/react-bits/card-swap";
 import { useSiteConfig } from "@/components/site-config-provider";
+import { HOME_FEATURE_KEYS, SOFTWARE_FEATURES, type SoftwareFeatureKey } from "@/lib/software-features";
 
 type Tile = { Icon: IconComponent; body: string; title: string };
 
@@ -109,20 +115,123 @@ function TileGrid({ columns, tiles }: { columns: string; tiles: Tile[] }) {
   );
 }
 
+const FEATURE_ICON: Partial<Record<SoftwareFeatureKey, IconComponent>> = {
+  billing: Receipt,
+  branches: Layers,
+  collection: Wallet,
+  portal: Monitor,
+  rooms: BedDouble,
+  safety: Moon,
+};
+
+const HOME_FEATURES = HOME_FEATURE_KEYS.map(
+  (key) => SOFTWARE_FEATURES.find((feature) => feature.key === key)!,
+);
+
+/** Time each card stays in front; the active row's bar fills over the same time. Runs on its own, hover or not. */
+const SWAP_DELAY = 2600;
+
 export function HomePlatformSection() {
   const { siteName } = useSiteConfig().identity;
+  const swapRef = useRef<CardSwapHandle>(null);
+  const [active, setActive] = useState(0);
 
   return (
-    // Visually hidden, still in the HTML for search engines and LLM crawlers.
-    <section className="sr-only">
-      <div className="mx-auto max-w-[1448px] px-4 sm:px-6">
-        <span className="text-xs font-bold uppercase tracking-wide text-brand-teal">
-          What {siteName} is
-        </span>
-        <h2 className="mt-2 max-w-3xl font-heading text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">
-          The hostel management eco-software for Nepal
-        </h2>
-        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+    <section aria-labelledby="home-software-title" className="mx-auto max-w-[1448px] px-4 py-10 sm:px-6">
+      <div className="grid items-center gap-8 overflow-hidden rounded-[2rem] border border-border bg-card p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wide text-brand-teal">For hostel owners</span>
+          <h2
+            className="mt-2 font-heading text-3xl font-extrabold leading-tight text-foreground sm:text-4xl"
+            id="home-software-title"
+          >
+            Hostel management software for Nepal
+          </h2>
+
+          <ol className="mt-6 space-y-1">
+            {HOME_FEATURES.map((feature, index) => {
+              const Icon = FEATURE_ICON[feature.key] ?? Receipt;
+              const on = index === active;
+              return (
+                <li key={feature.key}>
+                  <button
+                    aria-current={on ? "true" : undefined}
+                    className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-left transition ${on ? "bg-brand-teal/10" : "hover:bg-muted"}`}
+                    onClick={() => swapRef.current?.show(index)}
+                    type="button"
+                  >
+                    <span
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-lg transition ${on ? "bg-brand-teal text-white" : "bg-brand-teal/10 text-brand-teal"}`}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="text-sm font-extrabold text-foreground">{feature.label}</span>
+                    {on ? (
+                      <span
+                        aria-hidden
+                        className="hp-progress absolute inset-x-0 bottom-0 h-0.5 origin-left bg-brand-teal"
+                        key={active}
+                        style={{ "--progress-ms": `${SWAP_DELAY}ms` } as React.CSSProperties}
+                      />
+                    ) : null}
+                  </button>
+                  <div
+                    className={`grid transition-[grid-template-rows] duration-300 ${on ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="px-3 pb-2 pl-15 pt-1 text-sm leading-relaxed text-muted-foreground">
+                        <strong className="text-foreground">{feature.title}.</strong> {feature.body}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-teal px-5 py-3 text-sm font-bold text-white transition hover:brightness-105"
+              href="/hostel-management-software"
+            >
+              See the hostel management software <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:bg-muted"
+              href="/register-hostel"
+            >
+              List your hostel
+            </Link>
+          </div>
+        </div>
+
+        <div className="relative h-[300px] sm:h-[400px] lg:h-[460px]">
+          <div
+            aria-hidden
+            className="absolute inset-[10%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--brand-teal)_22%,transparent),transparent)] blur-2xl"
+          />
+          <CardSwap
+            ariaLabel={`${siteName} screens`}
+            cardDistance={48}
+            delay={SWAP_DELAY}
+            height={380}
+            items={HOME_FEATURES.map((feature) => {
+              const Icon = FEATURE_ICON[feature.key] ?? Receipt;
+              return { alt: feature.alt, icon: <Icon className="size-3.5" />, image: feature.image, title: feature.label };
+            })}
+            onChange={setActive}
+            pauseOnHover={false}
+            ref={swapRef}
+            speed={1.6}
+            verticalDistance={52}
+            width={520}
+          />
+        </div>
+      </div>
+
+      {/* The longer story stays in the HTML for search engines and LLM crawlers. */}
+      <div className="sr-only">
+        <p>
           {siteName} has two sides on one platform. Students and parents search, compare and book
           verified boys, girls and co-living hostels. Hostels run on the same platform: owners,
           wardens, cooks, residents, parents and service providers each get their own screens, so
@@ -130,47 +239,15 @@ export function HomePlatformSection() {
           by one system built around the hostel&apos;s daily life — rooms, rent, food, attendance,
           safety, expenses and records.
         </p>
-
-        <h3 className="mt-10 text-lg font-extrabold text-foreground">
-          One platform, a seat for everyone in the hostel
-        </h3>
-        <TileGrid columns="sm:grid-cols-2 lg:grid-cols-3" tiles={ROLES} />
-
-        <h3 className="mt-12 text-lg font-extrabold text-foreground">
-          Built for the person who runs the hostel
-        </h3>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        <h3>One platform, a seat for everyone in the hostel</h3>
+        <TileGrid columns="" tiles={ROLES} />
+        <h3>Built for the person who runs the hostel</h3>
+        <p>
           Hostel owners spend the month chasing rent, checking screenshots and answering parents.
           {siteName} takes that work off the owner&apos;s desk.
         </p>
-        <TileGrid columns="sm:grid-cols-2 lg:grid-cols-3" tiles={OWNER_BENEFITS} />
-
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-teal px-5 py-3 text-sm font-bold text-white transition hover:brightness-105"
-            href="/hostel-management-software"
-          >
-            See the hostel management software <ArrowRight className="size-4" />
-          </Link>
-          <Link
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:bg-muted"
-            href="/register-hostel"
-          >
-            List your hostel
-          </Link>
-          <Link
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:bg-muted"
-            href="/plans-pricing"
-          >
-            Plans &amp; pricing
-          </Link>
-          <Link
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-bold text-foreground transition hover:bg-muted"
-            href="/features"
-          >
-            All features
-          </Link>
-        </div>
+        <TileGrid columns="" tiles={OWNER_BENEFITS} />
+        <Link href="/plans-pricing">Plans &amp; pricing</Link> <Link href="/features">All features</Link>
       </div>
     </section>
   );

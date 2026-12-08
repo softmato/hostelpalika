@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/action-grid";
 import { Glyph } from "@/components/ui/glyph";
 import { Text } from "@/components/ui/text";
-import { roleAccent } from "@/constants/theme";
+import { roleColor } from "@/lib/hostel-theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
 import type { AdminHostel } from "@/lib/admin-api";
@@ -626,7 +626,7 @@ export function ServiceGrid({
    */
   onPrefetch?: (href: string) => void;
 }) {
-  const { colors, scheme } = useAppTheme();
+  const { colors, hostelTheme, scheme } = useAppTheme();
   const { locked } = useKycLock();
 
   // Finance, Expenses and Stock sit in the row above, so no second door here.
@@ -672,7 +672,7 @@ export function ServiceGrid({
   ] as const;
 
   const glyph = {
-    admin: roleAccent.ADMIN[scheme],
+    admin: roleColor("ADMIN", scheme, hostelTheme),
     brand: colors.primary,
     danger: colors.destructive,
     success: colors.success,
@@ -824,7 +824,7 @@ export function QuickActions({
   /** Omitted for a warden — see the note above. */
   onStore?: () => void;
 }) {
-  const { colors, scheme } = useAppTheme();
+  const { colors, hostelTheme, scheme } = useAppTheme();
   const { locked } = useKycLock();
 
   return (
@@ -849,7 +849,7 @@ export function QuickActions({
         )}
         <KycFrost center className="flex-1" frozen={locked} label="Add resident">
           <ActionCell
-            glyph={roleAccent.ADMIN[scheme]}
+            glyph={roleColor("ADMIN", scheme, hostelTheme)}
             icon="person-add"
             label="Add resident"
             onPress={onNewResident}

@@ -681,6 +681,57 @@ html.dark {
   animation: kyc-focus-pulse 1.2s ease-out 2;
 }
 
+/*
+ * Custom Branding themes (Max). `useHostelTheme` puts the chosen theme's shades
+ * on <html> as --t-*; these rules hand them to the brand tokens. Without the
+ * attribute nothing here applies and the platform green stands. The `.dark`
+ * descendant covers blocks that wear `.dark` themselves (the page header).
+ */
+html[data-hostel-theme] {
+  --primary: var(--t);
+  --brand-teal: var(--t);
+  --brand-teal-soft: color-mix(in srgb, var(--t) 10%, transparent);
+  --role-platform: var(--t);
+  --role-platform-soft: var(--t-soft);
+  --role-admin: var(--t);
+  --role-admin-soft: var(--t-soft);
+  --role-resident: var(--t);
+  --role-resident-soft: var(--t-soft);
+  --role-guardian: var(--t);
+  --role-guardian-soft: var(--t-soft);
+  --role-team: var(--t);
+  --role-team-soft: var(--t-soft);
+  --hero: var(--t);
+  --hero-to: var(--t-deep);
+  --chart-1: var(--t);
+  --sidebar-primary: var(--t);
+  --color-emerald-50: var(--t-soft);
+  --color-emerald-500: var(--t-bright);
+  --color-emerald-600: var(--t);
+  --color-emerald-700: var(--t-deep);
+}
+
+html.dark[data-hostel-theme],
+html[data-hostel-theme] .dark {
+  --primary: var(--t-bright);
+  --primary-foreground: var(--t-on);
+  --brand-teal: var(--t);
+  --brand-teal-soft: color-mix(in srgb, var(--t) 18%, transparent);
+  --role-platform: var(--t-bright);
+  --role-platform-soft: var(--t-soft-dark);
+  --role-admin: var(--t-bright);
+  --role-admin-soft: var(--t-soft-dark);
+  --role-resident: var(--t-bright);
+  --role-resident-soft: var(--t-soft-dark);
+  --role-guardian: var(--t-bright);
+  --role-guardian-soft: var(--t-soft-dark);
+  --role-team: var(--t-bright);
+  --role-team-soft: var(--t-soft-dark);
+  --chart-1: var(--t-bright);
+  --sidebar-primary: var(--t-bright);
+  --sidebar-primary-foreground: var(--t-on);
+}
+
 @keyframes kyc-focus-pulse {
   from {
     box-shadow: 0 0 0 0 var(--brand-teal-soft), 0 0 0 0 rgba(10, 138, 75, 0.35);
@@ -916,6 +967,9 @@ html.dark {
   animation: hp-float 4.5s ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
 }
+/* A bar that fills once over --progress-ms (the home card stack's swap timer). */
+@keyframes hp-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hp-progress { animation: hp-progress var(--progress-ms, 5s) linear both; }
 @property --hp-angle {
   syntax: "<angle>";
   inherits: false;
@@ -948,7 +1002,7 @@ html.dark {
   animation: hp-border-spin 2.6s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hp-float, .hp-card:hover::before { animation: none; }
+  .hp-float, .hp-card:hover::before, .hp-progress { animation: none; }
 }
 
 /* Step connectors: a dashed line that flows toward the next step, with a nudging arrow head. */
@@ -1049,6 +1103,16 @@ html.dark {
   .room-fresh {
     animation-duration: 0.01s;
   }
+}
+
+/* The home page sets every heading in the Plans & Pricing title's face: Open Sans, tight, bold. */
+.home-type :is(h1, h2, h3, h4) {
+  font-family: var(--font-open-sans), var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.home-type :is(h1, h2) {
+  font-weight: 700;
 }
 
 /* Money. Manrope for every amount, with digits of equal width so columns line up.

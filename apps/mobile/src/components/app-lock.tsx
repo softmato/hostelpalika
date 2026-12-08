@@ -346,6 +346,8 @@ const STATUS_COPY: Record<LockStatus, string> = {
 function LockScreen({ account }: { account: ApiUser }) {
   const dispatch = useAppDispatch();
   const { colors } = useAppTheme();
+  // Custom Branding: the hostel's own logo and name, saved from the last read.
+  const brand = useAppSelector((state) => state.ui.hostelBranding);
   const insets = useSystemInsets();
   const mailbox = hasMailbox(account);
   const hasPin = account.hasLockPin === true;
@@ -505,8 +507,13 @@ function LockScreen({ account }: { account: ApiUser }) {
   const header = (
     <>
       <Animated.View className="items-center gap-2" entering={FadeInDown.duration(240)}>
-        <Image cachePolicy="memory-disk" contentFit="contain" source={logo.mark} style={{ height: 48, width: 48 }} />
-        <Text variant="title">{APP_NAME}</Text>
+        <Image
+          cachePolicy="memory-disk"
+          contentFit="contain"
+          source={brand?.logoUrl ? { uri: brand.logoUrl } : logo.mark}
+          style={{ height: 48, width: 48 }}
+        />
+        <Text variant="title">{brand?.name ?? APP_NAME}</Text>
       </Animated.View>
 
       <Animated.View

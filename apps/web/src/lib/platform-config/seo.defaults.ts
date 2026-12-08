@@ -334,7 +334,7 @@ export const DEFAULT_SEO: SeoConfig = {
     about: {
       description:
         "{siteName} is a hostel platform for Nepal — find verified hostels, and run a hostel's residents, rent, food and safety. A product of Softmato, Kathmandu.",
-      title: "About {siteName}",
+      title: "About {siteName} — Hostel Platform & Software, Nepal",
     },
     community: {
       description:
@@ -358,13 +358,13 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     home: {
       description:
-        "{siteName} is hostel management software for Nepal: owners, wardens, cooks, residents and parents manage rent, food and attendance. Find verified boys, girls and co-living hostels with photos, rent and reviews.",
+        "Find verified boys, girls and co-living hostels in Nepal, and run your hostel on {siteName} — hostel management software for rent, rooms, food and attendance.",
       title: "{siteName} — Hostels in Nepal & Hostel Management Software",
     },
     hostels: {
       description:
         "Search verified hostels in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara and more. Filter by area, rent, room type, food and facilities, then compare and enquire.",
-      title: "Best Hostels in Nepal — Compare Verified Boys, Girls & Co-living Hostels",
+      title: "Best Hostels in Nepal — Verified Boys, Girls & Co-living",
     },
     login: {
       description:
@@ -409,7 +409,7 @@ export const DEFAULT_SEO: SeoConfig = {
     software: {
       description:
         "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",
-      title: "Best Hostel Management Software in Nepal — Hostel Management System",
+      title: "Best Hostel Management Software in Nepal",
     },
     terms: {
       description:
@@ -441,6 +441,26 @@ export const DEFAULT_SEO: SeoConfig = {
       },
       {
         answer:
+          "Yes. Every Bikram Sambat month each resident's rent bill is made from the rate card for their room type, with no button to press. The joining bill, a part month on move-in and the last month on move-out are worked out for you, due reminders go to residents on their own, and an optional late fine can be added per day after a grace period.",
+        question: "Does {siteName} raise rent bills automatically?",
+      },
+      {
+        answer:
+          "Yes. A small hostel can be run by the owner alone from one phone. A big hostel adds wardens and cooks, each with their own login and only the permissions the owner gives. On the Max plan there is no resident limit, and each branch keeps its own rooms, rent, staff, KYC and payout account while Overall shows every branch side by side with one plan bill.",
+        question: "Can {siteName} handle a large hostel or many branches?",
+      },
+      {
+        answer:
+          "Yes. The owner portal works in any web browser and the {siteName} app on Android, on the same account, so collections, dues, occupancy, night status and expenses are live wherever you are, and a notification arrives as payments, requests and complaints come in.",
+        question: "Can I manage my hostel from anywhere?",
+      },
+      {
+        answer:
+          "A spreadsheet is free and works for a small house with one person keeping it. Once you have more residents, staff who share the work, or parents who ask what has been paid, {siteName} raises the monthly bills itself, checks payment screenshots, gives each role its own login and lists your hostel in search. The full side-by-side comparison is on the {siteName} vs Excel page.",
+        question: "Is hostel management software better than Excel?",
+      },
+      {
+        answer:
           "The owner sets up the hostel, rooms and rent and invites the team. Wardens handle residents, rooms, payment checks and night status; cooks see the menu and head count; residents see their bills, receipts and a statement PDF with a running balance; parents see only their own child's fees, notices and safety alerts. Each person signs in to their own account and sees only their part.",
         question: "How do owners, wardens, cooks, residents and parents use {siteName} together?",
       },
@@ -448,11 +468,6 @@ export const DEFAULT_SEO: SeoConfig = {
         answer:
           "Each account has its own 4-digit app-lock PIN. The app opens with the PIN or a fingerprint, and every web portal asks for the PIN before it opens. After ten wrong tries the PIN is blocked until it is reset with a code sent to the account's email.",
         question: "How is the {siteName} app kept secure?",
-      },
-      {
-        answer:
-          "A spreadsheet is free and works for a small house with one person keeping it. Once you have more residents, staff who share the work, or parents who ask what has been paid, {siteName} raises the monthly bills itself, checks payment screenshots, gives each role its own login and lists your hostel in search. The full side-by-side comparison is on the {siteName} vs Excel page.",
-        question: "Is hostel management software better than Excel?",
       },
       {
         answer:

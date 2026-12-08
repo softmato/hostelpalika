@@ -62,7 +62,7 @@ var (
 )
 
 // What a PIN-locked browser may still call: the unlock, its reset, signing out.
-var openWhilePinLocked = []string{"/api/v1/auth/lock-pin", "/api/v1/auth/biometric/", "/api/v1/auth/logout"}
+var openWhilePinLocked = []string{"/api/v1/account/branding", "/api/v1/auth/lock-pin", "/api/v1/auth/biometric/", "/api/v1/auth/logout"}
 
 // Guards holds what every guard reads.
 type Guards struct {

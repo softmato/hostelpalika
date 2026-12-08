@@ -1,5 +1,7 @@
 # SEO — HostelPalika
 
+> 2026-12-07: the full audit, competitor research, keyword map, content roadmap, growth plan and
+> implementation log are in [`docs/seo/`](seo/SEO_AUDIT.md). This file stays the item tracker.
 The tracker and the keyword map for search. Work one item at a time: code it, verify it
 (`web:typecheck`, `web:lint`, `web:test`), then flip `☐` to `☑`. `◐` = partial, with a note.
 
@@ -262,7 +264,7 @@ Sequence matters; each step unlocks the next.
    Nepali startup/tech listings; ask onboarded hostels to link to their HostelPalika page.
 7. Record one short walkthrough per feature and upload it on the service's Plans & Pricing entry —
    the service pages already have a slot for it.
-8. Publish real guides only when they are written; `/blog` stays `noindex` until then.
+8. ☑ 2026-12-07: `/blog` is real now — five owner guides (`lib/articles.ts`), indexed and in the sitemap.
 9. **softmato.com still calls this product HostelHub** (`D:\company`). `/products` links to
    `/products/hostelhub`, that page is titled "HostelHub · Softmato", and neither page links to
    `hostelpalika.com` once. softmato.com is the one domain Google already trusts for this company,

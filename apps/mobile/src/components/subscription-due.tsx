@@ -10,10 +10,12 @@ import { Card } from "@/components/ui/card";
 import { Glyph } from "@/components/ui/glyph";
 import { ListRow } from "@/components/ui/list-row";
 import { Money } from "@/components/ui/money";
+import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { useDates } from "@/hooks/use-dates";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { type AdminSubscription, hasClaimInReview } from "@/lib/admin-api";
+import { rechargedTo } from "@/lib/admin-home";
 
 /**
  * "Pay this much, by this date" — the plan shortfall a team registration leaves.
@@ -270,5 +272,89 @@ export function FreeMonthCard({
         </View>
       </View>
     </Card>
+  );
+}
+
+/** Seconds "I got it" stays locked, so a stray tap cannot dismiss the sheet unread. */
+const RECHARGED_LOCK_SECONDS = 3;
+
+/**
+ * "Plan recharged" — once per extension of the plan, on this phone.
+ *
+ * The phone keeps the last `currentPeriodEnd` it saw; when the live one is
+ * later the plan was recharged (superadmin Recharge, an online payment, a
+ * confirmed claim) and this sheet says so. The first sight is only remembered,
+ * and a free month is FreeMonthCard's news, not this one. For its first
+ * 3 seconds nothing closes it: no backdrop, drag, back or button.
+ */
+export function PlanRechargedSheet({ state }: { state: AdminSubscription | null }) {
+  const dates = useDates();
+  const { colors } = useAppTheme();
+  const subscription = state?.subscription;
+  const end = subscription?.currentPeriodEnd ?? null;
+  const key = subscription?.id ? `plan-recharged:${subscription.id}` : null;
+  const showable = subscription?.status === "ACTIVE" && !subscription.freeMonthNow;
+  const [shown, setShown] = useState<string | null>(null);
+  const [left, setLeft] = useState(RECHARGED_LOCK_SECONDS);
+
+  useEffect(() => {
+    if (!key || !end) return;
+    let active = true;
+    AsyncStorage.getItem(key)
+      .then((seen) => {
+        if (!active) return;
+        const to = rechargedTo(seen, end, showable);
+        if (!to) {
+          if (seen !== end) void AsyncStorage.setItem(key, end);
+          return;
+        }
+        setLeft(RECHARGED_LOCK_SECONDS);
+        setShown(to);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [end, key, showable]);
+
+  useEffect(() => {
+    if (!shown || left <= 0) return;
+    const timer = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [left, shown]);
+
+  const locked = left > 0;
+
+  function close() {
+    if (locked || !shown || !key) return;
+    void AsyncStorage.setItem(key, shown).catch(() => undefined);
+    setShown(null);
+  }
+
+  return (
+    <Sheet fitContent locked={locked} onClose={close} open={shown !== null}>
+      <View className="items-center gap-3 pb-2 pt-4">
+        <View className="h-28 w-28 items-center justify-center rounded-full bg-brand-soft">
+          <Glyph color={colors.brand} name="gift" size={52} strokeWidth={2.2} />
+        </View>
+        <View className="flex-row items-center gap-1.5">
+          <Glyph color={colors.brand} name="sparkles" size={18} />
+          <Text className="text-center" variant="title">
+            Plan recharged
+          </Text>
+        </View>
+        <Text className="text-center" variant="muted">
+          Your {subscription?.planName ? `${subscription.planName} plan` : "plan"} is recharged
+          {subscription?.lifetimeSince ? " for life" : shown ? ` · runs until ${dates.dateLong(shown)}` : ""}. Enjoy!
+        </Text>
+      </View>
+      <View className="pt-4">
+        <Button
+          disabled={locked}
+          label={locked ? `I got it (${left})` : "I got it"}
+          onPress={close}
+        />
+      </View>
+    </Sheet>
   );
 }

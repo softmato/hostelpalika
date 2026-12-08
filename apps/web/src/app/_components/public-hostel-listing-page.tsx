@@ -12,7 +12,7 @@ import {
 } from "@/components/icons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { useHostels } from "@/hooks/use-hostels";
 import { compareListingTier, PAID_PLACEMENT_NOTE } from "@/lib/listing-tier";
@@ -26,7 +26,7 @@ import {
 import { useUiStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 import { HostelCard, HostelListCard, NepalBannerGraphic, PublicShell } from "./shared";
-import { hasFood, mapPublicHostelToSummary } from "./public-hostel-data";
+import { hasFood, mapPublicHostelToSummary, type PublicHostel } from "./public-hostel-data";
 import { facilityOptions } from "./registration-fields";
 
 function hostelTypeQuery(value: string) {
@@ -87,34 +87,17 @@ function dietLabel(value: string | null): string | undefined {
   return undefined;
 }
 
-function PublicHostelListingPageContent() {
+const NO_IDS: string[] = [];
+const subscribeNothing = () => () => {};
+
+/**
+ * Seeds the filters from the deep link. Its own Suspense island: reading
+ * `useSearchParams` in the page body made the whole listing render client-only,
+ * so crawlers got a skeleton and no hostels.
+ */
+function DeepLinkFilters() {
   const searchParams = useSearchParams();
-
-  const {
-    area: selectedArea,
-    budget: selectedBudget,
-    college: selectedCollege,
-    diet: selectedDiet,
-    facilities: selectedFacilities,
-    food: selectedFood,
-    query,
-    reset,
-    room: selectedRoom,
-    sortBy,
-    stay: selectedStay,
-    type: selectedType,
-    update,
-    viewMode,
-  } = useHostelFiltersStore();
-
-  const compareIds = useComparisonStore((state) => state.ids);
-  const toggleCompare = useComparisonStore((state) => state.toggle);
-  const clearCompare = useComparisonStore((state) => state.clear);
-
-  const mobileFiltersOpen = useUiStore((state) => state.mobileFiltersOpen);
-  const setMobileFiltersOpen = useUiStore((state) => state.setMobileFiltersOpen);
-
-  const [facilitySearch, setFacilitySearch] = useState("");
+  const update = useHostelFiltersStore((state) => state.update);
 
   // Seed the filters from the deep link (zustand action, not React setState —
   // safe inside an effect). The hero search resolves a sentence into these
@@ -160,6 +143,39 @@ function PublicHostelListingPageContent() {
     }
   }, [deepLink, update]);
 
+  return null;
+}
+
+function PublicHostelListingPageContent({ initialHostels }: { initialHostels?: PublicHostel[] }) {
+  const {
+    area: selectedArea,
+    budget: selectedBudget,
+    college: selectedCollege,
+    diet: selectedDiet,
+    facilities: selectedFacilities,
+    food: selectedFood,
+    query,
+    reset,
+    room: selectedRoom,
+    sortBy,
+    stay: selectedStay,
+    type: selectedType,
+    update,
+    viewMode,
+  } = useHostelFiltersStore();
+
+  // The tray lives in localStorage; the server renders it empty, so hydrate empty too.
+  const storedCompareIds = useComparisonStore((state) => state.ids);
+  const compareIds = useSyncExternalStore(subscribeNothing, () => storedCompareIds, () => NO_IDS);
+  const toggleCompare = useComparisonStore((state) => state.toggle);
+  const clearCompare = useComparisonStore((state) => state.clear);
+
+  const mobileFiltersOpen = useUiStore((state) => state.mobileFiltersOpen);
+  const setMobileFiltersOpen = useUiStore((state) => state.setMobileFiltersOpen);
+
+  const [facilitySearch, setFacilitySearch] = useState("");
+
+
   // Debounce the search term that actually drives the query, so typing does not
   // fire a request per keystroke.
   const [debouncedQuery, setDebouncedQuery] = useState(query);
@@ -194,7 +210,7 @@ function PublicHostelListingPageContent() {
     selectedType,
   ]);
 
-  const { data, error, isError, isPending } = useHostels(apiParams);
+  const { data, error, isError, isPending } = useHostels(apiParams, initialHostels);
   const hostels = useMemo(() => data?.hostels ?? [], [data]);
   const message = isError
     ? error instanceof Error
@@ -838,10 +854,13 @@ function PublicHostelListingPageContent() {
   );
 }
 
-export function PublicHostelListingPage() {
+export function PublicHostelListingPage({ initialHostels }: { initialHostels?: PublicHostel[] }) {
   return (
-    <Suspense fallback={null}>
-      <PublicHostelListingPageContent />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <DeepLinkFilters />
+      </Suspense>
+      <PublicHostelListingPageContent initialHostels={initialHostels} />
+    </>
   );
 }

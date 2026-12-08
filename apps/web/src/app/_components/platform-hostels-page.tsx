@@ -50,12 +50,21 @@ import { Role } from "@/lib/roles";
 import { platformEndpoints } from "@/lib/platform-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { DemoDataBadge, Hostel, type HostelPortal, Message } from "./core-portal-shared";
+import {
+  actionsForHostel,
+  approveBlock,
+  type ApprovalAction,
+  isApproved,
+  isAwaitingDecision,
+  isWithOwner,
+  kycLabel,
+} from "./hostel-approval-rules";
 
 /**
  * Approval decisions only. Publishing, unpublishing and archiving are what the
  * public sees, so they live on Listings; plan money lives on Subscriptions.
  */
-type ActionKey = "approve" | "reject" | "request-documents";
+type ActionKey = ApprovalAction;
 
 type VerificationDocument = {
   createdAt: string | null;
@@ -133,14 +142,13 @@ const REQUIRED_DOCUMENTS = [
 ];
 
 /**
- * Approval and KYC are two readings of the same queue, so the tabs mix both
- * axes on purpose: the decision stages plus the cross-cutting document queue,
- * which can hold hostels sitting at any approval stage. Live vs not-live is a
- * Listings question, so "Approved" counts published hostels too.
+ * Our queue first, then what is still with the owner (drafts, unsent or sent-back
+ * KYC, dummy branches), so the queue only holds what needs a decision. Live vs
+ * not-live is a Listings question, so "Approved" counts published hostels too.
  */
 const TABS = [
-  { key: "PENDING", label: "Pending Approval" },
-  { key: "KYC", label: "KYC Queue" },
+  { key: "PENDING", label: "Pending approval" },
+  { key: "OWNER", label: "Not submitted" },
   { key: "APPROVED", label: "Approved" },
   { key: "REJECTED", label: "Rejected" },
   { key: "ALL", label: "All" },
@@ -148,46 +156,18 @@ const TABS = [
 
 const PAGE_SIZE = 10;
 
-const isApproved = (hostel: Hostel) =>
-  hostel.status === "APPROVED" || hostel.status === "PUBLISHED";
-
-const isAwaitingApproval = (hostel: Hostel) =>
-  hostel.status === "PENDING_APPROVAL" || hostel.status === "DRAFT";
-
-const isAwaitingKyc = (hostel: Hostel) =>
-  hostel.verificationStatus === "PENDING" || hostel.verificationStatus === "UNDER_REVIEW";
-
 function matchesTab(hostel: Hostel, tab: string) {
   switch (tab) {
     case "PENDING":
-      return isAwaitingApproval(hostel);
-    case "KYC":
-      return isAwaitingKyc(hostel);
+      return isAwaitingDecision(hostel);
+    case "OWNER":
+      return isWithOwner(hostel);
     case "APPROVED":
       return isApproved(hostel);
     case "REJECTED":
       return hostel.status === "REJECTED";
     default:
       return true;
-  }
-}
-
-/**
- * Only the decisions valid for a hostel's current status — "approve" on one
- * already approved is a no-op button, not a real choice. A published hostel
- * has no approval decision left; pulling it is Unpublish, on Listings.
- */
-function actionsForHostel(hostel: Hostel): ActionKey[] {
-  switch (hostel.status) {
-    case "DRAFT":
-    case "PENDING_APPROVAL":
-      return ["approve", "request-documents", "reject"];
-    case "APPROVED":
-      return ["reject"];
-    case "REJECTED":
-      return ["approve", "request-documents"];
-    default:
-      return [];
   }
 }
 
@@ -244,6 +224,15 @@ export const PlatformHostelsPageContent = memo(function PlatformHostelsPageConte
   const hostels = useMemo(
     () => hostelsResource.data?.hostels ?? [],
     [hostelsResource.data],
+  );
+  const selectedHostel = hostels.find((hostel) => hostel.id === selectedId) ?? null;
+  // Same resource (and cache) the review page's lock reads, asked only when the
+  // agreement decides it. Superadmin only; a moderator gets an error and the
+  // server's own refusal is the gate.
+  const agreementResource = usePortalResource<{ agreement: unknown }>(
+    selectedHostel?.kyc?.status === "SUBMITTED"
+      ? `/api/v1/platform/hostels/${encodeURIComponent(selectedHostel.id)}/agreement`
+      : null,
   );
   const state = hostelsResource.state;
   const detail = detailResource.data ?? null;
@@ -394,8 +383,8 @@ A new temporary password is issued. Any earlier one stops working.`,
   const counts = useMemo(
     () => ({
       approved: hostels.filter(isApproved).length,
-      kycPending: hostels.filter(isAwaitingKyc).length,
-      pendingApproval: hostels.filter(isAwaitingApproval).length,
+      pendingApproval: hostels.filter(isAwaitingDecision).length,
+      withOwner: hostels.filter(isWithOwner).length,
       total: hostels.length,
     }),
     [hostels],
@@ -434,8 +423,13 @@ A new temporary password is issued. Any earlier one stops working.`,
     setPage(1);
   };
 
-  const selectedHostel = hostels.find((hostel) => hostel.id === selectedId) ?? null;
   const documents = detail?.documents ?? [];
+  const lock = selectedHostel
+    ? approveBlock(
+        selectedHostel,
+        agreementResource.state === "ready" ? Boolean(agreementResource.data?.agreement) : undefined,
+      )
+    : null;
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-4">
@@ -460,12 +454,12 @@ A new temporary password is issued. Any earlier one stops working.`,
           value={counts.pendingApproval}
         />
         <MetricCard
-          active={tab === "KYC"}
+          active={tab === "OWNER"}
           icon={FileSearch}
-          label="Documents to check"
-          onClick={() => switchTab("KYC")}
-          tone={counts.kycPending > 0 ? "amber" : "teal"}
-          value={counts.kycPending}
+          label="Not submitted"
+          note="With the owner"
+          onClick={() => switchTab("OWNER")}
+          value={counts.withOwner}
         />
         <MetricCard
           active={tab === "APPROVED"}
@@ -570,8 +564,8 @@ A new temporary password is issued. Any earlier one stops working.`,
                         </SoftBadge>
                       </TableCell>
                       <TableCell>
-                        <SoftBadge tone={statusToneFromLabel(hostel.verificationStatus)}>
-                          {hostel.verificationStatus.replaceAll("_", " ")}
+                        <SoftBadge tone={statusToneFromLabel(kycLabel(hostel))}>
+                          {kycLabel(hostel)}
                         </SoftBadge>
                       </TableCell>
                       <TableCell>
@@ -629,6 +623,7 @@ A new temporary password is issued. Any earlier one stops working.`,
               <div className="space-y-2">
                 <div className="flex flex-wrap gap-1.5">
                   {actionsForHostel(selectedHostel).map((nextAction) => {
+                    const locked = nextAction === "approve" && Boolean(lock);
                     const {
                       danger,
                       icon: Icon,
@@ -643,9 +638,10 @@ A new temporary password is issued. Any earlier one stops working.`,
                             ? "border-destructive/30 text-destructive hover:bg-destructive/10"
                             : undefined
                         }
-                        disabled={busy}
+                        disabled={busy || locked}
                         key={nextAction}
                         onClick={() => void action(selectedHostel.id, nextAction)}
+                        title={locked ? lock?.title : undefined}
                         tone="team"
                         variant={variant}
                       >
@@ -655,6 +651,9 @@ A new temporary password is issued. Any earlier one stops working.`,
                     );
                   })}
                 </div>
+                {lock && actionsForHostel(selectedHostel).includes("approve") ? (
+                  <p className="text-[11.5px] text-muted-foreground">{lock.detail}</p>
+                ) : null}
                 <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
                   <Link
                     className="inline-flex items-center gap-1 text-role-team hover:underline"

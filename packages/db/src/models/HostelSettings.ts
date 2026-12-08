@@ -150,7 +150,8 @@ const hostelSettingsSchema = new Schema(
     },
     /**
      * Custom branding (plans service `public-page-branding`): the name and logo
-     * shown in place of the platform's inside the portal, the app and receipts.
+     * shown in place of the platform's inside the portal, the app and resident mail,
+     * plus the accent theme.
      * Kept when the plan lapses; served only while the plan includes it. Read
      * from the main hostel, so branches carry their parent's. `logoUrl` is the
      * public-bucket URL resolved by the server from `logoAssetId`, never sent in.
@@ -159,6 +160,8 @@ const hostelSettingsSchema = new Schema(
       displayName: { default: "", maxlength: 40, trim: true, type: String },
       logoAssetId: { default: null, ref: "FileAsset", type: Schema.Types.ObjectId },
       logoUrl: { default: "", trim: true, type: String },
+      /** Accent theme id from `@hostel/shared/brand/themes`; "palika" is the platform green. */
+      theme: { default: "palika", maxlength: 20, trim: true, type: String },
     },
     /** A page of the hostel's own that links to its HostelPalika page. See `hostel-backlink.service`. */
     backlink: {

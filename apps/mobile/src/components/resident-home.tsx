@@ -13,7 +13,7 @@ import { SosHeaderButton } from "@/components/sos-header-button";
 import { type ActionTile, ActionTiles } from "@/components/ui/action-grid";
 import { Glyph, type GlyphName } from "@/components/ui/glyph";
 import { Text } from "@/components/ui/text";
-import { roleAccent } from "@/constants/theme";
+import { roleColor } from "@/lib/hostel-theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { formatMoney, heroAmountSize, maskMoney } from "@/lib/format";
 import type { StayPill } from "@/lib/resident-home";
@@ -653,7 +653,7 @@ export function ResidentServiceGrid({
    */
   onPrefetch?: (href: string) => void;
 }) {
-  const { colors, scheme } = useAppTheme();
+  const { colors, hostelTheme, scheme } = useAppTheme();
 
   const services = [
     { href: "/profile", icon: "person", label: "Profile", tone: "resident" },
@@ -688,7 +688,7 @@ export function ResidentServiceGrid({
 
   const glyph = {
     brand: colors.primary,
-    resident: roleAccent.RESIDENT[scheme],
+    resident: roleColor("RESIDENT", scheme, hostelTheme),
     success: colors.success,
     warning: colors.warning,
   } as const;

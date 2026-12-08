@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Manrope, Open_Sans, Roboto_Slab } from "next/font/google";
+import { Geist, Geist_Mono, Manrope, Open_Sans } from "next/font/google";
 
 import {
   PLATFORM_NAME,
@@ -29,12 +29,6 @@ const geistSans = Geist({
 const openSans = Open_Sans({
   subsets: ["latin"],
   variable: "--font-open-sans",
-});
-
-// Variable weight axis, so the home headline's proximity effect still works.
-const robotoSlab = Roboto_Slab({
-  subsets: ["latin"],
-  variable: "--font-roboto-slab",
 });
 
 const geistMono = Geist_Mono({
@@ -127,7 +121,7 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${openSans.variable} ${robotoSlab.variable} ${geistMono.variable} ${manrope.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${openSans.variable} ${geistMono.variable} ${manrope.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* Arms the homepage entrance (globals.css) before first paint, and only
@@ -137,10 +131,14 @@ export default async function RootLayout({
             __html: `(function(){var n=performance.getEntriesByType("navigation")[0];if(n&&location.pathname==="/"&&new URL(n.name).pathname==="/"&&n.type!=="back_forward")document.documentElement.setAttribute("data-home-entrance","")})()`,
           }}
         />
-        {/* Re-applies the saved theme before first paint, so a refresh does not flash light. */}
+        {/*
+          Re-applies the saved theme before first paint, so a refresh does not
+          flash light — and, inside a hostel's portals, its Custom Branding
+          theme (`useHostelTheme`), so it does not flash green.
+        */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
+            __html: `try{var d=document.documentElement;if(localStorage.getItem("theme")==="dark")d.classList.add("dark");var t=JSON.parse(localStorage.getItem("hostel-theme")||"null");var s=location.pathname.split("/");if(t&&t.id&&(["hostel-admin","resident","cook","guardian","unlock"].indexOf(s[1])>-1||s[2]==="admin")){for(var k in t.vars)d.style.setProperty(k,t.vars[k]);d.dataset.hostelTheme=t.id}}catch(e){}`,
           }}
         />
         <ThemeProvider>

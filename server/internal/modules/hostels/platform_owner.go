@@ -285,6 +285,7 @@ func (p *Platform) recharge(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	p.notifyRecharged(c, id, name, end)
 	httpx.OK(c, ordered.Map{{Key: "currentPeriodEnd", Value: httpx.ISO(end)}, {Key: "planName", Value: name}}, "Plan recharged")
 }
 

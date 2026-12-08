@@ -5,6 +5,10 @@ import { handleRouteError, successResponse } from "@/lib/api-response";
 import { requireSuperadminPrincipal } from "@/lib/api-auth";
 import { rechargeSubscription } from "@/modules/billing/subscription.service";
 import { liftHostelSuspension } from "@/modules/hostels/hostel-suspension";
+import { createInAppNotification } from "@/modules/notifications/notification.service";
+import { PLAN_DUE_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
+import { resolveHostelAdminContacts } from "@/modules/residents/resident-notify";
+import { emailDate } from "@hostel/shared/email/templates/layout";
 
 type RouteContext = {
   params: Promise<{
@@ -32,9 +36,35 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     // Recharged means paid up, so a running suspension has no reason left.
     await liftHostelSuspension(id, { actorId: principal.userId, cause: "LIFTED" });
+    await notifyRecharged(id, result.planName, result.currentPeriodEnd).catch(() => undefined);
 
     return successResponse(result, "Plan recharged");
   } catch (error) {
     return handleRouteError(error);
   }
+}
+
+/**
+ * Bell + push to the hostel's admins. `PLAN_DUE` opens Billing; the PAYMENT
+ * topic refetches the plan, which shows the app's "Plan recharged" sheet.
+ */
+async function notifyRecharged(hostelId: string, planName: string, end: Date) {
+  const contacts = await resolveHostelAdminContacts(hostelId);
+  const body = `Your ${planName} plan is recharged until ${emailDate(end)}. Enjoy!`;
+
+  await Promise.all(
+    contacts
+      .filter((contact) => contact.userId)
+      .map((contact) =>
+        createInAppNotification({
+          body,
+          category: "PAYMENT",
+          data: { reason: "PLAN_RECHARGED", type: PLAN_DUE_NOTIFICATION_TYPE },
+          hostelId,
+          priority: "HIGH",
+          title: "Plan recharged",
+          userId: contact.userId!,
+        }).catch(() => undefined),
+      ),
+  );
 }

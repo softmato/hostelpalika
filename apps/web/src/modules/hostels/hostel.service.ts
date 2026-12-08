@@ -2437,6 +2437,15 @@ export async function approvePlatformHostel(hostelId: string, principal: ApiPrin
 
   // A quick sign-up's KYC ends with the signed agreement; approving without it
   // verifies a hostel that never agreed to our terms and leaves no PDF to issue.
+  // AP-1: a KYC the owner never sent, or one sent back to them, is not ours to approve.
+  if (branch?.kyc?.required && branch.kyc.status !== "SUBMITTED" && branch.kyc.status !== "APPROVED") {
+    throw new HostelServiceError(
+      "The owner has not sent their KYC yet. Approve opens once they submit it.",
+      "KYC_NOT_SUBMITTED",
+      409,
+    );
+  }
+
   if (branch?.kyc?.required && branch.kyc.status !== "APPROVED") {
     const { hasSignedAgreement } = await import("@/modules/hostels/hostel-agreement.service");
 
@@ -2459,8 +2468,9 @@ export async function approvePlatformHostel(hostelId: string, principal: ApiPrin
 
   const objectId = normalizeObjectId(hostelId);
 
-  await HostelApplicationModel.updateMany(
-    { hostelId: objectId, status: "PENDING" },
+  // AP-2: the newest application is the one the review reads, whatever it said before.
+  await HostelApplicationModel.findOneAndUpdate(
+    { hostelId: objectId, isDeleted: false },
     {
       $set: {
         reviewedAt: new Date(),
@@ -2468,6 +2478,7 @@ export async function approvePlatformHostel(hostelId: string, principal: ApiPrin
         status: "APPROVED",
       },
     },
+    { sort: { createdAt: -1 } },
   );
   await HostelVerificationModel.findOneAndUpdate(
     { hostelId: objectId },

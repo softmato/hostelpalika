@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { guidePages } from "@hostel/shared/guide/guide";
 
 import { listingTiers } from "@/app/_components/plans-catalog";
+import { ARTICLES } from "@/lib/articles";
 import { loadPublicGuide } from "@/lib/guide-access";
 import { HOSTEL_TYPE_PAGES } from "@/lib/hostel-locations";
 import { loadCityIndex } from "@/lib/location-pages";
@@ -35,6 +36,7 @@ const STATIC_ROUTES: Array<Pick<Entry, "changeFrequency" | "priority"> & { path:
   { changeFrequency: "weekly", path: "/hostel-management-software", priority: 0.9 },
   { changeFrequency: "daily", path: "/hostels/in", priority: 0.8 },
   { changeFrequency: "monthly", path: "/features", priority: 0.8 },
+  { changeFrequency: "weekly", path: "/blog", priority: 0.7 },
   { changeFrequency: "monthly", path: "/plans-pricing", priority: 0.8 },
   { changeFrequency: "monthly", path: "/register-hostel", priority: 0.7 },
   { changeFrequency: "daily", path: "/map", priority: 0.6 },
@@ -162,6 +164,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.6,
       url: `${base}/vs/${comparison.slug}`,
+    })),
+    ...ARTICLES.map((article) => ({
+      changeFrequency: "monthly" as const,
+      lastModified: new Date(`${article.updated}T00:00:00Z`),
+      priority: 0.6,
+      url: `${base}/blog/${article.slug}`,
     })),
     ...catalog.services.map((service) => ({
       changeFrequency: "monthly" as const,

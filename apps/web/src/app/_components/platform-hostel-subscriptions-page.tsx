@@ -43,6 +43,7 @@ import { browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { Hostel, Message } from "./core-portal-shared";
+import { isApproved } from "./hostel-approval-rules";
 import { MoreMenu } from "./platform-page-ui";
 
 type HostelPlan = {
@@ -100,8 +101,17 @@ function standingOf(plan: HostelPlan | undefined, now: number): Standing {
   if (plan.status === "CANCELLED") return "CANCELLED";
   if (plan.status === "PAST_DUE")
     return future(plan.currentPeriodEnd, now) ? "DUE" : "EXPIRED";
-  if (plan.status === "ACTIVE")
-    return future(plan.currentPeriodEnd, now) ? "ACTIVE" : "EXPIRED";
+  if (plan.status === "ACTIVE") {
+    // A trial or free months are stored ACTIVE too, with the period ending on
+    // the trial's (or the free months') last day. Only a period paid past it is
+    // a paid plan; a recharge moves the end beyond it.
+    const end = plan.currentPeriodEnd ? Date.parse(plan.currentPeriodEnd) : null;
+    const within = (iso: string | null) => end !== null && iso !== null && end <= Date.parse(iso);
+    if (!future(plan.currentPeriodEnd, now)) return "EXPIRED";
+    if (within(plan.trialEndsAt)) return "TRIAL";
+    if (within(plan.freeUntil)) return "FREE";
+    return "ACTIVE";
+  }
   if (plan.status === "EXPIRED") return "EXPIRED";
   if (future(plan.freeUntil, now)) return "FREE";
   if (future(plan.trialEndsAt, now)) return "TRIAL";
@@ -137,6 +147,7 @@ const TABS = [
 const ATTENTION: Standing[] = ["DUE", "EXPIRED", "UNPAID"];
 
 type Row = {
+  branches: number;
   hostel: Hostel;
   owed: number;
   plan?: HostelPlan;
@@ -210,10 +221,28 @@ export const PlatformHostelSubscriptionsPageContent = memo(
         }
       }
 
-      return (hostelsResource.data?.hostels ?? []).map((hostel) => {
+      const hostels = hostelsResource.data?.hostels ?? [];
+      // Live branches, counted on their main hostel: a branch bills to it.
+      const branchesBy = new Map<string, number>();
+      for (const hostel of hostels) {
+        if (hostel.branchOf && isApproved(hostel)) {
+          branchesBy.set(hostel.branchOf.id, (branchesBy.get(hostel.branchOf.id) ?? 0) + 1);
+        }
+      }
+
+      // Customers only: approved (or suspended) main hostels. Drafts, unsent
+      // KYC and dummy branches stay on Hostel Approvals until approved.
+      return hostels
+        .filter(
+          (hostel) =>
+            !hostel.branchOf &&
+            (isApproved(hostel) || hostel.status === "SUSPENDED" || Boolean(hostel.suspension)),
+        )
+        .map((hostel) => {
         const plan = planBy.get(hostel.id);
         const standing = standingOf(plan, now);
         return {
+          branches: branchesBy.get(hostel.id) ?? 0,
           hostel,
           owed: owedBy.get(hostel.id) ?? 0,
           plan,
@@ -334,7 +363,7 @@ export const PlatformHostelSubscriptionsPageContent = memo(
     return (
       <div className="mx-auto max-w-[1448px] space-y-4">
         <PortalPageHeader
-          description="Every hostel's plan, and when it runs out."
+          description="Every approved hostel's plan, and when it runs out."
           title="Subscriptions"
         />
         <Message value={message} />
@@ -438,7 +467,13 @@ export const PlatformHostelSubscriptionsPageContent = memo(
                               <p className="truncate text-[12px] text-muted-foreground">
                                 {branch
                                   ? `Branch · billed to ${hostel.branchOf?.name}`
-                                  : [hostel.location.area, hostel.location.city]
+                                  : [
+                                      hostel.location.area,
+                                      hostel.location.city,
+                                      row.branches > 0
+                                        ? `${row.branches} branch${row.branches === 1 ? "" : "es"}`
+                                        : "",
+                                    ]
                                       .filter(Boolean)
                                       .join(", ")}
                               </p>

@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
@@ -22,15 +22,16 @@ import { prepareEvidenceForUpload } from "@/lib/evidence-image";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { uploadAsset } from "@/lib/uploads";
 import { PLATFORM_NAME } from "@hostel/brand/brand";
+import { DEFAULT_HOSTEL_THEME, HOSTEL_THEMES, hostelTheme } from "@hostel/brand/themes";
 
 /**
  * Settings → Branding: the hostel's name and logo at the top of the app, the
- * portal and receipts. Every plan sees it; below the plan that includes it the
- * form is locked and points to the plan screen. The app icon, the splash and the
- * colours stay the same for every hostel.
+ * portal and resident mail, and the accent theme. Every plan sees it; below the
+ * plan that includes it the form is locked and points to the plan screen. The
+ * app icon and the splash stay the same for every hostel.
  */
 export default function BrandingScreen() {
-  const { colors } = useAppTheme();
+  const { colors, scheme } = useAppTheme();
   const settings = useResource<BrandingSettings>(getBrandingSettings, { cacheKey: "admin-branding" });
   const [draft, setDraft] = useState<Branding | null>(null);
   const [saving, setSaving] = useState(false);
@@ -89,7 +90,7 @@ export default function BrandingScreen() {
   async function save() {
     setSaving(true);
     try {
-      const saved = await saveBranding({ displayName: form.displayName.trim(), logoAssetId: form.logoAssetId });
+      const saved = await saveBranding({ displayName: form.displayName.trim(), logoAssetId: form.logoAssetId, theme: form.theme });
       settings.setData((current) => (current ? { ...current, ...saved } : current));
       setDraft(null);
       toastSuccess("Branding saved");
@@ -102,9 +103,15 @@ export default function BrandingScreen() {
 
   const dirty =
     draft !== null &&
-    (draft.displayName.trim() !== data.branding.displayName || draft.logoAssetId !== data.branding.logoAssetId);
+    (draft.displayName.trim() !== data.branding.displayName ||
+      draft.logoAssetId !== data.branding.logoAssetId ||
+      draft.theme !== data.branding.theme);
   const shownName = form.displayName.trim() || null;
-  const isOurs = !shownName && !form.logoUrl;
+  const isOurs = !shownName && !form.logoUrl && form.theme === DEFAULT_HOSTEL_THEME;
+  const shades = hostelTheme(form.theme);
+  const accent = shades[scheme].accent;
+  const hero = scheme === "dark" ? shades.dark.heroFrom : shades.light.accent;
+  const onAccent = scheme === "dark" ? shades.dark.on : "#ffffff";
 
   return (
     <Screen
@@ -136,13 +143,36 @@ export default function BrandingScreen() {
               <BrandLockup logoUrl={form.logoUrl} name={shownName} />
               <Glyph color={colors.foreground} name="notifications" size={22} />
             </View>
-            <View className="gap-2 border-t border-border bg-muted/40 px-4 py-3">
-              <View className="h-3 w-2/3 rounded-full bg-muted" />
-              <View className="h-3 w-1/2 rounded-full bg-muted" />
+            {/* A mini Home in the chosen theme: hero block, tiles, a button, the tab bar. */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View className="rounded-b-3xl px-4 pb-8 pt-3" style={{ backgroundColor: hero }}>
+                <Text style={{ color: "#ffffff", fontSize: 11, opacity: 0.8 }}>Collected this month</Text>
+                <Text style={{ color: "#ffffff", fontSize: 22, fontWeight: "800" }}>NPR 1,24,500</Text>
+              </View>
+              <View className="-mt-5 mx-4 flex-row justify-around rounded-2xl border border-border bg-card p-3">
+                {(["bed", "receipt", "megaphone"] as const).map((icon, index) => (
+                  <View className="items-center gap-1" key={icon}>
+                    <View className="size-9 items-center justify-center rounded-xl" style={{ backgroundColor: shades[scheme].soft }}>
+                      <Glyph color={accent} name={icon} size={18} />
+                    </View>
+                    <Text variant="caption">{["Rooms", "Bills", "Notices"][index]}</Text>
+                  </View>
+                ))}
+              </View>
+              <View className="px-4 py-3">
+                <View className="items-center rounded-xl py-2.5" style={{ backgroundColor: accent }}>
+                  <Text style={{ color: onAccent, fontWeight: "700" }}>Collect rent</Text>
+                </View>
+              </View>
+              <View className="flex-row justify-around border-t border-border py-2.5">
+                {(["home", "people", "wallet", "person"] as const).map((icon, index) => (
+                  <Glyph color={index === 0 ? accent : colors.mutedForeground} key={icon} name={icon} size={20} />
+                ))}
+              </View>
             </View>
           </Card>
           <Text className="mt-2 px-1" variant="caption">
-            {isOurs ? `Showing ${PLATFORM_NAME}'s own name and mark.` : "The app icon, the opening screen and the colours stay the same."}
+            {isOurs ? `Showing ${PLATFORM_NAME}'s own name, mark and colour.` : "The app icon and the opening screen stay the same."}
           </Text>
         </View>
 
@@ -186,10 +216,35 @@ export default function BrandingScreen() {
           </Card>
         </View>
 
+        <View>
+          <SectionHeader subtitle="The accent colour for everyone in your hostel" title="Theme" />
+          <Card className="flex-row flex-wrap gap-2">
+            {HOSTEL_THEMES.map((theme) => {
+              const on = form.theme === theme.id;
+              return (
+                <Pressable
+                  accessibilityLabel={theme.name}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  className={`w-[48%] flex-row items-center gap-2.5 rounded-xl border p-3 ${on ? "border-foreground" : "border-border"}`}
+                  key={theme.id}
+                  onPress={() => setDraft({ ...form, theme: theme.id })}
+                >
+                  <View className="size-6 rounded-full" style={{ backgroundColor: theme[scheme].accent }} />
+                  <Text className="flex-1" numberOfLines={1} variant="caption">
+                    {theme.name}
+                  </Text>
+                  {on ? <Glyph color={colors.foreground} name="checkmark" size={16} /> : null}
+                </Pressable>
+              );
+            })}
+          </Card>
+        </View>
+
         {!isOurs ? (
           <Button
-            label={`Go back to ${PLATFORM_NAME}'s name and logo`}
-            onPress={() => setDraft({ displayName: "", logoAssetId: null, logoUrl: null })}
+            label={`Go back to ${PLATFORM_NAME}'s name, logo and colour`}
+            onPress={() => setDraft({ displayName: "", logoAssetId: null, logoUrl: null, theme: DEFAULT_HOSTEL_THEME })}
             variant="ghost"
           />
         ) : null}

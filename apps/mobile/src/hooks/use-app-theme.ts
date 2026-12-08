@@ -4,8 +4,9 @@ import { Appearance, useColorScheme as useDeviceColorScheme } from "react-native
 // NativeWind's own copy of the scheme — internal, so re-check this path on a NativeWind upgrade.
 import { systemColorScheme } from "react-native-css-interop/dist/runtime/native/appearance-observables";
 
-import { type ColorScheme, palette } from "@/constants/theme";
+import { type ColorScheme } from "@/constants/theme";
 import { useAppSelector } from "@/hooks/redux";
+import { themedPalette } from "@/lib/hostel-theme";
 import { setThemePreference, type ThemePreference } from "@/store/slices/uiSlice";
 
 function resolveScheme(preference: ThemePreference, device: string | null | undefined): ColorScheme {
@@ -45,6 +46,8 @@ export function primeColorScheme(preference: ThemePreference) {
  */
 export function useAppTheme() {
   const preference = useAppSelector((state) => state.ui.themePreference);
+  // Custom Branding: the hostel's accent in place of the platform green.
+  const hostelTheme = useAppSelector((state) => state.ui.hostelBranding?.theme);
   const deviceScheme = useDeviceColorScheme();
   /*
    * Straight from the preference, with no NativeWind subscription and no effect.
@@ -58,7 +61,8 @@ export function useAppTheme() {
   const scheme = resolveScheme(preference, deviceScheme);
 
   return {
-    colors: palette[scheme],
+    colors: themedPalette(scheme, hostelTheme),
+    hostelTheme,
     isDark: scheme === "dark",
     scheme,
   };

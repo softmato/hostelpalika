@@ -18,7 +18,8 @@
           "branding": {
             "displayName": "",
             "logoAssetId": null,
-            "logoUrl": null
+            "logoUrl": null,
+            "theme": "palika"
           },
           "requiredPlan": "Max",
           "unlocked": true
@@ -74,7 +75,8 @@
           "branding": {
             "displayName": "Main Hostels",
             "logoAssetId": null,
-            "logoUrl": null
+            "logoUrl": null,
+            "theme": "palika"
           },
           "unlocked": true
         }
@@ -101,7 +103,8 @@
           "branding": {
             "displayName": "Main Hostels",
             "logoAssetId": null,
-            "logoUrl": null
+            "logoUrl": null,
+            "theme": "palika"
           },
           "requiredPlan": "Max",
           "unlocked": true
@@ -128,7 +131,8 @@
         "data": {
           "branding": {
             "logoUrl": null,
-            "name": "Main Hostels"
+            "name": "Main Hostels",
+            "theme": "palika"
           }
         }
       }
@@ -153,7 +157,8 @@
         "data": {
           "branding": {
             "logoUrl": null,
-            "name": "Main Hostels"
+            "name": "Main Hostels",
+            "theme": "palika"
           }
         }
       }
@@ -183,7 +188,8 @@
           "branding": {
             "displayName": "",
             "logoAssetId": null,
-            "logoUrl": null
+            "logoUrl": null,
+            "theme": "palika"
           },
           "unlocked": true
         }

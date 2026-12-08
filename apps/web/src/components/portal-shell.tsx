@@ -47,7 +47,7 @@ import type {
   PortalNavLeaf,
   PortalSearchEntry,
 } from "@/lib/portal-nav";
-import { SHOWN_BRANDING } from "@/app/_components/branding-panel";
+import { SHOWN_BRANDING, useHostelTheme } from "@/app/_components/branding-panel";
 import { usePortalResource, usePrefetchPortalHref } from "@/lib/portal-query";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { cn } from "@/lib/utils";
@@ -240,9 +240,12 @@ export function PortalShell({
   // Admin-configured branding wins; the prop is only an explicit override.
   // A hostel's own name and logo (Custom Branding, its plan permitting) win
   // inside its portals, then an explicit prop, then the platform's name.
-  const shownBranding = usePortalResource<{ branding: { logoUrl: string | null; name: string | null } | null }>(
+  const shownRead = usePortalResource<{ branding: { logoUrl: string | null; name: string | null; theme?: string } | null }>(
     tone === "platform" ? null : SHOWN_BRANDING,
-  ).data?.branding;
+  ).data;
+  const shownBranding = shownRead?.branding;
+  // Unknown while loading (the saved theme stands); null once known to be the platform's.
+  useHostelTheme(tone === "platform" ? null : shownRead === undefined ? undefined : (shownBranding?.theme ?? null));
   const portalName = shownBranding?.name ?? portalNameProp ?? identity.siteName;
   const brandMark = shownBranding?.logoUrl ? (
     <img alt="" className="h-6 w-auto max-w-[96px] rounded object-contain" src={shownBranding.logoUrl} />

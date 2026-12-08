@@ -11,6 +11,7 @@ import { getSiteConfigSection } from "@/modules/platform-config/site-config.serv
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
+import { DEFAULT_HOSTEL_THEME, HOSTEL_THEME_IDS, hostelTheme } from "@hostel/shared/brand/themes";
 
 /**
  * Custom branding: a hostel's own name and logo in place of the platform's,
@@ -18,6 +19,7 @@ import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
  * the platform's certified record. The plans service is the gate, so
  * the superadmin moves it between plans without a deploy. Stored on the main
  * hostel — branches carry their parent's — and kept when the plan lapses.
+ * The theme (`@hostel/shared/brand/themes`) swaps the accent colour too.
  */
 export const BRANDING_SERVICE = "public-page-branding";
 
@@ -25,6 +27,8 @@ export const brandingSchema = z.object({
   displayName: z.string().trim().max(40),
   hostelId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
   logoAssetId: z.string().regex(/^[a-f\d]{24}$/i).nullable(),
+  /** Left out by older clients: the saved theme is kept. */
+  theme: z.enum(HOSTEL_THEME_IDS).optional(),
 });
 
 /** Kept off `hostel.service` on purpose: that module reaches pdf-lib, and the reader route runs on every portal load. */
@@ -49,7 +53,7 @@ function adminHostelId(principal: ApiPrincipal, requested?: string) {
   throw new BrandingError("A hostelId is required for this hostel admin action.", "HOSTEL_SCOPE_REQUIRED", 422);
 }
 
-type BrandingRecord = { displayName?: string; logoAssetId?: Types.ObjectId | null; logoUrl?: string };
+type BrandingRecord = { displayName?: string; logoAssetId?: Types.ObjectId | null; logoUrl?: string; theme?: string };
 
 async function storedBranding(main: Types.ObjectId) {
   const row = await HostelSettingsModel.findOne({ hostelId: main })
@@ -64,6 +68,7 @@ function present(branding: BrandingRecord) {
     displayName: branding.displayName ?? "",
     logoAssetId: branding.logoAssetId?.toString() ?? null,
     logoUrl: branding.logoUrl || null,
+    theme: hostelTheme(branding.theme).id,
   };
 }
 
@@ -113,6 +118,7 @@ export async function saveBranding(principal: ApiPrincipal, input: z.infer<typeo
     displayName: input.displayName,
     logoAssetId: input.logoAssetId ? new Types.ObjectId(input.logoAssetId) : null,
     logoUrl,
+    theme: input.theme ?? hostelTheme((await storedBranding(main)).theme).id,
   };
   await HostelSettingsModel.updateOne(
     { hostelId: main },
@@ -125,7 +131,7 @@ export async function saveBranding(principal: ApiPrincipal, input: z.infer<typeo
     entityId: main.toString(),
     entityType: "Hostel",
     hostelId: main,
-    metadata: { logo: Boolean(logoUrl), name: input.displayName },
+    metadata: { logo: Boolean(logoUrl), name: input.displayName, theme: branding.theme },
   });
 
   return { branding: present(branding), unlocked: true };
@@ -143,13 +149,14 @@ export async function brandingForReader(principal: ApiPrincipal) {
   return brandingForHostel(hostelId);
 }
 
-/** A hostel's shown branding (its main hostel's), or null: what its mail and screens carry. */
+/** A hostel's shown branding (its main hostel's), or null: what its mail and screens carry. Mail ignores the theme. */
 export async function brandingForHostel(hostelId: string | Types.ObjectId) {
   await connectToDatabase();
   const main = await billingHostelId(hostelId);
   const [branding, unlocked] = await Promise.all([storedBranding(main), hostelServiceUnlocked(main, BRANDING_SERVICE)]);
 
-  if (!unlocked || (!branding.displayName && !branding.logoUrl)) return null;
+  const theme = hostelTheme(branding.theme).id;
+  if (!unlocked || (!branding.displayName && !branding.logoUrl && theme === DEFAULT_HOSTEL_THEME)) return null;
 
-  return { logoUrl: branding.logoUrl || null, name: branding.displayName || null };
+  return { logoUrl: branding.logoUrl || null, name: branding.displayName || null, theme };
 }

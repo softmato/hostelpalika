@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Role } from "@/lib/roles";
 
 const mocks = vi.hoisted(() => ({
-  applicationUpdateMany: vi.fn(),
+  applicationFindOneAndUpdate: vi.fn(),
   auditCreate: vi.fn(),
   connectToDatabase: vi.fn(),
   hostelFindById: vi.fn(),
@@ -38,7 +38,7 @@ vi.mock("@hostel/db/models/Hostel", () => ({
 }));
 
 vi.mock("@hostel/db/models/HostelApplication", () => ({
-  HostelApplicationModel: { updateMany: mocks.applicationUpdateMany },
+  HostelApplicationModel: { findOneAndUpdate: mocks.applicationFindOneAndUpdate },
 }));
 
 /*
@@ -263,7 +263,7 @@ describe("quick sign-up approval needs the signed agreement", () => {
     vi.clearAllMocks();
     agreement.signed = false;
     mocks.hostelFindById.mockReturnValue(
-      queryResult({ kyc: { required: true, status: "DRAFT" }, parentHostelId: null }),
+      queryResult({ kyc: { required: true, status: "SUBMITTED" }, parentHostelId: null }),
     );
 
     await expect(approvePlatformHostel(hostelId, platformPrincipal)).rejects.toMatchObject({
@@ -271,5 +271,16 @@ describe("quick sign-up approval needs the signed agreement", () => {
     });
     expect(mocks.hostelFindOneAndUpdate).not.toHaveBeenCalled();
     expect(mocks.hostelUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it.each(["DRAFT", "REJECTED", null])("refuses a KYC the owner has not sent (%s), signed or not", async (status) => {
+    vi.clearAllMocks();
+    agreement.signed = true;
+    mocks.hostelFindById.mockReturnValue(queryResult({ kyc: { required: true, status }, parentHostelId: null }));
+
+    await expect(approvePlatformHostel(hostelId, platformPrincipal)).rejects.toMatchObject({
+      errorCode: "KYC_NOT_SUBMITTED",
+    });
+    expect(mocks.hostelFindOneAndUpdate).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,7 @@ import {
   resetPersonalDataKeyCache,
 } from "@/lib/personal-data-crypto";
 
-const KEY = "33sNHIKo0dappPIkKmewahgtpi7Dq/1SN8yH4Vgdo1s=";
+const KEY = "UXmz/7X+5ttoHMGzX4ZyeERb//fxNU+VcWEEeCVGKeM=";
 
 const profile = {
   bloodGroup: "O+",

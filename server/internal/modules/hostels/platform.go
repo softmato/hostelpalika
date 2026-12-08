@@ -15,6 +15,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/modules/billing"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
+	"github.com/softmato/hostelpalika/server/internal/modules/residents"
 	"github.com/softmato/hostelpalika/server/internal/modules/users"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -613,6 +614,24 @@ func (p *Platform) notifyOwner(ctx context.Context, hostel bson.ObjectID, action
 func (p *Platform) bell(ctx context.Context, user, hostel bson.ObjectID, actionURL, body, title, kind string) {
 	_, _ = p.Notify.CreateInApp(ctx, notifications.Input{ActionURL: actionURL, Body: body, Category: "GENERAL", Data: ordered.Map{{Key: "hostelId", Value: hostel.Hex()}, {Key: "type", Value: kind}},
 		HostelID: hostel.Hex(), Priority: "HIGH", Title: title, UserID: user.Hex()})
+}
+
+// notifyRecharged tells the hostel's admins their plan was recharged: bell + push.
+// type PLAN_DUE opens Billing; the PAYMENT topic refetches the plan, which is what
+// shows the app's "Plan recharged" sheet. Never fails the caller.
+func (p *Platform) notifyRecharged(ctx context.Context, hostel bson.ObjectID, plan string, end time.Time) {
+	contacts, err := residents.HostelAdminContacts(ctx, p.DB, hostel)
+	if err != nil || p.Notify == nil {
+		return
+	}
+	body := "Your " + plan + " plan is recharged until " + email.EmailDate(end) + ". Enjoy!"
+	for _, c := range contacts {
+		if c.UserID == "" {
+			continue
+		}
+		_, _ = p.Notify.CreateInApp(ctx, notifications.Input{Body: body, Category: "PAYMENT", Data: ordered.Map{{Key: "reason", Value: "PLAN_RECHARGED"}, {Key: "type", Value: "PLAN_DUE"}},
+			HostelID: hostel.Hex(), Priority: "HIGH", Title: "Plan recharged", UserID: c.UserID})
+	}
 }
 
 func (p *Platform) loginURL() string  { return p.SiteURL + "/login" }

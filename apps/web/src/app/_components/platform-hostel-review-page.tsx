@@ -47,6 +47,7 @@ import { platformEndpoints } from "@/lib/platform-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { cn } from "@/lib/utils";
 import { Hostel, Message } from "./core-portal-shared";
+import { actionsForHostel, approveBlock } from "./hostel-approval-rules";
 
 type PlatformHostelDocument = {
   createdAt: string | null;
@@ -110,29 +111,6 @@ type PlatformHostelDetail = {
   owner: Contact;
   submitter: Contact;
 };
-
-/**
- * Approve/reject/publish are one-way transitions, so which header buttons make
- * sense depends on the hostel's current status — mirrors actionsForHostel() in
- * platform-hostels-page.tsx (the list view's detail panel already gates on this;
- * this full-page review previously did not, so a PUBLISHED hostel still showed
- * "Approve").
- */
-function headerActionsForStatus(
-  status: string,
-): Array<"approve" | "reject" | "request-documents"> {
-  switch (status) {
-    case "DRAFT":
-    case "PENDING_APPROVAL":
-      return ["approve", "request-documents", "reject"];
-    case "APPROVED":
-      return ["reject"];
-    case "REJECTED":
-      return ["approve", "request-documents"];
-    default:
-      return [];
-  }
-}
 
 /**
  * A FileAsset id routes through the secure, auth-gated presign endpoint, which
@@ -628,18 +606,19 @@ export const PlatformHostelReviewPageContent = memo(
 
     const hostel = detail?.hostel ?? null;
     const application = detail?.application ?? null;
-    const headerActions = headerActionsForStatus(hostel?.status ?? "");
+    const headerActions = actionsForHostel({ status: hostel?.status ?? "" });
     // Same resource the Service agreement card reads. Superadmin only; for anyone
     // else it errors and the server's own refusal is the gate.
     const agreementResource = usePortalResource<{ agreement: unknown }>(
       `/api/v1/platform/hostels/${encodeURIComponent(params.id)}/agreement`,
     );
-    const awaitingAgreement = Boolean(
-      hostel?.kyc &&
-        hostel.kyc.status !== "APPROVED" &&
-        agreementResource.state === "ready" &&
-        !agreementResource.data?.agreement,
-    );
+    // One rule with the Approvals list (hostel-approval-rules.ts) and the server.
+    const lock = hostel
+      ? approveBlock(
+          hostel,
+          agreementResource.state === "ready" ? Boolean(agreementResource.data?.agreement) : undefined,
+        )
+      : null;
     const documents = useMemo(() => detail?.documents ?? [], [detail]);
     const requestedDocuments = application?.requestedDocuments ?? [];
 
@@ -814,9 +793,9 @@ export const PlatformHostelReviewPageContent = memo(
               <>
                 {headerActions.includes("approve") ? (
                   <RoleButton
-                    disabled={busy || awaitingAgreement}
+                    disabled={busy || Boolean(lock)}
                     onClick={() => void action("approve")}
-                    title={awaitingAgreement ? "The owner has not signed the service agreement yet" : undefined}
+                    title={lock?.title}
                     tone="platform"
                   >
                     <Check className="size-3.5" />
@@ -861,8 +840,14 @@ export const PlatformHostelReviewPageContent = memo(
         {hostel.kyc ? (
           <section className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
             <p className="font-semibold text-foreground">
-              Quick sign-up — KYC {hostel.kyc.status === "SUBMITTED" ? "submitted" : hostel.kyc.status.toLowerCase()}
-              {hostel.kyc.submittedAt ? ` ${formatHostelDateTime(hostel.kyc.submittedAt)}` : ""}.
+              Quick sign-up — KYC{" "}
+              {(
+                { APPROVED: "approved", DRAFT: "not sent yet", REJECTED: "sent back", SUBMITTED: "submitted" } as Record<
+                  string,
+                  string
+                >
+              )[hostel.kyc.status] ?? hostel.kyc.status.toLowerCase()}
+              {hostel.kyc.submittedAt ? ` · sent ${formatHostelDateTime(hostel.kyc.submittedAt)}` : ""}.
             </p>
             <p className="mt-1 text-muted-foreground">
               The owner already has the portal on a free trial. Approve lists the hostel as Verified and opens
@@ -871,13 +856,10 @@ export const PlatformHostelReviewPageContent = memo(
           </section>
         ) : null}
 
-        {awaitingAgreement ? (
+        {lock && headerActions.includes("approve") ? (
           <section className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
-            <p className="font-semibold text-foreground">Approve is locked: agreement not signed</p>
-            <p className="mt-1 text-muted-foreground">
-              The owner has not signed the service agreement, the last step of their KYC. Ask them to open Hostel KYC
-              → Agreement in their portal and sign. Approve opens once it shows under Service agreement below.
-            </p>
+            <p className="font-semibold text-foreground">{lock.title}</p>
+            <p className="mt-1 text-muted-foreground">{lock.detail}</p>
           </section>
         ) : null}
 

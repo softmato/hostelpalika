@@ -1,25 +1,35 @@
 import type { Metadata } from "next";
 
-import { PublicBlogPage } from "@/app/_components/public-blog-page";
+import { ArticlesIndexPage } from "@/app/_components/public-articles";
+import { JsonLd } from "@/components/json-ld";
+import { ARTICLES } from "@/lib/articles";
+import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/json-ld";
+import { pageMetadata } from "@/lib/seo";
 
-/**
- * Unlinked and unindexed until the posts are real.
- *
- * The six articles this renders are placeholders — invented titles and dates,
- * stock photography, and no detail routes behind them. The header entry has
- * been removed and the sitemap never listed the page, so `noindex` closes the
- * last door: a search engine that reaches it some other way should not put
- * fabricated articles in front of anyone under the platform's name.
- *
- * Delete this `robots` block and restore the header entry together, once there
- * is something here worth reading.
- */
-export const metadata: Metadata = {
-  description: "Guides and updates for hostel owners, residents and parents in Nepal.",
-  robots: { follow: false, index: false },
-  title: "Blog",
-};
+/** The owner guides: the supporting articles of the hostel-management-software cluster. */
+export const metadata: Metadata = pageMetadata({
+  description:
+    "Guides for hostel owners in Nepal: choosing hostel management software, collecting rent with eSewa and Khalti, Bikram Sambat billing, branches and the monthly routine.",
+  path: "/blog",
+  title: "Hostel Management Guides for Owners in Nepal",
+});
 
 export default function BlogPage() {
-  return <PublicBlogPage />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Guides", path: "/blog" },
+          ]),
+          itemListJsonLd(
+            "Guides for hostel owners",
+            ARTICLES.map((article) => ({ name: article.title, path: `/blog/${article.slug}` })),
+          ),
+        ]}
+      />
+      <ArticlesIndexPage articles={ARTICLES} />
+    </>
+  );
 }

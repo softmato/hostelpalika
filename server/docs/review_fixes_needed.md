@@ -363,3 +363,10 @@ Scripted-abuse pass over every anonymous route and every route that mails or not
 | ☐ | SA-10 | Low | Anonymous public uploads that nothing ever references stay in the public bucket for good | A sweep that deletes `public-uploads/` assets older than a week that no listing, room or application points at | — |
 | ☐ | SA-11 | Low | Complaints, maintenance requests and comments on them have no per-author cap; their audience is the resident's own hostel, which can remove the resident | Add `Subject` caps if a hostel reports abuse | Same |
 
+
+## Approvals and Subscriptions (2026-12-08)
+
+| Status | Id | Sev | Finding | Go | TS |
+|---|---|---|---|---|---|
+| ☑ | AP-1 | Medium | `PATCH /platform/hostels/:id/approve` approved a quick sign-up whose KYC was never sent (`DRAFT`) or had been sent back (`REJECTED`) as long as the agreement was signed: hostel "New" went live with the Verified badge while its application read REJECTED. The list panel's Approve had no lock at all while the review page locked it on the agreement only, so the two disagreed | `approveHostel` refuses with 409 `KYC_NOT_SUBMITTED` unless `kyc.status` is `SUBMITTED` (or already `APPROVED`), before the agreement check; contract case "approve kyc unsigned" corrected | Same check in `approvePlatformHostel`; vitest cases. Both web screens read one rule (`hostel-approval-rules.ts`) |
+| ☑ | AP-2 | Low | Approve moved only `PENDING` applications to `APPROVED`, so a hostel approved after a rejection kept "Application: REJECTED" on its review page for good | The newest application becomes `APPROVED` | Same |

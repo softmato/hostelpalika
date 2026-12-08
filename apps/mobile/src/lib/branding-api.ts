@@ -5,12 +5,14 @@ import { invalidateQuery } from "@/lib/query-cache";
 
 /**
  * Custom branding: the hostel's own name and logo in place of the platform's
- * inside the app. The home-screen icon, the splash and the colours never change.
+ * inside the app, and its accent theme (`@hostel/brand/themes`). The home-screen
+ * icon and the splash never change.
  * Gated by the plan (`public-page-branding`); the server refuses a locked save.
  */
-export type Branding = { displayName: string; logoAssetId: string | null; logoUrl: string | null };
+export type Branding = { displayName: string; logoAssetId: string | null; logoUrl: string | null; theme: string };
 export type BrandingSettings = { branding: Branding; requiredPlan: string | null; unlocked: boolean };
-export type ShownBranding = { logoUrl: string | null; name: string | null } | null;
+/** `theme` is missing from an older server: read it as the platform green. */
+export type ShownBranding = { logoUrl: string | null; name: string | null; theme?: string } | null;
 
 const SHOWN_KEY = "account-branding";
 
@@ -20,7 +22,7 @@ export async function getBrandingSettings() {
 }
 
 /** `PUT /hostel-admin/branding`. 403 PLAN_FEATURE_LOCKED below the plan that includes it. */
-export async function saveBranding(input: { displayName: string; logoAssetId: string | null }) {
+export async function saveBranding(input: { displayName: string; logoAssetId: string | null; theme: string }) {
   const saved = unwrap(await api.put<ApiEnvelope<Pick<BrandingSettings, "branding" | "unlocked">>>("/hostel-admin/branding", input));
   invalidateQuery(SHOWN_KEY);
 

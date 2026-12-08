@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { REALTIME_TOPIC } from "@/constants/topics";
 import { listHostelBookings } from "@/lib/admin-bookings-api";
 import { roomsQuery } from "@/lib/rooms-api";
-import { FreeMonthCard, SubscriptionDueCard } from "@/components/subscription-due";
+import { FreeMonthCard, PlanRechargedSheet, SubscriptionDueCard } from "@/components/subscription-due";
 import { SectionHeader } from "@/components/ui/card";
 import { Screen } from "@/components/ui/screen";
 import { ACTION_CARD } from "@/components/ui/action-grid";
@@ -447,6 +447,7 @@ function BranchAdminHomeScreen() {
           ))}
           <SubscriptionDueCard state={due.data ?? null} />
           <FreeMonthCard state={due.data ?? null} />
+          <PlanRechargedSheet state={due.data ?? null} />
 
           {/* A warden's cash box, one tap from Home: what is left, and cash waiting for "Got it". */}
           {expenses.data?.kind === "ok" && expenses.data.home?.wallet ? (

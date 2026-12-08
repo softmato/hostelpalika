@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, ShieldCheck, Users } from "@/components/icons";
+import { ArrowRight, BadgeCheck, Users } from "@/components/icons";
 import Link from "next/link";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
@@ -19,7 +19,9 @@ import type { PlanTier } from "@/lib/platform-config/site-config.validation";
 import { OwnerCallout, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
 import { PublicShell } from "./shared";
 import { ServiceIcon } from "./service-icon";
-import { SoftwareHeroVisual } from "./software-hero";
+import { SoftwareFeatureExplorer } from "./software-feature-explorer";
+import { SoftwareHero } from "./software-hero";
+import { SoftwareScaleBand } from "./software-scale-band";
 import { ExtrasSection, ModuleAtlas, RolesSection, WorkflowSection } from "./software-overview";
 
 /**
@@ -91,40 +93,32 @@ export function SoftwarePage({
 
   return (
     <PublicShell>
-      <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6">
-        <SeoCrumbs
-          items={[
-            { name: "Home", path: "/" },
-            { name: "Hostel management software", path: "/hostel-management-software" },
-          ]}
-        />
+      <SoftwareHero
+        actions={
+          <>
+            <Link className={PRIMARY_BUTTON} href="/register-hostel">
+              List your hostel
+              <ArrowRight className="size-4" />
+            </Link>
+            <Link className={SECONDARY_BUTTON} href="/plans-pricing">
+              See plans & pricing
+            </Link>
+            <GooglePlayBadge />
+          </>
+        }
+        crumbs={
+          <SeoCrumbs
+            items={[
+              { name: "Home", path: "/" },
+              { name: "Hostel management software", path: "/hostel-management-software" },
+            ]}
+          />
+        }
+        headline={page.headline}
+        subtitle={page.subtitle}
+      />
 
-        <header className="grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-              <ShieldCheck className="size-4" />
-              For hostel owners
-            </p>
-            <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-foreground md:text-4xl">
-              {page.headline}
-            </h1>
-            <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
-              {page.subtitle}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link className={PRIMARY_BUTTON} href="/register-hostel">
-                List your hostel
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link className={SECONDARY_BUTTON} href="/plans-pricing">
-                See plans & pricing
-              </Link>
-              <GooglePlayBadge />
-            </div>
-          </div>
-          <SoftwareHeroVisual />
-        </header>
-
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
         {lead ? (
           <div className="sr-only">
             <p>{lead}</p>
@@ -136,6 +130,8 @@ export function SoftwarePage({
           </div>
         ) : null}
 
+        <SoftwareFeatureExplorer />
+        <SoftwareScaleBand />
         <RolesSection />
         <ModuleAtlas modules={modules} />
 

@@ -23,22 +23,38 @@ import (
 // branding, so the superadmin moves it between plans without a deploy.
 const brandingService = "public-page-branding"
 
+// brandingThemes are the accent themes of packages/shared/src/brand/themes.ts,
+// in the same order; the first is the platform green and the default.
+var brandingThemes = []string{"palika", "himal", "phewa", "rhodo", "dusk", "midnight"}
+
+// themeID is hostelTheme(id).id: an unknown or missing id is the default.
+func themeID(id string) string {
+	for _, t := range brandingThemes {
+		if t == id {
+			return t
+		}
+	}
+	return brandingThemes[0]
+}
+
 // brandingRow is HostelSettings.branding, read from the main hostel: branches
 // carry their parent's. Kept when the plan lapses, served only while it holds.
 type brandingRow struct {
 	DisplayName string         `bson:"displayName"`
 	LogoAssetID *bson.ObjectID `bson:"logoAssetId"`
 	LogoURL     string         `bson:"logoUrl"`
+	Theme       string         `bson:"theme"`
 }
 
 type brandingView struct {
 	DisplayName string  `json:"displayName"`
 	LogoAssetID *string `json:"logoAssetId"`
 	LogoURL     *string `json:"logoUrl"`
+	Theme       string  `json:"theme"`
 }
 
 func (b brandingRow) view() brandingView {
-	v := brandingView{DisplayName: b.DisplayName}
+	v := brandingView{DisplayName: b.DisplayName, Theme: themeID(b.Theme)}
 	if b.LogoAssetID != nil {
 		s := b.LogoAssetID.Hex()
 		v.LogoAssetID = &s
@@ -120,6 +136,8 @@ func (a *Admin) brandingPut(c *gin.Context) {
 	if v, present := f.M["logoAssetId"]; !present || v != nil {
 		logoID, _ = f.Str("logoAssetId", valid.S{Re: hexID, ReSrc: `/^[a-f\d]{24}$/i`})
 	}
+	// Left out by older clients: the saved theme is kept.
+	theme, _ := f.Enum("theme", true, nil, brandingThemes...)
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
@@ -147,7 +165,15 @@ func (a *Admin) brandingPut(c *gin.Context) {
 		httpx.Fail(c, httpx.NewError(403, "PLAN_FEATURE_LOCKED", "Custom branding comes with "+which+".", nil))
 		return
 	}
-	row := brandingRow{DisplayName: name}
+	if theme == "" {
+		stored, err := a.storedBranding(c, main)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		theme = themeID(stored.Theme)
+	}
+	row := brandingRow{DisplayName: name, Theme: theme}
 	if logoID != "" {
 		if row, err = a.brandingLogo(c, row, logoID, actor, hostelID); err != nil {
 			httpx.Fail(c, err)
@@ -156,13 +182,13 @@ func (a *Admin) brandingPut(c *gin.Context) {
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	_, err = a.DB.Collection("hostelsettings").UpdateOne(c, bson.D{{Key: "hostelId", Value: main}}, bson.D{
-		{Key: "$set", Value: bson.D{{Key: "branding", Value: bson.D{{Key: "displayName", Value: row.DisplayName}, {Key: "logoAssetId", Value: row.LogoAssetID}, {Key: "logoUrl", Value: row.LogoURL}}},
+		{Key: "$set", Value: bson.D{{Key: "branding", Value: bson.D{{Key: "displayName", Value: row.DisplayName}, {Key: "logoAssetId", Value: row.LogoAssetID}, {Key: "logoUrl", Value: row.LogoURL}, {Key: "theme", Value: row.Theme}}},
 			{Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: now}}},
 		{Key: "$setOnInsert", Value: bson.D{{Key: "hostelId", Value: main}, {Key: "createdBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "__v", Value: 0}}},
 	}, options.UpdateOne().SetUpsert(true))
 	if err == nil {
 		err = a.Audit.Write(c, audit.Entry{Action: "HOSTEL_BRANDING_UPDATED", ActorID: actor, EntityID: main.Hex(), EntityType: "Hostel", HostelID: main,
-			Metadata: bson.D{{Key: "logo", Value: row.LogoURL != ""}, {Key: "name", Value: row.DisplayName}}})
+			Metadata: bson.D{{Key: "logo", Value: row.LogoURL != ""}, {Key: "name", Value: row.DisplayName}, {Key: "theme", Value: row.Theme}}})
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -209,8 +235,8 @@ func (a *Admin) brandingLogo(ctx context.Context, row brandingRow, logoID string
 	return row, nil
 }
 
-// brandingRead is GET /account/branding (brandingForReader): the name and logo
-// a signed-in reader's screens show in place of the platform's, or null — when
+// brandingRead is GET /account/branding (brandingForReader): the name, logo and
+// theme a signed-in reader's screens show in place of the platform's, or null — when
 // nothing is set, or the plan no longer includes it. The reader's hostel is
 // their active one.
 func (a *Admin) brandingRead(c *gin.Context) {
@@ -222,6 +248,7 @@ func (a *Admin) brandingRead(c *gin.Context) {
 	type shown struct {
 		LogoURL *string `json:"logoUrl"`
 		Name    *string `json:"name"`
+		Theme   string  `json:"theme"`
 	}
 	var out *shown
 	if len(p.HostelIDs) > 0 {
@@ -236,8 +263,9 @@ func (a *Admin) brandingRead(c *gin.Context) {
 				httpx.Fail(c, err)
 				return
 			}
-			if unlocked && (row.DisplayName != "" || row.LogoURL != "") {
-				out = &shown{}
+			theme := themeID(row.Theme)
+			if unlocked && (row.DisplayName != "" || row.LogoURL != "" || theme != brandingThemes[0]) {
+				out = &shown{Theme: theme}
 				if row.LogoURL != "" {
 					out.LogoURL = &row.LogoURL
 				}

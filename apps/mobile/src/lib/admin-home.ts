@@ -572,3 +572,12 @@ export function nightChips(summary: Record<string, number> | null | undefined): 
         left.key.localeCompare(right.key),
     );
 }
+
+/**
+ * The plan end the "Plan recharged" sheet celebrates, or null. Only a later end
+ * than the one this phone last saw; the first sight (`seen` null) is just
+ * remembered, and `showable` is false outside ACTIVE and in a free month.
+ */
+export function rechargedTo(seen: string | null, end: string, showable: boolean): string | null {
+  return seen && showable && Date.parse(end) > Date.parse(seen) ? end : null;
+}

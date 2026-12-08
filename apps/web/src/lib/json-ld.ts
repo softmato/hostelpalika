@@ -178,6 +178,33 @@ export function softwareApplicationJsonLd(input: {
   };
 }
 
+/** A guide at `/blog/[slug]`. Authored and published by the organization — no invented person. */
+export function articleJsonLd(input: {
+  description: string;
+  modified: string;
+  path: string;
+  published: string;
+  title: string;
+}): JsonLd {
+  const url = absoluteUrl(input.path);
+  return {
+    "@context": CONTEXT,
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    about: { "@id": `${absoluteUrl("/hostel-management-software")}#software` },
+    author: { "@id": organizationId() },
+    dateModified: input.modified,
+    datePublished: input.published,
+    description: input.description,
+    headline: input.title,
+    inLanguage: "en",
+    isPartOf: { "@id": websiteId() },
+    mainEntityOfPage: url,
+    publisher: { "@id": organizationId() },
+    url,
+  };
+}
+
 export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>): JsonLd {
   return {
     "@context": CONTEXT,

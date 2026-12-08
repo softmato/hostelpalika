@@ -597,7 +597,8 @@ function PublicHomePageContent({ hostels, platformStats }: HomeProps) {
 
   return (
     <PublicShell>
-      <div ref={pageRef}>
+      {/* `home-type` (globals.css): every heading in the Plans & Pricing title's face. */}
+      <div className="home-type" ref={pageRef}>
         <section className="relative w-full overflow-hidden bg-background -mt-16">
           {/* Artwork drawn as SVG: the photo is clipped by a real path and the mint waves,
               outline and leaves take the brand colour, so nothing is cropped and both themes sit clean. */}
@@ -638,7 +639,7 @@ function PublicHomePageContent({ hostels, platformStats }: HomeProps) {
               <HeroPulseChip />
             </div>
             <div data-home-entrance="headline" className="mt-6 flex w-full max-w-4xl flex-col items-center" ref={heroTextRef}>
-              <h1 className="font-[family-name:var(--font-roboto-slab)] text-[2.4rem] font-extrabold leading-[1.1] text-foreground sm:text-6xl lg:text-[68px]">
+              <h1 className="font-heading text-[2.4rem] font-extrabold leading-[1.1] text-foreground sm:text-6xl lg:text-[68px]">
                 <VariableProximity
                   containerRef={heroTextRef}
                   falloff="gaussian"
@@ -654,7 +655,7 @@ function PublicHomePageContent({ hostels, platformStats }: HomeProps) {
               {heroTail ? (
                 <div
                   aria-hidden
-                  className="-mt-1 w-full font-[family-name:var(--font-roboto-slab)] text-brand-teal"
+                  className="-mt-1 w-full font-heading text-brand-teal"
                   style={{ height: "clamp(3.4rem, 8.4vw, 5.8rem)" }}
                 >
                   <div className="flex h-full items-center justify-center whitespace-nowrap font-extrabold leading-none">
@@ -734,8 +735,6 @@ function PublicHomePageContent({ hostels, platformStats }: HomeProps) {
           </div>
         </section>
 
-        <HomePlatformSection />
-
         <section className="mx-auto max-w-[1448px] px-4 pb-14 pt-4 sm:px-6">
           <SectionHeading
             action="View all hostels"
@@ -748,6 +747,8 @@ function PublicHomePageContent({ hostels, platformStats }: HomeProps) {
             hostels={featuredRow}
           />
         </section>
+
+        <HomePlatformSection />
 
         <section className="bg-background py-14">
           <div className="mx-auto max-w-[1448px] px-4 sm:px-6">

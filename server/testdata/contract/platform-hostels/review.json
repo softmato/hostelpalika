@@ -105,11 +105,12 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "The owner has not signed the service agreement yet. It is the last step of their KYC.",
-        "errorCode": "AGREEMENT_NOT_SIGNED"
+        "message": "The owner has not sent their KYC yet. Approve opens once they submit it.",
+        "errorCode": "KYC_NOT_SUBMITTED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 618f5b2f",
+    "corrected": "AP-1"
   },
   {
     "name": "approve pending",

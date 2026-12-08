@@ -203,7 +203,7 @@ describe("auth service", () => {
     serviceMocks.verifyPassword.mockResolvedValue(true);
 
     await expect(
-      login({ identifier: "owner@example.com", password: "ChangeMe123!" }),
+      login({ identifier: "owner@example.com", password: "owner-test-password-1" }),
     ).resolves.toMatchObject({
       accessToken: "access-token",
       refreshToken: "refresh-token",
@@ -232,7 +232,7 @@ describe("auth service", () => {
     serviceMocks.verifyPassword.mockResolvedValue(true);
 
     await expect(
-      login({ identifier: "owner@example.com", password: "ChangeMe123!" }),
+      login({ identifier: "owner@example.com", password: "owner-test-password-1" }),
     ).rejects.toMatchObject({
       errorCode: "EMAIL_NOT_VERIFIED",
       status: 403,
@@ -457,7 +457,7 @@ describe("auth service", () => {
       serviceMocks.verifyPassword.mockResolvedValue(true);
 
       await expect(
-        login({ identifier: "owner@example.com", password: "ChangeMe123!" }),
+        login({ identifier: "owner@example.com", password: "owner-test-password-1" }),
       ).resolves.toMatchObject({ user: { viaTemporaryCredential: false } });
 
       expect(serviceMocks.sessionInstances.at(-1)?.temporaryCredentialId).toBeNull();
@@ -696,7 +696,7 @@ describe("auth service", () => {
       });
       serviceMocks.verifyPassword.mockResolvedValue(true);
 
-      return login({ identifier: "owner@example.com", password: "ChangeMe123!" });
+      return login({ identifier: "owner@example.com", password: "owner-test-password-1" });
     }
 
     it("tells a sign-in it is an approved provider", async () => {

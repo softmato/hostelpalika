@@ -477,7 +477,7 @@ export function PublicHostelRegistrationLandingPage({
               variants={fadeUp}
               custom={1}
             >
-              <span className="block">Become a Partner</span>
+              <span className="block">Become a Partner</span>{" "}
               <span className="mt-1 block bg-gradient-to-r from-brand-teal to-emerald-400 bg-clip-text text-transparent sm:mt-2">
                 with {siteName}
               </span>

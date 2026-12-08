@@ -18,6 +18,7 @@ import "./alert";
 import "./nativewind";
 import "./push-open";
 import "./focus-ring";
+import "./auto-update";
 
 import "expo-router/entry";
 

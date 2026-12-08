@@ -87,10 +87,15 @@ function reportListingImpressions(hostels: PublicHostel[]) {
 }
 
 /** Public hostel listing (server state via TanStack Query). */
-export function useHostels(params: PublicHostelQueryParams = {}) {
+/**
+ * `initial` is the server-rendered unfiltered list: used only for the
+ * unfiltered query, so the first HTML already carries every hostel.
+ */
+export function useHostels(params: PublicHostelQueryParams = {}, initial?: PublicHostel[]) {
   const qs = toSearchString(params);
 
   return useQuery({
+    initialData: !qs && initial ? { hostels: initial } : undefined,
     queryFn: async () => {
       const result = await browserApi<{ hostels: PublicHostel[] }>(
         `/api/v1/public/hostels${qs ? `?${qs}` : ""}`,

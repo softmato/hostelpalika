@@ -3,6 +3,8 @@ import { guideAsMarkdown, type GuideContent } from "@hostel/shared/guide/guide";
 
 import { formatNpr } from "@/lib/json-ld";
 import { ROLE_LINKS } from "@/lib/role-links";
+import { ARTICLES } from "@/lib/articles";
+import { SOFTWARE_FEATURES } from "@/lib/software-features";
 
 /**
  * `/llms.txt` and `/llms-full.txt` — the site described in plain Markdown for
@@ -132,6 +134,16 @@ export function buildLlmsTxt(data: LlmsData) {
     link(base, "/register-hostel", "List your hostel"),
     ...data.comparisons.map((comparison) => link(base, `/vs/${comparison.slug}`, comparison.title)),
     "",
+    "## What the hostel management software does",
+    "",
+    `Built for one small hostel up to a group of branches, run from a web portal and an Android app on the same account.`,
+    "",
+    ...SOFTWARE_FEATURES.map((feature) => `- ${feature.label}: ${feature.body}`),
+    "",
+    "## Guides for hostel owners",
+    "",
+    ...ARTICLES.map((article) => link(base, `/blog/${article.slug}`, article.title, article.answer)),
+    "",
     "## Each person in a hostel",
     "",
     link(base, "/guide", "User guide", "getting started and finding a hostel; the rest opens after sign-in, for each role"),
@@ -226,6 +238,11 @@ export function buildLlmsFullTxt(data: LlmsData) {
     for (const feature of data.features) {
       lines.push(link(base, `/features/${feature.slug}`, feature.headline, feature.description));
     }
+  }
+
+  lines.push("", "## Each feature, explained", "");
+  for (const feature of SOFTWARE_FEATURES) {
+    lines.push(`### ${feature.label} — ${feature.title}`, "", feature.body, "", ...feature.points.map((point) => `- ${point}`), "");
   }
 
   if (data.software.sections.length) {

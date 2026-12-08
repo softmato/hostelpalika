@@ -10,6 +10,7 @@ import {
   resolveSoftwarePage,
   staticPageMetadata,
 } from "@/lib/seo-config";
+import { SOFTWARE_FEATURES } from "@/lib/software-features";
 
 /**
  * The page for "hostel management system", "hostel software Nepal" and every
@@ -30,7 +31,10 @@ export default async function HostelManagementSoftwarePage() {
         data={[
           softwareApplicationJsonLd({
             description: resolveSeoPage(seo, "software", fill).description,
-            features: modules.map((entry) => entry.headline),
+            features: [
+              ...modules.map((entry) => entry.headline),
+              ...SOFTWARE_FEATURES.map((feature) => `${feature.label}: ${feature.title}`),
+            ],
             monthlyPrices: config.plans.plans.map((plan) => plan.monthly),
           }),
           breadcrumbJsonLd([

@@ -333,8 +333,9 @@ function assertNotSuspended(principal: ApiPrincipal) {
   }
 }
 
-/** What a PIN-locked browser may still call: the unlock, its email reset, signing out. */
+/** What a PIN-locked browser may still call: the unlock, its email reset, signing out, and the hostel's branding for the lock page. */
 const OPEN_WHILE_PIN_LOCKED = [
+  "/api/v1/account/branding",
   "/api/v1/auth/lock-pin",
   "/api/v1/auth/biometric/",
   "/api/v1/auth/logout",

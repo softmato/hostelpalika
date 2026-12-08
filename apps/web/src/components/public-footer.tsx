@@ -76,10 +76,11 @@ export function PublicFooter() {
     },
     {
       links: [
-        ["Hostel management system", "/hostel-management-software"],
+        ["Hostel management software", "/hostel-management-software"],
         ["Features", "/features"],
         ["Plans & pricing", "/plans-pricing"],
         ["User guide", "/guide"],
+        ["Guides for owners", "/blog"],
         ["Recharge your hostel", "/plans-pricing/checkout"],
         ...(features.publicRegistration
           ? [["List your hostel", "/register-hostel"] as [string, string]]

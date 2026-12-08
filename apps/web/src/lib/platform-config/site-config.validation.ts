@@ -788,7 +788,7 @@ export const seoSchema = z.object({
    */
   software: z
     .object({
-      faq: z.array(seoFaqSchema).max(24).default([]),
+      faq: z.array(seoFaqSchema).max(32).default([]),
       headline: trimmed.max(100).default(""),
       intro: seoParagraphs(4),
       sections: z.array(contentSectionSchema).max(12).default([]),

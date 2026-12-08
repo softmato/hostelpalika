@@ -6,7 +6,7 @@ import { Manrope_600SemiBold, Manrope_700Bold, useFonts } from "@expo-google-fon
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AppState, Platform, StatusBar as RNStatusBar, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -48,7 +48,10 @@ import { UploadToaster } from "@/components/upload-toaster";
 import { ReceiptNativeSync } from "@/components/receipt-native-sync";
 import { SharedPaymentResume } from "@/components/shared-payment-resume";
 import { ResidencyInviteHost } from "@/components/residency-invite-host";
-import { useAppDispatch } from "@/hooks/redux";
+import { useAppDispatch, useAppSelector } from "@/hooks/redux";
+import { useShownBranding } from "@/lib/branding-api";
+import { themeVars } from "@/lib/hostel-theme";
+import { setHostelBranding } from "@/store/slices/uiSlice";
 import { primeColorScheme, useAppTheme } from "@/hooks/use-app-theme";
 import { usePush } from "@/hooks/use-push";
 import { useRealtime } from "@/hooks/use-realtime";
@@ -161,6 +164,32 @@ function UsageWatcher() {
   }, [screen]);
 
   return null;
+}
+
+/**
+ * Custom Branding: keeps `ui.hostelBranding` equal to the signed-in reader's
+ * hostel branding, and clears it once signed out. Its own component so a
+ * branding read never re-renders the root Stack.
+ */
+function HostelBrandingSync() {
+  const dispatch = useAppDispatch();
+  const signedIn = useAppSelector((state) => Boolean(state.auth.account));
+  const current = useAppSelector((state) => state.ui.hostelBranding);
+  const shown = useShownBranding(signedIn);
+  const next = signedIn ? (shown.loading || shown.error ? current : (shown.data ?? undefined)) : undefined;
+
+  useEffect(() => {
+    if (JSON.stringify(next) !== JSON.stringify(current)) dispatch(setHostelBranding(next));
+  }, [current, dispatch, next]);
+
+  return null;
+}
+
+/** The hostel theme's NativeWind variables over everything, the lock screen and sheets included. */
+function HostelThemeRoot({ children }: { children: ReactNode }) {
+  const { hostelTheme, scheme } = useAppTheme();
+
+  return <View style={[{ flex: 1 }, themeVars(scheme, hostelTheme)]}>{children}</View>;
 }
 
 function RootShell() {
@@ -656,6 +685,7 @@ function RootShell() {
 
       <LaunchPath pathRef={pathRef} />
       <UsageWatcher />
+      <HostelBrandingSync />
 
       {/* A tapped card growing into the next screen's header (M8): over every screen. */}
 
@@ -756,6 +786,7 @@ export default function RootLayout() {
         >
           <SafeAreaProvider>
             {/* Drives `Screen`'s keyboard-aware scroll and sticky footer on both platforms. */}
+            <HostelThemeRoot>
             <KeyboardProvider>
               <BottomSheetModalProvider>
                 {/*
@@ -787,6 +818,7 @@ export default function RootLayout() {
               */}
               <AppLockHost />
             </KeyboardProvider>
+            </HostelThemeRoot>
           </SafeAreaProvider>
         </PersistGate>
       </Provider>

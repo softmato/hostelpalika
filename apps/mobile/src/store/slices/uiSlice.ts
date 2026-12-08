@@ -28,6 +28,12 @@ export type UiState = {
    * reads as "on" without a migration.
    */
   navigationVoiceMuted?: boolean;
+  /**
+   * Custom Branding from `GET /account/branding`: undefined is the platform's
+   * own. Persisted so the lock screen and the first frame wear it before any
+   * network call. Theme: see `lib/hostel-theme.ts`.
+   */
+  hostelBranding?: { logoUrl: string | null; name: string | null; theme?: string };
   themePreference: ThemePreference;
 };
 
@@ -74,6 +80,9 @@ const uiSlice = createSlice({
     setNavigationVoiceMuted(state, action: PayloadAction<boolean>) {
       state.navigationVoiceMuted = action.payload;
     },
+    setHostelBranding(state, action: PayloadAction<UiState["hostelBranding"]>) {
+      state.hostelBranding = action.payload;
+    },
     setThemePreference(state, action: PayloadAction<ThemePreference>) {
       state.themePreference = action.payload;
     },
@@ -83,6 +92,7 @@ const uiSlice = createSlice({
 export const {
   setCalendarPreference,
   setCommutePlace,
+  setHostelBranding,
   setNavigationVoiceMuted,
   setThemePreference,
 } = uiSlice.actions;

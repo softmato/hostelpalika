@@ -96,6 +96,12 @@ type SheetProps = {
    */
   fitContent?: boolean;
   /**
+   * While true nothing but the caller can close it: no backdrop tap, no drag,
+   * no back, no close button. For a notice that must be read before it goes —
+   * the plan-recharged sheet holds this for its first 3 seconds.
+   */
+  locked?: boolean;
+  /**
    * Open at exactly this fraction of the screen, with the body scrolling inside,
    * instead of sizing to the content.
    *
@@ -197,12 +203,18 @@ function renderBackdrop(props: BottomSheetBackdropProps) {
   );
 }
 
+/** {@link SheetProps.locked}: the same backdrop, deaf to taps. */
+function renderLockedBackdrop(props: BottomSheetBackdropProps) {
+  return <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="none" />;
+}
+
 export function Sheet({
   bare = false,
   children,
   footer,
   fitContent = false,
   height,
+  locked = false,
   onClose,
   onOpen,
   open,
@@ -248,12 +260,12 @@ export function Sheet({
     if (!open) return;
 
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      ref.current?.dismiss();
+      if (!locked) ref.current?.dismiss();
       return true;
     });
 
     return () => sub.remove();
-  }, [open]);
+  }, [locked, open]);
 
   const handleDismiss = useCallback(() => {
     presented.current = false;
@@ -293,7 +305,7 @@ export function Sheet({
        * field above the keyboard.
        */
       android_keyboardInputMode="adjustResize"
-      backdropComponent={renderBackdrop}
+      backdropComponent={locked ? renderLockedBackdrop : renderBackdrop}
       backgroundStyle={{ backgroundColor: colors.card }}
       enableDynamicSizing={height === undefined}
       /*
@@ -305,7 +317,7 @@ export function Sheet({
       // The sheet stays put when the keyboard closes; dismissing it as well would
       // throw away a half-typed note on a stray tap outside the field.
       keyboardBlurBehavior="none"
-      enablePanDownToClose
+      enablePanDownToClose={!locked}
       handleIndicatorStyle={{ backgroundColor: colors.border }}
       onChange={onOpen ? (index) => index >= 0 && onOpen() : undefined}
       onDismiss={handleDismiss}
@@ -385,7 +397,7 @@ export function Sheet({
 
                     {frame.titleAction ? <View className="-mt-1">{frame.titleAction}</View> : null}
 
-                    <Pressable
+                    {locked ? null : <Pressable
                       accessibilityLabel="Close"
                       accessibilityRole="button"
                       className="-mt-1 h-8 w-8 items-center justify-center rounded-full bg-muted active:opacity-70"
@@ -393,7 +405,7 @@ export function Sheet({
                       onPress={onClose}
                     >
                       <Glyph color={colors.mutedForeground} name="close" size={18} />
-                    </Pressable>
+                    </Pressable>}
                   </View>
                 </View>
               ) : null}

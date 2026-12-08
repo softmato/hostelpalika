@@ -185,7 +185,11 @@ func (p *Platform) approveHostel(ctx context.Context, id, actor bson.ObjectID, r
 		return nil, httpx.NewError(http.StatusForbidden, "BRANCH_NEEDS_SUPERADMIN", "Only a superadmin approves a branch, after calling it.", nil)
 	}
 	kycRequired := branch.KYC != nil && branch.KYC.Required
-	if kycRequired && (branch.KYC.Status == nil || *branch.KYC.Status != "APPROVED") {
+	// AP-1: a KYC the owner never sent, or one sent back to them, is not ours to approve.
+	if kycRequired && (branch.KYC.Status == nil || (*branch.KYC.Status != "SUBMITTED" && *branch.KYC.Status != "APPROVED")) {
+		return nil, httpx.NewError(http.StatusConflict, "KYC_NOT_SUBMITTED", "The owner has not sent their KYC yet. Approve opens once they submit it.", nil)
+	}
+	if kycRequired && *branch.KYC.Status != "APPROVED" {
 		n, err := p.DB.Collection("hostelagreementsignatures").CountDocuments(ctx, bson.D{{Key: "hostelId", Value: id}}, options.Count().SetLimit(1))
 		if err != nil {
 			return nil, err
@@ -199,8 +203,11 @@ func (p *Platform) approveHostel(ctx context.Context, id, actor bson.ObjectID, r
 		return nil, err
 	}
 	now := p.now()
-	if _, err := p.DB.Collection("hostelapplications").UpdateMany(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "status", Value: "PENDING"}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "reviewedAt", Value: now}, {Key: "reviewedBy", Value: actor}, {Key: "status", Value: "APPROVED"}, {Key: "updatedAt", Value: now}}}}); err != nil {
+	// AP-2: the newest application is the one the review reads, whatever it said before
+	// (a once-rejected hostel approved later read "Application: REJECTED" for good).
+	if err := p.DB.Collection("hostelapplications").FindOneAndUpdate(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "reviewedAt", Value: now}, {Key: "reviewedBy", Value: actor}, {Key: "status", Value: "APPROVED"}, {Key: "updatedAt", Value: now}}}},
+		options.FindOneAndUpdate().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Err(); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, err
 	}
 	if _, err := p.DB.Collection("hostelverifications").UpdateOne(ctx, bson.D{{Key: "hostelId", Value: id}},

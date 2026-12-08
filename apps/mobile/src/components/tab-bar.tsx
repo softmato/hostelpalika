@@ -5,7 +5,8 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
 import { useBottomChrome } from "@/components/bottom-chrome";
 import { Text } from "@/components/ui/text";
-import { type RoleAccentKey, roleAccent } from "@/constants/theme";
+import { type RoleAccentKey } from "@/constants/theme";
+import { roleColor } from "@/lib/hostel-theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useSystemInsets } from "@/hooks/use-system-insets";
 
@@ -50,10 +51,10 @@ export function AnimatedTabBar({
   state,
 }: TabBarRenderProps & { accent: RoleAccentKey }) {
   const insets = useSystemInsets();
-  const { colors, isDark } = useAppTheme();
+  const { colors, hostelTheme, scheme } = useAppTheme();
   const chrome = useBottomChrome();
 
-  const activeColor = isDark ? roleAccent[accent].dark : roleAccent[accent].light;
+  const activeColor = roleColor(accent, scheme, hostelTheme);
   const totalHeight = TAB_BAR_HEIGHT + insets.bottom;
 
   const barStyle = useAnimatedStyle(() => {

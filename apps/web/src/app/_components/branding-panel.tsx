@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
+
+import { DEFAULT_HOSTEL_THEME, HOSTEL_THEMES, type HostelTheme, hostelTheme } from "@hostel/shared/brand/themes";
 
 import { Message } from "@/app/_components/portal-shared";
 import { Input } from "@/app/_components/shared-ui";
@@ -14,14 +16,14 @@ const SETTINGS = "/api/v1/hostel-admin/branding";
 /** The shell's own read: refreshed after a save so the header changes at once. */
 export const SHOWN_BRANDING = "/api/v1/account/branding";
 
-type Branding = { displayName: string; logoAssetId: string | null; logoUrl: string | null };
+type Branding = { displayName: string; logoAssetId: string | null; logoUrl: string | null; theme: string };
 type Settings = { branding: Branding; requiredPlan: string | null; unlocked: boolean };
 
 /**
  * Settings → Branding: the hostel's own name and logo in place of the
  * platform's inside the portal, the app and resident emails. Receipts stay the platform's. Every plan sees it; below
- * the plan that includes it the form is locked and points to billing. The app
- * icon, splash and colours never change.
+ * the plan that includes it the form is locked and points to billing. The theme
+ * swaps the accent colour; the app icon and splash never change.
  */
 export function BrandingPanel() {
   const settings = usePortalResource<Settings>(SETTINGS, { errorMessage: "Branding could not be loaded." });
@@ -51,7 +53,7 @@ export function BrandingPanel() {
     setMessage("");
     try {
       await browserApi(SETTINGS, {
-        body: JSON.stringify({ displayName: current.displayName, logoAssetId: current.logoAssetId }),
+        body: JSON.stringify({ displayName: current.displayName, logoAssetId: current.logoAssetId, theme: current.theme }),
         method: "PUT",
       });
       setDraft(null);
@@ -97,7 +99,36 @@ export function BrandingPanel() {
             </Button>
           ) : null}
         </div>
-        <p className="sr-only">The app icon, the opening screen and the colours stay the same.</p>
+        <div className="grid items-start gap-4 sm:grid-cols-[1fr_auto]">
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-[13px] font-semibold">Theme</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {HOSTEL_THEMES.map((theme) => (
+              <label
+                className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border p-2.5 text-[13px] font-medium has-[:checked]:border-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                key={theme.id}
+              >
+                <input
+                  checked={current.theme === theme.id}
+                  className="sr-only"
+                  name="theme"
+                  onChange={() => setDraft({ ...current, theme: theme.id })}
+                  type="radio"
+                  value={theme.id}
+                />
+                <span
+                  aria-hidden
+                  className="size-6 shrink-0 rounded-full"
+                  style={{ background: `linear-gradient(135deg, ${theme.light.accent} 50%, ${theme.dark.accent} 50%)` }}
+                />
+                <span className="min-w-0 truncate">{theme.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+          <ThemePreview logoUrl={current.logoUrl} name={current.displayName} theme={hostelTheme(current.theme)} />
+        </div>
+        <p className="sr-only">The theme changes the accent colour of the portal and the app. The app icon and the opening screen stay the same.</p>
         <div>
           <Button disabled={locked || busy || logo.isUploading} size="sm" type="submit">
             Save
@@ -107,4 +138,100 @@ export function BrandingPanel() {
       <Message value={message} />
     </form>
   );
+}
+
+/** A mini phone Home in the chosen theme, so the owner sees the change before saving. Light scheme only. */
+function ThemePreview({ logoUrl, name, theme }: { logoUrl: string | null; name: string; theme: HostelTheme }) {
+  const { accent, deep, soft } = theme.light;
+
+  return (
+    <div aria-hidden className="mx-auto w-[210px] overflow-hidden rounded-[26px] border-[5px] border-neutral-900 bg-[#f7f7f6] text-[#1c1917]">
+      <div className="flex items-center gap-2 bg-white px-3 pb-2 pt-3">
+        {logoUrl ? (
+          <img alt="" className="size-5 rounded object-contain" src={logoUrl} />
+        ) : (
+          <span className="size-5 rounded-md" style={{ background: accent }} />
+        )}
+        <span className="min-w-0 flex-1 truncate text-[12px] font-extrabold">{name || "Your hostel"}</span>
+        <span className="size-3 rounded-full border-2 border-neutral-400" />
+      </div>
+      <div className="rounded-b-[20px] px-3 pb-7 pt-3 text-white" style={{ background: `linear-gradient(180deg, ${accent}, ${deep})` }}>
+        <p className="text-[9px] opacity-80">Collected this month</p>
+        <p className="text-[18px] font-bold leading-tight">NPR 1,24,500</p>
+      </div>
+      <div className="mx-3 -mt-4 grid grid-cols-3 gap-1 rounded-xl border border-black/5 bg-white p-2">
+        {["Rooms", "Bills", "Notices"].map((label) => (
+          <div className="grid justify-items-center gap-1" key={label}>
+            <span className="grid size-6 place-items-center rounded-lg" style={{ background: soft }}>
+              <span className="size-2.5 rounded-full" style={{ background: accent }} />
+            </span>
+            <span className="text-[8px]">{label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="p-3">
+        <div className="rounded-lg py-1.5 text-center text-[10px] font-semibold text-white" style={{ background: accent }}>
+          Collect rent
+        </div>
+      </div>
+      <div className="flex justify-around border-t border-black/5 bg-white py-2.5">
+        {[0, 1, 2, 3].map((tab) => (
+          <span className="h-1.5 w-6 rounded-full" key={tab} style={{ background: tab === 0 ? accent : "#d6d3d1" }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Where the browser keeps the hostel theme; the boot script in `app/layout.tsx` paints it before first paint. */
+export const HOSTEL_THEME_KEY = "hostel-theme";
+
+function savedThemeId() {
+  try {
+    return (JSON.parse(localStorage.getItem(HOSTEL_THEME_KEY) ?? "null") as { id?: string } | null)?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Puts a hostel theme's shades on <html> as `--t-*`; globals.css hands them to
+ * the brand tokens. `undefined` means the branding read is still in flight, so
+ * the saved theme stands; a known id (null = the platform green) is saved for
+ * the next load. Layout effect, so a change never paints a frame of green.
+ */
+export function useHostelTheme(id: string | null | undefined) {
+  useLayoutEffect(() => {
+    const theme = hostelTheme(id === undefined ? savedThemeId() : id);
+    const shades = {
+      "--t": theme.light.accent,
+      "--t-bright": theme.dark.accent,
+      "--t-deep": theme.light.deep,
+      "--t-on": theme.dark.on,
+      "--t-soft": theme.light.soft,
+      "--t-soft-dark": theme.dark.soft,
+    };
+    const isDefault = theme.id === DEFAULT_HOSTEL_THEME;
+    if (id !== undefined) {
+      try {
+        if (isDefault) localStorage.removeItem(HOSTEL_THEME_KEY);
+        else localStorage.setItem(HOSTEL_THEME_KEY, JSON.stringify({ id: theme.id, vars: shades }));
+      } catch {
+        // Storage off (private mode): the theme still shows, a reload flashes green.
+      }
+    }
+    const root = document.documentElement;
+    const unpaint = () => {
+      delete root.dataset.hostelTheme;
+      for (const name of Object.keys(shades)) root.style.removeProperty(name);
+    };
+    if (isDefault) {
+      unpaint();
+      return;
+    }
+    for (const [name, value] of Object.entries(shades)) root.style.setProperty(name, value);
+    root.dataset.hostelTheme = theme.id;
+
+    return unpaint;
+  }, [id]);
 }

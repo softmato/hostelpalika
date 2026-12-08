@@ -11,6 +11,9 @@ import { signOutRequest } from "@/lib/sign-out";
 
 import { AuthError, AuthField, PasswordInput, authInputClass, authPrimaryButtonClass } from "../auth-fields";
 import { AuthShell } from "../auth-shell";
+import { useHostelTheme } from "@/app/_components/branding-panel";
+
+type Shown = { logoUrl: string | null; name: string | null; theme?: string } | null;
 
 type Me = { email: string | null; hasLockPin?: boolean; image: string | null; name: string };
 
@@ -68,10 +71,16 @@ export function UnlockForm() {
 
 type Step = "pin" | "code" | "new-pin" | "confirm-pin";
 
+/** The shared auth button on the theme's accent instead of the literal green. */
+const primaryButton = authPrimaryButtonClass.replaceAll("[#0A8A4B]", "primary");
+
 function UnlockFormContent() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const [me, setMe] = useState<Me | null>(null);
+  // Custom Branding: the hostel's name, logo and theme, as its portal shows them.
+  const [brand, setBrand] = useState<Shown | undefined>(undefined);
+  useHostelTheme(brand === undefined ? undefined : (brand?.theme ?? null));
   const [step, setStep] = useState<Step>("pin");
   const [pin, setPin] = useState("");
   const [newPin, setNewPin] = useState("");
@@ -102,6 +111,7 @@ function UnlockFormContent() {
       }
 
       setMe(payload.data.user);
+      setBrand(await call<{ branding: Shown }>("/api/v1/account/branding", "GET").then((data) => data.branding).catch(() => undefined));
     })();
   }, [next, router]);
 
@@ -192,7 +202,7 @@ function UnlockFormContent() {
   const footer = (
     <>
       Not you?{" "}
-      <button className="font-semibold text-[#0A8A4B] hover:underline" onClick={signOut} type="button">
+      <button className="font-semibold text-primary hover:underline" onClick={signOut} type="button">
         Sign out
       </button>
     </>
@@ -202,7 +212,7 @@ function UnlockFormContent() {
     return (
       <AuthShell footer={footer} mode="login">
         <div className="flex justify-center py-16">
-          <Loader2 className="size-6 animate-spin text-[#0A8A4B]" />
+          <Loader2 className="size-6 animate-spin text-primary" />
         </div>
       </AuthShell>
     );
@@ -215,7 +225,16 @@ function UnlockFormContent() {
       <style>{`@keyframes pin-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}`}</style>
 
       <div className="flex flex-col items-center text-center">
-        <span className="flex size-16 items-center justify-center rounded-full bg-[#0A8A4B]/10 text-[#0A8A4B]">
+        {brand?.name || brand?.logoUrl ? (
+          <div className="mb-5 flex items-center gap-2">
+            {brand.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- hostel logo on the public bucket
+              <img alt="" className="h-8 w-auto max-w-[96px] rounded object-contain" src={brand.logoUrl} />
+            ) : null}
+            {brand.name ? <span className="font-heading text-[15px] font-bold text-[#0F172A]">{brand.name}</span> : null}
+          </div>
+        ) : null}
+        <span className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
           {step === "pin" ? <LockKeyhole className="size-7" /> : <KeyRound className="size-7" />}
         </span>
         <h1 className="mt-5 font-heading text-[28px] font-extrabold leading-tight tracking-tight text-[#0F172A]">
@@ -233,7 +252,7 @@ function UnlockFormContent() {
             // eslint-disable-next-line @next/next/no-img-element -- remote avatar, any host
             <img alt="" className="size-9 rounded-full object-cover" src={me.image} />
           ) : (
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#0A8A4B] text-[14px] font-bold text-white">
+            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-white">
               {me.name.trim().charAt(0).toUpperCase()}
             </span>
           )}
@@ -261,11 +280,11 @@ function UnlockFormContent() {
               value={pin}
             />
             <div className="flex h-5 justify-center">
-              {busy ? <Loader2 className="size-5 animate-spin text-[#0A8A4B]" /> : null}
+              {busy ? <Loader2 className="size-5 animate-spin text-primary" /> : null}
             </div>
             <AuthError message={error} />
             <button
-              className="mx-auto block text-[13px] font-semibold text-[#0A8A4B] hover:underline"
+              className="mx-auto block text-[13px] font-semibold text-primary hover:underline"
               onClick={() => {
                 setError("");
                 setStep("code");
@@ -295,11 +314,11 @@ function UnlockFormContent() {
                   />
                 </AuthField>
                 <AuthError message={error} />
-                <button className={authPrimaryButtonClass} type="submit">
+                <button className={primaryButton} type="submit">
                   Next
                 </button>
                 <button
-                  className="mx-auto block text-[13px] font-semibold text-[#0A8A4B] hover:underline disabled:opacity-60"
+                  className="mx-auto block text-[13px] font-semibold text-primary hover:underline disabled:opacity-60"
                   disabled={busy}
                   onClick={() => void sendCode()}
                   type="button"
@@ -314,7 +333,7 @@ function UnlockFormContent() {
                 </p>
                 <AuthError message={error} />
                 <button
-                  className={authPrimaryButtonClass}
+                  className={primaryButton}
                   disabled={busy}
                   onClick={() => void sendCode()}
                   type="button"
@@ -336,7 +355,7 @@ function UnlockFormContent() {
                 />
               </AuthField>
               <AuthError message={error} />
-              <button className={authPrimaryButtonClass} type="submit">
+              <button className={primaryButton} type="submit">
                 Next
               </button>
             </form>
@@ -373,7 +392,7 @@ function UnlockFormContent() {
               value={confirmPin}
             />
             <div className="flex h-5 justify-center">
-              {busy ? <Loader2 className="size-5 animate-spin text-[#0A8A4B]" /> : null}
+              {busy ? <Loader2 className="size-5 animate-spin text-primary" /> : null}
             </div>
             <AuthError message={error} />
           </>

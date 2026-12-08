@@ -10,8 +10,8 @@ import { CURRENCY_SCALE } from "@/components/ui/money";
 import { Text } from "@/components/ui/text";
 import { APP_NAME, APP_NAME_PARTS, logo } from "@/constants/branding";
 import { useShownBranding } from "@/lib/branding-api";
+import { themedHero } from "@/lib/hostel-theme";
 import { MOTION } from "@/constants/motion";
-import { adminHero } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useSystemInsets } from "@/hooks/use-system-insets";
 import type { NightChip } from "@/lib/admin-home";
@@ -69,9 +69,9 @@ export const FLOAT_SHADOW = {
  * shared and the geometry is not.
  */
 export function usePortalPaint() {
-  const { isDark } = useAppTheme();
+  const { hostelTheme, scheme } = useAppTheme();
 
-  return isDark ? adminHero.dark : adminHero.light;
+  return themedHero(scheme, hostelTheme);
 }
 
 /**

@@ -22,5 +22,9 @@ export async function signOutRequest() {
   } finally {
     clearPersistedQueryCache();
     clearHeaderSnapshot();
+    // The hostel theme painted before first paint belongs to this account.
+    try {
+      localStorage.removeItem("hostel-theme");
+    } catch {}
   }
 }
