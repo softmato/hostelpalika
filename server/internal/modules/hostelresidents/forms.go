@@ -1,11 +1,11 @@
 package hostelresidents
 
 import (
-	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"net/http"
 	"time"
 

@@ -132,7 +132,7 @@ func (f listFilter) pipeline() bson.A {
 	p := bson.A{
 		bson.D{{Key: "$match", Value: base}},
 		bson.D{{Key: "$project", Value: keep}},
-		bson.D{{Key: "$lookup",Value: bson.D{{Key: "from", Value: "hostelapplications"}, {Key: "localField", Value: "_id"}, {Key: "foreignField", Value: "hostelId"},
+		bson.D{{Key: "$lookup", Value: bson.D{{Key: "from", Value: "hostelapplications"}, {Key: "localField", Value: "_id"}, {Key: "foreignField", Value: "hostelId"},
 			{Key: "pipeline", Value: bson.A{
 				bson.D{{Key: "$match", Value: bson.D{{Key: "isDeleted", Value: false}}}},
 				bson.D{{Key: "$sort", Value: bson.D{{Key: "createdAt", Value: -1}}}},
