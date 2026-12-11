@@ -14,7 +14,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "wrong role",
@@ -34,7 +34,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "food",
@@ -91,7 +91,7 @@
             }
           ],
           "resident": {
-            "createdAt": "2026-10-31T10:46:35.770Z",
+            "createdAt": "2026-12-10T13:05:37.573Z",
             "depositAmount": 500000,
             "email": "resident@contract.test",
             "firstName": "Res",
@@ -247,12 +247,12 @@
             "timings": {
               "BREAKFAST": "07:00"
             },
-            "updatedAt": "2026-11-01T10:46:35.770Z"
+            "updatedAt": "2026-12-11T13:05:37.573Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "feedback invalid",
@@ -321,7 +321,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "feedback missing date",
@@ -359,7 +359,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "feedback good",
@@ -391,17 +391,17 @@
         "data": {
           "feedback": {
             "comment": "fine",
-            "createdAt": "2026-11-01T10:46:39.553Z",
+            "createdAt": "2026-12-11T13:05:41.722Z",
             "date": "2026-09-01T00:00:00.000Z",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6ae7188fe6822539292ba4e4",
+            "id": "6b1bf525e7c7017dbc307b9c",
             "isAnonymous": false,
             "mealType": "LUNCH",
             "rating": 4,
             "residentId": "6c00000000000000000000c1"
           },
           "resident": {
-            "createdAt": "2026-10-31T10:46:35.770Z",
+            "createdAt": "2026-12-10T13:05:37.573Z",
             "depositAmount": 500000,
             "email": "resident@contract.test",
             "firstName": "Res",
@@ -420,7 +420,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "feedback bad",
@@ -452,17 +452,17 @@
         "data": {
           "feedback": {
             "comment": "",
-            "createdAt": "2026-11-01T10:46:39.661Z",
+            "createdAt": "2026-12-11T13:05:41.835Z",
             "date": "2026-09-01T10:00:00.000Z",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6ae7188fe6822539292ba4e6",
+            "id": "6b1bf525e7c7017dbc307b9e",
             "isAnonymous": true,
             "mealType": "DINNER",
             "rating": 1,
             "residentId": "6c00000000000000000000c1"
           },
           "resident": {
-            "createdAt": "2026-10-31T10:46:35.770Z",
+            "createdAt": "2026-12-10T13:05:37.573Z",
             "depositAmount": 500000,
             "email": "resident@contract.test",
             "firstName": "Res",
@@ -481,7 +481,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "admin told of low",
@@ -503,7 +503,7 @@
         "success": true,
         "message": "Notifications loaded",
         "data": {
-          "actionCount": 1,
+          "actionCount": 0,
           "notifications": [
             {
               "actions": [],
@@ -512,15 +512,15 @@
               "body": "Res Ident at Contract Hostel — 1/5 for dinner, with no comment left.",
               "category": "FOOD",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:46:39.700Z",
+              "createdAt": "2026-12-11T13:05:41.872Z",
               "data": {
                 "audience": "STAFF"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae7188fe6822539292ba4e9",
+              "id": "6b1bf525e7c7017dbc307ba1",
               "isRead": false,
-              "kind": "ACTION",
-              "needsAction": true,
+              "kind": "NORMAL",
+              "needsAction": false,
               "priority": "NORMAL",
               "status": "SENT",
               "title": "Low food rating",
@@ -532,7 +532,7 @@
               "body": "Admin",
               "category": "NOTICE",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:46:35.770Z",
+              "createdAt": "2026-12-11T13:05:37.573Z",
               "data": {},
               "id": "6c0000000000000000000094",
               "isRead": false,
@@ -555,7 +555,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "cook told of low",
@@ -585,12 +585,12 @@
               "body": "1/5 for dinner, with no comment left.",
               "category": "FOOD",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:46:39.700Z",
+              "createdAt": "2026-12-11T13:05:41.872Z",
               "data": {
                 "audience": "COOK"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae7188fe6822539292ba4e8",
+              "id": "6b1bf525e7c7017dbc307ba0",
               "isRead": false,
               "kind": "NORMAL",
               "needsAction": false,
@@ -611,7 +611,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "photo invalid",
@@ -663,7 +663,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "photo",
@@ -697,15 +697,15 @@
             "caption": "tasty",
             "date": "2026-09-02T00:00:00.000Z",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6ae71890e6822539292ba4ea",
+            "id": "6b1bf526e7c7017dbc307ba2",
             "mealType": "LUNCH",
             "photoAssetId": "a1",
             "residentId": "6c00000000000000000000c1",
-            "uploadedAt": "2026-11-01T10:46:40.899Z",
+            "uploadedAt": "2026-12-11T13:05:42.450Z",
             "uploadedBy": "6c0000000000000000000007"
           },
           "resident": {
-            "createdAt": "2026-10-31T10:46:35.770Z",
+            "createdAt": "2026-12-10T13:05:37.573Z",
             "depositAmount": 500000,
             "email": "resident@contract.test",
             "firstName": "Res",
@@ -724,6 +724,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   }
 ]

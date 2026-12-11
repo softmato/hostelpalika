@@ -14,7 +14,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "list",
@@ -40,7 +40,7 @@
             {
               "accessId": "6c0000000000000000000028",
               "email": "guardian@contract.test",
-              "expiresAt": "2026-11-02T10:35:32.909Z",
+              "expiresAt": "2026-12-12T13:05:42.668Z",
               "guardianId": "6c0000000000000000000019",
               "invitationPending": false,
               "name": "Guar Dian",
@@ -59,7 +59,7 @@
             {
               "accessId": "6c000000000000000000002a",
               "email": "offguard@contract.test",
-              "expiresAt": "2026-11-02T10:35:32.909Z",
+              "expiresAt": "2026-12-12T13:05:42.668Z",
               "guardianId": "6c000000000000000000002b",
               "invitationPending": false,
               "name": "Off Guard",
@@ -78,9 +78,9 @@
             {
               "accessId": "6c000000000000000000002c",
               "email": "newguard@contract.test",
-              "expiresAt": "2026-11-02T10:35:32.909Z",
+              "expiresAt": "2026-12-12T13:05:42.668Z",
               "guardianId": "6c000000000000000000002d",
-              "invitationExpiresAt": "2026-11-01T11:35:32.909Z",
+              "invitationExpiresAt": "2026-12-11T14:05:42.668Z",
               "invitationPending": true,
               "name": "New Guard",
               "permissions": {
@@ -98,9 +98,9 @@
             {
               "accessId": "6c000000000000000000002e",
               "email": "newguard@contract.test",
-              "expiresAt": "2026-11-02T10:35:32.909Z",
+              "expiresAt": "2026-12-12T13:05:42.668Z",
               "guardianId": "6c000000000000000000002d",
-              "invitationExpiresAt": "2026-11-01T09:35:32.909Z",
+              "invitationExpiresAt": "2026-12-11T12:05:42.668Z",
               "invitationPending": true,
               "name": "New Guard",
               "permissions": {
@@ -118,9 +118,9 @@
             {
               "accessId": "6c000000000000000000002f",
               "email": "resident@contract.test",
-              "expiresAt": "2026-11-02T10:35:32.909Z",
+              "expiresAt": "2026-12-12T13:05:42.668Z",
               "guardianId": "6c000000000000000000002d",
-              "invitationExpiresAt": "2026-11-01T11:35:32.909Z",
+              "invitationExpiresAt": "2026-12-11T14:05:42.668Z",
               "invitationPending": true,
               "name": "New Guard",
               "permissions": {
@@ -139,7 +139,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invite invalid",
@@ -174,7 +174,7 @@
               "Invalid email address"
             ],
             "firstName": [
-              "Too small: expected string to have >=1 characters"
+              "Too small: expected string to have \u003e=1 characters"
             ],
             "lastName": [
               "Invalid input: expected string, received number"
@@ -183,10 +183,10 @@
               "Invalid input: expected boolean, received string"
             ],
             "phone": [
-              "Too small: expected string to have >=6 characters"
+              "Too small: expected string to have \u003e=6 characters"
             ],
             "relation": [
-              "Too small: expected string to have >=2 characters"
+              "Too small: expected string to have \u003e=2 characters"
             ]
           },
           "issues": [
@@ -195,7 +195,7 @@
               "path": "email"
             },
             {
-              "message": "Too small: expected string to have >=1 characters",
+              "message": "Too small: expected string to have \u003e=1 characters",
               "path": "firstName"
             },
             {
@@ -207,18 +207,18 @@
               "path": "permissions.canViewFood"
             },
             {
-              "message": "Too small: expected string to have >=6 characters",
+              "message": "Too small: expected string to have \u003e=6 characters",
               "path": "phone"
             },
             {
-              "message": "Too small: expected string to have >=2 characters",
+              "message": "Too small: expected string to have \u003e=2 characters",
               "path": "relation"
             }
           ]
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invite",
@@ -253,11 +253,11 @@
         "message": "Guardian invited",
         "data": {
           "guardian": {
-            "accessId": "6ae715f6e6822539292ba4a1",
+            "accessId": "6b1bf52be7c7017dbc307ba5",
             "email": "fresh@contract.test",
-            "expiresAt": "2027-11-01T10:35:34.140Z",
-            "guardianId": "6ae715f6e6822539292ba4a0",
-            "invitationExpiresAt": "2026-11-08T10:35:34.140Z",
+            "expiresAt": "2027-12-11T13:05:47.408Z",
+            "guardianId": "6b1bf52be7c7017dbc307ba4",
+            "invitationExpiresAt": "2026-12-18T13:05:47.409Z",
             "invitationPending": true,
             "name": "Fre Sh",
             "permissions": {
@@ -275,7 +275,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invite defaults",
@@ -307,11 +307,11 @@
         "message": "Guardian invited",
         "data": {
           "guardian": {
-            "accessId": "6ae715f6e6822539292ba4a5",
+            "accessId": "6b1bf52be7c7017dbc307ba9",
             "email": "plain@contract.test",
-            "expiresAt": "2027-11-01T10:35:34.229Z",
-            "guardianId": "6ae715f6e6822539292ba4a4",
-            "invitationExpiresAt": "2026-11-08T10:35:34.229Z",
+            "expiresAt": "2027-12-11T13:05:47.516Z",
+            "guardianId": "6b1bf52be7c7017dbc307ba8",
+            "invitationExpiresAt": "2026-12-18T13:05:47.516Z",
             "invitationPending": true,
             "name": "Pl Ain",
             "permissions": {
@@ -329,7 +329,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invite existing guardian",
@@ -361,11 +361,11 @@
         "message": "Guardian invited",
         "data": {
           "guardian": {
-            "accessId": "6ae715f6e6822539292ba4a8",
+            "accessId": "6b1bf52be7c7017dbc307bac",
             "email": "newguard@contract.test",
-            "expiresAt": "2027-11-01T10:35:34.289Z",
+            "expiresAt": "2027-12-11T13:05:47.741Z",
             "guardianId": "6c000000000000000000002d",
-            "invitationExpiresAt": "2026-11-08T10:35:34.289Z",
+            "invitationExpiresAt": "2026-12-18T13:05:47.741Z",
             "invitationPending": true,
             "name": "New Guard",
             "permissions": {
@@ -383,7 +383,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "patch invalid",
@@ -420,7 +420,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "patch bad id",
@@ -441,7 +441,7 @@
         "errorCode": "INVALID_OBJECT_ID"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "patch not mine",
@@ -462,7 +462,7 @@
         "errorCode": "GUARDIAN_ACCESS_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "patch",
@@ -495,7 +495,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8",
+    "recorded": "http://localhost:3100 a81d3fef",
     "corrected": "R9: keys left out of the PATCH keep their value, see docs/review_fixes_needed.md"
   },
   {
@@ -528,7 +528,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "guardian told",
@@ -550,7 +550,7 @@
         "success": true,
         "message": "Notifications loaded",
         "data": {
-          "actionCount": 1,
+          "actionCount": 0,
           "notifications": [
             {
               "actions": [],
@@ -559,15 +559,15 @@
               "body": "Res Ident changed what you can see at Contract Hostel.",
               "category": "GUARDIAN",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:35:34.499Z",
+              "createdAt": "2026-12-11T13:05:55.866Z",
               "data": {
                 "audience": "GUARDIAN"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae715f6e6822539292ba4ac",
+              "id": "6b1bf533e7c7017dbc307bb0",
               "isRead": false,
-              "kind": "ACTION",
-              "needsAction": true,
+              "kind": "NORMAL",
+              "needsAction": false,
               "priority": "NORMAL",
               "status": "SENT",
               "title": "Your access changed",
@@ -585,7 +585,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "revoke",
@@ -608,7 +608,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "revoked guardian",
@@ -628,6 +628,6 @@
         "errorCode": "GUARDIAN_ACCESS_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   }
 ]

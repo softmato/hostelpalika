@@ -39,7 +39,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "unknown",
@@ -59,7 +59,7 @@
         "errorCode": "GUARDIAN_INVITATION_INVALID"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "expired",
@@ -79,7 +79,7 @@
         "errorCode": "GUARDIAN_INVITATION_EXPIRED"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "role clash",
@@ -99,7 +99,7 @@
         "errorCode": "EMAIL_ALREADY_HAS_ROLE"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "accept",
@@ -125,7 +125,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "accept twice",
@@ -145,7 +145,7 @@
         "errorCode": "GUARDIAN_INVITATION_INVALID"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "resident told",
@@ -167,29 +167,8 @@
         "success": true,
         "message": "Notifications loaded",
         "data": {
-          "actionCount": 2,
+          "actionCount": 1,
           "notifications": [
-            {
-              "actions": [],
-              "actionState": "PENDING",
-              "actionUrl": "/resident/guardians",
-              "body": "New Guard accepted your invitation and can now see what you allowed.",
-              "category": "GUARDIAN",
-              "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:34:02.748Z",
-              "data": {
-                "audience": "RESIDENT"
-              },
-              "hostelId": "6c00000000000000000000a1",
-              "id": "6ae7159ae6822539292ba483",
-              "isRead": false,
-              "kind": "ACTION",
-              "needsAction": true,
-              "priority": "NORMAL",
-              "status": "SENT",
-              "title": "Guardian linked",
-              "userId": "6c0000000000000000000007"
-            },
             {
               "actions": [
                 {
@@ -205,7 +184,7 @@
               "body": "Answer",
               "category": "NIGHT_STATUS",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T08:33:55.303Z",
+              "createdAt": "2026-12-11T11:05:33.616Z",
               "data": {},
               "id": "6c0000000000000000000092",
               "isRead": false,
@@ -221,13 +200,13 @@
             "hasMore": false,
             "page": 1,
             "pageSize": 100,
-            "total": 2,
+            "total": 1,
             "totalPages": 1
           },
           "unreadCount": 3
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   }
 ]

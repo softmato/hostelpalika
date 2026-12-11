@@ -14,7 +14,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "no invite",
@@ -36,7 +36,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "not public",
@@ -58,7 +58,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invite",
@@ -87,7 +87,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "accept bad id",
@@ -107,7 +107,7 @@
         "errorCode": "RESIDENCY_INVITE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "accept not for you",
@@ -127,7 +127,7 @@
         "errorCode": "RESIDENCY_INVITE_NOT_FOR_YOU"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "accept other address",
@@ -147,7 +147,7 @@
         "errorCode": "RESIDENCY_INVITE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "decline",
@@ -169,7 +169,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invite gone",
@@ -191,7 +191,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "admin told",
@@ -213,7 +213,7 @@
         "success": true,
         "message": "Notifications loaded",
         "data": {
-          "actionCount": 1,
+          "actionCount": 0,
           "notifications": [
             {
               "actions": [],
@@ -222,15 +222,15 @@
               "body": "Someone signed in with invitee@contract.test and said they are not In Vitee. Check the email on their record.",
               "category": "RESIDENT",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:25:04.732Z",
+              "createdAt": "2026-12-11T13:05:27.077Z",
               "data": {
                 "residentId": "6c0000000000000000000025"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae71380e6822539292ba47e",
+              "id": "6b1bf517e7c7017dbc307b89",
               "isRead": false,
-              "kind": "ACTION",
-              "needsAction": true,
+              "kind": "NORMAL",
+              "needsAction": false,
               "priority": "NORMAL",
               "status": "SENT",
               "title": "Check In Vitee's email",
@@ -242,7 +242,7 @@
               "body": "Admin",
               "category": "NOTICE",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:24:51.828Z",
+              "createdAt": "2026-12-11T13:04:58.087Z",
               "data": {},
               "id": "6c0000000000000000000094",
               "isRead": false,
@@ -265,6 +265,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   }
 ]

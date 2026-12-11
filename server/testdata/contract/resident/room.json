@@ -14,7 +14,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "no live resident",
@@ -34,7 +34,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "options",
@@ -84,7 +84,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invalid",
@@ -129,7 +129,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "foreign room",
@@ -152,7 +152,7 @@
         "errorCode": "ROOM_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "ask",
@@ -206,9 +206,9 @@
             }
           ],
           "request": {
-            "createdAt": "2026-11-01T10:41:40.719Z",
+            "createdAt": "2026-12-11T13:06:15.191Z",
             "declineReason": null,
-            "id": "6ae71764e6822539292ba4cd",
+            "id": "6b1bf547e7c7017dbc307bbc",
             "status": "PENDING",
             "to": {
               "floor": 1,
@@ -220,7 +220,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "admin bell",
@@ -251,12 +251,13 @@
               "body": "Res Ident asks to move to Room 9 (Single Sitter Room, 1st floor). “near window”",
               "category": "ROOM",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:41:40.756Z",
+              "createdAt": "2026-12-11T13:06:15.774Z",
               "data": {
+                "residentId": "6c00000000000000000000c1",
                 "type": "ROOM_CHANGE_REQUEST"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae71764e6822539292ba4ce",
+              "id": "6b1bf547e7c7017dbc307bbd",
               "isRead": false,
               "kind": "ACTION",
               "needsAction": true,
@@ -277,7 +278,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "ask again replaces",
@@ -330,9 +331,9 @@
             }
           ],
           "request": {
-            "createdAt": "2026-11-01T10:41:40.858Z",
+            "createdAt": "2026-12-11T13:06:15.923Z",
             "declineReason": null,
-            "id": "6ae71764e6822539292ba4cf",
+            "id": "6b1bf547e7c7017dbc307bbe",
             "status": "PENDING",
             "to": {
               "floor": 2,
@@ -344,7 +345,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "cancel",
@@ -394,6 +395,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   }
 ]

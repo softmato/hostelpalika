@@ -15,7 +15,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "invalid",
@@ -68,7 +68,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "missing",
@@ -103,7 +103,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "create",
@@ -134,7 +134,7 @@
         "message": "Review submitted",
         "data": {
           "resident": {
-            "createdAt": "2026-10-31T10:41:37.711Z",
+            "createdAt": "2026-12-10T13:06:03.106Z",
             "depositAmount": 500000,
             "email": "resident@contract.test",
             "firstName": "Res",
@@ -152,20 +152,20 @@
           },
           "review": {
             "comment": "Bad food",
-            "createdAt": "2026-11-01T10:41:39.039Z",
+            "createdAt": "2026-12-11T13:06:07.990Z",
             "foodRating": 3,
             "hostelId": "6c00000000000000000000a1",
-            "id": "6ae717632674f0823c8e8ff1",
+            "id": "6b1bf53fda6001becec1c235",
             "overallRating": 2,
             "residentId": "6c00000000000000000000c1",
             "status": "VISIBLE",
-            "updatedAt": "2026-11-01T10:41:39.039Z",
+            "updatedAt": "2026-12-11T13:06:07.990Z",
             "userId": "6c0000000000000000000007"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "update",
@@ -194,7 +194,7 @@
         "message": "Review submitted",
         "data": {
           "resident": {
-            "createdAt": "2026-10-31T10:41:37.711Z",
+            "createdAt": "2026-12-10T13:06:03.106Z",
             "depositAmount": 500000,
             "email": "resident@contract.test",
             "firstName": "Res",
@@ -212,20 +212,20 @@
           },
           "review": {
             "comment": "Bad food",
-            "createdAt": "2026-11-01T10:41:39.039Z",
+            "createdAt": "2026-12-11T13:06:07.990Z",
             "foodRating": 3,
             "hostelId": "6c00000000000000000000a1",
-            "id": "6ae717632674f0823c8e8ff1",
+            "id": "6b1bf53fda6001becec1c235",
             "overallRating": 5,
             "residentId": "6c00000000000000000000c1",
             "status": "VISIBLE",
-            "updatedAt": "2026-11-01T10:41:39.138Z",
+            "updatedAt": "2026-12-11T13:06:08.127Z",
             "userId": "6c0000000000000000000007"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   },
   {
     "name": "admin bell",
@@ -248,7 +248,7 @@
         "success": true,
         "message": "Notifications loaded",
         "data": {
-          "actionCount": 2,
+          "actionCount": 0,
           "notifications": [
             {
               "actions": [],
@@ -257,15 +257,15 @@
               "body": "★★★★★ 5.0 — Bad food",
               "category": "REVIEW",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:41:39.165Z",
+              "createdAt": "2026-12-11T13:06:08.176Z",
               "data": {
-                "reviewId": "6ae717632674f0823c8e8ff1"
+                "reviewId": "6b1bf53fda6001becec1c235"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae71763e6822539292ba4cc",
+              "id": "6b1bf540e7c7017dbc307bbb",
               "isRead": false,
-              "kind": "ACTION",
-              "needsAction": true,
+              "kind": "NORMAL",
+              "needsAction": false,
               "priority": "NORMAL",
               "status": "SENT",
               "title": "Res Ident updated their review",
@@ -278,15 +278,15 @@
               "body": "★★☆☆☆ 2.0 — Bad food",
               "category": "REVIEW",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:41:39.092Z",
+              "createdAt": "2026-12-11T13:06:08.065Z",
               "data": {
-                "reviewId": "6ae717632674f0823c8e8ff1"
+                "reviewId": "6b1bf53fda6001becec1c235"
               },
               "hostelId": "6c00000000000000000000a1",
-              "id": "6ae71763e6822539292ba4ca",
+              "id": "6b1bf540e7c7017dbc307bb9",
               "isRead": false,
-              "kind": "ACTION",
-              "needsAction": true,
+              "kind": "NORMAL",
+              "needsAction": false,
               "priority": "HIGH",
               "status": "SENT",
               "title": "Res Ident left a review",
@@ -298,7 +298,7 @@
               "body": "Admin",
               "category": "NOTICE",
               "channel": "IN_APP",
-              "createdAt": "2026-11-01T10:41:37.711Z",
+              "createdAt": "2026-12-11T13:06:03.106Z",
               "data": {},
               "id": "6c0000000000000000000094",
               "isRead": false,
@@ -321,6 +321,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 a81d3fef"
   }
 ]
