@@ -79,10 +79,10 @@ const roleLinkClasses: Record<PortalTone, string> = {
 };
 
 const roleSolidClasses: Record<PortalTone, string> = {
-  admin: "bg-role-admin text-white hover:bg-role-admin/90",
-  guardian: "bg-role-guardian text-white hover:bg-role-guardian/90",
-  platform: "bg-role-platform text-white hover:bg-role-platform/90",
-  resident: "bg-role-resident text-white hover:bg-role-resident/90",
+  admin: "bg-role-admin text-role-on hover:bg-role-admin/90",
+  guardian: "bg-role-guardian text-role-on hover:bg-role-guardian/90",
+  platform: "bg-role-platform text-role-on hover:bg-role-platform/90",
+  resident: "bg-role-resident text-role-on hover:bg-role-resident/90",
   team: "bg-brand-teal text-white hover:bg-brand-teal/90",
 };
 

@@ -295,11 +295,12 @@ func (p *Public) admissionSubmit(c *gin.Context) {
 		doc = append(doc, fields...)
 		doc = append(doc, bson.E{Key: "status", Value: "PENDING"}, bson.E{Key: "decidedAt", Value: nil}, bson.E{Key: "residentId", Value: nil},
 			bson.E{Key: "createdAt", Value: now}, bson.E{Key: "updatedAt", Value: now}, bson.E{Key: "__v", Value: 0})
+		formID := doc[0].Value.(bson.ObjectID)
 		if _, err := forms.InsertOne(c, doc); err != nil {
 			httpx.Fail(c, err)
 			return
 		}
-		p.tellStaff(c, link.HostelID, trimJS(in.first+" "+in.last))
+		p.tellStaff(c, link.HostelID, trimJS(in.first+" "+in.last), formID.Hex())
 	}
 	realtime.PublishResourceChange(c, p.RT, p.Cache, realtime.Change{Topics: []realtime.Topic{realtime.Residents}, HostelIDs: []string{link.HostelID.Hex()}})
 	httpx.OK(c, ordered.Map{{Key: "hostelName", Value: hostel.Name}, {Key: "sent", Value: true}}, "Form sent")
@@ -307,7 +308,7 @@ func (p *Public) admissionSubmit(c *gin.Context) {
 
 func trimJS(s string) string { return valid.Trim(s) }
 
-func (p *Public) tellStaff(ctx context.Context, hostelID bson.ObjectID, name string) {
+func (p *Public) tellStaff(ctx context.Context, hostelID bson.ObjectID, name, formID string) {
 	staff, err := HostelStaffUserIDs(ctx, p.DB, hostelID, false)
 	if err != nil {
 		slog.WarnContext(ctx, "Admission form: staff were not told", "error", err)
@@ -316,7 +317,7 @@ func (p *Public) tellStaff(ctx context.Context, hostelID bson.ObjectID, name str
 	for _, userID := range staff {
 		if _, err := p.Notify.CreateInApp(ctx, notifications.Input{
 			ActionURL: "/hostel-admin/residents", Body: "Filled your admission form · choose a bed to register them", Category: "RESIDENT",
-			Data: ordered.Map{{Key: "type", Value: notifications.AdmissionFormTyp}}, HostelID: hostelID.Hex(),
+			Data: ordered.Map{{Key: "formId", Value: formID}, {Key: "type", Value: notifications.AdmissionFormTyp}}, HostelID: hostelID.Hex(), Kind: "ACTION",
 			Title: name + " wants to live in your hostel", UserID: userID,
 		}); err != nil {
 			slog.WarnContext(ctx, "Admission form: staff were not told", "error", err)

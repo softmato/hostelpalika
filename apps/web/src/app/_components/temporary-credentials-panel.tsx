@@ -3,6 +3,7 @@
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
 import { Copy, KeyRound, ShieldAlert } from "@/components/icons";
+import Link from "next/link";
 import { memo, useCallback, useState, type FormEvent } from "react";
 
 import {
@@ -16,6 +17,8 @@ import { field } from "@/app/_components/portal-shared";
 import { browserApi } from "@/lib/browser-api";
 import { cn } from "@/lib/utils";
 import { usePortalResource } from "@/lib/portal-query";
+import { useWorkspaceHref } from "@/hooks/use-workspace-href";
+import { useConfirm } from "@/app/_components/confirm-dialog";
 
 const ENDPOINT = "/api/v1/users/temporary-credentials";
 const SESSION_ENDPOINT = "/api/v1/auth/me";
@@ -67,6 +70,26 @@ const EXPIRY_OPTIONS = [
   { hours: 24 * 7, label: "7 days" },
   { hours: 24 * 30, label: "30 days" },
 ];
+
+/** Hostel admin only: `expiresInHours: 0` is a permanent extra admin login (see the validation). */
+const NEVER_OPTION = { hours: 0, label: "Never (permanent)" };
+
+/** The server stores "never" as 9999-12-31. */
+function neverExpires(value: string) {
+  return new Date(value).getUTCFullYear() >= 9999;
+}
+
+const STATUS_LABELS: Record<TemporaryCredential["status"], string> = {
+  ACTIVE: "Active",
+  EXPIRED: "Expired",
+  REVOKED: "Revoked",
+};
+
+/** A 16-character random password, the same strength the server generates. */
+function generatePassword() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
+}
 
 const STATUS_STYLES: Record<TemporaryCredential["status"], string> = {
   ACTIVE: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
@@ -121,7 +144,14 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<IssuedCredential | null>(null);
+  const [loginName, setLoginName] = useState("");
+  const [password, setPassword] = useState("");
+  const { confirm, confirmDialog } = useConfirm();
   const styles = TONE_CLASSES[tone];
+  const workspaceHref = useWorkspaceHref();
+  const isAdmin = tone === "admin";
+  const title = isAdmin ? "Admin logins" : "Temporary access logins";
+  const expiryOptions = isAdmin ? [...EXPIRY_OPTIONS, NEVER_OPTION] : EXPIRY_OPTIONS;
 
   /*
    * The whole panel is owner-only, so it asks the session what it is before
@@ -171,7 +201,8 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
           body: JSON.stringify({
             expiresInHours: Number(field(data, "expiresInHours")),
             label: field(data, "label") || undefined,
-            username: field(data, "username"),
+            password: password || undefined,
+            username: loginName,
           }),
           method: "POST",
         });
@@ -181,6 +212,8 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
           username: result.credential.username,
         });
         form.reset();
+        setLoginName("");
+        setPassword("");
         await resource.refreshAsync();
       } catch (error) {
         setMessage(
@@ -190,16 +223,18 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
         setBusy(false);
       }
     },
-    [resource],
+    [loginName, password, resource],
   );
 
   const revoke = useCallback(
     async (credential: TemporaryCredential) => {
-      if (
-        !window.confirm(
-          `Revoke "${credential.username}"? Anyone signed in with it is signed out immediately.`,
-        )
-      ) {
+      const confirmed = await confirm({
+        actionLabel: "Revoke",
+        description: "Anyone signed in with it is signed out immediately.",
+        title: `Revoke "${credential.username}"?`,
+        tone: "destructive",
+      });
+      if (!confirmed) {
         return;
       }
 
@@ -223,7 +258,7 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
         setBusy(false);
       }
     },
-    [resource],
+    [confirm, resource],
   );
 
   /*
@@ -233,7 +268,7 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
    */
   if (session.state === "loading") {
     return (
-      <Panel title="Temporary access logins">
+      <Panel title={title}>
         <LoadingRows />
       </Panel>
     );
@@ -247,7 +282,7 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
    */
   if (borrowedSession) {
     return (
-      <Panel title="Temporary access logins">
+      <Panel title={title}>
         <div className={cn("flex items-start gap-2 rounded-lg border p-3", styles.soft)}>
           <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <p className="text-sm text-muted-foreground">
@@ -259,69 +294,119 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
     );
   }
 
+  const isEmailName = loginName.includes("@");
+
   return (
     <Panel
       action={
-        <span className="text-[12px] font-medium text-muted-foreground">
+        <span className="rounded-full bg-muted px-2.5 py-1 text-[12px] font-semibold tabular-nums text-muted-foreground">
           {activeCount} of {limit} active
         </span>
       }
-      title="Temporary access logins"
+      title={title}
     >
-      <div className="grid gap-4">
-        {/* The long explanation lives here, closed: what it is, and where the password comes from. */}
+      {confirmDialog}
+      <div className="grid gap-5">
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <KeyRound aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Let someone into this account for a while with their own username and password.
-            It expires on its own and you can revoke it any time.
-          </span>
+          {isAdmin ? (
+            <span>
+              Full admin access with its own login — for a few hours, or permanently. Revoke it any time.
+              Need fewer permissions?{" "}
+              <Link className="font-semibold text-primary hover:underline" href={workspaceHref("/hostel-admin/wardens")}>
+                Add a warden
+              </Link>
+              .
+            </span>
+          ) : (
+            <span>
+              Let someone into this account for a while with their own username and password.
+              It expires on its own and you can revoke it any time.
+            </span>
+          )}
         </p>
 
         {message ? (
-          <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
-            {message}
-          </div>
+          <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">{message}</div>
         ) : null}
 
         {issued ? (
-          <div className={cn("grid gap-2 rounded-lg border p-3", styles.soft)}>
-            <p className="text-[12px] font-semibold text-foreground">
-              Copy the password now — it cannot be shown again.
+          <div className={cn("grid gap-3 rounded-xl border p-4", styles.soft)}>
+            <p className="text-[13px] font-semibold text-foreground">
+              Login created. Copy the password now — it is not shown again.
             </p>
-            <dl className="grid gap-1 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <dt className="text-muted-foreground">Username</dt>
-                <dd className="font-mono font-semibold text-foreground">
-                  {issued.username}
-                </dd>
-                <CopyButton label="username" value={issued.username} />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <dt className="text-muted-foreground">Password</dt>
-                <dd className="font-mono font-semibold break-all text-foreground">
-                  {issued.password}
-                </dd>
-                <CopyButton label="password" value={issued.password} />
-              </div>
+            <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              {[
+                ["Sign in with", issued.username, "login"],
+                ["Password", issued.password, "password"],
+              ].map(([term, value, copyLabel]) => (
+                <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2" key={term}>
+                  <div className="min-w-0">
+                    <dt className="text-[11px] text-muted-foreground">{term}</dt>
+                    <dd className="truncate font-mono font-semibold text-foreground">{value}</dd>
+                  </div>
+                  <CopyButton label={copyLabel} value={value} />
+                </div>
+              ))}
             </dl>
           </div>
         ) : null}
 
-        <form className="@container grid gap-2" onSubmit={create}>
-          <div className="grid items-end gap-3 @md:grid-cols-2 @3xl:grid-cols-[1.2fr_0.9fr_1.2fr_auto]">
-            <Input label="Username" name="username" placeholder="e.g. accountant-oct" required />
+        <form className="grid gap-4 rounded-xl border border-border bg-muted/20 p-4" onSubmit={create}>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Input
+              hint={isEmailName ? "They sign in with this email. It must not have its own HostelPalika account." : "Letters, digits, dots and dashes — or an email address."}
+              label="Username or email"
+              name="username"
+              onChange={(event) => setLoginName(event.target.value)}
+              placeholder="e.g. accountant or ram@gmail.com"
+              required
+              value={loginName}
+            />
+            <label className="grid gap-2 text-sm font-semibold text-foreground">
+              <span>Password</span>
+              <span className="flex h-11 items-center rounded-md border border-border bg-background focus-within:border-role-admin">
+                <input
+                  autoComplete="new-password"
+                  className="h-full min-w-0 flex-1 bg-transparent px-3 font-mono text-sm font-normal outline-none"
+                  minLength={8}
+                  maxLength={72}
+                  name="password"
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Type one, or generate"
+                  type="text"
+                  value={password}
+                />
+                <button
+                  className="mr-1 h-9 shrink-0 rounded-md px-3 text-[12.5px] font-semibold text-primary transition hover:bg-muted"
+                  onClick={() => setPassword(generatePassword())}
+                  type="button"
+                >
+                  Generate
+                </button>
+              </span>
+              <span className="text-[11px] font-normal text-muted-foreground">
+                At least 8 characters. Leave empty and one is made for you.
+              </span>
+            </label>
             <Select defaultValue="24" label="Expires after" name="expiresInHours">
-              {EXPIRY_OPTIONS.map((option) => (
+              {expiryOptions.map((option) => (
                 <option key={option.hours} value={option.hours}>
                   {option.label}
                 </option>
               ))}
             </Select>
             <Input label="Note" name="label" placeholder="Optional — who is it for?" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-[11.5px] text-muted-foreground">
+              {activeCount >= limit
+                ? `Limit of ${limit} active logins reached. Revoke one to add another.`
+                : "It cannot change your password or manage these logins."}
+            </p>
             <button
               className={cn(
-                "h-10 rounded-md px-4 text-sm font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
+                "h-10 rounded-md px-5 text-sm font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
                 styles.button,
               )}
               disabled={busy || activeCount >= limit}
@@ -330,79 +415,50 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
               {busy ? "Working…" : "Create login"}
             </button>
           </div>
-          <p className="text-[11.5px] text-muted-foreground">
-            {activeCount >= limit
-              ? `Limit of ${limit} active logins reached. Revoke one to add another.`
-              : "Letters, digits, dots and dashes. The password is generated and shown once. It cannot change your password or manage logins."}
-          </p>
         </form>
 
         {resource.state === "loading" ? <LoadingRows /> : null}
-        {resource.state === "error" ? (
-          <EmptyState label="Temporary logins could not be loaded." />
-        ) : null}
-
+        {resource.state === "error" ? <EmptyState label="Logins could not be loaded." /> : null}
         {resource.state === "ready" && credentials.length === 0 ? (
-          <EmptyState label="No temporary logins yet." />
+          <EmptyState label={isAdmin ? "No admin logins yet." : "No temporary logins yet."} />
         ) : null}
 
-        {credentials.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-border text-[11px] uppercase text-muted-foreground">
-                  <th className="py-2 pr-3 font-semibold">Username</th>
-                  <th className="py-2 pr-3 font-semibold">Status</th>
-                  <th className="py-2 pr-3 font-semibold">Expires</th>
-                  <th className="py-2 pr-3 font-semibold">Last used</th>
-                  <th className="py-2 pr-3 font-semibold">Note</th>
-                  <th className="py-2 font-semibold" />
-                </tr>
-              </thead>
-              <tbody>
-                {credentials.map((credential) => (
-                  <tr className="border-b border-border/60" key={credential.id}>
-                    <td className="py-2.5 pr-3 font-mono font-semibold text-foreground">
-                      {credential.username}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                          STATUS_STYLES[credential.status],
-                        )}
-                      >
-                        {credential.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">
-                      {formatMoment(credential.expiresAt)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">
-                      {credential.lastUsedAt
-                        ? `${formatMoment(credential.lastUsedAt)} (${credential.useCount}×)`
-                        : "Never"}
-                    </td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">
-                      {credential.label || "—"}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      {credential.status === "ACTIVE" ? (
-                        <button
-                          className="rounded-md border border-border px-2.5 py-1.5 text-[12px] font-semibold text-foreground transition hover:bg-muted disabled:opacity-60"
-                          disabled={busy}
-                          onClick={() => void revoke(credential)}
-                          type="button"
-                        >
-                          Revoke
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {resource.state === "ready" && credentials.length > 0 ? (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {credentials.map((credential) => (
+              <li className="flex flex-wrap items-center gap-3 px-4 py-3" key={credential.id}>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <KeyRound aria-hidden="true" className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="truncate font-mono text-sm font-semibold text-foreground">{credential.username}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_STYLES[credential.status])}>
+                      {STATUS_LABELS[credential.status]}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">
+                    {neverExpires(credential.expiresAt) ? "Never expires" : `Expires ${formatMoment(credential.expiresAt)}`}
+                    {" · "}
+                    {credential.lastUsedAt
+                      ? `Last used ${formatMoment(credential.lastUsedAt)} (${credential.useCount}×)`
+                      : "Not used yet"}
+                    {credential.label ? ` · ${credential.label}` : ""}
+                  </p>
+                </div>
+                {credential.status === "ACTIVE" ? (
+                  <button
+                    className="h-8 rounded-md border border-border px-3 text-[12px] font-semibold text-foreground transition hover:border-destructive/40 hover:text-destructive disabled:opacity-60"
+                    disabled={busy}
+                    onClick={() => void revoke(credential)}
+                    type="button"
+                  >
+                    Revoke
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         ) : null}
       </div>
     </Panel>

@@ -27,6 +27,21 @@ export type LightboxItem = {
   title?: string;
 };
 
+/**
+ * Where the last press landed, so the viewer can grow out of whatever was
+ * clicked to open it — every caller gets that without passing a rect.
+ */
+let lastPress: { at: number; x: number; y: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      lastPress = { at: Date.now(), x: event.clientX, y: event.clientY };
+    },
+    { capture: true, passive: true },
+  );
+}
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 const ZOOM_STEP = 0.5;
@@ -76,6 +91,29 @@ export function MediaLightbox({
   // render (rather than in an effect) avoids rendering the new item once at
   // the previous item's zoom.
   const [zoomedIndex, setZoomedIndex] = useState(index);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  // Opening: the backdrop fades in while the media grows out of the spot that was clicked.
+  useEffect(() => {
+    const root = rootRef.current;
+    const stage = stageRef.current;
+    if (!root || !stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const press = lastPress && Date.now() - lastPress.at < 1500 ? lastPress : null;
+    const box = stage.getBoundingClientRect();
+    stage.style.transformOrigin = press
+      ? `${press.x - box.left}px ${press.y - box.top}px`
+      : "50% 50%";
+    const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+    root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+    stage.animate(
+      [
+        { opacity: 0, transform: "scale(0.12)" },
+        { opacity: 1, transform: "scale(1)" },
+      ],
+      { duration: 260, easing },
+    );
+  }, []);
 
   if (zoomedIndex !== index) {
     setZoomedIndex(index);
@@ -194,6 +232,7 @@ export function MediaLightbox({
       // viewer, backdrop included, is within it.
       data-media-lightbox=""
       onClick={onClose}
+      ref={rootRef}
       role="dialog"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white">
@@ -274,6 +313,7 @@ export function MediaLightbox({
       <div
         className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4"
         onClick={(event) => event.stopPropagation()}
+        ref={stageRef}
         onMouseLeave={() => {
           dragOrigin.current = null;
           setDragging(false);
@@ -407,5 +447,32 @@ export function MediaLightbox({
       ) : null}
     </div>,
     document.body,
+  );
+}
+
+/**
+ * A control that opens one file in the viewer — growing out of where it was
+ * clicked — instead of sending the reader to a new tab.
+ */
+export function MediaButton({
+  children,
+  className,
+  item,
+  label,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  item: LightboxItem;
+  label: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button aria-label={label} className={className} onClick={() => setOpen(true)} title={label} type="button">
+        {children}
+      </button>
+      {open ? <MediaLightbox index={0} items={[item]} onClose={() => setOpen(false)} onIndexChange={() => {}} /> : null}
+    </>
   );
 }

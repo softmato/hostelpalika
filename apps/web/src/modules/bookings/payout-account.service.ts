@@ -26,7 +26,7 @@ import {
 } from "@/lib/bookings/payout-account.validation";
 import type { SecretEnvelope } from "@/modules/finance/gateway/envelope-crypto";
 import { openValue, sealValue } from "@/modules/finance/gateway/secret-store";
-import { createInAppNotification } from "@/modules/notifications/notification.service";
+import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { appUrl, resolveHostelAdminContacts } from "@/modules/residents/resident-notify";
 import type { PayoutAccountForReview, PayoutAccountStatus, PayoutAccountView } from "@/lib/bookings/booking.types";
 export type { PayoutAccountStatus } from "@/lib/bookings/booking.types";
@@ -284,6 +284,7 @@ async function notifyPlatformOfPayoutReview(hostel: { _id: Types.ObjectId; name:
           body: `${hostel.name} set a payout account. Check it before any payout.`,
           category: "BOOKING",
           data: { hostelId: String(hostel._id), type: "PAYOUT_ACCOUNT_REVIEW" },
+          kind: "ACTION",
           title: "Payout account to check",
           userId: String(member._id),
         }).catch(() => undefined),
@@ -375,6 +376,11 @@ export async function reviewHostelPayoutAccount(
 
   const hostel = await hostelOrThrow(hostelId);
   const note = input.note?.trim().slice(0, 500) || null;
+  const settle = () =>
+    settleActionNotifications(
+      { category: "BOOKING", data: { hostelId: String(hostel._id), type: "PAYOUT_ACCOUNT_REVIEW" } },
+      input.approve ? "approve" : "decline",
+    ).catch(() => undefined);
 
   if (!input.approve && !note) {
     throw new BookingError(
@@ -447,6 +453,7 @@ export async function reviewHostelPayoutAccount(
       }
     }),
   );
+  await settle();
 
   return toView(record);
 }

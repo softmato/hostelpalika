@@ -2,7 +2,7 @@
 
 import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
 import Link from "next/link";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { currency, EmptyState, LoadingRows, Panel } from "@/app/_components/shared-ui";
@@ -43,7 +43,6 @@ import { browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { Hostel, Message } from "./core-portal-shared";
-import { isApproved } from "./hostel-approval-rules";
 import { MoreMenu } from "./platform-page-ui";
 
 type HostelPlan = {
@@ -53,13 +52,14 @@ type HostelPlan = {
   freeUntil: string | null;
   hostelId: string;
   lifetime: boolean;
+  /** What the hostel's newest plan invoice still lacks, read over every invoice. */
+  owed: number;
   planId: string | null;
   planName: string | null;
   status: string;
   trialEndsAt: string | null;
 };
 
-type PlanInvoice = { hostelId: string; outstanding: number; status: string };
 type CatalogPlan = { id: string; monthly: number; name: string };
 
 type Standing =
@@ -144,7 +144,27 @@ const TABS = [
   { key: "NONE", label: "No plan" },
 ];
 
-const ATTENTION: Standing[] = ["DUE", "EXPIRED", "UNPAID"];
+/**
+ * Each tab is a server `plan` filter over the billable hostels — standingOf read
+ * in the query (platform_list.go), so tabs and tiles count every customer, not
+ * just the page on screen.
+ */
+const PLAN_TABS = {
+  ACTIVE: "active",
+  ATTENTION: "attention",
+  FREE: "free",
+  NONE: "none",
+  SUSPENDED: "suspended",
+} as const;
+
+type PlanCounts = Record<(typeof PLAN_TABS)[keyof typeof PLAN_TABS] | "expiring", number>;
+
+type BillablePage = {
+  counts: { all: number };
+  hostels: Array<Hostel & { branches: number }>;
+  pagination: { total: number };
+  plans: PlanCounts;
+};
 
 type Row = {
   branches: number;
@@ -154,23 +174,6 @@ type Row = {
   runsOut: string | null;
   standing: Standing;
 };
-
-function matchesTab(row: Row, tab: string) {
-  switch (tab) {
-    case "ACTIVE":
-      return row.standing === "ACTIVE" || row.standing === "LIFETIME";
-    case "ATTENTION":
-      return ATTENTION.includes(row.standing);
-    case "FREE":
-      return row.standing === "TRIAL" || row.standing === "FREE";
-    case "SUSPENDED":
-      return Boolean(row.hostel.suspension);
-    case "NONE":
-      return row.standing === "NONE" || row.standing === "CANCELLED";
-    default:
-      return true;
-  }
-}
 
 /**
  * Hostels → Subscriptions: every hostel's plan as it stands, and the two hands
@@ -183,6 +186,7 @@ export const PlatformHostelSubscriptionsPageContent = memo(
     const { confirm, confirmDialog } = useConfirm();
     const [actionMessage, setActionMessage] = useState("");
     const [query, setQuery] = useState("");
+    const [search, setSearch] = useState("");
     const [tab, setTab] = useState("ALL");
     const [page, setPage] = useState(1);
     const [busy, setBusy] = useState(false);
@@ -190,11 +194,23 @@ export const PlatformHostelSubscriptionsPageContent = memo(
   // One instant for the whole screen, so every row is judged against the same "now".
   const [now] = useState(() => Date.now());
 
-    const hostelsResource = usePortalResource<{ hostels: Hostel[] }>(
-      platformEndpoints.hostels,
-      {
-        errorMessage: "Could not load hostels.",
-      },
+    // Debounced, so typing a name is one request, not one per keystroke.
+    useEffect(() => {
+      const timer = window.setTimeout(() => setSearch(query.trim()), 300);
+      return () => window.clearTimeout(timer);
+    }, [query]);
+
+    // Customers only (approved or suspended main hostels), filtered and paged on
+    // the server; drafts, unsent KYC and dummy branches stay on Hostel Approvals.
+    const hostelsResource = usePortalResource<BillablePage>(
+      platformEndpoints.hostelList({
+        billable: "true",
+        page,
+        pageSize: PAGE_SIZE,
+        plan: PLAN_TABS[tab as keyof typeof PLAN_TABS],
+        search,
+      }),
+      { errorMessage: "Could not load hostels.", keepPrevious: true },
     );
     const plansResource = usePortalResource<{ subscriptions: HostelPlan[] }>(
       platformEndpoints.hostelPlans,
@@ -202,85 +218,43 @@ export const PlatformHostelSubscriptionsPageContent = memo(
         errorMessage: "Could not load hostel plans.",
       },
     );
-    // What is still owed, from each hostel's newest plan invoice (newest-first).
-    const ledgerResource = usePortalResource<{ invoices: PlanInvoice[] }>(
-      `${platformEndpoints.subscriptions}?limit=500`,
-      { errorMessage: "Could not load plan billing." },
-    );
     const rows = useMemo<Row[]>(() => {
       const planBy = new Map(
         (plansResource.data?.subscriptions ?? []).map((plan) => [plan.hostelId, plan]),
       );
-      const owedBy = new Map<string, number>();
-      for (const invoice of ledgerResource.data?.invoices ?? []) {
-        if (!owedBy.has(invoice.hostelId)) {
-          owedBy.set(
-            invoice.hostelId,
-            invoice.status === "VOID" ? 0 : Math.max(0, invoice.outstanding),
-          );
-        }
-      }
-
-      const hostels = hostelsResource.data?.hostels ?? [];
-      // Live branches, counted on their main hostel: a branch bills to it.
-      const branchesBy = new Map<string, number>();
-      for (const hostel of hostels) {
-        if (hostel.branchOf && isApproved(hostel)) {
-          branchesBy.set(hostel.branchOf.id, (branchesBy.get(hostel.branchOf.id) ?? 0) + 1);
-        }
-      }
-
-      // Customers only: approved (or suspended) main hostels. Drafts, unsent
-      // KYC and dummy branches stay on Hostel Approvals until approved.
-      return hostels
-        .filter(
-          (hostel) =>
-            !hostel.branchOf &&
-            (isApproved(hostel) || hostel.status === "SUSPENDED" || Boolean(hostel.suspension)),
-        )
-        .map((hostel) => {
+      return (hostelsResource.data?.hostels ?? []).map((hostel) => {
         const plan = planBy.get(hostel.id);
         const standing = standingOf(plan, now);
         return {
-          branches: branchesBy.get(hostel.id) ?? 0,
+          // Live branches, counted on their main hostel by the server: a branch bills to it.
+          branches: hostel.branches ?? 0,
           hostel,
-          owed: owedBy.get(hostel.id) ?? 0,
+          owed: plan?.owed ?? 0,
           plan,
           runsOut: runsOutOf(plan, standing),
           standing,
         };
       });
-    }, [hostelsResource.data, ledgerResource.data, now, plansResource.data]);
+    }, [hostelsResource.data, now, plansResource.data]);
 
-    const counts = useMemo(() => {
-      return {
-        active: rows.filter((row) => matchesTab(row, "ACTIVE")).length,
-        attention: rows.filter((row) => matchesTab(row, "ATTENTION")).length,
-        expiring: rows.filter(
-          (row) =>
-            row.standing === "ACTIVE" &&
-            row.runsOut &&
-            Date.parse(row.runsOut) - now < EXPIRING_DAYS * DAY,
-        ).length,
-        suspended: rows.filter((row) => row.hostel.suspension).length,
-      };
-    }, [now, rows]);
-
-    const filtered = useMemo(() => {
-      const term = query.trim().toLowerCase();
-      return rows.filter((row) => {
-        if (!matchesTab(row, tab)) return false;
-        if (!term) return true;
-        return `${row.hostel.name} ${row.hostel.slug} ${row.hostel.location.city ?? ""} ${row.plan?.planName ?? ""}`
-          .toLowerCase()
-          .includes(term);
-      });
-    }, [query, rows, tab]);
-
-    const paged = useMemo(
-      () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-      [filtered, page],
-    );
+    // From the server: every customer, not just the page on screen.
+    const plans = hostelsResource.data?.plans;
+    const counts = {
+      active: plans?.active ?? 0,
+      attention: plans?.attention ?? 0,
+      expiring: plans?.expiring ?? 0,
+      suspended: plans?.suspended ?? 0,
+    };
+    const tabCount = (key: string) =>
+      key in PLAN_TABS
+        ? (plans?.[PLAN_TABS[key as keyof typeof PLAN_TABS]] ?? 0)
+        : (hostelsResource.data?.counts.all ?? 0);
+    const matched = hostelsResource.data?.pagination.total ?? 0;
+    // Lifting the last suspension on the last page empties it: step back a page.
+    const lastPage = Math.max(1, Math.ceil(matched / PAGE_SIZE));
+    if (hostelsResource.state === "ready" && !hostelsResource.isRefreshing && page > lastPage) {
+      setPage(lastPage);
+    }
 
     const switchTab = (next: string) => {
       setTab(next);
@@ -290,7 +264,7 @@ export const PlatformHostelSubscriptionsPageContent = memo(
     const refresh = useCallback(
       () =>
         invalidate(
-          platformEndpoints.hostels,
+          platformEndpoints.hostelLists,
           platformEndpoints.hostelPlans,
           platformEndpoints.subscriptions,
           platformEndpoints.hostelDetails,
@@ -406,7 +380,7 @@ export const PlatformHostelSubscriptionsPageContent = memo(
             onChange={switchTab}
             tabs={TABS.map((item) => ({
               ...item,
-              count: rows.filter((row) => matchesTab(row, item.key)).length,
+              count: tabCount(item.key),
             }))}
             value={tab}
           />
@@ -425,11 +399,11 @@ export const PlatformHostelSubscriptionsPageContent = memo(
           {state === "error" ? (
             <EmptyState label="Subscriptions could not be loaded." />
           ) : null}
-          {state === "ready" && filtered.length === 0 ? (
+          {state === "ready" && rows.length === 0 ? (
             <EmptyState label="No hostels match." />
           ) : null}
 
-          {state === "ready" && filtered.length > 0 ? (
+          {state === "ready" && rows.length > 0 ? (
             <>
               <DataTable className="min-w-[900px]">
                 <TableHeader>
@@ -443,7 +417,7 @@ export const PlatformHostelSubscriptionsPageContent = memo(
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paged.map((row) => {
+                  {rows.map((row) => {
                     const { hostel, plan, standing } = row;
                     // A branch bills to its main hostel: nothing to recharge or
                     // suspend on the branch itself.
@@ -590,7 +564,7 @@ export const PlatformHostelSubscriptionsPageContent = memo(
                 page={page}
                 pageSize={PAGE_SIZE}
                 showPageSize
-                total={filtered.length}
+                total={matched}
                 unit="hostels"
               />
             </>

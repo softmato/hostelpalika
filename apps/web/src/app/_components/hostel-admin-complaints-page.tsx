@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaButton } from "@/components/media-lightbox";
 import { apiUrl } from "@/lib/api-url";
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
@@ -280,12 +281,11 @@ export const HostelAdminComplaintsPage = memo(function HostelAdminComplaintsPage
                      * which told an admin a photograph existed and gave them
                      * no way at all to look at it.
                      */
-                    <a
+                    <MediaButton
                       className="inline-block"
-                      href={apiUrl(`/api/v1/files/${item.fileAssetId}/url`)}
+                      item={{ kind: "image", src: apiUrl(`/api/v1/files/${item.fileAssetId}/url`), title: "Complaint photo" }}
                       key={item.id}
-                      rel="noreferrer"
-                      target="_blank"
+                      label="Open the complaint photo"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- private asset served through our own authorizing route */}
                       <img
@@ -293,7 +293,7 @@ export const HostelAdminComplaintsPage = memo(function HostelAdminComplaintsPage
                         className="size-14 rounded-xl border border-border object-cover"
                         src={apiUrl(`/api/v1/files/${item.fileAssetId}/url?variant=THUMBNAIL`)}
                       />
-                    </a>
+                    </MediaButton>
                   ))}
                 </div>
               ) : null}

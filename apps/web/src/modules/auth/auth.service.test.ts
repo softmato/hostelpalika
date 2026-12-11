@@ -28,6 +28,8 @@ const serviceMocks = vi.hoisted(() => ({
   otpFindOneAndUpdate: vi.fn(),
   userCreate: vi.fn(),
   userFindOne: vi.fn(),
+  // Default: an account holds the email, so an @ login never tries an admin login.
+  userExists: vi.fn().mockResolvedValue({ _id: "user-1" }),
   userUpdateOne: vi.fn(),
   verifyAccessToken: vi.fn(),
   verifyPassword: vi.fn(),
@@ -81,6 +83,7 @@ vi.mock("@hostel/db/models/TemporaryCredential", () => ({
 vi.mock("@hostel/db/models/User", () => ({
   UserModel: {
     create: serviceMocks.userCreate,
+    exists: serviceMocks.userExists,
     findOne: serviceMocks.userFindOne,
     updateOne: serviceMocks.userUpdateOne,
   },
@@ -436,6 +439,21 @@ describe("auth service", () => {
       expect(serviceMocks.userFindOne).toHaveBeenCalledWith(
         expect.objectContaining({ role: Role.CREATOR, username: "ram.vlogs" }),
       );
+    });
+
+    it("signs an email no account holds into its admin login", async () => {
+      serviceMocks.userExists.mockResolvedValueOnce(null);
+      serviceMocks.authenticateTemporaryCredential.mockResolvedValue({
+        credentialId: "credential-1",
+        owner: createUser(),
+      });
+
+      await expect(
+        login({ identifier: "ram@example.com", password: "issued-password" }),
+      ).resolves.toMatchObject({ user: { viaTemporaryCredential: true } });
+
+      expect(serviceMocks.authenticateTemporaryCredential).toHaveBeenCalledWith("ram@example.com", "issued-password");
+      expect(serviceMocks.userFindOne).not.toHaveBeenCalled();
     });
 
     it("does not retry a failed email login as a temporary username", async () => {

@@ -23,7 +23,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "archive short reason",
@@ -63,7 +63,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "archive missing",
@@ -89,7 +89,7 @@
         "errorCode": "HOSTEL_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "archive",
@@ -115,7 +115,7 @@
         "data": {
           "hostel": {
             "arrivalGuide": null,
-            "archivedAt": "2026-11-18T15:34:15.403Z",
+            "archivedAt": "2026-12-11T03:49:13.196Z",
             "archiveReason": "Owner asked",
             "capacitySummary": {},
             "contact": {
@@ -139,7 +139,7 @@
             "id": "6d0d00000000000000000001",
             "isArchived": true,
             "isDemoData": false,
-            "purgeScheduledAt": "2027-01-17T15:34:15.403Z",
+            "purgeScheduledAt": "2027-02-09T03:49:13.196Z",
             "location": {
               "address": "Ring Road",
               "area": "Kalanki",
@@ -174,14 +174,14 @@
             "suspension": null,
             "kyc": null,
             "totalFloors": 0,
-            "updatedAt": "2026-11-18T15:34:15.403Z",
+            "updatedAt": "2026-12-11T03:49:13.196Z",
             "verificationStatus": "PENDING"
           },
           "sessionsRevoked": 0
         }
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "archive twice",
@@ -207,7 +207,7 @@
         "errorCode": "HOSTEL_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "archived list",
@@ -241,11 +241,11 @@
               "facilities": [],
               "food": {},
               "hostelType": null,
-              "id": "6c0000000000000000000062",
+              "id": "6c0000000000000000000078",
               "isArchived": true,
               "isDemoData": false,
-              "purgeScheduledAt": null,
-              "name": "Hostel left-main",
+              "purgeScheduledAt": "2026-12-11T02:49:05.651Z",
+              "name": "Hostel left-purge-due",
               "nameChangeCount": 0,
               "ownerId": "6c0000000000000000000001",
               "panNumber": null,
@@ -255,7 +255,81 @@
               "roomConfigurations": [],
               "roomTypes": [],
               "rules": [],
-              "slug": "left-main",
+              "slug": "left-purge-due",
+              "status": "DRAFT",
+              "suspension": null,
+              "kyc": null,
+              "totalFloors": 0,
+              "updatedAt": "2026-10-01T04:15:00.000Z",
+              "verificationStatus": "UNVERIFIED",
+              "applicationStatus": "",
+              "branchOf": null,
+              "owner": {
+                "email": "public@contract.test",
+                "name": "Contract public",
+                "phone": ""
+              },
+              "portals": [
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "HOSTEL_ADMIN"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "WARDEN"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "COOK"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "RESIDENT"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "GUARDIAN"
+                }
+              ],
+              "submittedAt": "2026-10-01T04:15:00.000Z"
+            },
+            {
+              "arrivalGuide": null,
+              "archivedAt": "2026-09-01T00:00:00.000Z",
+              "archiveReason": "",
+              "capacitySummary": {},
+              "contact": {},
+              "createdAt": "2026-10-01T04:15:00.000Z",
+              "demoDataLabel": "",
+              "description": "",
+              "facilities": [],
+              "food": {},
+              "hostelType": null,
+              "id": "6c0000000000000000000069",
+              "isArchived": true,
+              "isDemoData": false,
+              "purgeScheduledAt": null,
+              "name": "Hostel left-past-hold",
+              "nameChangeCount": 0,
+              "ownerId": "6c0000000000000000000001",
+              "panNumber": null,
+              "parentHostelId": null,
+              "photos": [],
+              "pricing": {},
+              "roomConfigurations": [],
+              "roomTypes": [],
+              "rules": [],
+              "slug": "left-past-hold",
               "status": "DRAFT",
               "suspension": null,
               "kyc": null,
@@ -394,11 +468,11 @@
               "facilities": [],
               "food": {},
               "hostelType": null,
-              "id": "6c0000000000000000000069",
+              "id": "6c0000000000000000000062",
               "isArchived": true,
               "isDemoData": false,
               "purgeScheduledAt": null,
-              "name": "Hostel left-past-hold",
+              "name": "Hostel left-main",
               "nameChangeCount": 0,
               "ownerId": "6c0000000000000000000001",
               "panNumber": null,
@@ -408,7 +482,7 @@
               "roomConfigurations": [],
               "roomTypes": [],
               "rules": [],
-              "slug": "left-past-hold",
+              "slug": "left-main",
               "status": "DRAFT",
               "suspension": null,
               "kyc": null,
@@ -420,184 +494,6 @@
               "owner": {
                 "email": "public@contract.test",
                 "name": "Contract public",
-                "phone": ""
-              },
-              "portals": [
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "HOSTEL_ADMIN"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "WARDEN"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "COOK"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "RESIDENT"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "GUARDIAN"
-                }
-              ],
-              "submittedAt": "2026-10-01T04:15:00.000Z"
-            },
-            {
-              "arrivalGuide": null,
-              "archivedAt": "2026-09-01T00:00:00.000Z",
-              "archiveReason": "",
-              "capacitySummary": {},
-              "contact": {},
-              "createdAt": "2026-10-01T04:15:00.000Z",
-              "demoDataLabel": "",
-              "description": "",
-              "facilities": [],
-              "food": {},
-              "hostelType": null,
-              "id": "6c0000000000000000000078",
-              "isArchived": true,
-              "isDemoData": false,
-              "purgeScheduledAt": "2026-11-18T14:34:12.737Z",
-              "name": "Hostel left-purge-due",
-              "nameChangeCount": 0,
-              "ownerId": "6c0000000000000000000001",
-              "panNumber": null,
-              "parentHostelId": null,
-              "photos": [],
-              "pricing": {},
-              "roomConfigurations": [],
-              "roomTypes": [],
-              "rules": [],
-              "slug": "left-purge-due",
-              "status": "DRAFT",
-              "suspension": null,
-              "kyc": null,
-              "totalFloors": 0,
-              "updatedAt": "2026-10-01T04:15:00.000Z",
-              "verificationStatus": "UNVERIFIED",
-              "applicationStatus": "",
-              "branchOf": null,
-              "owner": {
-                "email": "public@contract.test",
-                "name": "Contract public",
-                "phone": ""
-              },
-              "portals": [
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "HOSTEL_ADMIN"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "WARDEN"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "COOK"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "RESIDENT"
-                },
-                {
-                  "accounts": 0,
-                  "lastOpenedAt": null,
-                  "opened": 0,
-                  "role": "GUARDIAN"
-                }
-              ],
-              "submittedAt": "2026-10-01T04:15:00.000Z"
-            },
-            {
-              "arrivalGuide": null,
-              "archivedAt": "2026-11-18T15:34:15.403Z",
-              "archiveReason": "Owner asked",
-              "capacitySummary": {},
-              "contact": {
-                "email": "queue-owner@contract.test",
-                "phone": "9800000131"
-              },
-              "createdAt": "2026-09-21T04:15:00.000Z",
-              "demoDataLabel": "",
-              "description": "",
-              "facilities": [
-                "Wi-Fi",
-                "Hot Water",
-                "Meals"
-              ],
-              "food": {
-                "hasVeg": true,
-                "hasNonVeg": false,
-                "mealsPerDay": 3
-              },
-              "hostelType": "BOYS",
-              "id": "6d0d00000000000000000001",
-              "isArchived": true,
-              "isDemoData": false,
-              "purgeScheduledAt": "2027-01-17T15:34:15.403Z",
-              "location": {
-                "address": "Ring Road",
-                "area": "Kalanki",
-                "city": "Kathmandu",
-                "province": "Bagmati",
-                "lat": 27.7,
-                "lng": 85.31,
-                "locationSource": "MANUAL"
-              },
-              "name": "Queue Hostel",
-              "nameChangeCount": 0,
-              "ownerId": "6d0d00000000000000000002",
-              "panNumber": null,
-              "parentHostelId": null,
-              "photos": [],
-              "pricing": {
-                "currency": "NPR",
-                "monthlyRentMin": 7000,
-                "monthlyRentMax": 9000,
-                "admissionFee": 2000
-              },
-              "roomConfigurations": [],
-              "roomTypes": [
-                "Single",
-                "Double"
-              ],
-              "rules": [
-                "Gate closes at 9 pm"
-              ],
-              "slug": "queue-hostel-kalanki",
-              "status": "PENDING_APPROVAL",
-              "suspension": null,
-              "kyc": null,
-              "totalFloors": 0,
-              "updatedAt": "2026-11-18T15:34:15.403Z",
-              "verificationStatus": "PENDING",
-              "applicationStatus": "PENDING",
-              "branchOf": null,
-              "owner": {
-                "email": "queue-owner@contract.test",
-                "name": "Queue Owner",
                 "phone": ""
               },
               "portals": [
@@ -654,10 +550,111 @@
                 "mealsPerDay": 3
               },
               "hostelType": "BOYS",
+              "id": "6d0d00000000000000000006",
+              "isArchived": true,
+              "isDemoData": false,
+              "purgeScheduledAt": "2026-12-10T03:49:07.217Z",
+              "location": {
+                "address": "Ring Road",
+                "area": "Chabahil",
+                "city": "Kathmandu",
+                "province": "Bagmati",
+                "lat": 27.7,
+                "lng": 85.31,
+                "locationSource": "MANUAL"
+              },
+              "name": "Overdue Hostel",
+              "nameChangeCount": 0,
+              "ownerId": "6d0d00000000000000000004",
+              "panNumber": null,
+              "parentHostelId": null,
+              "photos": [],
+              "pricing": {
+                "currency": "NPR",
+                "monthlyRentMin": 6000,
+                "monthlyRentMax": 8000,
+                "admissionFee": 2000
+              },
+              "roomConfigurations": [],
+              "roomTypes": [
+                "Single",
+                "Double"
+              ],
+              "rules": [
+                "Gate closes at 9 pm"
+              ],
+              "slug": "overdue-hostel-chabahil",
+              "status": "PUBLISHED",
+              "suspension": null,
+              "kyc": null,
+              "totalFloors": 0,
+              "updatedAt": "2026-09-30T04:15:00.000Z",
+              "verificationStatus": "VERIFIED",
+              "applicationStatus": "",
+              "branchOf": null,
+              "owner": {
+                "email": "gone-owner@contract.test",
+                "name": "Gone Owner",
+                "phone": ""
+              },
+              "portals": [
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "HOSTEL_ADMIN"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "WARDEN"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "COOK"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "RESIDENT"
+                },
+                {
+                  "accounts": 0,
+                  "lastOpenedAt": null,
+                  "opened": 0,
+                  "role": "GUARDIAN"
+                }
+              ],
+              "submittedAt": "2026-09-21T04:15:00.000Z"
+            },
+            {
+              "arrivalGuide": null,
+              "archivedAt": "2026-10-01T04:15:00.000Z",
+              "archiveReason": "Owner closed",
+              "capacitySummary": {},
+              "contact": {},
+              "createdAt": "2026-09-21T04:15:00.000Z",
+              "demoDataLabel": "",
+              "description": "",
+              "facilities": [
+                "Wi-Fi",
+                "Hot Water",
+                "Meals"
+              ],
+              "food": {
+                "hasVeg": true,
+                "hasNonVeg": false,
+                "mealsPerDay": 3
+              },
+              "hostelType": "BOYS",
               "id": "6d0d00000000000000000003",
               "isArchived": true,
               "isDemoData": false,
-              "purgeScheduledAt": "2026-12-08T15:34:14.992Z",
+              "purgeScheduledAt": "2026-12-31T03:49:07.217Z",
               "location": {
                 "address": "Ring Road",
                 "area": "Chabahil",
@@ -737,10 +734,13 @@
             },
             {
               "arrivalGuide": null,
-              "archivedAt": "2026-10-01T04:15:00.000Z",
-              "archiveReason": "Owner closed",
+              "archivedAt": "2026-12-11T03:49:13.196Z",
+              "archiveReason": "Owner asked",
               "capacitySummary": {},
-              "contact": {},
+              "contact": {
+                "email": "queue-owner@contract.test",
+                "phone": "9800000131"
+              },
               "createdAt": "2026-09-21T04:15:00.000Z",
               "demoDataLabel": "",
               "description": "",
@@ -755,29 +755,29 @@
                 "mealsPerDay": 3
               },
               "hostelType": "BOYS",
-              "id": "6d0d00000000000000000006",
+              "id": "6d0d00000000000000000001",
               "isArchived": true,
               "isDemoData": false,
-              "purgeScheduledAt": "2026-11-17T15:34:14.992Z",
+              "purgeScheduledAt": "2027-02-09T03:49:13.196Z",
               "location": {
                 "address": "Ring Road",
-                "area": "Chabahil",
+                "area": "Kalanki",
                 "city": "Kathmandu",
                 "province": "Bagmati",
                 "lat": 27.7,
                 "lng": 85.31,
                 "locationSource": "MANUAL"
               },
-              "name": "Overdue Hostel",
+              "name": "Queue Hostel",
               "nameChangeCount": 0,
-              "ownerId": "6d0d00000000000000000004",
+              "ownerId": "6d0d00000000000000000002",
               "panNumber": null,
               "parentHostelId": null,
               "photos": [],
               "pricing": {
                 "currency": "NPR",
-                "monthlyRentMin": 6000,
-                "monthlyRentMax": 8000,
+                "monthlyRentMin": 7000,
+                "monthlyRentMax": 9000,
                 "admissionFee": 2000
               },
               "roomConfigurations": [],
@@ -788,18 +788,18 @@
               "rules": [
                 "Gate closes at 9 pm"
               ],
-              "slug": "overdue-hostel-chabahil",
-              "status": "PUBLISHED",
+              "slug": "queue-hostel-kalanki",
+              "status": "PENDING_APPROVAL",
               "suspension": null,
               "kyc": null,
               "totalFloors": 0,
-              "updatedAt": "2026-09-30T04:15:00.000Z",
-              "verificationStatus": "VERIFIED",
-              "applicationStatus": "",
+              "updatedAt": "2026-12-11T03:49:13.196Z",
+              "verificationStatus": "PENDING",
+              "applicationStatus": "PENDING",
               "branchOf": null,
               "owner": {
-                "email": "gone-owner@contract.test",
-                "name": "Gone Owner",
+                "email": "queue-owner@contract.test",
+                "name": "Queue Owner",
                 "phone": ""
               },
               "portals": [
@@ -834,7 +834,7 @@
                   "role": "GUARDIAN"
                 }
               ],
-              "submittedAt": "2026-09-21T04:15:00.000Z"
+              "submittedAt": "2026-10-01T04:15:00.000Z"
             }
           ],
           "pagination": {
@@ -843,11 +843,21 @@
             "pageSize": 20,
             "total": 7,
             "totalPages": 1
-          }
+          },
+          "counts": {
+            "all": 7,
+            "approved": 2,
+            "owner": 4,
+            "pending": 1,
+            "rejected": 0
+          },
+          "cities": [
+            "Kathmandu"
+          ]
         }
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "restore live hostel",
@@ -870,7 +880,7 @@
         "errorCode": "HOSTEL_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "restore grace ran out",
@@ -893,7 +903,7 @@
         "errorCode": "HOSTEL_PURGE_DUE"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "restore",
@@ -972,13 +982,13 @@
             "suspension": null,
             "kyc": null,
             "totalFloors": 0,
-            "updatedAt": "2026-11-18T15:34:21.511Z",
+            "updatedAt": "2026-12-11T03:49:17.533Z",
             "verificationStatus": "VERIFIED"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "purge as moderator",
@@ -1001,7 +1011,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "purge live hostel",
@@ -1024,7 +1034,7 @@
         "errorCode": "HOSTEL_NOT_ARCHIVED"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "purge",
@@ -1052,7 +1062,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "purged is gone",
@@ -1075,6 +1085,6 @@
         "errorCode": "HOSTEL_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 0dbf4bf3"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   }
 ]

@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 
 import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
@@ -17,10 +17,11 @@ import { api } from "@/lib/api";
 import { type ApiEnvelope, readApiError, unwrap } from "@/lib/api-contract";
 import { formatDateBs } from "@/lib/format";
 import { toastError, toastSuccess } from "@/lib/toast";
-import { PLATFORM_NAME } from "@hostel/brand/brand";
+import { backlinkBadgeHtml } from "@hostel/brand/backlink-badge";
+import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/brand/brand";
 
 type Status = "NOT_FOUND" | "SELF_REPORTED" | "UNREACHABLE" | "VERIFIED";
-type Backlink = { backlink: { checkedAt: string | null; status: Status | null; url: string }; pageUrl: string };
+type Backlink = { backlink: { checkedAt: string | null; status: Status | null; url: string }; notLive: string | null; pageUrl: string };
 
 const STATUS: Record<Status, { done: boolean; text: string }> = {
   NOT_FOUND: { done: false, text: `Page opened, but no link to ${PLATFORM_NAME} yet.` },
@@ -50,6 +51,21 @@ function CopyRow({ label, value }: { label: string; value: string }) {
           size="sm"
           variant="ghost"
         />
+      </View>
+    </View>
+  );
+}
+
+/** What the pasted badge looks like on their site (light). The web portal renders the HTML itself. */
+function BadgePreview() {
+  return (
+    <View className="items-center rounded-xl border border-border bg-muted/40 py-5">
+      <View className="flex-row items-center gap-2.5 rounded-xl border border-[#dfe5e1] bg-white py-2 pl-3 pr-4">
+        <Image source={{ uri: `${PLATFORM_SITE_URL}/brand/hostelpalika-mark.png` }} style={{ height: 28, width: 44 }} />
+        <View>
+          <Text className="text-[11px] text-[#5f6b64]">Find us on</Text>
+          <Text className="text-[16px] font-bold text-[#111]">{PLATFORM_NAME}</Text>
+        </View>
       </View>
     </View>
   );
@@ -127,13 +143,26 @@ export default function BacklinkScreen() {
   return (
     <Screen header={header} scroll>
       <View className="gap-5 pt-1">
+        {data.notLive ? (
+          <Card className="flex-row items-start gap-2 border-warning/40 bg-warning/10">
+            <Glyph color={colors.warning} name="alert-circle" size={18} />
+            <View className="flex-1">
+              <Text className="font-semibold">Your hostel is not published yet</Text>
+              <Text variant="caption">{data.notLive} Until it is, this link opens a &ldquo;not found&rdquo; page.</Text>
+            </View>
+          </Card>
+        ) : null}
         <Diagram pageUrl={data.pageUrl} />
 
         <View>
           <SectionHeader title="Copy" />
           <Card className="gap-3">
             <CopyRow label="Your page" value={data.pageUrl} />
-            <CopyRow label="For a website (HTML)" value={`<a href="${data.pageUrl}">See us on ${PLATFORM_NAME}</a>`} />
+            <View className="gap-1">
+              <Text variant="caption">Badge for your website footer</Text>
+              <BadgePreview />
+            </View>
+            <CopyRow label="Badge code (HTML)" value={backlinkBadgeHtml(data.pageUrl)} />
           </Card>
         </View>
 

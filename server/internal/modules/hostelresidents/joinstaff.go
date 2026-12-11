@@ -266,6 +266,7 @@ func (s *Service) AddJoinRequest(ctx context.Context, hostel bson.ObjectID, id s
 	if _, err := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "decidedAt", Value: now()}, {Key: "decidedBy", Value: by}, {Key: "residentId", Value: residentOID}, {Key: "status", Value: "ADDED"}, {Key: "updatedAt", Value: now()}}}}); err != nil {
 		return nil, err
 	}
+	s.settleJoin(ctx, r, "add")
 	return ordered.Map{{Key: "residentId", Value: resident}, {Key: "result", Value: added.Result.JSON()}}, nil
 }
 
@@ -289,7 +290,16 @@ func (s *Service) ReturnJoinRequest(ctx context.Context, hostel bson.ObjectID, i
 	}
 	req := *r
 	s.runAfter(ctx, func(c context.Context) error { s.tellReturned(c, &req, reason); return nil })
+	s.settleJoin(ctx, r, "return")
 	return ordered.Map{{Key: "ok", Value: true}}, nil
+}
+
+// settleJoin takes an answered join request out of every staff member's Needs action.
+func (s *Service) settleJoin(ctx context.Context, r *residents.JoinRequest, key string) {
+	if s.Notify == nil || r.UserID == nil {
+		return
+	}
+	s.Notify.SettleAction(ctx, "RESIDENT", bson.D{{Key: "applicantId", Value: r.UserID.Hex()}, {Key: "type", Value: notifications.JoinRequestType}}, key)
 }
 
 func (s *Service) tellReturned(ctx context.Context, r *residents.JoinRequest, reason string) {

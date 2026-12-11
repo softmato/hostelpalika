@@ -1146,6 +1146,10 @@ func floorLabel(floor int) string {
 func (h *Handler) cancelOpenRequests(ctx context.Context, residentID bson.ObjectID) error {
 	_, err := h.DB.Collection("roomchangerequests").UpdateMany(ctx, bson.D{{Key: "residentId", Value: residentID}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"PENDING", "DECLINED"}}}}},
 		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "CANCELLED"}, {Key: "updatedAt", Value: time.Now().UTC()}}}})
+	if err == nil && h.Notify != nil {
+		// A withdrawn or replaced ask leaves staff's Needs action.
+		h.Notify.SettleAction(ctx, "ROOM", bson.D{{Key: "residentId", Value: residentID.Hex()}, {Key: "type", Value: "ROOM_CHANGE_REQUEST"}}, "cancel")
+	}
 	return err
 }
 
@@ -1241,7 +1245,7 @@ func (h *Handler) roomAsk(c *gin.Context) {
 		return
 	}
 	for _, id := range staff {
-		_, _ = h.Notify.CreateInApp(c, notifications.Input{ActionURL: "/hostel-admin/rooms", Body: text, Category: "ROOM", Data: ordered.Map{{Key: "type", Value: "ROOM_CHANGE_REQUEST"}}, HostelID: me.HostelID.Hex(), Title: "Room change request", UserID: id})
+		_, _ = h.Notify.CreateInApp(c, notifications.Input{ActionURL: "/hostel-admin/rooms", Body: text, Category: "ROOM", Data: ordered.Map{{Key: "residentId", Value: me.ID.Hex()}, {Key: "type", Value: "ROOM_CHANGE_REQUEST"}}, HostelID: me.HostelID.Hex(), Kind: "ACTION", Title: "Room change request", UserID: id})
 	}
 	out, err := h.roomOptions(c, me)
 	if err != nil {

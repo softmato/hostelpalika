@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { branchSlug, branchRequestOptions, portalResourceKey, BRANCH_STALE_MS, BRANCH_GC_MS } from "@/lib/branch-cache";
@@ -119,7 +119,11 @@ function errorText(error: unknown, fallback: string) {
  */
 export function usePortalResource<T>(
   url: string | null,
-  options?: { errorMessage?: string },
+  /**
+   * `keepPrevious`: a server-paged list shows the page it has until the next
+   * one arrives, instead of a skeleton and zeroed counts on every page turn.
+   */
+  options?: { errorMessage?: string; keepPrevious?: boolean },
 ): PortalResource<T> {
   const fallback = options?.errorMessage ?? "Could not load this data.";
   const enabled = Boolean(url);
@@ -127,6 +131,7 @@ export function usePortalResource<T>(
 
   const query = useQuery({
     enabled,
+    placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
     queryFn: () => browserApi<T>(url as string, branchRequestOptions(slug)),
     queryKey: resourceKey(url ?? "idle", slug),
     staleTime: BRANCH_STALE_MS,

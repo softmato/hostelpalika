@@ -1,6 +1,7 @@
 package hostelresidents
 
 import (
+	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -193,7 +194,15 @@ func (s *Service) DeclineForm(ctx context.Context, hostel bson.ObjectID, id stri
 		bson.D{{Key: "$set", Value: bson.D{{Key: "decidedAt", Value: now()}, {Key: "decidedBy", Value: hostelrooms.UserID(p)}, {Key: "status", Value: "DECLINED"}, {Key: "updatedAt", Value: now()}}}}); err != nil {
 		return nil, err
 	}
+	s.settleForm(ctx, f.ID.Hex(), "decline")
 	return ordered.Map{{Key: "ok", Value: true}}, nil
+}
+
+// settleForm takes an answered admission form out of every staff member's Needs action.
+func (s *Service) settleForm(ctx context.Context, formID, key string) {
+	if s.Notify != nil {
+		s.Notify.SettleAction(ctx, "RESIDENT", bson.D{{Key: "formId", Value: formID}, {Key: "type", Value: notifications.AdmissionFormTyp}}, key)
+	}
 }
 
 // FormPhoto is readAdmissionFormPhoto.
@@ -237,6 +246,7 @@ func (s *Service) markFormAdded(ctx context.Context, hostel bson.ObjectID, id st
 	if err != nil {
 		return err
 	}
+	s.settleForm(ctx, id, "add")
 	if f.PhotoAssetID != nil {
 		if _, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: resident}, {Key: "photoAssetId", Value: nil}}, bson.D{{Key: "$set", Value: bson.D{{Key: "photoAssetId", Value: *f.PhotoAssetID}}}}); err != nil {
 			return err

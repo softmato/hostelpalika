@@ -65,10 +65,36 @@ function present(row: BacklinkRow) {
   return { checkedAt: row.checkedAt?.toISOString() ?? null, status: row.status ?? null, url: row.url ?? "" };
 }
 
-async function pageUrl(hostelId: Types.ObjectId) {
-  const hostel = await HostelModel.findById(hostelId).select("slug").lean<{ slug?: string } | null>();
+type ListingRow = { isDeleted?: boolean; slug?: string; status?: string; verificationStatus?: string };
 
-  return `${PLATFORM_SITE_URL}/hostels/${hostel?.slug ?? ""}`;
+/**
+ * Why the public page 404s, or null when it is live. Mirrors the filter in
+ * `getPublicHostelBySlug` (PUBLISHED + VERIFIED, not deleted). Go twin: `notLiveReason`.
+ */
+export function notLiveReason(hostel: ListingRow | null): string | null {
+  if (!hostel || hostel.isDeleted) return "Your hostel is archived.";
+  switch (hostel.status) {
+    case "DRAFT":
+      return "Your listing is still a draft. Finish the profile and KYC, then send it for approval.";
+    case "PENDING_APPROVAL":
+      return "Your listing is waiting for approval.";
+    case "APPROVED":
+      return "Your listing is approved but not published yet.";
+    case "REJECTED":
+      return "Your listing was not approved. Fix what was asked and send it again.";
+    case "SUSPENDED":
+      return "Your listing is suspended.";
+  }
+  if (hostel.verificationStatus !== "VERIFIED") return "Your KYC is not verified yet.";
+  return null;
+}
+
+async function pageUrl(hostelId: Types.ObjectId) {
+  const hostel = await HostelModel.findById(hostelId)
+    .select("slug status verificationStatus isDeleted")
+    .lean<ListingRow | null>();
+
+  return { notLive: notLiveReason(hostel), url: `${PLATFORM_SITE_URL}/hostels/${hostel?.slug ?? ""}` };
 }
 
 export async function getBacklink(principal: ApiPrincipal, requestedHostelId?: string) {
@@ -79,7 +105,7 @@ export async function getBacklink(principal: ApiPrincipal, requestedHostelId?: s
     pageUrl(hostelId),
   ]);
 
-  return { backlink: present(settings?.backlink ?? {}), pageUrl: page };
+  return { backlink: present(settings?.backlink ?? {}), notLive: page.notLive, pageUrl: page.url };
 }
 
 /** What a link on `url` amounts to: a social page is taken on trust; a website must carry a link to the platform. */
@@ -119,7 +145,9 @@ export async function saveBacklink(principal: ApiPrincipal, input: z.infer<typeo
     { upsert: true },
   );
 
-  return { backlink: present(row), pageUrl: await pageUrl(hostelId) };
+  const page = await pageUrl(hostelId);
+
+  return { backlink: present(row), notLive: page.notLive, pageUrl: page.url };
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;

@@ -138,6 +138,25 @@ describe("temporary credential service", () => {
       expect(offsetMs).toBeLessThan(4.1 * 60 * 60 * 1000);
     });
 
+    it("keeps a password the owner chose, and takes an email as the login name", async () => {
+      mocks.credentialCreate.mockImplementation(async (data: Record<string, unknown>) => ({
+        ...credentialRecord(data),
+        toObject: () => credentialRecord(data),
+      }));
+
+      const result = await createTemporaryCredential(OWNER_ID, {
+        expiresInHours: 0,
+        password: "my-own-pass",
+        username: "ram@example.com",
+      });
+
+      expect(result.password).toBe("my-own-pass");
+      const stored = mocks.credentialCreate.mock.calls[0][0] as { expiresAt: Date; passwordHash: string; username: string };
+      expect(stored.passwordHash).toBe("hash:my-own-pass");
+      expect(stored.username).toBe("ram@example.com");
+      expect(stored.expiresAt.getUTCFullYear()).toBe(9999);
+    });
+
     it("refuses once the active limit is reached", async () => {
       mocks.credentialCountDocuments.mockResolvedValue(MAX_ACTIVE_TEMPORARY_CREDENTIALS);
 

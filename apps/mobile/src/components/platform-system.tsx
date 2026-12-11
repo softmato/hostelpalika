@@ -53,9 +53,9 @@ export function LogRow({ entry, onPress }: { entry: LogEntry; onPress?: () => vo
 
 /** The System children of `PLATFORM_NAV`'s Overview group, as Home tiles and More rows. */
 export const SYSTEM_TILES = [
-  { glyph: "L", href: "/manage/system/logs", icon: "document-text", label: "Logs", tone: "brand" },
-  { glyph: "P", href: "/manage/system/process", icon: "hardware-chip", label: "Process", tone: "brand" },
-  { glyph: "C", href: "/manage/system/cron", icon: "timer", label: "Cron", tone: "warning" },
-  { glyph: "A", href: "/manage/system/active-users", icon: "people", label: "Active users", tone: "success" },
-  { glyph: "U", href: "/manage/system/analytics", icon: "stats-chart", label: "Analytics", tone: "success" },
+  { href: "/manage/system/logs", icon: "document-text", label: "Logs", tone: "brand" },
+  { href: "/manage/system/process", icon: "hardware-chip", label: "Process", tone: "brand" },
+  { href: "/manage/system/cron", icon: "timer", label: "Cron", tone: "warning" },
+  { href: "/manage/system/active-users", icon: "people", label: "Active users", tone: "success" },
+  { href: "/manage/system/analytics", icon: "stats-chart", label: "Analytics", tone: "success" },
 ] as const;

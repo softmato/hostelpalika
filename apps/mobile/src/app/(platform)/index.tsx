@@ -23,6 +23,8 @@ import {
   listPlanClaims,
   listPlatformStoreOrders,
   listProviders,
+  getPlatformHostelList,
+  listPendingPayoutAccounts,
 } from "@/lib/platform-admin-api";
 
 /**
@@ -39,16 +41,20 @@ const pendingDeletions = () => listAccountDeletions("PENDING");
 const pendingLeaves = () => listHostelLeaves("PENDING");
 const pendingProviders = () => listProviders("PENDING_APPROVAL");
 const newFeedback = () => listFeedback("NEW");
+// The review count is the hostel list's own `counts`, the same number the
+// Hostels tab shows — the dashboard's PENDING_APPROVAL count misses drafts whose
+// KYC is in, and when the dashboard read fails Home lost the row altogether.
+const reviewQueue = () => getPlatformHostelList({ stage: "pending" });
 
 const TILES: Omit<ActionTile, "onPress">[] = [
-  { glyph: "H", icon: "hostel", key: "/(platform)/approvals", label: "Hostels", tone: "brand" },
-  { glyph: "U", icon: "people", key: "/manage/platform/users", label: "Users", tone: "admin" },
-  { glyph: "B", icon: "bed", key: "/manage/platform/bookings", label: "Bookings", tone: "success" },
-  { glyph: "T", icon: "briefcase", key: "/manage/platform/team", label: "Field team", tone: "warning" },
-  { glyph: "P", icon: "receipt", key: "/manage/platform/plan-billing", label: "Billing", tone: "success" },
-  { glyph: "F", icon: "chatbubbles", key: "/manage/platform/feedback", label: "Feedback", tone: "brand" },
-  { glyph: "N", icon: "megaphone", key: "/manage/platform/push", label: "Push", tone: "admin" },
-  { glyph: "A", icon: "stats-chart", key: "/manage/system/analytics", label: "Analytics", tone: "warning" },
+  { icon: "hostel", key: "/(platform)/approvals", label: "Hostels", tone: "brand" },
+  { icon: "people", key: "/manage/platform/users", label: "Users", tone: "admin" },
+  { icon: "bed", key: "/manage/platform/bookings", label: "Bookings", tone: "success" },
+  { icon: "briefcase", key: "/manage/platform/team", label: "Field team", tone: "warning" },
+  { icon: "card", key: "/manage/platform/hostel-plans", label: "Plans", tone: "success" },
+  { icon: "chatbubbles", key: "/manage/platform/feedback", label: "Feedback", tone: "brand" },
+  { icon: "megaphone", key: "/manage/platform/push", label: "Push", tone: "admin" },
+  { icon: "stats-chart", key: "/manage/system/analytics", label: "Analytics", tone: "warning" },
 ];
 
 const tiles: ActionTile[] = TILES.map((tile) => ({ ...tile, onPress: () => router.push(tile.key as never) }));
@@ -68,15 +74,19 @@ export default function PlatformHomeScreen() {
   const leaves = useResource(pendingLeaves, { cacheKey: "platform:hostel-leaves:PENDING" });
   const providers = useResource(pendingProviders, { cacheKey: "platform:providers:PENDING_APPROVAL" });
   const feedback = useResource(newFeedback, { cacheKey: "platform:feedback:NEW" });
+  const review = useResource(reviewQueue, { cacheKey: "platform:hostels:pending||" });
+  const payoutAccounts = useResource(listPendingPayoutAccounts, { cacheKey: "platform:bookings:payout-accounts:pending" });
 
-  const all = [dashboard, active, claims, cash, orders, bookingPayments, transfers, deletions, leaves, providers, feedback];
+  const all = [dashboard, active, claims, cash, orders, bookingPayments, transfers, deletions, leaves, providers, feedback, review, payoutAccounts];
   const refresh = () => all.forEach((resource) => resource.refresh());
   const data = dashboard.data;
+  const counts = review.data?.counts;
 
   const queue: Queue[] = [
-    { count: data?.pendingApprovals ?? 0, href: "/(platform)/approvals", icon: "hostel", subtitle: "Check KYC, then approve", title: "Hostels to review", tone: "warning" },
+    { count: counts?.pending ?? data?.pendingApprovals ?? 0, href: "/(platform)/approvals", icon: "hostel", subtitle: "Check KYC, then approve", title: "Hostels to review", tone: "warning" },
     { count: bookingPayments.data?.length ?? 0, href: "/manage/platform/bookings", icon: "bed", subtitle: "Booking screenshots, 24 h promise", title: "Booking payments", tone: "warning" },
     { count: transfers.data?.length ?? 0, href: "/manage/platform/bookings", icon: "send", subtitle: "Refunds and hostel payouts", title: "Money to send", tone: "warning" },
+    { count: payoutAccounts.data?.length ?? 0, href: "/manage/platform/bookings", icon: "card", subtitle: "Verify before a payout goes", title: "Payout accounts", tone: "warning" },
     { count: claims.data?.length ?? 0, href: "/(platform)/money", icon: "receipt", subtitle: "Plan payments by QR", title: "Plan payment proofs", tone: "warning" },
     { count: cash.data?.length ?? 0, href: "/(platform)/money", icon: "cash", subtitle: "Collected by the field team", title: "Field cash", tone: "brand" },
     { count: orders.data?.summary.open ?? 0, href: "/manage/platform/store-orders", icon: "cart", subtitle: "Confirm, pack, ship", title: "Store orders", tone: "brand" },
@@ -87,7 +97,7 @@ export default function PlatformHomeScreen() {
     { count: feedback.data?.counts.NEW ?? 0, href: "/manage/platform/feedback", icon: "chatbubbles", subtitle: "Bugs and ideas from users", title: "New feedback", tone: "brand" },
   ];
   const waiting = queue.filter((row) => row.count > 0);
-  const loadingQueue = dashboard.loading || claims.loading || bookingPayments.loading;
+  const loadingQueue = (dashboard.loading && review.loading) || claims.loading || bookingPayments.loading;
 
   const header = (
     <View className="bg-background">
@@ -96,7 +106,7 @@ export default function PlatformHomeScreen() {
         <View className="rounded-2xl bg-card px-4 py-3" style={FLOAT_SHADOW}>
           <Figures
             items={[
-              { label: "Hostels", loading: dashboard.loading, value: data?.totalHostels },
+              { label: "Hostels", loading: dashboard.loading && review.loading, value: counts?.all ?? data?.totalHostels },
               { label: "Residents", loading: dashboard.loading, value: data?.activeResidents },
               { label: "Active today", loading: active.loading, tone: "brand", value: active.data?.dau },
             ]}

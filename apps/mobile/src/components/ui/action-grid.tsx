@@ -59,6 +59,16 @@ export const ACTION_TONES = {
 
 export type ActionTone = keyof typeof ACTION_TONES;
 
+/** The glyph colour each tone draws when the caller passes none. */
+const TONE_INK = {
+  admin: "primary",
+  brand: "primary",
+  danger: "destructive",
+  resident: "success",
+  success: "success",
+  warning: "warning",
+} as const satisfies Record<ActionTone, string>;
+
 /**
  * The white card every four-up row sits in.
  *
@@ -120,7 +130,8 @@ export function ActionCell({
   badge?: number;
   /** Greyed and untappable — a door that is there but shut (no phone to call). */
   disabled?: boolean;
-  glyph: string;
+  /** The glyph's colour. Omit for the tone's own colour. */
+  glyph?: string;
   icon: GlyphName;
   /**
    * Drawn instead of `icon`, for a door to somebody else's product — their logo
@@ -160,6 +171,7 @@ export function ActionCell({
 }) {
   const { colors } = useAppTheme();
   const quiet = badge === 0;
+  const ink = glyph ?? colors[TONE_INK[tone]];
 
   return (
     <PressableScale
@@ -181,7 +193,7 @@ export function ActionCell({
         {image ? (
           <Image resizeMode="contain" source={image} style={{ height: 28, width: 28 }} />
         ) : (
-          <Glyph color={selected ? colors.primaryForeground : glyph} name={icon} size={21} variant={selected ? "solid" : "line"} />
+          <Glyph color={selected ? colors.primaryForeground : ink} name={icon} size={21} variant={selected ? "solid" : "line"} />
         )}
 
         {/*
@@ -234,7 +246,7 @@ export function ActionCell({
 
 export type ActionTile = {
   badge?: number;
-  glyph: string;
+  glyph?: string;
   icon: GlyphName;
   /** See `<ActionCell image>`. */
   image?: ImageSourcePropType;

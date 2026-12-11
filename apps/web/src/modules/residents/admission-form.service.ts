@@ -10,7 +10,7 @@ import { logger } from "@/lib/logger";
 import { REALTIME_TOPIC } from "@/lib/realtime/channels";
 import { publishResourceChange } from "@/lib/realtime/server";
 import { outboundUrl } from "@/lib/site";
-import { createInAppNotification } from "@/modules/notifications/notification.service";
+import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { ADMISSION_FORM_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
 import {
   openDetails,
@@ -250,8 +250,17 @@ export async function declineAdmissionForm(
     { _id: form._id, status: "PENDING" },
     { $set: { decidedAt: new Date(), decidedBy: principal.userId, status: "DECLINED" } },
   );
+  await settleAdmissionForm(formId, "decline");
 
   return { ok: true };
+}
+
+/** Takes an answered admission form out of every staff member's "Needs action". */
+async function settleAdmissionForm(formId: string, answer: string) {
+  await settleActionNotifications(
+    { category: "RESIDENT", data: { formId, type: ADMISSION_FORM_NOTIFICATION_TYPE } },
+    answer,
+  ).catch(() => undefined);
 }
 
 /**
@@ -293,6 +302,7 @@ export async function markAdmissionFormAdded(
     { _id: new Types.ObjectId(formId), hostelId, status: "PENDING" },
     { $set: { decidedAt: new Date(), decidedBy: principal.userId, residentId, status: "ADDED" } },
   ).lean<FormDoc | null>();
+  await settleAdmissionForm(formId, "add");
 
   // Their face goes with them, unless the desk took a new one.
   if (form?.photoAssetId) {
@@ -417,8 +427,8 @@ export async function submitAdmissionForm(
       );
     }
 
-    await AdmissionFormModel.create({ ...fields, hostelId: link.hostelId });
-    afterResponse(() => tellStaff(link.hostelId, `${input.firstName} ${input.lastName}`.trim()));
+    const created = await AdmissionFormModel.create({ ...fields, hostelId: link.hostelId });
+    afterResponse(() => tellStaff(link.hostelId, `${input.firstName} ${input.lastName}`.trim(), created._id.toString()));
   }
 
   // Not a signed-in staff write, so `announceWrite` never sees it: an open Residents tab is told here.
@@ -429,7 +439,7 @@ export async function submitAdmissionForm(
   return { hostelName: hostel.name, sent: true };
 }
 
-async function tellStaff(hostelId: Types.ObjectId, name: string) {
+async function tellStaff(hostelId: Types.ObjectId, name: string, formId: string) {
   try {
     const staff = await resolveHostelStaffUserIds(hostelId);
 
@@ -439,8 +449,9 @@ async function tellStaff(hostelId: Types.ObjectId, name: string) {
           actionUrl: "/hostel-admin/residents",
           body: "Filled your admission form · choose a bed to register them",
           category: "RESIDENT",
-          data: { type: ADMISSION_FORM_NOTIFICATION_TYPE },
+          data: { formId, type: ADMISSION_FORM_NOTIFICATION_TYPE },
           hostelId: hostelId.toString(),
+          kind: "ACTION",
           title: `${name} wants to live in your hostel`,
           userId,
         }),

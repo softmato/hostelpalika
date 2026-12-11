@@ -20,7 +20,7 @@ import {
 } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { EmptyState, LoadingRows, Panel } from "@/app/_components/shared-ui";
 import { FilterButton, FilterChoice } from "@/components/filter-panel";
@@ -54,9 +54,6 @@ import {
   actionsForHostel,
   approveBlock,
   type ApprovalAction,
-  isApproved,
-  isAwaitingDecision,
-  isWithOwner,
   kycLabel,
 } from "./hostel-approval-rules";
 
@@ -156,20 +153,25 @@ const TABS = [
 
 const PAGE_SIZE = 10;
 
-function matchesTab(hostel: Hostel, tab: string) {
-  switch (tab) {
-    case "PENDING":
-      return isAwaitingDecision(hostel);
-    case "OWNER":
-      return isWithOwner(hostel);
-    case "APPROVED":
-      return isApproved(hostel);
-    case "REJECTED":
-      return hostel.status === "REJECTED";
-    default:
-      return true;
-  }
-}
+/**
+ * Each tab is a server `stage` — `hostel-approval-rules.ts` read in the query
+ * (platform_list.go), so the list pages and counts past one page of hostels.
+ */
+const STAGES = {
+  APPROVED: "approved",
+  OWNER: "owner",
+  PENDING: "pending",
+  REJECTED: "rejected",
+} as const;
+
+type StageCounts = { all: number } & Record<(typeof STAGES)[keyof typeof STAGES], number>;
+
+type HostelPage = {
+  cities: string[];
+  counts: StageCounts;
+  hostels: Hostel[];
+  pagination: { total: number };
+};
 
 function documentHref(document: VerificationDocument) {
   // FileAsset ids route through the auth-gated presign endpoint; legacy rows
@@ -196,6 +198,7 @@ export const PlatformHostelsPageContent = memo(function PlatformHostelsPageConte
   const router = useRouter();
   const [actionMessage, setActionMessage] = useState("");
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
   const [tab, setTab] = useState("PENDING");
   const [page, setPage] = useState(1);
@@ -203,9 +206,21 @@ export const PlatformHostelsPageContent = memo(function PlatformHostelsPageConte
   const [busy, setBusy] = useState(false);
 
   const invalidate = useInvalidateResources();
-  const hostelsResource = usePortalResource<{ hostels: Hostel[] }>(
-    platformEndpoints.hostels,
-    { errorMessage: "Could not load hostels." },
+  // Debounced, so typing a name is one request, not one per keystroke.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const hostelsResource = usePortalResource<HostelPage>(
+    platformEndpoints.hostelList({
+      city,
+      page,
+      pageSize: PAGE_SIZE,
+      search,
+      stage: STAGES[tab as keyof typeof STAGES],
+    }),
+    { errorMessage: "Could not load hostels.", keepPrevious: true },
   );
   const meResource = usePortalResource<{ user: { role: string } }>(
     platformEndpoints.currentUser,
@@ -225,7 +240,11 @@ export const PlatformHostelsPageContent = memo(function PlatformHostelsPageConte
     () => hostelsResource.data?.hostels ?? [],
     [hostelsResource.data],
   );
-  const selectedHostel = hostels.find((hostel) => hostel.id === selectedId) ?? null;
+  // The open hostel may be on another page or tab by now (just approved, say):
+  // its own detail read carries it then.
+  const selectedHostel =
+    hostels.find((hostel) => hostel.id === selectedId) ??
+    (selectedId && detailResource.data?.hostel.id === selectedId ? detailResource.data.hostel : null);
   // Same resource (and cache) the review page's lock reads, asked only when the
   // agreement decides it. Superadmin only; a moderator gets an error and the
   // server's own refusal is the gate.
@@ -282,7 +301,7 @@ export const PlatformHostelsPageContent = memo(function PlatformHostelsPageConte
             ? `Hostel ${nextAction} completed, but the owner was NOT emailed (${notification.reason ?? "unknown error"}). Contact ${notification.to ?? "the owner"} manually.`
             : `Hostel ${nextAction} action completed.`,
         );
-        invalidate(platformEndpoints.hostels, platformEndpoints.hostel(hostelId));
+        invalidate(platformEndpoints.hostelLists, platformEndpoints.hostel(hostelId));
       } catch (error) {
         setActionMessage(error instanceof Error ? error.message : "Action failed.");
       } finally {
@@ -322,7 +341,7 @@ export const PlatformHostelsPageContent = memo(function PlatformHostelsPageConte
               ? `Owner email changed to ${email}. ${note.google ? "They were emailed to log in with Google" : note.loginIssued ? "A temporary password was emailed there" : "A notice was emailed there"}, and ${current || "the old address"} was told.`
               : `Owner email changed to ${email}, but the email was NOT sent (${note.reason ?? "unknown error"}). Use Send login.`,
         );
-        invalidate(platformEndpoints.hostels, platformEndpoints.hostel(hostelId));
+        invalidate(platformEndpoints.hostelLists, platformEndpoints.hostel(hostelId));
       } catch (error) {
         setActionMessage(error instanceof Error ? error.message : "Could not change the email.");
       } finally {
@@ -380,43 +399,22 @@ A new temporary password is issued. Any earlier one stops working.`,
     }
   }, []);
 
-  const counts = useMemo(
-    () => ({
-      approved: hostels.filter(isApproved).length,
-      pendingApproval: hostels.filter(isAwaitingDecision).length,
-      withOwner: hostels.filter(isWithOwner).length,
-      total: hostels.length,
-    }),
-    [hostels],
-  );
+  // From the server: every hostel, not just the page on screen.
+  const stageCounts = hostelsResource.data?.counts;
+  const counts = {
+    approved: stageCounts?.approved ?? 0,
+    pendingApproval: stageCounts?.pending ?? 0,
+    withOwner: stageCounts?.owner ?? 0,
+    total: stageCounts?.all ?? 0,
+  };
+  const cities = hostelsResource.data?.cities ?? [];
+  const matched = hostelsResource.data?.pagination.total ?? 0;
+  // Deciding the last hostel on the last page empties it: step back a page.
+  const lastPage = Math.max(1, Math.ceil(matched / PAGE_SIZE));
+  if (state === "ready" && !hostelsResource.isRefreshing && page > lastPage) setPage(lastPage);
 
-  const cities = useMemo(
-    () =>
-      Array.from(
-        new Set(hostels.map((hostel) => hostel.location.city).filter(Boolean)),
-      ) as string[],
-    [hostels],
-  );
-
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-
-    return hostels.filter((hostel) => {
-      if (!matchesTab(hostel, tab)) return false;
-      if (city && hostel.location.city !== city) return false;
-      if (!term) return true;
-      return `${hostel.name} ${hostel.slug} ${hostel.location.area} ${hostel.location.city ?? ""}`
-        .toLowerCase()
-        .includes(term);
-    });
-  }, [city, hostels, query, tab]);
-
-  const paged = useMemo(
-    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [filtered, page],
-  );
-
-  const tabCount = (key: string) => hostels.filter((hostel) => matchesTab(hostel, key)).length;
+  const tabCount = (key: string) =>
+    key in STAGES ? (stageCounts?.[STAGES[key as keyof typeof STAGES]] ?? 0) : counts.total;
 
   const switchTab = (next: string) => {
     setTab(next);
@@ -510,11 +508,11 @@ A new temporary password is issued. Any earlier one stops working.`,
 
           {state === "loading" ? <LoadingRows /> : null}
           {state === "error" ? <EmptyState label="Hostels could not be loaded." /> : null}
-          {state === "ready" && filtered.length === 0 ? (
+          {state === "ready" && hostels.length === 0 ? (
             <EmptyState label="Nothing in this queue." />
           ) : null}
 
-          {state === "ready" && filtered.length > 0 ? (
+          {state === "ready" && hostels.length > 0 ? (
             <>
               <DataTable className="min-w-[640px]">
                 <TableHeader>
@@ -527,7 +525,7 @@ A new temporary password is issued. Any earlier one stops working.`,
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paged.map((hostel) => (
+                  {hostels.map((hostel) => (
                     <TableRow
                       className={
                         hostel.id === selectedId
@@ -610,7 +608,7 @@ A new temporary password is issued. Any earlier one stops working.`,
                 page={page}
                 pageSize={PAGE_SIZE}
                 showPageSize
-                total={filtered.length}
+                total={matched}
                 unit="hostels"
               />
             </>

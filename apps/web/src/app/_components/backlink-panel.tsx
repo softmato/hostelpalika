@@ -12,10 +12,11 @@ import { browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
+import { backlinkBadgeHtml, type BadgeTheme } from "@hostel/shared/brand/backlink-badge";
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 
 type Status = "NOT_FOUND" | "SELF_REPORTED" | "UNREACHABLE" | "VERIFIED";
-type Backlink = { backlink: { checkedAt: string | null; status: Status | null; url: string }; pageUrl: string };
+type Backlink = { backlink: { checkedAt: string | null; status: Status | null; url: string }; notLive: string | null; pageUrl: string };
 
 const STATUS: Record<Status, { done: boolean; text: string }> = {
   NOT_FOUND: { done: false, text: `Page opened, but no link to ${PLATFORM_NAME} yet.` },
@@ -23,10 +24,6 @@ const STATUS: Record<Status, { done: boolean; text: string }> = {
   UNREACHABLE: { done: false, text: "We couldn't open that page." },
   VERIFIED: { done: true, text: "Link found." },
 };
-
-function snippet(pageUrl: string) {
-  return `<a href="${pageUrl}">See us on ${PLATFORM_NAME}</a>`;
-}
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -86,12 +83,24 @@ function Diagram({ pageUrl }: { pageUrl: string }) {
   );
 }
 
+/** The badge exactly as it will look on their site: the same HTML they copy, on a footer-like ground. */
+function BadgePreview({ html, theme }: { html: string; theme: BadgeTheme }) {
+  return (
+    <div
+      className={`flex items-center justify-center rounded-xl border border-border px-4 py-6 ${theme === "dark" ? "bg-neutral-900" : "bg-muted/40"}`}
+      // Our own string (`backlinkBadgeHtml`) around the API's page URL, nothing user-typed.
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
 /** Profile → Link to us: the page to link to, ready to paste, and a check that the link is there. Optional. */
 export function BacklinkPanel() {
   const resource = usePortalResource<Backlink>(hostelAdminEndpoints.backlink, { errorMessage: "Could not load." });
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [theme, setTheme] = useState<BadgeTheme>("light");
 
   const data = resource.data;
   if (!data) return <Message value={resource.message} />;
@@ -116,10 +125,40 @@ export function BacklinkPanel() {
 
   return (
     <div className="grid gap-5">
+      {data.notLive ? (
+        <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-[13px]">
+          <Glyph className="mt-0.5 size-4 shrink-0 text-warning" name="alert-circle" />
+          <span>
+            <span className="block font-semibold">Your hostel is not published yet</span>
+            <span className="block text-muted-foreground">
+              {data.notLive} Until it is, this link opens a &ldquo;not found&rdquo; page.
+            </span>
+          </span>
+        </div>
+      ) : null}
       <Diagram pageUrl={data.pageUrl} />
       <div className="grid gap-3">
         <CopyRow label="Your page" value={data.pageUrl} />
-        <CopyRow label="For a website (HTML)" value={snippet(data.pageUrl)} />
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-foreground">Badge for your website footer</span>
+            <div className="flex rounded-lg border border-border p-0.5 text-[12px]">
+              {(["light", "dark"] as const).map((option) => (
+                <button
+                  aria-pressed={theme === option}
+                  className={`rounded-md px-2.5 py-1 capitalize ${theme === option ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                  key={option}
+                  onClick={() => setTheme(option)}
+                  type="button"
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          </div>
+          <BadgePreview html={backlinkBadgeHtml(data.pageUrl, theme)} theme={theme} />
+        </div>
+        <CopyRow label="Badge code (HTML)" value={backlinkBadgeHtml(data.pageUrl, theme)} />
       </div>
       <form className="flex items-end gap-2" onSubmit={(event) => void save(value.trim(), event)}>
         <div className="min-w-0 flex-1">

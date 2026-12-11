@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "ledger as hostel admin",
@@ -40,7 +40,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "ledger",
@@ -62,6 +62,42 @@
         "message": "Subscription ledger loaded",
         "data": {
           "invoices": [
+            {
+              "amount": 2900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0004-0046",
+              "dueAt": null,
+              "hostelId": "6c00000000000000000000a6",
+              "hostelName": "Hidden Fixture Hostel",
+              "invoiceNumber": "SUB-0004-0046",
+              "issuedAt": "2026-09-30T04:15:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Go",
+              "printedNumber": "SUB-0004-0046",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 2900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0003-0046",
+              "dueAt": null,
+              "hostelId": "6c00000000000000000000a6",
+              "hostelName": "Hidden Fixture Hostel",
+              "invoiceNumber": "SUB-0003-0046",
+              "issuedAt": "2026-09-29T04:15:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 2900,
+              "paid": 0,
+              "planName": "Go",
+              "printedNumber": "SUB-0003-0046",
+              "source": "PUBLIC",
+              "status": "OPEN"
+            },
             {
               "amount": 4900,
               "currency": "NPR",
@@ -237,15 +273,191 @@
           ],
           "totals": {
             "activePlans": 6,
-            "billed": 19600,
+            "billed": 22500,
             "collected": 11800,
             "issuedByPlatform": 2,
-            "outstanding": 7800
+            "outstanding": 10700
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
+  },
+  {
+    "name": "hostel plans signed out",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/subscriptions/hostels"
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100 84aee2ae+wt"
+  },
+  {
+    "name": "hostel plans as moderator",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/subscriptions/hostels",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000002:PLATFORM_MODERATOR}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Hostel plans loaded",
+        "data": {
+          "subscriptions": [
+            {
+              "currentPeriodEnd": null,
+              "cycle": null,
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6c00000000000000000000a1",
+              "lifetime": false,
+              "owed": 0,
+              "planId": null,
+              "planName": null,
+              "status": "PENDING_SELECTION",
+              "trialEndsAt": "2026-12-21T04:06:58.580Z"
+            },
+            {
+              "currentPeriodEnd": "2026-12-31T04:06:58.580Z",
+              "cycle": null,
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6c00000000000000000000a5",
+              "lifetime": false,
+              "owed": 0,
+              "planId": "max",
+              "planName": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": "2099-12-31T18:14:59.999Z",
+              "cycle": null,
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6c00000000000000000000a6",
+              "lifetime": false,
+              "owed": 0,
+              "planId": "go",
+              "planName": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d0400000000000000000001",
+              "lifetime": false,
+              "owed": 3900,
+              "planId": "pro",
+              "planName": "Pro",
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": null,
+              "cycle": null,
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d0400000000000000000006",
+              "lifetime": false,
+              "owed": 0,
+              "planId": null,
+              "planName": null,
+              "status": "PENDING_SELECTION",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d0400000000000000000046",
+              "lifetime": false,
+              "owed": 0,
+              "planId": "pro",
+              "planName": "Pro",
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d0400000000000000000050",
+              "lifetime": false,
+              "owed": 0,
+              "planId": "pro",
+              "planName": "Pro",
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d040000000000000000005a",
+              "lifetime": false,
+              "owed": 0,
+              "planId": "pro",
+              "planName": "Pro",
+              "status": "PENDING_SELECTION",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d040000000000000000005f",
+              "lifetime": true,
+              "owed": 0,
+              "planId": "pro",
+              "planName": "Pro",
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            },
+            {
+              "currentPeriodEnd": null,
+              "cycle": "monthly",
+              "dueBy": null,
+              "freeUntil": null,
+              "hostelId": "6d0400000000000000000078",
+              "lifetime": false,
+              "owed": 0,
+              "planId": "pro",
+              "planName": "Pro",
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "cash queue",
@@ -283,7 +495,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "cash check unknown",
@@ -308,7 +520,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "cash check bad id",
@@ -331,7 +543,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "cash check softmato off",
@@ -354,7 +566,7 @@
         "errorCode": "SOFTMATO_NOT_CONFIGURED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "cash check settled one",
@@ -379,7 +591,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "claims",
@@ -417,7 +629,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "review no decision",
@@ -441,7 +653,7 @@
         "errorCode": "VALIDATION_ERROR"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "review missing",
@@ -467,7 +679,7 @@
         "errorCode": "PAYMENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "review settled one",
@@ -493,7 +705,7 @@
         "errorCode": "CLAIM_ALREADY_REVIEWED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "approve claim",
@@ -542,7 +754,7 @@
                 "isMocked": false,
                 "method": "MANUAL",
                 "receiptNumber": "SRC-0001-0046",
-                "settledAt": "2026-11-03T13:31:18.333Z",
+                "settledAt": "2026-12-11T04:07:04.136Z",
                 "status": "SETTLED"
               },
               {
@@ -607,7 +819,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "approve again",
@@ -634,7 +846,7 @@
         "errorCode": "CLAIM_ALREADY_REVIEWED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "claims after",
@@ -659,7 +871,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "ledger after",
@@ -681,6 +893,42 @@
         "message": "Subscription ledger loaded",
         "data": {
           "invoices": [
+            {
+              "amount": 2900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0004-0046",
+              "dueAt": null,
+              "hostelId": "6c00000000000000000000a6",
+              "hostelName": "Hidden Fixture Hostel",
+              "invoiceNumber": "SUB-0004-0046",
+              "issuedAt": "2026-09-30T04:15:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Go",
+              "printedNumber": "SUB-0004-0046",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 2900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0003-0046",
+              "dueAt": null,
+              "hostelId": "6c00000000000000000000a6",
+              "hostelName": "Hidden Fixture Hostel",
+              "invoiceNumber": "SUB-0003-0046",
+              "issuedAt": "2026-09-29T04:15:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 2900,
+              "paid": 0,
+              "planName": "Go",
+              "printedNumber": "SUB-0003-0046",
+              "source": "PUBLIC",
+              "status": "OPEN"
+            },
             {
               "amount": 4900,
               "currency": "NPR",
@@ -763,7 +1011,7 @@
               "hostelName": "Pay Hostel",
               "invoiceNumber": "SUB-0002-0046",
               "method": "MANUAL",
-              "paidAt": "2026-11-03T13:31:18.333Z",
+              "paidAt": "2026-12-11T04:07:04.136Z",
               "printedNumber": "HH-TXN-2083/84-00000001",
               "provider": null,
               "receiptNumber": "SRC-0001-0046",
@@ -856,15 +1104,15 @@
           ],
           "totals": {
             "activePlans": 6,
-            "billed": 19600,
+            "billed": 22500,
             "collected": 15700,
             "issuedByPlatform": 2,
-            "outstanding": 3900
+            "outstanding": 6800
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "document bad kind",
@@ -882,7 +1130,7 @@
       "status": 404,
       "contentType": "text/plain;charset=UTF-8"
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "document missing",
@@ -900,6 +1148,6 @@
       "status": 404,
       "contentType": "text/plain;charset=UTF-8"
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   }
 ]

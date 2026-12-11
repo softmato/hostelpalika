@@ -902,14 +902,18 @@ export async function login(input: LoginInput, context?: RequestContext) {
   const identifier = input.identifier.trim().toLowerCase();
 
   /*
-   * A temporary username can never contain `@` (see
-   * temporaryCredentialUsernameSchema), and an email address always does — so
-   * the two namespaces cannot collide and one character decides which table to
-   * look in. No fallback between the branches: an identifier with an `@` that
-   * fails is a failed *email* login, and letting it retry as a username would
-   * turn one attempt into two against the rate limit.
+   * A login without `@` is an admin/temporary username or a creator's; with one
+   * it is an email. An email with an account of its own always signs in to that
+   * account; only an email no account holds can be an admin login's (creation
+   * refuses taken emails, and a later sign-up wins). Exactly one table is ever
+   * tried, so one attempt stays one attempt against the rate limit.
    */
-  if (!identifier.includes("@")) {
+  const isEmail = identifier.includes("@");
+  const ownAccount = isEmail
+    ? await UserModel.exists({ email: identifier, isDeleted: { $ne: true } })
+    : null;
+
+  if (!ownAccount) {
     const match = await authenticateTemporaryCredential(identifier, input.password);
 
     if (match) {

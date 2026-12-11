@@ -2,6 +2,7 @@ import { REALTIME_TOPIC } from "@/constants/topics";
 import type { AdminModeration, AdminModerationFilter } from "@/lib/admin-api";
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
+import type { HostelPlan } from "@/lib/plan-standing";
 import { defineQuery } from "@/lib/query-cache";
 import type { StoreOrder, StoreOrderStatus } from "@/lib/store-api";
 
@@ -105,6 +106,51 @@ type HostelPage = { hostels: PlatformHostel[]; pagination: { total: number } };
 export const listPlatformHostels = async (archived = false) =>
   (await get<HostelPage>(`/platform/hostels?pageSize=100${archived ? "&archived=only" : ""}`)).hostels;
 
+export type HostelStage = "approved" | "owner" | "pending" | "rejected";
+
+export type HostelPlanTab = "active" | "attention" | "free" | "none" | "suspended";
+
+export type HostelListQuery = {
+  archived?: boolean;
+  /** Subscriptions: approved, published or suspended main hostels only. */
+  billable?: boolean;
+  city?: string;
+  page?: number;
+  /** A Subscriptions tab; read only with `billable`. */
+  plan?: HostelPlanTab;
+  search?: string;
+  stage?: HostelStage;
+};
+
+/**
+ * Hostel Approvals, read on the server (`platform-hostel-list.ts` / Go
+ * `platform_list.go`): stage, search and city narrow the rows; `counts` ignore
+ * them, so the tabs stay put while the reviewer narrows; `cities` feeds the
+ * city chips. Paged — the list no longer stops at the first 100 hostels.
+ */
+export type HostelListPage = {
+  /** Absent from a server older than the 2026-12-11 list params. */
+  cities?: string[];
+  counts?: Record<"all" | HostelStage, number>;
+  hostels: PlatformHostel[];
+  pagination: { hasMore: boolean; page: number; total: number };
+  /** With `billable` only. */
+  plans?: Record<"expiring" | HostelPlanTab, number> | null;
+};
+
+export const HOSTEL_LIST_PAGE_SIZE = 30;
+
+export function getPlatformHostelList({ archived, billable, city, page = 1, plan, search, stage }: HostelListQuery) {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(HOSTEL_LIST_PAGE_SIZE) });
+  if (archived) query.set("archived", "only");
+  if (stage && !archived) query.set("stage", stage);
+  if (search) query.set("search", search);
+  if (city) query.set("city", city);
+  if (billable) query.set("billable", "true");
+  if (billable && plan) query.set("plan", plan);
+  return get<HostelListPage>(`/platform/hostels?${query.toString()}`);
+}
+
 export const getPlatformHostel = (id: string) => get<PlatformHostelDetail>(`/platform/hostels/${id}`);
 export const getPlatformHostelBilling = (id: string) => get<PlatformHostelBilling>(`/platform/hostels/${id}/billing`);
 
@@ -132,13 +178,6 @@ export const runHostelAction = (id: string, action: HostelAction, body: Record<s
 
 export const suspendHostel = (id: string) => send<unknown>("patch", `/platform/hostels/${id}/suspend`, { reason: "PLAN_PAYMENT" });
 export const liftHostelSuspension = (id: string) => send<unknown>("delete", `/platform/hostels/${id}/suspend`);
-
-export const isAwaitingReview = (hostel: PlatformHostel) =>
-  hostel.status === "PENDING_APPROVAL" ||
-  hostel.status === "DRAFT" ||
-  hostel.verificationStatus === "PENDING" ||
-  hostel.verificationStatus === "UNDER_REVIEW" ||
-  hostel.kyc?.status === "SUBMITTED";
 
 export const hostelStatusTone = (status: string) =>
   (({ APPROVED: "info", DRAFT: "neutral", PENDING_APPROVAL: "warning", PUBLISHED: "success", REJECTED: "danger", SUSPENDED: "danger" }) as const)[
@@ -638,3 +677,72 @@ export const inviteTeamMember = async (email: string, name: string) =>
   ).results[0];
 
 export const cancelTeamInvite = (id: string) => send<unknown>("delete", `/platform/admins/invites/${id}`);
+
+/* -------------------------------------------------------------------------- */
+/* Hostel payout accounts, booking history, plan recharge                     */
+/* -------------------------------------------------------------------------- */
+
+/** Web `PayoutAccountForReview`: where a hostel's booking payouts go. */
+export type PayoutAccountForReview = {
+  bankName: string;
+  branch: string;
+  holderName: string;
+  hostelId: string;
+  hostelName: string;
+  maskedNumber: string;
+  methodLabel: string;
+  reviewNote: string | null;
+  sharedWith: string[];
+  status: "PENDING_REVIEW" | "REJECTED" | "VERIFIED";
+  submittedAt: string;
+};
+
+export const listPayoutAccounts = async (status?: PayoutAccountForReview["status"]) =>
+  (await get<{ accounts: PayoutAccountForReview[] }>(`/platform/bookings/payout-accounts${status ? `?status=${status}` : ""}`)).accounts;
+
+export const listPendingPayoutAccounts = () => listPayoutAccounts("PENDING_REVIEW");
+
+/** Verify (payouts can go there) or send back with a note the owner reads. */
+export const reviewPayoutAccount = (hostelId: string, approve: boolean, note?: string) =>
+  send<unknown>("post", `/platform/bookings/payout-accounts/${hostelId}/review`, { approve, note: note?.trim() || undefined });
+
+/** The full number — audited server-side and never cached. */
+export const revealPayoutAccount = async (hostelId: string) =>
+  (await send<{ account: RevealedAccount }>("post", `/platform/bookings/payout-accounts/${hostelId}/reveal`)).account;
+
+/** Web `PlatformBookingView`, the fields the history rows read. */
+export type PlatformBooking = {
+  code: string;
+  createdAt: string;
+  fee: number;
+  guest: { email: string; name: string; phone: string };
+  hostel: { id: string; name: string };
+  id: string;
+  kind: string;
+  plannedMoveIn: string | null;
+  status: string;
+};
+
+export type PlatformBookings = {
+  bookings: PlatformBooking[];
+  counts: { holds: number; payments: number; payoutsDue: number; refundsDue: number; waiting: number };
+};
+
+export const listPlatformBookings = (tab: "all" | "holds" | "waiting" = "all") => get<PlatformBookings>(`/platform/bookings?tab=${tab}`);
+
+/** The plan catalogue the recharge sheet picks from (web reads the same). */
+export type CatalogPlan = { id: string; monthly: number; name: string };
+
+export const listCatalogPlans = async () =>
+  (await get<{ config: { plans?: { plans?: CatalogPlan[] } } }>("/public/site-config")).config.plans?.plans ?? [];
+
+/** Records a paid recharge, lifts any suspension and tells the owner. */
+export const rechargeHostelPlan = (id: string, planId: string, months: number) =>
+  send<{ currentPeriodEnd: string; planName: string }>("post", `/platform/hostels/${id}/recharge`, { months, planId });
+
+/** Sends the owner their sign-in invite again. */
+export const sendOwnerInvite = (id: string) => send<unknown>("patch", `/platform/hostels/${id}/owner-invite`, {});
+
+export type { HostelPlan };
+
+export const listHostelPlans = async () => (await get<{ subscriptions: HostelPlan[] }>("/platform/subscriptions/hostels")).subscriptions;

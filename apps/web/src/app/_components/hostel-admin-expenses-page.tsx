@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaButton } from "@/components/media-lightbox";
 import { apiUrl } from "@/lib/api-url";
 import {
   ArrowDownRight,
@@ -597,15 +598,13 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
                           </div>
                           {cancelled ? null : <WalletMark name={row.paidBy} size={22} />}
                           {row.photoAssetId ? (
-                            <a
-                              aria-label="Open the bill photo"
+                            <MediaButton
                               className="text-muted-foreground hover:text-foreground"
-                              href={apiUrl(`/api/v1/files/${row.photoAssetId}/url`)}
-                              rel="noreferrer"
-                              target="_blank"
+                              item={{ kind: "image", src: apiUrl(`/api/v1/files/${row.photoAssetId}/url`), title: "Bill photo" }}
+                              label="Open the bill photo"
                             >
                               <ImageIcon className="size-4" />
-                            </a>
+                            </MediaButton>
                           ) : null}
                           <span
                             className={cn(

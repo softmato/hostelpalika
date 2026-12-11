@@ -48,4 +48,11 @@ describe("platformEndpoints", () => {
       "/api/v1/platform/service-providers/abc123",
     );
   });
+
+  it("builds one server-paged list key per view, under the invalidation prefix", () => {
+    const url = platformEndpoints.hostelList({ city: "", page: 2, search: undefined, stage: "pending" });
+    expect(url).toBe("/api/v1/platform/hostels?page=2&stage=pending");
+    expect(url.startsWith(platformEndpoints.hostelLists.slice(0, -1))).toBe(true);
+    expect(platformEndpoints.hostel("abc").startsWith(platformEndpoints.hostelLists.slice(0, -1))).toBe(false);
+  });
 });

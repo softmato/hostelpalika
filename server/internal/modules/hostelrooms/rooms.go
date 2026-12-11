@@ -902,6 +902,13 @@ func (s *Service) Answer(ctx context.Context, hostel, requestID bson.ObjectID, a
 	if _, err := s.DB.Collection("roomchangerequests").UpdateOne(ctx, bson.D{{Key: "_id", Value: req.ID}, {Key: "status", Value: "PENDING"}}, bson.D{{Key: "$set", Value: set}}); err != nil {
 		return nil, err
 	}
+	if s.Notify != nil {
+		key := "decline"
+		if approve {
+			key = "approve"
+		}
+		s.Notify.SettleAction(ctx, "ROOM", bson.D{{Key: "residentId", Value: req.ResidentID.Hex()}, {Key: "type", Value: "ROOM_CHANGE_REQUEST"}}, key)
+	}
 	var res struct {
 		UserID *bson.ObjectID `bson:"userId"`
 	}

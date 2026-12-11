@@ -29,10 +29,12 @@ export async function saveBranding(input: { displayName: string; logoAssetId: st
   return saved;
 }
 
+const loadShownBranding = async () => unwrap(await api.get<ApiEnvelope<{ branding: ShownBranding }>>("/account/branding")).branding;
+const loadNoBranding = async (): Promise<ShownBranding> => null;
+
 /** `GET /account/branding`, for any role: what the header shows, or null for the platform's own. */
 export function useShownBranding(enabled = true) {
-  return useResource<ShownBranding>(
-    async () => (enabled ? unwrap(await api.get<ApiEnvelope<{ branding: ShownBranding }>>("/account/branding")).branding : null),
-    { cacheKey: enabled ? SHOWN_KEY : undefined },
-  );
+  // One loader identity per `enabled`: a new function each render reads to
+  // `useResource` as a new query, and its spinner never settles.
+  return useResource<ShownBranding>(enabled ? loadShownBranding : loadNoBranding, { cacheKey: enabled ? SHOWN_KEY : undefined });
 }

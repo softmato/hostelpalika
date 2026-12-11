@@ -120,6 +120,7 @@ export default function PlatformMoneyScreen() {
               title="Bookings"
               tone={bookingWork ? "warning" : "brand"}
             />
+            <TintRow icon="card" onPress={() => router.push("/manage/platform/hostel-plans")} subtitle="Who is paid, due, expired; recharge" title="Hostel plans" />
             <TintRow icon="receipt" onPress={() => router.push("/manage/platform/plan-billing")} subtitle="Every plan invoice and payment" title="Plan billing" />
             <TintRow icon="cart" onPress={() => router.push("/manage/platform/store-orders")} subtitle="Confirm, pack, ship, deliver" title="Store orders" />
             <TintRow icon="briefcase" onPress={() => router.push("/manage/platform/team")} subtitle="Agents, cash held, what is owed" title="Field team" />

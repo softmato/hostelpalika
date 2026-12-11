@@ -8,7 +8,7 @@ import { connectToDatabase } from "@/lib/db";
 import { hostelPeriodOf } from "@/lib/hostel-day";
 import { logger } from "@/lib/logger";
 import { outboundUrl } from "@/lib/site";
-import { createInAppNotification } from "@/modules/notifications/notification.service";
+import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { JOIN_REQUEST_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
 import {
   type BillPreview,
@@ -514,6 +514,7 @@ export async function sendJoinRequest(token: string, input: JoinRequestInput, us
   if (fresh || wasReturned) {
     afterResponse(() =>
       tellStaff(hostelId, {
+        applicantId: owner.toString(),
         fixed: wasReturned,
         name: fields.fullName,
         rent: rentStatusLabel(hostelPeriodOf(now), fields.paidTill) ?? "",
@@ -527,7 +528,7 @@ export async function sendJoinRequest(token: string, input: JoinRequestInput, us
 
 async function tellStaff(
   hostelId: Types.ObjectId,
-  request: { fixed: boolean; name: string; rent: string; roomType: string },
+  request: { applicantId: string; fixed: boolean; name: string; rent: string; roomType: string },
 ) {
   try {
     const staff = await resolveHostelStaffUserIds(hostelId);
@@ -539,8 +540,9 @@ async function tellStaff(
           body: [request.roomType, request.rent, "Check and add"].filter(Boolean).join(" · "),
           category: "RESIDENT",
           // The app opens its requests screen for this (`deepLinkForNotification`).
-          data: { type: JOIN_REQUEST_NOTIFICATION_TYPE },
+          data: { applicantId: request.applicantId, type: JOIN_REQUEST_NOTIFICATION_TYPE },
           hostelId: hostelId.toString(),
+          kind: "ACTION",
           title: request.fixed
             ? `${request.name} fixed their request to join`
             : `${request.name} asked to be added as a resident`,
@@ -689,6 +691,8 @@ export async function addJoinRequest(
       },
     );
 
+    await settleJoinRequest(request, "add");
+
     return { residentId: added.residentId, result: added.result };
   } catch (error) {
     await ResidentApplicationModel.updateOne(
@@ -729,8 +733,18 @@ export async function returnJoinRequest(
   }
 
   afterResponse(() => tellReturned(request, reason));
+  await settleJoinRequest(request, "return");
 
   return { ok: true };
+}
+
+/** Takes an answered join request out of every staff member's "Needs action". */
+async function settleJoinRequest(request: { userId?: Types.ObjectId | string | null }, answer: string) {
+  if (!request.userId) return;
+  await settleActionNotifications(
+    { category: "RESIDENT", data: { applicantId: request.userId.toString(), type: JOIN_REQUEST_NOTIFICATION_TYPE } },
+    answer,
+  ).catch(() => undefined);
 }
 
 async function tellReturned(request: RequestDoc, reason: string) {

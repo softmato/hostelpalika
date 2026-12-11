@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 
+import { X } from "@/components/icons";
 import { PinBoxes } from "@/components/pin-boxes";
 import { SectionPanes, SettingRow } from "@/components/section-panes";
 import { Button } from "@/components/ui/button";
@@ -425,6 +426,11 @@ type Adjustment = {
 };
 
 const ADJUST_ENDPOINT = "/api/v1/hostel-admin/finance/balance-adjustments";
+
+/** The browser key the dashboard's hidden balance card lives under: the workspace slug in the URL. */
+function balanceCardKey() {
+  return `balance-card-hidden:${window.location.pathname.split("/")[1] ?? ""}`;
+}
 const MODES = [
   ["ADD", "Add"],
   ["REMOVE", "Remove"],
@@ -434,23 +440,41 @@ const MODES = [
 /**
  * The app's Home headline on the web: the statement balance now, the opening
  * balance it counts from, and the owner's Adjust. Owner only — a warden's read
- * is refused and the card is not drawn.
+ * is refused and the card is not drawn. `closable` (the dashboard) adds a
+ * close button remembered in this browser per hostel workspace.
  */
-export function BalanceNowCard() {
+export function BalanceNowCard({ closable = false }: { closable?: boolean }) {
   const workspaceHref = useWorkspaceHref();
   const resource = usePortalResource<{ adjustments: Adjustment[]; balance: number | null }>(ADJUST_ENDPOINT);
   const rules = usePortalResource<{ rules: Rules }>(ENDPOINT);
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(() => {
+    if (!closable) return false;
+    try {
+      return localStorage.getItem(balanceCardKey()) === "1";
+    } catch {
+      return false;
+    }
+  });
 
-  if (!resource.data) {
+  if (!resource.data || hidden) {
     return null;
+  }
+
+  function close() {
+    setHidden(true);
+    try {
+      localStorage.setItem(balanceCardKey(), "1");
+    } catch {
+      // Private mode: it simply comes back next visit.
+    }
   }
 
   const { balance } = resource.data;
   const opening = rules.data?.rules.openingBalance ?? null;
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4">
+    <section className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4">
       <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Balance now</p>
@@ -482,11 +506,45 @@ export function BalanceNowCard() {
         <Button onClick={() => setOpen(true)} size="sm" variant="outline">
           Adjust balance
         </Button>
+        {closable ? (
+          <Button
+            aria-label="Hide balance card"
+            className="translate-x-1 opacity-0 transition duration-200 ease-out focus-visible:translate-x-0 focus-visible:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+            onClick={close}
+            size="sm"
+            variant="ghost"
+          >
+            <X className="size-4" />
+          </Button>
+        ) : null}
       </div>
       {open ? (
         <AdjustBalanceDialog balance={balance} onClose={() => setOpen(false)} onDone={() => resource.refreshAsync()} />
       ) : null}
     </section>
+  );
+}
+
+/**
+ * The balance now as a chip for the dashboard's hostel card, so it stays on the
+ * dashboard after the balance card is closed. Same cached read as the card;
+ * a warden's read is refused and nothing shows.
+ */
+export function BalanceNowChip() {
+  const workspaceHref = useWorkspaceHref();
+  const resource = usePortalResource<{ adjustments: Adjustment[]; balance: number | null }>(ADJUST_ENDPOINT);
+  const balance = resource.data?.balance;
+
+  if (balance === undefined || balance === null) return null;
+
+  return (
+    <Link
+      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-muted-foreground transition hover:bg-muted"
+      href={workspaceHref("/hostel-admin/statement")}
+    >
+      Balance now
+      <strong className={cn("tabular-nums text-foreground", balance < 0 && "text-destructive")}>{currency(balance)}</strong>
+    </Link>
   );
 }
 

@@ -24,10 +24,16 @@ import {
   type BookingTransfer,
   listBookingPayments,
   listBookingTransfers,
+  listPendingPayoutAccounts,
+  listPlatformBookings,
   markTransferSent,
+  type PayoutAccountForReview,
   type RevealedAccount,
+  revealPayoutAccount,
   revealTransferAccount,
   reviewBookingPayment,
+  reviewPayoutAccount,
+  statusLabel,
 } from "@/lib/platform-admin-api";
 import { toastError, toastSuccess } from "@/lib/toast";
 
@@ -35,19 +41,38 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * Bookings — the two queues HostelPalika promised to work on time (docs/BOOKINGS.md):
  * booking screenshots to check, then refunds and payouts to send by hand. The
  * full account number is revealed on request only (audited server-side), copied,
- * and the transfer is closed with the bank's transaction ID. Rest of the web's
- * Bookings page (holds, paused hostels, settings) stays on the web.
+ * and the transfer is closed with the bank's transaction ID. Below the queues:
+ * the hostels' payout accounts to verify (a payout cannot go to an unverified
+ * one) and the latest bookings, so the screen is never only "nothing to do".
  */
+
+const loadRecent = () => listPlatformBookings("all");
+
+const BOOKING_TINT: Record<string, "brand" | "danger" | "neutral" | "success" | "warning"> = {
+  AWAITING_HOSTEL: "warning",
+  AWAITING_PAYMENT: "warning",
+  CANCELLED: "neutral",
+  CHECKED_IN: "success",
+  CONFIRMED: "brand",
+  DECLINED: "danger",
+  EXPIRED: "neutral",
+  PAYMENT_IN_REVIEW: "warning",
+};
 export default function PlatformBookingsScreen() {
   const payments = useResource(listBookingPayments, { cacheKey: "platform:bookings:payments" });
   const transfers = useResource(listBookingTransfers, { cacheKey: "platform:bookings:transfers" });
+  const accounts = useResource(listPendingPayoutAccounts, { cacheKey: "platform:bookings:payout-accounts:pending" });
+  const recent = useResource(loadRecent, { cacheKey: "platform:bookings:all" });
   const [open, setOpen] = useState<BookingTransfer | null>(null);
+  const [account, setAccount] = useState<PayoutAccountForReview | null>(null);
   const dates = useDates();
 
   const toSend = (transfers.data ?? []).reduce((sum, row) => sum + row.amount, 0);
   const refresh = () => {
     payments.refresh();
     transfers.refresh();
+    accounts.refresh();
+    recent.refresh();
   };
 
   return (
@@ -96,7 +121,58 @@ export default function PlatformBookingsScreen() {
             </Rows>
           )}
         </Section>
+
+        <Section count={accounts.data?.length} title="Payout accounts to verify">
+          {accounts.loading ? (
+            <SkeletonRows rows={2} />
+          ) : !accounts.data?.length ? (
+            <Quiet>{accounts.error ?? "Every hostel's payout account is checked."}</Quiet>
+          ) : (
+            <Rows>
+              {accounts.data.map((row) => (
+                <TintRow
+                  icon="card"
+                  key={row.hostelId}
+                  onPress={() => setAccount(row)}
+                  subtitle={[row.methodLabel, row.holderName, row.maskedNumber].filter(Boolean).join(" · ")}
+                  title={row.hostelName}
+                  tone={row.sharedWith.length ? "danger" : "warning"}
+                />
+              ))}
+            </Rows>
+          )}
+        </Section>
+
+        <Section count={recent.data?.bookings.length} title="Latest bookings">
+          {recent.loading ? (
+            <SkeletonRows rows={4} />
+          ) : !recent.data?.bookings.length ? (
+            <Quiet tone="neutral">{recent.error ?? "No booking yet."}</Quiet>
+          ) : (
+            <Rows>
+              {recent.data.bookings.slice(0, 40).map((row) => (
+                <TintRow
+                  icon="bed"
+                  key={row.id}
+                  subtitle={[row.guest.name, row.code, dates.ago(row.createdAt)].filter(Boolean).join(" · ")}
+                  title={row.hostel.name}
+                  tone={BOOKING_TINT[row.status] ?? "neutral"}
+                  value={statusLabel(row.status)}
+                />
+              ))}
+            </Rows>
+          )}
+        </Section>
       </View>
+
+      <PayoutAccountSheet
+        account={account}
+        onClose={() => setAccount(null)}
+        onDone={() => {
+          setAccount(null);
+          accounts.refresh();
+        }}
+      />
 
       <TransferSheet
         onClose={() => setOpen(null)}
@@ -278,6 +354,105 @@ function TransferSheet({ onClose, onSent, transfer }: { onClose: () => void; onS
               <Button disabled={transactionId.trim().length < 3} label="Mark sent" loading={busy} onPress={() => void sent()} />
             </>
           )}
+        </View>
+      ) : null}
+    </Sheet>
+  );
+}
+
+function PayoutAccountSheet({ account, onClose, onDone }: { account: PayoutAccountForReview | null; onClose: () => void; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [refusing, setRefusing] = useState(false);
+  const [note, setNote] = useState("");
+  const [full, setFull] = useState<RevealedAccount | null>(null);
+  const [revealing, setRevealing] = useState(false);
+
+  const close = () => {
+    setRefusing(false);
+    setNote("");
+    setFull(null);
+    onClose();
+  };
+
+  async function reveal() {
+    if (!account) return;
+    setRevealing(true);
+    try {
+      setFull(await revealPayoutAccount(account.hostelId));
+    } catch (error) {
+      toastError("Number not shown", readApiError(error));
+    } finally {
+      setRevealing(false);
+    }
+  }
+
+  async function review(approve: boolean) {
+    if (!account) return;
+    setBusy(true);
+    try {
+      await reviewPayoutAccount(account.hostelId, approve, note);
+      toastSuccess(approve ? "Payout account verified" : "Sent back to the owner");
+      setRefusing(false);
+      setNote("");
+      setFull(null);
+      onDone();
+    } catch (error) {
+      toastError(approve ? "Not verified" : "Not sent back", readApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet
+      footer={
+        refusing ? (
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Button disabled={busy} label="Back" onPress={() => setRefusing(false)} variant="ghost" />
+            </View>
+            <View className="flex-1">
+              <Button disabled={busy || note.trim().length < 3} label="Send back" loading={busy} onPress={() => void review(false)} variant="danger" />
+            </View>
+          </View>
+        ) : (
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Button disabled={busy} label="Send back" onPress={() => setRefusing(true)} variant="outline" />
+            </View>
+            <View className="flex-1">
+              <Button disabled={busy} label="Verify" loading={busy} onPress={() => void review(true)} />
+            </View>
+          </View>
+        )
+      }
+      onClose={close}
+      open={account !== null}
+      title={account ? `${account.hostelName} · payout account` : ""}
+    >
+      {account ? (
+        <View className="gap-3">
+          <FactRow label="Method" value={account.methodLabel} />
+          <FactRow label="Holder" value={account.holderName} />
+          {account.bankName ? <FactRow label="Bank" value={[account.bankName, account.branch].filter(Boolean).join(", ")} /> : null}
+          <FactRow label="Number" value={full?.number ?? account.maskedNumber} />
+          {account.sharedWith.length ? (
+            <Text className="text-sm text-destructive">Same number as {account.sharedWith.join(", ")}. Check before verifying.</Text>
+          ) : null}
+          {full ? (
+            <Button
+              icon="copy"
+              label="Copy number"
+              onPress={() => {
+                void Clipboard.setStringAsync(full.number);
+                toastSuccess("Copied");
+              }}
+              variant="outline"
+            />
+          ) : (
+            <Button icon="eye" label="Show full number" loading={revealing} onPress={() => void reveal()} variant="outline" />
+          )}
+          {refusing ? <Input label="What the owner must fix" maxLength={500} multiline onChangeText={setNote} placeholder="At least 3 letters" value={note} /> : null}
         </View>
       ) : null}
     </Sheet>

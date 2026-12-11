@@ -46,6 +46,7 @@ export default function PlatformMoreScreen() {
           <MenuGroup title="Money">
             <MenuRow icon="wallet" onPress={go("/(platform)/money")} title="Payment proofs & field cash" />
             <MenuRow icon="bed" onPress={go("/manage/platform/bookings")} title="Bookings, refunds & payouts" />
+            <MenuRow icon="card" onPress={go("/manage/platform/hostel-plans")} title="Hostel plans" />
             <MenuRow icon="receipt" onPress={go("/manage/platform/plan-billing")} title="Plan billing" />
             <MenuRow icon="cart" onPress={go("/manage/platform/store-orders")} title="Store orders" />
           </MenuGroup>

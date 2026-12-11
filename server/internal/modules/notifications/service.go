@@ -76,8 +76,10 @@ func objectID(s string) (bson.ObjectID, bool) {
 func (s *Service) CreateInApp(ctx context.Context, in Input) (Row, error) {
 	kind := in.Kind
 	if kind == "" {
+		// A link alone is not a to-do ("New resident registered" asks nothing);
+		// only an explicit ACTION or inline buttons queue a row in Needs action.
 		kind = "NORMAL"
-		if in.ActionURL != "" || len(in.Actions) > 0 {
+		if len(in.Actions) > 0 {
 			kind = "ACTION"
 		}
 	}

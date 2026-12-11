@@ -646,14 +646,14 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         href: "/hostel-admin/profile",
         icon: "building",
         keywords: ["profile", "listing", "photos", "facilities", "rules"],
-        label: "Hostel Profile",
+        label: "Profile",
       },
       {
         description: "Photos, documents, payouts, payments and food — finish them to unlock everything.",
         href: "/hostel-admin/kyc",
         icon: "shield",
         keywords: ["kyc", "verify", "documents", "complete", "setup", "progress"],
-        label: "Hostel KYC",
+        label: "KYC",
       },
       {
         description:
@@ -668,7 +668,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         href: "/hostel-admin/rooms",
         icon: "bed",
         keywords: ["rooms", "beds", "vacancy", "map", "allocation"],
-        label: "Rooms & Beds",
+        label: "Rooms & beds",
       },
     ],
   },
@@ -719,7 +719,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
       },
     ],
     icon: "users",
-    label: "Users",
+    label: "People",
   },
   {
     // Named as the app names them: the Finance tab, and Finance settings for
@@ -738,7 +738,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         href: "/hostel-admin/khata",
         keywords: ["khata", "account", "egg", "laundry", "extra", "credit", "tab", "items"],
         icon: "clipboard",
-        label: "Resident khata",
+        label: "Khata",
       },
       {
         description:
@@ -854,11 +854,11 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         ],
         href: "/hostel-admin/fee-schedule",
         icon: "settings",
-        label: "Finance settings",
+        label: "Money settings",
       },
     ],
     icon: "card",
-    label: "Finance",
+    label: "Money",
   },
   {
     items: [
@@ -881,7 +881,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         href: "/hostel-admin/night-status",
         icon: "moon",
         keywords: ["attendance", "night", "roll call", "inside", "outside", "safety"],
-        label: "Night Status",
+        label: "Night check",
       },
       {
         description: "Publish notices to residents and track read status.",
@@ -922,7 +922,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         href: "/hostel-admin/sos-alerts",
         icon: "siren",
         keywords: ["sos", "emergency", "alert", "panic", "safety"],
-        label: "SOS Alerts",
+        label: "SOS alerts",
       },
       {
         description:
@@ -942,11 +942,11 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         href: "/hostel-admin/community",
         icon: "flag",
         keywords: ["community", "feed", "posts", "moderation", "reports", "flagged"],
-        label: "Community Reports",
+        label: "Community",
       },
     ],
     icon: "clipboard",
-    label: "Operations",
+    label: "Daily work",
   },
   {
     items: [
@@ -986,7 +986,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
           "receipt",
           "softmato",
         ],
-        label: "Plan billing",
+        label: "My plan",
       },
       {
         // The guide shows each reader only their own part (lib/guide-access.ts).
@@ -1013,8 +1013,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
       },
     ],
     icon: "chart",
-    short: "Growth",
-    label: "Growth & System",
+    label: "More",
   },
 ];
 

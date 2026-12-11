@@ -40,6 +40,20 @@ export const platformEndpoints = {
   hostelDetails: "/api/v1/platform/hostels/*",
   hostels: withFullPage("/api/v1/platform/hostels"),
   /**
+   * The live hostel list filtered, counted and paged on the server (Hostel
+   * Approvals, Subscriptions). Empty values are left out, so one view is one
+   * cache key however it was reached.
+   */
+  hostelList: (params: Record<string, string | number | undefined>) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    }
+    return `/api/v1/platform/hostels?${query.toString()}`;
+  },
+  /** Prefix form for `useInvalidateResources` — every page and view of the hostel lists. */
+  hostelLists: "/api/v1/platform/hostels?*",
+  /**
    * The Archived queue. A separate cache key from `hostels` on purpose — the
    * two lists are disjoint, and one endpoint returning either would make an
    * invalidation of the live queue silently drop the archived one too.

@@ -121,33 +121,32 @@ func (p *Platform) list(c *gin.Context) {
 	archived := valid.QueryEnum(q, "archived", &is, "exclude", "only")
 	status := valid.QueryEnum(q, "status", &is, "DRAFT", "PENDING_APPROVAL", "APPROVED", "PUBLISHED", "REJECTED", "SUSPENDED")
 	verification := valid.QueryEnum(q, "verificationStatus", &is, "UNVERIFIED", "PENDING", "VERIFIED", "REJECTED")
+	stage := valid.QueryEnum(q, "stage", &is, "pending", "owner", "approved", "rejected")
+	billable := valid.QueryEnum(q, "billable", &is, "true", "false")
+	plan := valid.QueryEnum(q, "plan", &is, "active", "attention", "free", "none", "suspended")
+	search := valid.QueryString(q, "search", 0, 100, &is)
+	city := valid.QueryString(q, "city", 0, 100, &is)
 	if err := is.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	filter := bson.D{{Key: "isDeleted", Value: archived != nil && *archived == "only"}}
-	if status != nil {
-		filter = append(filter, bson.E{Key: "status", Value: *status})
-	}
-	if verification != nil {
-		filter = append(filter, bson.E{Key: "verificationStatus", Value: *verification})
-	}
 	r := pagination.RangeOf(page)
-	cur, err := p.DB.Collection("hostels").Find(c, filter, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetSkip(int64(r.Skip)).SetLimit(int64(r.Limit)))
+	f := listFilter{Archived: archived != nil && *archived == "only", Status: status, Verify: verification, Stage: stage,
+		Billable: billable != nil && *billable == "true", Search: search, City: city, Now: p.now(), Skip: r.Skip, Limit: r.Limit}
+	if f.Billable {
+		f.Plan = plan
+	}
+	res, err := p.runList(c, f)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	var rows []bson.Raw
-	if err := cur.All(c, &rows); err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	total, err := p.DB.Collection("hostels").CountDocuments(c, filter)
+	rows, err := p.pageRows(c, res.IDs)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
+	total := res.Total
 	ids, owners, parents := bson.A{}, bson.A{}, bson.A{}
 	oids := make([]bson.ObjectID, 0, len(rows))
 	for _, h := range rows {
@@ -223,9 +222,16 @@ func (p *Platform) list(c *gin.Context) {
 		}
 		row = append(row, ordered.Map{{Key: "applicationStatus", Value: appStatus}, {Key: "branchOf", Value: branchOf}, {Key: "owner", Value: owner},
 			{Key: "portals", Value: portals[oids[i]]}, {Key: "submittedAt", Value: submitted}}...)
+		if f.Billable {
+			row = append(row, ordered.Pair{Key: "branches", Value: res.Branches[oids[i]]})
+		}
 		out = append(out, row)
 	}
-	httpx.OK(c, ordered.Map{{Key: "hostels", Value: out}, {Key: "pagination", Value: pagination.MetaOf(page, int(total))}}, "Hostel applications loaded")
+	body := ordered.Map{{Key: "hostels", Value: out}, {Key: "pagination", Value: pagination.MetaOf(page, total)}, {Key: "counts", Value: res.countsMap()}, {Key: "cities", Value: res.Cities}}
+	if f.Billable {
+		body = append(body, ordered.Pair{Key: "plans", Value: res.plansMap()})
+	}
+	httpx.OK(c, body, "Hostel applications loaded")
 }
 
 type contact struct {

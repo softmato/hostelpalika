@@ -698,6 +698,11 @@ export function PortalShell({
                 className={cn(index > 0 && "mt-2 border-t border-border/60 pt-2")}
                 key={group.label ?? `group-${index}`}
               >
+                {group.label && !collapsed ? (
+                  <p className="px-3 pb-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                    {group.label}
+                  </p>
+                ) : null}
                 {renderGroupItems(group, collapsed, undefined, true)}
               </div>
             ))}

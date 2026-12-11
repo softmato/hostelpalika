@@ -83,6 +83,8 @@
   --role-platform-soft: #e7f4ec;
   --role-admin: #0a8a4b;
   --role-admin-soft: #e7f4ec;
+  /* Text on a solid role button. A custom theme's dark scope swaps it for the theme's own "on" shade, since its bright accent can be pale (Midnight Slate). */
+  --role-on: #ffffff;
   --role-resident: #0a8a4b;
   --role-resident-soft: #e7f4ec;
   --role-guardian: #0a8a4b;
@@ -183,6 +185,7 @@
   --color-hero-glow: var(--hero-glow);
   --color-role-platform: var(--role-platform);
   --color-role-platform-soft: var(--role-platform-soft);
+  --color-role-on: var(--role-on);
   --color-role-admin: var(--role-admin);
   --color-role-admin-soft: var(--role-admin-soft);
   --color-role-resident: var(--role-resident);
@@ -721,6 +724,7 @@ html[data-hostel-theme] .dark {
   --role-platform-soft: var(--t-soft-dark);
   --role-admin: var(--t-bright);
   --role-admin-soft: var(--t-soft-dark);
+  --role-on: var(--t-on);
   --role-resident: var(--t-bright);
   --role-resident-soft: var(--t-soft-dark);
   --role-guardian: var(--t-bright);

@@ -7,7 +7,11 @@ import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { SessionModel } from "@hostel/db/models/Session";
 import { TemporaryCredentialModel } from "@hostel/db/models/TemporaryCredential";
 import { UserModel } from "@hostel/db/models/User";
-import type { TemporaryCredentialCreateInput } from "@/modules/auth/temporary-credential.validation";
+import {
+  TEMPORARY_CREDENTIAL_NEVER_EXPIRES,
+  TEMPORARY_CREDENTIAL_NEVER_HOURS,
+  type TemporaryCredentialCreateInput,
+} from "@/modules/auth/temporary-credential.validation";
 
 /**
  * Caps how many live credentials one account can hold. A hand-off is a one-off
@@ -133,6 +137,18 @@ export async function createTemporaryCredential(
   // credential rather than one of the caller's own — the message says "taken",
   // never whose.
   // A creator's username is a login too, and the login lookup must never find two.
+  // An email that already has its own account would be shadowed by that account at sign-in.
+  if (
+    input.username.includes("@") &&
+    (await UserModel.exists({ email: input.username, isDeleted: { $ne: true } }))
+  ) {
+    throw new TemporaryCredentialError(
+      "That email already has its own HostelPalika login. Use another email or a username.",
+      "TEMPORARY_CREDENTIAL_USERNAME_TAKEN",
+      409,
+    );
+  }
+
   const taken =
     (await TemporaryCredentialModel.exists({ username: input.username })) ??
     (await UserModel.exists({ isDeleted: { $ne: true }, username: input.username }));
@@ -145,8 +161,11 @@ export async function createTemporaryCredential(
     );
   }
 
-  const password = generatePassword();
-  const expiresAt = new Date(Date.now() + input.expiresInHours * 60 * 60 * 1000);
+  const password = input.password ?? generatePassword();
+  const expiresAt =
+    input.expiresInHours === TEMPORARY_CREDENTIAL_NEVER_HOURS
+      ? TEMPORARY_CREDENTIAL_NEVER_EXPIRES
+      : new Date(Date.now() + input.expiresInHours * 60 * 60 * 1000);
 
   let credential;
 

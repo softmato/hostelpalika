@@ -72,8 +72,20 @@ func init() {
 				{Key: "method", Value: method}, {Key: "status", Value: status}, {Key: "subscriptionId", Value: s}, {Key: "createdAt", Value: fixedAt}, {Key: "updatedAt", Value: fixedAt}, {Key: "__v", Value: 0}}
 			return append(row, extra...)
 		}
+		// HostelHidden's newest plan invoice is void over an older open one: owed 0.
+		planInv := func(n int, number, status string, at time.Time) d {
+			return d{{Key: "_id", Value: gid(14, n)}, {Key: "invoiceNumber", Value: number}, {Key: "hostelId", Value: HostelHidden}, {Key: "subscriptionId", Value: oid("b4")},
+				{Key: "kind", Value: "PLAN"}, {Key: "lifetime", Value: false}, {Key: "amount", Value: 2900}, {Key: "currency", Value: "NPR"}, {Key: "cycle", Value: "monthly"}, {Key: "cycleMonths", Value: 1},
+				{Key: "planId", Value: "go"}, {Key: "planName", Value: "Go"}, {Key: "status", Value: status}, {Key: "source", Value: "PUBLIC"}, {Key: "issuedAt", Value: at},
+				{Key: "billedTo", Value: d{{Key: "email", Value: "owner2@contract.test"}, {Key: "hostelName", Value: "Hidden Fixture Hostel"}, {Key: "name", Value: "Budget Owner"}}},
+				{Key: "createdAt", Value: at}, {Key: "updatedAt", Value: at}, {Key: "__v", Value: 0}}
+		}
 		return insertAll(ctx, db, map[string][]any{
 			"users": platformStaff(fixedAt),
+			"subscriptioninvoices": {
+				planInv(20, "SUB-0003-0046", "OPEN", fixedAt.Add(-48*time.Hour)),
+				planInv(21, "SUB-0004-0046", "VOID", fixedAt.Add(-24*time.Hour)),
+			},
 			"subscriptionpayments": {
 				pay(MoneyClaim, "MANUAL", "IN_REVIEW", e{Key: "claimedAt", Value: fixedAt}, e{Key: "claimNote", Value: "Paid by QR"}, e{Key: "gatewayReference", Value: "QR-REF-77"},
 					e{Key: "proofAssetId", Value: gid(4, 110)}),

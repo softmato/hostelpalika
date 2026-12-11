@@ -204,7 +204,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
         }
         description="Check-in condition and check-out settlement, per resident."
         icon={ClipboardCheck}
-        title="Move-In/Move-Out"
+        title="Check in / out"
       />
       <Message value={message} />
 
@@ -216,7 +216,7 @@ export const HostelAdminMoveChecklistPage = memo(function HostelAdminMoveCheckli
 
       {/* Move-ins are logged when a resident is registered; move-outs once their
           settlement checklist is saved. */}
-      <Panel title="Move history">
+      <Panel title="Check-in history">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <SearchField onChange={setSearch} placeholder="Search resident" size="lg" value={search} />
           <FilterButton

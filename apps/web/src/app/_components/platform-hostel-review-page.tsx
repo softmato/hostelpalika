@@ -594,7 +594,7 @@ export const PlatformHostelReviewPageContent = memo(
               ? `Documents requested, but the owner was NOT emailed (${notification.reason ?? "unknown error"}). Contact ${notification.to ?? "the owner"} manually.`
               : `Hostel ${nextAction} action completed.`,
           );
-          invalidate(platformEndpoints.hostel(params.id), platformEndpoints.hostels);
+          invalidate(platformEndpoints.hostel(params.id), platformEndpoints.hostelLists);
         } catch (error) {
           setActionMessage(error instanceof Error ? error.message : "Action failed.");
         } finally {

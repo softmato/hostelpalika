@@ -32,14 +32,13 @@ export default function PlatformSystemScreen() {
     () => [
       ...SYSTEM_TILES.map((tile) => ({
         badge: tile.label === "Cron" && attention.length ? attention.length : undefined,
-        glyph: tile.glyph,
         icon: tile.icon,
         key: tile.href,
         label: tile.label,
         onPress: () => router.push(tile.href),
         tone: tile.tone,
       })),
-      { glyph: "A", icon: "shield-checkmark", key: "/manage/platform/audit-log", label: "Audit log", onPress: () => router.push("/manage/platform/audit-log"), tone: "admin" },
+      { icon: "shield-checkmark", key: "/manage/platform/audit-log", label: "Audit log", onPress: () => router.push("/manage/platform/audit-log"), tone: "admin" },
     ],
     [attention.length],
   );

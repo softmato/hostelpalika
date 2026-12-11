@@ -75,6 +75,7 @@ import {
   type HostelShortStays,
 } from "@/modules/bookings/short-stay-settings.service";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
+import { runPlatformHostelList } from "@/modules/hostels/platform-hostel-list";
 import { fileTeamBilling } from "@/modules/team/team-filing-billing";
 import {
   claimTeamPrepayment,
@@ -1795,30 +1796,31 @@ async function fileTeamRegistration(
 export async function listPlatformHostels(query: PlatformHostelListQuery) {
   await connectToDatabase();
 
-  const filter: Partial<Pick<HostelRecord, "status" | "verificationStatus">> & {
-    isDeleted: boolean;
-  } = {
-    isDeleted: query.archived === "only",
-  };
-
-  if (query.status) {
-    filter.status = query.status;
-  }
-
-  if (query.verificationStatus) {
-    filter.verificationStatus = query.verificationStatus;
-  }
-
   const { limit, skip } = paginationRange(query);
-
-  const [hostels, total] = await Promise.all([
-    HostelModel.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean<HostelRecord[]>(),
-    HostelModel.countDocuments(filter),
-  ]);
+  const billable = query.billable === "true";
+  // Filtered, counted and paged on the server: the pages used to load one
+  // capped page and filter it, so hostels past it fell out of every tab.
+  const list = await runPlatformHostelList({
+    archived: query.archived === "only",
+    billable,
+    city: query.city,
+    limit,
+    now: new Date(),
+    plan: billable ? query.plan : undefined,
+    search: query.search,
+    skip,
+    stage: query.stage,
+    status: query.status,
+    verificationStatus: query.verificationStatus,
+  });
+  const total = list.total;
+  const byId = new Map(
+    (await HostelModel.find({ _id: { $in: list.ids } }).lean<HostelRecord[]>()).map((hostel) => [
+      hostel._id.toString(),
+      hostel,
+    ]),
+  );
+  const hostels = list.ids.flatMap((id) => byId.get(id.toString()) ?? []);
 
   // The approval queue is about people as much as listings, so each row carries
   // who filed it and when — resolved in one query rather than per row.
@@ -1894,9 +1896,13 @@ export async function listPlatformHostels(query: PlatformHostelListQuery) {
         owner: ownerById.get(hostel.ownerId.toString()) ?? null,
         portals: portalsByHostel.get(hostel._id.toString()) ?? [],
         submittedAt: application?.submittedAt ?? hostel.createdAt?.toISOString() ?? null,
+        ...(list.branches ? { branches: list.branches.get(hostel._id.toString()) ?? 0 } : {}),
       };
     }),
     pagination: paginationMeta(query, total),
+    counts: list.counts,
+    cities: list.cities,
+    ...(list.plans ? { plans: list.plans } : {}),
   };
 }
 

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Linking, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Image } from "expo-image";
+import { Linking, Pressable, ScrollView, View } from "react-native";
 
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,10 @@ import {
   hostelActions,
   hostelStatusTone,
   liftHostelSuspension,
+  listCatalogPlans,
+  rechargeHostelPlan,
   runHostelAction,
+  sendOwnerInvite,
   statusLabel,
   suspendHostel,
 } from "@/lib/platform-admin-api";
@@ -35,10 +39,13 @@ import { invalidateQuery } from "@/lib/query-cache";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
- * One hostel, as the web's review page has it: stage and plan at the top, the
- * moves valid for its stage (web `actionsForHostel`) plus Suspend, then the
- * owner, the KYC papers (tap to open), and the facts.
+ * One hostel, as the web's review page has it: stage and the decision moves at
+ * the top (web `actionsForHostel`), the photos and KYC papers to judge by (tap
+ * to open), plan and owner, the facts, then the rarer moves — recharge the
+ * plan, resend the owner's invite, suspend, archive — as rows at the foot.
  */
+
+const MONTHS = [1, 3, 6, 12] as const;
 
 /** Web `REQUIRED_DOCUMENTS`. */
 const DOCUMENTS = ["Ownership proof", "Hostel registration / licence", "Owner citizenship", "Tax / PAN certificate"];
@@ -56,13 +63,19 @@ const ACTIONS: Record<HostelAction, { label: string; past: string; reason?: stri
 export default function PlatformHostelScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const dates = useDates();
-  const detail = useResource(() => getPlatformHostel(id), { cacheKey: `platform:hostel:${id}` });
-  const billing = useResource(() => getPlatformHostelBilling(id), { cacheKey: `platform:hostel:${id}:billing` });
+  const loadDetail = useCallback(() => getPlatformHostel(id), [id]);
+  const loadBilling = useCallback(() => getPlatformHostelBilling(id), [id]);
+  const detail = useResource(loadDetail, { cacheKey: `platform:hostel:${id}` });
+  const billing = useResource(loadBilling, { cacheKey: `platform:hostel:${id}:billing` });
   const [reasonFor, setReasonFor] = useState<HostelAction | null>(null);
   const [reason, setReason] = useState("");
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [recharging, setRecharging] = useState(false);
+  const [planId, setPlanId] = useState("");
+  const [months, setMonths] = useState<number>(1);
+  const plans = useResource(listCatalogPlans, { cacheKey: "platform:plan-catalogue" });
 
   const data = detail.data;
   const hostel = data?.hostel;
@@ -134,6 +147,42 @@ export default function PlatformHostelScreen() {
     });
   }
 
+  async function recharge() {
+    const chosen = planId || billingPlanId();
+    if (!chosen) return;
+    setBusy(true);
+    try {
+      const result = await rechargeHostelPlan(id, chosen, months);
+      setRecharging(false);
+      done(`${result.planName} till ${dates.date(result.currentPeriodEnd)}`);
+    } catch (error) {
+      toastError("Not recharged", readApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function billingPlanId() {
+    const name = billing.data?.plan?.planName;
+    return (plans.data ?? []).find((item) => item.name === name)?.id ?? plans.data?.[0]?.id ?? "";
+  }
+
+  function resendInvite() {
+    openConfirm({
+      confirmLabel: "Send",
+      message: "The owner gets a fresh sign-in link by email.",
+      onConfirm: async () => {
+        try {
+          await sendOwnerInvite(id);
+          toastSuccess("Invite sent");
+        } catch (error) {
+          toastError("Invite not sent", readApiError(error));
+        }
+      },
+      title: "Send the owner's invite again?",
+    });
+  }
+
   const header = <AppBar showBack subtitle={hostel?.location.area} title={hostel?.name ?? "Hostel"} />;
 
   if (detail.loading) {
@@ -156,7 +205,10 @@ export default function PlatformHostelScreen() {
   }
 
   const plan = billing.data?.plan;
-  const actions = hostelActions(hostel);
+  const actions = hostelActions(hostel).filter((action) => action !== "archive");
+  const live = hostel.status === "APPROVED" || hostel.status === "PUBLISHED";
+  const chosenPlan = planId || billingPlanId();
+  const chosenPrice = (plans.data ?? []).find((item) => item.id === chosenPlan)?.monthly ?? 0;
   const owner = data.owner ?? data.applicant;
   const application = data.application;
 
@@ -190,25 +242,36 @@ export default function PlatformHostelScreen() {
           {application?.rejectionReason ? <FactRow label="Rejected for" value={application.rejectionReason} /> : null}
           {application?.infoRequestNote ? <FactRow label="Asked for" value={application.infoRequestNote} /> : null}
 
-          <View className="flex-row flex-wrap gap-2 pt-1">
-            {actions.map((action) => (
-              <View className="min-w-[46%] flex-1" key={action}>
-                <Button disabled={busy} label={ACTIONS[action].label} onPress={() => start(action)} size="sm" variant={ACTIONS[action].variant} />
-              </View>
-            ))}
-            {!hostel.isArchived ? (
-              <View className="min-w-[46%] flex-1">
-                <Button
-                  disabled={busy}
-                  label={hostel.suspension ? "Lift suspension" : "Suspend"}
-                  onPress={toggleSuspension}
-                  size="sm"
-                  variant={hostel.suspension ? "primary" : "outline"}
-                />
-              </View>
-            ) : null}
-          </View>
+          {actions.length ? (
+            <View className="flex-row flex-wrap gap-2 pt-1">
+              {actions.map((action, index) => (
+                <View className={index === 0 ? "w-full" : "min-w-[46%] flex-1"} key={action}>
+                  <Button disabled={busy} label={ACTIONS[action].label} onPress={() => start(action)} variant={ACTIONS[action].variant} />
+                </View>
+              ))}
+            </View>
+          ) : null}
         </Card>
+
+        {hostel.photos.length ? (
+          <View>
+            <SectionHeader title={`Photos · ${hostel.photos.length}`} />
+            <ScrollView contentContainerClassName="gap-2" horizontal showsHorizontalScrollIndicator={false}>
+              {hostel.photos.map((photo, index) =>
+                photo.url ? (
+                  <Pressable
+                    accessibilityLabel={`Photo ${index + 1}`}
+                    accessibilityRole="imagebutton"
+                    key={`${photo.url}-${index}`}
+                    onPress={() => openAssetViewer(hostel.photos.map((item, at) => ({ title: `Photo ${at + 1}`, url: item.url })), index)}
+                  >
+                    <Image contentFit="cover" source={{ uri: photo.url }} style={{ borderRadius: 14, height: 96, width: 128 }} />
+                  </Pressable>
+                ) : null,
+              )}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <View>
           <SectionHeader title="Plan" />
@@ -314,6 +377,38 @@ export default function PlatformHostelScreen() {
           </View>
         ) : null}
 
+        {!hostel.isArchived ? (
+          <View>
+            <SectionHeader title="Manage" />
+            <Card padding="px-4 py-1">
+              {live ? (
+                <>
+                  <ListRow icon="receipt" onPress={() => setRecharging(true)} subtitle="Record a paid plan; lifts any suspension" title="Recharge plan" />
+                  <RowDivider />
+                </>
+              ) : null}
+              {owner?.email ? (
+                <>
+                  <ListRow icon="mail" onPress={resendInvite} subtitle="A fresh sign-in link by email" title="Resend owner invite" />
+                  <RowDivider />
+                </>
+              ) : null}
+              {live || hostel.suspension ? (
+                <>
+                  <ListRow
+                    icon={hostel.suspension ? "lock-open" : "lock-closed"}
+                    onPress={toggleSuspension}
+                    subtitle={hostel.suspension ? "Open every portal again" : "3 days' notice, then portals blocked till paid"}
+                    title={hostel.suspension ? "Lift suspension" : "Suspend for unpaid plan"}
+                  />
+                  <RowDivider />
+                </>
+              ) : null}
+              <ListRow icon="trash" onPress={() => start("archive")} subtitle="Off the site; erased after 60 days" title="Archive" />
+            </Card>
+          </View>
+        ) : null}
+
         {hostel.status === "PUBLISHED" ? (
           <Button icon="open" label="See the public page" onPress={() => router.push(`/hostel/${hostel.slug}` as never)} variant="ghost" />
         ) : null}
@@ -369,6 +464,39 @@ export default function PlatformHostelScreen() {
             ))}
           </View>
           <Input label="Note to the owner" maxLength={1000} multiline onChangeText={setReason} placeholder="Optional" value={reason} />
+        </View>
+      </Sheet>
+      <Sheet
+        footer={
+          <Button
+            disabled={busy || !chosenPlan}
+            label={chosenPrice ? `Recharge · ${formatMoney(chosenPrice * months)}` : "Recharge"}
+            loading={busy}
+            onPress={() => void recharge()}
+          />
+        }
+        onClose={() => setRecharging(false)}
+        open={recharging}
+        title={`Recharge ${hostel.name}`}
+      >
+        <View className="gap-4">
+          <Text variant="muted">Only after the money has arrived. The owner is told, and any suspension lifts.</Text>
+          {plans.loading ? (
+            <SkeletonCard rows={2} />
+          ) : (plans.data ?? []).length === 0 ? (
+            <Text variant="muted">{plans.error ?? "No plans are configured to recharge with."}</Text>
+          ) : (
+            <View className="flex-row flex-wrap gap-2">
+              {(plans.data ?? []).map((item) => (
+                <Chip key={item.id} label={`${item.name} · ${formatMoney(item.monthly)}/mo`} onPress={() => setPlanId(item.id)} tone={chosenPlan === item.id ? "brand" : "neutral"} />
+              ))}
+            </View>
+          )}
+          <View className="flex-row flex-wrap gap-2">
+            {MONTHS.map((count) => (
+              <Chip key={count} label={`${count} ${count === 1 ? "month" : "months"}`} onPress={() => setMonths(count)} tone={months === count ? "brand" : "neutral"} />
+            ))}
+          </View>
         </View>
       </Sheet>
     </Screen>

@@ -189,7 +189,7 @@ async function publishNewNotification(
 export async function createInAppNotification(input: {
   /** Inline buttons for ACTION rows. Ignored when `kind` is NORMAL. */
   actions?: NotificationAction[];
-  /** Deep link to the screen that resolves this. Implies `kind: "ACTION"`. */
+  /** Deep link to the screen it is about. A to-do also sets `kind: "ACTION"`. */
   actionUrl?: string;
   body: string;
   category: string;
@@ -211,10 +211,10 @@ export async function createInAppNotification(input: {
 }) {
   await connectToDatabase();
 
-  // Callers that pass a destination or buttons mean "someone must deal with
-  // this", so they do not also have to remember to set `kind`.
-  const kind: NotificationKind =
-    input.kind ?? (input.actionUrl || input.actions?.length ? "ACTION" : "NORMAL");
+  // A link alone is not a to-do: "New resident registered" links somewhere and
+  // asks nothing. Only an explicit ACTION or inline buttons queue a row in
+  // "Needs action" — and whoever answers it settles it (`settleActionNotifications`).
+  const kind: NotificationKind = input.kind ?? (input.actions?.length ? "ACTION" : "NORMAL");
 
   const notification = await NotificationModel.create({
     actions: kind === "ACTION" ? input.actions : undefined,

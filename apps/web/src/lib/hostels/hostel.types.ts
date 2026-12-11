@@ -4,6 +4,7 @@ export type TeamOwnerEmailStatus = "AVAILABLE" | "EXISTING_ACCOUNT" | "HOSTEL" |
 export type BranchDetails = {
   documents: Array<{ id: string; rejectionReason: string; status: string; type: string }>;
   hostel: {
+    branchLabel: string;
     capacitySummary: { totalBeds?: number; totalRooms?: number; vacantBeds?: number };
     contact: { alternatePhone?: string; email?: string; phone?: string };
     description: string;

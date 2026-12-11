@@ -213,6 +213,9 @@ func (s *SelfService) listCredentials(c *gin.Context) {
 	httpx.OK(c, ordered.Map{{Key: "credentials", Value: out}, {Key: "limit", Value: MaxTemporaryCredentials}}, "Temporary logins")
 }
 
+// neverExpires is TEMPORARY_CREDENTIAL_NEVER_EXPIRES: the stored expiry of a permanent admin login.
+var neverExpires = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
+
 var errUsernameTaken = httpx.NewError(409, "TEMPORARY_CREDENTIAL_USERNAME_TAKEN", "That username is already taken. Try another.", nil)
 
 func (s *SelfService) createCredential(c *gin.Context) {
@@ -230,7 +233,7 @@ func (s *SelfService) createCredential(c *gin.Context) {
 		return
 	}
 	f := valid.NewForm(body)
-	hours, _ := f.Num("expiresInHours", valid.N{Coerce: true, Int: true, Min: valid.P(1), MinMsg: "Pick at least one hour.", Max: valid.P(24 * 30),
+	hours, _ := f.Num("expiresInHours", valid.N{Coerce: true, Int: true, Min: valid.P(0), MinMsg: "Pick at least one hour.", Max: valid.P(24 * 30),
 		MaxMsg: "Temporary access cannot exceed 30 days.", Default: valid.P(24)})
 	// The schema lowercases before its checks (trim().toLowerCase().min().regex()); Str lowers last.
 	if u, ok := f.M["username"].(string); ok {
@@ -238,10 +241,23 @@ func (s *SelfService) createCredential(c *gin.Context) {
 	}
 	label, hasLabel := f.Str("label",
 		valid.S{Opt: true, Trim: true, Max: 80, MaxMsg: "Keep the note under 80 characters."})
-	username, _ := f.Str("username", valid.S{Trim: true, Lower: true, Min: 4, MinMsg: "Username must be at least 4 characters.", Max: 32,
-		MaxMsg: "Username must be 32 characters or fewer.", Re: tempUsername, ReMsg: "Use letters, digits, dots, dashes or underscores — no spaces and no @."})
+	// The owner's own password; left out, one is generated.
+	chosen, hasChosen := f.Str("password", valid.S{Opt: true, Min: 8, MinMsg: "Use at least 8 characters.", Max: 72, MaxMsg: "Keep the password under 72 characters."})
+	// A login name is a username, or an email no account holds (Login checks accounts first).
+	var username string
+	if u, _ := f.M["username"].(string); strings.Contains(u, "@") {
+		username, _ = f.Email("username", false, "Enter a valid email address.")
+	} else {
+		username, _ = f.Str("username", valid.S{Trim: true, Lower: true, Min: 4, MinMsg: "Username must be at least 4 characters.", Max: 32,
+			MaxMsg: "Username must be 32 characters or fewer.", Re: tempUsername, ReMsg: "Use letters, digits, dots, dashes or underscores — no spaces and no @."})
+	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
+		return
+	}
+	// 0 hours is "never": a hostel admin's permanent extra admin login, every other account keeps an expiry.
+	if hours == 0 && p.Role != authz.HostelAdmin {
+		httpx.Fail(c, httpx.NewError(422, "VALIDATION_ERROR", "Only a hostel admin can make a login that never expires.", nil))
 		return
 	}
 	uid, _ := bson.ObjectIDFromHex(p.UserID)
@@ -257,6 +273,17 @@ func (s *SelfService) createCredential(c *gin.Context) {
 	if n >= MaxTemporaryCredentials {
 		httpx.Fail(c, httpx.NewError(409, "TEMPORARY_CREDENTIAL_LIMIT", "You can have "+strconv.Itoa(MaxTemporaryCredentials)+" active temporary logins at a time. Revoke one first.", nil))
 		return
+	}
+	if strings.Contains(username, "@") {
+		n, err := s.DB.Collection("users").CountDocuments(c, bson.D{{Key: "email", Value: username}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}}, options.Count().SetLimit(1))
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if n > 0 {
+			httpx.Fail(c, httpx.NewError(409, "TEMPORARY_CREDENTIAL_USERNAME_TAKEN", "That email already has its own HostelPalika login. Use another email or a username.", nil))
+			return
+		}
 	}
 	// A creator's username is a login too, and the login lookup must never find two.
 	if n, err := s.DB.Collection("users").CountDocuments(c, bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "username", Value: username}}, options.Count().SetLimit(1)); err != nil || n > 0 {
@@ -276,12 +303,19 @@ func (s *SelfService) createCredential(c *gin.Context) {
 	raw := make([]byte, 16)
 	_, _ = rand.Read(raw)
 	password := base64.RawURLEncoding.EncodeToString(raw)
+	if hasChosen {
+		password = chosen
+	}
 	hash, err := auth.HashPassword(password)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	row := credentialRow{ID: bson.NewObjectID(), CreatedAt: &now, ExpiresAt: now.Add(time.Duration(hours) * time.Hour), Username: username}
+	expires := now.Add(time.Duration(hours) * time.Hour)
+	if hours == 0 {
+		expires = neverExpires // far date: every "expiresAt > now" check and the TTL index keep working
+	}
+	row := credentialRow{ID: bson.NewObjectID(), CreatedAt: &now, ExpiresAt: expires, Username: username}
 	doc := bson.D{{Key: "_id", Value: row.ID}, {Key: "userId", Value: uid}, {Key: "username", Value: username}, {Key: "passwordHash", Value: hash}}
 	if hasLabel {
 		row.Label = &label

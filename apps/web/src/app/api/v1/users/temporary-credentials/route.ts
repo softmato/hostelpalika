@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { assertPrimaryCredentialPrincipal, requireApiPrincipal } from "@/lib/api-auth";
+import { Role } from "@/lib/roles";
 import { errorResponse, handleRouteError, successResponse } from "@/lib/api-response";
 import { withEtag } from "@/lib/etag";
 import { rateLimitAuthAttempts } from "@/lib/rate-limit";
@@ -9,7 +10,10 @@ import {
   listTemporaryCredentials,
   TemporaryCredentialError,
 } from "@/modules/auth/temporary-credential.service";
-import { temporaryCredentialCreateSchema } from "@/modules/auth/temporary-credential.validation";
+import {
+  TEMPORARY_CREDENTIAL_NEVER_HOURS,
+  temporaryCredentialCreateSchema,
+} from "@/modules/auth/temporary-credential.validation";
 
 export const runtime = "nodejs";
 
@@ -53,6 +57,12 @@ export async function POST(request: NextRequest) {
     }
 
     const input = temporaryCredentialCreateSchema.parse(await request.json());
+
+    // A login that never expires is a hostel admin's permanent extra admin; every other account keeps the expiry.
+    if (input.expiresInHours === TEMPORARY_CREDENTIAL_NEVER_HOURS && principal.role !== Role.HOSTEL_ADMIN) {
+      return errorResponse("Only a hostel admin can make a login that never expires.", "VALIDATION_ERROR", 422);
+    }
+
     const result = await createTemporaryCredential(principal.userId, input);
 
     return successResponse(

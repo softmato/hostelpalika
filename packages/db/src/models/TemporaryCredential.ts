@@ -14,8 +14,9 @@ import { Schema, model, models } from "mongoose";
  *
  * Two properties make it *temporary* rather than a spare password:
  *
- *  - `expiresAt` is mandatory. There is no "never expires" option, so a
- *    forgotten credential dies on its own.
+ *  - `expiresAt` is mandatory. Only a hostel admin may pick "Never" (stored
+ *    as 9999-12-31): a permanent extra admin login, still revocable, and
+ *    still killed by a password change like every other one.
  *  - `revokedAt` kills it, and every session it opened, immediately.
  *
  * `username` is unique **platform-wide**, not per-user: login resolves a

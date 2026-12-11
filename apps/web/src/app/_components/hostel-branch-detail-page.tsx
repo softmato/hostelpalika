@@ -14,8 +14,9 @@ import {
   ShieldCheck,
   Utensils,
 } from "@/components/icons";
-import type { ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { BranchDetails } from "@/lib/hostels/hostel.types";
+import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
 import { MetricCard, PortalPageHeader, SectionCard, SoftBadge } from "./portal-dashboard-ui";
 
@@ -36,6 +37,69 @@ function Fact({ label, value }: { label: string; value?: ReactNode }) {
         {value === undefined || value === null || value === "" ? "Not added" : value}
       </dd>
     </div>
+  );
+}
+
+/** The branch's short label (Block B, Girls wing), edited in place. */
+function BranchLabelEditor({ branchId, label, onSaved }: { branchId: string; label: string; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(label);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await browserApi(`/api/v1/hostel-admin/branches/${encodeURIComponent(branchId)}`, {
+        body: JSON.stringify({ branchLabel: value.trim() }),
+        method: "PATCH",
+      });
+      setEditing(false);
+      onSaved();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not save the label.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <button
+        className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+        onClick={() => {
+          setValue(label);
+          setEditing(true);
+        }}
+        type="button"
+      >
+        {label ? `Label: ${label}` : "Add label"}
+      </button>
+    );
+  }
+
+  return (
+    <form className="flex items-center gap-1.5" onSubmit={save}>
+      <input
+        aria-label="Branch label"
+        autoFocus
+        className="h-8 w-36 rounded-lg border border-white/30 bg-white/10 px-2 text-xs text-white outline-none placeholder:text-white/60 focus:border-white"
+        maxLength={40}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder="e.g. Block B"
+        required
+        value={value}
+      />
+      <button className="h-8 rounded-lg bg-white px-3 text-xs font-semibold text-foreground disabled:opacity-60" disabled={busy} type="submit">
+        {busy ? "Saving…" : "Save"}
+      </button>
+      <button className="h-8 rounded-lg px-2 text-xs font-semibold text-white/80 hover:text-white" onClick={() => setEditing(false)} type="button">
+        Cancel
+      </button>
+      {error ? <span className="text-xs text-white" role="alert">{error}</span> : null}
+    </form>
   );
 }
 
@@ -77,6 +141,13 @@ export function HostelBranchDetailPage({ branchId }: { branchId: string }) {
           <PortalPageHeader
             actions={
               <>
+                <BranchLabelEditor branchId={branchId} label={hostel.branchLabel} onSaved={() => void resource.refreshAsync()} />
+                <Link
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+                  href={`/${encodeURIComponent(hostel.slug)}/admin/profile`}
+                >
+                  Edit name & details
+                </Link>
                 <SoftBadge
                   tone={
                     hostel.status === "PUBLISHED"

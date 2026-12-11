@@ -268,7 +268,7 @@
               "collected": 0,
               "coverUrl": "https://cdn.contract.test/main-hostel.jpg",
               "due": 0,
-              "id": "<masked>",
+              "id": "\u003cmasked\u003e",
               "isBranch": false,
               "name": "Main Hostel",
               "occupancyPercent": null,
@@ -351,7 +351,8 @@
             "totalFloors": 0,
             "updatedAt": "2026-09-01T06:00:00.000Z",
             "verificationStatus": "VERIFIED",
-            "yearEstablished": ""
+            "yearEstablished": "",
+            "branchLabel": ""
           },
           "main": {
             "id": "6d1100000000000000000002",
@@ -362,7 +363,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 b5f874ec+wt"
+    "recorded": "http://localhost:3100 b5f874ec+wt",
+    "corrected": "branch details carry branchLabel 2026-12-11"
   },
   {
     "name": "details bad id",
@@ -476,7 +478,8 @@
             "totalFloors": 0,
             "updatedAt": "2026-09-01T06:00:00.000Z",
             "verificationStatus": "VERIFIED",
-            "yearEstablished": ""
+            "yearEstablished": "",
+            "branchLabel": ""
           },
           "main": {
             "id": "6d1100000000000000000002",
@@ -487,7 +490,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 b5f874ec+wt"
+    "recorded": "http://localhost:3100 b5f874ec+wt",
+    "corrected": "branch details carry branchLabel 2026-12-11"
   },
   {
     "name": "request invalid",
@@ -515,7 +519,7 @@
           "formErrors": [],
           "fieldErrors": {
             "name": [
-              "Too small: expected string to have >=2 characters"
+              "Too small: expected string to have \u003e=2 characters"
             ],
             "branchLabel": [
               "Invalid input: expected string, received undefined"
@@ -523,7 +527,7 @@
           },
           "issues": [
             {
-              "message": "Too small: expected string to have >=2 characters",
+              "message": "Too small: expected string to have \u003e=2 characters",
               "path": "name"
             },
             {
@@ -639,7 +643,7 @@
             "contact": {
               "phone": "9800000170"
             },
-            "createdAt": "2026-11-18T14:51:10.302Z",
+            "createdAt": "2026-12-11T05:18:11.324Z",
             "demoDataLabel": "",
             "description": "",
             "facilities": [],
@@ -648,7 +652,7 @@
               "hasNonVeg": true
             },
             "hostelType": null,
-            "id": "6afdbb5e908e3b4ae3362f8c",
+            "id": "6b1b87938a143fa94e49a196",
             "isArchived": false,
             "isDemoData": false,
             "purgeScheduledAt": null,
@@ -678,14 +682,15 @@
               "submittedAt": null
             },
             "totalFloors": 0,
-            "updatedAt": "2026-11-18T14:51:10.302Z",
+            "updatedAt": "2026-12-11T05:18:11.324Z",
             "verificationStatus": "UNVERIFIED",
             "yearEstablished": "",
             "shortStays": {
               "enabled": false,
               "minNights": 1,
               "rates": []
-            }
+            },
+            "branchLabel": "Block B"
           },
           "main": {
             "id": "6d1100000000000000000002",
@@ -696,7 +701,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 b5f874ec+wt"
+    "recorded": "http://localhost:3100 b5f874ec+wt",
+    "corrected": "branch details carry branchLabel 2026-12-11"
   },
   {
     "name": "list after request",

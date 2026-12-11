@@ -13,7 +13,7 @@ import {
 } from "@/modules/hostels/hostel-capacity.service";
 import { normalizeBedType } from "@/lib/finance/bed-type";
 import { outstandingByResident } from "@/modules/finance/ledger-read.service";
-import { createInAppNotification } from "@/modules/notifications/notification.service";
+import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { residentPhotoPath } from "@/modules/residents/applicant-photo";
 import { resolveHostelStaffUserIds } from "@/modules/residents/resident-notify";
 import { HostelModel } from "@hostel/db/models/Hostel";
@@ -678,6 +678,7 @@ export async function askRoomChange(principal: ApiPrincipal, input: z.infer<type
 
   // One open request at a time: a new pick replaces the old one.
   await RoomChangeRequestModel.updateMany({ residentId: me._id, status: { $in: ["PENDING", "DECLINED"] } }, { $set: { status: "CANCELLED" } });
+  await settleRoomChange(me._id.toString(), "cancel");
   await RoomChangeRequestModel.create({
     fromRoomId: me.roomId ?? null,
     hostelId: me.hostelId,
@@ -696,8 +697,9 @@ export async function askRoomChange(principal: ApiPrincipal, input: z.infer<type
         actionUrl: "/hostel-admin/rooms",
         body: `${name} asks to move to Room ${room.number} (${roomTypeLabel(room.roomType)}, ${floorLabel(room.floor)}).${input.note ? ` “${input.note}”` : ""}`,
         category: "ROOM",
-        data: { type: "ROOM_CHANGE_REQUEST" },
+        data: { residentId: me._id.toString(), type: "ROOM_CHANGE_REQUEST" },
         hostelId: me.hostelId.toString(),
+        kind: "ACTION",
         title: "Room change request",
         userId,
       }).catch(() => null),
@@ -713,8 +715,17 @@ export async function cancelRoomChange(principal: ApiPrincipal) {
   const me = await ownResident(principal);
 
   await RoomChangeRequestModel.updateMany({ residentId: me._id, status: { $in: ["PENDING", "DECLINED"] } }, { $set: { status: "CANCELLED" } });
+  await settleRoomChange(me._id.toString(), "cancel");
 
   return getMyRoomOptions(principal);
+}
+
+/** Takes a resident's answered or withdrawn room change out of staff's "Needs action". */
+async function settleRoomChange(residentId: string, answer: string) {
+  await settleActionNotifications(
+    { category: "ROOM", data: { residentId, type: "ROOM_CHANGE_REQUEST" } },
+    answer,
+  ).catch(() => undefined);
 }
 
 /** Staff's queue: who wants which bed. */
@@ -781,6 +792,7 @@ export async function answerRoomChange(
     },
   );
 
+  await settleRoomChange(request.residentId.toString(), input.action);
   const resident = await ResidentModel.findById(request.residentId).select("userId").lean<{ userId?: Types.ObjectId } | null>();
 
   if (resident?.userId) {

@@ -72,6 +72,7 @@ type joinRequest struct {
 	Sends        float64        `bson:"sends"`
 	SentAt       time.Time      `bson:"sentAt"`
 	Status       string         `bson:"status"`
+	UserID       *bson.ObjectID `bson:"userId"`
 }
 
 func iso(t time.Time) string { return t.UTC().Format(isoMilli) }
@@ -860,7 +861,7 @@ func (p *Public) sendJoinRequest(ctx context.Context, token string, in joinIn, u
 	}
 	if fresh || wasReturned {
 		period, _ := bs.PeriodOf(now)
-		p.tellJoinStaff(ctx, hostelID, wasReturned, fullName, rentStatusLabel(period, in.paidTill), room.RoomType)
+		p.tellJoinStaff(ctx, hostelID, owner.Hex(), wasReturned, fullName, rentStatusLabel(period, in.paidTill), room.RoomType)
 	}
 	return nil
 }
@@ -872,7 +873,7 @@ func nilTime(t *time.Time) any {
 	return t.UTC().Truncate(time.Millisecond)
 }
 
-func (p *Public) tellJoinStaff(ctx context.Context, hostelID bson.ObjectID, fixed bool, name, rent, roomType string) {
+func (p *Public) tellJoinStaff(ctx context.Context, hostelID bson.ObjectID, applicantID string, fixed bool, name, rent, roomType string) {
 	staff, err := HostelStaffUserIDs(ctx, p.DB, hostelID, false)
 	if err != nil {
 		slog.WarnContext(ctx, "Join request: staff were not told", "error", err)
@@ -891,7 +892,7 @@ func (p *Public) tellJoinStaff(ctx context.Context, hostelID bson.ObjectID, fixe
 	for _, userID := range staff {
 		if _, err := p.Notify.CreateInApp(ctx, notifications.Input{
 			ActionURL: "/hostel-admin/residents", Body: strings.Join(parts, " · "), Category: "RESIDENT",
-			Data: ordered.Map{{Key: "type", Value: notifications.JoinRequestType}}, HostelID: hostelID.Hex(), Title: title, UserID: userID,
+			Data: ordered.Map{{Key: "applicantId", Value: applicantID}, {Key: "type", Value: notifications.JoinRequestType}}, HostelID: hostelID.Hex(), Kind: "ACTION", Title: title, UserID: userID,
 		}); err != nil {
 			slog.WarnContext(ctx, "Join request: staff were not told", "error", err)
 			return

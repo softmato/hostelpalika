@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaButton } from "@/components/media-lightbox";
 import { apiUrl } from "@/lib/api-url";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
@@ -589,14 +590,10 @@ type ResidentDossier = {
 /** One file on the resident; a PDF has no thumbnail, so it falls back to an icon. */
 function FileTile({ href, label, src }: { href: string; label: string; src: string }) {
   const [broken, setBroken] = useState(false);
-
-  return (
-    <a
-      className="group block overflow-hidden rounded-xl border border-border bg-background transition hover:border-primary/50"
-      href={href}
-      rel="noreferrer"
-      target="_blank"
-    >
+  const tileClass =
+    "group block w-full overflow-hidden rounded-xl border border-border bg-background text-left transition hover:border-primary/50";
+  const content = (
+    <>
       <div className="flex aspect-[4/3] items-center justify-center bg-muted">
         {broken ? (
           <FileText className="size-8 text-muted-foreground" />
@@ -607,7 +604,18 @@ function FileTile({ href, label, src }: { href: string; label: string; src: stri
         )}
       </div>
       <p className="truncate px-2.5 py-2 text-xs font-semibold text-foreground">{label}</p>
+    </>
+  );
+
+  // An image opens in the viewer from where it was clicked; a file with no picture (a PDF) still opens in a tab.
+  return broken ? (
+    <a className={tileClass} href={href} rel="noreferrer" target="_blank">
+      {content}
     </a>
+  ) : (
+    <MediaButton className={tileClass} item={{ kind: "image", src: href, title: label }} label={`Open ${label}`}>
+      {content}
+    </MediaButton>
   );
 }
 

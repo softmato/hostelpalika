@@ -35,7 +35,7 @@ import type { TrendPoint } from "@/components/monthly-trend-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BillingHistory } from "@/lib/billing/billing.types";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
-import { BalanceNowCard } from "./money-rules-panel";
+import { BalanceNowCard, BalanceNowChip } from "./money-rules-panel";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
 import { Hostel, Message, ReportRecord } from "./core-portal-shared";
@@ -470,7 +470,7 @@ export const HostelAdminDashboardPageContent = memo(
         <HostelFreeMonthCard />
         <BacklinkCard />
         {loading ? <HostelAdminDashboardSkeleton /> : null}
-        <BalanceNowCard />
+        <BalanceNowCard closable />
 
         {/* Persistent by design (target §6.4): Tier 0.5 only catches a
             fabricated transaction id if somebody actually uploads the file, and
@@ -524,6 +524,7 @@ export const HostelAdminDashboardPageContent = memo(
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-xs">
+                  <BalanceNowChip />
                   {hostel.hostelType ? (
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/20 px-2.5 py-1.5 font-semibold text-foreground">
                       <BedDouble className="size-3.5 text-role-admin" />

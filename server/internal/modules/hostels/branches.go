@@ -288,6 +288,7 @@ func (a *Admin) branchDetails(c *gin.Context) {
 	saved = saved.Set("securityDeposit", passRaw(h.Lookup("securityDeposit")))
 	saved = saved.Set("shortStays", passRaw(h.Lookup("shortStays")))
 	saved = saved.Set("roomConfigurations", rooms)
+	saved = saved.Set("branchLabel", orStr(h.Lookup("branchLabel")))
 	outDocs := []any{}
 	for _, d := range docs {
 		id, _ := d.Lookup("_id").ObjectIDOK()

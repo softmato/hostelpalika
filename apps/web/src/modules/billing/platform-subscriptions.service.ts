@@ -266,6 +266,50 @@ export async function getPlatformSubscriptionLedger(options: {
  * paid period, free months, trial or due date run out. The Subscriptions tab
  * joins it to the hostel list by `hostelId`.
  */
+/**
+ * Each hostel's newest plan invoice's shortfall — its amount less its settled
+ * payments, never below zero, nothing on a void invoice — read over every
+ * invoice. Subscriptions used to take it from the ledger's newest 500, so a
+ * hostel that stopped paying long ago showed nothing owed. Go: `owedByHostel`.
+ */
+async function owedByHostel() {
+  const rows = await SubscriptionInvoiceModel.aggregate<{ _id: Types.ObjectId; owed: number }>([
+    { $match: { hostelId: { $type: "objectId" } } },
+    { $project: { amount: 1, createdAt: 1, hostelId: 1, status: 1 } },
+    // _id breaks createdAt ties, so "newest" is one invoice every time.
+    { $sort: { hostelId: 1, createdAt: -1, _id: -1 } },
+    {
+      $group: {
+        _id: "$hostelId",
+        amount: { $first: "$amount" },
+        invoice: { $first: "$_id" },
+        status: { $first: "$status" },
+      },
+    },
+    {
+      $lookup: {
+        as: "settled",
+        foreignField: "invoiceId",
+        from: "subscriptionpayments",
+        localField: "invoice",
+        pipeline: [{ $match: { status: "SETTLED" } }, { $project: { amount: 1 } }],
+      },
+    },
+    {
+      $project: {
+        owed: {
+          $cond: [
+            { $eq: ["$status", "VOID"] },
+            0,
+            { $max: [0, { $subtract: [{ $ifNull: ["$amount", 0] }, { $sum: "$settled.amount" }] }] },
+          ],
+        },
+      },
+    },
+  ]);
+  return new Map(rows.map((row) => [row._id.toString(), row.owed]));
+}
+
 export async function listHostelSubscriptions() {
   await connectToDatabase();
 
@@ -282,11 +326,12 @@ export async function listHostelSubscriptions() {
         lifetime?: boolean;
         planId?: string | null;
         planName?: string | null;
-        status: string;
+        status?: string;
         trialEndsAt?: Date | null;
       }>
     >();
   const iso = (value?: Date | null) => (value ? value.toISOString() : null);
+  const owedBy = await owedByHostel();
 
   return {
     subscriptions: rows.map((row) => ({
@@ -296,9 +341,11 @@ export async function listHostelSubscriptions() {
       freeUntil: iso(row.freeUntil),
       hostelId: row.hostelId.toString(),
       lifetime: row.lifetime === true,
+      owed: owedBy.get(row.hostelId.toString()) ?? 0,
       planId: row.planId ?? null,
       planName: row.planName ?? null,
-      status: row.status,
+      // The schema default, which a lean read skips on a row written without it.
+      status: row.status ?? "PENDING_SELECTION",
       trialEndsAt: iso(row.trialEndsAt),
     })),
   };

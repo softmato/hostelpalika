@@ -227,5 +227,12 @@ func (a *Admin) ReviewPayout(ctx context.Context, hostelID string, approve bool,
 				Data: ordered.Map{{Key: "hostelId", Value: h.ID.Hex()}, {Key: "type", Value: "PAYOUT_ACCOUNT_REVIEWED"}}, HostelID: h.ID.Hex(), Title: title, UserID: ct.UserID})
 		}
 	}
+	if a.Notify != nil {
+		key := "decline"
+		if approve {
+			key = "approve"
+		}
+		a.Notify.SettleAction(ctx, "BOOKING", bson.D{{Key: "hostelId", Value: h.ID.Hex()}, {Key: "type", Value: "PAYOUT_ACCOUNT_REVIEW"}}, key)
+	}
 	return row.view(), nil
 }

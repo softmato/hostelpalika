@@ -20,6 +20,7 @@
     "migrate:rate-card-room-types": "node scripts/migrate-rate-card-to-room-types.mjs",
     "fix:september-single-rate": "node scripts/fix-september-single-rate.mjs",
     "migrate:payment-caps": "node scripts/migrate-warden-payment-capabilities.mjs",
+    "migrate:notification-pileup": "node scripts/migrate-notification-action-pileup.mjs",
     "seed:fee-schedules": "node scripts/seed-fee-schedules.mjs",
     "backfill:reference-prefix": "node scripts/backfill-hostel-reference-prefix.mjs",
     "backfill:invoice-reference": "node scripts/backfill-invoice-reference-code.mjs",

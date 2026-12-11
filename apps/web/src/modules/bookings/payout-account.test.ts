@@ -47,6 +47,7 @@ vi.mock("@hostel/shared/email/sender", () => ({
 }));
 vi.mock("@/modules/notifications/notification.service", () => ({
   createInAppNotification: vi.fn(async (row: Record<string, unknown>) => store.bells.push(row)),
+  settleActionNotifications: vi.fn(async () => undefined),
 }));
 vi.mock("@/modules/residents/resident-notify", () => ({
   appUrl: (path: string) => `https://hostelpalika.test${path}`,

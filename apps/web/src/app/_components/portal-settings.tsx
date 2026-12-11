@@ -66,8 +66,8 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
     glyph: "key",
     group: 0,
     id: "access",
-    keywords: "temporary login password account share",
-    label: "Access logins",
+    keywords: "temporary permanent admin co-admin login password account share",
+    label: portal === "admin" ? "Admin logins" : "Access logins",
     titled: true,
   });
 

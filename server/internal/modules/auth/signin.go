@@ -20,12 +20,23 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 )
 
-// Login: an identifier without "@" is a temporary username, with one an email;
-// no fallback between them (one attempt must not become two).
+// Login: an identifier without "@" is an admin/temporary username (or a
+// creator's), with one an email. An email with its own account always signs in
+// to it; only an email no account holds can be an admin login's. Exactly one
+// table is tried, so one attempt stays one attempt.
 func (s *Service) Login(ctx context.Context, identifier, password string, rc reqCtx) (*Issued, error) {
 	identifier = strings.ToLower(strings.TrimSpace(identifier))
 	who := bson.E{Key: "email", Value: identifier}
-	if !strings.Contains(identifier, "@") {
+	isEmail := strings.Contains(identifier, "@")
+	tryCredential := !isEmail
+	if isEmail {
+		n, err := s.db.Collection("users").CountDocuments(ctx, bson.D{who, notDeleted()}, options.Count().SetLimit(1))
+		if err != nil {
+			return nil, err
+		}
+		tryCredential = n == 0
+	}
+	if tryCredential {
 		owner, credID, err := s.authenticateTemporaryCredential(ctx, identifier, password)
 		if err != nil {
 			return nil, err
@@ -42,7 +53,9 @@ func (s *Service) Login(ctx context.Context, identifier, password string, rc req
 		if taken > 0 {
 			return nil, errInvalidCredentials
 		}
-		who = bson.E{Key: "username", Value: identifier}
+		if !isEmail {
+			who = bson.E{Key: "username", Value: identifier}
+		}
 	}
 	filter := bson.D{who, notDeleted(), {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"ACTIVE", "INVITED"}}}}}
 	if who.Key == "username" {

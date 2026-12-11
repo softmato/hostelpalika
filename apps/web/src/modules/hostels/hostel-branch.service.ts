@@ -156,6 +156,7 @@ export async function getBranchDetails(mainHostelId: string, branchId: string, p
     contact?: HostelRecord["contact"] & { alternatePhone?: string };
     location: HostelRecord["location"] & { landmark?: string; mapLink?: string };
     yearEstablished?: string;
+    branchLabel?: string;
     securityDeposit?: number;
     shortStays?: { enabled?: boolean; minNights?: number; rates?: Array<{ roomType: string; dailyRate: number }> };
     roomConfigurations?: Array<NonNullable<HostelRecord["roomConfigurations"]>[number] & { securityDeposit?: number }>;
@@ -179,6 +180,7 @@ export async function getBranchDetails(mainHostelId: string, branchId: string, p
         vacantBeds: room.vacantBeds, monthlyRent: room.monthlyRent,
         securityDeposit: room.securityDeposit, mealInclusion: room.mealInclusion,
       })),
+      branchLabel: hostel.branchLabel ?? "",
     },
     main: { id: main._id.toString(), name: main.name ?? "", slug: main.slug ?? "" },
     documents: documents.map((document) => ({ id: document._id.toString(), type: document.documentType, status: document.status, rejectionReason: document.rejectionReason ?? "" })),

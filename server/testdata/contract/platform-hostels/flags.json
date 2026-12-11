@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "flags as hostel admin",
@@ -40,7 +40,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "flags empty",
@@ -72,7 +72,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "duplicate check missing",
@@ -95,7 +95,7 @@
         "errorCode": "HOSTEL_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "duplicate check",
@@ -120,9 +120,9 @@
         "message": "Duplicate check completed",
         "data": {
           "flag": {
-            "createdAt": "2026-11-03T13:26:41.500Z",
+            "createdAt": "2026-12-11T03:49:24.124Z",
             "hostelId": "6d0d00000000000000000005",
-            "id": "6ae9e111dc4ed65874a9406a",
+            "id": "6b1b72c44ca3530c9a6a95c6",
             "matchedHostelIds": [
               "6c000000000000000000001d",
               "6c000000000000000000001e",
@@ -132,7 +132,8 @@
               "6c00000000000000000000a4",
               "6c00000000000000000000a5",
               "6c00000000000000000000a6",
-              "6d0d00000000000000000001"
+              "6d0d00000000000000000001",
+              "6d0d00000000000000000008"
             ],
             "reason": "Possible duplicate or ghost listing detected.",
             "resolutionNote": "",
@@ -143,14 +144,14 @@
               "similar_name_same_area"
             ],
             "status": "OPEN",
-            "updatedAt": "2026-11-03T13:26:41.500Z"
+            "updatedAt": "2026-12-11T03:49:24.124Z"
           },
           "result": {
             "checkedBy": "6d0a00000000000000000002",
-            "createdAt": "2026-11-03T13:26:41.933Z",
-            "flagId": "6ae9e111dc4ed65874a9406a",
+            "createdAt": "2026-12-11T03:49:24.188Z",
+            "flagId": "6b1b72c44ca3530c9a6a95c6",
             "hostelId": "6d0d00000000000000000005",
-            "id": "6ae9e1110f6d781fa7b2ef5c",
+            "id": "6b1b72c4b6482513bed8d9c7",
             "matchedHostelIds": [
               "6c000000000000000000001d",
               "6c000000000000000000001e",
@@ -160,7 +161,8 @@
               "6c00000000000000000000a4",
               "6c00000000000000000000a5",
               "6c00000000000000000000a6",
-              "6d0d00000000000000000001"
+              "6d0d00000000000000000001",
+              "6d0d00000000000000000008"
             ],
             "riskLevel": "HIGH",
             "signals": [
@@ -172,7 +174,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "duplicate check again",
@@ -194,9 +196,9 @@
         "message": "Duplicate check completed",
         "data": {
           "flag": {
-            "createdAt": "2026-11-03T13:26:41.500Z",
+            "createdAt": "2026-12-11T03:49:24.124Z",
             "hostelId": "6d0d00000000000000000005",
-            "id": "6ae9e111dc4ed65874a9406a",
+            "id": "6b1b72c44ca3530c9a6a95c6",
             "matchedHostelIds": [
               "6c000000000000000000001d",
               "6c000000000000000000001e",
@@ -206,7 +208,8 @@
               "6c00000000000000000000a4",
               "6c00000000000000000000a5",
               "6c00000000000000000000a6",
-              "6d0d00000000000000000001"
+              "6d0d00000000000000000001",
+              "6d0d00000000000000000008"
             ],
             "reason": "Possible duplicate or ghost listing detected.",
             "resolutionNote": "",
@@ -217,14 +220,14 @@
               "similar_name_same_area"
             ],
             "status": "OPEN",
-            "updatedAt": "2026-11-03T13:26:42.256Z"
+            "updatedAt": "2026-12-11T03:49:24.261Z"
           },
           "result": {
             "checkedBy": "6d0a00000000000000000002",
-            "createdAt": "2026-11-03T13:26:42.286Z",
-            "flagId": "6ae9e111dc4ed65874a9406a",
+            "createdAt": "2026-12-11T03:49:24.277Z",
+            "flagId": "6b1b72c44ca3530c9a6a95c6",
             "hostelId": "6d0d00000000000000000005",
-            "id": "6ae9e1120f6d781fa7b2ef5e",
+            "id": "6b1b72c4b6482513bed8d9c9",
             "matchedHostelIds": [
               "6c000000000000000000001d",
               "6c000000000000000000001e",
@@ -234,7 +237,8 @@
               "6c00000000000000000000a4",
               "6c00000000000000000000a5",
               "6c00000000000000000000a6",
-              "6d0d00000000000000000001"
+              "6d0d00000000000000000001",
+              "6d0d00000000000000000008"
             ],
             "riskLevel": "HIGH",
             "signals": [
@@ -246,7 +250,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "flags after check",
@@ -269,9 +273,9 @@
         "data": {
           "flags": [
             {
-              "createdAt": "2026-11-03T13:26:41.500Z",
+              "createdAt": "2026-12-11T03:49:24.124Z",
               "hostelId": "6d0d00000000000000000005",
-              "id": "6ae9e111dc4ed65874a9406a",
+              "id": "6b1b72c44ca3530c9a6a95c6",
               "matchedHostelIds": [
                 "6c000000000000000000001d",
                 "6c000000000000000000001e",
@@ -281,7 +285,8 @@
                 "6c00000000000000000000a4",
                 "6c00000000000000000000a5",
                 "6c00000000000000000000a6",
-                "6d0d00000000000000000001"
+                "6d0d00000000000000000001",
+                "6d0d00000000000000000008"
               ],
               "reason": "Possible duplicate or ghost listing detected.",
               "resolutionNote": "",
@@ -292,7 +297,7 @@
                 "similar_name_same_area"
               ],
               "status": "OPEN",
-              "updatedAt": "2026-11-03T13:26:42.256Z"
+              "updatedAt": "2026-12-11T03:49:24.261Z"
             }
           ],
           "pagination": {
@@ -305,7 +310,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "flags open only",
@@ -328,9 +333,9 @@
         "data": {
           "flags": [
             {
-              "createdAt": "2026-11-03T13:26:41.500Z",
+              "createdAt": "2026-12-11T03:49:24.124Z",
               "hostelId": "6d0d00000000000000000005",
-              "id": "6ae9e111dc4ed65874a9406a",
+              "id": "6b1b72c44ca3530c9a6a95c6",
               "matchedHostelIds": [
                 "6c000000000000000000001d",
                 "6c000000000000000000001e",
@@ -340,7 +345,8 @@
                 "6c00000000000000000000a4",
                 "6c00000000000000000000a5",
                 "6c00000000000000000000a6",
-                "6d0d00000000000000000001"
+                "6d0d00000000000000000001",
+                "6d0d00000000000000000008"
               ],
               "reason": "Possible duplicate or ghost listing detected.",
               "resolutionNote": "",
@@ -351,7 +357,7 @@
                 "similar_name_same_area"
               ],
               "status": "OPEN",
-              "updatedAt": "2026-11-03T13:26:42.256Z"
+              "updatedAt": "2026-12-11T03:49:24.261Z"
             }
           ],
           "pagination": {
@@ -364,7 +370,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "resolve bad id",
@@ -404,7 +410,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "resolve missing",
@@ -444,7 +450,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "resolve",
@@ -485,7 +491,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "resolve twice",
@@ -525,7 +531,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   },
   {
     "name": "resolve bad status",
@@ -572,6 +578,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 84aee2ae+wt"
   }
 ]

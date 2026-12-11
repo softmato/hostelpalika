@@ -46,20 +46,56 @@ func (b backlinkRow) view() backlinkView {
 	return v
 }
 
-func (a *Admin) backlinkPage(ctx context.Context, hostelID bson.ObjectID) (string, error) {
+// notLiveReason says why the public page 404s, or nil when it is live: the
+// filter of the public hostel read (PUBLISHED + VERIFIED, not deleted). TS twin:
+// `notLiveReason` in hostel-backlink.service.ts.
+func notLiveReason(found, deleted bool, status, verification string) *string {
+	reason := ""
+	switch {
+	case !found || deleted:
+		reason = "Your hostel is archived."
+	case status == "DRAFT":
+		reason = "Your listing is still a draft. Finish the profile and KYC, then send it for approval."
+	case status == "PENDING_APPROVAL":
+		reason = "Your listing is waiting for approval."
+	case status == "APPROVED":
+		reason = "Your listing is approved but not published yet."
+	case status == "REJECTED":
+		reason = "Your listing was not approved. Fix what was asked and send it again."
+	case status == "SUSPENDED":
+		reason = "Your listing is suspended."
+	case verification != "VERIFIED":
+		reason = "Your KYC is not verified yet."
+	default:
+		return nil
+	}
+	return &reason
+}
+
+type backlinkPageInfo struct {
+	URL     string
+	NotLive *string
+}
+
+func (a *Admin) backlinkPage(ctx context.Context, hostelID bson.ObjectID) (backlinkPageInfo, error) {
 	var h struct {
-		Slug string `bson:"slug"`
+		Slug         string `bson:"slug"`
+		Status       string `bson:"status"`
+		Verification string `bson:"verificationStatus"`
+		IsDeleted    bool   `bson:"isDeleted"`
 	}
 	err := a.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: hostelID}},
-		options.FindOne().SetProjection(bson.D{{Key: "slug", Value: 1}})).Decode(&h)
+		options.FindOne().SetProjection(bson.D{{Key: "slug", Value: 1}, {Key: "status", Value: 1}, {Key: "verificationStatus", Value: 1}, {Key: "isDeleted", Value: 1}})).Decode(&h)
+	found := err == nil
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return "", err
+		return backlinkPageInfo{}, err
 	}
-	return email.PlatformSiteURL + "/hostels/" + h.Slug, nil
+	return backlinkPageInfo{email.PlatformSiteURL + "/hostels/" + h.Slug, notLiveReason(found, h.IsDeleted, h.Status, h.Verification)}, nil
 }
 
 type backlinkResult struct {
 	Backlink backlinkView `json:"backlink"`
+	NotLive  *string      `json:"notLive"`
 	PageURL  string       `json:"pageUrl"`
 }
 
@@ -84,7 +120,7 @@ func (a *Admin) backlinkGet(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, backlinkResult{row.Backlink.view(), page}, "Link loaded")
+	httpx.OK(c, backlinkResult{row.Backlink.view(), page.NotLive, page.URL}, "Link loaded")
 }
 
 // checkBacklink is what a link on raw amounts to: a social page is taken on
@@ -158,7 +194,7 @@ func (a *Admin) backlinkPut(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, backlinkResult{row.view(), page}, "Link checked")
+	httpx.OK(c, backlinkResult{row.view(), page.NotLive, page.URL}, "Link checked")
 }
 
 // recheckBatch is how many links one run fetches: 30 × the 8 s cap fits the

@@ -150,7 +150,7 @@ type ListingFoodValue = { hasNonVeg?: boolean; hasVeg?: boolean; mealsPerDay?: n
  * every field is sent and the notes are kept. Same card as the web Food page.
  */
 function ListingFood() {
-  const hostel = useResource(() => getManagedHostel());
+  const hostel = useResource(getManagedHostel);
   const saved = hostel.data?.food as ListingFoodValue | undefined;
   const [draft, setDraft] = useState<ListingFoodValue | null>(null);
   const [saving, setSaving] = useState(false);

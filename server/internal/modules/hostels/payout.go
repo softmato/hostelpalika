@@ -215,6 +215,6 @@ func (a *Admin) notifyPayoutReview(c *gin.Context, hostelID bson.ObjectID, name 
 	}
 	for _, m := range staff {
 		_, _ = a.Notify.CreateInApp(c, notifications.Input{ActionURL: "/platform/bookings?tab=payout-accounts", Body: name + " set a payout account. Check it before any payout.", Category: "BOOKING",
-			Data: ordered.Map{{Key: "hostelId", Value: hostelID.Hex()}, {Key: "type", Value: "PAYOUT_ACCOUNT_REVIEW"}}, Title: "Payout account to check", UserID: m.ID.Hex()})
+			Data: ordered.Map{{Key: "hostelId", Value: hostelID.Hex()}, {Key: "type", Value: "PAYOUT_ACCOUNT_REVIEW"}}, Kind: "ACTION", Title: "Payout account to check", UserID: m.ID.Hex()})
 	}
 }

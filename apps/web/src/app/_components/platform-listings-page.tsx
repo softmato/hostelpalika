@@ -159,11 +159,7 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
             ? `"${hostel.name}" archived — restorable for 60 days.`
             : `"${hostel.name}" restored.`,
         );
-        invalidate(
-          platformEndpoints.hostels,
-          platformEndpoints.hostelsArchived,
-          platformEndpoints.hostelDetails,
-        );
+        invalidate(platformEndpoints.hostelLists, platformEndpoints.hostelDetails);
       } catch (error) {
         setActionMessage(error instanceof Error ? error.message : "Action failed.");
       } finally {
@@ -204,11 +200,7 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
         setActionMessage(
           `"${hostel.name}" erased permanently — ${result?.documentsDeleted ?? 0} records and ${result?.objectsDeleted ?? 0} files.`,
         );
-        invalidate(
-          platformEndpoints.hostels,
-          platformEndpoints.hostelsArchived,
-          platformEndpoints.hostelDetails,
-        );
+        invalidate(platformEndpoints.hostelLists, platformEndpoints.hostelDetails);
       } catch (error) {
         setActionMessage(error instanceof Error ? error.message : "Erase failed.");
       } finally {
@@ -248,7 +240,7 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
             ? `Listing ${next}ed, but the owner was NOT emailed (${notification.reason ?? "unknown error"}). Contact ${notification.to ?? "the owner"} manually.`
             : `Listing ${next}ed.`,
         );
-        invalidate(platformEndpoints.hostels, platformEndpoints.hostelDetails);
+        invalidate(platformEndpoints.hostelLists, platformEndpoints.hostelDetails);
       } catch (error) {
         setActionMessage(error instanceof Error ? error.message : "Action failed.");
       }
