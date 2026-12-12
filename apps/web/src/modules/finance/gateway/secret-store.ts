@@ -72,7 +72,12 @@ const SANDBOX_CONFIG: Record<
   KHALTI: { env: "KHALTI_SANDBOX" },
 };
 
-export type SecretPurpose = "GATEWAY_SECRET" | "GATEWAY_WEBHOOK_SECRET";
+export type SecretPurpose =
+  | "GATEWAY_SECRET"
+  | "GATEWAY_WEBHOOK_SECRET"
+  /** Fonepay's merchant API login, sealed like its key, each under its own purpose. */
+  | "GATEWAY_USERNAME"
+  | "GATEWAY_PASSWORD";
 
 /** Test seam. Cleared whenever the environment is changed under a test. */
 let cachedKeys: MasterKey[] | null = null;
@@ -153,6 +158,29 @@ export function isGatewayPayable(entry: GatewayConfig | null): boolean {
 function sandboxCredentials(
   provider: GatewayProviderName,
 ): GatewayCredentials | null {
+  if (provider === "FONEPAY") {
+    // No published test merchant: the bank issues a login and a terminal and
+    // takes our public key. All four, or Fonepay has no sandbox.
+    const merchantCode = process.env.FONEPAY_SANDBOX_TERMINAL_ID;
+    const secret = process.env.FONEPAY_SANDBOX_PRIVATE_KEY;
+    const username = process.env.FONEPAY_SANDBOX_USERNAME;
+    const password = process.env.FONEPAY_SANDBOX_PASSWORD;
+
+    if (!merchantCode || !secret || !username || !password) {
+      return null;
+    }
+
+    return {
+      merchantCode,
+      password,
+      provider,
+      sandbox: true,
+      secret,
+      username,
+      webhookSecret: secret,
+    };
+  }
+
   const config = SANDBOX_CONFIG[provider];
   const merchantCode =
     process.env[`${config.env}_MERCHANT_CODE`] ?? config.defaults?.merchantCode;
@@ -248,7 +276,7 @@ export async function getGatewayCredentials(
     );
   }
 
-  return {
+  const credentials: GatewayCredentials = {
     // Khalti identifies its merchant by key alone and stores no code.
     merchantCode: entry.merchantCode ?? "",
     provider,
@@ -256,6 +284,25 @@ export async function getGatewayCredentials(
     secret,
     webhookSecret: webhookSecret ?? secret,
   };
+
+  if (provider === "FONEPAY") {
+    const [username, password] = await Promise.all([
+      readSecret(hostelId, provider, "GATEWAY_USERNAME"),
+      readSecret(hostelId, provider, "GATEWAY_PASSWORD"),
+    ]);
+
+    if (!username || !password) {
+      throw new FinanceServiceError(
+        "This hostel's Fonepay login is missing. Re-enter it in payment setup.",
+        "GATEWAY_NOT_CONFIGURED",
+      );
+    }
+
+    credentials.username = username;
+    credentials.password = password;
+  }
+
+  return credentials;
 }
 
 /**

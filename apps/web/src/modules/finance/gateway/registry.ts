@@ -1,4 +1,5 @@
 import { esewaProvider } from "@/modules/finance/gateway/esewa.provider";
+import { fonepayProvider } from "@/modules/finance/gateway/fonepay.provider";
 import { khaltiProvider } from "@/modules/finance/gateway/khalti.provider";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import type {
@@ -17,14 +18,10 @@ import type {
  */
 
 /**
- * The adapters that ship today.
- *
- * Fonepay lands in 6.8, and until it does, asking for it raises rather than
- * returning something half-built. An owner who has not been offered a provider
- * is a support question; a resident sent to a checkout that throws after they
- * have paid is a refund.
+ * The adapters that ship today. Fonepay (6.8) is the Checkout by Fonepay adapter
+ * Softmato paid through on production, ported with its wire lessons.
  */
-const SHIPPED: GatewayProvider[] = [esewaProvider, khaltiProvider];
+const SHIPPED: GatewayProvider[] = [esewaProvider, fonepayProvider, khaltiProvider];
 
 const adapters = new Map<GatewayProviderName, GatewayProvider>(
   SHIPPED.map((adapter) => [adapter.name, adapter]),

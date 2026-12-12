@@ -3,6 +3,26 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Fonepay dynamic QR checkout, live per hostel] — 2026-12-11
+
+Owner decision: hostels take rent online through their own Fonepay merchant (Checkout by Fonepay,
+DYNAMIC_QR). eSewa and Khalti stay built but are hidden in the web and app UI until keys exist.
+
+### Added (Go and TS)
+- `gateway.Fonepay` / `fonepay.provider.ts`: signed login (RSA-SHA256 over the exact body),
+  token cache keyed by a credentials digest, one retry after 401, `generate-intent-qr`,
+  `banks/list` (deep links vetted: plain `scheme://path`, dangerous schemes dropped, `intent:` only
+  for a valid package), `thirdPartyDynamicQrGetStatus`. No webhook: settles by status polling.
+  `referenceLabel` = `HP` + 22 hex of sha256 of the reference, so Verify recomputes it.
+- Sealed purposes `GATEWAY_USERNAME`, `GATEWAY_PASSWORD`; the private key is `GATEWAY_SECRET`,
+  the terminal ID is `merchantCode`. Key must be RSA ≥ 2048; `generateKey` makes it server-side
+  and stores only the public half in the clear (`publicKey`).
+- Any change to a key, login or merchant code needs the lock PIN (`LOCK_PIN_REQUIRED`), is refused
+  to temporary access (`TEMPORARY_ACCESS_FORBIDDEN`), and alerts every hostel admin (HIGH).
+- `POST /api/v1/hostel-admin/finance/payment-gateways/test`: logs in to Fonepay, pays nothing.
+- `PaymentIntent.qr {banks, payload}`; the checkout status returns it only while CREATED and unexpired.
+- Sandbox env: `FONEPAY_SANDBOX_TERMINAL_ID/USERNAME/PASSWORD/PRIVATE_KEY` (all four or none).
+
 ## [Block an account; blocked accounts get no session] — 2026-11-09
 
 - `PATCH/DELETE /api/v1/platform/users/:id/block` (superadmin, both servers): status SUSPENDED,

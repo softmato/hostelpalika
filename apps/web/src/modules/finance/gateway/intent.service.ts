@@ -9,6 +9,7 @@ import { notifyClaimReviewed } from "@/modules/finance/finance-notify";
 import { getGatewayCredentials } from "@/modules/finance/gateway/secret-store";
 import { getProvider } from "@/modules/finance/gateway/registry";
 import type {
+  CheckoutQr,
   GatewayProviderName,
   IntentHandoff,
   VerificationResult,
@@ -215,6 +216,7 @@ export async function createPaymentIntent(
     mode: credentials.sandbox ? "SANDBOX" : "LIVE",
     provider,
     providerTxnId: intent.providerRef,
+    qr: intent.qr ?? null,
     reference,
     residentId: resident._id,
     status: "CREATED",
@@ -445,6 +447,8 @@ export type CheckoutStatus = {
   expiresAt: string;
   invoiceId: string;
   provider: GatewayProviderName;
+  /** Fonepay's QR while the attempt can still be paid; null otherwise. */
+  qr: CheckoutQr | null;
   reference: string;
   sandbox: boolean;
   settled: boolean;
@@ -475,7 +479,7 @@ export async function getCheckoutStatus(
     hostelId: resident.hostelId,
     reference,
     residentId: resident._id,
-  }).lean<(IntentRecord & { lastVerifiedAt?: Date }) | null>();
+  }).lean<(IntentRecord & { lastVerifiedAt?: Date; qr?: CheckoutQr | null }) | null>();
 
   if (!intent) {
     throw new FinanceServiceError("Payment attempt was not found.", "INTENT_NOT_FOUND");
@@ -505,6 +509,20 @@ export async function getCheckoutStatus(
     expiresAt: new Date(intent.expiresAt).toISOString(),
     invoiceId: intent.invoiceId.toString(),
     provider: intent.provider,
+    // Only while it can still be paid: a settled, failed or expired attempt's
+    // code would take the money a second time, or for nothing.
+    qr:
+      status === "CREATED" && intent.qr?.payload && new Date(intent.expiresAt).getTime() > Date.now()
+        ? {
+            banks: (intent.qr.banks ?? []).map((bank) => ({
+              deeplink: bank.deeplink,
+              icon: bank.icon ?? null,
+              intent: bank.intent ?? null,
+              name: bank.name,
+            })),
+            payload: intent.qr.payload,
+          }
+        : null,
     reference: intent.reference,
     sandbox: intent.mode === "SANDBOX",
     settled,

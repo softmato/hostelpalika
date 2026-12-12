@@ -28,6 +28,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/feedback"
 	"github.com/softmato/hostelpalika/server/internal/modules/files"
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
+	"github.com/softmato/hostelpalika/server/internal/modules/gateway"
 	"github.com/softmato/hostelpalika/server/internal/modules/guardian"
 	"github.com/softmato/hostelpalika/server/internal/modules/guide"
 	"github.com/softmato/hostelpalika/server/internal/modules/hostelleave"
@@ -273,7 +274,8 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	sh := &shared{Cfg: cfg, D: d, BG: bg, Tokens: tokens, Cookies: cookies, Guards: guards, Limiter: limiter, Mail: sender, Audit: log, RT: rt, Push: pushSender, Notify: notify,
 		Cache: ch, R2: storage.New(cfg.R2), Config: siteConfig, Claims: claims, Personal: personal, Refs: refs, Bookings: bookingsSvc, Safety: safetySvc, Issuer: issuer, Auth: authSvc,
 		Evidence: &finance.Reader{DB: d.DB, Cfg: cfg.Evidence, GeminiKeys: cfg.LLM.Keys["gemini"]}, LLM: llm.New(cfg.LLM.Keys, cfg.LLM.ProviderOrder), AppURL: appURL, Outbound: cfg.OutboundURL(),
-		J: &jobHosts{Safety: safetySvc, Portal: portal, Kitchen: kitchenH, Complaints: complaintsSvc, Deletion: deletion}}
+		Fonepay: &gateway.Fonepay{HTTP: &http.Client{Timeout: 15 * time.Second}, Now: time.Now},
+		J:       &jobHosts{Safety: safetySvc, Portal: portal, Kitchen: kitchenH, Complaints: complaintsSvc, Deletion: deletion}}
 	mountHostelAdmin(v1, sh)
 	signedBookings := &bookings.Signed{Service: bookingsSvc, Softmato: softmato.New(cfg.Softmato.BaseURL, cfg.Softmato.Secret, cfg.Softmato.WebhookSecret), Guards: guards, Limiter: limiter, Notify: notify, Mail: sender, Audit: log, RT: rt, Bump: ch, Outbound: cfg.OutboundURL(),
 		FinanceKeys: func() ([]crypto.MasterKey, error) {

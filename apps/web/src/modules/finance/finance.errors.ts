@@ -174,6 +174,12 @@ export const FINANCE_ERROR_STATUS = {
    * a test key sends a resident's money to the wrong merchant.
    */
   GATEWAY_NOT_CONFIGURED: 422,
+  /** A pasted Fonepay private key that is not a readable RSA key of 2048+ bits. */
+  GATEWAY_KEY_INVALID: 400,
+  /** A change to where online payments go was sent without the PIN. */
+  LOCK_PIN_REQUIRED: 400,
+  /** Temporary access may look at payment setup but never change where money goes. */
+  TEMPORARY_ACCESS_FORBIDDEN: 403,
   /**
    * The entry exists but may not take online payments — a personal wallet, or a
    * merchant entry with no merchant code. Distinct from `NOT_CONFIGURED` because

@@ -31,8 +31,11 @@ export type GatewayCredentials = {
   merchantCode: string;
   /** Carried so an adapter cannot be handed another provider's credentials. */
   provider: GatewayProviderName;
-  /** Signs our requests and verifies their callbacks. */
+  /** Signs our requests and verifies their callbacks. Fonepay: the RSA private key. */
   secret: string;
+  /** Fonepay only: the merchant API login the bank issued. Empty elsewhere. */
+  username?: string;
+  password?: string;
   /**
    * Separate webhook secret where the provider issues one. Falls back to
    * `secret` for providers that sign with a single shared key.
@@ -87,9 +90,25 @@ export type IntentHandoff =
   | { kind: "FORM_POST"; url: string; fields: Record<string, string> }
   | { kind: "QR"; payload: string };
 
+/** One banking app that can open a Fonepay QR. */
+export type BankApp = {
+  /** `<scheme>://payment/?qrPayload=…` — iOS and anything that is not Android. */
+  deeplink: string;
+  /** https only; relative paths from the dev gateway are dropped. */
+  icon: string | null;
+  /** Android: the same link as an `intent:` URL pinned to the bank's package. */
+  intent: string | null;
+  name: string;
+};
+
+/** What the checkout page draws for a QR provider, stored on the attempt. */
+export type CheckoutQr = { banks: BankApp[]; payload: string };
+
 export type PaymentIntent = {
   /** When this intent stops being payable. Drives the countdown and the sweep. */
   expiresAt: Date;
+  /** Fonepay's QR and bank list, stored on the attempt so a reload can redraw it. */
+  qr?: CheckoutQr | null;
   /** Deep links into wallet apps, where the provider offers them. */
   deeplinks?: { label: string; url: string }[];
   /** What the resident's screen does with this intent. */

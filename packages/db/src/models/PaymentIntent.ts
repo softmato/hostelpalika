@@ -87,6 +87,36 @@ const paymentIntentSchema = new Schema(
      * something other than what we showed them, and somebody has to look.
      */
     failureReason: { type: String, trim: true },
+    /**
+     * Fonepay's QR for this attempt, and the banking apps that can open it.
+     *
+     * Stored so the checkout page can draw it again after a reload: asking
+     * Fonepay again would issue a second QR for one attempt. Not a secret — it is
+     * the code the resident scans. Null for providers that redirect.
+     */
+    qr: {
+      type: new Schema(
+        {
+          banks: {
+            type: [
+              new Schema(
+                {
+                  deeplink: String,
+                  icon: { type: String, default: null },
+                  intent: { type: String, default: null },
+                  name: String,
+                },
+                { _id: false },
+              ),
+            ],
+            default: [],
+          },
+          payload: String,
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
 
     createdBy: { ref: "User", type: Schema.Types.ObjectId },
   },

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, XCircle } from "@/components/icons";
 import Link from "next/link";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { PortalPageHeader, SectionCard } from "@/app/_components/portal-dashboard-ui";
 import { currency } from "@/app/_components/shared-ui";
@@ -22,13 +22,19 @@ import { residentEndpoints } from "@/lib/resident-endpoints";
  * provider's redirect said so. Providers append their own outcome to the return
  * URL, and it is trivially editable; `?outcome=failed` is used only to soften
  * the wording while polling, never to conclude anything.
+ *
+ * A Fonepay attempt is paid *here*: the server returns the QR it stored while
+ * the attempt can still be paid, and polling keeps going for as long as it shows.
  */
+
+type BankApp = { deeplink: string; icon: string | null; intent: string | null; name: string };
 
 type CheckoutStatus = {
   amount: number;
   expiresAt: string;
   invoiceId: string;
   provider: string;
+  qr: { banks: BankApp[]; payload: string } | null;
   reference: string;
   sandbox: boolean;
   settled: boolean;
@@ -49,6 +55,8 @@ export const ResidentCheckoutPageContent = memo(function ResidentCheckoutPageCon
   const [error, setError] = useState("");
   const [givenUp, setGivenUp] = useState(false);
   const polls = useRef(0);
+  const showingQr = useRef(false);
+  const [qrImage, setQrImage] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -65,6 +73,13 @@ export const ResidentCheckoutPageContent = memo(function ResidentCheckoutPageCon
 
     const timer = setInterval(() => {
       polls.current += 1;
+
+      // A QR on screen means the resident is paying now; only the attempt's own
+      // expiry (the server stops returning the QR) ends that wait.
+      if (showingQr.current) {
+        void load();
+        return;
+      }
 
       if (polls.current > MAX_POLLS) {
         setGivenUp(true);
@@ -83,6 +98,33 @@ export const ResidentCheckoutPageContent = memo(function ResidentCheckoutPageCon
   const settled = status?.settled === true;
   const failed = status?.status === "FAILED" || status?.status === "EXPIRED";
   const waiting = !settled && !failed;
+  const qr = waiting ? (status?.qr ?? null) : null;
+  showingQr.current = qr !== null;
+  const qrPayload = qr?.payload ?? "";
+  // Android browsers lowercase a custom scheme, which bank apps then ignore;
+  // the server-built `intent:` URL names the package instead.
+  const android = useMemo(() => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent), []);
+  const mobile = useMemo(
+    () => typeof navigator !== "undefined" && /Android|iPhone|iPad/i.test(navigator.userAgent),
+    [],
+  );
+
+  useEffect(() => {
+    if (!qrPayload) {
+      return;
+    }
+
+    let live = true;
+    void import("qrcode").then(({ toDataURL }) =>
+      toDataURL(qrPayload, { color: { dark: "#000000", light: "#ffffff" }, margin: 4, width: 320 }).then((url) => {
+        if (live) setQrImage(url);
+      }),
+    );
+
+    return () => {
+      live = false;
+    };
+  }, [qrPayload]);
 
   useEffect(() => {
     if (settled || failed) {
@@ -97,8 +139,56 @@ export const ResidentCheckoutPageContent = memo(function ResidentCheckoutPageCon
         title="Payment status"
       />
 
-      <SectionCard title={settled ? "Payment received" : "Checking your payment"}>
+      <SectionCard title={settled ? "Payment received" : qr ? "Scan to pay" : "Checking your payment"}>
         <div className="space-y-4">
+          {qr ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-border p-4">
+              {qrImage ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
+                <img
+                  alt={`Fonepay QR for ${reference}`}
+                  className="size-64 rounded-lg bg-white"
+                  height={256}
+                  src={qrImage}
+                  width={256}
+                />
+              ) : (
+                <div className="size-64 animate-pulse rounded-lg bg-muted" />
+              )}
+              <p className="text-center text-sm text-muted-foreground">
+                Scan with any bank app or wallet that takes Fonepay QR.
+              </p>
+              {qrImage ? (
+                <a
+                  className="rounded-md border border-border px-3 py-2 text-sm font-semibold transition hover:bg-muted"
+                  download={`fonepay-qr-${reference}.png`}
+                  href={qrImage}
+                >
+                  Save QR
+                </a>
+              ) : null}
+              {mobile && qr.banks.length > 0 ? (
+                <div className="w-full space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Or open your bank app
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {qr.banks.map((bank) => (
+                      <a
+                        className="rounded-md border border-border px-3 py-2 text-sm font-semibold transition hover:bg-muted"
+                        href={android && bank.intent ? bank.intent : bank.deeplink}
+                        key={bank.name}
+                        rel="noopener noreferrer"
+                      >
+                        {bank.name}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="flex items-start gap-3">
             {settled ? (
               <CheckCircle2 aria-hidden="true" className="mt-0.5 size-6 text-emerald-600" />
@@ -113,7 +203,9 @@ export const ResidentCheckoutPageContent = memo(function ResidentCheckoutPageCon
                   ? "Your payment is recorded."
                   : failed
                     ? "This payment did not go through."
-                    : "Confirming with your payment provider…"}
+                    : qr
+                      ? "Waiting for your payment…"
+                      : "Confirming with your payment provider…"}
               </p>
               <p className="text-sm leading-5 text-muted-foreground">
                 {settled

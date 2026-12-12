@@ -66,6 +66,7 @@ export function Panel({
 }
 
 export function Input({
+  autoComplete,
   defaultValue,
   hint,
   label,
@@ -80,6 +81,8 @@ export function Input({
   type = "text",
   value,
 }: {
+  /** e.g. "new-password", so a browser never fills the account's own password into a third-party one. */
+  autoComplete?: string;
   defaultValue?: string | number;
   /** Small helper line under the field — why it is locked, what format to use. */
   hint?: ReactNode;
@@ -106,6 +109,7 @@ export function Input({
           "h-11 rounded-md border border-border bg-background px-3 text-sm font-normal outline-none focus:border-role-admin",
           readOnly && "cursor-not-allowed bg-muted/50 text-muted-foreground",
         )}
+        autoComplete={autoComplete}
         defaultValue={defaultValue}
         max={max}
         min={min}

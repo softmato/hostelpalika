@@ -63,7 +63,7 @@ func shadowPhase8(args []string) error {
 	// 1. gateway jobs
 	httpc := &http.Client{Timeout: 15 * time.Second}
 	gw := &gateway.Service{DB: db, Audit: log, SiteURL: cfg.AppURL, Production: true, Now: time.Now,
-		Providers: map[string]gateway.Provider{"ESEWA": &gateway.ESewa{HTTP: httpc, Now: time.Now}, "KHALTI": &gateway.Khalti{HTTP: httpc, Now: time.Now}}}
+		Providers: map[string]gateway.Provider{"ESEWA": &gateway.ESewa{HTTP: httpc, Now: time.Now}, "KHALTI": &gateway.Khalti{HTTP: httpc, Now: time.Now}, "FONEPAY": &gateway.Fonepay{HTTP: httpc, Now: time.Now}}}
 	now := time.Now()
 	for _, job := range []struct{ name, tsTrigger, goTrigger string }{{"gateway-health", "CRON", "SHADOW"}, {"gateway-settlement-recon", "CRON_SETTLEMENT", "SHADOW_SETTLEMENT"}} {
 		ts, err := latestRuns(ctx, db, job.tsTrigger)

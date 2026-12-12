@@ -57,6 +57,14 @@ const gatewayConfigSchema = new Schema(
      */
     merchantCode: { type: String, trim: true },
     /**
+     * Fonepay only: the public half of the hostel's RSA key (base64 SPKI DER).
+     *
+     * Kept in the clear on purpose. It is what the owner sends their bank, and
+     * showing it must never mean decrypting the private half, which lives sealed
+     * in `EncryptedSecret` and never leaves the server.
+     */
+    publicKey: { type: String, default: null },
+    /**
      * Which of the provider's environments this entry talks to.
      *
      * Stored per entry rather than inferred from `NODE_ENV` so a production
@@ -207,6 +215,8 @@ export type GatewayConfig = {
   merchantCode?: string | null;
   mode?: GatewayMode;
   provider: GatewayProviderName;
+  /** Fonepay's public key, base64 SPKI. */
+  publicKey?: string | null;
 };
 
 type ProfileWithGateways = { gateways?: GatewayConfig[] | null } | null;

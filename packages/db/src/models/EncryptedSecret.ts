@@ -19,10 +19,12 @@ import { Schema, model, models } from "mongoose";
  * plaintext field, deliberately — a searchable secret is a secret that leaks
  * through its own index. The only lookup is by owner and purpose.
  *
- * What this collection may hold: merchant codes' signing secrets and webhook
- * verification secrets. What it must never hold (target §6.7): bank login
- * credentials, an owner's personal banking password, or card details. We keep
- * enough to request a payment and verify one, and nothing else.
+ * What this collection may hold: merchant codes' signing secrets, webhook
+ * verification secrets, and a merchant API login a bank issues for the API alone
+ * (Fonepay's username and password, which open nothing but QR creation and
+ * status). What it must never hold (target §6.7): an owner's internet-banking
+ * login, a personal banking password, or card details. We keep enough to request
+ * a payment and verify one, and nothing else.
  */
 
 const encryptedSecretSchema = new Schema(
@@ -47,7 +49,13 @@ const encryptedSecretSchema = new Schema(
      */
     purpose: {
       type: String,
-      enum: ["GATEWAY_SECRET", "GATEWAY_WEBHOOK_SECRET"],
+      enum: [
+        "GATEWAY_SECRET",
+        "GATEWAY_WEBHOOK_SECRET",
+        // Fonepay's merchant API login: issued by the bank for the API alone.
+        "GATEWAY_USERNAME",
+        "GATEWAY_PASSWORD",
+      ],
       required: true,
     },
 

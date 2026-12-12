@@ -2810,6 +2810,19 @@ export const GATEWAY_PROVIDERS = ["ESEWA", "FONEPAY", "KHALTI"] as const;
 export type GatewayProviderName = (typeof GATEWAY_PROVIDERS)[number];
 
 /**
+ * The gateways payment setup shows. eSewa and Khalti are built on both servers
+ * but hidden until their merchant keys exist; showing one again is adding it
+ * here and to `SHOWN_ONLINE_GATEWAYS` in `finance-api.ts`.
+ */
+export const SHOWN_GATEWAYS: readonly GatewayProviderName[] = ["FONEPAY"];
+
+type GatewaySecretView = {
+  configured: boolean;
+  fingerprint: string | null;
+  rotatedAt: string | null;
+};
+
+/**
  * One provider's setup.
  *
  * The signing secret is **write-only in both directions** — there is no field
@@ -2831,18 +2844,16 @@ export type GatewayConfig = {
   lastVerifiedAt: string | null;
   merchantCode: string | null;
   mode: string;
+  /** Fonepay's API password, described never returned. Null for other providers. */
+  password: GatewaySecretView | null;
   payable: boolean;
   provider: string;
-  secret: {
-    configured: boolean;
-    fingerprint: string | null;
-    rotatedAt: string | null;
-  };
-  webhookSecret: {
-    configured: boolean;
-    fingerprint: string | null;
-    rotatedAt: string | null;
-  };
+  /** Fonepay's public key (base64), for the owner to send their bank. */
+  publicKey: string | null;
+  secret: GatewaySecretView;
+  /** Fonepay's API username, described never returned. Null for other providers. */
+  username: GatewaySecretView | null;
+  webhookSecret: GatewaySecretView;
 };
 
 /** Even the read wants `managePaymentProfile` — it lists merchant codes. */
@@ -2866,10 +2877,16 @@ export async function listGateways() {
 export async function saveGateway(input: {
   accountKind?: "MERCHANT" | "PERSONAL";
   enabled?: boolean;
+  /** Fonepay: make the key pair on the server; only the public half comes back. */
+  generateKey?: boolean;
   merchantCode?: string;
   mode?: "LIVE" | "SANDBOX";
+  password?: string;
+  /** Required by the server for any change to a key, a login or the merchant code. */
+  pin?: string;
   provider: GatewayProviderName;
   secret?: string;
+  username?: string;
   webhookSecret?: string;
 }) {
   const response = await api.put<ApiEnvelope<{ gateways: GatewayConfig[] }>>(
@@ -2878,6 +2895,16 @@ export async function saveGateway(input: {
   );
 
   return unwrap(response).gateways;
+}
+
+/** `POST .../payment-gateways/test`: logs in to Fonepay with what is stored. Pays nothing. */
+export async function testGateway(provider: GatewayProviderName) {
+  const response = await api.post<ApiEnvelope<{ ok: boolean; sandbox: boolean; testedAt: string }>>(
+    "/hostel-admin/finance/payment-gateways/test",
+    { provider },
+  );
+
+  return unwrap(response);
 }
 
 export async function deleteGateway(provider: GatewayProviderName) {

@@ -3,6 +3,7 @@ package financeadmin
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
+	"github.com/softmato/hostelpalika/server/internal/modules/gateway"
 	"github.com/softmato/hostelpalika/server/internal/modules/opsscope"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -26,6 +28,7 @@ func (h *Handler) registerGateways(v1 *gin.RouterGroup) {
 	v1.GET("/hostel-admin/finance/payment-gateways", httpx.ETag(), h.listGateways)
 	v1.PUT("/hostel-admin/finance/payment-gateways", h.saveGateway)
 	v1.DELETE("/hostel-admin/finance/payment-gateways", h.deleteGateway)
+	v1.POST("/hostel-admin/finance/payment-gateways/test", h.testGateway)
 	v1.GET("/hostel-admin/finance/payment-profile", httpx.ETag(), h.getProfile)
 	v1.PATCH("/hostel-admin/finance/payment-profile", h.patchProfile)
 }
@@ -34,7 +37,7 @@ var gatewayProviders = []string{"ESEWA", "FONEPAY", "KHALTI"}
 
 var gatewayRequirements = map[string][2]string{ // merchant code label, secret label
 	"ESEWA":   {"Product code (eSewa calls it the merchant/service code)", "Secret key"},
-	"FONEPAY": {"Merchant code (issued by your bank, not by Fonepay)", "Shared secret"},
+	"FONEPAY": {"Terminal ID (from your bank's Fonepay team)", "Private key"},
 	"KHALTI":  {"", "Live secret key (from the Khalti merchant dashboard)"},
 }
 
@@ -51,7 +54,22 @@ type gatewayDoc struct {
 	MerchantCode *string    `bson:"merchantCode"`
 	Mode         string     `bson:"mode"`
 	Provider     string     `bson:"provider"`
+	// PublicKey is Fonepay's public half (base64 SPKI), kept in the clear on
+	// purpose: it is what the owner sends their bank, and showing it must not
+	// mean decrypting the private half.
+	PublicKey *string `bson:"publicKey"`
 }
+
+// credentialPurposes are the sealed values each provider takes, beyond the
+// merchant code. Fonepay's merchant API needs a login as well as its key.
+func credentialPurposes(provider string) []string {
+	if provider == "FONEPAY" {
+		return []string{"GATEWAY_SECRET", "GATEWAY_USERNAME", "GATEWAY_PASSWORD"}
+	}
+	return []string{"GATEWAY_SECRET"}
+}
+
+var credentialLabels = map[string]string{"GATEWAY_USERNAME": "Fonepay username", "GATEWAY_PASSWORD": "Fonepay password"}
 
 func (g *gatewayDoc) eligible() bool {
 	return g != nil && g.AccountKind != "PERSONAL" && (g.Provider == "KHALTI" || (g.MerchantCode != nil && *g.MerchantCode != ""))
@@ -137,8 +155,22 @@ func (h *Handler) gatewayViews(ctx context.Context, hostel bson.ObjectID) ([]ord
 		if err != nil {
 			return nil, err
 		}
+		// Fonepay's login is described like its key: set or not, a fingerprint and
+		// a date. Other providers have none, and say so with null.
+		var username, password any
+		if provider == "FONEPAY" {
+			u, err := h.describeSecret(ctx, hostel, provider, "GATEWAY_USERNAME")
+			if err != nil {
+				return nil, err
+			}
+			pw, err := h.describeSecret(ctx, hostel, provider, "GATEWAY_PASSWORD")
+			if err != nil {
+				return nil, err
+			}
+			username, password = u, pw
+		}
 		kind, mode := "MERCHANT", "SANDBOX"
-		var enabledAt, health, lastEvent, lastVerified, merchant any
+		var enabledAt, health, lastEvent, lastVerified, merchant, publicKey any
 		enabled := false
 		if g != nil {
 			if g.AccountKind != "" {
@@ -151,11 +183,12 @@ func (h *Handler) gatewayViews(ctx context.Context, hostel bson.ObjectID) ([]ord
 			if g.HealthStatus != nil && *g.HealthStatus != "" && *g.HealthStatus != "UNKNOWN" {
 				health = ordered.Map{{Key: "detail", Value: strOrNil(g.HealthDetail)}, {Key: "status", Value: *g.HealthStatus}}
 			}
-			lastEvent, lastVerified, merchant = isoOrNil(g.LastEventAt), isoOrNil(g.LastVerified), strOrNil(g.MerchantCode)
+			lastEvent, lastVerified, merchant, publicKey = isoOrNil(g.LastEventAt), isoOrNil(g.LastVerified), strOrNil(g.MerchantCode), strOrNil(g.PublicKey)
 		}
 		out = append(out, ordered.Map{{Key: "accountKind", Value: kind}, {Key: "blockedReason", Value: h.blockedReason(g)}, {Key: "enabled", Value: enabled}, {Key: "enabledAt", Value: enabledAt},
 			{Key: "health", Value: health}, {Key: "lastEventAt", Value: lastEvent}, {Key: "lastVerifiedAt", Value: lastVerified}, {Key: "merchantCode", Value: merchant}, {Key: "mode", Value: mode},
-			{Key: "payable", Value: h.payable(g)}, {Key: "provider", Value: provider}, {Key: "secret", Value: secret}, {Key: "webhookSecret", Value: webhook}})
+			{Key: "password", Value: password}, {Key: "payable", Value: h.payable(g)}, {Key: "provider", Value: provider}, {Key: "publicKey", Value: publicKey}, {Key: "secret", Value: secret},
+			{Key: "username", Value: username}, {Key: "webhookSecret", Value: webhook}})
 	}
 	return out, nil
 }
@@ -245,9 +278,23 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	merchant, hasMerchant := f.Str("merchantCode", valid.S{Opt: true, Trim: true, Max: 64})
 	mode, _ := f.Enum("mode", true, &sandbox, "LIVE", "SANDBOX")
 	provider, _ := f.Enum("provider", false, nil, gatewayProviders...)
-	secret, _ := f.Str("secret", valid.S{Opt: true, Min: 1, Max: 512})
+	// A Fonepay private key is ~1.7 KB as PEM; 8 KB still refuses a pasted file.
+	secret, _ := f.Str("secret", valid.S{Opt: true, Min: 1, Max: 8192})
 	webhook, _ := f.Str("webhookSecret", valid.S{Opt: true, Min: 1, Max: 512})
+	username, _ := f.Str("username", valid.S{Opt: true, Min: 1, Max: 128})
+	password, _ := f.Str("password", valid.S{Opt: true, Min: 1, Max: 256})
+	generateKey, _ := f.Bool("generateKey", true, nil)
+	pin, _ := f.Str("pin", valid.S{Opt: true, Re: pinRe, ReMsg: "Enter your 4-digit PIN."})
 	requested, _ := f.Str("hostelId", valid.S{Opt: true})
+	if provider != "FONEPAY" {
+		for key, set := range map[string]bool{"username": username != "", "password": password != "", "generateKey": generateKey} {
+			if set {
+				f.Is.Add(key, "Only Fonepay takes this.")
+			}
+		}
+	} else if generateKey && secret != "" {
+		f.Is.Add("secret", "Paste a key or generate one, not both.")
+	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
@@ -263,15 +310,65 @@ func (h *Handler) saveGateway(c *gin.Context) {
 		return
 	}
 	existing := findGateway(list, provider)
-	for purpose, plain := range map[string]string{"GATEWAY_SECRET": secret, "GATEWAY_WEBHOOK_SECRET": webhook} {
-		if plain != "" {
-			if err := h.putSecret(c, p, hostel, provider, purpose, plain); err != nil {
+	var publicKey *string
+	if existing != nil {
+		publicKey = existing.PublicKey
+	}
+	// A Fonepay key is read before anything is stored: a key that cannot sign
+	// would fail only when a resident pays. It is stored as Fonepay's own shape
+	// (base64 PKCS#8) whatever it was pasted as, and its public half is kept.
+	if provider == "FONEPAY" && (secret != "" || generateKey) {
+		var private, public string
+		if generateKey {
+			private, public, err = gateway.GenerateFonepayKey()
+		} else if key, kerr := gateway.ParseFonepayKey(secret); kerr != nil {
+			err = httpx.NewError(http.StatusBadRequest, "GATEWAY_KEY_INVALID", "That private key could not be used: "+kerr.Error()+".", nil)
+		} else {
+			private, public, err = gateway.FonepayKeyStrings(key)
+		}
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		secret, publicKey = private, &public
+	}
+	// Who receives the rent is the one thing on this screen a stolen session would
+	// change, so every change to it carries the PIN, as a balance adjustment does.
+	// The PIN is checked before anything is written.
+	merchantChanged := hasMerchant && (existing == nil || existing.MerchantCode == nil || *existing.MerchantCode != merchant) && merchant != ""
+	credentialsChanged := secret != "" || webhook != "" || username != "" || password != ""
+	if credentialsChanged || merchantChanged {
+		if p.TemporaryCredentialID != "" {
+			httpx.Fail(c, httpx.NewError(http.StatusForbidden, "TEMPORARY_ACCESS_FORBIDDEN", "Temporary access cannot change where payments go.", nil))
+			return
+		}
+		if pin == "" {
+			httpx.Fail(c, httpx.NewError(http.StatusBadRequest, "LOCK_PIN_REQUIRED", "Enter your PIN to change where payments go.", nil))
+			return
+		}
+		if h.LockPin == nil {
+			httpx.Fail(c, errors.New("payment gateways: no PIN check wired"))
+			return
+		}
+		if err := h.LockPin(c, p.UserID, pin); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
+	written := []string{}
+	for _, w := range []struct{ purpose, plain string }{{"GATEWAY_SECRET", secret}, {"GATEWAY_WEBHOOK_SECRET", webhook}, {"GATEWAY_USERNAME", username}, {"GATEWAY_PASSWORD", password}} {
+		if w.plain != "" {
+			if err := h.putSecret(c, p, hostel, provider, w.purpose, w.plain); err != nil {
 				httpx.Fail(c, err)
 				return
 			}
+			written = append(written, w.purpose)
 		}
 	}
 	next := gatewayDoc{AccountKind: kind, Mode: mode, Provider: provider}
+	if provider == "FONEPAY" {
+		next.PublicKey = publicKey
+	}
 	if hasMerchant {
 		if merchant != "" {
 			next.MerchantCode = &merchant
@@ -307,9 +404,15 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	if secret != "" {
 		state += " (secret written)"
 	}
+	if generateKey {
+		state += " (key generated)"
+	}
 	if err := h.auditProfile(c, p, hostel, audit.Finance{Action: "GATEWAY_CONFIG_UPDATED", Reason: provider + " " + kind + " " + mode + state, Source: "GATEWAY_CONFIG_EDITOR"}); err != nil {
 		httpx.Fail(c, err)
 		return
+	}
+	if len(written) > 0 || merchantChanged {
+		h.alertPayoutChange(c, hostel, provider, p)
 	}
 	views, err := h.gatewayViews(c, hostel)
 	if err != nil {
@@ -329,12 +432,18 @@ func (h *Handler) assertEnablable(ctx context.Context, hostel bson.ObjectID, g *
 	if g.Mode != "LIVE" {
 		return nil
 	}
-	s, err := h.describeSecret(ctx, hostel, g.Provider, "GATEWAY_SECRET")
-	if err != nil {
-		return err
-	}
-	if !s.Configured {
-		return finance.Err("GATEWAY_NOT_CONFIGURED", "Enter the "+strings.ToLower(gatewayRequirements[g.Provider][1])+" before going live.")
+	for _, purpose := range credentialPurposes(g.Provider) {
+		s, err := h.describeSecret(ctx, hostel, g.Provider, purpose)
+		if err != nil {
+			return err
+		}
+		if !s.Configured {
+			label, ok := credentialLabels[purpose]
+			if !ok {
+				label = strings.ToLower(gatewayRequirements[g.Provider][1])
+			}
+			return finance.Err("GATEWAY_NOT_CONFIGURED", "Enter the "+label+" before going live.")
+		}
 	}
 	return nil
 }
@@ -344,12 +453,15 @@ func (h *Handler) assertEnablable(ctx context.Context, hostel bson.ObjectID, g *
 // saving a gateway unchanged tried to upsert a second profile for the hostel and
 // failed on its unique index (FIN-10). A matched slot is enough here.
 func (h *Handler) writeGateway(ctx context.Context, hostel bson.ObjectID, g *gatewayDoc, p *authz.Principal) error {
-	var enabled, merchant any
+	var enabled, merchant, publicKey any
 	if g.EnabledAt != nil {
 		enabled = *g.EnabledAt
 	}
 	if g.MerchantCode != nil {
 		merchant = *g.MerchantCode
+	}
+	if g.PublicKey != nil {
+		publicKey = *g.PublicKey
 	}
 	var me any
 	if id, err := bson.ObjectIDFromHex(p.UserID); err == nil {
@@ -359,12 +471,12 @@ func (h *Handler) writeGateway(ctx context.Context, hostel bson.ObjectID, g *gat
 	at := nowMS()
 	res, err := col.UpdateOne(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "gateways.provider", Value: g.Provider}}, bson.D{{Key: "$set", Value: bson.D{{Key: "gateways.$.accountKind", Value: g.AccountKind},
 		{Key: "gateways.$.enabledAt", Value: enabled}, {Key: "gateways.$.merchantCode", Value: merchant}, {Key: "gateways.$.mode", Value: g.Mode},
-		{Key: "gateways.$.updatedBy", Value: me}, {Key: "updatedAt", Value: at}}}})
+		{Key: "gateways.$.publicKey", Value: publicKey}, {Key: "gateways.$.updatedBy", Value: me}, {Key: "updatedAt", Value: at}}}})
 	if err != nil || res.MatchedCount > 0 {
 		return err
 	}
 	entry := bson.D{{Key: "provider", Value: g.Provider}, {Key: "accountKind", Value: g.AccountKind}, {Key: "merchantCode", Value: merchant}, {Key: "mode", Value: g.Mode}, {Key: "enabledAt", Value: enabled},
-		{Key: "healthStatus", Value: "UNKNOWN"}, {Key: "updatedBy", Value: me}}
+		{Key: "publicKey", Value: publicKey}, {Key: "healthStatus", Value: "UNKNOWN"}, {Key: "updatedBy", Value: me}}
 	_, err = col.UpdateOne(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "gateways.provider", Value: bson.D{{Key: "$ne", Value: g.Provider}}}},
 		bson.D{{Key: "$push", Value: bson.D{{Key: "gateways", Value: entry}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: at}}},
 			{Key: "$setOnInsert", Value: bson.D{{Key: "createdBy", Value: me}, {Key: "hostelId", Value: hostel}, {Key: "createdAt", Value: at}, {Key: "__v", Value: 0}}}}, options.UpdateOne().SetUpsert(true))

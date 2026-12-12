@@ -48,14 +48,11 @@ export async function GET(request: NextRequest) {
   }
 }
 
-const saveSchema = gatewayConfigSaveSchema.extend({
-  hostelId: z.string().optional(),
-});
 
 export async function PUT(request: NextRequest) {
   try {
     const principal = await requireHostelCapability(request, "managePaymentProfile");
-    const input = saveSchema.parse(await request.json());
+    const input = gatewayConfigSaveSchema.parse(await request.json());
     const hostelId = resolveAdminHostelId(principal, input.hostelId);
 
     return successResponse(

@@ -2,13 +2,24 @@ import { Types } from "mongoose";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
+import { confirmWithLockPin } from "@/modules/auth/lock-pin.service";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
+import { notifyGatewayChanged } from "@/modules/finance/finance-notify";
+import {
+  fonepayKeyStrings,
+  generateFonepayKey,
+  parseFonepayKey,
+  testFonepayLogin,
+} from "@/modules/finance/gateway/fonepay.provider";
+import type { GatewayCredentials } from "@/modules/finance/gateway/provider.types";
 import {
   describeSecret,
   isGatewayPayable,
   isProduction,
   putSecret,
+  readSecret,
+  type SecretPurpose,
 } from "@/modules/finance/gateway/secret-store";
 import { EncryptedSecretModel } from "@hostel/db/models/EncryptedSecret";
 import {
@@ -62,11 +73,17 @@ export type GatewayConfigView = {
   lastVerifiedAt: string | null;
   merchantCode: string | null;
   mode: GatewayMode;
+  /** Fonepay's API password: set or not, never the value. Null for other providers. */
+  password: GatewaySecretView | null;
   /** Why this entry cannot be enabled, in words for the owner. Null when it can. */
   blockedReason: string | null;
   /** Whether residents are actually being offered it right now. */
   payable: boolean;
   provider: GatewayProviderName;
+  /** Fonepay's public key (base64 SPKI), for the owner to send their bank. */
+  publicKey: string | null;
+  /** Fonepay's API username: set or not, never the value. Null for other providers. */
+  username: GatewaySecretView | null;
   secret: GatewaySecretView;
   webhookSecret: GatewaySecretView;
 };
@@ -81,8 +98,8 @@ export const GATEWAY_REQUIREMENTS: Record<
     secretLabel: "Secret key",
   },
   FONEPAY: {
-    merchantCodeLabel: "Merchant code (issued by your bank, not by Fonepay)",
-    secretLabel: "Shared secret",
+    merchantCodeLabel: "Terminal ID (from your bank's Fonepay team)",
+    secretLabel: "Private key",
   },
   KHALTI: {
     merchantCodeLabel: null,
@@ -147,9 +164,12 @@ export async function listGatewayConfigs(
   return Promise.all(
     GATEWAY_PROVIDERS.map(async (provider) => {
       const entry = findGateway(profile, provider);
-      const [secret, webhookSecret] = await Promise.all([
+      const fonepay = provider === "FONEPAY";
+      const [secret, webhookSecret, username, password] = await Promise.all([
         describeSecret(hostelId, provider, "GATEWAY_SECRET"),
         describeSecret(hostelId, provider, "GATEWAY_WEBHOOK_SECRET"),
+        fonepay ? describeSecret(hostelId, provider, "GATEWAY_USERNAME") : null,
+        fonepay ? describeSecret(hostelId, provider, "GATEWAY_PASSWORD") : null,
       ]);
 
       return {
@@ -174,9 +194,12 @@ export async function listGatewayConfigs(
           : null,
         merchantCode: entry?.merchantCode ?? null,
         mode: entry?.mode ?? "SANDBOX",
+        password: password ? toSecretView(password) : null,
         payable: isGatewayPayable(entry),
         provider,
+        publicKey: entry?.publicKey ?? null,
         secret: toSecretView(secret),
+        username: username ? toSecretView(username) : null,
         webhookSecret: toSecretView(webhookSecret),
       };
     }),
@@ -203,25 +226,70 @@ export async function saveGatewayConfig(
     .lean<{ gateways?: GatewayConfig[] } | null>();
 
   const existing = findGateway(profile, input.provider);
+  let secret = input.secret;
+  let publicKey = existing?.publicKey ?? null;
 
-  if (input.secret) {
-    await putSecret({
-      hostelId,
-      plaintext: input.secret,
-      principal,
-      provider: input.provider,
-      purpose: "GATEWAY_SECRET",
-    });
+  // A Fonepay key is read before anything is stored: one that cannot sign would
+  // fail only when a resident pays. Stored as Fonepay's own shape (base64 PKCS#8)
+  // whatever it was pasted as, with its public half kept for the bank.
+  if (input.provider === "FONEPAY" && (input.secret || input.generateKey)) {
+    let pair: { privateKey: string; publicKey: string };
+
+    if (input.generateKey) {
+      pair = generateFonepayKey();
+    } else {
+      try {
+        pair = fonepayKeyStrings(parseFonepayKey(input.secret ?? ""));
+      } catch (error) {
+        throw new FinanceServiceError(
+          `That private key could not be used: ${error instanceof Error ? error.message : "unreadable"}.`,
+          "GATEWAY_KEY_INVALID",
+        );
+      }
+    }
+
+    secret = pair.privateKey;
+    publicKey = pair.publicKey;
   }
 
-  if (input.webhookSecret) {
-    await putSecret({
-      hostelId,
-      plaintext: input.webhookSecret,
-      principal,
-      provider: input.provider,
-      purpose: "GATEWAY_WEBHOOK_SECRET",
-    });
+  // Who receives the rent is the one thing on this screen a stolen session would
+  // change, so every change to it carries the PIN, as a balance adjustment does,
+  // and the PIN is checked before anything is written.
+  const merchantChanged =
+    Boolean(input.merchantCode) && input.merchantCode !== (existing?.merchantCode ?? null);
+  const credentialsChanged = Boolean(
+    secret || input.webhookSecret || input.username || input.password,
+  );
+
+  if (credentialsChanged || merchantChanged) {
+    if (principal.temporaryCredentialId) {
+      throw new FinanceServiceError(
+        "Temporary access cannot change where payments go.",
+        "TEMPORARY_ACCESS_FORBIDDEN",
+      );
+    }
+
+    if (!input.pin) {
+      throw new FinanceServiceError(
+        "Enter your PIN to change where payments go.",
+        "LOCK_PIN_REQUIRED",
+      );
+    }
+
+    await confirmWithLockPin(principal.userId, input.pin);
+  }
+
+  const writes: [SecretPurpose, string | undefined][] = [
+    ["GATEWAY_SECRET", secret],
+    ["GATEWAY_WEBHOOK_SECRET", input.webhookSecret],
+    ["GATEWAY_USERNAME", input.username],
+    ["GATEWAY_PASSWORD", input.password],
+  ];
+
+  for (const [purpose, plaintext] of writes) {
+    if (plaintext) {
+      await putSecret({ hostelId, plaintext, principal, provider: input.provider, purpose });
+    }
   }
 
   const merchantCode =
@@ -235,6 +303,7 @@ export async function saveGatewayConfig(
     merchantCode,
     mode: input.mode,
     provider: input.provider,
+    publicKey: input.provider === "FONEPAY" ? publicKey : null,
   };
 
   if (input.enabled !== undefined) {
@@ -258,11 +327,114 @@ export async function saveGatewayConfig(
     reason:
       `${input.provider} ${input.accountKind} ${input.mode}` +
       `${next.enabledAt ? " enabled" : " disabled"}` +
-      `${input.secret ? " (secret written)" : ""}`,
+      `${secret ? " (secret written)" : ""}` +
+      `${input.generateKey ? " (key generated)" : ""}`,
     source: "GATEWAY_CONFIG_EDITOR",
   });
 
+  if (credentialsChanged || merchantChanged) {
+    await notifyGatewayChanged({
+      actorUserId: principal.userId,
+      hostelId,
+      provider: input.provider,
+    });
+  }
+
   return listGatewayConfigs(hostelId);
+}
+
+/** The sealed values each provider needs before it may go live. */
+function credentialPurposes(provider: GatewayProviderName): SecretPurpose[] {
+  return provider === "FONEPAY"
+    ? ["GATEWAY_SECRET", "GATEWAY_USERNAME", "GATEWAY_PASSWORD"]
+    : ["GATEWAY_SECRET"];
+}
+
+const CREDENTIAL_LABELS: Partial<Record<SecretPurpose, string>> = {
+  GATEWAY_PASSWORD: "Fonepay password",
+  GATEWAY_USERNAME: "Fonepay username",
+};
+
+/**
+ * "Check connection": does the stored Fonepay login, with this hostel's key, get
+ * past Fonepay's login? Pays nothing, creates nothing. Run once the bank has
+ * registered the public key, before switching Fonepay on — it works before the
+ * gateway is enabled, which checkout does not.
+ */
+export async function testGatewayConnection(
+  hostelId: Types.ObjectId | string,
+  provider: GatewayProviderName,
+): Promise<{ ok: true; provider: GatewayProviderName; sandbox: boolean; testedAt: string }> {
+  if (provider !== "FONEPAY") {
+    throw new FinanceServiceError(
+      "A connection check is available for Fonepay only.",
+      "GATEWAY_NOT_CONFIGURED",
+    );
+  }
+
+  await connectToDatabase();
+
+  const profile = await HostelPaymentProfileModel.findOne({ hostelId })
+    .select("gateways")
+    .lean<{ gateways?: GatewayConfig[] } | null>();
+  const entry = findGateway(profile, provider);
+
+  if (!entry?.merchantCode) {
+    throw new FinanceServiceError("Save the terminal ID first.", "GATEWAY_NOT_CONFIGURED");
+  }
+
+  let credentials: GatewayCredentials;
+
+  if (entry.mode !== "LIVE") {
+    const { FONEPAY_SANDBOX_PASSWORD, FONEPAY_SANDBOX_PRIVATE_KEY, FONEPAY_SANDBOX_TERMINAL_ID, FONEPAY_SANDBOX_USERNAME } =
+      process.env;
+
+    if (!FONEPAY_SANDBOX_TERMINAL_ID || !FONEPAY_SANDBOX_PRIVATE_KEY || !FONEPAY_SANDBOX_USERNAME || !FONEPAY_SANDBOX_PASSWORD) {
+      throw new FinanceServiceError(
+        "Fonepay's test merchant is not set up on this server. Switch to live to check your own login.",
+        "GATEWAY_NOT_CONFIGURED",
+      );
+    }
+
+    credentials = {
+      merchantCode: FONEPAY_SANDBOX_TERMINAL_ID,
+      password: FONEPAY_SANDBOX_PASSWORD,
+      provider,
+      sandbox: true,
+      secret: FONEPAY_SANDBOX_PRIVATE_KEY,
+      username: FONEPAY_SANDBOX_USERNAME,
+      webhookSecret: FONEPAY_SANDBOX_PRIVATE_KEY,
+    };
+  } else {
+    const values: Partial<Record<SecretPurpose, string>> = {};
+
+    for (const purpose of credentialPurposes(provider)) {
+      const plain = await readSecret(hostelId, provider, purpose);
+
+      if (!plain) {
+        throw new FinanceServiceError(
+          `Save the ${CREDENTIAL_LABELS[purpose] ?? "private key"} first.`,
+          "GATEWAY_NOT_CONFIGURED",
+        );
+      }
+
+      values[purpose] = plain;
+    }
+
+    credentials = {
+      merchantCode: entry.merchantCode,
+      password: values.GATEWAY_PASSWORD,
+      provider,
+      sandbox: false,
+      secret: values.GATEWAY_SECRET ?? "",
+      username: values.GATEWAY_USERNAME,
+      webhookSecret: values.GATEWAY_SECRET ?? "",
+    };
+  }
+
+  await testFonepayLogin(credentials);
+
+  return { ok: true, provider, sandbox: credentials.sandbox, testedAt: new Date().toISOString() };
 }
 
 /**
@@ -291,13 +463,15 @@ async function assertEnablable(
     return;
   }
 
-  const secret = await describeSecret(hostelId, entry.provider, "GATEWAY_SECRET");
+  for (const purpose of credentialPurposes(entry.provider)) {
+    const described = await describeSecret(hostelId, entry.provider, purpose);
 
-  if (!secret.configured) {
-    throw new FinanceServiceError(
-      `Enter the ${GATEWAY_REQUIREMENTS[entry.provider].secretLabel.toLowerCase()} before going live.`,
-      "GATEWAY_NOT_CONFIGURED",
-    );
+    if (!described.configured) {
+      const label =
+        CREDENTIAL_LABELS[purpose] ?? GATEWAY_REQUIREMENTS[entry.provider].secretLabel.toLowerCase();
+
+      throw new FinanceServiceError(`Enter the ${label} before going live.`, "GATEWAY_NOT_CONFIGURED");
+    }
   }
 }
 
@@ -321,6 +495,7 @@ async function writeEntry(
     "gateways.$.enabledAt": entry.enabledAt ?? null,
     "gateways.$.merchantCode": entry.merchantCode ?? null,
     "gateways.$.mode": entry.mode,
+    "gateways.$.publicKey": entry.publicKey ?? null,
     "gateways.$.updatedBy": principal.userId,
   };
 

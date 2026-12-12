@@ -15,14 +15,17 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
+	"github.com/softmato/hostelpalika/server/internal/modules/gateway"
 	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/modules/ledger"
+	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/opsscope"
 	"github.com/softmato/hostelpalika/server/internal/modules/referrals"
 	"github.com/softmato/hostelpalika/server/internal/modules/reports"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
+	"github.com/softmato/hostelpalika/server/internal/platform/config"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/realtime"
@@ -46,8 +49,15 @@ type Handler struct {
 	// The all-branches document reads the branch summary and the performance report.
 	Branches *hostels.Admin
 	Reports  *reports.Admin
-	// LockPin is the auth module's ConfirmLockPin: a balance adjustment carries the PIN.
+	// LockPin is the auth module's ConfirmLockPin: a balance adjustment carries the
+	// PIN, and so does any change to where online payments go.
 	LockPin func(ctx context.Context, userID, pin string) error
+	// Fonepay is the checkout's own adapter (one token cache), for "Check connection".
+	Fonepay *gateway.Fonepay
+	// Sandbox is the server's test merchants, for checking a gateway in test mode.
+	Sandbox map[string]config.GatewayCredentials
+	// Notify tells a hostel's admins their payout details changed.
+	Notify *notifications.Service
 }
 
 // Register mounts the claim review, cash and void routes; the other groups add theirs.

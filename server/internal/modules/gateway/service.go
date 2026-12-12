@@ -70,6 +70,7 @@ type intentRow struct {
 	Mode           string         `bson:"mode"`
 	Provider       string         `bson:"provider"`
 	ProviderTxnID  *string        `bson:"providerTxnId"`
+	QR             bson.Raw       `bson:"qr"`
 	Reference      string         `bson:"reference"`
 	ResidentID     bson.ObjectID  `bson:"residentId"`
 	SettledEventID *bson.ObjectID `bson:"settledEventId"`
@@ -123,7 +124,7 @@ func (s *Service) Credentials(ctx context.Context, hostel bson.ObjectID, provide
 			if !ok {
 				return Credentials{}, finance.Err("GATEWAY_NOT_CONFIGURED", fmt.Sprintf("Sandbox credentials for %s are not configured. Set %s_SANDBOX_MERCHANT_CODE and %s_SANDBOX_SECRET.", provider, provider, provider))
 			}
-			return Credentials{MerchantCode: sb.MerchantCode, Provider: provider, Secret: sb.Secret, WebhookSecret: sb.WebhookSecret, Sandbox: true}, nil
+			return Credentials{MerchantCode: sb.MerchantCode, Provider: provider, Secret: sb.Secret, WebhookSecret: sb.WebhookSecret, Username: sb.Username, Password: sb.Password, Sandbox: true}, nil
 		}
 		secret, err := s.readSecret(ctx, hostel, provider, "GATEWAY_SECRET")
 		if err != nil {
@@ -136,7 +137,21 @@ func (s *Service) Credentials(ctx context.Context, hostel bson.ObjectID, provide
 		if err != nil || webhook == "" {
 			webhook = secret // a webhook key is optional
 		}
-		return Credentials{MerchantCode: merchant, Provider: provider, Secret: secret, WebhookSecret: webhook}, nil
+		creds := Credentials{MerchantCode: merchant, Provider: provider, Secret: secret, WebhookSecret: webhook}
+		if provider == "FONEPAY" {
+			// Fonepay signs with the key and logs in with these; both are sealed
+			// like the key, each under its own purpose.
+			if creds.Username, err = s.readSecret(ctx, hostel, provider, "GATEWAY_USERNAME"); err != nil {
+				return Credentials{}, err
+			}
+			if creds.Password, err = s.readSecret(ctx, hostel, provider, "GATEWAY_PASSWORD"); err != nil {
+				return Credentials{}, err
+			}
+			if creds.Username == "" || creds.Password == "" {
+				return Credentials{}, finance.Err("GATEWAY_NOT_CONFIGURED", "This hostel's Fonepay login is missing. Re-enter it in payment setup.")
+			}
+		}
+		return creds, nil
 	}
 	return Credentials{}, notSetUp
 }
@@ -238,7 +253,7 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 		_, err = s.intents().InsertOne(ctx, bson.D{{Key: "_id", Value: id}, {Key: "hostelId", Value: r.HostelID}, {Key: "residentId", Value: r.ID}, {Key: "invoiceId", Value: inv.ID},
 			{Key: "provider", Value: provider}, {Key: "mode", Value: mode}, {Key: "reference", Value: reference}, {Key: "attempt", Value: attempt}, {Key: "amount", Value: amount},
 			{Key: "status", Value: "CREATED"}, {Key: "providerTxnId", Value: intent.ProviderRef}, {Key: "expiresAt", Value: expires}, {Key: "verifyCount", Value: 0},
-			{Key: "settledEventId", Value: nil}, {Key: "createdBy", Value: createdBy}, {Key: "createdAt", Value: at}, {Key: "updatedAt", Value: at}, {Key: "__v", Value: 0}})
+			{Key: "settledEventId", Value: nil}, {Key: "qr", Value: qrOrNil(intent.QR)}, {Key: "createdBy", Value: createdBy}, {Key: "createdAt", Value: at}, {Key: "updatedAt", Value: at}, {Key: "__v", Value: 0}})
 		if mongo.IsDuplicateKeyError(err) && try < attemptRetries {
 			continue
 		}
@@ -248,6 +263,13 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 		return ordered.Map{{Key: "amount", Value: amount}, {Key: "expiresAt", Value: expires.Format("2006-01-02T15:04:05.000Z")}, {Key: "handoff", Value: intent.Handoff},
 			{Key: "intentId", Value: id.Hex()}, {Key: "provider", Value: provider}, {Key: "reference", Value: reference}, {Key: "sandbox", Value: creds.Sandbox}, {Key: "status", Value: "CREATED"}}, nil
 	}
+}
+
+func qrOrNil(m ordered.Map) any {
+	if m == nil {
+		return nil
+	}
+	return m
 }
 
 func lower(s string) string {
@@ -432,8 +454,14 @@ func (s *Service) CheckoutStatus(ctx context.Context, p *authz.Principal, refere
 			settled, status = out.Settled, out.Status
 		}
 	}
+	// The QR is shown only while it can still be paid: a settled, failed or
+	// expired attempt's code would take the money a second time or for nothing.
+	var qr any
+	if status == "CREATED" && len(in.QR) > 0 && in.ExpiresAt.After(s.Now()) {
+		qr = ordered.Raw(in.QR)
+	}
 	return ordered.Map{{Key: "amount", Value: in.Amount}, {Key: "expiresAt", Value: in.ExpiresAt.UTC().Format("2006-01-02T15:04:05.000Z")}, {Key: "invoiceId", Value: in.InvoiceID.Hex()},
-		{Key: "provider", Value: in.Provider}, {Key: "reference", Value: in.Reference}, {Key: "sandbox", Value: in.Mode == "SANDBOX"}, {Key: "settled", Value: settled}, {Key: "status", Value: status}}, nil
+		{Key: "provider", Value: in.Provider}, {Key: "qr", Value: qr}, {Key: "reference", Value: in.Reference}, {Key: "sandbox", Value: in.Mode == "SANDBOX"}, {Key: "settled", Value: settled}, {Key: "status", Value: status}}, nil
 }
 
 // Callback is handleProviderCallback. The reference is read unverified only to

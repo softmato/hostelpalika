@@ -383,6 +383,55 @@ export async function notifyResidentOfClaim(input: {
  * **Never throws.** It is called from a scheduled job that has other hostels to
  * get to.
  */
+/**
+ * Tells every admin of the hostel that where its online rent goes just changed.
+ * A stolen session that swapped the merchant is caught by the owner's phone, not
+ * by a later reconciliation. Failures are logged; the change already happened and
+ * was audited. Go: `financeadmin.alertPayoutChange`.
+ */
+export async function notifyGatewayChanged(input: {
+  actorUserId: string;
+  hostelId: Types.ObjectId | string;
+  provider: string;
+}): Promise<void> {
+  try {
+    const [hostelName, admins] = await Promise.all([
+      getHostelName(input.hostelId),
+      resolveHostelAdminContacts(input.hostelId),
+    ]);
+    const providerName = input.provider.charAt(0) + input.provider.slice(1).toLowerCase();
+    const body =
+      `${providerName} payout details for ${hostelName || "your hostel"} were changed. ` +
+      "If you or your team did not do this, open payment setup now and change your password.";
+
+    await Promise.all(
+      admins
+        .filter((admin) => admin.userId)
+        .map((admin) =>
+          createInAppNotification({
+            body,
+            category: "PAYMENT",
+            createdBy: input.actorUserId,
+            data: { provider: input.provider, type: "GATEWAY_CHANGED" },
+            hostelId: input.hostelId.toString(),
+            priority: "HIGH",
+            title: "Payout details changed",
+            userId: String(admin.userId),
+          }),
+        ),
+    );
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        action: "gateway_change_alert_failed",
+        level: "warn",
+        message: error instanceof Error ? error.message : "Unknown notification error",
+        provider: input.provider,
+      }),
+    );
+  }
+}
+
 export async function notifyGatewayUnhealthy(input: {
   detail: string;
   hostelId: Types.ObjectId | string;

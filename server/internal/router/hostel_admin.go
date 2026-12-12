@@ -7,6 +7,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/bookings"
 	"github.com/softmato/hostelpalika/server/internal/modules/files"
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
+	"github.com/softmato/hostelpalika/server/internal/modules/gateway"
 	"github.com/softmato/hostelpalika/server/internal/modules/hostelreferrals"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
@@ -54,6 +55,9 @@ type shared struct {
 	Evidence *finance.Reader
 	LLM      *llm.Router
 	AppURL   func(path string) string
+	// Fonepay is one adapter for checkout and payment setup, so they share its
+	// login-token cache.
+	Fonepay  *gateway.Fonepay
 	Outbound string
 	J        *jobHosts // the instances the scheduled jobs run on
 }

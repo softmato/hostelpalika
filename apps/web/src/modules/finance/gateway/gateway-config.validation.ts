@@ -38,9 +38,36 @@ export const gatewayConfigSaveSchema = z.object({
    * deletion — deleting a key is `DELETE`, and a blank field is far more often a
    * form that failed to populate.
    */
-  secret: z.string().min(1).max(512).optional(),
+  // A Fonepay private key is ~1.7 KB as PEM; 8 KB still refuses a pasted file.
+  secret: z.string().min(1).max(8192).optional(),
   /** Only where the provider issues a second key for callbacks. */
   webhookSecret: z.string().min(1).max(512).optional(),
+  /** Fonepay only: the merchant API login the bank issued. Write-only, like the key. */
+  username: z.string().min(1).max(128).optional(),
+  password: z.string().min(1).max(256).optional(),
+  /**
+   * Fonepay only: make the RSA key pair on the server instead of pasting one. The
+   * private half never leaves it; the owner sends the bank the public half.
+   */
+  generateKey: z.boolean().optional(),
+  /**
+   * The app lock PIN. Required whenever the save changes where online payments
+   * go — a key, a login or the merchant code — and checked before anything is
+   * written, as a balance adjustment is.
+   */
+  pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN.").optional(),
+  /** Platform staff acting on a hostel; a hostel's own staff leave it out. */
+  hostelId: z.string().optional(),
+}).superRefine((input, ctx) => {
+  if (input.provider !== "FONEPAY") {
+    for (const key of ["username", "password", "generateKey"] as const) {
+      if (input[key]) {
+        ctx.addIssue({ code: "custom", message: "Only Fonepay takes this.", path: [key] });
+      }
+    }
+  } else if (input.generateKey && input.secret) {
+    ctx.addIssue({ code: "custom", message: "Paste a key or generate one, not both.", path: ["secret"] });
+  }
 });
 
 export type GatewayConfigSaveInput = z.infer<typeof gatewayConfigSaveSchema>;

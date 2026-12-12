@@ -48,7 +48,9 @@ vi.mock("@/modules/finance/credit-balance.service", () => ({
   getCreditAmount: vi.fn().mockResolvedValue(0),
 }));
 
-vi.mock("@/modules/finance/ledger-read.service", () => ({
+vi.mock("@/modules/finance/ledger-read.service", async (importOriginal) => ({
+  // Pure helpers (paymentsJson) stay real; only the reads are faked.
+  ...(await importOriginal<typeof import("@/modules/finance/ledger-read.service")>()),
   listRecentInvoices: mocks.listRecentInvoices,
   listResidentInvoices: mocks.listResidentInvoices,
 }));
@@ -367,7 +369,7 @@ describe("the resident's view", () => {
   it("scopes the read to the caller's own resident record", async () => {
     await getResidentFinanceView({} as never);
 
-    expect(mocks.listResidentInvoices).toHaveBeenCalledWith({ hostelId, residentId });
+    expect(mocks.listResidentInvoices).toHaveBeenCalledWith({ hostelId, residentId, withPayments: true });
   });
 });
 

@@ -594,8 +594,9 @@ function GatewayPanel({
       />
 
       <Text className="text-center" variant="caption">
-        Opens the {label} app if you have it. Confirms automatically — no
-        screenshot needed.
+        {method.provider === "FONEPAY"
+          ? "Shows a QR to pay from any bank app or wallet. Confirms automatically — no screenshot needed."
+          : `Opens the ${label} app if you have it. Confirms automatically — no screenshot needed.`}
       </Text>
 
       {method.sandbox ? (

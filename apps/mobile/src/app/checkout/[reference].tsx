@@ -1,6 +1,8 @@
+import * as Sharing from "expo-sharing";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, AppState, View } from "react-native";
+import { captureRef } from "react-native-view-shot";
 
 import { AppBar } from "@/components/ui/app-bar";
 import { Glyph } from "@/components/ui/glyph";
@@ -9,14 +11,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
+import { Qr } from "@/components/ui/qr";
 import { Screen } from "@/components/ui/screen";
+import { Sheet, SheetRow } from "@/components/ui/sheet";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { readApiError } from "@/lib/api-contract";
+import { openBankApp } from "@/lib/bank-apps";
 import { isCheckoutFinished } from "@/lib/checkout";
 import { type CheckoutStatus, getCheckoutStatus } from "@/lib/finance-api";
 import { humanizeEnum } from "@/lib/format";
+import { saveSilently } from "@/lib/native-downloads";
+import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
  * Where the resident lands after a gateway handoff.
@@ -38,10 +45,20 @@ import { humanizeEnum } from "@/lib/format";
  * halts on `settled`, on a terminal status, or once the intent expires
  * (`lib/checkout.ts`). A resident who genuinely paid but whose intent expired
  * still has the manual route: the claim form.
+ *
+ * ## A QR attempt (Fonepay) is paid on this screen
+ *
+ * There is no browser hand-off: the server stored Fonepay's QR on the attempt
+ * and returns it while it can still be paid. The resident scans it with another
+ * phone, saves it and scans it from their bank app's gallery, or opens a bank
+ * app straight onto it. Polling holds at 3 s while the QR shows (the server
+ * spaces its own calls to Fonepay), and runs at once when the resident comes
+ * back to the app, which is when a payment has most likely just happened.
  */
 
 const FIRST_DELAY_MS = 2000;
 const MAX_DELAY_MS = 15_000;
+const QR_DELAY_MS = 3000;
 
 export default function CheckoutStatusScreen() {
   const { reference } = useLocalSearchParams<{ reference: string }>();
@@ -52,6 +69,9 @@ export default function CheckoutStatusScreen() {
   const [done, setDone] = useState(false);
   /** Bumped by the retry button to restart the loop from the first delay. */
   const [attempt, setAttempt] = useState(0);
+  const [banksOpen, setBanksOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const qrRef = useRef<View>(null);
 
   /*
    * The whole loop lives inside the effect.
@@ -67,8 +87,17 @@ export default function CheckoutStatusScreen() {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let delay = FIRST_DELAY_MS;
+    let inFlight = false;
+    let finished = false;
+    let showingQr = false;
 
     async function tick() {
+      if (inFlight || finished) {
+        return;
+      }
+
+      inFlight = true;
+
       try {
         const next = await getCheckoutStatus(reference);
 
@@ -78,8 +107,10 @@ export default function CheckoutStatusScreen() {
 
         setStatus(next);
         setError(null);
+        showingQr = next.qr !== null;
 
         if (isCheckoutFinished(next)) {
+          finished = true;
           setDone(true);
           return;
         }
@@ -92,11 +123,18 @@ export default function CheckoutStatusScreen() {
         // nothing about whether the provider took the money. Keep polling, and
         // keep whatever status is already on screen.
         setError(readApiError(caught));
+      } finally {
+        inFlight = false;
+      }
+
+      if (cancelled) {
+        return;
       }
 
       // Backs off geometrically: the first answer matters most, and by the
-      // tenth the resident has usually stopped watching.
-      delay = Math.min(delay * 1.6, MAX_DELAY_MS);
+      // tenth the resident has usually stopped watching. A QR on screen is the
+      // exception — the resident is paying right now.
+      delay = showingQr ? QR_DELAY_MS : Math.min(delay * 1.6, MAX_DELAY_MS);
       timer = setTimeout(() => void tick(), delay);
     }
 
@@ -104,8 +142,20 @@ export default function CheckoutStatusScreen() {
     // triggers a synchronous re-render.
     void tick();
 
+    // Back from the bank app: ask now rather than at the next tick.
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && !finished) {
+        if (timer) {
+          clearTimeout(timer);
+        }
+
+        void tick();
+      }
+    });
+
     return () => {
       cancelled = true;
+      sub.remove();
 
       if (timer) {
         clearTimeout(timer);
@@ -114,7 +164,97 @@ export default function CheckoutStatusScreen() {
   }, [attempt, reference]);
 
   const settled = status?.settled ?? false;
-  const header = <AppBar showBack title="Payment status" />;
+  const qr = !done && status?.qr ? status.qr : null;
+  const header = <AppBar showBack title={qr ? "Scan to pay" : "Payment status"} />;
+
+  /** Saves the QR as an image so a bank app can scan it from the gallery. */
+  const saveQr = async () => {
+    setSaving(true);
+
+    try {
+      const uri = await captureRef(qrRef, { format: "png", quality: 1, result: "tmpfile" });
+      const saved = await saveSilently({
+        fileName: `fonepay-qr-${status?.reference ?? "payment"}.png`,
+        mimeType: "image/png",
+        sourceUri: uri,
+        subfolder: "HostelPalika",
+      });
+
+      if (saved) {
+        toastSuccess("QR saved", "Open your bank app and scan it from your gallery.");
+      } else if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: "image/png" });
+      } else {
+        toastError("Could not save the QR", "Take a screenshot instead.");
+      }
+    } catch (caught) {
+      toastError("Could not save the QR", readApiError(caught));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openBank = async (bank: NonNullable<typeof qr>["banks"][number]) => {
+    setBanksOpen(false);
+
+    if (!(await openBankApp(bank))) {
+      toastError(`${bank.name} app didn't open`, "Save the QR and scan it from your bank app instead.");
+    }
+  };
+
+  if (qr && status) {
+    return (
+      <Screen header={header} scroll>
+        <View className="items-center gap-4 pt-1">
+          <Card className="w-full items-center gap-3">
+            <Text variant="label">Fonepay QR</Text>
+            {/* Captured for "Save QR"; collapsable off so Android keeps a native view to snapshot. */}
+            <View
+              accessibilityLabel={`Fonepay QR for ${status.reference}`}
+              className="overflow-hidden rounded-lg bg-white p-2"
+              collapsable={false}
+              ref={qrRef}
+            >
+              <Qr paper size={240} text={qr.payload} />
+            </View>
+            <Money value={status.amount} />
+            <Text className="text-center" variant="muted">
+              Scan with any bank app or wallet that takes Fonepay QR.
+            </Text>
+            {status.sandbox ? <Badge label="Test mode — no real money" tone="warning" /> : null}
+          </Card>
+
+          <View className="w-full gap-2">
+            {qr.banks.length > 0 ? (
+              <Button label="Open my bank app" onPress={() => setBanksOpen(true)} />
+            ) : null}
+            <Button
+              label="Save QR to phone"
+              loading={saving}
+              onPress={() => void saveQr()}
+              variant={qr.banks.length > 0 ? "outline" : "primary"}
+            />
+          </View>
+
+          <Card className="w-full gap-2">
+            <View className="flex-row items-center gap-2">
+              <ActivityIndicator color={colors.primary} size="small" />
+              <Text variant="caption">Waiting for your payment. This page updates by itself.</Text>
+            </View>
+            <FactRow label="Reference" value={status.reference} />
+          </Card>
+        </View>
+
+        <Sheet onClose={() => setBanksOpen(false)} open={banksOpen} title="Open your bank app">
+          <Card padding="px-0 py-1">
+            {qr.banks.map((bank) => (
+              <SheetRow key={bank.name} label={bank.name} onPress={() => void openBank(bank)} />
+            ))}
+          </Card>
+        </Sheet>
+      </Screen>
+    );
+  }
 
   if (!status && error) {
     return (

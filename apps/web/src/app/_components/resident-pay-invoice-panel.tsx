@@ -7,6 +7,7 @@ import {
   Loader2,
   Sparkles,
 } from "@/components/icons";
+import { useRouter } from "next/navigation";
 import { memo, useCallback, useState } from "react";
 
 import {
@@ -65,6 +66,9 @@ import { BillExtraRows, type BillLine } from "@/app/_components/khata-pages";
  * deciding what counts as a payment method.
  */
 
+/** Online gateways residents are offered. Add "ESEWA" / "KHALTI" back once their keys exist. */
+const SHOWN_ONLINE_GATEWAYS: readonly string[] = ["FONEPAY"];
+
 type IntentHandoff =
   | { kind: "REDIRECT"; url: string }
   | { kind: "FORM_POST"; url: string; fields: Record<string, string> }
@@ -95,8 +99,16 @@ type PayInstructions = {
  * server in the session and the payment could never complete. The form is
  * removed either way; a navigation is starting, but a failed one should not
  * leave hidden inputs holding a signature on the page.
+ *
+ * A QR (Fonepay) has no provider page: the checkout status page draws the QR the
+ * server stored on the attempt and watches for the payment.
  */
-function handOff(handoff: IntentHandoff) {
+function handOff(handoff: IntentHandoff, reference: string, push: (href: string) => void) {
+  if (handoff.kind === "QR") {
+    push(`/resident/payments/checkout/${encodeURIComponent(reference)}`);
+    return;
+  }
+
   if (handoff.kind === "REDIRECT") {
     window.location.assign(handoff.url);
     return;
@@ -135,6 +147,7 @@ function GatewayPanel({
   invoiceId: string;
   method: Extract<PayMethod, { kind: "GATEWAY" }>;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const label = PROVIDER_LABEL[method.provider];
@@ -143,18 +156,18 @@ function GatewayPanel({
     setBusy(true);
     setError("");
 
-    browserApi<{ handoff: IntentHandoff }>(residentEndpoints.checkout(invoiceId), {
+    browserApi<{ handoff: IntentHandoff; reference: string }>(residentEndpoints.checkout(invoiceId), {
       body: JSON.stringify({ provider: method.provider }),
       method: "POST",
     })
-      .then((result) => handOff(result.handoff))
+      .then((result) => handOff(result.handoff, result.reference, router.push))
       .catch((cause: Error) => {
         // The navigation never started, so the resident is still here and has to
         // be told why rather than left looking at a button that did nothing.
         setError(cause.message || `Could not open ${label}. Please try again.`);
         setBusy(false);
       });
-  }, [invoiceId, label, method.provider]);
+  }, [invoiceId, label, method.provider, router.push]);
 
   return (
     <div className="space-y-3">
@@ -171,7 +184,11 @@ function GatewayPanel({
         )}
         {busy ? `Opening ${label}…` : `Pay ${currency(amount)} with ${label}`}
       </button>
-      <p className="text-center text-[12.5px] text-muted-foreground">Confirms itself. No screenshot needed.</p>
+      <p className="text-center text-[12.5px] text-muted-foreground">
+        {method.provider === "FONEPAY"
+          ? "Shows a QR for any bank app or wallet. Confirms itself, no screenshot needed."
+          : "Confirms itself. No screenshot needed."}
+      </p>
       {method.sandbox ? (
         <p className="flex items-start gap-1.5 rounded-xl bg-amber-50 p-2.5 text-[12px] font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -246,7 +263,11 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
   const instructions = resource.data ?? null;
   const [picked, setPicked] = useState<string | null>(null);
 
-  const methods = instructions?.methods ?? [];
+  // eSewa / Khalti online checkout is hidden until their merchant keys exist;
+  // their manual wallet IDs (kind ESEWA / KHALTI) stay.
+  const methods = (instructions?.methods ?? []).filter(
+    (method) => method.kind !== "GATEWAY" || SHOWN_ONLINE_GATEWAYS.includes(method.provider),
+  );
   // **One method shown at a time** (target §11.1). The server already ranks the
   // methods — live checkouts, then QR, then wallet ids, then bank — so the one
   // open on arrival is simply the one it put first, and no client-side opinion

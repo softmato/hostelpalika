@@ -26,8 +26,11 @@ import (
 )
 
 // Credentials are one hostel's merchant keys for one provider (or the sandbox's).
+// Fonepay: MerchantCode is the terminal ID, Secret the RSA private key, and
+// Username/Password the merchant API login. Never logged, never serialised.
 type Credentials struct {
 	MerchantCode, Provider, Secret, WebhookSecret string
+	Username, Password                            string
 	Sandbox                                       bool
 }
 
@@ -42,8 +45,11 @@ type IntentRequest struct {
 // the provider's own id for it when it has one (Khalti's pidx).
 type Intent struct {
 	ExpiresAt   time.Time
-	Handoff     ordered.Map // {kind: REDIRECT, url} | {fields, kind: FORM_POST, url}
+	Handoff     ordered.Map // {kind: REDIRECT, url} | {fields, kind: FORM_POST, url} | {kind: QR, payload}
 	ProviderRef *string
+	// QR is stored on the attempt ({banks, payload}) so the checkout page can draw
+	// it again after a reload; nil for providers that redirect.
+	QR ordered.Map
 }
 
 // Claim is what a callback says happened, after its signature verified.

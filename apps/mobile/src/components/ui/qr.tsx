@@ -4,8 +4,12 @@ import { toQR } from "toqr";
 
 import { useAppTheme } from "@/hooks/use-app-theme";
 
-/** A QR code drawn as SVG squares on the page colour, with the four-module quiet zone scanners need. */
-export function Qr({ text, size }: { size: number; text: string }) {
+/**
+ * A QR code drawn as SVG squares on the page colour, with the four-module quiet
+ * zone scanners need. `paper` draws black on white whatever the theme: a payment
+ * QR is scanned by bank apps, and several of them cannot read an inverted code.
+ */
+export function Qr({ paper = false, text, size }: { paper?: boolean; size: number; text: string }) {
   const { colors } = useAppTheme();
 
   /*
@@ -26,8 +30,8 @@ export function Qr({ text, size }: { size: number; text: string }) {
 
   return (
     <Svg height={size} viewBox={`0 0 ${width} ${width}`} width={size}>
-      <Rect fill={colors.background} height={width} width={width} />
-      <Path d={d} fill={colors.foreground} />
+      <Rect fill={paper ? "#ffffff" : colors.background} height={width} width={width} />
+      <Path d={d} fill={paper ? "#000000" : colors.foreground} />
     </Svg>
   );
 }

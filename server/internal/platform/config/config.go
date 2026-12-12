@@ -173,6 +173,8 @@ type GatewayCredentials struct {
 	MerchantCode  string
 	Secret        string
 	WebhookSecret string // <P>_SANDBOX_WEBHOOK_SECRET ?? secret
+	// Fonepay only: its merchant API login (FONEPAY_SANDBOX_USERNAME / _PASSWORD).
+	Username, Password string
 }
 
 type Softmato struct {
@@ -362,14 +364,20 @@ func Parse(lookup func(string) (string, bool)) (*Config, []string, error) {
 	c.Sandbox = map[string]GatewayCredentials{}
 	for _, p := range []struct{ name, code, secret string }{
 		{"ESEWA", "EPAYTEST", "8gBm/:&EnhH.1/q"},
-		{"FONEPAY", "", ""},
 		{"KHALTI", "", ""},
 	} {
 		code := r.coalesce(p.name+"_SANDBOX_MERCHANT_CODE", p.code)
 		secret := r.coalesce(p.name+"_SANDBOX_SECRET", p.secret)
 		if code != "" && secret != "" {
-			c.Sandbox[p.name] = GatewayCredentials{code, secret, r.coalesce(p.name+"_SANDBOX_WEBHOOK_SECRET", secret)}
+			c.Sandbox[p.name] = GatewayCredentials{MerchantCode: code, Secret: secret, WebhookSecret: r.coalesce(p.name+"_SANDBOX_WEBHOOK_SECRET", secret)}
 		}
+	}
+	// Fonepay has no published test merchant: the bank issues a login, a terminal
+	// and takes our public key. All four, or Fonepay has no sandbox.
+	if fp := (GatewayCredentials{MerchantCode: r.coalesce("FONEPAY_SANDBOX_TERMINAL_ID", ""), Secret: r.coalesce("FONEPAY_SANDBOX_PRIVATE_KEY", ""),
+		Username: r.coalesce("FONEPAY_SANDBOX_USERNAME", ""), Password: r.coalesce("FONEPAY_SANDBOX_PASSWORD", "")}); fp.MerchantCode != "" && fp.Secret != "" && fp.Username != "" && fp.Password != "" {
+		fp.WebhookSecret = fp.Secret
+		c.Sandbox["FONEPAY"] = fp
 	}
 
 	c.Softmato = Softmato{

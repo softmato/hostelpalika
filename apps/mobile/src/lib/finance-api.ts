@@ -167,6 +167,13 @@ export async function getFinanceView() {
 export type GatewayProvider = "ESEWA" | "FONEPAY" | "KHALTI";
 
 /**
+ * The online gateways this build offers. eSewa and Khalti are built on both
+ * servers but hidden until their merchant keys exist; adding one back is adding
+ * it here (and to `SHOWN_GATEWAYS` in `admin-manage-api.ts` and on the web).
+ */
+export const SHOWN_ONLINE_GATEWAYS: readonly GatewayProvider[] = ["FONEPAY"];
+
+/**
  * One way this hostel can be paid.
  *
  * A discriminated union, and the server sends them **already ordered and
@@ -211,8 +218,15 @@ export async function getPayInstructions(invoiceId: string) {
   const response = await api.get<ApiEnvelope<PayInstructions>>(
     `/resident/finance/invoices/${invoiceId}/pay-instructions`,
   );
+  const data = unwrap(response);
 
-  return unwrap(response);
+  // Manual eSewa / Khalti IDs stay; only their online checkout is hidden.
+  return {
+    ...data,
+    methods: data.methods.filter(
+      (method) => method.kind !== "GATEWAY" || SHOWN_ONLINE_GATEWAYS.includes(method.provider),
+    ),
+  };
 }
 
 /**
@@ -326,11 +340,22 @@ export async function startCheckout(invoiceId: string, provider: GatewayProvider
   return unwrap(response);
 }
 
+/** One banking app that can open a Fonepay QR (built and vetted server-side). */
+export type CheckoutBankApp = {
+  deeplink: string;
+  icon: string | null;
+  /** Android `intent:` URL pinned to the bank's package; null when unsafe. */
+  intent: string | null;
+  name: string;
+};
+
 export type CheckoutStatus = {
   amount: number;
   expiresAt: string;
   invoiceId: string;
   provider: GatewayProvider;
+  /** Fonepay's QR while the attempt can still be paid; null otherwise. */
+  qr: { banks: CheckoutBankApp[]; payload: string } | null;
   reference: string;
   sandbox: boolean;
   /** The only field that means the money landed. `status` alone does not. */

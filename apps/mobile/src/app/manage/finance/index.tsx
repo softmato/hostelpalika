@@ -14,7 +14,7 @@ import { ROLE } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
-import { GATEWAY_PROVIDERS } from "@/lib/admin-manage-api";
+import { SHOWN_GATEWAYS } from "@/lib/admin-manage-api";
 import { khataQuery, lateFineRate } from "@/lib/khata-api";
 import { formatMoney } from "@/lib/format";
 import { moneyRulesQuery } from "@/lib/money-rules-api";
@@ -282,7 +282,7 @@ export default function ManageFinanceScreen() {
         <View>
           <SectionHeader title="Online payment" />
           <Card padding="px-4 py-1">
-            {GATEWAY_PROVIDERS.map((provider, index) => {
+            {SHOWN_GATEWAYS.map((provider, index) => {
               const entry = gateways?.find((config) => config.provider === provider);
 
               return (

@@ -18,7 +18,9 @@ const hostelId = new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0a1");
 
 const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
+  confirmPin: vi.fn(),
   describeSecret: vi.fn(),
+  notifyChanged: vi.fn(),
   profileFindOne: vi.fn(),
   profileUpdateOne: vi.fn(),
   putSecret: vi.fn(),
@@ -27,6 +29,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
 vi.mock("@/modules/finance/audit-finance", () => ({ auditFinanceAction: mocks.audit }));
+vi.mock("@/modules/auth/lock-pin.service", () => ({ confirmWithLockPin: mocks.confirmPin }));
+vi.mock("@/modules/finance/finance-notify", () => ({ notifyGatewayChanged: mocks.notifyChanged }));
 vi.mock("@/modules/finance/gateway/secret-store", async () => {
   const actual = await vi.importActual<
     typeof import("@/modules/finance/gateway/secret-store")
@@ -169,6 +173,7 @@ describe("saving a provider", () => {
     accountKind: "MERCHANT" as const,
     merchantCode: "EPAYTEST",
     mode: "SANDBOX" as const,
+    pin: "1234",
     provider: "ESEWA" as const,
   };
 
@@ -362,5 +367,114 @@ describe("removing a provider", () => {
     await deleteGatewayConfig(hostelId, "ESEWA", principal);
 
     expect(mocks.audit.mock.calls[0]![1].action).toBe("GATEWAY_CONFIG_REMOVED");
+  });
+});
+
+describe("changing where payments go", () => {
+  const base = {
+    accountKind: "MERCHANT" as const,
+    merchantCode: "EPAYTEST",
+    mode: "SANDBOX" as const,
+    provider: "ESEWA" as const,
+  };
+
+  it("refuses a new key without the PIN and writes nothing", async () => {
+    await expect(saveGatewayConfig(hostelId, { ...base, secret: SECRET }, principal)).rejects.toMatchObject({
+      errorCode: "LOCK_PIN_REQUIRED",
+    });
+    expect(mocks.putSecret).not.toHaveBeenCalled();
+    expect(mocks.profileUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it("checks the PIN before anything is written", async () => {
+    mocks.confirmPin.mockRejectedValueOnce(new Error("That PIN is not right."));
+
+    await expect(
+      saveGatewayConfig(hostelId, { ...base, pin: "0000", secret: SECRET }, principal),
+    ).rejects.toThrow("PIN");
+    expect(mocks.putSecret).not.toHaveBeenCalled();
+  });
+
+  it("refuses temporary access outright", async () => {
+    await expect(
+      saveGatewayConfig(hostelId, { ...base, pin: "1234", secret: SECRET }, {
+        ...principal,
+        temporaryCredentialId: "64f0f0f0f0f0f0f0f0f0f0d1",
+      }),
+    ).rejects.toMatchObject({ errorCode: "TEMPORARY_ACCESS_FORBIDDEN" });
+    expect(mocks.confirmPin).not.toHaveBeenCalled();
+  });
+
+  it("needs no PIN to switch an existing entry on or off", async () => {
+    mocks.profileFindOne.mockReturnValue(
+      chain({ gateways: [{ merchantCode: "EPAYTEST", mode: "SANDBOX", provider: "ESEWA" }] }),
+    );
+
+    await saveGatewayConfig(hostelId, { ...base, enabled: false }, principal);
+
+    expect(mocks.confirmPin).not.toHaveBeenCalled();
+    expect(mocks.notifyChanged).not.toHaveBeenCalled();
+  });
+
+  it("alerts the hostel's admins after a change", async () => {
+    await saveGatewayConfig(hostelId, { ...base, pin: "1234", secret: SECRET }, principal);
+
+    expect(mocks.confirmPin).toHaveBeenCalledWith(principal.userId, "1234");
+    expect(mocks.notifyChanged).toHaveBeenCalledWith({
+      actorUserId: principal.userId,
+      hostelId,
+      provider: "ESEWA",
+    });
+  });
+});
+
+describe("Fonepay setup", () => {
+  const fonepay = {
+    accountKind: "MERCHANT" as const,
+    merchantCode: "2222040021755313",
+    mode: "LIVE" as const,
+    pin: "1234",
+    provider: "FONEPAY" as const,
+  };
+
+  it("generates the key on the server and keeps only the public half in the clear", async () => {
+    await saveGatewayConfig(hostelId, { ...fonepay, generateKey: true }, principal);
+
+    const stored = mocks.putSecret.mock.calls.find((call) => call[0].purpose === "GATEWAY_SECRET")![0];
+    const pushed = mocks.profileUpdateOne.mock.calls[1]![1].$push.gateways;
+
+    expect(stored.plaintext).toMatch(/^[A-Za-z0-9+/]+=*$/);
+    expect(pushed.publicKey).toMatch(/^MIIBIjAN/);
+    expect(pushed.publicKey).not.toBe(stored.plaintext);
+  });
+
+  it("seals the username and password each under their own purpose", async () => {
+    await saveGatewayConfig(hostelId, { ...fonepay, password: "pa55", username: "merchant" }, principal);
+
+    expect(mocks.putSecret.mock.calls.map((call) => [call[0].purpose, call[0].plaintext])).toEqual([
+      ["GATEWAY_USERNAME", "merchant"],
+      ["GATEWAY_PASSWORD", "pa55"],
+    ]);
+  });
+
+  it("refuses a key that cannot sign, before asking for the PIN", async () => {
+    await expect(
+      saveGatewayConfig(hostelId, { ...fonepay, secret: "-----BEGIN PRIVATE KEY-----\nnope\n-----END PRIVATE KEY-----" }, principal),
+    ).rejects.toMatchObject({ errorCode: "GATEWAY_KEY_INVALID" });
+    expect(mocks.confirmPin).not.toHaveBeenCalled();
+    expect(mocks.putSecret).not.toHaveBeenCalled();
+  });
+
+  it("will not go live without the login", async () => {
+    mocks.describeSecret.mockImplementation(async (_hostel: unknown, _provider: unknown, purpose: string) =>
+      purpose === "GATEWAY_SECRET" ? { ...noSecret, configured: true } : noSecret,
+    );
+    mocks.profileFindOne.mockReturnValue(
+      chain({ gateways: [{ merchantCode: "2222040021755313", mode: "LIVE", provider: "FONEPAY" }] }),
+    );
+
+    await expect(
+      saveGatewayConfig(hostelId, { ...fonepay, enabled: true, pin: undefined, merchantCode: undefined }, principal),
+    ).rejects.toThrow("Fonepay username");
   });
 });
