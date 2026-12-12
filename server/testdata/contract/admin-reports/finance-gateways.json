@@ -20,7 +20,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateways list",
@@ -52,13 +52,16 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": null,
               "payable": false,
               "provider": "ESEWA",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -75,9 +78,20 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
               "payable": false,
               "provider": "FONEPAY",
+              "publicKey": null,
               "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "username": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
@@ -98,13 +112,16 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": null,
               "payable": false,
               "provider": "KHALTI",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -115,7 +132,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateway invalid",
@@ -179,10 +196,10 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
-    "name": "gateway personal enable",
+    "name": "gateway no pin",
     "request": {
       "method": "PUT",
       "path": "/api/v1/hostel-admin/finance/payment-gateways",
@@ -200,6 +217,36 @@
       "**dates"
     ],
     "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Enter your PIN to change where payments go.",
+        "errorCode": "LOCK_PIN_REQUIRED"
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01"
+  },
+  {
+    "name": "gateway personal enable",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "FONEPAY",
+        "accountKind": "PERSONAL",
+        "enabled": true,
+        "merchantCode": "FP1",
+        "pin": "1234"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
       "status": 422,
       "contentType": "application/json",
       "body": {
@@ -208,7 +255,7 @@
         "errorCode": "GATEWAY_NOT_ELIGIBLE"
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateway no merchant",
@@ -220,7 +267,8 @@
       },
       "body": {
         "provider": "ESEWA",
-        "enabled": true
+        "enabled": true,
+        "pin": "1234"
       }
     },
     "masks": [
@@ -235,7 +283,7 @@
         "errorCode": "GATEWAY_NOT_CONFIGURED"
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateway live no secret",
@@ -249,7 +297,8 @@
         "provider": "ESEWA",
         "enabled": true,
         "mode": "LIVE",
-        "merchantCode": "EPAYTEST"
+        "merchantCode": "EPAYTEST",
+        "pin": "1234"
       }
     },
     "masks": [
@@ -264,7 +313,7 @@
         "errorCode": "GATEWAY_NOT_CONFIGURED"
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateway save sandbox",
@@ -277,7 +326,8 @@
       "body": {
         "provider": "ESEWA",
         "enabled": true,
-        "merchantCode": " EPAYTEST "
+        "merchantCode": " EPAYTEST ",
+        "pin": "1234"
       }
     },
     "masks": [
@@ -295,19 +345,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.373Z",
+              "enabledAt": "2026-12-12T01:23:26.147Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": "EPAYTEST",
               "mode": "SANDBOX",
+              "password": null,
               "payable": true,
               "provider": "ESEWA",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -324,9 +377,20 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
               "payable": false,
               "provider": "FONEPAY",
+              "publicKey": null,
               "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "username": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
@@ -347,13 +411,16 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": null,
               "payable": false,
               "provider": "KHALTI",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -364,7 +431,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f",
+    "recorded": "http://localhost:3100 95231a01",
     "corrected": "FIN-10"
   },
   {
@@ -378,7 +445,8 @@
       "body": {
         "provider": "ESEWA",
         "enabled": true,
-        "merchantCode": "EPAYTEST"
+        "merchantCode": "EPAYTEST",
+        "pin": "1234"
       }
     },
     "masks": [
@@ -396,19 +464,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.373Z",
+              "enabledAt": "2026-12-12T01:23:26.147Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": "EPAYTEST",
               "mode": "SANDBOX",
+              "password": null,
               "payable": true,
               "provider": "ESEWA",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -425,9 +496,20 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
               "payable": false,
               "provider": "FONEPAY",
+              "publicKey": null,
               "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "username": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
@@ -448,13 +530,16 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": null,
               "payable": false,
               "provider": "KHALTI",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -465,7 +550,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f",
+    "recorded": "http://localhost:3100 95231a01",
     "corrected": "FIN-10"
   },
   {
@@ -480,7 +565,8 @@
         "provider": "KHALTI",
         "secret": "live_secret_key_123",
         "mode": "LIVE",
-        "enabled": true
+        "enabled": true,
+        "pin": "1234"
       }
     },
     "masks": [
@@ -498,19 +584,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.373Z",
+              "enabledAt": "2026-12-12T01:23:26.147Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": "EPAYTEST",
               "mode": "SANDBOX",
+              "password": null,
               "payable": true,
               "provider": "ESEWA",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -527,9 +616,20 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
               "payable": false,
               "provider": "FONEPAY",
+              "publicKey": null,
               "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "username": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
@@ -544,19 +644,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.645Z",
+              "enabledAt": "2026-12-12T01:23:26.503Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "LIVE",
+              "password": null,
               "payable": true,
               "provider": "KHALTI",
+              "publicKey": null,
               "secret": {
                 "configured": true,
                 "fingerprint": "442e1f374830986f",
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -567,7 +670,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f",
+    "recorded": "http://localhost:3100 95231a01",
     "corrected": "FIN-10"
   },
   {
@@ -581,7 +684,8 @@
       "body": {
         "provider": "KHALTI",
         "secret": "live_secret_key_456",
-        "mode": "LIVE"
+        "mode": "LIVE",
+        "pin": "1234"
       }
     },
     "masks": [
@@ -599,19 +703,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.373Z",
+              "enabledAt": "2026-12-12T01:23:26.147Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": "EPAYTEST",
               "mode": "SANDBOX",
+              "password": null,
               "payable": true,
               "provider": "ESEWA",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -628,9 +735,20 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
               "payable": false,
               "provider": "FONEPAY",
+              "publicKey": null,
               "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "username": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
@@ -645,19 +763,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.645Z",
+              "enabledAt": "2026-12-12T01:23:26.503Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "LIVE",
+              "password": null,
               "payable": true,
               "provider": "KHALTI",
+              "publicKey": null,
               "secret": {
                 "configured": true,
                 "fingerprint": "dcef1e58f153fb86",
-                "rotatedAt": "2026-11-02T09:34:57.748Z"
+                "rotatedAt": "2026-12-12T01:23:26.637Z"
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -668,7 +789,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f",
+    "recorded": "http://localhost:3100 95231a01",
     "corrected": "FIN-10"
   },
   {
@@ -706,7 +827,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateway delete missing",
@@ -743,7 +864,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "gateway delete khalti",
@@ -769,19 +890,22 @@
               "accountKind": "MERCHANT",
               "blockedReason": null,
               "enabled": true,
-              "enabledAt": "2026-11-02T09:34:57.373Z",
+              "enabledAt": "2026-12-12T01:23:26.147Z",
               "health": null,
               "lastEventAt": null,
               "lastVerifiedAt": null,
               "merchantCode": "EPAYTEST",
               "mode": "SANDBOX",
+              "password": null,
               "payable": true,
               "provider": "ESEWA",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -798,9 +922,20 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
               "payable": false,
               "provider": "FONEPAY",
+              "publicKey": null,
               "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "username": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
@@ -821,13 +956,16 @@
               "lastVerifiedAt": null,
               "merchantCode": null,
               "mode": "SANDBOX",
+              "password": null,
               "payable": false,
               "provider": "KHALTI",
+              "publicKey": null,
               "secret": {
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "username": null,
               "webhookSecret": {
                 "configured": false,
                 "fingerprint": null,
@@ -838,7 +976,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile resident",
@@ -861,7 +999,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile get",
@@ -908,7 +1046,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile invalid",
@@ -982,7 +1120,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile qr not owned",
@@ -1008,7 +1146,7 @@
         "errorCode": "ASSET_NOT_OWNED"
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile save",
@@ -1092,7 +1230,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile clear qr",
@@ -1156,7 +1294,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   },
   {
     "name": "profile after",
@@ -1216,6 +1354,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 765c333f"
+    "recorded": "http://localhost:3100 95231a01"
   }
 ]
