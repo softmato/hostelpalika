@@ -5,6 +5,8 @@ import { apiUrl } from "@/lib/api-url";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
+import { movesInLater } from "@/lib/format-month";
+
 import {
   FileSpreadsheet,
   FileText,
@@ -189,6 +191,24 @@ const STATUS_ACTIONS: { label: string; status: ResidentStatus }[] = [
   { label: "Mark as pending", status: "PENDING" },
   { label: "Suspend", status: "SUSPENDED" },
 ];
+
+/**
+ * Registered, not living here yet. `PENDING` is that; so is an `ACTIVE` row whose
+ * day is still ahead, which is how a future check-in used to be saved.
+ */
+const toCheckIn = (resident: Resident) =>
+  resident.status === "PENDING" || (resident.status === "ACTIVE" && movesInLater(resident.moveInDate));
+
+/** The list a resident is in, which is also what their badge says. */
+const listOf = (resident: Resident) => (toCheckIn(resident) ? "PENDING" : resident.status);
+
+function ResidentStatusBadge({ resident }: { resident: Resident }) {
+  return toCheckIn(resident) ? (
+    <SoftBadge tone="amber">TO CHECK IN</SoftBadge>
+  ) : (
+    <SoftBadge tone={statusToneFromLabel(resident.status)}>{resident.status.replaceAll("_", " ")}</SoftBadge>
+  );
+}
 
 function humanizeValue(value: string) {
   return value
@@ -855,7 +875,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   const filteredResidents = useMemo(() => {
     const query = search.trim().toLowerCase();
     return residents.filter((resident) => {
-      if (statusFilter !== "ALL" && resident.status !== statusFilter) {
+      if (statusFilter !== "ALL" && listOf(resident) !== statusFilter) {
         return false;
       }
       if (typeFilter !== "ALL" && (resident.residentType ?? "STUDENT") !== typeFilter) {
@@ -1190,6 +1210,8 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         setRoomType("");
         setShowAddForm(false);
         setAddStep("identify");
+        // A later check-in day puts them in To check in, so that is the list to open.
+        if (movesInLater(field(form, "moveInDate"))) setStatusFilter("PENDING");
         const referralNote = created.referral
           ? ` Credited to referral code ${created.referral.code}.`
           : "";
@@ -1242,8 +1264,9 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
            * until somebody marks them as living here, so the missing rent line is
            * explained rather than left as an absence.
            */
-          rentNote:
-            created.firstMonth && !created.firstMonth.raised
+          rentNote: movesInLater(field(form, "moveInDate"))
+            ? `They are in To check in until ${formatHostelDate(field(form, "moveInDate"))}. Rent is billed that day.`
+            : created.firstMonth && !created.firstMonth.raised
               ? "No rent is due yet — it is invoiced when they are marked as living here."
               : null,
           residentId: created.resident.id,
@@ -1644,7 +1667,13 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                   ))}
                 </FormSelect>
               ) : null}
-              <FormInput label="Check-in date" name="moveInDate" required type="date" />
+              <FormInput
+                hint="A later day keeps them in To check in. Joining charges can be paid now; rent starts that day."
+                label="Check-in date"
+                name="moveInDate"
+                required
+                type="date"
+              />
               <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
                 <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
                 <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
@@ -1729,7 +1758,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 >
                   {label}
                   <span className="text-[11px] font-medium text-muted-foreground">
-                    {value === "ALL" ? residents.length : residents.filter((resident) => resident.status === value).length}
+                    {value === "ALL" ? residents.length : residents.filter((resident) => listOf(resident) === value).length}
                   </span>
                 </button>
               ))}
@@ -1851,9 +1880,12 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                         {currency(resident.depositAmount)}
                       </TableCell>
                       <TableCell>
-                        <SoftBadge tone={statusToneFromLabel(resident.status)}>
-                          {resident.status.replaceAll("_", " ")}
-                        </SoftBadge>
+                        <ResidentStatusBadge resident={resident} />
+                        {toCheckIn(resident) && resident.moveInDate ? (
+                          <span className="mt-1 block text-[11px] text-muted-foreground">
+                            Moves in {formatHostelDate(resident.moveInDate)}
+                          </span>
+                        ) : null}
                       </TableCell>
                       {/* The row itself selects on click, so the menu has to
                           keep its own clicks to itself. */}
@@ -1880,7 +1912,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {STATUS_ACTIONS.filter(
-                              (action) => action.status !== resident.status,
+                              (action) => action.status !== listOf(resident),
                             ).map((action) => (
                               <DropdownMenuItem
                                 key={action.status}
@@ -1888,7 +1920,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                                   void handleStatusChange(resident, action.status)
                                 }
                               >
-                                {action.label}
+                                {action.status === "ACTIVE" && toCheckIn(resident) ? "Check in today" : action.label}
                               </DropdownMenuItem>
                             ))}
                             {resident.status !== "MOVED_OUT" ? (
@@ -1958,9 +1990,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                         : ""}
                     </p>
                     <div className="mt-2">
-                      <SoftBadge tone={statusToneFromLabel(selectedResident.status)}>
-                        {selectedResident.status.replaceAll("_", " ")}
-                      </SoftBadge>
+                      <ResidentStatusBadge resident={selectedResident} />
                     </div>
                   </div>
                   {selectedResident.status !== "MOVED_OUT" ? (
@@ -1977,7 +2007,14 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                   ) : null}
                 </div>
 
-                {selectedResident.status !== "MOVED_OUT" ? (
+                {toCheckIn(selectedResident) ? (
+                  <ResidentArrival
+                    key={`${selectedResident.id}-${selectedResident.moveInDate}`}
+                    onCheckIn={() => handleStatusChange(selectedResident, "ACTIVE")}
+                    onSaved={() => void residentsQuery.refreshAsync()}
+                    resident={selectedResident}
+                  />
+                ) : selectedResident.status !== "MOVED_OUT" ? (
                   <ResidentDaysAway key={selectedResident.id} residentId={selectedResident.id} />
                 ) : null}
 
@@ -2057,7 +2094,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       </div>
                     ) : null}
                     <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">Check-in</dt>
+                      <dt className="text-muted-foreground">{toCheckIn(selectedResident) ? "Moves in" : "Check-in"}</dt>
                       <dd className="font-medium text-foreground">
                         {selectedResident.moveInDate
                           ? formatHostelDate(selectedResident.moveInDate)
@@ -2350,6 +2387,67 @@ function LoginEmailEditor({ onSaved, resident }: { onSaved: () => void; resident
         </Button>
       </div>
       {confirmDialog}
+    </div>
+  );
+}
+
+/** Somebody registered for a later day: check them in early, or move the day. */
+function ResidentArrival({
+  onCheckIn,
+  onSaved,
+  resident,
+}: {
+  onCheckIn: () => Promise<void>;
+  onSaved: () => void;
+  resident: Resident;
+}) {
+  const current = resident.moveInDate?.slice(0, 10) ?? "";
+  const [date, setDate] = useState(current);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await browserApi(`/api/v1/hostel-admin/residents/${resident.id}`, {
+        body: JSON.stringify({ moveInDate: date }),
+        method: "PATCH",
+      });
+      toast.success({ title: "Check-in date changed" });
+      onSaved();
+    } catch (error) {
+      toast.error({ title: error instanceof Error ? error.message : "Could not change the date." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-muted/15 p-3">
+      <div className="min-w-40 flex-1">
+        <FormInput
+          label="Moves in on"
+          name="arrivalDate"
+          onChange={(event) => setDate(event.target.value)}
+          type="date"
+          value={date}
+        />
+      </div>
+      {date && date !== current ? (
+        <Button disabled={busy} onClick={() => void save()} size="sm" type="button" variant="outline">
+          Save date
+        </Button>
+      ) : null}
+      <Button
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void onCheckIn().finally(() => setBusy(false));
+        }}
+        size="sm"
+        type="button"
+      >
+        {movesInLater(resident.moveInDate) ? "Check in today" : "Check in"}
+      </Button>
     </div>
   );
 }

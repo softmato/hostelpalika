@@ -8,7 +8,7 @@ import { Linking, View } from "react-native";
 import { AdminSearchBar } from "@/components/admin-search-bar";
 import { NotificationBell } from "@/components/notification-bell";
 import { PersonAvatar } from "@/components/ui/avatar";
-import { StatusPill } from "@/components/ui/badge";
+import { Badge, StatusPill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { FloatingButton } from "@/components/ui/floating-button";
@@ -30,6 +30,7 @@ import {
   type RosterSegment,
   rosterSegmentRows,
   rosterSummary,
+  toCheckIn,
   searchResidents,
 } from "@/lib/admin-roster";
 import { KycFrost } from "@/components/kyc-frost";
@@ -407,13 +408,17 @@ function BranchAdminResidentsScreen() {
                 // not the status, which is the only word on the row saying
                 // whether this person is actually here.
                 <View className="shrink-0">
-                  <StatusPill status={resident.status} />
+                  {toCheckIn(resident) ? (
+                    <Badge label="To check in" tone="warning" />
+                  ) : (
+                    <StatusPill status={resident.status} />
+                  )}
                 </View>
               }
               subtitle={[
                 resident.roomNumber ? `Room ${resident.roomNumber}` : roomTypeLabel(resident.roomType),
                 resident.phone,
-                `Since ${dates.date(resident.moveInDate)}`,
+                `${toCheckIn(resident) ? "Moves in" : "Since"} ${dates.date(resident.moveInDate)}`,
               ]
                 .filter(Boolean)
                 .join(" · ")}

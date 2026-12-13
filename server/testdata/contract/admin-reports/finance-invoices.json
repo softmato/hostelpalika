@@ -20,7 +20,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "invoices bad period",
@@ -57,7 +57,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "invoices 2083-05",
@@ -83,6 +83,17 @@
             {
               "displayStatus": "PARTIAL",
               "notBilled": null,
+              "oneOffs": [
+                {
+                  "dueAmount": 200,
+                  "dueDate": "2026-09-02T18:00:00.000Z",
+                  "id": "6d0900000000000000000018",
+                  "month": null,
+                  "paidAmount": 0,
+                  "status": "UNPAID",
+                  "lines": []
+                }
+              ],
               "payment": {
                 "dueAmount": 1000,
                 "dueDate": "2026-09-02T18:00:00.000Z",
@@ -108,6 +119,7 @@
             {
               "displayStatus": "PENDING_PROOF",
               "notBilled": null,
+              "oneOffs": [],
               "payment": {
                 "dueAmount": 500,
                 "dueDate": "2026-09-02T18:00:00.000Z",
@@ -134,6 +146,7 @@
                 "amount": 9000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Card Ledger",
@@ -151,6 +164,7 @@
                 "amount": 0,
                 "reason": "PAID_BEFORE_JOINING"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Early Ledger",
@@ -167,6 +181,7 @@
                 "amount": null,
                 "reason": "BED_TYPE_NOT_PRICED"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Odd Ledger",
@@ -183,6 +198,7 @@
                 "amount": 7000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Own Ledger",
@@ -196,7 +212,7 @@
           ],
           "totals": {
             "collected": 250,
-            "due": 1500,
+            "due": 1700,
             "notBilled": 4,
             "overdue": 0,
             "paid": 0,
@@ -206,7 +222,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "invoices 2083-06",
@@ -232,6 +248,7 @@
             {
               "displayStatus": "UNPAID",
               "notBilled": null,
+              "oneOffs": [],
               "payment": {
                 "dueAmount": 1000,
                 "dueDate": "2026-09-11T06:00:00.000Z",
@@ -264,6 +281,7 @@
                 "amount": 9000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Card Ledger",
@@ -281,6 +299,7 @@
                 "amount": 0,
                 "reason": "PAID_BEFORE_JOINING"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Early Ledger",
@@ -297,6 +316,7 @@
                 "amount": null,
                 "reason": "BED_TYPE_NOT_PRICED"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Odd Ledger",
@@ -313,6 +333,7 @@
                 "amount": 7000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Own Ledger",
@@ -336,7 +357,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "invoices 2083-08",
@@ -360,8 +381,19 @@
           "month": "2083-08",
           "rows": [
             {
-              "displayStatus": "PAID",
+              "displayStatus": "UNPAID",
               "notBilled": null,
+              "oneOffs": [
+                {
+                  "dueAmount": 200,
+                  "dueDate": "2026-09-02T18:00:00.000Z",
+                  "id": "6d0900000000000000000018",
+                  "month": null,
+                  "paidAmount": 0,
+                  "status": "UNPAID",
+                  "lines": []
+                }
+              ],
               "payment": {
                 "dueAmount": 1000,
                 "dueDate": "2026-09-11T06:00:00.000Z",
@@ -394,6 +426,7 @@
                 "amount": 9000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Card Ledger",
@@ -411,6 +444,7 @@
                 "amount": 9000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Early Ledger",
@@ -427,6 +461,7 @@
                 "amount": null,
                 "reason": "BED_TYPE_NOT_PRICED"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Odd Ledger",
@@ -443,6 +478,7 @@
                 "amount": 7000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Own Ledger",
@@ -456,17 +492,17 @@
           ],
           "totals": {
             "collected": 1000,
-            "due": 1000,
+            "due": 1200,
             "notBilled": 4,
             "overdue": 0,
-            "paid": 1,
+            "paid": 0,
             "partial": 0,
-            "unpaid": 0
+            "unpaid": 1
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "invoices current",
@@ -490,8 +526,19 @@
           "month": "2083-08",
           "rows": [
             {
-              "displayStatus": "PAID",
+              "displayStatus": "UNPAID",
               "notBilled": null,
+              "oneOffs": [
+                {
+                  "dueAmount": 200,
+                  "dueDate": "2026-09-02T18:00:00.000Z",
+                  "id": "6d0900000000000000000018",
+                  "month": null,
+                  "paidAmount": 0,
+                  "status": "UNPAID",
+                  "lines": []
+                }
+              ],
               "payment": {
                 "dueAmount": 1000,
                 "dueDate": "2026-09-11T06:00:00.000Z",
@@ -524,6 +571,7 @@
                 "amount": 9000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Card Ledger",
@@ -541,6 +589,7 @@
                 "amount": 9000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Early Ledger",
@@ -557,6 +606,7 @@
                 "amount": null,
                 "reason": "BED_TYPE_NOT_PRICED"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Odd Ledger",
@@ -573,6 +623,7 @@
                 "amount": 7000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Own Ledger",
@@ -586,17 +637,17 @@
           ],
           "totals": {
             "collected": 1000,
-            "due": 1000,
+            "due": 1200,
             "notBilled": 4,
             "overdue": 0,
-            "paid": 1,
+            "paid": 0,
             "partial": 0,
-            "unpaid": 0
+            "unpaid": 1
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "ledger resident",
@@ -619,7 +670,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "ledger",
@@ -751,7 +802,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "periods",
@@ -776,11 +827,11 @@
           "months": [
             {
               "collected": 1000,
-              "due": 1700,
+              "due": 1900,
               "needsAttention": 1,
-              "paid": 1,
+              "paid": 0,
               "period": "2083-08",
-              "total": 2
+              "total": 1
             },
             {
               "collected": 0,
@@ -800,7 +851,7 @@
             },
             {
               "collected": 250,
-              "due": 1500,
+              "due": 1700,
               "needsAttention": 2,
               "paid": 0,
               "period": "2083-05",
@@ -828,7 +879,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "resident ledger",
@@ -908,6 +959,39 @@
               "period": "2083-05",
               "referenceCode": null,
               "status": "PARTIAL"
+            },
+            {
+              "dueAmount": 800,
+              "dueDate": "2026-09-02T18:00:00.000Z",
+              "invoiceId": "6d0900000000000000000016",
+              "lines": [],
+              "paidAmount": 800,
+              "payments": [
+                {
+                  "amount": 800,
+                  "method": "ESEWA",
+                  "occurredAt": "2026-09-01T06:00:00.000Z",
+                  "receiptNumber": null,
+                  "settledAt": "2026-09-02T18:00:00.000Z",
+                  "transactionCode": null
+                }
+              ],
+              "period": "2083-04",
+              "referenceCode": null,
+              "status": "PAID"
+            }
+          ],
+          "oneOffs": [
+            {
+              "dueAmount": 200,
+              "dueDate": "2026-09-02T18:00:00.000Z",
+              "invoiceId": "6d0900000000000000000018",
+              "lines": [],
+              "paidAmount": 0,
+              "payments": [],
+              "period": null,
+              "referenceCode": null,
+              "status": "UNPAID"
             }
           ],
           "resident": {
@@ -918,15 +1002,15 @@
             "roomType": "Single"
           },
           "totals": {
-            "monthsBilled": 3,
-            "monthsPaid": 0,
-            "outstanding": 2450,
-            "paid": 250
+            "monthsBilled": 4,
+            "monthsPaid": 1,
+            "outstanding": 2650,
+            "paid": 1050
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "resident ledger own fee",
@@ -993,6 +1077,7 @@
               "status": "NOT_BILLED"
             }
           ],
+          "oneOffs": [],
           "resident": {
             "fullName": "Own Ledger",
             "id": "6d09000000000000000000b1",
@@ -1009,7 +1094,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "resident ledger bad id",
@@ -1032,7 +1117,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "resident ledger erased",
@@ -1055,6 +1140,6 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 5e41f289"
+    "recorded": "http://localhost:3100"
   }
 ]

@@ -185,6 +185,21 @@ describe("getResidentLedger", () => {
     expect(ledger?.totals.paid).toBe(12000);
   });
 
+  it("keeps the joining bill beside the months and counts it as owed", async () => {
+    mocks.listResidentInvoices.mockResolvedValue([
+      { dueAmount: 10000, id: invoiceId.toString(), paidAmount: 4000, period: null, status: "PARTIAL" },
+    ]);
+
+    const ledger = await getResidentLedger(hostelId, residentId.toString());
+
+    expect(ledger?.oneOffs).toEqual([
+      expect.objectContaining({ dueAmount: 10000, invoiceId: invoiceId.toString(), period: null }),
+    ]);
+    // Old apps sort `months` by period, so a row with none must never be in it.
+    expect(ledger?.months.every((month) => month.period)).toBe(true);
+    expect(ledger?.totals).toMatchObject({ outstanding: 6000, paid: 4000 });
+  });
+
   it("scopes the lookup to the hostel, so another tenant's id reads as missing", async () => {
     mocks.residentFindOne.mockReturnValue(chain(null));
 

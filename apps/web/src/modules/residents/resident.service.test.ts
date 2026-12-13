@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/modules/billing/plan-limits", () => ({ assertPlanRoom: vi.fn() }));
 
+import { hostelToday } from "@/lib/hostel-day";
 import { Role } from "@/lib/roles";
 
 const serviceMocks = vi.hoisted(() => ({
@@ -28,7 +29,10 @@ const serviceMocks = vi.hoisted(() => ({
   residentFindById: vi.fn(),
   residentFindOne: vi.fn(),
   residentFindOneAndUpdate: vi.fn(),
+  invoiceFind: vi.fn(),
+  invoiceUpdateMany: vi.fn(),
   notifyRegistered: vi.fn(),
+  voidInvoice: vi.fn(),
   residentUpdateOne: vi.fn(),
   sendEmail: vi.fn(),
   userCreate: vi.fn(),
@@ -69,8 +73,13 @@ vi.mock("@/modules/residents/resident-intake.service", () => ({
   raiseAdmissionInvoice: serviceMocks.raiseAdmissionInvoice,
 }));
 
+vi.mock("@hostel/db/models/Invoice", () => ({
+  InvoiceModel: { find: serviceMocks.invoiceFind, updateMany: serviceMocks.invoiceUpdateMany },
+}));
+
 vi.mock("@/modules/finance/billing.service", () => ({
   runBillingCycle: serviceMocks.runBillingCycle,
+  voidInvoice: serviceMocks.voidInvoice,
   // A pure formatter the resident page uses for "bills on the 20th".
   ordinalDay: (day: number) => `${day}th`,
 }));
@@ -186,6 +195,8 @@ import {
   addGuardian,
   createResident,
   listResidents,
+  updateResident,
+  updateResidentStatus,
 } from "@/modules/residents/resident.service";
 import { UserServiceError } from "@/modules/users/user.service";
 
@@ -739,6 +750,61 @@ describe("resident management service behavior", () => {
         hostelId: new Types.ObjectId(hostelId),
       }),
     );
+  });
+
+  describe("a check-in day still to come", () => {
+    it("registers them in To check in", async () => {
+      serviceMocks.residentCreate.mockResolvedValueOnce(residentRecord());
+
+      await createResident(
+        {
+          firstName: "Asha",
+          lastName: "Rai",
+          moveInDate: new Date("2030-01-01T00:00:00.000Z"),
+          phone: "9800000000",
+          residentType: "STUDENT" as const,
+          roomType,
+          status: "ACTIVE",
+        },
+        staffPrincipal,
+      );
+
+      // The billing run only bills the admitted, so `PENDING` is what holds the rent back.
+      expect(serviceMocks.residentCreate).toHaveBeenCalledWith(expect.objectContaining({ status: "PENDING" }));
+    });
+
+    it("checks them in today when they come early, and takes back rent billed for the old day", async () => {
+      const rent = new Types.ObjectId();
+      const today = hostelToday();
+
+      serviceMocks.residentFindOne.mockReturnValueOnce(queryResult(residentRecord({ status: "ACTIVE" })));
+      serviceMocks.residentFindOneAndUpdate.mockReturnValueOnce(
+        queryResult(residentRecord({ moveInDate: today, status: "ACTIVE" })),
+      );
+      serviceMocks.invoiceFind.mockReturnValueOnce(queryResult([{ _id: rent }]));
+
+      await updateResidentStatus(residentId, { status: "ACTIVE" }, staffPrincipal);
+
+      expect(serviceMocks.residentFindOneAndUpdate.mock.calls[0][1].$set).toMatchObject({
+        moveInDate: today,
+        status: "ACTIVE",
+      });
+      expect(serviceMocks.voidInvoice).toHaveBeenCalledWith(rent, expect.anything());
+      expect(serviceMocks.runBillingCycle).toHaveBeenCalledTimes(1);
+    });
+
+    it("goes back to To check in when the day is moved ahead", async () => {
+      const later = new Date("2031-01-01T00:00:00.000Z");
+
+      serviceMocks.residentFindOne.mockReturnValueOnce(queryResult(residentRecord({ status: "ACTIVE" })));
+      serviceMocks.residentFindOneAndUpdate.mockReturnValueOnce(queryResult(residentRecord({ moveInDate: later })));
+      serviceMocks.invoiceFind.mockReturnValueOnce(queryResult([]));
+
+      await updateResident(residentId, { moveInDate: later }, staffPrincipal);
+
+      expect(serviceMocks.residentFindOneAndUpdate.mock.calls[0][1].$set).toMatchObject({ status: "PENDING" });
+      expect(serviceMocks.invoiceUpdateMany.mock.calls[0][1]).toEqual({ $set: { dueDate: later } });
+    });
   });
 
   it("bills the month they move into, not the month the cron next wakes in", async () => {

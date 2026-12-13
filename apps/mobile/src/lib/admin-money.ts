@@ -6,8 +6,10 @@
  * Money tab worth testing. The screen is a renderer over these functions.
  */
 
+import { toBs } from "@hostel/calendar/bs";
+
 import type { AdminInvoiceRow } from "@/lib/admin-api";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, nepalDayKey, nepalPeriodKey } from "@/lib/format";
 
 type BillLine = { amount: number; basis: string; description: string };
 
@@ -69,6 +71,11 @@ export function billRows(lines: readonly BillLine[] | null | undefined): BillRow
       return [{ amount: line.amount, detail: null, kind: "rent", label: line.description }];
     }
 
+    // An admission fee or deposit is on the rate card too; only rent is "Month rent".
+    if (!/^Monthly rent/.test(line.description)) {
+      return [{ amount: line.amount, detail: null, kind: "rent", label: line.description }];
+    }
+
     // "Monthly rent — Kartik 2083 BS · Hostel Anniversary · 25% off": the label
     // and the sheet's heading already say rent and the month; keep the rest.
     const detail = line.description.replace(/^Monthly rent(\s*—\s*[^·]*)?(·\s*)?/, "").trim();
@@ -108,19 +115,18 @@ export function billRows(lines: readonly BillLine[] | null | undefined): BillRow
 /**
  * What is still owed on a row.
  *
+ * The month's rent and everything with no month — joining charges, old dues.
+ *
  * Zero for a resident with no invoice — `NOT_BILLED` means nothing has been
  * charged yet, so nothing is *owed* yet even though that row very much needs
  * attention. Clamped at zero because an overpayment (a resident who settled two
  * months in one transfer) would otherwise render as a negative debt.
  */
 export function amountOwed(row: AdminInvoiceRow): number {
-  const payment = row.payment;
-
-  if (!payment) {
-    return 0;
-  }
-
-  return Math.max(0, payment.dueAmount - payment.paidAmount);
+  return [row.payment, ...(row.oneOffs ?? [])].reduce(
+    (sum, bill) => sum + (bill ? Math.max(0, bill.dueAmount - bill.paidAmount) : 0),
+    0,
+  );
 }
 
 /**
@@ -140,13 +146,16 @@ export function amountOwed(row: AdminInvoiceRow): number {
  * the overdue pill next to it, which is the thing on this screen that genuinely
  * wants attention.
  *
- * Compared as strings, because `moveInDate` arrives as an ISO instant and the
- * period is `YYYY-MM` — the same test `hostel-admin-payments-page` already makes
- * on the web, and one that cannot drift across a timezone the way two parsed
- * dates could.
+ * The instant becomes a BS month first, as on the web: `moveInDate` is ISO and the
+ * period is `2083-08`, so comparing their first characters never matched anybody.
  */
 export function isFirstMonth(row: AdminInvoiceRow, period: string): boolean {
-  return Boolean(row.resident.moveInDate) && row.resident.moveInDate.startsWith(period);
+  return Boolean(row.resident.moveInDate) && nepalPeriodKey(new Date(row.resident.moveInDate)) === period;
+}
+
+/** Booked, not here yet: their check-in day is still to come. */
+export function movesInLater(moveInDate: string | null | undefined, now: Date = new Date()): boolean {
+  return Boolean(moveInDate) && nepalDayKey(new Date(moveInDate!)) > nepalDayKey(now);
 }
 
 /**
@@ -158,7 +167,7 @@ export function isFirstMonth(row: AdminInvoiceRow, period: string): boolean {
  * correct and the note claims it is not.
  */
 export function isProRated(row: AdminInvoiceRow, period: string): boolean {
-  return isFirstMonth(row, period) && !row.resident.moveInDate.startsWith(`${period}-01`);
+  return isFirstMonth(row, period) && toBs(new Date(row.resident.moveInDate)).day > 1;
 }
 
 /**

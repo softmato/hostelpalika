@@ -2,6 +2,8 @@ import type * as Native from "@/lib/documents";
 import { readTokens } from "@/lib/session";
 import { finishUpload, startDownload } from "@/lib/upload-queue";
 
+import { isPrivateFile, privateFileLink } from "./private-file";
+
 /**
  * `lib/documents.ts` for the installable web app. The phone writes to a folder
  * and opens the share sheet; a browser saves files itself. So every entry point
@@ -39,9 +41,12 @@ async function save({
       throw new Error("You need to be signed in to download this.");
     }
 
-    const response = await fetch(url, {
-      headers: tokens?.accessToken ? { Authorization: `Bearer ${tokens.accessToken}` } : {},
-    });
+    const headers: Record<string, string> = tokens?.accessToken
+      ? { Authorization: `Bearer ${tokens.accessToken}` }
+      : {};
+    const response = isPrivateFile(url, headers)
+      ? await fetch(await privateFileLink(url, headers))
+      : await fetch(url, { headers });
 
     if (!response.ok) {
       throw new Error(`It could not be downloaded (error ${response.status}).`);

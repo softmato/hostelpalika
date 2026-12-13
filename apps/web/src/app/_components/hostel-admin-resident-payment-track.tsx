@@ -1,5 +1,6 @@
 "use client";
 
+import { billTitle } from "@hostel/shared/constants/bill-title";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { CalendarDays, ReceiptText } from "@/components/icons";
 import { memo } from "react";
@@ -17,6 +18,7 @@ import {
   dayMonthYearBoth,
   dayMonthYearTime,
   monthLabel,
+  movesInLater,
 } from "@/lib/format-month";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
@@ -57,7 +59,7 @@ function billRows(lines: BillLine[]) {
           ? "Late fine"
           : line.basis === "KHATA"
             ? "Khata"
-            : less || line.basis === "MANUAL"
+            : less || line.basis === "MANUAL" || !line.description.startsWith("Monthly rent")
               ? line.description
               : "Month rent";
       const detail =
@@ -72,19 +74,21 @@ function billRows(lines: BillLine[]) {
     .sort((a, b) => a.order - b.order);
 }
 
-type LedgerMonth = {
+type LedgerBill = {
   dueAmount: number;
   dueDate: string | null;
   invoiceId: string | null;
   paidAmount: number;
   lines?: BillLine[];
   payments: LedgerPayment[];
-  period: string;
+  /** Null on a bill with no month: joining charges, old dues. */
+  period: string | null;
   status: string;
 };
 
 type ResidentLedger = {
-  months: LedgerMonth[];
+  months: LedgerBill[];
+  oneOffs?: LedgerBill[];
   resident: {
     fullName: string;
     id: string;
@@ -120,14 +124,14 @@ function StatSlab({
 }
 
 /**
- * One month of a resident's history.
+ * One bill of a resident's history: a month, or joining charges and old dues.
  *
  * A billed month that was never paid and a month that was never billed look
  * completely different here on purpose. The second is not a resident problem —
  * it is a billing run that skipped somebody — and rendering both as "unpaid"
  * would send the owner chasing the wrong person.
  */
-function MonthRow({ month }: { month: LedgerMonth }) {
+function BillRow({ bill: month }: { bill: LedgerBill }) {
   const billed = Boolean(month.invoiceId);
   const outstanding = Math.max(month.dueAmount - month.paidAmount, 0);
 
@@ -135,10 +139,10 @@ function MonthRow({ month }: { month: LedgerMonth }) {
     <li className="rounded-xl border border-border/70 bg-card p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-bold text-foreground">{monthLabel(month.period)}</p>
+          <p className="text-sm font-bold text-foreground">{billTitle(month, monthLabel)}</p>
           <p className="mt-0.5 text-[11.5px] text-muted-foreground">
             {billed
-              ? `${currency(month.dueAmount)} rent · pay by ${dayMonthYearBoth(month.dueDate)}`
+              ? `${currency(month.dueAmount)}${month.period ? " rent" : ""} · pay by ${dayMonthYearBoth(month.dueDate)}`
               : "No rent invoiced for this month"}
           </p>
         </div>
@@ -233,6 +237,8 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
   );
 
   const data = ledger.data ?? null;
+  const arriving = movesInLater(data?.resident.moveInDate);
+  const bills = data ? [...data.months, ...(data.oneOffs ?? [])] : [];
 
   return (
     <Sheet onOpenChange={(open) => (open ? undefined : onClose())} open={Boolean(residentId)}>
@@ -253,7 +259,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                   ? ` · ${roomTypeLabel(data.resident.roomType)}`
                   : ""}
                 {data?.resident.moveInDate
-                  ? ` · here since ${dayMonthYear(data.resident.moveInDate)}`
+                  ? ` · ${arriving ? "moves in" : "here since"} ${dayMonthYear(data.resident.moveInDate)}`
                   : ""}
               </SheetDescription>
             </div>
@@ -270,12 +276,12 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
             <>
               <div className="grid grid-cols-2 gap-2">
                 <StatSlab
-                  hint="received since check-in"
+                  hint="deposit and fees included"
                   label="Total paid"
                   value={currency(data.totals.paid)}
                 />
                 <StatSlab
-                  hint="still owed across all months"
+                  hint="still owed on every bill"
                   label="Outstanding"
                   value={currency(data.totals.outstanding)}
                 />
@@ -294,7 +300,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
               {/* A brand-new resident's whole column reads NOT BILLED, which
                   looks broken rather than early. Say what it means and what
                   fixes it. */}
-              {data.totals.monthsBilled === 0 ? (
+              {data.totals.monthsBilled === 0 && data.months.length > 0 && !arriving ? (
                 <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-[12px] leading-4 text-amber-800 dark:text-amber-300">
                   No rent has been invoiced to this resident yet. Use{" "}
                   <span className="font-semibold">Generate Invoices</span> on the
@@ -302,19 +308,21 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                 </p>
               ) : null}
 
-              {data.months.length === 0 ? (
-                <EmptyInline label="Nothing billed since check-in." />
+              {bills.length === 0 ? (
+                <EmptyInline label={arriving ? "Rent is billed on the day they check in." : "Nothing billed yet."} />
               ) : (
                 <ul className="space-y-2.5">
-                  {data.months.map((month) => (
-                    <MonthRow key={month.period} month={month} />
+                  {bills.map((bill) => (
+                    <BillRow bill={bill} key={bill.invoiceId ?? bill.period} />
                   ))}
                 </ul>
               )}
 
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <CalendarDays className="size-3" />
-                Every month since check-in is listed, billed or not.
+                {arriving
+                  ? `Rent is billed when they check in on ${dayMonthYear(data.resident.moveInDate!)}.`
+                  : "Every month since check-in is listed, billed or not."}
               </p>
             </>
           ) : null}

@@ -1,4 +1,5 @@
 "use client";
+import { billTitle } from "@hostel/shared/constants/bill-title";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { ExportMenu } from "@/components/export-menu";
 import { downloadTable } from "@/lib/downloads/downloader";
@@ -40,6 +41,7 @@ import {
   dayMonthYear,
   dayMonthYearBs,
   monthLabel,
+  movesInLater,
   periodKey,
 } from "@/lib/format-month";
 import { bsPeriodBounds } from "@/lib/hostel-day";
@@ -104,6 +106,8 @@ type MatrixRow = {
     | "NOT_BILLED";
   /** Server's projection for a row with no invoice: what it would cost and why it isn't billed. */
   notBilled?: { amount: number | null; reason: string } | null;
+  /** Bills with no month: joining charges (admission fee, deposit) and old dues. */
+  oneOffs?: (Payment & { lines?: BillLine[] })[];
   payment: (Payment & { fineWaived?: boolean; lines?: BillLine[] }) | null;
   resident: Resident & {
     fullName: string;
@@ -141,12 +145,29 @@ function MethodMark({ logo, size }: { logo: string; size: number }) {
   );
 }
 
-type LedgerMonth = {
+/** Every bill on a row: the month's rent, then joining charges and old dues. */
+const rowBills = (row: MatrixRow) => [...(row.payment ? [row.payment] : []), ...(row.oneOffs ?? [])];
+const rowSum = (row: MatrixRow, key: "dueAmount" | "paidAmount") =>
+  rowBills(row).reduce((sum, bill) => sum + (bill[key] ?? 0), 0);
+
+/** A bill's lines in words, for a row that is more than one month's rent. */
+const billedFor = (row: MatrixRow) =>
+  (row.oneOffs ?? []).length === 0
+    ? []
+    : [
+        ...(row.payment ? [{ amount: row.payment.dueAmount, label: "Rent" }] : []),
+        ...row.oneOffs!.flatMap((bill) =>
+          (bill.lines ?? []).map((line) => ({ amount: line.amount, label: line.description })),
+        ),
+      ];
+
+type LedgerBill = {
   dueAmount: number;
   invoiceId: string | null;
   lines: { amount: number; basis?: string; description: string }[];
   paidAmount: number;
-  period: string;
+  /** Null on a bill with no month: joining charges, old dues. */
+  period: string | null;
   /** The bill's month code (`RUP-482K-BHA83`), todo E8. */
   referenceCode?: string | null;
 };
@@ -231,7 +252,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
   const [payResidentId, setPayResidentId] = useState("");
   // null = untouched, so the oldest unpaid month is the default pick.
   const [payMethod, setPayMethod] = useState<PayMethod>("CASH");
-  const [payMonths, setPayMonths] = useState<string[] | null>(null);
+  const [payBills, setPayBills] = useState<string[] | null>(null);
   const [showFeeRun, setShowFeeRun] = useState(false);
   /**
    * The month the billing dialog will bill, tracked here rather than left to the
@@ -283,46 +304,50 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
     () => residentsResource.data?.residents ?? [],
     [residentsResource.data],
   );
-  // Recording cash is for people living here now, not everyone who ever stayed.
-  const livingResidents = useMemo(
-    () => residents.filter((resident) => resident.status === "ACTIVE"),
+  // Recording cash is for people living here or about to, not everyone who ever stayed.
+  const payingResidents = useMemo(
+    () => residents.filter((resident) => resident.status === "ACTIVE" || resident.status === "PENDING"),
     [residents],
   );
   const rows = useMemo(() => matrixResource.data?.rows ?? [], [matrixResource.data]);
   const totals = matrixResource.data?.totals ?? null;
   // The chosen resident's bill for the chosen month, from their own ledger —
   // the same invoice the cash endpoint settles against.
-  const payLedger = usePortalResource<{ months: LedgerMonth[] }>(
+  const payLedger = usePortalResource<{ months: LedgerBill[]; oneOffs?: LedgerBill[] }>(
     payResidentId ? hostelAdminEndpoints.residentLedger(payResidentId) : null,
     { errorMessage },
   );
-  // Only months with a bill that still has a balance can be paid.
-  const unpaidMonths = useMemo(
+  // Only bills that still have a balance can be paid: joining charges, then months oldest first.
+  const unpaidBills = useMemo(
     () =>
-      (payLedger.data?.months ?? [])
+      [...(payLedger.data?.oneOffs ?? []), ...(payLedger.data?.months ?? [])]
         .filter((entry) => entry.invoiceId && entry.dueAmount - entry.paidAmount > 0)
-        .sort((x, y) => x.period.localeCompare(y.period)),
+        .sort((x, y) => (x.period ?? "").localeCompare(y.period ?? "")),
     [payLedger.data],
   );
-  const chosenPeriods = payMonths ?? unpaidMonths.slice(0, 1).map((entry) => entry.period);
-  const chosenBills = unpaidMonths.filter((entry) => chosenPeriods.includes(entry.period));
+  // Opens on everything with no month plus the oldest month: a new resident pays both at once.
+  const oldestMonth = unpaidBills.find((entry) => entry.period);
+  const chosenIds =
+    payBills ??
+    unpaidBills.filter((entry) => !entry.period || entry === oldestMonth).map((entry) => entry.invoiceId!);
+  const chosenBills = unpaidBills.filter((entry) => chosenIds.includes(entry.invoiceId!));
   const payBalance = chosenBills.reduce(
     (sum, entry) => sum + (entry.dueAmount - entry.paidAmount),
     0,
   );
   // The typed amount belongs to one selection; a new selection starts at the full balance.
-  const amountKey = `${chosenPeriods.join(",")}-${payBalance}`;
+  const amountKey = `${chosenIds.join(",")}-${payBalance}`;
   const [amountEdit, setAmountEdit] = useState<{ key: string; value: string } | null>(null);
   const payAmount = amountEdit?.key === amountKey ? amountEdit.value : String(payBalance);
-  // What stays due per month: ticked months after the typed amount is spread
-  // oldest first, plus every unticked unpaid month in full.
-  const remainingLines = unpaidMonths
-    .reduce<{ amount: number; left: number; period: string }[]>((lines, entry) => {
+  // What stays due per bill: ticked bills after the typed amount is spread in
+  // order, plus every unticked unpaid bill in full.
+  const remainingLines = unpaidBills
+    .reduce<{ amount: number; id: string; left: number; title: string }[]>((lines, entry) => {
       const owed = entry.dueAmount - entry.paidAmount;
       const left = lines.length > 0 ? lines[lines.length - 1].left : Number(payAmount) || 0;
-      const paying = chosenPeriods.includes(entry.period) ? Math.min(left, owed) : 0;
+      const paying = chosenIds.includes(entry.invoiceId!) ? Math.min(left, owed) : 0;
 
-      return [...lines, { amount: owed - paying, left: left - paying, period: entry.period }];
+      return [...lines, { amount: owed - paying, id: entry.invoiceId!, left: left - paying, title: billTitle(entry, monthLabel) }];
     }, [])
     .filter((line) => line.amount > 0);
   const proofs = useMemo(
@@ -386,8 +411,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
       const form = new FormData(formElement);
 
       try {
-        // One cash call per invoice, oldest first; a part payment clears the
-        // oldest months and leaves the rest due.
+        // One cash call per invoice, in the order listed; a part payment clears
+        // joining charges, then the oldest months, and leaves the rest due.
         let remaining = Number(field(form, "amount"));
         const receipt =
           optionalField(form, "cashReceiptNumber") ??
@@ -404,7 +429,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
           await browserApi(`/api/v1/hostel-admin/finance/invoices/${bill.invoiceId}/cash`, {
             body: JSON.stringify({
               amount,
-              cashReceiptNumber: chosenBills.length > 1 ? `${receipt}-${bill.period}` : receipt,
+              cashReceiptNumber: chosenBills.length > 1 ? `${receipt}-${bill.period ?? bill.invoiceId!.slice(-6)}` : receipt,
               collectedBy: field(form, "collectedBy"),
               method: payMethod,
               note: optionalField(form, "remarks"),
@@ -416,7 +441,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
 
         formElement.reset();
         setPayResidentId("");
-        setPayMonths(null);
+        setPayBills(null);
         setPayMethod("CASH");
         setShowCreate(false);
         setActionMessage("Payment recorded — the resident has been notified with their receipt.");
@@ -685,16 +710,20 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                     { key: "resident", label: "Resident" },
                     { key: "roomType", label: "Room type" },
                     { key: "status", label: "Status" },
+                    { key: "billedFor", label: "Billed for" },
                     { key: "due", label: "Due" },
                     { key: "paid", label: "Paid" },
                     { key: "dueDate", label: "Due date" },
                     { key: "method", label: "Method" },
                   ],
                   filteredRows.map((row) => ({
-                    due: row.payment?.dueAmount ?? 0,
-                    dueDate: row.payment?.dueDate?.slice(0, 10) ?? "",
-                    method: row.payment?.paymentMethod ?? "",
-                    paid: row.payment?.paidAmount ?? 0,
+                    billedFor:
+                      billedFor(row).map((item) => `${item.label} ${item.amount}`).join(", ") ||
+                      (row.payment ? "Rent" : ""),
+                    due: rowSum(row, "dueAmount"),
+                    dueDate: rowBills(row)[0]?.dueDate?.slice(0, 10) ?? "",
+                    method: rowBills(row).find((bill) => bill.paymentMethod)?.paymentMethod ?? "",
+                    paid: rowSum(row, "paidAmount"),
                     resident: row.resident.fullName,
                     roomType: row.resident.roomType ?? "",
                     status: row.displayStatus,
@@ -720,7 +749,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
             <RoleButton
               className={HEADER_BUTTON}
               onClick={() => {
-                setPayMonths(null);
+                setPayBills(null);
                 setShowCreate(true);
               }}
               tone="admin"
@@ -829,7 +858,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
         >
           <DialogHeader>
             <DialogTitle>Record a payment</DialogTitle>
-            <DialogDescription>Cash a resident handed over — pick one or more unpaid months.</DialogDescription>
+            <DialogDescription>Cash a resident handed over — tick what it pays for.</DialogDescription>
           </DialogHeader>
           <BusyForm className="grid gap-3 md:grid-cols-2" onSubmit={handleCreatePayment}>
             <FormSelect
@@ -837,13 +866,13 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
               name="residentId"
               onChange={(event) => {
                 setPayResidentId(event.target.value);
-                setPayMonths(null);
+                setPayBills(null);
               }}
               required
               value={payResidentId}
             >
               <option value="">Select resident</option>
-              {livingResidents.map((resident) => (
+              {payingResidents.map((resident) => (
                 <option key={resident.id} value={resident.id}>
                   {resident.firstName} {resident.lastName}
                 </option>
@@ -859,15 +888,15 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
             {payResidentId ? (
               <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 md:col-span-2">
                 {payLedger.state === "loading" ? <LoadingRows /> : null}
-                {payLedger.state !== "loading" && unpaidMonths.length === 0 ? (
+                {payLedger.state !== "loading" && unpaidBills.length === 0 ? (
                   <p className="text-[13px] text-muted-foreground">
-                    Nothing is due for this resident — every billed month is paid.
+                    Nothing is due for this resident — every bill is paid.
                   </p>
                 ) : null}
-                {unpaidMonths.length > 0 ? (
+                {unpaidBills.length > 0 ? (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-[13px] font-semibold text-foreground">Months to pay</p>
+                      <p className="text-[13px] font-semibold text-foreground">To pay</p>
                       <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
                         {payMethod === "CASH" ? (
                           <Banknote className="size-4" />
@@ -878,25 +907,32 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       </span>
                     </div>
                     <div className="divide-y divide-border/60 text-[13px]">
-                      {unpaidMonths.map((entry) => {
+                      {unpaidBills.map((entry) => {
                         const owed = entry.dueAmount - entry.paidAmount;
 
                         return (
-                          <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5" key={entry.period}>
+                          <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5" key={entry.invoiceId}>
                             <span className="flex items-center gap-2">
                               <input
-                                checked={chosenPeriods.includes(entry.period)}
+                                checked={chosenIds.includes(entry.invoiceId!)}
                                 className="size-4 accent-[var(--brand)]"
                                 onChange={(event) =>
-                                  setPayMonths(
+                                  setPayBills(
                                     event.target.checked
-                                      ? [...chosenPeriods, entry.period]
-                                      : chosenPeriods.filter((period) => period !== entry.period),
+                                      ? [...chosenIds, entry.invoiceId!]
+                                      : chosenIds.filter((id) => id !== entry.invoiceId),
                                   )
                                 }
                                 type="checkbox"
                               />
-                              {monthLabel(entry.period)}
+                              <span>
+                                {billTitle(entry, monthLabel)}
+                                {entry.period || entry.lines.length < 2 ? null : (
+                                  <span className="block text-[11px] text-muted-foreground">
+                                    {entry.lines.map((line) => `${line.description} ${currency(line.amount)}`).join(" · ")}
+                                  </span>
+                                )}
+                              </span>
                               {entry.referenceCode ? (
                                 <span className="font-mono text-[11px] text-muted-foreground">{entry.referenceCode}</span>
                               ) : null}
@@ -915,7 +951,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       })}
                     </div>
                     <div className="flex justify-between border-t border-border/60 pt-2 text-[14px] font-bold text-foreground">
-                      <span>Balance due ({chosenBills.length} month{chosenBills.length === 1 ? "" : "s"})</span>
+                      <span>Balance due ({chosenBills.length} bill{chosenBills.length === 1 ? "" : "s"})</span>
                       <span>{currency(payBalance)}</span>
                     </div>
                     {remainingLines.length === 0 ? (
@@ -925,8 +961,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       </div>
                     ) : (
                       remainingLines.map((line) => (
-                        <div className="flex justify-between text-[13px] font-medium text-warning" key={line.period}>
-                          <span>Remaining of {monthLabel(line.period)}</span>
+                        <div className="flex justify-between text-[13px] font-medium text-warning" key={line.id}>
+                          <span>Remaining of {line.title}</span>
                           <span>{currency(line.amount)}</span>
                         </div>
                       ))
@@ -1230,6 +1266,10 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       // amount.
                       const movedInThisMonth =
                         periodKey(new Date(row.resident.moveInDate)) === month;
+                      const arriving = movesInLater(row.resident.moveInDate);
+                      const bills = rowBills(row);
+                      const paidWith = bills.find((bill) => bill.paymentMethod && bill.paidAmount > 0);
+                      const dueDate = (bills.find((bill) => bill.dueAmount > bill.paidAmount) ?? bills[0])?.dueDate;
 
                       return (
                         <TableRow
@@ -1255,7 +1295,9 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                     ? `${roomTypeLabel(row.resident.roomType)} · `
                                     : ""}
                                   {row.resident.phone}
-                                  {movedInThisMonth
+                                  {arriving
+                                    ? ` · moves in ${dayMonthYear(row.resident.moveInDate)}`
+                                    : movedInThisMonth
                                     ? ` · checked in ${dayMonthYear(row.resident.moveInDate)} (pro-rated)`
                                     : ""}
                                 </p>
@@ -1266,13 +1308,21 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                             {row.payment ? monthLabel(row.payment.month) : monthLabel(month)}
                           </TableCell>
                           <TableCell className="font-medium">
-                            {row.payment ? (
-                              currency(row.payment.dueAmount)
+                            {bills.length > 0 ? (
+                              currency(rowSum(row, "dueAmount"))
                             ) : row.notBilled?.amount ? (
                               <span className="text-muted-foreground">{currency(row.notBilled.amount)}</span>
                             ) : (
                               "—"
                             )}
+                            {billedFor(row).map((item, index) => (
+                              <span
+                                className="block text-[11px] font-normal leading-4 text-muted-foreground"
+                                key={`${item.label}-${index}`}
+                              >
+                                {item.label} {currency(item.amount)}
+                              </span>
+                            ))}
                             {row.payment ? (
                               <BillExtraTags
                                 fineWaived={row.payment.fineWaived}
@@ -1287,10 +1337,10 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             <span className="inline-flex items-center gap-2">
-                              {row.payment?.paymentMethod && row.payment.paidAmount > 0 ? (
-                                <WalletMark name={row.payment.paymentMethod} size={22} />
+                              {paidWith?.paymentMethod ? (
+                                <WalletMark name={paidWith.paymentMethod} size={22} />
                               ) : null}
-                              {row.payment ? currency(row.payment.paidAmount) : "—"}
+                              {bills.length > 0 ? currency(rowSum(row, "paidAmount")) : "—"}
                             </span>
                           </TableCell>
                           <TableCell>
@@ -1307,6 +1357,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                             </SoftBadge>
                             {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
                             {row.displayStatus === "NOT_BILLED" &&
+                            !arriving &&
                             row.notBilled?.reason === "NOT_YET_RUN" ? (
                               <Button
                                 className="ml-2 h-7 px-2.5 text-xs"
@@ -1331,15 +1382,12 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                               which month that is depends on the reader's locale,
                               and rent is not a thing to be ambiguous about. */}
                           <TableCell className="text-muted-foreground">
-                            {row.payment ? (
+                            {dueDate ? (
                               <>
                                 <span className="block font-medium text-foreground">
-                                  {dayMonthYearBs(row.payment.dueDate) ||
-                                    dayMonthYear(row.payment.dueDate)}
+                                  {dayMonthYearBs(dueDate) || dayMonthYear(dueDate)}
                                 </span>
-                                <span className="block text-[11px]">
-                                  {dayMonthYear(row.payment.dueDate)}
-                                </span>
+                                <span className="block text-[11px]">{dayMonthYear(dueDate)}</span>
                               </>
                             ) : (
                               "—"

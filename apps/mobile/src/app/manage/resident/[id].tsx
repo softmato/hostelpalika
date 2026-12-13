@@ -5,6 +5,7 @@ import { Linking, View } from "react-native";
 
 import { DaysAwaySheet } from "@/components/manage/days-away-sheet";
 import { MoveOutSheet } from "@/components/manage/move-out-sheet";
+import { PaymentTrail } from "@/components/payment-trail";
 import { EmailSuggestion } from "@/components/manage/applicant-form";
 import { RoomPicker } from "@/components/manage/room-picker";
 import { type RoomLayout, roomLine, roomsQuery, setResidentRoom } from "@/lib/rooms-api";
@@ -47,6 +48,10 @@ import { type AdminResidentRecord, adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
 import { humanizeEnum } from "@/lib/format";
 import { openConfirm } from "@/lib/confirm";
+import { billTitle, trailBills, unpaidBills } from "@/lib/desk-collect";
+import { startOfDayIso, toDayInput } from "@/lib/manage-dates";
+import { movesInLater } from "@/lib/admin-money";
+import { toCheckIn } from "@/lib/admin-roster";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
@@ -78,6 +83,7 @@ import { toastError, toastSuccess } from "@/lib/toast";
 
 type Panel =
   | "activation"
+  | "moveInDate"
   | "contact"
   | "email"
   | "fee"
@@ -177,16 +183,9 @@ export default function ManageResidentScreen() {
   const ledger = data.data?.ledger ?? null;
   const moveOut = data.data?.moveOut ?? null;
 
-  /*
-   * The months the ledger still has money against. `dueAmount > paidAmount`
-   * rather than `status !== "PAID"`: a partially settled month is money still
-   * owed, and a month the hostel never billed has neither figure and is not the
-   * resident's problem.
-   */
-  const monthsOwed = useMemo(
-    () => (ledger?.months ?? []).filter((month) => month.dueAmount > month.paidAmount),
-    [ledger],
-  );
+  /* Every bill with money still against it: joining charges, then the months. */
+  const arriving = resident ? toCheckIn(resident) : false;
+  const billsOwed = useMemo(() => unpaidBills(ledger), [ledger]);
 
   const schedules = useResource<FeeScheduleData>(feeQuery.load, {
     cacheKey: feeQuery.key,
@@ -221,6 +220,10 @@ export default function ManageResidentScreen() {
 
       if (next === "roomType") {
         setForm({ roomType: resident.roomType });
+      }
+
+      if (next === "moveInDate") {
+        setForm({ moveInDate: toDayInput(resident.moveInDate) });
       }
 
       if (next === "fee") {
@@ -370,8 +373,23 @@ export default function ManageResidentScreen() {
               <Text variant="caption">{resident.email || resident.phone}</Text>
             </View>
 
-            <StatusPill status={resident.status} />
+            {arriving ? <Badge label="To check in" tone="warning" /> : <StatusPill status={resident.status} />}
           </View>
+
+          {arriving ? (
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <Button
+                  label={movesInLater(resident.moveInDate) ? "Check in today" : "Check in"}
+                  loading={busy}
+                  onPress={() => void run(() => setResidentStatus(id, "ACTIVE"), "Checked in")}
+                />
+              </View>
+              <View className="flex-1">
+                <Button label="Change date" onPress={() => openPanel("moveInDate")} variant="secondary" />
+              </View>
+            </View>
+          ) : null}
 
           <View className="flex-row flex-wrap gap-2">
             {resident.phone ? (
@@ -389,7 +407,7 @@ export default function ManageResidentScreen() {
             <Chip icon="person" label={humanizeEnum(resident.residentType)} />
             <Chip
               icon="calendar"
-              label={`Since ${dates.date(resident.moveInDate)}`}
+              label={`${arriving ? "Moves in" : "Since"} ${dates.date(resident.moveInDate)}`}
             />
             {resident.userId ? null : (
               <Badge label="No app account yet" tone="warning" />
@@ -480,7 +498,7 @@ export default function ManageResidentScreen() {
 
         <DetailSection title="Their tenancy">
           <FactRow label="Room type" value={roomTypeLabel(resident.roomType)} />
-          <FactRow label="Checked in" value={dates.date(resident.moveInDate)} />
+          <FactRow label={arriving ? "Moves in" : "Checked in"} value={dates.date(resident.moveInDate)} />
           {resident.billsOn ? <FactRow label="Billing" value={resident.billsOn} /> : null}
           {resident.leavingOn ? (
             <FactRow
@@ -520,10 +538,10 @@ export default function ManageResidentScreen() {
                 label="Months settled"
                 value={`${ledger.totals.monthsPaid} of ${ledger.totals.monthsBilled}`}
               />
-              {monthsOwed.length > 0 ? (
+              {billsOwed.length > 0 ? (
                 <FactRow
-                  label={monthsOwed.length === 1 ? "Month still open" : "Months still open"}
-                  value={monthsOwed.map((month) => dates.period(month.period)).join(", ")}
+                  label={billsOwed.length === 1 ? "Bill still open" : "Bills still open"}
+                  value={billsOwed.map((bill) => billTitle(bill, dates.period)).join(", ")}
                 />
               ) : null}
             </>
@@ -543,37 +561,13 @@ export default function ManageResidentScreen() {
         </View>
 
         {/*
-          Every payment they have made, newest month first, heading outside the
-          card. From the same ledger the totals above come from.
+          Every bill and what was paid on it, newest first — admission fee and
+          deposit with the months. From the same ledger the totals above come from.
         */}
-        {ledger && ledger.months.some((month) => month.payments.length > 0) ? (
+        {ledger && trailBills(ledger).length > 0 ? (
           <View className="gap-2">
-            <SectionHeader title="Payment history" />
-            {[...ledger.months]
-              .filter((month) => month.payments.length > 0)
-              .reverse()
-              .map((month) => (
-                <View className="gap-1.5" key={month.period}>
-                  <View className="flex-row items-center justify-between px-1">
-                    <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {dates.period(month.period)}
-                    </Text>
-                    <Text variant="caption">{`${humanizeEnum(month.status)} · due Rs ${month.dueAmount.toLocaleString("en-IN")}`}</Text>
-                  </View>
-                  <Card padding="px-4 py-1">
-                    {month.payments.map((payment, index) => (
-                      <View key={`${payment.occurredAt}-${index}`}>
-                        {index > 0 ? <RowDivider inset /> : null}
-                        <ListRow
-                          icon="receipt"
-                          subtitle={`${dates.date(payment.occurredAt)} · ${humanizeEnum(payment.method)}${payment.receiptNumber ? ` · ${payment.receiptNumber}` : ""}`}
-                          title={`Rs ${payment.amount.toLocaleString("en-IN")}`}
-                        />
-                      </View>
-                    ))}
-                  </Card>
-                </View>
-              ))}
+            <SectionHeader title="Bills & payments" />
+            <PaymentTrail ledger={ledger} />
           </View>
         ) : null}
 
@@ -881,6 +875,37 @@ export default function ManageResidentScreen() {
             value={form.email ?? ""}
           />
           <EmailSuggestion onPick={(email) => setForm((prev) => ({ ...prev, email }))} value={form.email ?? ""} />
+        </View>
+      </Sheet>
+
+      {/* ------------------------------------------------------------------ */}
+      <Sheet
+        footer={
+          <Button
+            disabled={!startOfDayIso(form.moveInDate ?? "")}
+            label="Save date"
+            loading={busy}
+            onPress={() =>
+              void run(
+                () => updateResident(id, { moveInDate: startOfDayIso(form.moveInDate ?? "") ?? undefined }),
+                "Date changed",
+              )
+            }
+          />
+        }
+        onClose={() => setPanel(null)}
+        open={panel === "moveInDate"}
+        title="Moves in on"
+      >
+        <View className="gap-3 pb-2">
+          <Input
+            hint={startOfDayIso(form.moveInDate ?? "") ? dates.date(startOfDayIso(form.moveInDate ?? "")) : "YYYY-MM-DD"}
+            keyboardType="numbers-and-punctuation"
+            label="Date"
+            onChangeText={(moveInDate) => setForm((prev) => ({ ...prev, moveInDate }))}
+            placeholder="YYYY-MM-DD"
+            value={form.moveInDate ?? ""}
+          />
         </View>
       </Sheet>
 

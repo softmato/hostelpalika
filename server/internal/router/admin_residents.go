@@ -33,6 +33,7 @@ func mountAdminResidents(v1 *gin.RouterGroup, s *shared) {
 	residentsH := &hostelresidents.Handler{Service: &hostelresidents.Service{DB: s.D.DB, Cap: capacity, Notify: s.Notify, Audit: s.Audit, Mail: s.Mail, Ledger: engine,
 		Personal: s.Personal, R2: s.R2, Claims: s.Claims, AppURL: s.AppURL, SiteURL: strings.TrimRight(s.Cfg.AppURL, "/"), Outbound: s.Outbound, Config: s.Config, ActivationSecret: s.Cfg.Auth.ActivationCodeSecret,
 		Rooms: rooms, Limits: &billing.Limits{DB: s.D.DB, Config: s.Config, Notify: s.Notify}, Bookings: signed, PayMethods: pay.HostelPayMethods, Ledger2: (&financeadmin.Handler{DB: s.D.DB}).ResidentLedger, After: s.BG.After}, Guards: s.Guards, Cache: s.Cache, Limiter: s.Limiter}
+	s.J.Residents = residentsH.Service
 	residentsH.Register(v1)
 	residentsH.RegisterFieldTeam(v1, team.Filed(s.D.DB, s.Guards))
 }

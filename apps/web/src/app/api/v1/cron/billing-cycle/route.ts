@@ -7,6 +7,7 @@ import {
   runBillingCycleForAllHostels,
 } from "@/modules/finance/billing.service";
 import { accrueLateFines } from "@/modules/finance/late-fine.service";
+import { checkInArrivals } from "@/modules/residents/resident.service";
 
 export const runtime = "nodejs";
 /** Every hostel, every resident, priced then written. 60s is the ceiling here. */
@@ -42,12 +43,15 @@ export async function POST(request: NextRequest) {
 
     const period =
       new URL(request.url).searchParams.get("period") ?? periodOf(new Date());
+    // First, so an arrival is on the roll when the month is billed.
+    const checkedIn = await checkInArrivals();
     const hostels = await runBillingCycleForAllHostels(period);
     // Daily, after billing: bring every late bill's fine up to today.
     const lateFines = await accrueLateFines();
 
     return successResponse(
       {
+        checkedIn,
         failedHostels: hostels.filter((hostel) => hostel.errorCode),
         hostels,
         invoicesIssued: hostels.reduce((sum, hostel) => sum + hostel.billedCount, 0),

@@ -61,6 +61,14 @@ function named(first: string, last: string, extra: Partial<AdminResident> = {}):
   return { ...resident("ACTIVE"), firstName: first, lastName: last, ...extra };
 }
 
+it("keeps somebody whose check-in day is still ahead out of living here", () => {
+  const later = { ...resident("ACTIVE"), moveInDate: new Date(Date.now() + 7 * 86_400_000).toISOString() };
+
+  expect(rosterSummary([later, resident("ACTIVE")])).toEqual({ active: 1, pending: 1, total: 2 });
+  expect(rosterSegmentRows([later], "active")).toEqual([]);
+  expect(rosterSegmentRows([later], "pending")).toEqual([later]);
+});
+
 describe("rosterSegmentRows", () => {
   const rows = [resident("ACTIVE"), resident("PENDING"), resident("MOVED_OUT")];
 

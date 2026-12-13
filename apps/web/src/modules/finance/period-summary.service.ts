@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/db";
 import { bsPeriodsBetween, hostelPeriodOf, isBsPeriod } from "@/lib/hostel-day";
 import { listRecentInvoices } from "@/modules/finance/ledger-read.service";
+import { oneOffIn, unfinished, worstStatus } from "@/modules/finance/one-off";
 import { countableResidentIds } from "@/modules/finance/resident-scope";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { HostelVerificationModel } from "@hostel/db/models/HostelVerification";
@@ -31,7 +32,7 @@ export type PeriodRow = {
   collected: number;
   due: number;
   /**
-   * Invoices that still want a human: unpaid, overdue, or carrying a claim
+   * Residents who still want a human: unpaid, overdue, or carrying a claim
    * nobody has reviewed. This is the number in the month picker's badge — the
    * whole reason to open a past month is that something in it is unfinished.
    */
@@ -198,41 +199,40 @@ export async function getPeriodSummary(
     unpaid: 0,
   };
 
-  for (const invoice of invoices) {
-    const unfinished = ["UNPAID", "OVERDUE", "PENDING_PROOF", "PARTIAL"].includes(
-      invoice.status,
-    );
+  // Counted as residents, like the list: rent and a joining bill are one person.
+  const standing = new Map<string, Map<string, string>>();
+  const addTo = (
+    period: string,
+    invoice: { residentId: string; status: string },
+    adds: { due: number; paid: number },
+  ) => {
+    const row = byPeriod.get(period) ?? { collected: 0, due: 0, needsAttention: 0, paid: 0, period, total: 0 };
+    const people = standing.get(period) ?? new Map<string, string>();
 
+    row.collected += adds.paid;
+    row.due += adds.due;
+    people.set(
+      invoice.residentId,
+      worstStatus(people.get(invoice.residentId) ?? invoice.status, invoice.status),
+    );
+    byPeriod.set(period, row);
+    standing.set(period, people);
+  };
+
+  for (const invoice of invoices) {
     /*
-     * **The month rows only count invoices that belong to a month.**
-     *
-     * A one-off — an admission fee is the common one — is stored with
-     * `period: null` on purpose (see `Invoice.period`), and the matrix the month
-     * picker drives (`getInvoiceMatrix`) filters on `period`, so a period-less
-     * invoice can never appear in the table for any month. Rolling it into a
-     * month row here would put money in a badge that the screen underneath has
-     * no row for: the same "1 resident / 2 needing attention" contradiction the
-     * resident scope above exists to prevent, one field over.
-     *
-     * It stays in `overall` below, which is the lifetime figure and is where an
-     * admission fee genuinely belongs.
+     * A bill with no month — joining charges, old dues — counts in the month it
+     * was raised and, until it is paid, in the current one: the same rule as the
+     * list under the strip (`one-off.ts`), so the two never disagree.
      */
     if (typeof invoice.period === "string" && invoice.period !== "") {
-      const row = byPeriod.get(invoice.period) ?? {
-        collected: 0,
-        due: 0,
-        needsAttention: 0,
-        paid: 0,
-        period: invoice.period,
-        total: 0,
-      };
+      addTo(invoice.period, invoice, { due: invoice.dueAmount, paid: invoice.paidAmount });
+    } else {
+      for (const month of [...byPeriod.keys()]) {
+        const adds = oneOffIn(invoice, month, current);
 
-      row.collected += invoice.paidAmount;
-      row.due += invoice.dueAmount;
-      row.total += 1;
-      row.paid += invoice.status === "PAID" ? 1 : 0;
-      row.needsAttention += unfinished ? 1 : 0;
-      byPeriod.set(invoice.period, row);
+        if (adds) addTo(month, invoice, adds);
+      }
     }
 
     overall.collected += invoice.paidAmount;
@@ -251,6 +251,16 @@ export async function getPeriodSummary(
   }
 
   overall.overdueResidents = overdueResidents.size;
+
+  for (const [period, people] of standing) {
+    const row = byPeriod.get(period)!;
+
+    for (const status of people.values()) {
+      row.total += 1;
+      row.paid += status === "PAID" ? 1 : 0;
+      row.needsAttention += unfinished(status) ? 1 : 0;
+    }
+  }
 
   return {
     earliestPeriod,

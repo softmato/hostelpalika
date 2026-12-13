@@ -398,6 +398,9 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 		return nil, err
 	}
 	by, at := bsonUser(p), now()
+	if in.Status == "ACTIVE" && arrivesLater(in.MoveInDate, at) {
+		in.Status = "PENDING" // arrivals.go
+	}
 	id := bson.NewObjectID()
 	cycle := "CALENDAR_MONTH"
 	if in.BillingCycle != nil {

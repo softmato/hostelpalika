@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"golang.org/x/sync/errgroup"
+	"slices"
 	"sort"
 	"time"
 
@@ -170,12 +171,21 @@ func (h *Handler) invoiceMatrix(c *gin.Context) {
 }
 
 // matrix is getInvoiceMatrix: every active resident against the month's invoice,
-// with what the unbilled ones would owe.
+// with what the unbilled ones would owe, and the bills that have no month (joining
+// charges, old dues) beside it. finance.OneOffIn decides which of those show.
 func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period string) (ordered.Map, error) {
 	b, err := bs.PeriodBounds(period)
 	if err != nil {
 		return nil, finance.Err("FEE_SCHEDULE_MISSING", err.Error())
 	}
+	current, err := bs.PeriodOf(time.Now())
+	if err != nil {
+		return nil, err
+	}
+	// A day either side: the bounds are UTC midnights, a bill is raised at a Nepal time.
+	billed := bson.E{Key: "$or", Value: bson.A{bson.D{{Key: "period", Value: period}}, bson.D{{Key: "period", Value: nil}, {Key: "$or", Value: bson.A{
+		bson.D{{Key: "createdAt", Value: bson.D{{Key: "$gte", Value: b.Start.AddDate(0, 0, -1)}, {Key: "$lte", Value: b.End.AddDate(0, 0, 1)}}}},
+		bson.D{{Key: "status", Value: bson.D{{Key: "$nin", Value: bson.A{"PAID", "WRITTEN_OFF", "VOID"}}}}}}}}}}
 	// Six independent reads: one parallel wave instead of six round trips (P11-11).
 	var (
 		people   []matrixResident
@@ -183,6 +193,7 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 			ID         bson.ObjectID        `bson:"_id"`
 			FineWaived bool                 `bson:"fineWaived"`
 			Lines      []finance.LedgerLine `bson:"lines"`
+			Period     *string              `bson:"period"`
 			ResidentID bson.ObjectID        `bson:"residentId"`
 		}
 		schedule  *finance.Schedule
@@ -205,7 +216,7 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 		return cur.All(gctx, &people)
 	})
 	g.Go(func() error {
-		icur, err := h.DB.Collection("invoices").Find(gctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "period", Value: period}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}})
+		icur, err := h.DB.Collection("invoices").Find(gctx, bson.D{{Key: "hostelId", Value: hostel}, billed, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}})
 		if err != nil {
 			return err
 		}
@@ -227,7 +238,7 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 		return err
 	})
 	g.Go(func() (err error) {
-		balances, err = finance.ListLedger(gctx, h.DB, finance.UnvoidedMatch(bson.D{{Key: "hostelId", Value: hostel}, {Key: "period", Value: period}}), bson.D{{Key: "createdAt", Value: -1}}, 1000)
+		balances, err = finance.ListLedger(gctx, h.DB, finance.UnvoidedMatch(bson.D{{Key: "hostelId", Value: hostel}, billed}), bson.D{{Key: "createdAt", Value: -1}}, 1000)
 		return
 	})
 	if err := g.Wait(); err != nil {
@@ -241,15 +252,32 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 	lines := map[string][]finance.LedgerLine{}
 	waived := map[string]bool{}
 	byResident := map[string]*finance.LedgerInvoice{}
+	type oneOff struct {
+		inv     *finance.LedgerInvoice
+		carried bool
+	}
+	oneOffs := map[string][]oneOff{}
 	known := map[string]bool{}
 	for _, r := range people {
 		known[r.ID.Hex()] = true
 	}
 	extra := bson.A{}
 	for _, inv := range invoices {
+		if inv.Period == nil || *inv.Period == "" {
+			bill := byID[inv.ID.Hex()]
+			if bill == nil {
+				continue
+			}
+			in, carried := finance.OneOffIn(bill, period, current)
+			if !in {
+				continue
+			}
+			oneOffs[bill.ResidentID] = append(oneOffs[bill.ResidentID], oneOff{bill, carried})
+		} else {
+			byResident[inv.ResidentID.Hex()] = byID[inv.ID.Hex()]
+		}
 		lines[inv.ID.Hex()] = linesOut(inv.Lines)
 		waived[inv.ID.Hex()] = inv.FineWaived
-		byResident[inv.ResidentID.Hex()] = byID[inv.ID.Hex()]
 		if !known[inv.ResidentID.Hex()] {
 			extra = append(extra, inv.ResidentID)
 		}
@@ -299,6 +327,21 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 		} else {
 			notBilled = priceUnbilled(r, schedule, listed, period, concession.PercentOff, today)
 		}
+		extras := []ordered.Map{}
+		// A month that owes no rent (moves in later, paid before joining) leaves the
+		// one-off to speak for the row.
+		if nb, ok := notBilled.(ordered.Map); ok && len(oneOffs[r.ID.Hex()]) > 0 && nb[0].Value == any(int64(0)) {
+			x.status = ""
+		}
+		for _, o := range oneOffs[r.ID.Hex()] {
+			x.status = finance.WorstStatus(x.status, o.inv.Status)
+			if o.carried {
+				x.due += max(o.inv.DueAmount-o.inv.PaidAmount, 0)
+			} else {
+				x.paid, x.due = x.paid+o.inv.PaidAmount, x.due+o.inv.DueAmount
+			}
+			extras = append(extras, append(portalInvoice(o.inv), ordered.Pair{Key: "lines", Value: lines[o.inv.ID]}))
+		}
 		moveIn := ""
 		if r.MoveInDate != nil {
 			moveIn = httpx.ISO(*r.MoveInDate)
@@ -314,7 +357,7 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 			roomType = *r.RoomType
 		}
 		res = append(res, ordered.Pair{Key: "roomNumber", Value: strOrNil(r.RoomNumber)}, ordered.Pair{Key: "roomType", Value: roomType})
-		x.out = ordered.Map{{Key: "displayStatus", Value: x.status}, {Key: "notBilled", Value: notBilled}, {Key: "payment", Value: payment}, {Key: "resident", Value: res}}
+		x.out = ordered.Map{{Key: "displayStatus", Value: x.status}, {Key: "notBilled", Value: notBilled}, {Key: "oneOffs", Value: extras}, {Key: "payment", Value: payment}, {Key: "resident", Value: res}}
 		rows[i] = x
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return hostelrooms.JSLess(rows[i].name, rows[j].name) })
@@ -452,6 +495,8 @@ func (h *Handler) periodSummary(c *gin.Context) {
 	})
 }
 
+// periodRow is one month. NeedsAttention, Paid and Total count residents, as the
+// list below the strip does, so a resident with rent and a joining bill is one.
 type periodRow struct {
 	Collected      int64  `json:"collected"`
 	Due            int64  `json:"due"`
@@ -521,22 +566,35 @@ func (h *Handler) periods(ctx context.Context, hostel bson.ObjectID) (ordered.Ma
 	var collected, due, outstanding int64
 	var paid, partial, unpaid int
 	overdue := map[string]bool{}
-	for _, inv := range invoices {
-		unfinished := inv.Status == "UNPAID" || inv.Status == "OVERDUE" || inv.Status == "PENDING_PROOF" || inv.Status == "PARTIAL"
+	standing := map[string]map[string]string{}
+	add := func(period string, inv *finance.LedgerInvoice, paidAmount, dueAmount int64) {
+		r := byPeriod[period]
+		if r == nil {
+			r = &periodRow{Period: period}
+			byPeriod[period] = r
+		}
+		r.Collected += paidAmount
+		r.Due += dueAmount
+		if standing[period] == nil {
+			standing[period] = map[string]string{}
+		}
+		was, ok := standing[period][inv.ResidentID]
+		if !ok {
+			was = inv.Status
+		}
+		standing[period][inv.ResidentID] = finance.WorstStatus(was, inv.Status)
+	}
+	for i := range invoices {
+		inv := &invoices[i]
 		if inv.Period != nil && *inv.Period != "" {
-			r := byPeriod[*inv.Period]
-			if r == nil {
-				r = &periodRow{Period: *inv.Period}
-				byPeriod[*inv.Period] = r
-			}
-			r.Collected += inv.PaidAmount
-			r.Due += inv.DueAmount
-			r.Total++
-			if inv.Status == "PAID" {
-				r.Paid++
-			}
-			if unfinished {
-				r.NeedsAttention++
+			add(*inv.Period, inv, inv.PaidAmount, inv.DueAmount)
+		} else {
+			for _, m := range months {
+				if in, carried := finance.OneOffIn(inv, m, current); carried {
+					add(m, inv, 0, max(inv.DueAmount-inv.PaidAmount, 0))
+				} else if in {
+					add(m, inv, inv.PaidAmount, inv.DueAmount)
+				}
 			}
 		}
 		collected += inv.PaidAmount
@@ -555,6 +613,15 @@ func (h *Handler) periods(ctx context.Context, hostel bson.ObjectID) (ordered.Ma
 	}
 	rows := make([]*periodRow, 0, len(byPeriod))
 	for _, r := range byPeriod {
+		for _, status := range standing[r.Period] {
+			r.Total++
+			if status == "PAID" {
+				r.Paid++
+			}
+			if finance.Unfinished(status) {
+				r.NeedsAttention++
+			}
+		}
 		rows = append(rows, r)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Period > rows[j].Period })
@@ -728,9 +795,35 @@ func (h *Handler) residentLedgerOf(ctx context.Context, hostel bson.ObjectID, ra
 	if err != nil {
 		return nil, err
 	}
+	// And any billed month outside that run: the month a resident is yet to move
+	// into, or next month billed early.
+	for period := range byPeriod {
+		if !slices.Contains(periods, period) {
+			periods = append(periods, period)
+		}
+	}
+	slices.Sort(periods)
 	months := make([]ordered.Map, 0, len(periods))
 	var billed, paidMonths int
 	var outstanding, paid int64
+	// Every bill with no month, newest first. A key of its own: apps already
+	// installed sort `months` by its period.
+	extras := []ordered.Map{}
+	entry := func(inv *finance.LedgerInvoice, period any) ordered.Map {
+		ps := payments[inv.ID]
+		if ps == nil {
+			ps = []ordered.Map{}
+		}
+		outstanding += max(inv.DueAmount-inv.PaidAmount, 0)
+		paid += inv.PaidAmount
+		return ordered.Map{{Key: "dueAmount", Value: inv.DueAmount}, {Key: "dueDate", Value: isoOrNil(inv.DueDate)}, {Key: "invoiceId", Value: inv.ID}, {Key: "lines", Value: linesOut(inv.Lines)},
+			{Key: "paidAmount", Value: inv.PaidAmount}, {Key: "payments", Value: ps}, {Key: "period", Value: period}, {Key: "referenceCode", Value: codes[inv.ID]}, {Key: "status", Value: inv.Status}}
+	}
+	for i := range invoices {
+		if invoices[i].Period == nil || *invoices[i].Period == "" {
+			extras = append(extras, entry(&invoices[i], nil))
+		}
+	}
 	for i := len(periods) - 1; i >= 0; i-- {
 		period := periods[i]
 		inv := byPeriod[period]
@@ -739,18 +832,11 @@ func (h *Handler) residentLedgerOf(ctx context.Context, hostel bson.ObjectID, ra
 			m = ordered.Map{{Key: "dueAmount", Value: 0}, {Key: "dueDate", Value: nil}, {Key: "invoiceId", Value: nil}, {Key: "lines", Value: []finance.LedgerLine{}}, {Key: "paidAmount", Value: 0},
 				{Key: "payments", Value: []ordered.Map{}}, {Key: "period", Value: period}, {Key: "referenceCode", Value: nil}, {Key: "status", Value: "NOT_BILLED"}}
 		} else {
-			ps := payments[inv.ID]
-			if ps == nil {
-				ps = []ordered.Map{}
-			}
 			billed++
 			if inv.Status == "PAID" {
 				paidMonths++
 			}
-			outstanding += max(inv.DueAmount-inv.PaidAmount, 0)
-			paid += inv.PaidAmount
-			m = ordered.Map{{Key: "dueAmount", Value: inv.DueAmount}, {Key: "dueDate", Value: isoOrNil(inv.DueDate)}, {Key: "invoiceId", Value: inv.ID}, {Key: "lines", Value: linesOut(inv.Lines)},
-				{Key: "paidAmount", Value: inv.PaidAmount}, {Key: "payments", Value: ps}, {Key: "period", Value: period}, {Key: "referenceCode", Value: codes[inv.ID]}, {Key: "status", Value: inv.Status}}
+			m = entry(inv, period)
 		}
 		months = append(months, m)
 	}
@@ -760,7 +846,7 @@ func (h *Handler) residentLedgerOf(ctx context.Context, hostel bson.ObjectID, ra
 	} else if r.RoomType != nil {
 		roomType = *r.RoomType
 	}
-	return ordered.Map{{Key: "months", Value: months}, {Key: "resident", Value: ordered.Map{{Key: "fullName", Value: trimSpace(r.FirstName + " " + r.LastName)}, {Key: "id", Value: r.ID.Hex()},
+	return ordered.Map{{Key: "months", Value: months}, {Key: "oneOffs", Value: extras}, {Key: "resident", Value: ordered.Map{{Key: "fullName", Value: trimSpace(r.FirstName + " " + r.LastName)}, {Key: "id", Value: r.ID.Hex()},
 		{Key: "moveInDate", Value: isoOrNil(r.MoveInDate)}, {Key: "phone", Value: strOrNil(r.Phone)}, {Key: "roomType", Value: roomType}}},
 		{Key: "totals", Value: ordered.Map{{Key: "monthsBilled", Value: billed}, {Key: "monthsPaid", Value: paidMonths}, {Key: "outstanding", Value: outstanding}, {Key: "paid", Value: paid}}}}, nil
 }

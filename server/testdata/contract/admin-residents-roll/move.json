@@ -440,11 +440,11 @@
         "data": {
           "checklist": {
             "bedCondition": "",
-            "completedAt": "2026-11-18T12:19:34.253Z",
+            "completedAt": "2026-12-13T11:01:23.549Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97d6c39dfc05d44ac5b5",
+            "id": "6b1e7b037775b4ac26d4147c",
             "itemsProvided": [],
             "residentId": "6d0100000000000000000028",
             "roomCondition": "",
@@ -494,11 +494,11 @@
         "data": {
           "checklist": {
             "bedCondition": "",
-            "completedAt": "2026-11-18T12:19:34.253Z",
+            "completedAt": "2026-12-13T11:01:23.549Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97d6c39dfc05d44ac5b5",
+            "id": "6b1e7b037775b4ac26d4147c",
             "itemsProvided": [],
             "residentId": "6d0100000000000000000028",
             "roomCondition": "",
@@ -565,14 +565,14 @@
         "data": {
           "checklist": {
             "bedCondition": "Good",
-            "completedAt": "2026-11-18T12:19:34.394Z",
+            "completedAt": "2026-12-13T11:01:23.702Z",
             "depositAmount": 3000.5,
             "documentsCollected": [
               "Citizenship",
               "ID card"
             ],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97d6c39dfc05d44ac5b5",
+            "id": "6b1e7b037775b4ac26d4147c",
             "itemsProvided": [
               "Mattress",
               "Pillow"
@@ -633,11 +633,11 @@
         "data": {
           "checklist": {
             "bedCondition": "Good",
-            "completedAt": "2026-11-18T12:19:34.483Z",
+            "completedAt": "2026-12-13T11:01:23.792Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97d6c39dfc05d44ac5b5",
+            "id": "6b1e7b037775b4ac26d4147c",
             "itemsProvided": [
               "Mattress"
             ],
@@ -689,11 +689,11 @@
         "data": {
           "checklist": {
             "bedCondition": "Good",
-            "completedAt": "2026-11-18T12:19:34.483Z",
+            "completedAt": "2026-12-13T11:01:23.792Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97d6c39dfc05d44ac5b5",
+            "id": "6b1e7b037775b4ac26d4147c",
             "itemsProvided": [
               "Mattress"
             ],
@@ -1323,13 +1323,13 @@
         "message": "Check-out checklist saved",
         "data": {
           "checklist": {
-            "completedAt": "2026-11-18T12:19:43.085Z",
+            "completedAt": "2026-12-13T11:01:28.744Z",
             "damageNotes": "Scratched",
             "depositRefundAmount": 0,
             "depositRefundDecision": "APPROVED",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97dfc39dfc05d44ac5b8",
+            "id": "6b1e7b087775b4ac26d4147f",
             "itemReturnNotes": "All back",
             "pendingFeeAmount": 355,
             "residentId": "6d010000000000000000002a"
@@ -1377,13 +1377,13 @@
         "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
-            "completedAt": "2026-11-18T12:19:43.085Z",
+            "completedAt": "2026-12-13T11:01:28.744Z",
             "damageNotes": "Scratched",
             "depositRefundAmount": 0,
             "depositRefundDecision": "APPROVED",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97dfc39dfc05d44ac5b8",
+            "id": "6b1e7b087775b4ac26d4147f",
             "itemReturnNotes": "All back",
             "pendingFeeAmount": 355,
             "residentId": "6d010000000000000000002a"
@@ -1405,7 +1405,7 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-11-18T12:19:43.097Z"
+            "updatedAt": "2026-12-13T11:01:28.752Z"
           }
         }
       }
@@ -1589,13 +1589,13 @@
         "message": "Check-out checklist saved",
         "data": {
           "checklist": {
-            "completedAt": "2026-11-18T12:19:43.970Z",
+            "completedAt": "2026-12-13T11:01:29.018Z",
             "damageNotes": "Scratched",
             "depositRefundAmount": 0,
             "depositRefundDecision": "FORFEITED",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97dfc39dfc05d44ac5b8",
+            "id": "6b1e7b087775b4ac26d4147f",
             "itemReturnNotes": "All back",
             "pendingFeeAmount": 355,
             "residentId": "6d010000000000000000002a"
@@ -1615,7 +1615,7 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-11-18T12:19:43.097Z"
+            "updatedAt": "2026-12-13T11:01:28.752Z"
           },
           "writtenOff": 0
         }
@@ -1648,13 +1648,13 @@
         "message": "Check-out checklist saved",
         "data": {
           "checklist": {
-            "completedAt": "2026-11-18T12:19:44.380Z",
+            "completedAt": "2026-12-13T11:01:29.267Z",
             "damageNotes": "",
             "depositRefundAmount": 0,
             "depositRefundDecision": "PENDING",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97e0c39dfc05d44ac5bb",
+            "id": "6b1e7b097775b4ac26d41482",
             "itemReturnNotes": "",
             "pendingFeeAmount": 500355,
             "residentId": "6d0100000000000000000028"
@@ -1709,6 +1709,7 @@
                 "amount": 7000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Bimal Thapa",
@@ -1726,6 +1727,7 @@
                 "amount": 5000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Dev Karki",
@@ -1743,6 +1745,7 @@
                 "amount": 5000,
                 "reason": "NOT_YET_RUN"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Esha Lama",
@@ -1760,6 +1763,7 @@
                 "amount": null,
                 "reason": "FEE_SCHEDULE_MISSING"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "In Vitee",
@@ -1777,6 +1781,7 @@
                 "amount": null,
                 "reason": "FEE_SCHEDULE_MISSING"
               },
+              "oneOffs": [],
               "payment": null,
               "resident": {
                 "fullName": "Night Owl",
@@ -1789,11 +1794,22 @@
               }
             },
             {
-              "displayStatus": "NOT_BILLED",
+              "displayStatus": "PENDING_PROOF",
               "notBilled": {
                 "amount": null,
                 "reason": "FEE_SCHEDULE_MISSING"
               },
+              "oneOffs": [
+                {
+                  "dueAmount": 100000,
+                  "dueDate": "2026-12-15T11:01:14.236Z",
+                  "id": "6c0000000000000000000013",
+                  "month": null,
+                  "paidAmount": 0,
+                  "status": "PENDING_PROOF",
+                  "lines": []
+                }
+              ],
               "payment": null,
               "resident": {
                 "fullName": "Res Ident",
@@ -1808,12 +1824,12 @@
           ],
           "totals": {
             "collected": 0,
-            "due": 0,
-            "notBilled": 6,
+            "due": 100000,
+            "notBilled": 5,
             "overdue": 0,
             "paid": 0,
             "partial": 0,
-            "unpaid": 0
+            "unpaid": 1
           }
         }
       }
@@ -2050,13 +2066,13 @@
         "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
-            "completedAt": "2026-11-18T12:19:44.380Z",
+            "completedAt": "2026-12-13T11:01:29.267Z",
             "damageNotes": "",
             "depositRefundAmount": 0,
             "depositRefundDecision": "PENDING",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afd97e0c39dfc05d44ac5bb",
+            "id": "6b1e7b097775b4ac26d41482",
             "itemReturnNotes": "",
             "pendingFeeAmount": 0,
             "residentId": "6d0100000000000000000028"
@@ -2078,7 +2094,7 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-11-18T12:19:44.392Z"
+            "updatedAt": "2026-12-13T11:01:29.275Z"
           }
         }
       }
@@ -2110,7 +2126,7 @@
               "residentName": "Asha Rai",
               "residentStatus": "MOVED_OUT",
               "roomType": "Double Sharing",
-              "date": "2026-11-18T12:19:44.380Z",
+              "date": "2026-12-13T11:01:29.267Z",
               "type": "MOVE_OUT"
             },
             {
@@ -2118,7 +2134,7 @@
               "residentName": "Chandra Gurung",
               "residentStatus": "MOVED_OUT",
               "roomType": "Double Sharing",
-              "date": "2026-11-18T12:19:43.970Z",
+              "date": "2026-12-13T11:01:29.018Z",
               "type": "MOVE_OUT"
             },
             {

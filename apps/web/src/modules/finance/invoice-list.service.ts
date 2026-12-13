@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
-import { hostelToday } from "@/lib/hostel-day";
+import { hostelPeriodOf, hostelToday } from "@/lib/hostel-day";
 import { getCreditAmount } from "@/modules/finance/credit-balance.service";
 import {
   computeInvoiceAmount,
@@ -26,6 +26,7 @@ import {
   paymentsJson,
 } from "@/modules/finance/ledger-read.service";
 import type { LedgerInvoice } from "@/modules/finance/ledger-read.service";
+import { oneOffIn, worstStatus } from "@/modules/finance/one-off";
 import { paidBeforeJoining } from "@/modules/finance/paid-till";
 import { type ExpenseRow, listLedgerExpenses } from "@/modules/finance/expenses/expense.service";
 import { countableResidentIds } from "@/modules/finance/resident-scope";
@@ -467,13 +468,16 @@ function priceUnbilled(
   }
 }
 
+type MatrixLine = { amount: number; basis: string; description: string };
+
 export type InvoiceMatrixRow = {
+  /** The most urgent of everything on the row — rent and one-offs. */
   displayStatus: string;
   /** Set only on a row with no invoice. See {@link NotBilled}. */
   notBilled: NotBilled | null;
-  payment:
-    | (PortalInvoice & { lines: { amount: number; basis: string; description: string }[] })
-    | null;
+  /** Bills with no month — joining charges, old dues. See `one-off.ts`. */
+  oneOffs: (PortalInvoice & { lines: MatrixLine[] })[];
+  payment: (PortalInvoice & { lines: MatrixLine[] }) | null;
   resident: {
     fullName: string;
     id: string;
@@ -561,9 +565,11 @@ export async function getInvoiceMatrix(
 ): Promise<InvoiceMatrix> {
   await connectToDatabase();
 
-  const { end } = periodBounds(period);
+  const { end, start } = periodBounds(period);
+  const current = hostelPeriodOf(new Date());
+  const dayMs = 86_400_000;
 
-  const [residents, invoices] = await Promise.all([
+  const [residents, docs] = await Promise.all([
     ResidentModel.find({
       hostelId,
       isDeleted: { $ne: true },
@@ -574,19 +580,36 @@ export async function getInvoiceMatrix(
         "bedType billingCycle firstName lastName monthlyFee moveInDate moveOutDate paidTill phone roomNumber roomType userId",
       )
       .lean<ResidentRow[]>(),
-    InvoiceModel.find({ hostelId, period, status: { $ne: "VOID" } }).lean<
+    InvoiceModel.find({
+      hostelId,
+      status: { $ne: "VOID" },
+      // The month's rent, and the bills with no month: raised around it (a day
+      // either side — the bounds are UTC midnights) or still open. `oneOffIn`
+      // makes the exact call below.
+      $or: [
+        { period },
+        {
+          $or: [
+            { createdAt: { $gte: new Date(start.getTime() - dayMs), $lte: new Date(end.getTime() + dayMs) } },
+            { status: { $nin: ["PAID", "WRITTEN_OFF", "VOID"] } },
+          ],
+          period: null,
+        },
+      ],
+    }).lean<
       {
         _id: Types.ObjectId;
         dueDate?: Date;
         fineWaived?: boolean;
-        lines?: { amount: number; basis: string; description: string }[];
-        period: string;
+        lines?: MatrixLine[];
+        period: string | null;
         residentId: Types.ObjectId;
         status: string;
         totalAmount: number;
       }[]
     >(),
   ]);
+  const invoices = docs.filter((doc) => doc.period);
 
   /*
    * The two inputs an unbilled row is priced from. Read once for the page, not
@@ -603,12 +626,14 @@ export async function getInvoiceMatrix(
 
   const listed = listedRoomRates(hostel?.roomConfigurations);
 
-  const balances = await listRecentInvoices({ hostelId, period }, 1000);
+  const balances = docs.length
+    ? await listRecentInvoices({ hostelId, invoiceIds: docs.map((doc) => doc._id) }, 1000)
+    : [];
   const balanceByInvoiceId = new Map(balances.map((row) => [row.id, row]));
 
   // Fine and khata lines, so the cash sheet can say what the total is made of.
   const linesByInvoiceId = new Map(
-    invoices.map((invoice) => [
+    docs.map((invoice) => [
       invoice._id.toString(),
       (invoice.lines ?? []).map(({ amount, basis, description }) => ({ amount, basis, description })),
     ]),
@@ -625,6 +650,19 @@ export async function getInvoiceMatrix(
     ]),
   );
 
+  const oneOffsByResident = new Map<string, { adds: { due: number; paid: number }; invoice: LedgerInvoice }[]>();
+
+  for (const invoice of balances) {
+    const adds = invoice.period ? null : oneOffIn(invoice, period, current);
+
+    if (adds) {
+      const list = oneOffsByResident.get(invoice.residentId) ?? [];
+
+      list.push({ adds, invoice });
+      oneOffsByResident.set(invoice.residentId, list);
+    }
+  }
+
   // Residents who left mid-period keep their row: they were billed, and hiding
   // the invoice would hide money that is still owed.
   //
@@ -633,9 +671,9 @@ export async function getInvoiceMatrix(
   // back onto the screen — the matrix listed two people while every other
   // surface, which filters properly, counted one. Deletion means gone from the
   // product, not gone unless they happen to owe money.
-  const extraIds = invoices
-    .map((invoice) => invoice.residentId.toString())
-    .filter((id) => !residents.some((resident) => resident._id.toString() === id));
+  const extraIds = [
+    ...new Set([...invoices.map((invoice) => invoice.residentId.toString()), ...oneOffsByResident.keys()]),
+  ].filter((id) => !residents.some((resident) => resident._id.toString() === id));
 
   const extras = extraIds.length
     ? await ResidentModel.find({ _id: { $in: extraIds }, isDeleted: { $ne: true } })
@@ -649,14 +687,36 @@ export async function getInvoiceMatrix(
   // One join for the whole matrix; the money list draws a face per row.
   const avatars = await findResidentAvatars(everyone);
 
+  let collected = 0;
+  let due = 0;
+
   const rows: InvoiceMatrixRow[] = everyone.map((resident) => {
     const invoice = invoiceByResident.get(resident._id.toString()) ?? null;
+    const oneOffs = oneOffsByResident.get(resident._id.toString()) ?? [];
+
+    const notBilled = invoice
+      ? null
+      : priceUnbilled(resident, schedule, listed, period, concession.percentOff);
+    // A month that owes no rent (moves in later, paid before joining) leaves the
+    // one-off to speak for the row.
+    let displayStatus = invoice?.status ?? (notBilled?.amount === 0 && oneOffs.length ? "" : "NOT_BILLED");
+
+    collected += invoice?.paidAmount ?? 0;
+    due += invoice?.dueAmount ?? 0;
+
+    for (const oneOff of oneOffs) {
+      collected += oneOff.adds.paid;
+      due += oneOff.adds.due;
+      displayStatus = worstStatus(displayStatus, oneOff.invoice.status);
+    }
 
     return {
-      displayStatus: invoice?.status ?? "NOT_BILLED",
-      notBilled: invoice
-        ? null
-        : priceUnbilled(resident, schedule, listed, period, concession.percentOff),
+      displayStatus,
+      notBilled,
+      oneOffs: oneOffs.map((row) => ({
+        ...toPortalInvoice(row.invoice),
+        lines: linesByInvoiceId.get(row.invoice.id) ?? [],
+      })),
       payment: invoice
         ? {
             ...toPortalInvoice(invoice),
@@ -688,8 +748,8 @@ export async function getInvoiceMatrix(
     month: period,
     rows,
     totals: {
-      collected: rows.reduce((sum, row) => sum + (row.payment?.paidAmount ?? 0), 0),
-      due: rows.reduce((sum, row) => sum + (row.payment?.dueAmount ?? 0), 0),
+      collected,
+      due,
       notBilled: countOf("NOT_BILLED"),
       overdue: countOf("OVERDUE"),
       paid: countOf("PAID"),

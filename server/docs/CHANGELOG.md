@@ -3,6 +3,25 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Joining charges in Payments, and a check-in day still to come] — 2026-12-13
+
+### Fixed (Go and TS)
+- A bill with no month (admission fee, deposit, old dues) was owed and nobody at the hostel could see
+  it: `GET /hostel-admin/finance/invoices`, its `/periods` strip and the resident ledger skipped them.
+  Each row and ledger now carries `oneOffs`. They count in the month they were raised, and in the
+  current month for as long as they are unpaid; only what is left counts there, so no payment is
+  counted twice (`finance/oneoff.go`, `finance/one-off.ts`).
+- A resident registered for a later day went on the roll as `ACTIVE` at once. They are now `PENDING`
+  ("To check in") until that day (`hostelresidents/arrivals.go`): the joining bill is owed and
+  collectable from the start, and no rent is billed.
+
+### Changed (Go and TS)
+- Checking somebody in ahead of their date makes today their date and bills the first month from it.
+  Moving the date voids unpaid rent and moves the joining bill's due day. Settled money is untouched.
+- `billing-cycle` starts by checking in everyone whose day has come and answers `checkedIn`. A row
+  staff changed on the day itself is left alone.
+- Six contract files re-recorded from TS for `oneOffs`.
+
 ## [Online payment: found in seconds, told by permission, part payments] — 2026-12-13
 
 ### Fixed (Go and TS)

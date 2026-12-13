@@ -553,6 +553,42 @@ describe("the admin matrix", () => {
 
     expect(matrix.totals).toMatchObject({ collected: 5000, due: 12000 });
   });
+
+  it("shows the joining bill of a resident whose rent is paid", async () => {
+    // Admission fee and deposit have no month, and the list used to drop them: a
+    // new resident read "Paid" with Rs 10,000 owed and no way to collect it.
+    const joiningId = new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0d2");
+    const lines = [{ amount: 10000, basis: "SCHEDULE", description: "Security deposit" }];
+
+    mocks.residentFind.mockReturnValue(lean([{ _id: residentId, firstName: "Asha", moveInDate: bhadra(1) }]));
+    mocks.invoiceFind.mockReturnValue(
+      lean([
+        { _id: invoiceId, period: BHADRA, residentId },
+        { _id: joiningId, lines, period: null, residentId },
+      ]),
+    );
+    mocks.listRecentInvoices.mockResolvedValue([
+      { ...ledgerInvoice, paidAmount: 12000, status: "PAID" },
+      {
+        ...ledgerInvoice,
+        createdAt: bhadra(3),
+        dueAmount: 10000,
+        id: joiningId.toString(),
+        paidAmount: 0,
+        period: null,
+        status: "UNPAID",
+      },
+    ]);
+
+    const matrix = await getInvoiceMatrix(hostelId, BHADRA);
+
+    expect(matrix.rows[0]).toMatchObject({
+      displayStatus: "UNPAID",
+      oneOffs: [{ dueAmount: 10000, id: joiningId.toString(), lines, month: null }],
+      payment: { status: "PAID" },
+    });
+    expect(matrix.totals).toMatchObject({ collected: 12000, due: 22000, unpaid: 1 });
+  });
 });
 
 describe("the matrix and soft-deleted residents", () => {

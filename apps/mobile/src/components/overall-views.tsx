@@ -24,6 +24,7 @@ import { API_BASE_URL } from "@/lib/api";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
 import { overallPdfPath } from "@/lib/admin-manage-api";
+import { amountOwed } from "@/lib/admin-money";
 import { readApiError } from "@/lib/api-contract";
 import { downloadToDevice } from "@/lib/documents";
 import { absoluteMediaUrl } from "@/lib/media";
@@ -730,11 +731,11 @@ function TopicBody({ row, topic }: { row: BranchOverall; topic: Topic }) {
           </View>
           <Meter label={null} percent={totals.due > 0 ? Math.round((totals.collected / totals.due) * 100) : null} />
           <Preview empty="Everyone has paid." items={invoices.data!.rows
-            .filter((item) => item.payment && item.payment.dueAmount > item.payment.paidAmount)
+            .filter((item) => amountOwed(item) > 0)
             .map((item) => <ListRow icon="person" key={item.resident.id} onPress={() => open(TOPIC_ROUTES.payments)}
               subtitle={item.resident.roomNumber ?? item.resident.roomType ?? ""}
               title={item.resident.fullName}
-              right={<Money owed value={(item.payment?.dueAmount ?? 0) - (item.payment?.paidAmount ?? 0)} />} />)} />
+              right={<Money owed value={amountOwed(item)} />} />)} />
         </> : null}
       </>;
     }

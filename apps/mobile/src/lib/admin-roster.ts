@@ -8,6 +8,7 @@
  */
 
 import type { AdminResident } from "@/lib/admin-api";
+import { movesInLater } from "@/lib/admin-money";
 
 export type RosterSummary = {
   /** Living here now. */
@@ -41,6 +42,16 @@ export type RosterSummary = {
 export type RosterSegment = "active" | "all" | "pending";
 
 /**
+ * Registered, not living here yet. `PENDING` is that; so is an `ACTIVE` row whose
+ * day is still ahead, which is how a future check-in used to be saved.
+ */
+export function toCheckIn(resident: Pick<AdminResident, "moveInDate" | "status">): boolean {
+  return (
+    resident.status === "PENDING" || (resident.status === "ACTIVE" && movesInLater(resident.moveInDate))
+  );
+}
+
+/**
  * The rows one segment of the Residents tab shows.
  *
  * Three views, mutually exclusive, switching a list instantly — which is the
@@ -57,11 +68,11 @@ export function rosterSegmentRows(
   segment: RosterSegment,
 ): AdminResident[] {
   if (segment === "active") {
-    return residents.filter((resident) => resident.status === "ACTIVE");
+    return residents.filter((resident) => resident.status === "ACTIVE" && !toCheckIn(resident));
   }
 
   if (segment === "pending") {
-    return residents.filter((resident) => resident.status === "PENDING");
+    return residents.filter(toCheckIn);
   }
 
   return [...residents];
@@ -107,10 +118,10 @@ export function rosterSummary(residents: readonly AdminResident[]): RosterSummar
   let pending = 0;
 
   for (const resident of residents) {
-    if (resident.status === "ACTIVE") {
-      active += 1;
-    } else if (resident.status === "PENDING") {
+    if (toCheckIn(resident)) {
       pending += 1;
+    } else if (resident.status === "ACTIVE") {
+      active += 1;
     }
   }
 

@@ -56,6 +56,7 @@ import { openAssetViewer } from "@/lib/asset-viewer";
 import { monthName, rentStatusOptions, rupeesFrom } from "@/lib/existing-residents";
 import { addScannedExistingResident } from "@/lib/existing-residents-api";
 import { humanizeEnum } from "@/lib/format";
+import { movesInLater } from "@/lib/admin-money";
 import { dayInputFromNow, startOfDayIso } from "@/lib/manage-dates";
 import {
   backgroundFacts,
@@ -584,7 +585,8 @@ export default function NewResidentScreen() {
         ...(roomId ? { roomId } : {}),
         ...(charges ? { ...overridesOf(charges), feeReason: charges.reason } : {}),
         /*
-         * Always active. The intake screen used to carry a "Living here" toggle
+         * Always active; a check-in date still ahead is saved as "To check in" by the
+         * server, which checks them in on the day. The intake screen used to carry a "Living here" toggle
          * that wrote `PENDING` instead, and nobody ever turned it off — a warden
          * is registering the person standing at the desk. A pending resident
          * holds a bed without being counted in occupancy or billed for it, which
@@ -659,6 +661,7 @@ export default function NewResidentScreen() {
     setRegistered(result);
     setStep("done");
   }, [
+    billingCycle,
     depositPaid,
     details,
     documents,
@@ -1301,7 +1304,9 @@ function TermsStep({
    * The hint's job here is the half they cannot read off the field — so it is
    * always Bikram Sambat, and it moves on every keystroke.
    */
-  const moveInHint = nepaliDayLabel(moveInDate);
+  const moveInHint = movesInLater(startOfDayIso(moveInDate))
+    ? `${nepaliDayLabel(moveInDate)} · stays in To check in until then`
+    : nepaliDayLabel(moveInDate);
   const period = currentBsPeriod();
   const { colors } = useAppTheme();
   const rentOptions = rentStatusOptions(period, existing.paidTill);

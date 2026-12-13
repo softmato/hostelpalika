@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deskMethods, unpaidMonths } from "./desk-collect";
+import { billTitle, deskMethods, firstTicked, trailBills, unpaidBills } from "./desk-collect";
 
 const profile = {
   bankAccountNumber: null,
@@ -21,6 +21,29 @@ describe("desk collect", () => {
       ({ dueAmount: due, invoiceId, paidAmount: paid, period }) as never;
     const ledger = { months: [month("2083-05", 100, 0), month("2083-03", 100, 100), month("2083-04", 100, 40), month("2083-06", 0, 0, null)] } as never;
 
-    expect(unpaidMonths(ledger).map((m) => m.period)).toEqual(["2083-04", "2083-05"]);
+    expect(unpaidBills(ledger).map((m) => m.period)).toEqual(["2083-04", "2083-05"]);
+  });
+
+  it("collects a new resident's joining charges with their first rent, not the rent alone", () => {
+    const bill = (invoiceId: string, period: string | null, dueAmount: number, dueDate: string, paidAmount = 0) =>
+      ({ dueAmount, dueDate, invoiceId, paidAmount, period }) as never;
+    const ledger = {
+      months: [bill("rent9", "2083-09", 4000, "2026-12-16"), bill("rent8", "2083-08", 2000, "2026-11-17")],
+      oneOffs: [bill("join", null, 10_000, "2026-11-17")],
+    } as never;
+    const unpaid = unpaidBills(ledger);
+
+    expect(unpaid.map((item) => item.invoiceId)).toEqual(["join", "rent8", "rent9"]);
+    expect(firstTicked(unpaid)).toEqual(["join", "rent8"]);
+    expect(trailBills(ledger)[0]?.invoiceId).toBe("rent9");
+  });
+
+  it("names a bill by its month, else by what it is for", () => {
+    const line = (description: string, amount = 1) => ({ amount, description });
+
+    expect(billTitle({ lines: [line("Monthly rent")], period: "2083-08" }, (key) => `m${key}`)).toBe("m2083-08");
+    expect(billTitle({ lines: [line("Admission fee"), line("Security deposit")] }, String)).toBe("Joining charges");
+    expect(billTitle({ lines: [line("Security deposit"), line("Discount", -1)] }, String)).toBe("Security deposit");
+    expect(billTitle({ lines: [] }, String)).toBe("Other charges");
   });
 });

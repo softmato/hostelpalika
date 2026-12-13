@@ -1,8 +1,11 @@
 import type { PaymentProfile, ResidentLedger } from "@/lib/admin-manage-api";
 
+export { billTitle } from "@hostel/constants/bill-title";
+
 /** Pure rules behind the desk collect sheet (`components/collect-payment.tsx`). */
 export type DeskMethod = "CASH" | "QR" | "ESEWA" | "KHALTI" | "BANK";
-export type Month = ResidentLedger["months"][number];
+/** One bill from the ledger: a month's rent, or (`period: null`) joining charges and old dues. */
+export type Bill = Omit<ResidentLedger["months"][number], "period"> & { period: string | null };
 
 export const LABEL: Record<DeskMethod, string> = { BANK: "Bank", CASH: "Cash", ESEWA: "eSewa", KHALTI: "Khalti", QR: "QR" };
 
@@ -24,10 +27,27 @@ export function deskMethods(profile: PaymentProfile | null): DeskMethod[] {
   ];
 }
 
-/** Todo E1–E2: unpaid months oldest first, the oldest ticked. */
-export function unpaidMonths(ledger: ResidentLedger | null): Month[] {
-  return (ledger?.months ?? [])
-    .filter((month) => month.invoiceId && month.dueAmount - month.paidAmount > 0)
-    .sort((a, b) => a.period.localeCompare(b.period));
+/** Todo E1–E2: everything unpaid — joining charges and old dues, then months oldest first. */
+export function unpaidBills(ledger: ResidentLedger | null): Bill[] {
+  return [
+    ...(ledger?.oneOffs ?? []),
+    ...[...(ledger?.months ?? [])].sort((a, b) => a.period.localeCompare(b.period)),
+  ].filter((bill) => bill.invoiceId && bill.dueAmount - bill.paidAmount > 0);
 }
 
+/**
+ * What the sheet ticks when it opens: everything without a month, and the oldest
+ * month. A new resident pays joining charges and their first rent in one go.
+ */
+export function firstTicked(bills: readonly Bill[]): string[] {
+  const oldest = bills.find((bill) => bill.period);
+
+  return bills.filter((bill) => !bill.period || bill === oldest).map((bill) => bill.invoiceId!);
+}
+
+/** Every bill ever raised, newest first. */
+export function trailBills(ledger: ResidentLedger): Bill[] {
+  return [...ledger.months, ...(ledger.oneOffs ?? [])]
+    .filter((bill) => bill.invoiceId)
+    .sort((a, b) => (b.dueDate ?? "").localeCompare(a.dueDate ?? ""));
+}

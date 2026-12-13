@@ -294,6 +294,13 @@ func (s *Service) Update(ctx context.Context, id, hostelID string, in UpdateIn, 
 		add("roomId", nil)
 		add("roomNumber", nil)
 	}
+	// A check-in date still ahead, before or after the change, decides whether they
+	// are living here (arrivals.go).
+	redated := in.MoveInDate != nil && !in.MoveInDate.Equal(r.MoveInDate) && (r.Status == "ACTIVE" || r.Status == "PENDING") &&
+		(arrivesLater(*in.MoveInDate, time.Now()) || arrivesLater(r.MoveInDate, time.Now()))
+	if redated {
+		add("status", "PENDING")
+	}
 	add("updatedBy", by)
 	add("updatedAt", now())
 	var up Resident
@@ -317,6 +324,19 @@ func (s *Service) Update(ctx context.Context, id, hostelID string, in UpdateIn, 
 		up = *fresh
 	}
 	s.roomChanged(ctx, r, &up)
+	if redated {
+		s.rebook(ctx, r, up.MoveInDate, p)
+		if !arrivesLater(up.MoveInDate, time.Now()) {
+			if _, err := s.UpdateStatus(ctx, up.ID.Hex(), up.HostelID.Hex(), "ACTIVE", p); err != nil {
+				return nil, err
+			}
+			fresh, err := s.reload(ctx, up.ID)
+			if err != nil {
+				return nil, err
+			}
+			up = *fresh
+		}
+	}
 	return ordered.Map{{Key: "resident", Value: Serialize(&up)}}, nil
 }
 

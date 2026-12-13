@@ -53,10 +53,24 @@
       :where(#root [dir]) {
         flex-shrink: 0;
       }
+      /*
+       * Clipped, so what the app parks off screen (the branch sweep, a closed sheet) cannot make the page itself taller
+       * than the phone. It did, by 220px: focusing a field scrolled the whole app up, header cut off, gap at the bottom.
+       */
       #root {
         display: flex;
         height: 100%;
         flex: 1;
+        overflow: hidden;
+        overflow: clip;
+      }
+      /*
+       * iOS 26 draws its own white blur under the status bar of a Home Screen app, over our headers, unless something
+       * fixed with a background touches the top edge. This is that something: it covers nothing the eye can see.
+       */
+      #status-edge {
+        position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483001;
+        pointer-events: none; background: rgb(var(--background) / 0.01);
       }
       /* It is a phone app. On a wide screen it stays phone-shaped rather than stretching a tab bar across a monitor. */
       @media (min-width: 640px) {
@@ -100,6 +114,7 @@
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
+    <div id="status-edge" aria-hidden="true"></div>
 
     <div id="install" class="pwa-sheet" hidden>
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="install-title">

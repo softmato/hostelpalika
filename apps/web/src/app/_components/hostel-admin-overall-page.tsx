@@ -644,8 +644,15 @@ function BranchBody({ row, screen }: { row: BranchData; screen: OverallScreen })
       );
     }
     case "payments": {
+      type Bill = { dueAmount: number; paidAmount: number };
+      // The month's rent with any joining charges and old dues still open.
+      const owed = (item: { oneOffs?: Bill[]; payment: Bill | null }) =>
+        [item.payment, ...(item.oneOffs ?? [])].reduce(
+          (sum, bill) => sum + (bill ? Math.max(0, bill.dueAmount - bill.paidAmount) : 0),
+          0,
+        );
       const matrix = get<{
-        rows: { payment: { dueAmount: number; paidAmount: number } | null; resident: { fullName: string; id: string; roomNumber?: string | null } }[];
+        rows: { oneOffs?: Bill[]; payment: Bill | null; resident: { fullName: string; id: string; roomNumber?: string | null } }[];
         totals: { collected: number; due: number };
       }>(row, "invoices");
       const billed = matrix?.totals.due ?? 0;
@@ -666,10 +673,10 @@ function BranchBody({ row, screen }: { row: BranchData; screen: OverallScreen })
               <Rows
                 empty="Everyone has paid."
                 items={matrix.rows
-                  .filter((item) => item.payment && item.payment.dueAmount > item.payment.paidAmount)
+                  .filter((item) => owed(item) > 0)
                   .map((item) => (
                     <Row
-                      amount={currency(item.payment!.dueAmount - item.payment!.paidAmount)}
+                      amount={currency(owed(item))}
                       key={item.resident.id}
                       sub={item.resident.roomNumber ? `Room ${item.resident.roomNumber}` : undefined}
                       title={item.resident.fullName}

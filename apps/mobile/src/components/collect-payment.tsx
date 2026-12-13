@@ -5,6 +5,7 @@ import Animated, { Easing, FadeIn, LinearTransition, useAnimatedStyle, useShared
 
 import { BillBreakdown } from "@/components/bill-extras";
 import { CopyButton } from "@/components/pay-methods";
+import { PaymentTrail } from "@/components/payment-trail";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/input";
@@ -23,23 +24,26 @@ import {
   recordCashPayment,
   type ResidentLedger,
 } from "@/lib/admin-manage-api";
+import { billRows } from "@/lib/admin-money";
+import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills } from "@/lib/desk-collect";
 import { formatMoney } from "@/lib/format";
-import { type DeskMethod, deskMethods, LABEL, unpaidMonths } from "@/lib/desk-collect";
 import { fileAssetUrl } from "@/lib/finance-api";
 
 /**
  * Collect a payment at the desk (todo E1–E6). Everything still unpaid, one row
- * per month; tick months, pick Cash or one of the hostel's own online methods,
- * and one button. An online method opens its QR / number inside the sheet.
+ * per bill — joining charges, then each month; tick, pick Cash or one of the
+ * hostel's own online methods, and one button. An online method opens its QR / number inside the sheet.
  * Same rules as web Record payment: one cash call per bill, oldest first.
  */
 export function CollectPayment({
   bill,
   collectedBy,
   onDone,
+  onTrail,
   onWaiveFine,
   residentId,
   slip,
+  trail,
 }: {
   /** The month this sheet was opened from, if it was billed. Its lines head the receipt. */
   bill?: {
@@ -49,11 +53,14 @@ export function CollectPayment({
     paidAmount: number;
     status: string;
   };
+  /** Opens and closes the payment trail; `trail` says which of the two is showing. */
+  onTrail: (open: boolean) => void;
   onWaiveFine?: () => void;
   collectedBy: string;
   onDone: (result: { amount: number; method: DeskMethod; pending: boolean }) => void;
   residentId: string;
   slip: string;
+  trail: boolean;
 }) {
   const { colors } = useAppTheme();
   const dates = useDates();
@@ -86,10 +93,10 @@ export function CollectPayment({
     // months below must be read again or Collect keeps offering the old total.
   }, [residentId, bill?.dueAmount]);
 
-  const months = useMemo(() => unpaidMonths(ledger), [ledger]);
-  const chosen = ticked ?? months.slice(0, 1).map((month) => month.period);
-  const bills = months.filter((month) => chosen.includes(month.period));
-  const balance = bills.reduce((sum, month) => sum + month.dueAmount - month.paidAmount, 0);
+  const unpaid = useMemo(() => unpaidBills(ledger), [ledger]);
+  const chosen = ticked ?? firstTicked(unpaid);
+  const bills = unpaid.filter((item) => chosen.includes(item.invoiceId!));
+  const balance = bills.reduce((sum, item) => sum + item.dueAmount - item.paidAmount, 0);
   const amount = amountText === null ? balance : Number(amountText) || 0;
   const methods = deskMethods(profile);
 
@@ -103,7 +110,31 @@ export function CollectPayment({
     );
   }
 
-  const receiptBill = bill ? (
+  if (trail && ledger) {
+    return (
+      <View className="gap-4">
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
+          onPress={() => onTrail(false)}
+        >
+          <Glyph color={colors.primary} name="chevron-back" size={18} />
+          <Text className="text-primary" variant="label">Collect payment</Text>
+        </Pressable>
+        <PaymentTrail ledger={ledger} />
+      </View>
+    );
+  }
+
+  const trailButton = ledger ? (
+    <Button icon="time" label="See payment trail" onPress={() => onTrail(true)} variant="secondary" />
+  ) : null;
+
+  // The month this sheet was opened from, read on its own: when it is all there is
+  // to collect, or is already paid. Otherwise it is one of the rows to tick.
+  const openUnpaid = bill ? unpaid.some((item) => item.invoiceId === bill.id) : false;
+  const showList = unpaid.length > 1 || !openUnpaid;
+  const receiptBill = bill && !(openUnpaid && showList) ? (
     <BillBreakdown
       dueAmount={bill.dueAmount}
       lines={bill.lines}
@@ -112,25 +143,26 @@ export function CollectPayment({
     />
   ) : null;
 
-  if (months.length === 0) {
-    return receiptBill ? (
-      <View className="rounded-2xl border border-border bg-card px-4 py-3">{receiptBill}</View>
-    ) : (
-      <View className="border-t border-border pt-4">
-        <Text variant="muted">Nothing unpaid.</Text>
+  if (unpaid.length === 0) {
+    return (
+      <View className="gap-4">
+        {receiptBill ? (
+          <View className="rounded-2xl border border-border bg-card px-4 py-3">{receiptBill}</View>
+        ) : (
+          <View className="border-t border-border pt-4">
+            <Text variant="muted">Nothing unpaid.</Text>
+          </View>
+        )}
+        {trailButton}
       </View>
     );
   }
 
-  // One unpaid month that is the one opened is already the receipt; the tick
-  // list only appears when there is a choice to make, or no bill to show.
-  const openMonthUnpaid = bill ? months.some((month) => month.invoiceId === bill.id) : false;
-  const showMonths = months.length > 1 || !openMonthUnpaid;
   const dashed = { borderColor: colors.border, borderStyle: "dashed", borderTopWidth: 1 } as const;
 
-  const toggle = (period: string) => {
+  const toggle = (id: string) => {
     setAmountText(null);
-    setTicked(chosen.includes(period) ? chosen.filter((value) => value !== period) : [...chosen, period]);
+    setTicked(chosen.includes(id) ? chosen.filter((value) => value !== id) : [...chosen, id]);
   };
 
   const start = () => {
@@ -147,13 +179,13 @@ export function CollectPayment({
     let left = amount;
     let pending = false;
     try {
-      // Oldest first, like web: a part payment clears the oldest months.
+      // Joining charges, then oldest month first, like web: a part payment clears those first.
       for (const bill of bills) {
         const pay = Math.min(left, bill.dueAmount - bill.paidAmount);
         if (pay <= 0) break;
         const result = await recordCashPayment(bill.invoiceId!, {
           amount: pay,
-          cashReceiptNumber: bills.length > 1 ? `${slip}-${bill.period}` : slip,
+          cashReceiptNumber: bills.length > 1 ? `${slip}-${bill.period ?? bill.invoiceId!.slice(-6)}` : slip,
           collectedBy,
           // As picked: the server files a QR as a bank payment and lists it as QR.
           // It used to be sent as BANK, which the payment history then showed (ch 34).
@@ -185,26 +217,41 @@ export function CollectPayment({
       <View className="rounded-2xl border border-border bg-card px-4 py-3">
         {receiptBill}
 
-        {showMonths ? (
-          <View className="gap-1" style={bill ? [dashed, { marginTop: 12, paddingTop: 8 }] : undefined}>
-            <Text variant="caption">{months.length === 1 ? "Month due" : "Months due · tick to collect"}</Text>
-            {months.map((month) => {
-              const on = chosen.includes(month.period);
+        {showList ? (
+          <View className="gap-1" style={receiptBill ? [dashed, { marginTop: 12, paddingTop: 8 }] : undefined}>
+            <Text variant="caption">{unpaid.length === 1 ? "Due" : "Due · tick to collect"}</Text>
+            {unpaid.map((item) => {
+              const id = item.invoiceId!;
+              const on = chosen.includes(id);
+              const opened = id === bill?.id;
+              const lines = item.lines ?? (opened ? bill?.lines : null);
+
               return (
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  className="min-h-[48px] flex-row items-center gap-3 active:opacity-70"
-                  key={month.period}
-                  onPress={() => toggle(month.period)}
-                >
-                  <Glyph color={on ? colors.primary : colors.mutedForeground} name={on ? "checkbox" : "square"} size={20} />
-                  <View className="flex-1">
-                    <Text variant="label">{dates.period(month.period)}</Text>
-                    {month.referenceCode ? <Text variant="caption">{month.referenceCode}</Text> : null}
-                  </View>
-                  <Money value={month.dueAmount - month.paidAmount} />
-                </Pressable>
+                <View key={id}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    className="min-h-[48px] flex-row items-center gap-3 active:opacity-70"
+                    onPress={() => toggle(id)}
+                  >
+                    <Glyph color={on ? colors.primary : colors.mutedForeground} name={on ? "checkbox" : "square"} size={20} />
+                    <View className="flex-1">
+                      <Text variant="label">{billTitle({ lines, period: item.period }, dates.period)}</Text>
+                      {item.referenceCode ? <Text variant="caption">{item.referenceCode}</Text> : null}
+                    </View>
+                    <Money value={item.dueAmount - item.paidAmount} />
+                  </Pressable>
+                  {billRows(lines).length > 1 || item.paidAmount > 0 ? (
+                    <View className="pb-2 pl-8">
+                      <BillBreakdown
+                        dueAmount={item.dueAmount}
+                        lines={lines}
+                        onWaiveFine={opened ? onWaiveFine : undefined}
+                        paidAmount={item.paidAmount}
+                      />
+                    </View>
+                  ) : null}
+                </View>
               );
             })}
           </View>
@@ -216,8 +263,8 @@ export function CollectPayment({
         >
           <View>
             <Text variant="subtitle">Total</Text>
-            {showMonths ? (
-              <Text variant="caption">{bills.length === 1 ? "1 month" : `${bills.length} months`}</Text>
+            {showList ? (
+              <Text variant="caption">{bills.length === 1 ? "1 bill" : `${bills.length} bills`}</Text>
             ) : null}
           </View>
           <Money size="large" value={amount} />
@@ -294,6 +341,7 @@ export function CollectPayment({
           size="lg"
         />
       )}
+      {arming ? null : trailButton}
     </Animated.View>
   );
 }

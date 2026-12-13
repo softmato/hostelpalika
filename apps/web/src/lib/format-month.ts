@@ -15,7 +15,7 @@
  * owner and the resident looking at it together.
  */
 
-import { bsPeriodOf, formatBsDate, formatBsPeriod } from "@hostel/shared/calendar/bs";
+import { bsPeriodOf, formatBsDate, formatBsPeriod, hostelToday } from "@hostel/shared/calendar/bs";
 
 const MONTH_NAMES = [
   "January",
@@ -299,4 +299,9 @@ export function periodKey(date: Date): string {
  */
 export function isPeriod(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+/** Booked, not here yet: their check-in day is still to come. */
+export function movesInLater(moveInDate: Date | string | null | undefined): boolean {
+  return Boolean(moveInDate) && new Date(moveInDate!) > hostelToday();
 }

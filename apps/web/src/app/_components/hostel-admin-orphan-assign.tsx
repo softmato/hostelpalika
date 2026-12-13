@@ -5,6 +5,7 @@ import { memo, useMemo, useState } from "react";
 
 import { currency } from "@/app/_components/shared-ui";
 import { Button } from "@/components/ui/button";
+import { billTitle } from "@hostel/shared/constants/bill-title";
 import { dayMonthYearBoth, monthLabel } from "@/lib/format-month";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
@@ -27,16 +28,17 @@ import { SearchField } from "./portal-dashboard-ui";
  * the hostel is a list nobody can scan.
  */
 
-type Ledger = {
-  months: {
-    dueAmount: number;
-    dueDate: string | null;
-    invoiceId: string | null;
-    paidAmount: number;
-    period: string;
-    status: string;
-  }[];
+type LedgerBill = {
+  dueAmount: number;
+  dueDate: string | null;
+  invoiceId: string | null;
+  lines?: { amount: number; description: string }[];
+  paidAmount: number;
+  period: string | null;
+  status: string;
 };
+
+type Ledger = { months: LedgerBill[]; oneOffs?: LedgerBill[] };
 
 export const OrphanAssignPicker = memo(function OrphanAssignPicker({
   busy,
@@ -82,7 +84,7 @@ export const OrphanAssignPicker = memo(function OrphanAssignPicker({
   const chosenName = chosen ? `${chosen.firstName} ${chosen.lastName}` : "";
   // Settled months cannot take another payment, and offering them is how a
   // credit lands on a paid invoice and turns into an overpayment nobody meant.
-  const open = (ledgerResource.data?.months ?? []).filter(
+  const open = [...(ledgerResource.data?.oneOffs ?? []), ...(ledgerResource.data?.months ?? [])].filter(
     (month) => month.invoiceId && month.status !== "PAID",
   );
 
@@ -91,7 +93,7 @@ export const OrphanAssignPicker = memo(function OrphanAssignPicker({
       <div className="mt-2 rounded-lg border border-border bg-background p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold text-foreground">
-            Which month is this for {chosenName}?
+            Which bill is this for {chosenName}?
           </p>
           <Button
             className="h-8 rounded-lg"
@@ -113,8 +115,8 @@ export const OrphanAssignPicker = memo(function OrphanAssignPicker({
 
         {ledgerResource.state === "ready" && open.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            {chosenName} has no unpaid month for this to settle. If they overpaid,
-            record it against the month it belongs to from the Payments screen.
+            {chosenName} has no unpaid bill for this to settle. If they overpaid,
+            record it against the bill it belongs to from the Payments screen.
           </p>
         ) : null}
 
@@ -129,7 +131,7 @@ export const OrphanAssignPicker = memo(function OrphanAssignPicker({
                   type="button"
                 >
                   <span className="font-semibold text-foreground">
-                    {monthLabel(month.period)}
+                    {billTitle(month, monthLabel)}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {currency(Math.max(0, month.dueAmount - month.paidAmount))} still owed

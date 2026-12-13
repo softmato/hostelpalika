@@ -114,9 +114,15 @@ func (s *Service) UpdateStatus(ctx context.Context, id, hostelID, status string,
 		}
 	}
 	by := bsonUser(p)
+	set := bson.D{{Key: "status", Value: status}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: now()}}
+	// Checked in ahead of their date: they came today, so today is the date.
+	early := status == "ACTIVE" && arrivesLater(r.MoveInDate, time.Now())
+	if early {
+		set = append(set, bson.E{Key: "moveInDate", Value: bs.Today(time.Now())})
+	}
 	var updated Resident
 	err = coll.FindOneAndUpdate(ctx, bson.D{{Key: "_id", Value: r.ID}, {Key: "isDeleted", Value: false}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: status}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: now()}}}},
+		bson.D{{Key: "$set", Value: set}},
 		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&updated)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, errNotFound()
@@ -143,8 +149,11 @@ func (s *Service) UpdateStatus(ctx context.Context, id, hostelID, status string,
 			slog.ErrorContext(ctx, "Post-registration step failed; the resident is registered.", "error", err.Error())
 		}
 	}
+	if early {
+		s.rebook(ctx, r, updated.MoveInDate, p)
+	}
 	var firstMonth any
-	if status == "ACTIVE" && r.Status != "ACTIVE" && !updated.MoveInDate.IsZero() {
+	if status == "ACTIVE" && (r.Status != "ACTIVE" || early) && !updated.MoveInDate.IsZero() {
 		cur, e1 := bs.PeriodOf(updated.MoveInDate)
 		today, e2 := bs.PeriodOf(time.Now())
 		if e1 == nil && e2 == nil && cur >= today {

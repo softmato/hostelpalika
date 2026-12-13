@@ -65,9 +65,12 @@ export function BillBreakdown({
   lines,
   onWaiveFine,
   paidAmount,
+  total = false,
 }: {
   dueAmount: number;
   lines?: BillLine[] | null;
+  /** End on the bill's own total, for a bill read on its own rather than collected. */
+  total?: boolean;
   /** Shown on the fine row when given — the fine's own control, not a chip elsewhere. */
   onWaiveFine?: () => void;
   paidAmount: number;
@@ -97,16 +100,22 @@ export function BillBreakdown({
           <Amount tone={row.amount < 0 ? "credit" : "default"} value={row.amount} />
         </View>
       ))}
+      {total ? (
+        <View className="flex-row justify-between border-t border-border pt-2">
+          <Text variant="label">Total</Text>
+          <Amount value={dueAmount} />
+        </View>
+      ) : null}
       {/* The total lives at the end of the sheet, over Collect. Here only what
           has already been paid on this month, so the figures still add up. */}
-      {paidAmount > 0 ? (
+      {paidAmount > 0 && !(total && left === 0) ? (
         <View className="gap-1.5 border-t border-border pt-2">
           <View className="flex-row justify-between">
             <Text variant="muted">{`Paid of ${formatMoney(dueAmount)}`}</Text>
             <Amount tone="credit" value={paidAmount} />
           </View>
           <View className="flex-row justify-between">
-            <Text variant="muted">Left this month</Text>
+            <Text variant="muted">Left</Text>
             <Amount owed value={left} />
           </View>
         </View>

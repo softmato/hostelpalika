@@ -604,6 +604,17 @@ export type AdminInvoiceRow = {
      */
     reason: string;
   } | null;
+  /**
+   * Bills with no month: joining charges (admission fee, deposit) and old dues.
+   * Absent from an API older than this build.
+   */
+  oneOffs?: {
+    dueAmount: number;
+    id: string;
+    lines?: { amount: number; basis: string; description: string }[];
+    paidAmount: number;
+    status: string;
+  }[];
   payment: {
     /** What the month costs. `paidAmount` is what has actually landed. */
     dueAmount: number;

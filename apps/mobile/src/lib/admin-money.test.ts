@@ -7,6 +7,7 @@ import {
   invoiceSegment,
   isFirstMonth,
   isProRated,
+  movesInLater,
   notBilledReason,
   outstandingRows,
   projectedAmount,
@@ -96,6 +97,14 @@ describe("amountOwed", () => {
   it("is zero for a resident nobody billed", () => {
     // NOT_BILLED needs attention, but nothing is *owed* — there is no invoice.
     expect(amountOwed(row("Bimal", "NOT_BILLED", null))).toBe(0);
+  });
+
+  it("counts the deposit and admission fee with the month's rent", () => {
+    const joining = { dueAmount: 10_000, id: "j", paidAmount: 0, status: "UNPAID" };
+
+    expect(
+      amountOwed({ ...row("Asha", "UNPAID", { dueAmount: 2000, paidAmount: 0 }), oneOffs: [joining] }),
+    ).toBe(12_000);
   });
 
   it("never goes negative on an overpayment", () => {
@@ -296,31 +305,49 @@ describe("the first-month note", () => {
   it("marks the month a resident checked in, and no other", () => {
     // The point of the note: 4,200 next to everyone else's 8,500 is arithmetic,
     // not a billing fault, and an owner with no way to tell will go looking.
-    expect(isFirstMonth(moved("2026-08-17T00:00:00.000Z"), "2026-08")).toBe(true);
-    expect(isFirstMonth(moved("2026-08-17T00:00:00.000Z"), "2026-09")).toBe(false);
-    expect(isFirstMonth(moved("2026-07-31T00:00:00.000Z"), "2026-08")).toBe(false);
+    // 2 and 16 Bhadra 2083, then the last day of Shrawan.
+    expect(isFirstMonth(moved("2026-09-01T00:00:00.000Z"), "2083-05")).toBe(true);
+    expect(isFirstMonth(moved("2026-09-01T00:00:00.000Z"), "2083-06")).toBe(false);
+    expect(isFirstMonth(moved("2026-08-16T00:00:00.000Z"), "2083-05")).toBe(false);
   });
 
   it("does not claim a pro-rated amount for somebody admitted on the 1st", () => {
     // Their first month is billed in full. Explaining a discount they did not
     // get is worse than saying nothing — the figure is right and the note would
     // say it is not.
-    const first = moved("2026-08-01T00:00:00.000Z");
+    const first = moved("2026-08-17T00:00:00.000Z");
 
-    expect(isFirstMonth(first, "2026-08")).toBe(true);
-    expect(isProRated(first, "2026-08")).toBe(false);
-    expect(isProRated(moved("2026-08-17T00:00:00.000Z"), "2026-08")).toBe(true);
+    expect(isFirstMonth(first, "2083-05")).toBe(true);
+    expect(isProRated(first, "2083-05")).toBe(false);
+    expect(isProRated(moved("2026-09-01T00:00:00.000Z"), "2083-05")).toBe(true);
   });
 
   it("says nothing at all when the check-in date is missing", () => {
     // An unknown start is a data gap, not a first month. Guessing either way
     // puts a claim about money on a row the server could not support.
-    expect(isFirstMonth(moved(""), "2026-08")).toBe(false);
-    expect(isProRated(moved(""), "2026-08")).toBe(false);
+    expect(isFirstMonth(moved(""), "2083-05")).toBe(false);
+    expect(isProRated(moved(""), "2083-05")).toBe(false);
   });
 });
 
+it("knows somebody booked for a later day from somebody already here", () => {
+  const now = new Date("2026-12-13T09:00:00.000Z");
+
+  expect(movesInLater("2026-12-20T00:00:00.000Z", now)).toBe(true);
+  expect(movesInLater("2026-12-13T18:00:00.000Z", now)).toBe(false);
+  expect(movesInLater(null, now)).toBe(false);
+});
+
 describe("billRows", () => {
+  it("names the joining charges instead of calling them rent", () => {
+    expect(
+      billRows([
+        { amount: 5_000, basis: "SCHEDULE", description: "Admission fee" },
+        { amount: 5_000, basis: "SCHEDULE", description: "Security deposit" },
+      ]).map((r) => r.label),
+    ).toEqual(["Admission fee", "Security deposit"]);
+  });
+
   it("spells out an exact N% off: full rent, the offer taken off, the price after", () => {
     const rows = billRows([
       { amount: 13_500, basis: "SCHEDULE", description: "Monthly rent — Kartik 2083 BS · Hostel Anniversary · 25% off" },

@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/complaints"
 	"github.com/softmato/hostelpalika/server/internal/modules/financeadmin"
 	"github.com/softmato/hostelpalika/server/internal/modules/gateway"
+	"github.com/softmato/hostelpalika/server/internal/modules/hostelresidents"
 	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/modules/kitchen"
 	"github.com/softmato/hostelpalika/server/internal/modules/ledger"
@@ -48,6 +49,7 @@ type jobHosts struct {
 	Deletion       *users.Deletion
 	Engine         *ledger.Engine
 	Finance        *financeadmin.Handler
+	Residents      *hostelresidents.Service
 	NoticePushes   *noticepushes.Service
 	Campaigns      *campaigns.Service
 	Backup         *backup.Handler
@@ -137,6 +139,10 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 			if err != nil {
 				return nil, err
 			}
+			checkedIn, err := j.Residents.CheckInArrivals(ctx, now, only)
+			if err != nil {
+				return nil, err
+			}
 			hostels, err := j.Engine.RunBillingCycleFor(ctx, period, only)
 			if err != nil {
 				return nil, err
@@ -165,7 +171,7 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 					total += int64(x)
 				}
 			}
-			return ordered.Map{{Key: "failedHostels", Value: failed}, {Key: "hostels", Value: hostels}, {Key: "invoicesIssued", Value: sum(hostels, "billedCount")},
+			return ordered.Map{{Key: "checkedIn", Value: checkedIn}, {Key: "failedHostels", Value: failed}, {Key: "hostels", Value: hostels}, {Key: "invoicesIssued", Value: sum(hostels, "billedCount")},
 				{Key: "lateFines", Value: fines}, {Key: "period", Value: period}, {Key: "totalBilled", Value: total}}, nil
 		}
 	}

@@ -15,6 +15,7 @@ import { EmergencyContactModel } from "@hostel/db/models/EmergencyContact";
 import { GuardianModel } from "@hostel/db/models/Guardian";
 import { GuardianAccessModel } from "@hostel/db/models/GuardianAccess";
 import { HostelModel } from "@hostel/db/models/Hostel";
+import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { releaseGuardianAccounts } from "@/modules/guardian/guardian-account";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { ResidentDocumentModel } from "@hostel/db/models/ResidentDocument";
@@ -66,7 +67,7 @@ import {
   periodOfDate,
   raiseAdmissionInvoice,
 } from "@/modules/residents/resident-intake.service";
-import { ordinalDay, runBillingCycle } from "@/modules/finance/billing.service";
+import { ordinalDay, runBillingCycle, voidInvoice } from "@/modules/finance/billing.service";
 import { billDayOf } from "@/modules/finance/fee-schedule.service";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { resolveRoom } from "@/modules/hostels/hostel-rooms.service";
@@ -888,6 +889,74 @@ export type FirstMonthInvoiceResult =
       referenceCode: string;
     };
 
+/*
+ * A resident registered for a later day is `PENDING` ("To check in") until that
+ * day: their joining bill is owed and collectable now, but they are not counted as
+ * living here and no rent is billed. They used to go on the roll as `ACTIVE` the
+ * moment the form was saved (2026-12-13). Go twin: `hostelresidents/arrivals.go`.
+ */
+
+/** Whether a check-in date is after today in Nepal. */
+const arrivesLater = (moveIn: Date | null | undefined) => Boolean(moveIn && moveIn > hostelToday());
+
+/**
+ * Takes back what was billed for a check-in day that is no longer it: the unpaid
+ * rent goes (checking in bills the right days) and the joining bill is due on the
+ * new day. Money already settled stays as it is.
+ */
+async function rebookBills(resident: ResidentRecord, to: Date, principal: ApiPrincipal) {
+  const open = { hostelId: resident.hostelId, residentId: resident._id, status: "OPEN" };
+
+  await nonFatal(async () => {
+    const rent = await InvoiceModel.find({ ...open, kind: "MONTHLY_RENT" })
+      .select("_id")
+      .lean<{ _id: Types.ObjectId }[]>();
+
+    for (const invoice of rent) {
+      await nonFatal(() => voidInvoice(invoice._id, { principal, reason: "Check-in date changed" }));
+    }
+
+    await InvoiceModel.updateMany({ ...open, kind: "ADMISSION_FEE" }, { $set: { dueDate: to } });
+  });
+}
+
+/**
+ * The first step of the billing-cycle cron: everyone whose check-in day has come is
+ * checked in, which bills their first month. Only rows untouched since before that
+ * day: staff who set somebody back to "To check in" on the day itself are not
+ * overruled the next night.
+ */
+export async function checkInArrivals(): Promise<number> {
+  await connectToDatabase();
+
+  const rows = await ResidentModel.find({
+    $expr: { $lt: ["$updatedAt", "$moveInDate"] },
+    isDeleted: false,
+    moveInDate: { $lte: hostelToday() },
+    status: "PENDING",
+  })
+    .select("hostelId updatedBy")
+    .lean<{ _id: Types.ObjectId; hostelId: Types.ObjectId; updatedBy: Types.ObjectId }[]>();
+  let checkedIn = 0;
+
+  for (const row of rows) {
+    const hostelId = row.hostelId.toString();
+
+    // On behalf of whoever set the date.
+    const done = await nonFatal(() =>
+      updateResidentStatus(
+        row._id.toString(),
+        { hostelId, status: "ACTIVE" },
+        { hostelIds: [hostelId], role: "HOSTEL_ADMIN", userId: row.updatedBy.toString() } as ApiPrincipal,
+      ),
+    );
+
+    checkedIn += done ? 1 : 0;
+  }
+
+  return checkedIn;
+}
+
 /**
  * Runs work that must not be able to fail the write it follows.
  *
@@ -1139,6 +1208,7 @@ export async function createResident(
       isDeleted: false,
       referralCode: quote.referral.code ?? undefined,
       ...(shortStay ? { admissionFee: null, depositAmount: 0, stayEndsAt: stayEndsAt(shortStay) } : {}),
+      ...(input.status === "ACTIVE" && arrivesLater(input.moveInDate) ? { status: "PENDING" } : {}),
       updatedBy: principal.userId,
     });
   } catch (error) {
@@ -1689,11 +1759,20 @@ export async function updateResident(
     await moveBedBetweenRoomTypes(resident.hostelId, resident.roomType, input.roomType);
   }
 
+  // A check-in date still ahead, before or after the change, decides whether they
+  // are living here (`arrivesLater`).
+  const redated =
+    input.moveInDate !== undefined &&
+    input.moveInDate.getTime() !== resident.moveInDate?.getTime() &&
+    (resident.status === "ACTIVE" || resident.status === "PENDING") &&
+    (arrivesLater(input.moveInDate) || arrivesLater(resident.moveInDate));
+
   let updatedResident = await ResidentModel.findOneAndUpdate(
     { _id: resident._id, isDeleted: false },
     {
       $set: {
         ...residentUpdate,
+        ...(redated ? { status: "PENDING" } : {}),
         // A corrected email is a new question: whoever owns the new address has
         // not said "this is not me" yet (`residency-invite.service.ts`).
         ...(nextEmail && nextEmail !== normalizedEmail(resident.email)
@@ -1736,6 +1815,20 @@ export async function updateResident(
     previous: { roomType: resident.roomType },
     resident: updatedResident,
   });
+
+  if (redated) {
+    await rebookBills(resident, updatedResident.moveInDate, principal);
+
+    if (!arrivesLater(updatedResident.moveInDate)) {
+      const { resident: checkedIn } = await updateResidentStatus(
+        residentId,
+        { hostelId: resident.hostelId.toString(), status: "ACTIVE" },
+        principal,
+      );
+
+      return { resident: checkedIn };
+    }
+  }
 
   return {
     resident: serializeResident(updatedResident),
@@ -1831,10 +1924,14 @@ export async function updateResidentStatus(
     }
   }
 
+  // Checked in ahead of their date: they came today, so today is the date.
+  const early = input.status === "ACTIVE" && arrivesLater(resident.moveInDate);
+
   const updatedResident = await ResidentModel.findOneAndUpdate(
     { _id: resident._id, isDeleted: false },
     {
       $set: {
+        ...(early ? { moveInDate: hostelToday() } : {}),
         status: input.status,
         updatedBy: principal.userId,
       },
@@ -1863,6 +1960,10 @@ export async function updateResidentStatus(
     await nonFatal(() => settleLeavingMonth(resident, leftOn, charge, principal));
   }
 
+  if (early) {
+    await rebookBills(resident, updatedResident.moveInDate, principal);
+  }
+
   /*
    * Admitting somebody who was registered as `PENDING` bills their move-in
    * month, which the intake could not: `findBillableResidents` bills the
@@ -1881,7 +1982,7 @@ export async function updateResidentStatus(
    */
   const firstMonth =
     input.status === "ACTIVE" &&
-    resident.status !== "ACTIVE" &&
+    (resident.status !== "ACTIVE" || early) &&
     updatedResident.moveInDate &&
     periodOfDate(updatedResident.moveInDate) >= periodOfDate(new Date())
       ? await raiseFirstMonthInvoice({

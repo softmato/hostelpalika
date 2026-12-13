@@ -230,13 +230,13 @@ describe("the month floor", () => {
 });
 
 describe("the month badges", () => {
-  it("counts only invoices that still want a human", async () => {
+  it("counts only residents who still want a human", async () => {
     mocks.listRecentInvoices.mockResolvedValue([
-      invoice({ status: "UNPAID" }),
-      invoice({ status: "OVERDUE" }),
-      invoice({ status: "PENDING_PROOF" }),
-      invoice({ status: "PARTIAL" }),
-      invoice({ paidAmount: 10000, status: "PAID" }),
+      invoice({ residentId: "r1", status: "UNPAID" }),
+      invoice({ residentId: "r2", status: "OVERDUE" }),
+      invoice({ residentId: "r3", status: "PENDING_PROOF" }),
+      invoice({ residentId: "r4", status: "PARTIAL" }),
+      invoice({ paidAmount: 10000, residentId: "r5", status: "PAID" }),
     ]);
 
     const bhadra = (await getPeriodSummary(hostelId)).months.find(
@@ -367,18 +367,18 @@ describe("invoices that belong to no month", () => {
     ]);
   });
 
-  it("keeps it out of the month badges", async () => {
-    // The table under the picker is `getInvoiceMatrix`, which filters on
-    // `period` — a period-less invoice can never appear in it, so counting one
-    // in a month's badge is a number with no row behind it.
+  it("counts an unpaid one in the month it was raised and in the current one", async () => {
+    // The list under the strip shows it in both, so the numbers do too. Rent and
+    // a joining bill are still one resident.
     mocks.listRecentInvoices.mockResolvedValue([
-      invoice({ period: null, status: "UNPAID" }),
-      invoice({ period: periodAgo(0), status: "UNPAID" }),
+      invoice({ createdAt: dateAgo(1), dueAmount: 5000, paidAmount: 2000, period: null, status: "PARTIAL" }),
+      invoice({ paidAmount: 10000, period: periodAgo(0), status: "PAID" }),
     ]);
 
-    const summary = await getPeriodSummary(hostelId);
+    const [now, before] = (await getPeriodSummary(hostelId)).months;
 
-    expect(summary.months[0]!.needsAttention).toBe(1);
-    expect(summary.months[0]!.total).toBe(1);
+    // The 2,000 already paid stays in the month it was raised.
+    expect(now).toMatchObject({ collected: 10000, due: 13000, needsAttention: 1, paid: 0, total: 1 });
+    expect(before).toMatchObject({ collected: 2000, due: 5000, needsAttention: 1, total: 1 });
   });
 });

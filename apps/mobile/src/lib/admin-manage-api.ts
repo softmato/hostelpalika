@@ -2958,11 +2958,12 @@ export async function voidInvoice(invoiceId: string, reason: string) {
   });
 }
 
-export type ResidentLedger = {
-  months: {
+type LedgerBill = {
     dueAmount: number;
     dueDate: string | null;
     invoiceId: string | null;
+    /** What the bill is made of. Absent from an API older than this build. */
+    lines?: { amount: number; basis: string; description: string }[];
     paidAmount: number;
     payments: {
       amount: number;
@@ -2973,11 +2974,15 @@ export type ResidentLedger = {
       settledAt: string | null;
       transactionCode: string | null;
     }[];
-    period: string;
     /** The bill's month code (`RUP-482K-BHA83`). */
     referenceCode?: string | null;
     status: string;
-  }[];
+};
+
+export type ResidentLedger = {
+  months: (LedgerBill & { period: string })[];
+  /** Joining charges and old dues: bills with no month. Absent from an older API. */
+  oneOffs?: (LedgerBill & { period: null })[];
   resident: {
     fullName: string;
     id: string;

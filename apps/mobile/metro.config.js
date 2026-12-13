@@ -47,6 +47,16 @@ const WEB_STAND_INS = {
   "react-native-webview": "webview.tsx",
 };
 
+/**
+ * A file inside a library replaced for the web bundle: [the folder importing it, the
+ * import, the stand-in]. A folder, not a file: Metro remembers a relative import once
+ * per folder, so two files side by side always get the same answer.
+ */
+const WEB_LIBRARY_STAND_INS = [
+  [path.join("react-native-reanimated", "lib", "module", "layoutReanimation", "web"), "componentStyle", "reanimated-component-style.ts"],
+  [path.join("expo-image", "src", "web"), "hooks", "expo-image-hooks.ts"],
+];
+
 /*
  * `@hostel/calendar/*` — the platform's date rules, compiled into the app from
  * the same file the server imports.
@@ -112,6 +122,8 @@ const expensesRoot = path.resolve(__dirname, "../../packages/shared/src/expenses
 const constantsRoot = path.resolve(__dirname, "../../packages/shared/src/constants");
 /** `@hostel/backup/*` — the backup file format the server writes and the phone opens. NaCl is passed in. */
 const backupRoot = path.resolve(__dirname, "../../packages/shared/src/backup");
+/** `@hostel/shared/utils/*` — the Fonepay setup steps and key file, one copy for the web page and this app. */
+const utilsRoot = path.resolve(__dirname, "../../packages/shared/src/utils");
 const baseResolveRequest = config.resolver.resolveRequest;
 
 // `.lottie` is a zip Metro doesn't know; without this `require()` of one fails to resolve.
@@ -127,6 +139,7 @@ config.watchFolders = [
   expensesRoot,
   constantsRoot,
   backupRoot,
+  utilsRoot,
 ];
 
 /*
@@ -160,6 +173,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (WEB_STAND_INS[moduleName] && (origin.startsWith(srcRoot) || (moduleName === "@/lib/session" && origin.startsWith(webRoot)))) {
       return { filePath: path.join(webRoot, WEB_STAND_INS[moduleName]), type: "sourceFile" };
     }
+
+    const library = WEB_LIBRARY_STAND_INS.find(
+      ([folder, file]) => path.dirname(origin).endsWith(folder) && moduleName.replace(/\.js$/, "") === `./${file}`,
+    );
+
+    if (library) {
+      return { filePath: path.join(webRoot, library[2]), type: "sourceFile" };
+    }
   }
 
   if (moduleName === "@react-native-community/netinfo") {
@@ -176,6 +197,13 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (moduleName.startsWith("@hostel/constants/")) {
     return {
       filePath: path.join(constantsRoot, `${moduleName.slice("@hostel/constants/".length)}.ts`),
+      type: "sourceFile",
+    };
+  }
+
+  if (moduleName.startsWith("@hostel/shared/utils/")) {
+    return {
+      filePath: path.join(utilsRoot, `${moduleName.slice("@hostel/shared/utils/".length)}.ts`),
       type: "sourceFile",
     };
   }

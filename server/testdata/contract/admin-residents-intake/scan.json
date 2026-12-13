@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan resident",
@@ -40,7 +40,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan warden no grant",
@@ -63,7 +63,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan no id",
@@ -100,7 +100,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan short id",
@@ -137,7 +137,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan bad hostel",
@@ -174,7 +174,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan not an id",
@@ -197,7 +197,7 @@
         "errorCode": "RESIDENT_ID_INVALID"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan unknown card",
@@ -220,7 +220,7 @@
         "errorCode": "RESIDENT_PROFILE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan no profile",
@@ -254,11 +254,11 @@
           "profile": null,
           "profileNotice": "They have not filled in their HostelPalika profile, so the card carries nothing but the number.",
           "residentId": "HH-SCAN-0004",
-          "scannedAt": "2026-11-18T13:23:43.040Z"
+          "scannedAt": "2026-12-13T11:00:56.681Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan sharing off",
@@ -292,11 +292,11 @@
           "profile": null,
           "profileNotice": "They have turned profile sharing off. They can switch it back on from their ID card screen.",
           "residentId": "HH-SCAN-0003",
-          "scannedAt": "2026-11-18T13:23:43.097Z"
+          "scannedAt": "2026-12-13T11:00:56.745Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan ready",
@@ -375,6 +375,7 @@
                   "status": "NOT_BILLED"
                 }
               ],
+              "oneOffs": [],
               "resident": {
                 "fullName": "Bimal Thapa",
                 "id": "6d0100000000000000000029",
@@ -440,11 +441,11 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0001",
-          "scannedAt": "2026-11-18T13:23:43.255Z"
+          "scannedAt": "2026-12-13T11:00:56.911Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan ready again",
@@ -523,6 +524,7 @@
                   "status": "NOT_BILLED"
                 }
               ],
+              "oneOffs": [],
               "resident": {
                 "fullName": "Bimal Thapa",
                 "id": "6d0100000000000000000029",
@@ -588,11 +590,11 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0001",
-          "scannedAt": "2026-11-18T13:23:43.360Z"
+          "scannedAt": "2026-12-13T11:00:57.016Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan warden with grant",
@@ -687,11 +689,11 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0001",
-          "scannedAt": "2026-11-18T13:23:43.455Z"
+          "scannedAt": "2026-12-13T11:00:57.112Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan other hostel",
@@ -753,11 +755,11 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0001",
-          "scannedAt": "2026-11-18T13:23:43.541Z"
+          "scannedAt": "2026-12-13T11:00:57.199Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan off roll",
@@ -819,11 +821,11 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0002",
-          "scannedAt": "2026-11-18T13:23:43.631Z"
+          "scannedAt": "2026-12-13T11:00:57.294Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "scan scanned url",
@@ -885,11 +887,11 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0002",
-          "scannedAt": "2026-11-18T13:23:43.808Z"
+          "scannedAt": "2026-12-13T11:00:57.374Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup signed out",
@@ -909,7 +911,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup resident",
@@ -932,7 +934,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup warden no grant",
@@ -955,7 +957,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup no id",
@@ -992,7 +994,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup short id",
@@ -1029,7 +1031,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup bad hostel",
@@ -1066,7 +1068,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup not an id",
@@ -1089,7 +1091,7 @@
         "errorCode": "RESIDENT_ID_INVALID"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup unknown card",
@@ -1112,7 +1114,7 @@
         "errorCode": "RESIDENT_PROFILE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup no profile",
@@ -1135,7 +1137,7 @@
         "errorCode": "RESIDENT_PROFILE_INCOMPLETE"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup sharing off",
@@ -1158,7 +1160,7 @@
         "errorCode": "RESIDENT_PROFILE_SHARING_DISABLED"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup ready",
@@ -1267,11 +1269,11 @@
             }
           },
           "residentId": "HH-SCAN-0001",
-          "sharedAt": "2026-11-18T13:23:44.553Z"
+          "sharedAt": "2026-12-13T11:00:58.248Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup ready again",
@@ -1380,11 +1382,11 @@
             }
           },
           "residentId": "HH-SCAN-0001",
-          "sharedAt": "2026-11-18T13:23:44.633Z"
+          "sharedAt": "2026-12-13T11:00:58.319Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup warden with grant",
@@ -1493,11 +1495,11 @@
             }
           },
           "residentId": "HH-SCAN-0001",
-          "sharedAt": "2026-11-18T13:23:44.709Z"
+          "sharedAt": "2026-12-13T11:00:58.403Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup other hostel",
@@ -1606,11 +1608,11 @@
             }
           },
           "residentId": "HH-SCAN-0001",
-          "sharedAt": "2026-11-18T13:23:44.780Z"
+          "sharedAt": "2026-12-13T11:00:58.478Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup off roll",
@@ -1719,11 +1721,11 @@
             }
           },
           "residentId": "HH-SCAN-0002",
-          "sharedAt": "2026-11-18T13:23:44.848Z"
+          "sharedAt": "2026-12-13T11:00:58.552Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "lookup scanned url",
@@ -1832,11 +1834,11 @@
             }
           },
           "residentId": "HH-SCAN-0002",
-          "sharedAt": "2026-11-18T13:23:44.917Z"
+          "sharedAt": "2026-12-13T11:00:58.625Z"
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "photo signed out",
@@ -1856,7 +1858,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "photo no id",
@@ -1893,7 +1895,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "photo unknown",
@@ -1916,7 +1918,7 @@
         "errorCode": "RESIDENT_PROFILE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "photo none",
@@ -1939,7 +1941,7 @@
         "errorCode": "PHOTO_MISSING"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   },
   {
     "name": "photo sharing off",
@@ -1962,6 +1964,6 @@
         "errorCode": "PHOTO_MISSING"
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100"
   }
 ]

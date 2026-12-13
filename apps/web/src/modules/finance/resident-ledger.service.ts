@@ -58,6 +58,11 @@ export type ResidentLedgerMonth = {
 
 export type ResidentLedger = {
   months: ResidentLedgerMonth[];
+  /**
+   * Bills with no month (joining charges, old dues), newest first. A key of its
+   * own, not rows in `months`: apps already installed sort `months` by period.
+   */
+  oneOffs: (Omit<ResidentLedgerMonth, "period"> & { period: null })[];
   resident: {
     fullName: string;
     id: string;
@@ -206,29 +211,35 @@ export async function getResidentLedger(
 
   // Newest first: the owner opened this because of *this* month, and scrolling
   // down is how you go back in time everywhere else in the product.
-  const periods = monthsBetween(
-    resident.moveInDate ?? invoices.at(-1)?.dueDate ?? new Date(),
-    new Date(),
-  ).reverse();
+  // And any billed month outside that run: the month a resident is yet to move
+  // into, or next month billed early.
+  const periods = [
+    ...new Set([
+      ...monthsBetween(resident.moveInDate ?? invoices.at(-1)?.dueDate ?? new Date(), new Date()),
+      ...invoices.flatMap((invoice) => (invoice.period ? [invoice.period] : [])),
+    ]),
+  ]
+    .sort()
+    .reverse();
 
-  const months: ResidentLedgerMonth[] = periods.map((period) => {
-    const invoice = invoiceByPeriod.get(period) ?? null;
-
-    return {
-      dueAmount: invoice?.dueAmount ?? 0,
-      dueDate: invoice?.dueDate?.toISOString() ?? null,
-      invoiceId: invoice?.id ?? null,
-      lines: invoice?.lines ?? [],
-      paidAmount: invoice?.paidAmount ?? 0,
-      payments: invoice ? (paymentsByInvoice.get(invoice.id) ?? []) : [],
-      period,
-      referenceCode: invoice ? (codes.get(invoice.id) ?? null) : null,
-      status: invoice?.status ?? "NOT_BILLED",
-    };
+  const entry = <P extends string | null>(period: P, invoice: (typeof invoices)[number] | null) => ({
+    dueAmount: invoice?.dueAmount ?? 0,
+    dueDate: invoice?.dueDate?.toISOString() ?? null,
+    invoiceId: invoice?.id ?? null,
+    lines: invoice?.lines ?? [],
+    paidAmount: invoice?.paidAmount ?? 0,
+    payments: invoice ? (paymentsByInvoice.get(invoice.id) ?? []) : [],
+    period,
+    referenceCode: invoice ? (codes.get(invoice.id) ?? null) : null,
+    status: invoice?.status ?? "NOT_BILLED",
   });
+  const months = periods.map((period) => entry(period, invoiceByPeriod.get(period) ?? null));
+  const oneOffs = invoices.filter((invoice) => !invoice.period).map((invoice) => entry(null, invoice));
+  const bills = [...months, ...oneOffs];
 
   return {
     months,
+    oneOffs,
     resident: {
       fullName: `${resident.firstName ?? ""} ${resident.lastName ?? ""}`.trim(),
       id: resident._id.toString(),
@@ -239,11 +250,11 @@ export async function getResidentLedger(
     totals: {
       monthsBilled: months.filter((month) => month.invoiceId).length,
       monthsPaid: months.filter((month) => month.status === "PAID").length,
-      outstanding: months.reduce(
-        (sum, month) => sum + Math.max(month.dueAmount - month.paidAmount, 0),
+      outstanding: bills.reduce(
+        (sum, bill) => sum + Math.max(bill.dueAmount - bill.paidAmount, 0),
         0,
       ),
-      paid: months.reduce((sum, month) => sum + month.paidAmount, 0),
+      paid: bills.reduce((sum, bill) => sum + bill.paidAmount, 0),
     },
   };
 }

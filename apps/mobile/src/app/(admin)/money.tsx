@@ -1,6 +1,6 @@
 import { roomTypeLabel } from "@hostel/constants/room-types";
 import { CollectPayment } from "@/components/collect-payment";
-import { collectedLine, type DeskMethod } from "@/lib/desk-collect";
+import { billTitle, collectedLine, type DeskMethod } from "@/lib/desk-collect";
 import { OverallTabScreen } from "@/components/overall-views";
 import { useIsOverall } from "@/components/hostel-switcher";
 import { KycLockedScreen } from "@/components/kyc-frost";
@@ -52,6 +52,7 @@ import {
   invoiceSegment,
   isFirstMonth,
   isProRated,
+  movesInLater,
   notBilledReason,
   projectedAmount,
   searchInvoiceRows,
@@ -390,6 +391,8 @@ function BranchAdminMoneyScreen() {
   const account = useAppSelector((state) => state.auth.account);
   const me = account?.name?.trim() || account?.email || "";
   const [open, setOpen] = useState<AdminInvoiceRow | null>(null);
+  /** The sheet is showing every past bill and payment instead of what to collect. */
+  const [trail, setTrail] = useState(false);
   /*
    * `slip` is the idempotency key the server wants as a paper receipt number.
    * Minted once per opening, so a double tap or a retry after a dropped
@@ -419,6 +422,7 @@ function BranchAdminMoneyScreen() {
     prefetchAdminResident(row.resident.id);
     setSlip(`APP-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase());
     setDone(null);
+    setTrail(false);
     setVoidOpen(false);
     setVoidReason("");
     setVoidError(null);
@@ -808,7 +812,13 @@ function BranchAdminMoneyScreen() {
                         // resident's sheet; here they made a row of five facts.
                         // The fine is on this month's own bill — an older month's
                         // fine stays on that month's bill, never added to this one.
-                        isFirstMonth(row, period) ? "First month" : null,
+                        movesInLater(row.resident.moveInDate)
+                          ? `Moves in ${dates.date(row.resident.moveInDate)}`
+                          : isFirstMonth(row, period) ? "First month" : null,
+                        // A person whose only open bill is their deposit or admission fee.
+                        ...(row.oneOffs ?? [])
+                          .filter((bill) => bill.dueAmount > bill.paidAmount)
+                          .map((bill) => billTitle(bill, dates.period)),
                         (() => {
                           const fine = row.payment?.lines?.find((line) => line.basis === "FINE");
 
@@ -886,6 +896,7 @@ function BranchAdminMoneyScreen() {
       <Sheet
         onClose={() => setOpen(null)}
         open={open !== null}
+        tall={trail}
         title={open?.resident.fullName || "Resident"}
       >
         {open && done ? (
@@ -907,6 +918,7 @@ function BranchAdminMoneyScreen() {
           </View>
         ) : open ? (
           <View className="gap-4 pb-8">
+            {trail ? null : (
             <View className="gap-2">
               <View className="flex-row items-center justify-between gap-2">
                 <View className="flex-1">
@@ -955,7 +967,9 @@ function BranchAdminMoneyScreen() {
               ) : null}
 
               {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
-              {!open.payment && open.notBilled?.reason === "NOT_YET_RUN" ? (
+              {movesInLater(open.resident.moveInDate) ? (
+                <Text variant="caption">{`Moves in ${dates.date(open.resident.moveInDate)}`}</Text>
+              ) : !open.payment && open.notBilled?.reason === "NOT_YET_RUN" ? (
                 <Button
                   disabled={busy !== null}
                   label="Bill now"
@@ -979,6 +993,7 @@ function BranchAdminMoneyScreen() {
               ) : null}
 
             </View>
+            )}
 
             {/* Every month this resident still owes, whichever month this sheet was
                 opened from — the ledger decides, not the row that was tapped. */}
@@ -1000,12 +1015,14 @@ function BranchAdminMoneyScreen() {
                     }
                   : undefined
               }
+              onTrail={setTrail}
               onWaiveFine={waiveFine}
               residentId={open.resident.id}
               slip={slip}
+              trail={trail}
             />
 
-            {open.payment ? (
+            {open.payment && !trail ? (
               <>
                 {/* Rare and irreversible, so it stays folded away. */}
                 <View className="border-t border-border pt-1">
