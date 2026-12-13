@@ -80,9 +80,10 @@ import {
   TableHeader,
   TableRow,
 } from "./portal-dashboard-ui";
-import { BillExtraTags, fineGrowth, type BillLine } from "./khata-pages";
+import { fineGrowth, type BillLine } from "./khata-pages";
 import { ShareBar } from "./hostel-admin-page-ui";
 import { WalletMark } from "@/components/wallet-mark";
+import { cn } from "@/lib/utils";
 import { BusyForm, SubmitButton } from "./busy-form";
 import { useSessionStore } from "@/stores/session-store";
 import { BalanceNowCard } from "./money-rules-panel";
@@ -104,6 +105,8 @@ type MatrixRow = {
     | "OVERDUE"
     | "PENDING_PROOF"
     | "NOT_BILLED";
+  /** Still owed on months before this one; outside the month's own figures. */
+  earlierDue?: number;
   /** Server's projection for a row with no invoice: what it would cost and why it isn't billed. */
   notBilled?: { amount: number | null; reason: string } | null;
   /** Bills with no month: joining charges (admission fee, deposit) and old dues. */
@@ -111,6 +114,8 @@ type MatrixRow = {
   payment: (Payment & { fineWaived?: boolean; lines?: BillLine[] }) | null;
   resident: Resident & {
     fullName: string;
+    /** Their profile picture, the same one the Residents tab draws. */
+    image?: string | null;
     moveInDate: string;
     /** Bed type — the attribute the hostel identifies a resident by (§11.4). */
     roomType?: string | null;
@@ -149,6 +154,15 @@ function MethodMark({ logo, size }: { logo: string; size: number }) {
 const rowBills = (row: MatrixRow) => [...(row.payment ? [row.payment] : []), ...(row.oneOffs ?? [])];
 const rowSum = (row: MatrixRow, key: "dueAmount" | "paidAmount") =>
   rowBills(row).reduce((sum, bill) => sum + (bill[key] ?? 0), 0);
+
+/** The month's late fine. It is already inside the bill's due amount. */
+const fineOf = (row: MatrixRow) => row.payment?.lines?.find((line) => line.basis === "FINE");
+
+/** What the due holds besides rent and fine, e.g. "Incl. Admission fee, khata". */
+const extrasIn = (row: MatrixRow) => [
+  ...(row.oneOffs ?? []).flatMap((bill) => (bill.lines ?? []).map((line) => line.description)),
+  ...(row.payment?.lines?.some((line) => line.basis === "KHATA") ? ["khata"] : []),
+];
 
 /** A bill's lines in words, for a row that is more than one month's rent. */
 const billedFor = (row: MatrixRow) =>
@@ -711,8 +725,11 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                     { key: "roomType", label: "Room type" },
                     { key: "status", label: "Status" },
                     { key: "billedFor", label: "Billed for" },
+                    { key: "fine", label: "Fine" },
                     { key: "due", label: "Due" },
                     { key: "paid", label: "Paid" },
+                    { key: "remaining", label: "Remaining" },
+                    { key: "earlierDue", label: "Older months due" },
                     { key: "dueDate", label: "Due date" },
                     { key: "method", label: "Method" },
                   ],
@@ -722,8 +739,11 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       (row.payment ? "Rent" : ""),
                     due: rowSum(row, "dueAmount"),
                     dueDate: rowBills(row)[0]?.dueDate?.slice(0, 10) ?? "",
+                    earlierDue: row.earlierDue ?? 0,
+                    fine: fineOf(row)?.amount ?? 0,
                     method: rowBills(row).find((bill) => bill.paymentMethod)?.paymentMethod ?? "",
                     paid: rowSum(row, "paidAmount"),
+                    remaining: Math.max(0, rowSum(row, "dueAmount") - rowSum(row, "paidAmount")),
                     resident: row.resident.fullName,
                     roomType: row.resident.roomType ?? "",
                     status: row.displayStatus,
@@ -1230,23 +1250,15 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                 <EmptyInline label="No residents for this month." />
               ) : null}
               {state === "ready" && filteredRows.length > 0 ? (
-                <DataTable className="min-w-[760px]">
+                <DataTable className="min-w-[980px]">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      {/* Month and due date are separate columns on purpose.
-                          Stacking them in one cell read as a riddle — August
-                          rent falls due on 1 September, and two dates in one box
-                          leaves the reader working out which is which. */}
-                      {[
-                        "Resident",
-                        "Month",
-                        "Due (NPR)",
-                        "Paid",
-                        "Status",
-                        "Pay By",
-                      ].map((heading) => (
+                      {["Resident", "Month", "Fine", "Due", "Paid", "Remaining", "Status"].map((heading) => (
                         <TableHead
-                          className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                          className={cn(
+                            "text-xs font-semibold uppercase tracking-wide text-muted-foreground",
+                            ["Due", "Paid", "Remaining"].includes(heading) && "text-right",
+                          )}
                           key={heading}
                         >
                           {heading}
@@ -1269,6 +1281,12 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       const arriving = movesInLater(row.resident.moveInDate);
                       const bills = rowBills(row);
                       const paidWith = bills.find((bill) => bill.paymentMethod && bill.paidAmount > 0);
+                      const remaining = Math.max(0, rowSum(row, "dueAmount") - rowSum(row, "paidAmount"));
+                      const fine = fineOf(row);
+                      // Once the month's bill is settled its fine stops growing and
+                      // the server refuses a waive, even if a joining charge is open.
+                      const fineOpen = row.payment ? row.payment.dueAmount > row.payment.paidAmount : false;
+                      const extras = extrasIn(row);
                       const dueDate = (bills.find((bill) => bill.dueAmount > bill.paidAmount) ?? bills[0])?.dueDate;
 
                       return (
@@ -1287,7 +1305,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                         >
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <InitialsAvatar name={name} size="sm" tone="admin" />
+                              <InitialsAvatar image={row.resident.image} name={name} tone="admin" />
                               <div>
                                 <p className="font-semibold text-foreground">{name}</p>
                                 <p className="text-xs text-muted-foreground">
@@ -1307,7 +1325,44 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                           <TableCell className="font-medium text-foreground">
                             {row.payment ? monthLabel(row.payment.month) : monthLabel(month)}
                           </TableCell>
-                          <TableCell className="font-medium">
+                          <TableCell>
+                            {fine ? (
+                              <div className="flex items-center gap-3">
+                                <div>
+                                  <p className="font-medium text-warning" title={fine.description}>
+                                    {currency(fine.amount)}
+                                  </p>
+                                  {fineOpen && fineGrowth(fine) ? (
+                                    <p className="text-xs text-muted-foreground">
+                                      +{currency(fineGrowth(fine)!.perDay)}/day
+                                    </p>
+                                  ) : null}
+                                </div>
+                                {fineOpen ? (
+                                  <Button
+                                    aria-label={`Waive ${name}'s late fine`}
+                                    className="h-8 px-3 text-xs"
+                                    onClick={(event) => {
+                                      // The row it sits in opens the resident's track sheet.
+                                      event.stopPropagation();
+                                      void waiveFine(row.payment!.id, name);
+                                    }}
+                                    onKeyDown={(event) => event.stopPropagation()}
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                  >
+                                    Waive
+                                  </Button>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">
+                                {row.payment?.fineWaived ? "Waived" : "—"}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-medium tabular-nums">
                             {bills.length > 0 ? (
                               currency(rowSum(row, "dueAmount"))
                             ) : row.notBilled?.amount ? (
@@ -1315,33 +1370,35 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                             ) : (
                               "—"
                             )}
-                            {billedFor(row).map((item, index) => (
+                            {extras.length > 0 ? (
                               <span
-                                className="block text-[11px] font-normal leading-4 text-muted-foreground"
-                                key={`${item.label}-${index}`}
+                                className="block text-xs font-normal text-muted-foreground"
+                                title={billedFor(row).map((item) => `${item.label} ${currency(item.amount)}`).join(" · ") || undefined}
                               >
-                                {item.label} {currency(item.amount)}
+                                Incl. {extras.join(", ")}
                               </span>
-                            ))}
-                            {row.payment ? (
-                              <BillExtraTags
-                                fineWaived={row.payment.fineWaived}
-                                lines={row.payment.lines}
-                                onWaive={
-                                  row.displayStatus === "PAID"
-                                    ? undefined
-                                    : () => void waiveFine(row.payment!.id, name)
-                                }
-                              />
                             ) : null}
                           </TableCell>
-                          <TableCell className="text-muted-foreground">
+                          <TableCell className="text-right tabular-nums text-muted-foreground">
                             <span className="inline-flex items-center gap-2">
                               {paidWith?.paymentMethod ? (
-                                <WalletMark name={paidWith.paymentMethod} size={22} />
+                                <WalletMark name={paidWith.paymentMethod} size={20} />
                               ) : null}
                               {bills.length > 0 ? currency(rowSum(row, "paidAmount")) : "—"}
                             </span>
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "text-right tabular-nums",
+                              remaining > 0 ? "font-bold text-foreground" : "text-muted-foreground",
+                            )}
+                          >
+                            {bills.length > 0 ? currency(remaining) : "—"}
+                            {row.earlierDue ? (
+                              <span className="block text-xs font-normal text-warning">
+                                + {currency(row.earlierDue)} from older months
+                              </span>
+                            ) : null}
                           </TableCell>
                           <TableCell>
                             <SoftBadge
@@ -1374,24 +1431,14 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                 {billingResidentId === row.resident.id ? "Billing…" : "Bill now"}
                               </Button>
                             ) : null}
-                          </TableCell>
-                          {/* Both calendars, BS leading, stacked rather than
-                              joined: this is a column the owner scans down, and
-                              a single line carrying two dates makes the eye do
-                              the splitting on every row. Never "9/1/2026" —
-                              which month that is depends on the reader's locale,
-                              and rent is not a thing to be ambiguous about. */}
-                          <TableCell className="text-muted-foreground">
-                            {dueDate ? (
-                              <>
-                                <span className="block font-medium text-foreground">
-                                  {dayMonthYearBs(dueDate) || dayMonthYear(dueDate)}
-                                </span>
-                                <span className="block text-[11px]">{dayMonthYear(dueDate)}</span>
-                              </>
-                            ) : (
-                              "—"
-                            )}
+                            {dueDate && remaining > 0 ? (
+                              <span
+                                className="mt-1 block text-xs text-muted-foreground"
+                                title={dayMonthYear(dueDate)}
+                              >
+                                Pay by {dayMonthYearBs(dueDate) || dayMonthYear(dueDate)}
+                              </span>
+                            ) : null}
                           </TableCell>
                         </TableRow>
                       );

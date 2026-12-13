@@ -41,7 +41,9 @@ export function PaymentTrail({ ledger }: { ledger: ResidentLedger }) {
         <View className="gap-1.5" key={bill.invoiceId}>
           <View className="flex-row items-center justify-between gap-2 px-1">
             <Text className="flex-1" variant="label">
+              {/* "Aswin rent", not a bare month: a late payment under it carries a later month's date. */}
               {billTitle(bill, dates.period)}
+              {bill.period ? " rent" : ""}
             </Text>
             <StatusPill status={bill.status} />
           </View>
@@ -54,7 +56,7 @@ export function PaymentTrail({ ledger }: { ledger: ResidentLedger }) {
               >
                 <Glyph color={colors.success} name="checkmark-circle" size={18} />
                 <View className="flex-1">
-                  <Text variant="label">{dates.date(payment.occurredAt)}</Text>
+                  <Text variant="label">{`Paid on ${dates.date(payment.occurredAt)}`}</Text>
                   <Text variant="caption">
                     {[humanizeEnum(payment.method), payment.receiptNumber].filter(Boolean).join(" · ")}
                   </Text>

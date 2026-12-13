@@ -394,7 +394,7 @@ function DetailsCard({ invoice }: { invoice: ResidentInvoice }) {
           amount: line.amount,
           caption:
             line.basis === "FINE"
-              ? fineDetail(line)
+              ? fineDetail(line, outstanding(invoice) === 0)
               : (line.prorationBasis?.split("·").pop()?.trim() ?? null),
           label: line.description.replace(/\s[—–-]\s.*$/, ""),
         }))

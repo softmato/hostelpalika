@@ -75,8 +75,8 @@ export function BillBreakdown({
   onWaiveFine?: () => void;
   paidAmount: number;
 }) {
-  const rows = billRows(lines);
   const left = Math.max(0, dueAmount - paidAmount);
+  const rows = billRows(lines, left === 0);
 
   // No box: the rows, a hairline, then one figure — "To collect" until
   // something is paid, then Paid and Left.

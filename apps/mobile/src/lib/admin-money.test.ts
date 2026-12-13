@@ -335,10 +335,19 @@ it("knows somebody booked for a later day from somebody already here", () => {
 
   expect(movesInLater("2026-12-20T00:00:00.000Z", now)).toBe(true);
   expect(movesInLater("2026-12-13T18:00:00.000Z", now)).toBe(false);
+  // A single-digit month must not sort after December.
+  expect(movesInLater("2026-09-28T00:00:00.000Z", now)).toBe(false);
   expect(movesInLater(null, now)).toBe(false);
 });
 
 describe("billRows", () => {
+  it("says a fine grows only while the bill is open", () => {
+    const lines = [{ amount: 840, basis: "FINE", description: "Late fine — Rs 60 × 14 days" }];
+
+    expect(billRows(lines)[0]?.detail).toContain("grows every day");
+    expect(billRows(lines, true)[0]?.detail).not.toContain("grows");
+  });
+
   it("names the joining charges instead of calling them rent", () => {
     expect(
       billRows([
@@ -374,7 +383,7 @@ describe("billRows", () => {
 
     expect(rows.map((r) => r.label)).toEqual([
       "Month rent",
-      "Dashain · 50% off — Kartik 2083",
+      "Dashain · 50% off",
       "Late fine",
       "Khata",
     ]);

@@ -473,6 +473,8 @@ type MatrixLine = { amount: number; basis: string; description: string };
 export type InvoiceMatrixRow = {
   /** The most urgent of everything on the row — rent and one-offs. */
   displayStatus: string;
+  /** Still owed on the rent of months before this one. Never in the month's totals. */
+  earlierDue: number;
   /** Set only on a row with no invoice. See {@link NotBilled}. */
   notBilled: NotBilled | null;
   /** Bills with no month — joining charges, old dues. See `one-off.ts`. */
@@ -583,11 +585,12 @@ export async function getInvoiceMatrix(
     InvoiceModel.find({
       hostelId,
       status: { $ne: "VOID" },
-      // The month's rent, and the bills with no month: raised around it (a day
-      // either side — the bounds are UTC midnights) or still open. `oneOffIn`
-      // makes the exact call below.
+      // The month's rent, older months still open, and the bills with no month:
+      // raised around it (a day either side — the bounds are UTC midnights) or
+      // still open. `oneOffIn` makes the exact call below.
       $or: [
         { period },
+        { period: { $lt: period }, status: { $nin: ["PAID", "WRITTEN_OFF", "VOID"] } },
         {
           $or: [
             { createdAt: { $gte: new Date(start.getTime() - dayMs), $lte: new Date(end.getTime() + dayMs) } },
@@ -609,7 +612,7 @@ export async function getInvoiceMatrix(
       }[]
     >(),
   ]);
-  const invoices = docs.filter((doc) => doc.period);
+  const invoices = docs.filter((doc) => doc.period === period);
 
   /*
    * The two inputs an unbilled row is priced from. Read once for the page, not
@@ -652,7 +655,17 @@ export async function getInvoiceMatrix(
 
   const oneOffsByResident = new Map<string, { adds: { due: number; paid: number }; invoice: LedgerInvoice }[]>();
 
+  const earlierDueByResident = new Map<string, number>();
+
   for (const invoice of balances) {
+    if (invoice.period && invoice.period < period) {
+      earlierDueByResident.set(
+        invoice.residentId,
+        (earlierDueByResident.get(invoice.residentId) ?? 0) +
+          Math.max(invoice.dueAmount - invoice.paidAmount, 0),
+      );
+    }
+
     const adds = invoice.period ? null : oneOffIn(invoice, period, current);
 
     if (adds) {
@@ -712,6 +725,7 @@ export async function getInvoiceMatrix(
 
     return {
       displayStatus,
+      earlierDue: earlierDueByResident.get(resident._id.toString()) ?? 0,
       notBilled,
       oneOffs: oneOffs.map((row) => ({
         ...toPortalInvoice(row.invoice),

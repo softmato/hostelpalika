@@ -183,9 +183,11 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 		return nil, err
 	}
 	// A day either side: the bounds are UTC midnights, a bill is raised at a Nepal time.
-	billed := bson.E{Key: "$or", Value: bson.A{bson.D{{Key: "period", Value: period}}, bson.D{{Key: "period", Value: nil}, {Key: "$or", Value: bson.A{
-		bson.D{{Key: "createdAt", Value: bson.D{{Key: "$gte", Value: b.Start.AddDate(0, 0, -1)}, {Key: "$lte", Value: b.End.AddDate(0, 0, 1)}}}},
-		bson.D{{Key: "status", Value: bson.D{{Key: "$nin", Value: bson.A{"PAID", "WRITTEN_OFF", "VOID"}}}}}}}}}}
+	// Older months still open come along only to say what else a resident owes.
+	billed := bson.E{Key: "$or", Value: bson.A{bson.D{{Key: "period", Value: period}},
+		bson.D{{Key: "period", Value: bson.D{{Key: "$lt", Value: period}}}, {Key: "status", Value: bson.D{{Key: "$nin", Value: bson.A{"PAID", "WRITTEN_OFF", "VOID"}}}}}, bson.D{{Key: "period", Value: nil}, {Key: "$or", Value: bson.A{
+			bson.D{{Key: "createdAt", Value: bson.D{{Key: "$gte", Value: b.Start.AddDate(0, 0, -1)}, {Key: "$lte", Value: b.End.AddDate(0, 0, 1)}}}},
+			bson.D{{Key: "status", Value: bson.D{{Key: "$nin", Value: bson.A{"PAID", "WRITTEN_OFF", "VOID"}}}}}}}}}}
 	// Six independent reads: one parallel wave instead of six round trips (P11-11).
 	var (
 		people   []matrixResident
@@ -262,7 +264,14 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 		known[r.ID.Hex()] = true
 	}
 	extra := bson.A{}
+	earlierDue := map[string]int64{}
 	for _, inv := range invoices {
+		if inv.Period != nil && *inv.Period != "" && *inv.Period != period {
+			if bill := byID[inv.ID.Hex()]; bill != nil {
+				earlierDue[bill.ResidentID] += max(bill.DueAmount-bill.PaidAmount, 0)
+			}
+			continue
+		}
 		if inv.Period == nil || *inv.Period == "" {
 			bill := byID[inv.ID.Hex()]
 			if bill == nil {
@@ -357,7 +366,7 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 			roomType = *r.RoomType
 		}
 		res = append(res, ordered.Pair{Key: "roomNumber", Value: strOrNil(r.RoomNumber)}, ordered.Pair{Key: "roomType", Value: roomType})
-		x.out = ordered.Map{{Key: "displayStatus", Value: x.status}, {Key: "notBilled", Value: notBilled}, {Key: "oneOffs", Value: extras}, {Key: "payment", Value: payment}, {Key: "resident", Value: res}}
+		x.out = ordered.Map{{Key: "displayStatus", Value: x.status}, {Key: "earlierDue", Value: earlierDue[r.ID.Hex()]}, {Key: "notBilled", Value: notBilled}, {Key: "oneOffs", Value: extras}, {Key: "payment", Value: payment}, {Key: "resident", Value: res}}
 		rows[i] = x
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return hostelrooms.JSLess(rows[i].name, rows[j].name) })

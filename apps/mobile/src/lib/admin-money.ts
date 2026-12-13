@@ -23,12 +23,12 @@ export function fineGrowth(line: { amount: number; description: string }) {
   return days > 0 ? { days, perDay: Math.round(line.amount / days) } : null;
 }
 
-/** "Rs 140 a day · 3 days late — grows every day until paid". */
-export function fineDetail(line: { amount: number; description: string }) {
+/** "Rs 140 a day · 3 days late — grows every day until paid"; a paid bill's fine has stopped. */
+export function fineDetail(line: { amount: number; description: string }, paid = false) {
   const growth = fineGrowth(line);
 
   return growth
-    ? `${formatMoney(growth.perDay)} a day · ${growth.days} day${growth.days === 1 ? "" : "s"} late — grows every day until paid`
+    ? `${formatMoney(growth.perDay)} a day · ${growth.days} day${growth.days === 1 ? "" : "s"} late${paid ? "" : " — grows every day until paid"}`
     : line.description.replace(/^Late fine — /, "") || null;
 }
 
@@ -48,7 +48,7 @@ const BILL_ORDER = { rent: 0, less: 1, net: 2, fine: 3, khata: 4 } as const;
  * Taking-off lines (a festival discount, a credit, days away) only exist when
  * one applies, so a bill without a discount simply has no discount row.
  */
-export function billRows(lines: readonly BillLine[] | null | undefined): BillRow[] {
+export function billRows(lines: readonly BillLine[] | null | undefined, paid = false): BillRow[] {
   const rows = (lines ?? []).flatMap((line): BillRow[] => {
     if (line.basis === "FINE" || line.basis === "KHATA") {
       const fine = line.basis === "FINE";
@@ -56,7 +56,7 @@ export function billRows(lines: readonly BillLine[] | null | undefined): BillRow
       return [{
         amount: line.amount,
         detail: fine
-          ? fineDetail(line)
+          ? fineDetail(line, paid)
           : line.description.replace(/^(Late fine|Khata) — /, "") || null,
         kind: fine ? "fine" : "khata",
         label: fine ? "Late fine" : "Khata",
@@ -64,7 +64,10 @@ export function billRows(lines: readonly BillLine[] | null | undefined): BillRow
     }
 
     if (line.amount < 0 || line.basis === "CREDIT") {
-      return [{ amount: line.amount, detail: null, kind: "less", label: line.description }];
+      // "Dashain · 50% off — Kartik 2083 BS": the bill's heading already names the month.
+      const label = line.description.replace(/\s*—\s*\S+ \d{4}( BS)?$/, "");
+
+      return [{ amount: line.amount, detail: null, kind: "less", label }];
     }
 
     if (line.basis === "MANUAL") {

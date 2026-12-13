@@ -279,7 +279,8 @@ function nepalParts(date: Date): NepalParts {
 export function nepalDayKey(date: Date): string {
   const { day, month, year } = nepalParts(date);
 
-  return `${year}-${month}-${day}`;
+  // Padded, because callers order days by this key: unpadded, September sorts after December.
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 /**

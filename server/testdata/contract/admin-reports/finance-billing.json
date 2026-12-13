@@ -20,7 +20,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "summary no period",
@@ -57,7 +57,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "summary bad period",
@@ -94,7 +94,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "summary 2083-06",
@@ -127,7 +127,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run resident",
@@ -153,7 +153,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run invalid",
@@ -211,7 +211,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run bad resident id",
@@ -240,7 +240,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run 2083-06",
@@ -269,7 +269,7 @@
               "amount": 9000,
               "creditApplied": 0,
               "dueDate": "2026-10-17T00:00:00.000Z",
-              "invoiceId": "6b1e7ab541c9ae4d6e835661",
+              "invoiceId": "6b1ebcf213cea158aceb6fa6",
               "referenceCode": "REP-001E-ASW83",
               "residentId": "6d09000000000000000000b0"
             },
@@ -277,7 +277,7 @@
               "amount": 7000,
               "creditApplied": 0,
               "dueDate": "2026-10-26T00:00:00.000Z",
-              "invoiceId": "6b1e7ab541c9ae4d6e835662",
+              "invoiceId": "6b1ebcf213cea158aceb6fa7",
               "referenceCode": "REP-002M-ASW83",
               "residentId": "6d09000000000000000000b1"
             }
@@ -304,7 +304,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run 2083-09 one",
@@ -337,7 +337,7 @@
               "amount": 9000,
               "creditApplied": 0,
               "dueDate": "2027-01-10T00:00:00.000Z",
-              "invoiceId": "6b1e7ab641c9ae4d6e835664",
+              "invoiceId": "6b1ebcf213cea158aceb6fa9",
               "referenceCode": "REP-003T-POU83",
               "residentId": "6d09000000000000000000b3"
             }
@@ -349,7 +349,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run 2083-09",
@@ -378,7 +378,7 @@
               "amount": 9000,
               "creditApplied": 0,
               "dueDate": "2027-01-14T00:00:00.000Z",
-              "invoiceId": "6b1e7ab641c9ae4d6e835666",
+              "invoiceId": "6b1ebcf213cea158aceb6fab",
               "referenceCode": "REP-0041-POU83",
               "residentId": "6d090000000000000000000a"
             },
@@ -386,7 +386,7 @@
               "amount": 9000,
               "creditApplied": 0,
               "dueDate": "2027-01-14T00:00:00.000Z",
-              "invoiceId": "6b1e7ab641c9ae4d6e835667",
+              "invoiceId": "6b1ebcf213cea158aceb6fac",
               "referenceCode": "REP-001E-POU83",
               "residentId": "6d09000000000000000000b0"
             }
@@ -413,7 +413,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "run 2083-09 again",
@@ -468,7 +468,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "summary 2083-09",
@@ -498,7 +498,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "invoices 2083-09",
@@ -523,12 +523,13 @@
           "rows": [
             {
               "displayStatus": "UNPAID",
+              "earlierDue": 2450,
               "notBilled": null,
               "oneOffs": [],
               "payment": {
                 "dueAmount": 9000,
                 "dueDate": "2027-01-14T00:00:00.000Z",
-                "id": "6b1e7ab641c9ae4d6e835666",
+                "id": "6b1ebcf213cea158aceb6fab",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -553,12 +554,13 @@
             },
             {
               "displayStatus": "UNPAID",
+              "earlierDue": 9000,
               "notBilled": null,
               "oneOffs": [],
               "payment": {
                 "dueAmount": 9000,
                 "dueDate": "2027-01-14T00:00:00.000Z",
-                "id": "6b1e7ab641c9ae4d6e835667",
+                "id": "6b1ebcf213cea158aceb6fac",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -583,12 +585,13 @@
             },
             {
               "displayStatus": "UNPAID",
+              "earlierDue": 0,
               "notBilled": null,
               "oneOffs": [],
               "payment": {
                 "dueAmount": 9000,
                 "dueDate": "2027-01-10T00:00:00.000Z",
-                "id": "6b1e7ab641c9ae4d6e835664",
+                "id": "6b1ebcf213cea158aceb6fa9",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -612,6 +615,7 @@
             },
             {
               "displayStatus": "NOT_BILLED",
+              "earlierDue": 0,
               "notBilled": {
                 "amount": null,
                 "reason": "BED_TYPE_NOT_PRICED"
@@ -629,6 +633,7 @@
             },
             {
               "displayStatus": "NOT_BILLED",
+              "earlierDue": 7000,
               "notBilled": {
                 "amount": 7000,
                 "reason": "NOT_YET_DUE"
@@ -657,7 +662,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   },
   {
     "name": "ledger after run",
@@ -682,7 +687,7 @@
             {
               "dueAmount": 9000,
               "dueDate": "2027-01-14T00:00:00.000Z",
-              "invoiceId": "6b1e7ab641c9ae4d6e835666",
+              "invoiceId": "6b1ebcf213cea158aceb6fab",
               "lines": [
                 {
                   "amount": 9000,
@@ -805,6 +810,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100 7f56dbbd"
   }
 ]

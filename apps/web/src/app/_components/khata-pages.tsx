@@ -188,53 +188,6 @@ export function fineDetail(line: { amount: number; description: string }) {
     : line.description.replace(/^Late fine — /, "");
 }
 
-/** "+ Rs 150 fine" / "+ Rs 240 khata" under a bill's amount, with an optional Waive. */
-export function BillExtraTags({
-  fineWaived,
-  lines,
-  onWaive,
-}: {
-  fineWaived?: boolean;
-  lines?: BillLine[] | null;
-  onWaive?: () => void;
-}) {
-  const fine = lines?.find((line) => line.basis === "FINE");
-  const khata = lines?.find((line) => line.basis === "KHATA");
-
-  if (!fine && !khata && !fineWaived) {
-    return null;
-  }
-
-  return (
-    <span className="mt-1 flex flex-wrap items-center gap-1.5">
-      {fineWaived && !fine ? <SoftBadge tone="green">Fine waived</SoftBadge> : null}
-      {fine ? (
-        <SoftBadge tone="amber">
-          <span title={fine.description}>{`+ ${currency(fine.amount)} fine${fineGrowth(fine) ? ` · +${currency(fineGrowth(fine)!.perDay)}/day` : ""}`}</span>
-        </SoftBadge>
-      ) : null}
-      {fine && onWaive ? (
-        <button
-          className="text-[11px] font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-          onClick={(event) => {
-            // The row it sits in opens the resident's track sheet.
-            event.stopPropagation();
-            onWaive();
-          }}
-          type="button"
-        >
-          Waive
-        </button>
-      ) : null}
-      {khata ? (
-        <SoftBadge tone="purple">
-          <span title={khata.description}>{`+ ${currency(khata.amount)} khata`}</span>
-        </SoftBadge>
-      ) : null}
-    </span>
-  );
-}
-
 /** The same lines spelled out — the resident's pay panel. */
 export function BillExtraRows({ lines }: { lines?: BillLine[] | null }) {
   const extras = (lines ?? []).filter((line) => line.basis === "FINE" || line.basis === "KHATA");

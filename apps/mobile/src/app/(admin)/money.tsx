@@ -786,6 +786,11 @@ function BranchAdminMoneyScreen() {
                           {amountOwed(row) > 0 ? (
                             <Amount value={amountOwed(row)} />
                           ) : null}
+                          {/* Beside the month's figure, never in it: the older
+                              month's own list already counts this money. */}
+                          {row.earlierDue ? (
+                            <Text variant="caption">{`+ ${formatMoney(row.earlierDue)} older months`}</Text>
+                          ) : null}
 
                           {/*
                             Only on the mixed list, and now carrying the work the

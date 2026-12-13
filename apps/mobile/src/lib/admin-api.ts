@@ -604,6 +604,8 @@ export type AdminInvoiceRow = {
      */
     reason: string;
   } | null;
+  /** Still owed on months before this one. Absent from an API older than this build. */
+  earlierDue?: number;
   /**
    * Bills with no month: joining charges (admission fee, deposit) and old dues.
    * Absent from an API older than this build.

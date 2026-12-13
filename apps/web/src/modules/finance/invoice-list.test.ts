@@ -554,6 +554,27 @@ describe("the admin matrix", () => {
     expect(matrix.totals).toMatchObject({ collected: 5000, due: 12000 });
   });
 
+  it("says what older months still owe, without adding it to this month", async () => {
+    const olderId = new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0d3");
+
+    mocks.residentFind.mockReturnValue(lean([{ _id: residentId, firstName: "Asha", moveInDate: bhadra(1) }]));
+    mocks.invoiceFind.mockReturnValue(
+      lean([
+        { _id: olderId, period: SHRAWAN, residentId },
+        { _id: invoiceId, period: BHADRA, residentId },
+      ]),
+    );
+    mocks.listRecentInvoices.mockResolvedValue([
+      ledgerInvoice,
+      { ...ledgerInvoice, dueAmount: 12000, id: olderId.toString(), paidAmount: 8418, period: SHRAWAN },
+    ]);
+
+    const matrix = await getInvoiceMatrix(hostelId, BHADRA);
+
+    expect(matrix.rows[0]).toMatchObject({ earlierDue: 3582, payment: { id: invoiceId.toString() } });
+    expect(matrix.totals).toMatchObject({ collected: 5000, due: 12000 });
+  });
+
   it("shows the joining bill of a resident whose rent is paid", async () => {
     // Admission fee and deposit have no month, and the list used to drop them: a
     // new resident read "Paid" with Rs 10,000 owed and no way to collect it.
