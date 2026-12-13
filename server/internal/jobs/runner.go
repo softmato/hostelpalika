@@ -80,6 +80,47 @@ type Runner struct {
 	alerted map[string]time.Time // throttle when Redis is absent
 
 	alert func(ctx context.Context, job, problem string)
+
+	loops []loop
+}
+
+// loop is work too frequent for a crontab. It keeps no cronruns row: a row every
+// few seconds would bury the jobs that matter.
+type loop struct {
+	name  string
+	every time.Duration
+	run   func(ctx context.Context) error
+}
+
+// Every runs fn that long after its last run ended, for as long as the scheduler
+// is on. Call before Schedule.
+func (r *Runner) Every(name string, every time.Duration, fn func(ctx context.Context) error) {
+	r.loops = append(r.loops, loop{name, every, fn})
+}
+
+func (r *Runner) runLoop(ctx context.Context, l loop) {
+	defer r.wg.Done()
+	once := func() (err error) {
+		defer func() {
+			if p := recover(); p != nil {
+				err = fmt.Errorf("panic: %v", p)
+			}
+		}()
+		return l.run(ctx)
+	}
+	failing := false
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(l.every):
+		}
+		err := once()
+		if err != nil && !failing && ctx.Err() == nil { // once per outage, not per tick
+			slog.ErrorContext(ctx, "Background loop failing", "category", "jobs", "loop", l.name, "error", err)
+		}
+		failing = err != nil
+	}
 }
 
 // alertEvery is how often one job may alert: a broken every-minute job must

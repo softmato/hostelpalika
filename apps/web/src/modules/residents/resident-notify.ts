@@ -2,11 +2,15 @@ import type { Types } from "mongoose";
 
 import { outboundUrl } from "@/lib/site";
 import { Role } from "@/lib/roles";
+import { grantingPermissionKeys } from "@/lib/warden-capability";
+import type { WardenPermissionKey } from "@/lib/wardens/warden.validation";
 import {
   emailPreferenceLinks,
   emailTopicMuted,
 } from "@/modules/notifications/email-preference.service";
 import type { EmailTopic } from "@/lib/notifications/email-topics";
+import { GuardianAccessModel } from "@hostel/db/models/GuardianAccess";
+import { GuardianPermissionModel } from "@hostel/db/models/GuardianPermission";
 import { HostelMemberModel } from "@hostel/db/models/HostelMember";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { ResidentModel } from "@hostel/db/models/Resident";
@@ -147,6 +151,71 @@ export async function resolveHostelStaffUserIds(
     .lean<{ _id: Types.ObjectId }[]>();
 
   return [...new Set(users.map((user) => user._id.toString()))];
+}
+
+/**
+ * The owner, the hostel admins and the wardens granted `capability`, as live user
+ * ids. A warden without the grant cannot open what the notice is about, so they
+ * are not told.
+ */
+export async function resolveStaffWithCapability(
+  hostelId: Types.ObjectId | string,
+  capability: WardenPermissionKey,
+): Promise<string[]> {
+  const [admins, wardens] = await Promise.all([
+    resolveHostelStaffUserIds(hostelId, { adminsOnly: true }),
+    HostelMemberModel.find({
+      hostelId,
+      isDeleted: { $ne: true },
+      permissions: { $in: grantingPermissionKeys(capability) },
+      role: Role.WARDEN,
+      status: "ACTIVE",
+    }).lean<{ userId: Types.ObjectId }[]>(),
+  ]);
+
+  if (wardens.length === 0) {
+    return admins;
+  }
+
+  const live = await UserModel.find({
+    _id: { $in: wardens.map((member) => member.userId) },
+    isDeleted: { $ne: true },
+  })
+    .select({ _id: 1 })
+    .lean<{ _id: Types.ObjectId }[]>();
+
+  return [...new Set([...admins, ...live.map((user) => user._id.toString())])];
+}
+
+/** The resident's linked guardians who were allowed to see fees, as user ids. */
+export async function resolvePaymentGuardianUserIds(
+  hostelId: Types.ObjectId | string,
+  residentId: Types.ObjectId | string,
+): Promise<string[]> {
+  const accesses = await GuardianAccessModel.find({
+    hostelId,
+    residentId,
+    status: { $in: ["ACTIVE", "USED"] },
+    userId: { $ne: null },
+  }).lean<{ _id: Types.ObjectId; userId: Types.ObjectId }[]>();
+
+  if (accesses.length === 0) {
+    return [];
+  }
+
+  const allowed = await GuardianPermissionModel.find({
+    canViewPayments: true,
+    guardianAccessId: { $in: accesses.map((access) => access._id) },
+  }).lean<{ guardianAccessId: Types.ObjectId }[]>();
+  const allowedIds = new Set(allowed.map((row) => row.guardianAccessId.toString()));
+
+  return [
+    ...new Set(
+      accesses
+        .filter((access) => allowedIds.has(access._id.toString()))
+        .map((access) => access.userId.toString()),
+    ),
+  ];
 }
 
 /** Owner + active hostel-admin members, de-duplicated by user id. */

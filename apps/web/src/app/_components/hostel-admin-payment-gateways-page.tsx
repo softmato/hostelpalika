@@ -5,7 +5,8 @@ import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { AlertTriangle, KeyRound, Pencil, ShieldCheck, Trash2, Zap } from "@/components/icons";
 import { memo, useCallback, useState, type FormEvent } from "react";
 
-import { EmptyState, Input, LoadingRows, TextArea } from "@/app/_components/shared-ui";
+import { FonepaySetup } from "@/app/_components/fonepay-setup";
+import { EmptyState, Input, LoadingRows } from "@/app/_components/shared-ui";
 import { Chip, ShareBar } from "@/app/_components/hostel-admin-page-ui";
 import { PinBoxes } from "@/components/pin-boxes";
 import { WalletMark } from "@/components/wallet-mark";
@@ -30,18 +31,12 @@ import { Message, PageHeader, field } from "./portal-shared";
  * without changing that signature. Leaving the key field blank keeps whatever is
  * stored, which is what an owner editing a merchant code will always do.
  *
- * The Fonepay card is the one that says no. A personal wallet is stored happily
- * — an owner should be able to record what they have — but it cannot be switched
- * on, because a personal account credits about NPR 5,000 a day and rent payments
- * would start failing partway through the month with the resident seeing the
- * network's rejection rather than anything we could explain.
- *
- * **Fonepay** takes a terminal ID, the merchant API login the bank issued and an
- * RSA key. The key is best generated on the server, so its private half never
- * exists anywhere else; the owner copies the public half to the bank. Any change
- * to where payments go — a key, a login, the merchant code — asks for the PIN,
- * which the server checks again before writing. eSewa and Khalti are built but
- * hidden here until their merchant keys exist (`SHOWN_GATEWAYS`).
+ * **Fonepay is its own guided setup** (`fonepay-setup.tsx`), because a hostel
+ * cannot fill in a form for it: the bank wants our public key first and only then
+ * sends a login. eSewa and Khalti take a code and a key, so they share the card
+ * here; both are built but hidden until their merchant keys exist
+ * (`SHOWN_GATEWAYS`). Any change to where payments go asks for the PIN, which the
+ * server checks again before writing.
  */
 
 /** The providers this page shows. Add "ESEWA" / "KHALTI" back once their keys exist. */
@@ -55,7 +50,7 @@ type SecretView = {
 
 type GatewayHealthStatus = "DEGRADED" | "FAILING" | "HEALTHY" | "QUIET" | "UNKNOWN";
 
-type GatewayConfig = {
+export type GatewayConfig = {
   accountKind: "MERCHANT" | "PERSONAL";
   blockedReason: string | null;
   enabled: boolean;
@@ -127,7 +122,7 @@ function HealthBanner({ health }: { health: GatewayConfig["health"] }) {
 }
 
 const PROVIDER_COPY: Record<
-  GatewayConfig["provider"],
+  CardProvider,
   {
     help: string;
     merchantLabel: string | null;
@@ -143,13 +138,6 @@ const PROVIDER_COPY: Record<
     secretLabel: "Secret key",
     where: "From your eSewa merchant account. Test mode works today with eSewa's public test merchant — leave both fields blank for that.",
   },
-  FONEPAY: {
-    help: "Fonepay's QR is read by every bank app in Nepal, which is why it is worth having as a merchant.",
-    merchantLabel: "Terminal ID",
-    name: "Fonepay",
-    secretLabel: "Private key",
-    where: "From your bank's Fonepay team: a terminal ID and an API username and password. Generate a key here and send the bank its public half.",
-  },
   KHALTI: {
     help: "Residents pay on Khalti's own screen and the invoice settles itself.",
     merchantLabel: null,
@@ -158,6 +146,8 @@ const PROVIDER_COPY: Record<
     where: "From your Khalti merchant dashboard. Khalti identifies you by this key alone, so there is no merchant code to enter.",
   },
 };
+
+type CardProvider = Exclude<GatewayConfig["provider"], "FONEPAY">;
 
 function SecretState({ secret }: { secret: SecretView }) {
   if (!secret.configured) {
@@ -179,70 +169,26 @@ function SecretState({ secret }: { secret: SecretView }) {
   );
 }
 
-/** Fonepay's public key, for the owner to send their bank. Safe to share. */
-function PublicKeyBox({ publicKey }: { publicKey: string }) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <div className="space-y-1.5 rounded-xl border border-border/70 p-3">
-      <p className="text-[12px] font-semibold text-foreground">Public key — send this to your bank</p>
-      <textarea
-        aria-label="Fonepay public key"
-        className="h-16 w-full resize-none rounded-md border border-border bg-background px-2 py-1 font-mono text-[11px] text-muted-foreground"
-        readOnly
-        value={publicKey}
-      />
-      <Button
-        onClick={() =>
-          void navigator.clipboard.writeText(publicKey).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          })
-        }
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        {copied ? "Copied" : "Copy public key"}
-      </Button>
-    </div>
-  );
-}
-
 function GatewayCard({
   config,
   onDelete,
   onSave,
-  onTest,
   saving,
 }: {
-  config: GatewayConfig;
+  config: GatewayConfig & { provider: CardProvider };
   onDelete: (provider: GatewayConfig["provider"]) => void;
-  onTest: (provider: GatewayConfig["provider"]) => void;
   /** `true` when the server took it, so the dialog can close. */
   onSave: (body: Record<string, unknown>) => Promise<boolean>;
   saving: boolean;
 }) {
   const copy = PROVIDER_COPY[config.provider];
-  const fonepay = config.provider === "FONEPAY";
-  const [accountKind, setAccountKind] = useState(config.accountKind);
   const [open, setOpen] = useState(false);
   /** A save that changes where payments go waits here for the PIN. */
   const [pending, setPending] = useState<Record<string, unknown> | null>(null);
   const [pin, setPin] = useState("");
   const set = config.secret.configured || Boolean(config.merchantCode);
-  const loggedIn = Boolean(config.username?.configured && config.password?.configured);
   // The app's gateway screen counts the same steps.
-  const steps = fonepay
-    ? [
-        config.accountKind === "MERCHANT",
-        Boolean(config.merchantCode),
-        loggedIn,
-        config.secret.configured,
-        config.mode === "LIVE",
-        config.enabled,
-      ]
-    : [config.accountKind === "MERCHANT", config.secret.configured, config.mode === "LIVE", config.enabled];
+  const steps = [config.accountKind === "MERCHANT", config.secret.configured, config.mode === "LIVE", config.enabled];
   const ready = steps.filter(Boolean).length;
 
   const close = (next: boolean) => {
@@ -270,25 +216,19 @@ function GatewayCard({
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const secret = field(form, "secret");
-      const username = field(form, "username");
-      const password = String(form.get("password") ?? "");
-      const generateKey = form.get("generateKey") === "on";
       const merchantCode = field(form, "merchantCode");
       const body: Record<string, unknown> = {
-        accountKind,
+        accountKind: config.accountKind,
         enabled: form.get("enabled") === "on",
         merchantCode,
         mode: form.get("mode") === "LIVE" ? "LIVE" : "SANDBOX",
         provider: config.provider,
         // Omitted rather than sent empty: an empty field means "leave the stored
         // value alone", which is what an owner editing a merchant code intends.
-        ...(secret && !generateKey ? { secret } : {}),
-        ...(username ? { username } : {}),
-        ...(password ? { password } : {}),
-        ...(generateKey ? { generateKey: true } : {}),
+        ...(secret ? { secret } : {}),
       };
       const changesPayee =
-        Boolean(secret || username || password || generateKey) ||
+        Boolean(secret) ||
         (Boolean(merchantCode) && merchantCode !== (config.merchantCode ?? ""));
 
       if (changesPayee) {
@@ -298,7 +238,7 @@ function GatewayCard({
 
       send(body);
     },
-    [accountKind, config.merchantCode, config.provider, send],
+    [config.accountKind, config.merchantCode, config.provider, send],
   );
 
   return (
@@ -324,28 +264,12 @@ function GatewayCard({
         </Chip>
         <Chip glyph={config.mode === "LIVE" ? "cash" : "flask"}>{config.mode === "LIVE" ? "Real money" : "Test mode"}</Chip>
         {config.merchantCode ? <Chip glyph="pricetag">{config.merchantCode}</Chip> : null}
-        {fonepay ? (
-          <Chip glyph="person" tone={loggedIn ? "brand" : "neutral"}>{loggedIn ? "Login saved" : "No login"}</Chip>
-        ) : null}
       </div>
-      {fonepay && config.publicKey ? <PublicKeyBox publicKey={config.publicKey} /> : null}
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         <Button onClick={() => setOpen(true)} size="sm" type="button" variant="outline">
           <Pencil aria-hidden="true" className="size-3.5" />
           {set ? "Edit" : "Set up"}
         </Button>
-        {fonepay ? (
-          <Button
-            disabled={saving || !config.merchantCode || !config.secret.configured || !loggedIn}
-            onClick={() => onTest(config.provider)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <ShieldCheck aria-hidden="true" className="size-3.5" />
-            Check connection
-          </Button>
-        ) : null}
         {set ? (
           <Button
             className="text-muted-foreground hover:text-destructive"
@@ -362,7 +286,7 @@ function GatewayCard({
       </div>
 
       <Dialog onOpenChange={close} open={open}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className={pending ? "sm:max-w-md" : "sm:max-w-2xl"}>
           <DialogHeader>
             <DialogTitle>{pending ? "Enter your PIN" : copy.name}</DialogTitle>
             <DialogDescription>
@@ -386,36 +310,6 @@ function GatewayCard({
         </div>
       ) : (
       <form className="space-y-3" onSubmit={submit}>
-        {config.provider === "FONEPAY" ? (
-          <fieldset className="rounded-xl border border-border p-3">
-            <legend className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-              Account type
-            </legend>
-            <div className="flex flex-wrap gap-4 text-[13.5px]">
-              {(["MERCHANT", "PERSONAL"] as const).map((kind) => (
-                <label className="flex items-center gap-2" key={kind}>
-                  <input
-                    checked={accountKind === kind}
-                    name={`accountKind-${config.provider}`}
-                    onChange={() => setAccountKind(kind)}
-                    type="radio"
-                  />
-                  {kind === "MERCHANT" ? "Registered merchant" : "Personal wallet"}
-                </label>
-              ))}
-            </div>
-            {/* A personal Fonepay account receives about NPR 5,000 a day, so rent
-                would start failing partway through the month. It is stored but
-                never switched on; the personal QR belongs on Payment Setup. */}
-            {accountKind === "PERSONAL" ? (
-              <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-[12px] font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                About NPR 5,000 a day only — it cannot run online checkout.
-              </p>
-            ) : null}
-          </fieldset>
-        ) : null}
-
         {copy.merchantLabel ? (
           <Input
             defaultValue={config.merchantCode ?? ""}
@@ -425,48 +319,13 @@ function GatewayCard({
           />
         ) : null}
 
-        {fonepay ? (
-          <>
-            <Input
-              autoComplete="off"
-              hint="Blank keeps the stored username. Stored encrypted."
-              label="Fonepay username"
-              name="username"
-              placeholder={loggedIn ? "Unchanged" : ""}
-            />
-            <Input
-              autoComplete="new-password"
-              hint="Blank keeps the stored password. It can be replaced, never read back."
-              label="Fonepay password"
-              name="password"
-              placeholder="••••••••••••"
-              type="password"
-            />
-            <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-[13.5px]">
-              <input className="mt-1" name="generateKey" type="checkbox" />
-              <span>
-                <span className="font-semibold">{config.secret.configured ? "Generate a new key" : "Generate a key"}</span>
-                <span className="block text-[12px] text-muted-foreground">
-                  Made on our server; its private half never leaves it. Send the bank the public key shown on the card.
-                  {config.secret.configured ? " Payments stop until the bank has the new one." : ""}
-                </span>
-              </span>
-            </label>
-            <TextArea
-              label="Or paste a private key"
-              name="secret"
-              placeholder={config.secret.configured ? "Unchanged" : "-----BEGIN PRIVATE KEY-----"}
-            />
-          </>
-        ) : (
-          <Input
-            hint="Blank keeps the stored key. It can be replaced, never read back."
-            label={copy.secretLabel}
-            name="secret"
-            placeholder="••••••••••••"
-            type="password"
-          />
-        )}
+        <Input
+          hint="Blank keeps the stored key. It can be replaced, never read back."
+          label={copy.secretLabel}
+          name="secret"
+          placeholder="••••••••••••"
+          type="password"
+        />
         <SecretState secret={config.secret} />
 
         <div className="flex flex-wrap items-center gap-4 text-[13.5px]">
@@ -521,6 +380,10 @@ export const HostelAdminPaymentGatewaysPageContent = memo(
     const gateways = (resource.data?.gateways ?? []).filter((config) =>
       SHOWN_GATEWAYS.includes(config.provider),
     );
+    const fonepay = gateways.find((config) => config.provider === "FONEPAY");
+    const others = gateways.filter(
+      (config): config is GatewayConfig & { provider: CardProvider } => config.provider !== "FONEPAY",
+    );
 
     const save = useCallback(
       async (body: Record<string, unknown>) => {
@@ -545,26 +408,6 @@ export const HostelAdminPaymentGatewaysPageContent = memo(
         }
       },
       [resource],
-    );
-
-    const test = useCallback(
-      async (provider: GatewayConfig["provider"]) => {
-        setSaving(true);
-        setMessage("");
-
-        try {
-          await browserApi(`${hostelAdminEndpoints.paymentGateways}/test`, {
-            body: JSON.stringify({ provider }),
-            method: "POST",
-          });
-          setMessage("Fonepay accepted the login.");
-        } catch (error) {
-          setMessage(error instanceof Error ? error.message : "Could not reach Fonepay.");
-        } finally {
-          setSaving(false);
-        }
-      },
-      [],
     );
 
     const remove = useCallback(
@@ -593,40 +436,38 @@ export const HostelAdminPaymentGatewaysPageContent = memo(
     return (
       <div className="mx-auto max-w-[1448px] space-y-5">
         <PageHeader
-          description="One-tap rent payments that settle themselves."
+          description="Residents pay rent online, straight into your bank account."
           icon={Zap}
-          title="Online payment"
+          title="Online checkout"
         />
 
         <Message value={message} />
-
-        {/* We hold a merchant code, a signing key and (Fonepay) the API login the
-            bank issued for payments alone — enough to request a payment and
-            check one, nothing else. Never an internet-banking login, a banking
-            password or card details; everything is encrypted and can be
-            replaced but never read back. */}
-        <p className="flex items-center gap-2 rounded-xl bg-role-team-soft px-4 py-3 text-[13.5px] font-semibold text-role-team">
-          <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-          Money goes straight to your own account. We never see your bank login.
-        </p>
 
         {resource.state === "loading" ? <LoadingRows /> : null}
         {resource.state === "error" ? (
           <EmptyState label="Payment gateways could not be loaded." />
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {gateways.map((config) => (
-            <GatewayCard
-              config={config}
-              key={config.provider}
-              onDelete={remove}
-              onSave={save}
-              onTest={test}
-              saving={saving}
-            />
-          ))}
-        </div>
+        {fonepay ? (
+          <>
+            <HealthBanner health={fonepay.health} />
+            <FonepaySetup config={fonepay} refresh={resource.refreshAsync} />
+          </>
+        ) : null}
+
+        {others.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {others.map((config) => (
+              <GatewayCard
+                config={config}
+                key={config.provider}
+                onDelete={remove}
+                onSave={save}
+                saving={saving}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
     );
   },

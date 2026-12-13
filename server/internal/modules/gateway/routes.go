@@ -45,12 +45,14 @@ func (h *Handler) checkout(c *gin.Context) {
 		return
 	}
 	f := valid.NewForm(body)
+	// Left out, the whole of what is due.
+	part, _ := f.Num("amount", valid.N{Opt: true, Int: true, Min: valid.P(1)})
 	provider, _ := f.Enum("provider", false, nil, "ESEWA", "FONEPAY", "KHALTI")
 	if err := f.Is.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	out, err := h.Service.CreateIntent(c, authz.From(c), c.Param("id"), provider)
+	out, err := h.Service.CreateIntent(c, authz.From(c), c.Param("id"), provider, int64(part))
 	if err != nil {
 		httpx.Fail(c, err)
 		return

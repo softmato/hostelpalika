@@ -218,6 +218,12 @@ function sandboxCredentials(
 export async function getGatewayCredentials(
   hostelId: Types.ObjectId | string,
   provider: GatewayProviderName,
+  /**
+   * `mustBeOn: false` is for asking about an attempt that already exists:
+   * switching the gateway off stops new payments, never the confirmation of one
+   * the resident has already made.
+   */
+  { mustBeOn = true }: { mustBeOn?: boolean } = {},
 ): Promise<GatewayCredentials> {
   await connectToDatabase();
 
@@ -227,7 +233,7 @@ export async function getGatewayCredentials(
 
   const entry = findGateway(profile, provider);
 
-  if (!entry?.enabledAt) {
+  if (!entry || (mustBeOn && !entry.enabledAt)) {
     throw new FinanceServiceError(
       "This hostel has not completed its payment gateway setup.",
       "GATEWAY_NOT_CONFIGURED",
@@ -261,7 +267,7 @@ export async function getGatewayCredentials(
       );
     }
 
-    return sandbox;
+    return { ...sandbox, enabledAt: entry.enabledAt ?? null };
   }
 
   const [secret, webhookSecret] = await Promise.all([
@@ -277,6 +283,7 @@ export async function getGatewayCredentials(
   }
 
   const credentials: GatewayCredentials = {
+    enabledAt: entry.enabledAt ?? null,
     // Khalti identifies its merchant by key alone and stores no code.
     merchantCode: entry.merchantCode ?? "",
     provider,

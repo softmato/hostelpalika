@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -10,17 +11,20 @@ import { FactRow } from "@/components/ui/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Qr } from "@/components/ui/qr";
 import { Screen } from "@/components/ui/screen";
 import { Sheet, SheetRow } from "@/components/ui/sheet";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
+import { WalletMark } from "@/components/ui/wallet-mark";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { readApiError } from "@/lib/api-contract";
 import { openBankApp } from "@/lib/bank-apps";
 import { isCheckoutFinished } from "@/lib/checkout";
-import { type CheckoutStatus, getCheckoutStatus } from "@/lib/finance-api";
+import { downloadToDevice } from "@/lib/documents";
+import { type CheckoutStatus, getCheckoutStatus, receiptPdfUrl } from "@/lib/finance-api";
 import { humanizeEnum } from "@/lib/format";
 import { saveSilently } from "@/lib/native-downloads";
 import { toastError, toastSuccess } from "@/lib/toast";
@@ -71,6 +75,8 @@ export default function CheckoutStatusScreen() {
   const [attempt, setAttempt] = useState(0);
   const [banksOpen, setBanksOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [bankQuery, setBankQuery] = useState("");
+  const [checking, setChecking] = useState(false);
   const qrRef = useRef<View>(null);
 
   /*
@@ -163,6 +169,22 @@ export default function CheckoutStatusScreen() {
     };
   }, [attempt, reference]);
 
+  /** The button, for a resident who does not want to wait for the next tick. */
+  const checkNow = async () => {
+    setChecking(true);
+
+    try {
+      const next = await getCheckoutStatus(reference);
+      setStatus(next);
+      if (isCheckoutFinished(next)) setDone(true);
+      else toastSuccess("No payment yet", "This updates by itself once you pay.");
+    } catch (caught) {
+      toastError("Could not check", readApiError(caught));
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const settled = status?.settled ?? false;
   const qr = !done && status?.qr ? status.qr : null;
   const header = <AppBar showBack title={qr ? "Scan to pay" : "Payment status"} />;
@@ -207,7 +229,8 @@ export default function CheckoutStatusScreen() {
       <Screen header={header} scroll>
         <View className="items-center gap-4 pt-1">
           <Card className="w-full items-center gap-3">
-            <Text variant="label">Fonepay QR</Text>
+            <WalletMark name="FONEPAY" size={36} />
+            <Text variant="caption">Checkout by Fonepay</Text>
             {/* Captured for "Save QR"; collapsable off so Android keeps a native view to snapshot. */}
             <View
               accessibilityLabel={`Fonepay QR for ${status.reference}`}
@@ -219,7 +242,7 @@ export default function CheckoutStatusScreen() {
             </View>
             <Money value={status.amount} />
             <Text className="text-center" variant="muted">
-              Scan with any bank app or wallet that takes Fonepay QR.
+              Scan with any bank app or wallet. The amount is already in it.
             </Text>
             {status.sandbox ? <Badge label="Test mode — no real money" tone="warning" /> : null}
           </Card>
@@ -239,17 +262,31 @@ export default function CheckoutStatusScreen() {
           <Card className="w-full gap-2">
             <View className="flex-row items-center gap-2">
               <ActivityIndicator color={colors.primary} size="small" />
-              <Text variant="caption">Waiting for your payment. This page updates by itself.</Text>
+              <Text className="flex-1" variant="caption">Waiting for your payment. This updates by itself.</Text>
+              <Button label="Check status" loading={checking} onPress={() => void checkNow()} size="sm" variant="ghost" />
             </View>
-            <FactRow label="Reference" value={status.reference} />
           </Card>
         </View>
 
         <Sheet onClose={() => setBanksOpen(false)} open={banksOpen} title="Open your bank app">
+          <View className="pb-3">
+            <Input autoCorrect={false} label="Search your bank" onChangeText={setBankQuery} value={bankQuery} />
+          </View>
           <Card padding="px-0 py-1">
-            {qr.banks.map((bank) => (
-              <SheetRow key={bank.name} label={bank.name} onPress={() => void openBank(bank)} />
-            ))}
+            {qr.banks
+              .filter((bank) => bank.name.toLowerCase().includes(bankQuery.trim().toLowerCase()))
+              .map((bank) => (
+                <SheetRow
+                  key={bank.name}
+                  label={bank.name}
+                  leading={
+                    bank.icon ? (
+                      <Image contentFit="contain" source={{ uri: bank.icon }} style={{ height: 32, width: 32 }} />
+                    ) : undefined
+                  }
+                  onPress={() => void openBank(bank)}
+                />
+              ))}
           </Card>
         </Sheet>
       </Screen>
@@ -292,17 +329,17 @@ export default function CheckoutStatusScreen() {
 
           <Text className="text-center" variant="title">
             {settled
-              ? "Payment confirmed"
+              ? "Payment received"
               : done
-                ? "Not confirmed"
+                ? "This QR is closed"
                 : "Confirming your payment"}
           </Text>
 
           <Text className="text-center" variant="muted">
             {settled
-              ? "It is on your ledger and your invoice has been updated."
+              ? "Your bill is updated and your hostel has been told. Nothing else to do."
               : done
-                ? "We could not confirm this payment with the provider. If the money left your account, submit your proof and your hostel will sort it out."
+                ? "It ran out of time, or the bill was paid another way. If you did pay it, we still find it and tell you."
                 : "Checking with the provider. This usually takes a few seconds."}
           </Text>
         </View>
@@ -330,6 +367,8 @@ export default function CheckoutStatusScreen() {
           </Card>
         ) : null}
 
+        {status?.receiptId ? <ReceiptButton receiptId={status.receiptId} /> : null}
+
         {done && !settled && status ? (
           <Button
             label="Submit proof instead"
@@ -340,4 +379,28 @@ export default function CheckoutStatusScreen() {
       </View>
     </Screen>
   );
+}
+
+function ReceiptButton({ receiptId }: { receiptId: string }) {
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+
+    try {
+      await downloadToDevice({
+        extension: "pdf",
+        fileName: `receipt-${receiptId}`,
+        label: "Receipt",
+        mimeType: "application/pdf",
+        url: receiptPdfUrl(receiptId),
+      });
+    } catch (caught) {
+      toastError("Could not open the receipt", readApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <Button icon="receipt" label="Get receipt" loading={busy} onPress={() => void save()} variant="outline" />;
 }

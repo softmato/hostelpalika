@@ -32,6 +32,9 @@ type Credentials struct {
 	MerchantCode, Provider, Secret, WebhookSecret string
 	Username, Password                            string
 	Sandbox                                       bool
+	// EnabledAt is when these details were last switched on. Any key or login
+	// change switches the gateway off first, so an older QR may be another merchant's.
+	EnabledAt time.Time
 }
 
 type IntentRequest struct {

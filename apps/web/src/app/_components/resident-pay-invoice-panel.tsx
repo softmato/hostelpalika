@@ -7,7 +7,6 @@ import {
   Loader2,
   Sparkles,
 } from "@/components/icons";
-import { useRouter } from "next/navigation";
 import { memo, useCallback, useState } from "react";
 
 import {
@@ -19,6 +18,8 @@ import {
   PROVIDER_LABEL,
 } from "@/app/_components/payment-method-ui";
 import { currency, EmptyState, LoadingRows } from "@/app/_components/shared-ui";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { WalletMark } from "@/components/wallet-mark";
 import { browserApi } from "@/lib/browser-api";
 import { monthLabel } from "@/lib/format-month";
@@ -26,6 +27,7 @@ import { usePortalResource } from "@/lib/portal-query";
 import { residentEndpoints } from "@/lib/resident-endpoints";
 import { cn } from "@/lib/utils";
 import { DueBar } from "./daily-portal-ui";
+import { ResidentCheckoutLive } from "./resident-checkout-live";
 import { ModalAmount, ResidentFlowModal } from "./resident-flow-modal";
 import {
   OFFER_PROGRAM_NAME,
@@ -67,7 +69,7 @@ import { BillExtraRows, type BillLine } from "@/app/_components/khata-pages";
  */
 
 /** Online gateways residents are offered. Add "ESEWA" / "KHALTI" back once their keys exist. */
-const SHOWN_ONLINE_GATEWAYS: readonly string[] = ["FONEPAY"];
+export const SHOWN_ONLINE_GATEWAYS: readonly string[] = ["FONEPAY"];
 
 type IntentHandoff =
   | { kind: "REDIRECT"; url: string }
@@ -100,15 +102,10 @@ type PayInstructions = {
  * removed either way; a navigation is starting, but a failed one should not
  * leave hidden inputs holding a signature on the page.
  *
- * A QR (Fonepay) has no provider page: the checkout status page draws the QR the
- * server stored on the attempt and watches for the payment.
+ * A QR (Fonepay) has no provider page: {@link ResidentCheckoutLive} draws it in
+ * this same modal and watches for the payment.
  */
-function handOff(handoff: IntentHandoff, reference: string, push: (href: string) => void) {
-  if (handoff.kind === "QR") {
-    push(`/resident/payments/checkout/${encodeURIComponent(reference)}`);
-    return;
-  }
-
+function handOff(handoff: IntentHandoff) {
   if (handoff.kind === "REDIRECT") {
     window.location.assign(handoff.url);
     return;
@@ -142,14 +139,20 @@ function GatewayPanel({
   amount,
   invoiceId,
   method,
+  onQr,
 }: {
   amount: number;
   invoiceId: string;
   method: Extract<PayMethod, { kind: "GATEWAY" }>;
+  /** The attempt is paid by QR, here in the modal. */
+  onQr: (reference: string) => void;
 }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** What they typed for a part payment; null pays the whole amount due. */
+  const [part, setPart] = useState<string | null>(null);
+  const paying = part === null ? amount : Number(part || 0);
+  const payable = Number.isInteger(paying) && paying >= 1 && paying <= amount;
   const label = PROVIDER_LABEL[method.provider];
 
   const start = useCallback(() => {
@@ -157,23 +160,57 @@ function GatewayPanel({
     setError("");
 
     browserApi<{ handoff: IntentHandoff; reference: string }>(residentEndpoints.checkout(invoiceId), {
-      body: JSON.stringify({ provider: method.provider }),
+      body: JSON.stringify({ ...(part === null ? {} : { amount: paying }), provider: method.provider }),
       method: "POST",
     })
-      .then((result) => handOff(result.handoff, result.reference, router.push))
+      .then((result) => (result.handoff.kind === "QR" ? onQr(result.reference) : handOff(result.handoff)))
       .catch((cause: Error) => {
         // The navigation never started, so the resident is still here and has to
         // be told why rather than left looking at a button that did nothing.
         setError(cause.message || `Could not open ${label}. Please try again.`);
         setBusy(false);
       });
-  }, [invoiceId, label, method.provider, router.push]);
+  }, [invoiceId, label, method.provider, onQr, part, paying]);
 
   return (
     <div className="space-y-3">
+      <div aria-label="How much to pay" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group">
+        {[
+          { label: "Full amount", on: part === null, pick: () => setPart(null) },
+          { label: "Part of it", on: part !== null, pick: () => setPart((value) => value ?? "") },
+        ].map((option) => (
+          <button
+            aria-pressed={option.on}
+            className={cn(
+              "h-9 rounded-lg text-[13px] font-semibold transition",
+              option.on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+            key={option.label}
+            onClick={option.pick}
+            type="button"
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {part !== null ? (
+        <Field
+          error={part && !payable ? `Enter Rs 1 to ${currency(amount)}.` : undefined}
+          hint={payable && paying < amount ? `${currency(amount - paying)} will be left to pay.` : undefined}
+          label="Amount to pay now (Rs)"
+        >
+          <Input
+            autoFocus
+            inputMode="numeric"
+            onChange={(event) => setPart(event.target.value.replace(/\D/g, ""))}
+            placeholder={String(amount)}
+            value={part}
+          />
+        </Field>
+      ) : null}
       <button
         className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand-teal px-4 py-3 text-[14px] font-bold text-white transition hover:bg-brand-teal/90 disabled:opacity-60"
-        disabled={busy}
+        disabled={busy || !payable}
         onClick={start}
         type="button"
       >
@@ -182,12 +219,12 @@ function GatewayPanel({
         ) : (
           <WalletMark name={method.provider} size={28} />
         )}
-        {busy ? `Opening ${label}…` : `Pay ${currency(amount)} with ${label}`}
+        {busy ? `Opening ${label}…` : payable ? `Pay ${currency(paying)} with ${label}` : `Pay with ${label}`}
       </button>
       <p className="text-center text-[12.5px] text-muted-foreground">
         {method.provider === "FONEPAY"
-          ? "Shows a QR for any bank app or wallet. Confirms itself, no screenshot needed."
-          : "Confirms itself. No screenshot needed."}
+          ? "The QR already has the amount in it. You get a receipt as soon as it is paid."
+          : "You get a receipt as soon as it is paid."}
       </p>
       {method.sandbox ? (
         <p className="flex items-start gap-1.5 rounded-xl bg-amber-50 p-2.5 text-[12px] font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
@@ -202,34 +239,9 @@ function GatewayPanel({
   );
 }
 
-/**
- * One method, expanded.
- *
- * The manual half is {@link ManualMethodPanel}, shared with the owner preview
- * and the intake desk; only a live checkout is rendered here, because starting
- * one needs this resident’s own session.
- */
-function MethodPanel({
-  amount,
-  invoiceId,
-  method,
-}: {
-  amount: number;
-  invoiceId: string;
-  method: PayMethod;
-}) {
-  if (method.kind === "GATEWAY") {
-    return <GatewayPanel amount={amount} invoiceId={invoiceId} method={method} />;
-  }
-
-  return <ManualMethodPanel method={method} />;
-}
-
 /** The method's name on its card, and one short line of what it is. */
-function methodCaption(method: PayMethod) {
+function methodCaption(method: Exclude<PayMethod, { kind: "GATEWAY" }>) {
   switch (method.kind) {
-    case "GATEWAY":
-      return "Confirms itself";
     case "BANK":
       return method.bankName
         ? `${method.bankName} · ••${method.accountNumber.slice(-4)}`
@@ -262,24 +274,24 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
   );
   const instructions = resource.data ?? null;
   const [picked, setPicked] = useState<string | null>(null);
+  /** The online attempt being paid; while set, the modal is its QR and nothing else. */
+  const [reference, setReference] = useState<string | null>(null);
 
   // eSewa / Khalti online checkout is hidden until their merchant keys exist;
   // their manual wallet IDs (kind ESEWA / KHALTI) stay.
   const methods = (instructions?.methods ?? []).filter(
     (method) => method.kind !== "GATEWAY" || SHOWN_ONLINE_GATEWAYS.includes(method.provider),
   );
-  // **One method shown at a time** (target §11.1). The server already ranks the
-  // methods — live checkouts, then QR, then wallet ids, then bank — so the one
-  // open on arrival is simply the one it put first, and no client-side opinion
-  // about which method is best can drift out of step with it. The rest are
-  // logo cards a tap away: six panels of account numbers open at once is how
-  // somebody pays the right hostel from the wrong app.
-  const selected = methods.find((method) => methodKey(method) === picked) ?? methods[0] ?? null;
-  // Needed unless every route on this screen settles itself. Scoping it to the
-  // selected one would hide the instruction from a resident who switched to a
-  // bank transfer — the one case where an unreferenced payment costs the owner
-  // a manual match.
-  const needsReference = methods.some((method) => method.kind !== "GATEWAY");
+  // Online payment, when the hostel has it, is the whole first screen: it takes the
+  // exact amount, needs no code typed and no screenshot sent. The manual ways stay
+  // a tap away below it, one open at a time, because six panels of account numbers
+  // at once is how somebody pays the right hostel from the wrong app.
+  const online = methods.find((method) => method.kind === "GATEWAY") ?? null;
+  const manual = methods.filter((method) => method.kind !== "GATEWAY");
+  const selected = manual.find((method) => methodKey(method) === picked) ?? (online ? null : (manual[0] ?? null));
+  // The code is for payments a person has to match. One made online carries it
+  // already, so the box shows only once a manual way is open.
+  const needsReference = selected !== null;
 
   return (
     <ResidentFlowModal
@@ -295,9 +307,12 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
           : "This invoice"
       }
       onClose={onClose}
-      title="Complete your payment"
-      wide
+      title={reference ? "Scan to pay" : "Complete your payment"}
+      wide={!reference}
     >
+      {reference ? (
+        <ResidentCheckoutLive onClose={onClose} onRetry={() => setReference(null)} reference={reference} />
+      ) : (
       <>
         {resource.state === "loading" ? <LoadingRows /> : null}
         {resource.state === "error" ? (
@@ -310,19 +325,43 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
             <div className="min-w-0 space-y-4">
               {instructions.usable ? (
                 <>
-                  <div>
-                    <h3 className="font-heading text-[15px] font-semibold text-foreground">Pay with</h3>
-                    {instructions.displayName ? (
-                      <p className="text-[12.5px] text-muted-foreground">
-                        To <span className="font-semibold text-foreground">{instructions.displayName}</span>
-                      </p>
-                    ) : null}
-                  </div>
+                  {online ? (
+                    <section className="space-y-4 rounded-2xl border-2 border-brand-teal/50 bg-card p-4 sm:p-5">
+                      <div className="flex items-center gap-3">
+                        <WalletMark name={online.provider} size={44} />
+                        <div className="min-w-0">
+                          <h3 className="font-heading text-[17px] font-bold text-foreground">Pay online now</h3>
+                          <p className="text-[12.5px] text-muted-foreground">
+                            Your hostel takes online payment. Use any bank app or wallet.
+                          </p>
+                        </div>
+                      </div>
+                      <GatewayPanel
+                        amount={instructions.amountDue}
+                        invoiceId={instructions.invoiceId}
+                        method={online}
+                        onQr={setReference}
+                      />
+                    </section>
+                  ) : null}
+
+                  {manual.length > 0 ? (
+                    <div>
+                      <h3 className="font-heading text-[15px] font-semibold text-foreground">
+                        {online ? "Other ways to pay" : "Pay with"}
+                      </h3>
+                      {instructions.displayName ? (
+                        <p className="text-[12.5px] text-muted-foreground">
+                          To <span className="font-semibold text-foreground">{instructions.displayName}</span>
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {/* A logo card per way to pay: the brand's own mark is what
                       tells eSewa from Khalti at a glance. */}
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {methods.map((method) => {
+                    {manual.map((method) => {
                       const on = selected !== null && methodKey(method) === methodKey(selected);
 
                       return (
@@ -355,11 +394,7 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
 
                   {selected ? (
                     <div className="rounded-2xl border border-border/70 bg-muted/30 p-4" key={methodKey(selected)}>
-                      <MethodPanel
-                        amount={instructions.amountDue}
-                        invoiceId={instructions.invoiceId}
-                        method={selected}
-                      />
+                      <ManualMethodPanel method={selected} />
                     </div>
                   ) : null}
 
@@ -432,15 +467,14 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
                 {/* The single most important element on the screen. It stays in
                     the rail so it is still visible while they are typing it into
                     a banking app on another device. */}
-                {instructions.referenceCode ? (
+                {instructions.referenceCode && needsReference ? (
                   <div
                     className={cn(
-                      "rounded-2xl border-2 p-3 transition",
-                      needsReference ? "border-brand-teal/50 bg-role-team-soft/40" : "border-border bg-card",
+                      "rounded-2xl border-2 border-brand-teal/50 bg-role-team-soft/40 p-3 transition",
                     )}
                   >
                     <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                      {needsReference ? "Put this in the remarks" : "Your reference"}
+                      Put this in the remarks
                     </p>
                     <div className="mt-1.5 flex items-center justify-between gap-2">
                       <span className="font-mono text-xl font-bold tracking-widest text-foreground">
@@ -453,12 +487,10 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
                         about to type it. */}
                     <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted-foreground">
                       <Sparkles aria-hidden className="size-3.5 shrink-0 text-role-team" />
-                      {needsReference
-                        ? `Faster to confirm, and keeps you in the ${OFFER_PROGRAM_NAME}.`
-                        : `Added for you, so it counts for the ${OFFER_PROGRAM_NAME}.`}
+                      {`Faster to confirm, and keeps you in the ${OFFER_PROGRAM_NAME}.`}
                     </p>
                   </div>
-                ) : (
+                ) : instructions.referenceCode ? null : (
                   <OfferProgramCallout state="unavailable" />
                 )}
               </div>
@@ -466,6 +498,7 @@ export const ResidentPayInvoicePanel = memo(function ResidentPayInvoicePanel({
           </div>
         ) : null}
       </>
+      )}
     </ResidentFlowModal>
   );
 });

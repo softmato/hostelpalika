@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ResidentClaimForm } from "@/app/_components/resident-claim-form";
 import { cn } from "@/lib/utils";
 import { ShareReceiptSteps } from "@/app/_components/share-receipt-steps";
-import { ResidentPayInvoicePanel } from "@/app/_components/resident-pay-invoice-panel";
+import { ResidentPayInvoicePanel, SHOWN_ONLINE_GATEWAYS } from "@/app/_components/resident-pay-invoice-panel";
 import { MethodIcon, methodKey, methodLabel, type PayMethod } from "@/app/_components/payment-method-ui";
 import { WalletMark } from "@/components/wallet-mark";
 import { dayMonthYear, dayMonthYearBs, monthLabel } from "@/lib/format-month";
@@ -106,15 +106,44 @@ function WaysToPay({ invoiceId, onPick }: { invoiceId: string; onPick: () => voi
     residentEndpoints.payInstructions(invoiceId),
     { errorMessage: "Could not load payment instructions." },
   );
-  const methods = resource.data?.usable ? resource.data.methods : [];
+  const all = resource.data?.usable ? resource.data.methods : [];
+  const online = all.find((method) => method.kind === "GATEWAY" && SHOWN_ONLINE_GATEWAYS.includes(method.provider));
+  const methods = all.filter((method) => method.kind !== "GATEWAY");
 
-  if (methods.length === 0) {
+  if (methods.length === 0 && !online) {
     return null;
   }
 
+  const onlineCard = online ? (
+    <section className="space-y-3 rounded-2xl border-2 border-brand-teal/50 bg-card p-4">
+      <div className="flex items-center gap-3">
+        <MethodIcon method={online} size={40} />
+        <div className="min-w-0">
+          <p className="font-heading text-[16px] font-bold text-foreground">Pay online now</p>
+          <p className="text-[12.5px] text-muted-foreground">Your hostel takes online payment. The receipt comes right away.</p>
+        </div>
+      </div>
+      <button
+        className="h-11 w-full rounded-xl bg-brand-teal px-4 text-[14px] font-bold text-white transition hover:bg-brand-teal/90"
+        onClick={onPick}
+        type="button"
+      >
+        Pay online
+      </button>
+    </section>
+  ) : null;
+
+  if (methods.length === 0) {
+    return onlineCard;
+  }
+
   return (
+    <>
+    {onlineCard}
     <section className="rounded-2xl border border-border/70 bg-card p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Ways to pay</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        {online ? "Other ways to pay" : "Ways to pay"}
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {methods.map((method) => (
           <button
@@ -129,6 +158,7 @@ function WaysToPay({ invoiceId, onPick }: { invoiceId: string; onPick: () => voi
         ))}
       </div>
     </section>
+    </>
   );
 }
 

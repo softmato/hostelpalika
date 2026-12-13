@@ -5,7 +5,7 @@ import { connectToDatabase } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
-import { notifyClaimReviewed } from "@/modules/finance/finance-notify";
+import { notifyClaimReviewed, notifyOnlinePayment } from "@/modules/finance/finance-notify";
 import { getGatewayCredentials } from "@/modules/finance/gateway/secret-store";
 import { getProvider } from "@/modules/finance/gateway/registry";
 import type {
@@ -20,6 +20,7 @@ import { InvoiceBalanceModel } from "@hostel/db/models/InvoiceBalance";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { HostelPaymentProfileModel } from "@hostel/db/models/HostelPaymentProfile";
 import { PaymentIntentModel } from "@hostel/db/models/PaymentIntent";
+import { ReceiptModel } from "@hostel/db/models/Receipt";
 
 /**
  * The one path from "a resident tapped pay" to money on the ledger
@@ -42,6 +43,9 @@ import { PaymentIntentModel } from "@hostel/db/models/PaymentIntent";
 
 /** How long a checkout stays payable when the provider does not say otherwise. */
 const DEFAULT_INTENT_TTL_MS = 15 * 60 * 1000;
+
+/** An open QR with less than this left is not handed out again. */
+const REUSE_MIN_LEFT_MS = 5 * 60 * 1000;
 
 export type PaymentIntentView = {
   amount: number;
@@ -134,6 +138,8 @@ export async function createPaymentIntent(
   invoiceId: string,
   provider: GatewayProviderName,
   principal: ApiPrincipal,
+  /** A part of what is due, when the resident chose one. Never more than is left. */
+  part?: number,
 ): Promise<PaymentIntentView> {
   await connectToDatabase();
 
@@ -169,20 +175,58 @@ export async function createPaymentIntent(
     invoiceId: invoice._id,
   }).lean<{ settledAmount?: number } | null>();
 
-  const amount = Math.max(0, invoice.totalAmount - (balance?.settledAmount ?? 0));
+  const due = Math.max(0, invoice.totalAmount - (balance?.settledAmount ?? 0));
 
-  if (amount <= 0) {
+  if (due <= 0) {
     throw new FinanceServiceError(
       "This invoice is already paid.",
       "INVOICE_ALREADY_PAID",
     );
   }
 
+  if (part && part > due) {
+    throw new FinanceServiceError(
+      `Only Rs ${due.toLocaleString("en-US")} is left to pay on this bill.`,
+      "AMOUNT_OUT_OF_BOUNDS",
+    );
+  }
+
+  const amount = part || due;
+
   // Resolving credentials before creating the row means a hostel whose gateway
   // is half-configured fails here, with nothing written, rather than leaving an
   // intent nobody can ever complete.
   const credentials = await getGatewayCredentials(resident.hostelId, provider);
   const adapter = getProvider(provider);
+
+  // Opening checkout again for the same amount shows the QR already waiting. Two
+  // live QRs for one bill is how it gets paid twice.
+  const open = await PaymentIntentModel.findOne({
+    amount,
+    createdAt: { $gt: credentials.enabledAt ?? new Date(0) },
+    expiresAt: { $gt: new Date(Date.now() + REUSE_MIN_LEFT_MS) },
+    invoiceId: invoice._id,
+    mode: credentials.sandbox ? "SANDBOX" : "LIVE",
+    provider,
+    "qr.payload": { $type: "string" },
+    residentId: resident._id,
+    status: "CREATED",
+  })
+    .sort({ createdAt: -1 })
+    .lean<(IntentRecord & { qr: CheckoutQr }) | null>();
+
+  if (open) {
+    return {
+      amount,
+      expiresAt: new Date(open.expiresAt).toISOString(),
+      handoff: { kind: "QR", payload: open.qr.payload },
+      intentId: open._id.toString(),
+      provider,
+      reference: open.reference,
+      sandbox: credentials.sandbox,
+      status: "CREATED",
+    };
+  }
 
   const attempt =
     (await PaymentIntentModel.countDocuments({
@@ -280,7 +324,9 @@ export async function verifyPaymentIntent(
     };
   }
 
-  const credentials = await getGatewayCredentials(intent.hostelId, intent.provider);
+  const credentials = await getGatewayCredentials(intent.hostelId, intent.provider, {
+    mustBeOn: false,
+  });
   const adapter = getProvider(intent.provider);
 
   let result: VerificationResult;
@@ -421,7 +467,16 @@ export async function verifyPaymentIntent(
 
   // Only on the call that settled it — a replay above returns before here, so a
   // retried callback never sends the email twice.
-  await notifyGatewayPayment(intent, result.amount, settled);
+  await Promise.all([
+    notifyOnlinePayment({
+      amount: result.amount,
+      eventId: event._id,
+      hostelId: intent.hostelId,
+      provider: intent.provider,
+      residentId: intent.residentId,
+    }),
+    notifyGatewayPayment(intent, result.amount, settled),
+  ]);
 
   return {
     eventId: event._id.toString(),
@@ -449,6 +504,8 @@ export type CheckoutStatus = {
   provider: GatewayProviderName;
   /** Fonepay's QR while the attempt can still be paid; null otherwise. */
   qr: CheckoutQr | null;
+  /** The receipt this payment was given, once it has settled. */
+  receiptId: string | null;
   reference: string;
   sandbox: boolean;
   settled: boolean;
@@ -487,6 +544,7 @@ export async function getCheckoutStatus(
 
   let status = intent.status;
   let settled = Boolean(intent.settledEventId);
+  let eventId = intent.settledEventId?.toString() ?? null;
 
   const cooledDown =
     !intent.lastVerifiedAt ||
@@ -498,11 +556,29 @@ export async function getCheckoutStatus(
 
       settled = outcome.settled;
       status = outcome.status;
+      eventId = outcome.eventId ?? eventId;
     } catch {
       // Unreachable provider, or credentials that stopped resolving. Neither is
       // evidence of anything, so the screen keeps its current state and polls on.
     }
   }
+
+  // Paid another way meanwhile (cash at the desk, another QR): this code would
+  // take money the bill no longer asks for.
+  if (status === "CREATED" && (await outstandingOn(intent.invoiceId)) < intent.amount) {
+    await closeIntent(intent, "EXPIRED", "The bill was paid another way while this attempt was open.");
+
+    // Read back: the payment that lowered the bill may be this very one.
+    const latest = await PaymentIntentModel.findOne({ _id: intent._id }).lean<IntentRecord | null>();
+
+    status = latest?.status ?? "EXPIRED";
+    settled = Boolean(latest?.settledEventId);
+    eventId = latest?.settledEventId?.toString() ?? null;
+  }
+
+  const receipt = eventId
+    ? await ReceiptModel.findOne({ eventId }).select({ _id: 1 }).lean<{ _id: Types.ObjectId } | null>()
+    : null;
 
   return {
     amount: intent.amount,
@@ -523,11 +599,24 @@ export async function getCheckoutStatus(
             payload: intent.qr.payload,
           }
         : null,
+    receiptId: receipt?._id.toString() ?? null,
     reference: intent.reference,
     sandbox: intent.mode === "SANDBOX",
     settled,
     status,
   };
+}
+
+/** What is left on an invoice; 0 for one that is void or gone. */
+async function outstandingOn(invoiceId: Types.ObjectId): Promise<number> {
+  const [invoice, balance] = await Promise.all([
+    InvoiceModel.findOne({ _id: invoiceId }).lean<{ status: string; totalAmount: number } | null>(),
+    InvoiceBalanceModel.findOne({ invoiceId }).lean<{ settledAmount?: number } | null>(),
+  ]);
+
+  return !invoice || invoice.status === "VOID"
+    ? 0
+    : Math.max(0, invoice.totalAmount - (balance?.settledAmount ?? 0));
 }
 
 /**
@@ -564,7 +653,7 @@ export async function handleProviderCallback(
     return { eventId: null, intentId: null, reason: null, settled: false, status: "UNKNOWN" };
   }
 
-  const credentials = await getGatewayCredentials(intent.hostelId, provider);
+  const credentials = await getGatewayCredentials(intent.hostelId, provider, { mustBeOn: false });
   const claim = adapter.parseWebhook(rawBody, headers, credentials);
 
   if (!claim) {
@@ -641,7 +730,48 @@ export async function expireStaleIntents(
     expired += 1;
   }
 
+  settled += await recheckLateIntents(options.limit ?? 100, now);
+
   return { expired, settled, unconfirmed };
+}
+
+/** How long after closing an attempt a payment on it is still looked for. */
+const LATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Asks again about attempts that closed unpaid in the last day: a QR saved to the
+ * phone can be paid after its window here has passed. Each is asked less often as
+ * it ages, so an abandoned one costs a handful of calls.
+ */
+async function recheckLateIntents(limit: number, now: Date): Promise<number> {
+  const closed = await PaymentIntentModel.find({
+    expiresAt: { $gt: new Date(now.getTime() - LATE_WINDOW_MS), $lt: now },
+    settledEventId: null,
+    status: "EXPIRED",
+  })
+    .sort({ lastVerifiedAt: 1 })
+    .limit(limit)
+    .lean<(IntentRecord & { lastVerifiedAt?: Date | null })[]>();
+
+  let recovered = 0;
+
+  for (const intent of closed) {
+    const gap = Math.max(4 * 60_000, (now.getTime() - new Date(intent.expiresAt).getTime()) / 4);
+
+    if (intent.lastVerifiedAt && now.getTime() - new Date(intent.lastVerifiedAt).getTime() < gap) {
+      continue;
+    }
+
+    try {
+      if ((await verifyPaymentIntent(intent._id, { source: "GATEWAY_POLL" })).settled) {
+        recovered += 1;
+      }
+    } catch {
+      // Unreachable is not an answer; the next run asks again.
+    }
+  }
+
+  return recovered;
 }
 
 /** How long we keep asking about an attempt the provider will not answer for. */

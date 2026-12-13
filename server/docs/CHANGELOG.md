@@ -3,6 +3,30 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Online payment: found in seconds, told by permission, part payments] — 2026-12-13
+
+### Fixed (Go and TS)
+- A payment made in the bank app with our page closed was found only once the attempt expired.
+  Go now runs `gateway-watch` with the scheduler (`Runner.Every`, no `cronruns` row): every open
+  attempt is asked every 4 s for its first 4 min, then every 20 s. TS on Vercel has no such loop;
+  there the page's polling and the 5-minute sweep still do it.
+- A QR paid after its attempt closed waited for the weekly recon. `gateway-expiry-sweep` now asks
+  again for 24 h, less often as the attempt ages, and counts it under `settled`.
+- Switching a gateway off stopped a payment already made from being confirmed. Only starting one
+  needs it on (`credentials(..., mustBeOn)`).
+- Reopening checkout made a second live QR for the same bill. The open one is handed out again
+  (same amount, at least 5 min left, made after the gateway was last switched on).
+- A QR stayed on screen after the bill was paid another way. It now closes.
+- Settling finishes even if the request that found the payment is dropped.
+
+### Added (Go and TS)
+- `POST /resident/finance/invoices/:id/checkout` takes an optional `amount`: a whole number of rupees,
+  never more than is left (`AMOUNT_OUT_OF_BOUNDS`). `GET /resident/finance/checkout/:reference`
+  answers `receiptId`.
+- `NotifyOnlinePayment`: a `payments` change on the hostel's channel, then a notice to the owner, the
+  admins, wardens with `viewPayments` and guardians with `canViewPayments`. The resident's own notice
+  and receipt mail are unchanged.
+
 ## [Fonepay dynamic QR checkout, live per hostel] — 2026-12-11
 
 Owner decision: hostels take rent online through their own Fonepay merchant (Checkout by Fonepay,

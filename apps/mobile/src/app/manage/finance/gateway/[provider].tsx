@@ -1,8 +1,8 @@
-import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 
+import { FonepaySetup } from "@/components/fonepay-setup";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,6 @@ import {
   GATEWAY_PROVIDERS,
   type GatewayProviderName,
   saveGateway,
-  testGateway,
 } from "@/lib/admin-manage-api";
 import { adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
@@ -60,21 +59,20 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * A personal wallet can never take online payments. The server says why in
  * `blockedReason` instead of the screen hiding the option.
  *
- * ## Fonepay, and the PIN
+ * ## The PIN
  *
- * Fonepay takes a terminal ID, a merchant API login and an RSA key. The key is
- * best made on the server ("Generate"), so its private half never exists
- * anywhere else; the owner sends the bank the public half from the Public key
- * row. Every change to where payments go — a key, a login, the merchant code —
- * asks for the app lock PIN, which the server checks again before it writes
- * anything. "Check connection" logs in to Fonepay with what is stored.
+ * Every change to where payments go, a key or the merchant code, asks for the app
+ * lock PIN, which the server checks again before it writes anything.
+ *
+ * Fonepay has its own screen, `<FonepaySetup>`: its bank works in steps, and a
+ * list of settings cannot say which comes first.
  */
 
 function isProvider(value: string): value is GatewayProviderName {
   return (GATEWAY_PROVIDERS as readonly string[]).includes(value);
 }
 
-type SheetKind = "code" | "keys" | "kind" | "login" | "mode" | "publicKey";
+type SheetKind = "code" | "keys" | "kind" | "mode";
 
 type Patch = Omit<Parameters<typeof saveGateway>[0], "provider">;
 
@@ -88,10 +86,7 @@ export default function ManageGatewayScreen() {
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [testing, setTesting] = useState(false);
   const hasPin = useAppSelector((state) => state.auth.account?.hasLockPin === true);
   /** The switch's position while its save is in flight. */
   const [switching, setSwitching] = useState<boolean | null>(null);
@@ -160,23 +155,6 @@ export default function ManageGatewayScreen() {
     });
   };
 
-  const checkConnection = async () => {
-    if (!provider) {
-      return;
-    }
-
-    setTesting(true);
-
-    try {
-      const result = await testGateway(provider);
-      toastSuccess("Fonepay accepted the login", result.sandbox ? "Checked against the test merchant." : undefined);
-    } catch (error) {
-      toastError("Fonepay refused", readApiError(error));
-    } finally {
-      setTesting(false);
-    }
-  };
-
   const toggle = async (value: boolean) => {
     setSwitching(value);
     await persist({ enabled: value }, value ? "Switched on" : "Switched off");
@@ -187,8 +165,6 @@ export default function ManageGatewayScreen() {
     setCode(entry?.merchantCode ?? "");
     setSecret("");
     setWebhookSecret("");
-    setUsername("");
-    setPassword("");
     setSheet(kind);
   };
 
@@ -222,29 +198,26 @@ export default function ManageGatewayScreen() {
     );
   }
 
-  const fonepay = provider === "FONEPAY";
+  if (provider === "FONEPAY" && entry) {
+    return (
+      <Screen header={header} onRefresh={gateways.refresh} refreshing={gateways.refreshing} scroll>
+        <FonepaySetup config={entry} onSaved={(next) => gateways.setData(() => next)} refresh={gateways.reload} />
+      </Screen>
+    );
+  }
+
   const merchant = entry?.accountKind !== "PERSONAL";
   const live = entry?.mode === "LIVE";
   const keyed = entry?.secret.configured ?? false;
-  const loggedIn = (entry?.username?.configured ?? false) && (entry?.password?.configured ?? false);
   const enabled = switching ?? entry?.enabled ?? false;
-  const checks: [boolean, string][] = fonepay
-    ? [
-        [merchant, "Merchant account"],
-        [Boolean(entry?.merchantCode), "Terminal ID"],
-        [loggedIn, "Login saved"],
-        [keyed, "Key installed"],
-        [live, "Live mode"],
-        [entry?.enabled ?? false, "Switched on"],
-      ]
-    : [
-        [merchant, "Merchant account"],
-        [keyed, "Key installed"],
-        [live, "Live mode"],
-        [entry?.enabled ?? false, "Switched on"],
-      ];
+  const checks: [boolean, string][] = [
+    [merchant, "Merchant account"],
+    [keyed, "Key installed"],
+    [live, "Live mode"],
+    [entry?.enabled ?? false, "Switched on"],
+  ];
   const ready = checks.filter(([ok]) => ok).length;
-  const codeLabel = fonepay ? "Terminal ID" : "Merchant code";
+  const codeLabel = "Merchant code";
 
   const check = (ok: boolean, label: string) => (
     <View className="flex-row items-center gap-1.5" key={label}>
@@ -316,19 +289,6 @@ export default function ManageGatewayScreen() {
               title="Mode"
             />
             <RowDivider inset />
-            {fonepay ? (
-              <>
-                <RowDivider inset />
-                <ListRow
-                  icon="person"
-                  iconBgColor="#5856D6"
-                  onPress={() => openSheet("login")}
-                  subtitle={loggedIn ? "Saved" : "Not set"}
-                  title="Fonepay login"
-                />
-              </>
-            ) : null}
-            <RowDivider inset />
             <ListRow
               icon="key"
               iconBgColor="#FF3B30"
@@ -338,32 +298,10 @@ export default function ManageGatewayScreen() {
                   ? `Installed${entry?.secret.fingerprint ? ` · ${entry.secret.fingerprint}` : ""}`
                   : "No key yet"
               }
-              title={fonepay ? "Private key" : "Keys"}
+              title="Keys"
             />
-            {fonepay && entry?.publicKey ? (
-              <>
-                <RowDivider inset />
-                <ListRow
-                  icon="share"
-                  iconBgColor="#34C759"
-                  onPress={() => openSheet("publicKey")}
-                  subtitle="Send this to your bank"
-                  title="Public key"
-                />
-              </>
-            ) : null}
           </Card>
         </View>
-
-        {fonepay ? (
-          <Button
-            disabled={!entry?.merchantCode || !keyed || !loggedIn}
-            label="Check connection"
-            loading={testing}
-            onPress={() => void checkConnection()}
-            variant="outline"
-          />
-        ) : null}
 
         {entry?.health || entry?.lastVerifiedAt || entry?.lastEventAt ? (
           <Card className="gap-1">
@@ -385,14 +323,12 @@ export default function ManageGatewayScreen() {
 
       <Sheet
         footer={
-          sheet === "code" || sheet === "keys" || sheet === "login" ? (
+          sheet === "code" || sheet === "keys" ? (
             <Button
               disabled={
                 sheet === "code"
                   ? !code.trim() || code.trim() === (entry?.merchantCode ?? "")
-                  : sheet === "login"
-                    ? !username.trim() && !password
-                    : !secret.trim() && !webhookSecret.trim()
+                  : !secret.trim() && !webhookSecret.trim()
               }
               label="Save"
               loading={busy}
@@ -403,20 +339,11 @@ export default function ManageGatewayScreen() {
                     `${codeLabel} saved`,
                     `Online payments will go to ${codeLabel.toLowerCase()} ${code.trim()}.`,
                   );
-                } else if (sheet === "login") {
-                  persistWithPin(
-                    { password: password || undefined, username: username.trim() || undefined },
-                    "Fonepay login saved",
-                    "Saves the Fonepay login your bank issued. It is stored encrypted and never shown again.",
-                  );
                 } else {
                   persistWithPin(
                     { secret: secret.trim() || undefined, webhookSecret: webhookSecret.trim() || undefined },
                     "Key saved",
-                    fonepay && keyed
-                      ? "Replaces the stored key. Fonepay payments stop until your bank has this key's public half."
-                      : "Saves the key. It is stored encrypted and never shown again.",
-                    fonepay && keyed,
+                    "The key is stored encrypted and never shown again.",
                   );
                 }
               }}
@@ -432,13 +359,7 @@ export default function ManageGatewayScreen() {
               ? "Mode"
               : sheet === "code"
                 ? codeLabel
-                : sheet === "login"
-                  ? "Fonepay login"
-                  : sheet === "publicKey"
-                    ? "Public key"
-                    : fonepay
-                      ? "Private key"
-                      : "Keys"
+                : "Keys"
         }
       >
         <View className="gap-3 pb-2">
@@ -482,90 +403,14 @@ export default function ManageGatewayScreen() {
 
           {sheet === "code" ? (
             <Input
-              hint={
-                fonepay
-                  ? "The terminal ID your bank's Fonepay team gave you."
-                  : "eSewa's product code. Khalti leaves it empty."
-              }
+              hint="eSewa's product code. Khalti leaves it empty."
               label={codeLabel}
               onChangeText={setCode}
               value={code}
             />
           ) : null}
 
-          {sheet === "login" ? (
-            <>
-              <Input
-                autoCapitalize="none"
-                hint="From your bank's Fonepay team. Stored encrypted; blank keeps what is saved."
-                label="Username"
-                onChangeText={setUsername}
-                placeholder={loggedIn ? "Unchanged" : ""}
-                value={username}
-              />
-              <Input
-                label="Password"
-                onChangeText={setPassword}
-                placeholder={loggedIn ? "Unchanged" : ""}
-                secure
-                value={password}
-              />
-            </>
-          ) : null}
-
-          {sheet === "publicKey" && entry?.publicKey ? (
-            <>
-              <Text variant="caption">
-                {"Send this to your bank's Fonepay team. It is safe to share: it can check our payments but cannot make one."}
-              </Text>
-              <Card>
-                <Text selectable variant="caption">
-                  {entry.publicKey}
-                </Text>
-              </Card>
-              <Button
-                label="Copy"
-                onPress={() => {
-                  void Clipboard.setStringAsync(entry.publicKey ?? "");
-                  toastSuccess("Public key copied");
-                }}
-              />
-              <Button
-                label="Share"
-                onPress={() => void Share.share({ message: entry.publicKey ?? "" })}
-                variant="outline"
-              />
-            </>
-          ) : null}
-
-          {sheet === "keys" && fonepay ? (
-            <>
-              <Button
-                label={keyed ? "Generate a new key" : "Generate a key"}
-                onPress={() =>
-                  persistWithPin(
-                    { generateKey: true },
-                    "Key generated",
-                    keyed
-                      ? "Makes a new key and replaces the stored one. Fonepay payments stop until your bank has the new public key."
-                      : "Makes a key on our server. Its private half never leaves it; you send the bank the public half.",
-                    keyed,
-                  )
-                }
-                variant="outline"
-              />
-              <Input
-                hint="Or paste the private key you already gave the bank the public half of. PEM or base64."
-                label="Paste a private key"
-                multiline
-                onChangeText={setSecret}
-                placeholder={keyed ? "Unchanged" : ""}
-                value={secret}
-              />
-            </>
-          ) : null}
-
-          {sheet === "keys" && !fonepay ? (
+          {sheet === "keys" ? (
             <>
               <Input
                 label="Signing secret"

@@ -55,15 +55,20 @@ func Parallel(ctx context.Context, fns ...func()) {
 	wg.Wait()
 }
 
+// Detach is ctx without the request's cancellation, for work that must finish
+// once begun. Gin recycles its Context once the request ends, so never hold one.
+func Detach(ctx context.Context) context.Context {
+	if c, ok := ctx.(*gin.Context); ok {
+		ctx = c.Request.Context()
+	}
+	return context.WithoutCancel(ctx)
+}
+
 // Go runs fn now on a tracked goroutine, detached from the request's
 // cancellation. Never fails anyone: errors and panics are logged and dropped —
 // the caller's durable record is already written.
 func (r *Runner) Go(ctx context.Context, fn func(context.Context) error) {
-	// Gin recycles its Context once the request ends; never hold one.
-	if c, ok := ctx.(*gin.Context); ok {
-		ctx = c.Request.Context()
-	}
-	ctx = context.WithoutCancel(ctx)
+	ctx = Detach(ctx)
 	r.wg.Add(1)
 	go func() {
 		defer r.wg.Done()

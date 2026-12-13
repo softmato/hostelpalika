@@ -16,6 +16,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/realtime"
 )
 
 // finance-notify.ts. None of these fail a write: the money is already committed, so
@@ -63,18 +64,51 @@ func (e *Engine) NotifyResident(ctx context.Context, hostel, resident bson.Objec
 	e.warn(ctx, "resident notification failed", err)
 }
 
-func (e *Engine) notifyAdminsOfStaffSettlement(ctx context.Context, ev *Event, staff string) {
+func (e *Engine) payerName(ctx context.Context, resident bson.ObjectID) string {
 	var row struct {
 		First string `bson:"firstName"`
 		Last  string `bson:"lastName"`
 	}
-	_ = e.DB.Collection("residents").FindOne(ctx, bson.D{{Key: "_id", Value: *ev.ResidentID}}).Decode(&row) // a missing name reads "A resident"
-	name := strings.TrimSpace(row.First + " " + row.Last)
-	if name == "" {
-		name = "A resident"
+	_ = e.DB.Collection("residents").FindOne(ctx, bson.D{{Key: "_id", Value: resident}}).Decode(&row) // a missing name reads "A resident"
+	if name := strings.TrimSpace(row.First + " " + row.Last); name != "" {
+		return name
 	}
-	e.NotifyHostelAdmins(ctx, ev.HostelID, "/hostel-admin/payments", "Payment accepted", "A warden accepted Rs "+money.GroupUS(ev.Amount)+" from "+name+".",
+	return "A resident"
+}
+
+func (e *Engine) notifyAdminsOfStaffSettlement(ctx context.Context, ev *Event, staff string) {
+	e.NotifyHostelAdmins(ctx, ev.HostelID, "/hostel-admin/payments", "Payment accepted", "A warden accepted Rs "+money.GroupUS(ev.Amount)+" from "+e.payerName(ctx, *ev.ResidentID)+".",
 		ordered.Map{{Key: "eventId", Value: ev.ID.Hex()}, {Key: "type", Value: "STAFF_PAYMENT_ACCEPTED"}}, staff)
+}
+
+// NotifyOnlinePayment is notifyOnlinePayment: a checkout has settled, so open
+// Payments screens refresh and everyone allowed to see fees is told. That is the
+// owner, the admins, wardens with viewPayments and the resident's guardians with
+// canViewPayments; the resident has their own notice. Nobody at the hostel touches
+// an online payment, so without this they would only learn of it by looking.
+// provider is the wallet's name as a person writes it.
+func (e *Engine) NotifyOnlinePayment(ctx context.Context, hostel, resident, event bson.ObjectID, provider string, amount int64) {
+	if e.Notify == nil {
+		return
+	}
+	change := realtime.Change{HostelIDs: []string{hostel.Hex()}, Topics: []realtime.Topic{realtime.Payments}}
+	if r, _ := e.contact(ctx, resident); r != nil && r.UserID != nil {
+		change.UserIDs = []string{r.UserID.Hex()}
+	}
+	realtime.PublishResourceChange(ctx, e.Notify.RT, e.Bump, change)
+
+	paid := e.payerName(ctx, resident) + " paid Rs " + money.GroupUS(amount) + " by " + provider + "."
+	tell := func(users []string, err error, url string, data ordered.Map) {
+		e.warn(ctx, "online payment notification failed", err)
+		for _, user := range users {
+			_, err := e.Notify.CreateInApp(ctx, notifications.Input{ActionURL: url, Body: paid, Category: "PAYMENT", Data: data, HostelID: hostel.Hex(), Kind: "NORMAL", Title: "Online payment received", UserID: user})
+			e.warn(ctx, "online payment notification failed", err)
+		}
+	}
+	staff, err := residents.StaffWithCapability(ctx, e.DB, hostel, "viewPayments")
+	tell(staff, err, "/hostel-admin/payments", ordered.Map{{Key: "eventId", Value: event.Hex()}, {Key: "type", Value: "ONLINE_PAYMENT_RECEIVED"}})
+	guardians, err := residents.PaymentGuardianUserIDs(ctx, e.DB, hostel, resident)
+	tell(guardians, err, "/guardian/dashboard", ordered.Map{{Key: "audience", Value: "GUARDIAN"}, {Key: "type", Value: "ONLINE_PAYMENT_RECEIVED"}})
 }
 
 // residentContact is what a notice needs about the resident it reaches.

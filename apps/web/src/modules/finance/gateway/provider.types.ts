@@ -29,6 +29,8 @@ import type { GatewayProviderName } from "@hostel/db/models/HostelPaymentProfile
 export type GatewayCredentials = {
   /** eSewa's product code, Fonepay's merchant code. Empty for Khalti. */
   merchantCode: string;
+  /** When these details were last switched on; an older QR may be another merchant's. */
+  enabledAt?: Date | null;
   /** Carried so an adapter cannot be handed another provider's credentials. */
   provider: GatewayProviderName;
   /** Signs our requests and verifies their callbacks. Fonepay: the RSA private key. */

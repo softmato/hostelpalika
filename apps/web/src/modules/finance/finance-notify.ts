@@ -6,10 +6,14 @@ import {
   getHostelName,
   resolveHostelAdminContacts,
   resolveHostelStaffUserIds,
+  resolvePaymentGuardianUserIds,
   resolveResidentContact,
+  resolveStaffWithCapability,
   sendNotificationEmail,
 } from "@/modules/residents/resident-notify";
 import { formatBsPeriod } from "@/lib/hostel-day";
+import { REALTIME_TOPIC } from "@/lib/realtime/channels";
+import { publishResourceChange } from "@/lib/realtime/server";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { sendPushToUsers } from "@/modules/notifications/push.service";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
@@ -225,6 +229,65 @@ export async function notifyAdminsOfStaffSettlement(input: {
     hostelId: input.hostelId,
     title: "Payment accepted",
   });
+}
+
+/**
+ * A checkout has settled: open Payments screens refresh, and everyone allowed to
+ * see fees is told. That is the owner, the admins, wardens with `viewPayments`
+ * and the resident's guardians with `canViewPayments`; the resident has their own
+ * notice. Nobody at the hostel touches an online payment, so without this they
+ * would only learn of it by looking. Never throws: the money is already booked.
+ */
+export async function notifyOnlinePayment(input: {
+  amount: number;
+  eventId: Types.ObjectId | string;
+  hostelId: Types.ObjectId | string;
+  provider: string;
+  residentId: Types.ObjectId | string;
+}): Promise<void> {
+  try {
+    const hostelId = input.hostelId.toString();
+    const [resident, staff, guardians] = await Promise.all([
+      ResidentModel.findById(input.residentId)
+        .select("firstName lastName userId")
+        .lean<{ firstName?: string; lastName?: string; userId?: Types.ObjectId } | null>(),
+      resolveStaffWithCapability(input.hostelId, "viewPayments"),
+      resolvePaymentGuardianUserIds(input.hostelId, input.residentId),
+    ]);
+
+    await publishResourceChange({
+      hostelIds: [hostelId],
+      topics: [REALTIME_TOPIC.PAYMENTS],
+      userIds: resident?.userId ? [resident.userId.toString()] : [],
+    });
+
+    const name = [resident?.firstName, resident?.lastName].filter(Boolean).join(" ") || "A resident";
+    const provider = input.provider.charAt(0) + input.provider.slice(1).toLowerCase();
+    const tell = (userId: string, actionUrl: string, data: Record<string, string>) =>
+      createInAppNotification({
+        actionUrl,
+        body: `${name} paid Rs ${input.amount.toLocaleString("en-US")} by ${provider}.`,
+        category: "PAYMENT",
+        data: { ...data, type: "ONLINE_PAYMENT_RECEIVED" },
+        hostelId,
+        kind: "NORMAL",
+        title: "Online payment received",
+        userId,
+      });
+
+    await Promise.all([
+      ...staff.map((userId) => tell(userId, "/hostel-admin/payments", { eventId: String(input.eventId) })),
+      ...guardians.map((userId) => tell(userId, "/guardian/dashboard", { audience: "GUARDIAN" })),
+    ]);
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        action: "online_payment_notification_failed",
+        level: "warn",
+        message: error instanceof Error ? error.message : "Unknown notification error",
+      }),
+    );
+  }
 }
 
 /**

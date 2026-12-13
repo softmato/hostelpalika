@@ -30,12 +30,15 @@ const mocks = vi.hoisted(() => ({
   intentCountDocuments: vi.fn(),
   intentCreate: vi.fn(),
   intentFind: vi.fn(),
+  intentFindLate: vi.fn(),
   intentFindOne: vi.fn(),
   intentUpdateOne: vi.fn(),
   invoiceFindOne: vi.fn(),
   notifyClaimReviewed: vi.fn(),
+  notifyOnlinePayment: vi.fn(),
   parseWebhook: vi.fn(),
   profileUpdateOne: vi.fn(),
+  receiptFindOne: vi.fn(),
   settleEvent: vi.fn(),
   verify: vi.fn(),
 }));
@@ -52,6 +55,7 @@ vi.mock("@/modules/finance/payment-event.service", () => ({
 }));
 vi.mock("@/modules/finance/finance-notify", () => ({
   notifyClaimReviewed: mocks.notifyClaimReviewed,
+  notifyOnlinePayment: mocks.notifyOnlinePayment,
 }));
 vi.mock("@/modules/finance/gateway/secret-store", () => ({
   getGatewayCredentials: mocks.credentials,
@@ -74,11 +78,16 @@ vi.mock("@hostel/db/models/InvoiceBalance", () => ({
 vi.mock("@hostel/db/models/HostelPaymentProfile", () => ({
   HostelPaymentProfileModel: { updateOne: mocks.profileUpdateOne },
 }));
+vi.mock("@hostel/db/models/Receipt", () => ({
+  ReceiptModel: { findOne: mocks.receiptFindOne },
+}));
 vi.mock("@hostel/db/models/PaymentIntent", () => ({
   PaymentIntentModel: {
     countDocuments: mocks.intentCountDocuments,
     create: mocks.intentCreate,
-    find: mocks.intentFind,
+    // The sweep reads twice: open attempts past their window, then recently closed ones.
+    find: (filter: { status?: string }) =>
+      filter.status === "EXPIRED" ? mocks.intentFindLate(filter) : mocks.intentFind(filter),
     findOne: mocks.intentFindOne,
     updateOne: mocks.intentUpdateOne,
   },
@@ -92,14 +101,29 @@ const {
   verifyPaymentIntent,
 } = await import("./intent.service");
 
+function staleFind(rows: unknown[]) {
+  const chain = {
+    lean: () => Promise.resolve(rows),
+    limit: () => chain,
+    sort: () => chain,
+  };
+
+  return chain;
+}
+
 const principal = {
   hostelIds: [hostelId.toString()],
   role: Role.RESIDENT,
   userId: "64f0f0f0f0f0f0f0f0f0f0f1",
 } as ApiPrincipal;
 
-function lean<T>(value: T) {
-  return { lean: () => Promise.resolve(value) };
+/** `reusable` answers the sorted read: an open attempt to hand out again. */
+function lean<T>(value: T, reusable: unknown = null) {
+  return {
+    lean: () => Promise.resolve(value),
+    select: () => lean(value),
+    sort: () => lean(reusable),
+  };
 }
 
 const invoice = {
@@ -134,6 +158,8 @@ beforeEach(() => {
   mocks.intentCountDocuments.mockResolvedValue(0);
   mocks.intentCreate.mockResolvedValue({ _id: intentId });
   mocks.intentFindOne.mockReturnValue(lean(intent));
+  mocks.intentFindLate.mockReturnValue(staleFind([]));
+  mocks.receiptFindOne.mockReturnValue(lean(null));
   mocks.intentUpdateOne.mockResolvedValue({});
   mocks.profileUpdateOne.mockReturnValue({ catch: () => Promise.resolve() });
   mocks.credentials.mockResolvedValue({
@@ -162,6 +188,27 @@ describe("starting a checkout", () => {
     expect((await createPaymentIntent(invoiceId.toString(), "ESEWA", principal)).amount).toBe(
       7000,
     );
+  });
+
+  it("takes a part of what is due, and never more than is left", async () => {
+    mocks.balanceFindOne.mockReturnValue(lean({ settledAmount: 5000 }));
+
+    expect((await createPaymentIntent(invoiceId.toString(), "ESEWA", principal, 3000)).amount).toBe(3000);
+    await expect(
+      createPaymentIntent(invoiceId.toString(), "ESEWA", principal, 7001),
+    ).rejects.toMatchObject({ errorCode: "AMOUNT_OUT_OF_BOUNDS" });
+  });
+
+  it("hands out the QR already waiting instead of a second one", async () => {
+    const expiresAt = new Date(Date.now() + 600_000);
+    const waiting = { ...intent, expiresAt, qr: { banks: [], payload: "QR-1" } };
+    mocks.intentFindOne.mockReturnValue(lean(intent, waiting));
+
+    const result = await createPaymentIntent(invoiceId.toString(), "ESEWA", principal);
+
+    expect(result).toMatchObject({ handoff: { kind: "QR", payload: "QR-1" }, reference: intent.reference });
+    expect(mocks.createIntent).not.toHaveBeenCalled();
+    expect(mocks.intentCreate).not.toHaveBeenCalled();
   });
 
   it("freezes the quoted amount onto the attempt", async () => {
@@ -586,16 +633,6 @@ describe("the checkout status screen", () => {
 });
 
 describe("expiring stale attempts", () => {
-  function staleFind(rows: unknown[]) {
-    const chain = {
-      lean: () => Promise.resolve(rows),
-      limit: () => chain,
-      sort: () => chain,
-    };
-
-    return chain;
-  }
-
   it("asks the provider before writing anything off", async () => {
     mocks.intentFind.mockReturnValue(staleFind([intent]));
     mocks.verify.mockResolvedValue({
@@ -615,6 +652,16 @@ describe("expiring stale attempts", () => {
    * hour, a resident pays successfully, and a clock-only sweep writes their
    * payment off as abandoned.
    */
+  it("still finds a payment made on a QR that had already closed", async () => {
+    const now = new Date("2026-08-10T11:00:00Z");
+    mocks.intentFind.mockReturnValue(staleFind([]));
+    mocks.intentFindLate.mockReturnValue(staleFind([{ ...intent, status: "EXPIRED" }]));
+    mocks.verify.mockResolvedValue({ amount: 12000, providerTxnId: "LATE", status: "SUCCESS" });
+
+    expect((await expireStaleIntents({ now })).settled).toBe(1);
+    expect(mocks.settleEvent).toHaveBeenCalledTimes(1);
+  });
+
   it("settles a payment that succeeded while the callback was down", async () => {
     mocks.intentFind.mockReturnValue(staleFind([intent]));
     mocks.verify.mockResolvedValue({

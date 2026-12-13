@@ -8,6 +8,8 @@ import { createPaymentIntent } from "@/modules/finance/gateway/intent.service";
 export const runtime = "nodejs";
 
 const checkoutSchema = z.object({
+  /** A part of what is due. Left out, the whole of it. */
+  amount: z.number().int().min(1).optional(),
   provider: z.enum(["ESEWA", "FONEPAY", "KHALTI"]),
 });
 
@@ -30,10 +32,10 @@ export async function POST(
   try {
     const principal = await requireResidentPrincipal(request);
     const { id } = await context.params;
-    const { provider } = checkoutSchema.parse(await request.json());
+    const { amount, provider } = checkoutSchema.parse(await request.json());
 
     return successResponse(
-      await createPaymentIntent(id, provider, principal),
+      await createPaymentIntent(id, provider, principal, amount),
       "Checkout ready",
     );
   } catch (error) {

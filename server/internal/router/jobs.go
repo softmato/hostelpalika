@@ -175,6 +175,8 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 	r.OnFailure(func(ctx context.Context, job, problem string) {
 		alertSuperadmins(ctx, db, s.Notify, s.Mail, site, job, problem)
 	})
+	// A paid QR is found within seconds whether or not the resident's page is open.
+	r.Every("gateway-watch", 3*time.Second, func(ctx context.Context) error { return j.Gateway.WatchOpen(ctx) })
 	r.Add(
 		&jobs.Job{Name: "platform-push", Schedule: "* * * * *", Deadline: minute, Message: "Scheduled pushes dispatched",
 			Run: func(ctx context.Context) (any, error) {

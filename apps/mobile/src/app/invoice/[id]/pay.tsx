@@ -10,8 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { ListRow, RowDivider } from "@/components/ui/list-row";
+import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Screen } from "@/components/ui/screen";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, FailureState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
@@ -144,6 +146,9 @@ export default function PayInvoiceScreen() {
   }
 
   const primary = data.methods[0] ?? null;
+  // Online payment takes the exact amount and sends its own receipt, so when the
+  // hostel has it, it is the screen; the manual ways and their code sit below it.
+  const online = primary?.kind === "GATEWAY";
   const others = data.methods.slice(1);
   // Scoped to the whole list, not to the primary: a resident who opened a
   // sheet and paid by bank transfer is exactly the case where a missing
@@ -159,7 +164,7 @@ export default function PayInvoiceScreen() {
    * share the receipt from the payment app, or upload a screenshot. A gateway
    * checkout settles itself, so the bar only shows when a manual method exists.
    */
-  const footer = needsReference ? (
+  const footer = needsReference && !online ? (
     <View className="flex-row gap-3">
       <Button
         className="flex-1"
@@ -186,12 +191,15 @@ export default function PayInvoiceScreen() {
       scroll
     >
       <View className="gap-4 pt-1">
-        <AmountCard instructions={data} needsReference={needsReference} />
+        <AmountCard instructions={data} needsReference={needsReference} showCode={!online} />
 
         {data.usable && primary ? (
           <>
             <View>
-              <SectionHeader title="Recommended" />
+              <SectionHeader
+                subtitle={online ? "Your hostel takes online payment. Use any bank app or wallet." : undefined}
+                title={online ? "Pay online now" : "Recommended"}
+              />
               <Card className="gap-3">
                 {/*
                   The provider's own mark where a generic glyph used to be. On a
@@ -204,13 +212,19 @@ export default function PayInvoiceScreen() {
                   <WalletMark name={methodProvider(primary)} size={32} />
                   <Text variant="label">{methodLabel(primary)}</Text>
                 </View>
-                <MethodPanel invoiceId={id} method={primary} />
+                <MethodPanel amount={data.amountDue} invoiceId={id} method={primary} />
               </Card>
             </View>
 
             {others.length > 0 ? (
               <View>
                 <SectionHeader title="Other ways to pay" />
+
+                {online && data.referenceCode ? (
+                  <Card className="mb-3">
+                    <ReferenceSection code={data.referenceCode} needsReference />
+                  </Card>
+                ) : null}
 
                 {/*
                   Rows, not an accordion. Each opens a sheet holding one
@@ -231,6 +245,17 @@ export default function PayInvoiceScreen() {
                       />
                     </View>
                   ))}
+                  {online ? (
+                    <>
+                      <RowDivider />
+                      <ListRow
+                        icon="image"
+                        onPress={() => router.push(`/invoice/${id}/claim`)}
+                        subtitle="Send the screenshot to your hostel"
+                        title="I already paid another way"
+                      />
+                    </>
+                  ) : null}
                 </Card>
               </View>
             ) : null}
@@ -279,7 +304,7 @@ export default function PayInvoiceScreen() {
             {hasWalletLogo(methodProvider(sheetMethod)) ? (
               <WalletMark name={methodProvider(sheetMethod)} size={44} />
             ) : null}
-            <MethodPanel invoiceId={id} method={sheetMethod} />
+            <MethodPanel amount={data.amountDue} invoiceId={id} method={sheetMethod} />
           </View>
         ) : null}
       </Sheet>
@@ -324,9 +349,11 @@ export default function PayInvoiceScreen() {
 function AmountCard({
   instructions,
   needsReference,
+  showCode,
 }: {
   instructions: PayInstructions;
   needsReference: boolean;
+  showCode: boolean;
 }) {
   const dates = useDates();
 
@@ -400,7 +427,7 @@ function AmountCard({
         ) : null}
       </View>
 
-      {instructions.referenceCode ? (
+      {showCode && instructions.referenceCode ? (
         <>
           <View className="h-px bg-border" />
           <ReferenceSection
@@ -508,14 +535,16 @@ function ReferenceSection({
 }
 
 function MethodPanel({
+  amount,
   invoiceId,
   method,
 }: {
+  amount: number;
   invoiceId: string;
   method: PayMethod;
 }) {
   if (method.kind === "GATEWAY") {
-    return <GatewayPanel invoiceId={invoiceId} method={method} />;
+    return <GatewayPanel amount={amount} invoiceId={invoiceId} method={method} />;
   }
 
   return <ManualMethodPanel method={method} />;
@@ -531,20 +560,26 @@ function MethodPanel({
  * before the resident thinks they have paid.
  */
 function GatewayPanel({
+  amount,
   invoiceId,
   method,
 }: {
+  amount: number;
   invoiceId: string;
   method: Extract<PayMethod, { kind: "GATEWAY" }>;
 }) {
   const [busy, setBusy] = useState(false);
+  /** What they typed for a part payment; null pays the whole amount due. */
+  const [part, setPart] = useState<string | null>(null);
+  const paying = part === null ? amount : Number(part || 0);
+  const payable = Number.isInteger(paying) && paying >= 1 && paying <= amount;
   const label = PROVIDER_LABEL[method.provider];
 
   const start = useCallback(async () => {
     setBusy(true);
 
     try {
-      const intent = await startCheckout(invoiceId, method.provider);
+      const intent = await startCheckout(invoiceId, method.provider, part === null ? undefined : paying);
       /*
        * The reference, not the signed fields, is what identifies this attempt
        * to the relay page — the server rebuilds the signature from the stored
@@ -581,22 +616,42 @@ function GatewayPanel({
     } finally {
       setBusy(false);
     }
-  }, [invoiceId, label, method.provider]);
+  }, [invoiceId, label, method.provider, part, paying]);
 
   return (
-    <View className="gap-2">
-      <Text variant="muted">{`Pay securely via ${label}.`}</Text>
+    <View className="gap-3">
+      <Segmented
+        onChange={(value) => setPart(value === "part" ? "" : null)}
+        options={[
+          { label: "Full amount", value: "full" },
+          { label: "Part of it", value: "part" },
+        ]}
+        value={part === null ? "full" : "part"}
+      />
+
+      {part !== null ? (
+        <Input
+          error={part && !payable ? `Enter Rs 1 to ${formatMoney(amount)}.` : undefined}
+          hint={payable && paying < amount ? `${formatMoney(amount - paying)} will be left to pay.` : undefined}
+          keyboardType="number-pad"
+          label="Amount to pay now (Rs)"
+          onChangeText={(value) => setPart(value.replace(/\D/g, ""))}
+          placeholder={String(amount)}
+          value={part}
+        />
+      ) : null}
 
       <Button
-        label={busy ? `Opening ${label}…` : `Pay with ${label}`}
+        disabled={!payable}
+        label={busy ? `Opening ${label}…` : payable ? `Pay ${formatMoney(paying)} with ${label}` : `Pay with ${label}`}
         loading={busy}
         onPress={() => void start()}
       />
 
       <Text className="text-center" variant="caption">
         {method.provider === "FONEPAY"
-          ? "Shows a QR to pay from any bank app or wallet. Confirms automatically — no screenshot needed."
-          : `Opens the ${label} app if you have it. Confirms automatically — no screenshot needed.`}
+          ? "The QR already has the amount in it. You get a receipt as soon as it is paid."
+          : `Opens the ${label} app if you have it. You get a receipt as soon as it is paid.`}
       </Text>
 
       {method.sandbox ? (

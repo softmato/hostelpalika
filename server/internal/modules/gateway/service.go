@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -19,10 +20,12 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/residents"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 )
 
@@ -51,7 +54,16 @@ const (
 	// Two residents' taps on one invoice race for the same attempt number; the
 	// unique (hostelId, reference) index sends the loser to the next one.
 	attemptRetries = 3
+	// An open QR with less than this left is not handed out again.
+	reuseMinLeft = 5 * time.Minute
+	// lateWindow is how long after closing an attempt a payment on it is still looked for.
+	lateWindow = 24 * time.Hour
+	// ponytail: one pass looks at 200 open attempts; page through them if a minute ever holds more.
+	watchMax = 200
 )
+
+// settleDeadline bounds booking a payment the provider has confirmed.
+const settleDeadline = time.Minute
 
 const UnconfirmedReason = "The payment provider could not be reached to confirm this attempt, so it was never confirmed either way. If money left the resident's account, it needs checking by hand."
 
@@ -63,6 +75,7 @@ type intentRow struct {
 	ID             bson.ObjectID  `bson:"_id"`
 	Amount         int64          `bson:"amount"`
 	Attempt        int            `bson:"attempt"`
+	CreatedAt      time.Time      `bson:"createdAt"`
 	ExpiresAt      time.Time      `bson:"expiresAt"`
 	HostelID       bson.ObjectID  `bson:"hostelId"`
 	InvoiceID      bson.ObjectID  `bson:"invoiceId"`
@@ -88,6 +101,13 @@ func (s *Service) provider(name string) (Provider, error) {
 // Credentials is getGatewayCredentials: the hostel's enabled, eligible gateway and
 // its decrypted keys, or the sandbox's keys for a gateway still in test mode.
 func (s *Service) Credentials(ctx context.Context, hostel bson.ObjectID, provider string) (Credentials, error) {
+	return s.credentials(ctx, hostel, provider, true)
+}
+
+// credentials with mustBeOn false is for asking about an attempt that already
+// exists: switching the gateway off stops new payments, never the confirmation of
+// one the resident has already made.
+func (s *Service) credentials(ctx context.Context, hostel bson.ObjectID, provider string, mustBeOn bool) (Credentials, error) {
 	var profile struct {
 		Gateways []struct {
 			AccountKind  string     `bson:"accountKind"`
@@ -106,7 +126,10 @@ func (s *Service) Credentials(ctx context.Context, hostel bson.ObjectID, provide
 		if g.Provider != provider {
 			continue
 		}
-		if g.EnabledAt == nil {
+		var enabledAt time.Time
+		if g.EnabledAt != nil {
+			enabledAt = *g.EnabledAt
+		} else if mustBeOn {
 			return Credentials{}, notSetUp
 		}
 		merchant := ""
@@ -124,7 +147,7 @@ func (s *Service) Credentials(ctx context.Context, hostel bson.ObjectID, provide
 			if !ok {
 				return Credentials{}, finance.Err("GATEWAY_NOT_CONFIGURED", fmt.Sprintf("Sandbox credentials for %s are not configured. Set %s_SANDBOX_MERCHANT_CODE and %s_SANDBOX_SECRET.", provider, provider, provider))
 			}
-			return Credentials{MerchantCode: sb.MerchantCode, Provider: provider, Secret: sb.Secret, WebhookSecret: sb.WebhookSecret, Username: sb.Username, Password: sb.Password, Sandbox: true}, nil
+			return Credentials{MerchantCode: sb.MerchantCode, Provider: provider, Secret: sb.Secret, WebhookSecret: sb.WebhookSecret, Username: sb.Username, Password: sb.Password, Sandbox: true, EnabledAt: enabledAt}, nil
 		}
 		secret, err := s.readSecret(ctx, hostel, provider, "GATEWAY_SECRET")
 		if err != nil {
@@ -137,7 +160,7 @@ func (s *Service) Credentials(ctx context.Context, hostel bson.ObjectID, provide
 		if err != nil || webhook == "" {
 			webhook = secret // a webhook key is optional
 		}
-		creds := Credentials{MerchantCode: merchant, Provider: provider, Secret: secret, WebhookSecret: webhook}
+		creds := Credentials{MerchantCode: merchant, Provider: provider, Secret: secret, WebhookSecret: webhook, EnabledAt: enabledAt}
 		if provider == "FONEPAY" {
 			// Fonepay signs with the key and logs in with these; both are sealed
 			// like the key, each under its own purpose.
@@ -178,8 +201,9 @@ func (s *Service) readSecret(ctx context.Context, hostel bson.ObjectID, provider
 }
 
 // CreateIntent is createPaymentIntent: one attempt at paying what is left on one
-// of the resident's own invoices.
-func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceRaw, provider string) (ordered.Map, error) {
+// of the resident's own invoices, or the part of it they chose (part > 0), which
+// can never be more than is left.
+func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceRaw, provider string, part int64) (ordered.Map, error) {
 	r, err := residents.Current(ctx, s.DB, p)
 	if err != nil {
 		return nil, err
@@ -215,6 +239,12 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 	if amount <= 0 {
 		return nil, finance.Err("INVOICE_ALREADY_PAID", "This invoice is already paid.")
 	}
+	if part > amount {
+		return nil, finance.Err("AMOUNT_OUT_OF_BOUNDS", "Only Rs "+money.GroupUS(amount)+" is left to pay on this bill.")
+	}
+	if part > 0 {
+		amount = part
+	}
 	creds, err := s.Credentials(ctx, r.HostelID, provider)
 	if err != nil {
 		return nil, err
@@ -231,6 +261,18 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 	mode := "LIVE"
 	if creds.Sandbox {
 		mode = "SANDBOX"
+	}
+	// Opening checkout again for the same amount shows the QR already waiting. Two
+	// live QRs for one bill is how it gets paid twice.
+	var open intentRow
+	err = s.intents().FindOne(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}, {Key: "residentId", Value: r.ID}, {Key: "provider", Value: provider}, {Key: "mode", Value: mode}, {Key: "amount", Value: amount},
+		{Key: "status", Value: "CREATED"}, {Key: "createdAt", Value: bson.D{{Key: "$gt", Value: creds.EnabledAt}}}, {Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: s.now().Add(reuseMinLeft)}}}, {Key: "qr.payload", Value: bson.D{{Key: "$type", Value: "string"}}}},
+		options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&open)
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, err
+	}
+	if err == nil {
+		return intentView(open.ID, amount, open.ExpiresAt, ordered.Map{{Key: "kind", Value: "QR"}, {Key: "payload", Value: open.QR.Lookup("payload").StringValue()}}, provider, open.Reference, creds.Sandbox), nil
 	}
 	for try := 0; ; try++ {
 		attempt := int(count) + 1 + try
@@ -260,9 +302,13 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 		if err != nil {
 			return nil, err
 		}
-		return ordered.Map{{Key: "amount", Value: amount}, {Key: "expiresAt", Value: expires.Format("2006-01-02T15:04:05.000Z")}, {Key: "handoff", Value: intent.Handoff},
-			{Key: "intentId", Value: id.Hex()}, {Key: "provider", Value: provider}, {Key: "reference", Value: reference}, {Key: "sandbox", Value: creds.Sandbox}, {Key: "status", Value: "CREATED"}}, nil
+		return intentView(id, amount, expires, intent.Handoff, provider, reference, creds.Sandbox), nil
 	}
+}
+
+func intentView(id bson.ObjectID, amount int64, expires time.Time, handoff ordered.Map, provider, reference string, sandbox bool) ordered.Map {
+	return ordered.Map{{Key: "amount", Value: amount}, {Key: "expiresAt", Value: httpx.ISO(expires)}, {Key: "handoff", Value: handoff},
+		{Key: "intentId", Value: id.Hex()}, {Key: "provider", Value: provider}, {Key: "reference", Value: reference}, {Key: "sandbox", Value: sandbox}, {Key: "status", Value: "CREATED"}}
 }
 
 func qrOrNil(m ordered.Map) any {
@@ -304,7 +350,7 @@ func (s *Service) Verify(ctx context.Context, id bson.ObjectID, actor *authz.Pri
 		ev := in.SettledEventID.Hex()
 		return Outcome{EventID: &ev, Settled: true, Status: "SUCCEEDED"}, nil
 	}
-	creds, err := s.Credentials(ctx, in.HostelID, in.Provider)
+	creds, err := s.credentials(ctx, in.HostelID, in.Provider, false)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -354,6 +400,10 @@ func (s *Service) Verify(ctx context.Context, id bson.ObjectID, actor *authz.Pri
 		}
 		return Outcome{Reason: &reason, Status: "FAILED"}, nil
 	}
+	// The money has moved. From here the work finishes even if the resident's phone
+	// drops the request that happened to find it.
+	ctx, cancel := context.WithTimeout(background.Detach(ctx), settleDeadline)
+	defer cancel()
 	invoice, resident := in.InvoiceID, in.ResidentID
 	ev, created, err := s.Ledger.AppendEvent(ctx, ledger.AppendInput{Amount: result.Amount, Confirmation: "GATEWAY_VERIFIED", HostelID: in.HostelID,
 		IdempotencyKey: "gateway:" + in.Provider + ":" + result.ProviderTxnID, InvoiceID: &invoice, OccurredAt: at, Provider: in.Provider,
@@ -377,7 +427,18 @@ func (s *Service) Verify(ctx context.Context, id bson.ObjectID, actor *authz.Pri
 		return Outcome{}, err
 	}
 	if settled != nil {
-		s.notify(ctx, &in, result.Amount, settled)
+		// After the answer, so the resident's screen turns green without waiting
+		// for a receipt to be drawn and mailed.
+		tell := func(ctx context.Context) error {
+			s.Ledger.NotifyOnlinePayment(ctx, in.HostelID, in.ResidentID, ev.ID, in.Provider[:1]+strings.ToLower(in.Provider[1:]), result.Amount)
+			s.notify(ctx, &in, result.Amount, settled)
+			return nil
+		}
+		if s.Notify != nil && s.Notify.BG != nil {
+			s.Notify.BG.Go(ctx, tell)
+		} else {
+			_ = tell(ctx)
+		}
 	}
 	return Outcome{EventID: &eventID, Settled: true, Status: "SUCCEEDED"}, nil
 }
@@ -446,12 +507,47 @@ func (s *Service) CheckoutStatus(ctx context.Context, p *authz.Principal, refere
 	} else if err != nil {
 		return nil, err
 	}
-	status, settled := in.Status, in.SettledEventID != nil
+	status, settled, event := in.Status, in.SettledEventID != nil, in.SettledEventID
 	if status == "CREATED" && (in.LastVerifiedAt == nil || s.Now().Sub(*in.LastVerifiedAt) > verifyCooldown) {
 		// A provider that cannot answer yet is not the resident's error: the page
 		// polls again.
 		if out, err := s.Verify(ctx, in.ID, nil, "GATEWAY_POLL"); err == nil {
 			settled, status = out.Settled, out.Status
+			if out.EventID != nil {
+				if id, err := bson.ObjectIDFromHex(*out.EventID); err == nil {
+					event = &id
+				}
+			}
+		}
+	}
+	// Paid another way meanwhile (cash at the desk, another QR): this code would
+	// take money the bill no longer asks for.
+	if status == "CREATED" {
+		left, err := s.outstanding(ctx, in.InvoiceID)
+		if err != nil {
+			return nil, err
+		}
+		if left < in.Amount {
+			if err := s.close(ctx, in.ID, "EXPIRED", "The bill was paid another way while this attempt was open."); err != nil {
+				return nil, err
+			}
+			// Read back: the payment that lowered the bill may be this very one.
+			if err := s.intents().FindOne(ctx, bson.D{{Key: "_id", Value: in.ID}}).Decode(&in); err != nil {
+				return nil, err
+			}
+			status, settled, event = in.Status, in.SettledEventID != nil, in.SettledEventID
+		}
+	}
+	var receipt any
+	if event != nil {
+		var row struct {
+			ID bson.ObjectID `bson:"_id"`
+		}
+		err := s.DB.Collection("receipts").FindOne(ctx, bson.D{{Key: "eventId", Value: *event}}, options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Decode(&row)
+		if err == nil {
+			receipt = row.ID.Hex()
+		} else if !errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, err
 		}
 	}
 	// The QR is shown only while it can still be paid: a settled, failed or
@@ -461,7 +557,27 @@ func (s *Service) CheckoutStatus(ctx context.Context, p *authz.Principal, refere
 		qr = ordered.Raw(in.QR)
 	}
 	return ordered.Map{{Key: "amount", Value: in.Amount}, {Key: "expiresAt", Value: in.ExpiresAt.UTC().Format("2006-01-02T15:04:05.000Z")}, {Key: "invoiceId", Value: in.InvoiceID.Hex()},
-		{Key: "provider", Value: in.Provider}, {Key: "qr", Value: qr}, {Key: "reference", Value: in.Reference}, {Key: "sandbox", Value: in.Mode == "SANDBOX"}, {Key: "settled", Value: settled}, {Key: "status", Value: status}}, nil
+		{Key: "provider", Value: in.Provider}, {Key: "qr", Value: qr}, {Key: "receiptId", Value: receipt}, {Key: "reference", Value: in.Reference}, {Key: "sandbox", Value: in.Mode == "SANDBOX"}, {Key: "settled", Value: settled}, {Key: "status", Value: status}}, nil
+}
+
+// outstanding is what is left on an invoice; 0 for one that is void or gone.
+func (s *Service) outstanding(ctx context.Context, invoice bson.ObjectID) (int64, error) {
+	var inv struct {
+		Status string `bson:"status"`
+		Total  int64  `bson:"totalAmount"`
+	}
+	if err := s.DB.Collection("invoices").FindOne(ctx, bson.D{{Key: "_id", Value: invoice}}).Decode(&inv); errors.Is(err, mongo.ErrNoDocuments) || inv.Status == "VOID" {
+		return 0, nil
+	} else if err != nil {
+		return 0, err
+	}
+	var bal struct {
+		Settled int64 `bson:"settledAmount"`
+	}
+	if err := s.DB.Collection("invoicebalances").FindOne(ctx, bson.D{{Key: "invoiceId", Value: invoice}}).Decode(&bal); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		return 0, err
+	}
+	return max(inv.Total-bal.Settled, 0), nil
 }
 
 // Callback is handleProviderCallback. The reference is read unverified only to
@@ -482,7 +598,7 @@ func (s *Service) Callback(ctx context.Context, provider, raw string, headers ma
 	} else if err != nil {
 		return Outcome{}, err
 	}
-	creds, err := s.Credentials(ctx, in.HostelID, provider)
+	creds, err := s.credentials(ctx, in.HostelID, provider, false)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -538,5 +654,79 @@ func (s *Service) ExpireStale(ctx context.Context, limit int64, now time.Time) (
 		}
 		expired++
 	}
-	return expired, settled, unconfirmed, nil
+	late, err := s.recheckLate(ctx, limit, now)
+	return expired, settled + late, unconfirmed, err
+}
+
+// recheckLate asks again about attempts that closed unpaid in the last day: a QR
+// saved to the phone can be paid after its window here has passed. Each is asked
+// less often as it ages, so an abandoned one costs a handful of calls.
+func (s *Service) recheckLate(ctx context.Context, limit int64, now time.Time) (int, error) {
+	cur, err := s.intents().Find(ctx, bson.D{{Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: now.Add(-lateWindow)}, {Key: "$lt", Value: now}}}, {Key: "settledEventId", Value: nil}, {Key: "status", Value: "EXPIRED"}},
+		options.Find().SetSort(bson.D{{Key: "lastVerifiedAt", Value: 1}}).SetLimit(limit))
+	if err != nil {
+		return 0, err
+	}
+	var rows []intentRow
+	if err := cur.All(ctx, &rows); err != nil {
+		return 0, err
+	}
+	settled := 0
+	for i := range rows {
+		in := &rows[i]
+		if ctx.Err() != nil {
+			return settled, ctx.Err()
+		}
+		if in.LastVerifiedAt != nil && now.Sub(*in.LastVerifiedAt) < max(4*time.Minute, now.Sub(in.ExpiresAt)/4) {
+			continue
+		}
+		if out, err := s.Verify(ctx, in.ID, nil, "GATEWAY_POLL"); err == nil && out.Settled {
+			settled++
+		}
+	}
+	return settled, nil
+}
+
+// dueForCheck is how often WatchOpen asks about one open attempt: every few
+// seconds while the resident is likely paying, then slower until it expires.
+func dueForCheck(in *intentRow, now time.Time) bool {
+	gap := 4 * time.Second
+	if now.Sub(in.CreatedAt) > 4*time.Minute {
+		gap = 20 * time.Second
+	}
+	last := in.CreatedAt
+	if in.LastVerifiedAt != nil {
+		last = *in.LastVerifiedAt
+	}
+	return now.Sub(last) >= gap
+}
+
+// WatchOpen asks the provider about every attempt still being paid. Fonepay sends
+// us nothing when a payment lands, and a resident who pays in their bank app often
+// never comes back to our page, so without this the money would be found only when
+// the attempt expired.
+func (s *Service) WatchOpen(ctx context.Context) error {
+	now := s.now()
+	cur, err := s.intents().Find(ctx, bson.D{{Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: now}}}, {Key: "status", Value: "CREATED"}}, options.Find().SetLimit(watchMax))
+	if err != nil {
+		return err
+	}
+	var open []intentRow
+	if err := cur.All(ctx, &open); err != nil {
+		return err
+	}
+	var asks []func()
+	for i := range open {
+		in := &open[i]
+		if !dueForCheck(in, now) {
+			continue
+		}
+		asks = append(asks, func() {
+			if _, err := s.Verify(ctx, in.ID, nil, "GATEWAY_POLL"); err != nil && ctx.Err() == nil {
+				slog.DebugContext(ctx, "open attempt not confirmed yet", "intentId", in.ID.Hex(), "error", err)
+			}
+		})
+	}
+	background.Parallel(ctx, asks...)
+	return nil
 }

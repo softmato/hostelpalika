@@ -104,6 +104,10 @@ const catchUp = 5
 func (r *Runner) Schedule(ctx context.Context) {
 	r.reportMissed(ctx, time.Now())
 	slog.InfoContext(ctx, "Scheduler started", "category", "jobs", "jobs", len(r.jobs))
+	for _, l := range r.loops {
+		r.wg.Add(1)
+		go r.runLoop(ctx, l)
+	}
 	last := time.Now().Truncate(time.Minute)
 	for {
 		next := last.Add(time.Minute)

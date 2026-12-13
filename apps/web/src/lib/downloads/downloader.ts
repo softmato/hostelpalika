@@ -70,7 +70,7 @@ function nextId() {
  * to the download manager, and holding the URL leaks it for the lifetime of the
  * document. Same note the resident statement page carried before this existed.
  */
-function saveBlob(blob: Blob, fileName: string) {
+export function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 

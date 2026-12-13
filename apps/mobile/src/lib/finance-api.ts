@@ -331,10 +331,11 @@ export type PaymentIntentView = {
  * been asked directly and agreed, so the app must poll `getCheckoutStatus`
  * rather than assume success when the browser returns.
  */
-export async function startCheckout(invoiceId: string, provider: GatewayProvider) {
+/** `amount` pays a part of what is due; left out, the whole of it. */
+export async function startCheckout(invoiceId: string, provider: GatewayProvider, amount?: number) {
   const response = await api.post<ApiEnvelope<PaymentIntentView>>(
     `/resident/finance/invoices/${invoiceId}/checkout`,
-    { provider },
+    { amount, provider },
   );
 
   return unwrap(response);
@@ -356,6 +357,8 @@ export type CheckoutStatus = {
   provider: GatewayProvider;
   /** Fonepay's QR while the attempt can still be paid; null otherwise. */
   qr: { banks: CheckoutBankApp[]; payload: string } | null;
+  /** The receipt this payment was given, once it has settled. */
+  receiptId: string | null;
   reference: string;
   sandbox: boolean;
   /** The only field that means the money landed. `status` alone does not. */

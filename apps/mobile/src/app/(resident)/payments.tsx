@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { CreditScoreCard } from "@/components/credit-score-card";
 import { useCallback, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { NotificationBell } from "@/components/notification-bell";
 import { ResidentDuesCard } from "@/components/resident-payments";
@@ -25,6 +25,7 @@ import { residentQuery } from "@/lib/resident-queries";
 import { readApiError } from "@/lib/api-contract";
 import { downloadToDevice } from "@/lib/documents";
 import {
+  type PayInstructions,
   type ResidentClaim,
   type ResidentFinanceView,
   type ResidentInvoice,
@@ -381,6 +382,8 @@ export default function ResidentPaymentsScreen() {
             The code lives where the payment happens. This screen is the
             balance and the history.
           */
+          <>
+          <OnlineNote invoiceId={focus.id} />
           <View className="flex-row gap-3">
             <View className="flex-1">
               {/*
@@ -405,6 +408,7 @@ export default function ResidentPaymentsScreen() {
               />
             </View>
           </View>
+          </>
         ) : null}
 
         {focus ? <ShareReceiptGuide /> : null}
@@ -700,3 +704,30 @@ function ClaimRow({ claim }: { claim: ResidentClaim }) {
  * newest** (`paymentStats`). Somebody two months behind has to be pointed at
  * July, or it ages into a default while they settle August.
  */
+
+/**
+ * Says the hostel takes online payment, right above the Pay button. It reads the
+ * pay screen's own request, so that screen then opens without a wait.
+ */
+function OnlineNote({ invoiceId }: { invoiceId: string }) {
+  const query = residentQuery.payInstructions(invoiceId);
+  const { data } = useResource<PayInstructions>(query.load, { cacheKey: query.key, topics: query.topics });
+
+  if (data?.methods[0]?.kind !== "GATEWAY") {
+    return null;
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      className="flex-row items-center gap-3 rounded-2xl border border-primary bg-card p-3 active:opacity-70"
+      onPress={() => router.push(`/invoice/${invoiceId}/pay`)}
+    >
+      <WalletMark name="FONEPAY" size={36} />
+      <View className="flex-1">
+        <Text variant="label">Pay online now</Text>
+        <Text variant="caption">Your hostel takes online payment. The receipt comes right away.</Text>
+      </View>
+    </Pressable>
+  );
+}
