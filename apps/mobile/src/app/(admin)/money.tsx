@@ -47,7 +47,7 @@ import {
 } from "@/lib/admin-queries";
 import { runBilling, voidInvoice } from "@/lib/admin-manage-api";
 import {
-  amountOwed,
+  totalOwed,
   type InvoiceSegment,
   invoiceSegment,
   isFirstMonth,
@@ -783,13 +783,13 @@ function BranchAdminMoneyScreen() {
                          * instead.
                          */
                         <View className="shrink-0 items-end gap-1">
-                          {amountOwed(row) > 0 ? (
-                            <Amount value={amountOwed(row)} />
+                          {totalOwed(row) > 0 ? (
+                            <Amount value={totalOwed(row)} />
                           ) : null}
-                          {/* Beside the month's figure, never in it: the older
-                              month's own list already counts this money. */}
+                          {/* In the figure above, so it matches the resident's own
+                              Outstanding; the month's totals still leave it out. */}
                           {row.earlierDue ? (
-                            <Text variant="caption">{`+ ${formatMoney(row.earlierDue)} older months`}</Text>
+                            <Text variant="caption">{`Incl. ${formatMoney(row.earlierDue)} older months`}</Text>
                           ) : null}
 
                           {/*

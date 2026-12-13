@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminInvoiceRow } from "@/lib/admin-api";
 import {
   amountOwed,
+  totalOwed,
   billRows,
   invoiceSegment,
   isFirstMonth,
@@ -105,6 +106,13 @@ describe("amountOwed", () => {
     expect(
       amountOwed({ ...row("Asha", "UNPAID", { dueAmount: 2000, paidAmount: 0 }), oneOffs: [joining] }),
     ).toBe(12_000);
+  });
+
+  it("adds older months only in the resident's total", () => {
+    const ashok = { ...row("Ashok", "OVERDUE", { dueAmount: 10_520, paidAmount: 0 }), earlierDue: 3582 };
+
+    expect(amountOwed(ashok)).toBe(10_520);
+    expect(totalOwed(ashok)).toBe(14_102);
   });
 
   it("never goes negative on an overpayment", () => {

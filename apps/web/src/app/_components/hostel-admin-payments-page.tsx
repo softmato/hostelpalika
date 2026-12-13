@@ -105,7 +105,7 @@ type MatrixRow = {
     | "OVERDUE"
     | "PENDING_PROOF"
     | "NOT_BILLED";
-  /** Still owed on months before this one; outside the month's own figures. */
+  /** Still owed on months before this one; in the row's total left, not the month's totals. */
   earlierDue?: number;
   /** Server's projection for a row with no invoice: what it would cost and why it isn't billed. */
   notBilled?: { amount: number | null; reason: string } | null;
@@ -155,14 +155,15 @@ const rowBills = (row: MatrixRow) => [...(row.payment ? [row.payment] : []), ...
 const rowSum = (row: MatrixRow, key: "dueAmount" | "paidAmount") =>
   rowBills(row).reduce((sum, bill) => sum + (bill[key] ?? 0), 0);
 
+/** Left on this row's own bills, clamped per bill the way the resident's sheet adds them. */
+const rowLeft = (row: MatrixRow) =>
+  rowBills(row).reduce((sum, bill) => sum + Math.max(0, (bill.dueAmount ?? 0) - (bill.paidAmount ?? 0)), 0);
+
+/** Everything owed up to this month: the same figure the resident's sheet calls Outstanding. */
+const totalLeft = (row: MatrixRow) => rowLeft(row) + (row.earlierDue ?? 0);
+
 /** The month's late fine. It is already inside the bill's due amount. */
 const fineOf = (row: MatrixRow) => row.payment?.lines?.find((line) => line.basis === "FINE");
-
-/** What the due holds besides rent and fine, e.g. "Incl. Admission fee, khata". */
-const extrasIn = (row: MatrixRow) => [
-  ...(row.oneOffs ?? []).flatMap((bill) => (bill.lines ?? []).map((line) => line.description)),
-  ...(row.payment?.lines?.some((line) => line.basis === "KHATA") ? ["khata"] : []),
-];
 
 /** A bill's lines in words, for a row that is more than one month's rent. */
 const billedFor = (row: MatrixRow) =>
@@ -728,8 +729,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                     { key: "fine", label: "Fine" },
                     { key: "due", label: "Due" },
                     { key: "paid", label: "Paid" },
-                    { key: "remaining", label: "Remaining" },
                     { key: "earlierDue", label: "Older months due" },
+                    { key: "remaining", label: "Total left" },
                     { key: "dueDate", label: "Due date" },
                     { key: "method", label: "Method" },
                   ],
@@ -743,7 +744,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                     fine: fineOf(row)?.amount ?? 0,
                     method: rowBills(row).find((bill) => bill.paymentMethod)?.paymentMethod ?? "",
                     paid: rowSum(row, "paidAmount"),
-                    remaining: Math.max(0, rowSum(row, "dueAmount") - rowSum(row, "paidAmount")),
+                    remaining: totalLeft(row),
                     resident: row.resident.fullName,
                     roomType: row.resident.roomType ?? "",
                     status: row.displayStatus,
@@ -1241,7 +1242,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
               </div>
             </div>
 
-            <div>
+            <div className="@container">
               {state === "loading" ? <LoadingRows /> : null}
               {state === "error" ? (
                 <EmptyState label="Payments could not be loaded." />
@@ -1250,14 +1251,22 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                 <EmptyInline label="No residents for this month." />
               ) : null}
               {state === "ready" && filteredRows.length > 0 ? (
-                <DataTable className="min-w-[980px]">
+                <DataTable className="table-fixed [&_td]:whitespace-normal">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      {["Resident", "Month", "Fine", "Due", "Paid", "Remaining", "Status"].map((heading) => (
+                      {/* Fixed widths, and columns that step aside by the table's own width: it never scrolls sideways. */}
+                      {[
+                        ["Resident", ""],
+                        ["Fine", "w-24 @4xl:w-44"],
+                        ["Bill", "hidden w-28 text-right @4xl:table-cell"],
+                        ["Paid", "hidden w-32 text-right @4xl:table-cell"],
+                        ["Total left", "w-28 text-right @md:w-36"],
+                        ["Status", "hidden w-40 pl-5 @md:table-cell"],
+                      ].map(([heading, width]) => (
                         <TableHead
                           className={cn(
                             "text-xs font-semibold uppercase tracking-wide text-muted-foreground",
-                            ["Due", "Paid", "Remaining"].includes(heading) && "text-right",
+                            width,
                           )}
                           key={heading}
                         >
@@ -1281,13 +1290,57 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       const arriving = movesInLater(row.resident.moveInDate);
                       const bills = rowBills(row);
                       const paidWith = bills.find((bill) => bill.paymentMethod && bill.paidAmount > 0);
-                      const remaining = Math.max(0, rowSum(row, "dueAmount") - rowSum(row, "paidAmount"));
+                      const thisMonth = rowLeft(row);
+                      const total = totalLeft(row);
                       const fine = fineOf(row);
                       // Once the month's bill is settled its fine stops growing and
                       // the server refuses a waive, even if a joining charge is open.
                       const fineOpen = row.payment ? row.payment.dueAmount > row.payment.paidAmount : false;
-                      const extras = extrasIn(row);
                       const dueDate = (bills.find((bill) => bill.dueAmount > bill.paidAmount) ?? bills[0])?.dueDate;
+
+                      // Its own column, or under the total where there is no room for one.
+                      const status = (
+                        <>
+                          <SoftBadge
+                            tone={
+                              row.displayStatus === "NOT_BILLED"
+                                ? "slate"
+                                : statusToneFromLabel(row.displayStatus)
+                            }
+                          >
+                            {row.displayStatus === "NOT_BILLED"
+                              ? notBilledLabel(row.notBilled?.reason)
+                              : row.displayStatus.replaceAll("_", " ")}
+                          </SoftBadge>
+                          {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
+                          {row.displayStatus === "NOT_BILLED" &&
+                          !arriving &&
+                          row.notBilled?.reason === "NOT_YET_RUN" ? (
+                            <Button
+                              className="ml-2 h-7 px-2.5 text-xs"
+                              disabled={billingResidentId !== null}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void billOne(row.resident.id, name);
+                              }}
+                              onKeyDown={(event) => event.stopPropagation()}
+                              size="sm"
+                              type="button"
+                              variant="outline"
+                            >
+                              {billingResidentId === row.resident.id ? "Billing…" : "Bill now"}
+                            </Button>
+                          ) : null}
+                          {dueDate && thisMonth > 0 ? (
+                            <span
+                              className="mt-1 block text-xs text-muted-foreground"
+                              title={dayMonthYear(dueDate)}
+                            >
+                              Pay by {dayMonthYearBs(dueDate) || dayMonthYear(dueDate)}
+                            </span>
+                          ) : null}
+                        </>
+                      );
 
                       return (
                         <TableRow
@@ -1305,43 +1358,36 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                         >
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <InitialsAvatar image={row.resident.image} name={name} tone="admin" />
-                              <div>
+                              <span className="hidden shrink-0 @md:block">
+                                <InitialsAvatar image={row.resident.image} name={name} tone="admin" />
+                              </span>
+                              <div className="min-w-0 break-words">
                                 <p className="font-semibold text-foreground">{name}</p>
                                 <p className="text-xs text-muted-foreground">
-                                  {row.resident.roomType
-                                    ? `${roomTypeLabel(row.resident.roomType)} · `
-                                    : ""}
-                                  {row.resident.phone}
-                                  {arriving
-                                    ? ` · moves in ${dayMonthYear(row.resident.moveInDate)}`
-                                    : movedInThisMonth
-                                    ? ` · checked in ${dayMonthYear(row.resident.moveInDate)} (pro-rated)`
-                                    : ""}
+                                  {[
+                                    row.resident.roomType ? roomTypeLabel(row.resident.roomType) : "",
+                                    arriving
+                                      ? `Moves in ${dayMonthYear(row.resident.moveInDate)}`
+                                      : movedInThisMonth
+                                        ? "First month"
+                                        : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
                                 </p>
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="font-medium text-foreground">
-                            {row.payment ? monthLabel(row.payment.month) : monthLabel(month)}
-                          </TableCell>
                           <TableCell>
                             {fine ? (
-                              <div className="flex items-center gap-3">
-                                <div>
-                                  <p className="font-medium text-warning" title={fine.description}>
-                                    {currency(fine.amount)}
-                                  </p>
-                                  {fineOpen && fineGrowth(fine) ? (
-                                    <p className="text-xs text-muted-foreground">
-                                      +{currency(fineGrowth(fine)!.perDay)}/day
-                                    </p>
-                                  ) : null}
-                                </div>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <p className="font-medium text-warning" title={fine.description}>
+                                  {currency(fine.amount)}
+                                </p>
                                 {fineOpen ? (
                                   <Button
                                     aria-label={`Waive ${name}'s late fine`}
-                                    className="h-8 px-3 text-xs"
+                                    className="h-7 px-2.5 text-xs"
                                     onClick={(event) => {
                                       // The row it sits in opens the resident's track sheet.
                                       event.stopPropagation();
@@ -1362,7 +1408,10 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right font-medium tabular-nums">
+                          <TableCell
+                            className="hidden text-right tabular-nums @4xl:table-cell"
+                            title={billedFor(row).map((item) => `${item.label} ${currency(item.amount)}`).join(" · ") || undefined}
+                          >
                             {bills.length > 0 ? (
                               currency(rowSum(row, "dueAmount"))
                             ) : row.notBilled?.amount ? (
@@ -1370,16 +1419,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                             ) : (
                               "—"
                             )}
-                            {extras.length > 0 ? (
-                              <span
-                                className="block text-xs font-normal text-muted-foreground"
-                                title={billedFor(row).map((item) => `${item.label} ${currency(item.amount)}`).join(" · ") || undefined}
-                              >
-                                Incl. {extras.join(", ")}
-                              </span>
-                            ) : null}
                           </TableCell>
-                          <TableCell className="text-right tabular-nums text-muted-foreground">
+                          <TableCell className="hidden text-right tabular-nums text-muted-foreground @4xl:table-cell">
                             <span className="inline-flex items-center gap-2">
                               {paidWith?.paymentMethod ? (
                                 <WalletMark name={paidWith.paymentMethod} size={20} />
@@ -1390,55 +1431,19 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                           <TableCell
                             className={cn(
                               "text-right tabular-nums",
-                              remaining > 0 ? "font-bold text-foreground" : "text-muted-foreground",
+                              total > 0 ? "font-bold text-foreground" : "text-muted-foreground",
                             )}
                           >
-                            {bills.length > 0 ? currency(remaining) : "—"}
+                            {bills.length > 0 || total > 0 ? currency(total) : "—"}
                             {row.earlierDue ? (
                               <span className="block text-xs font-normal text-warning">
-                                + {currency(row.earlierDue)} from older months
+                                Incl. {currency(row.earlierDue)} older
                               </span>
                             ) : null}
+                            <div className="mt-1 font-normal @md:hidden">{status}</div>
                           </TableCell>
-                          <TableCell>
-                            <SoftBadge
-                              tone={
-                                row.displayStatus === "NOT_BILLED"
-                                  ? "slate"
-                                  : statusToneFromLabel(row.displayStatus)
-                              }
-                            >
-                              {row.displayStatus === "NOT_BILLED"
-                                ? notBilledLabel(row.notBilled?.reason)
-                                : row.displayStatus.replaceAll("_", " ")}
-                            </SoftBadge>
-                            {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
-                            {row.displayStatus === "NOT_BILLED" &&
-                            !arriving &&
-                            row.notBilled?.reason === "NOT_YET_RUN" ? (
-                              <Button
-                                className="ml-2 h-7 px-2.5 text-xs"
-                                disabled={billingResidentId !== null}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  void billOne(row.resident.id, name);
-                                }}
-                                onKeyDown={(event) => event.stopPropagation()}
-                                size="sm"
-                                type="button"
-                                variant="outline"
-                              >
-                                {billingResidentId === row.resident.id ? "Billing…" : "Bill now"}
-                              </Button>
-                            ) : null}
-                            {dueDate && remaining > 0 ? (
-                              <span
-                                className="mt-1 block text-xs text-muted-foreground"
-                                title={dayMonthYear(dueDate)}
-                              >
-                                Pay by {dayMonthYearBs(dueDate) || dayMonthYear(dueDate)}
-                              </span>
-                            ) : null}
+                          <TableCell className="hidden pl-5 @md:table-cell">
+                            {status}
                           </TableCell>
                         </TableRow>
                       );

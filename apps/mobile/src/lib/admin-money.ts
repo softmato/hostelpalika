@@ -133,6 +133,15 @@ export function amountOwed(row: AdminInvoiceRow): number {
 }
 
 /**
+ * Everything a resident owes up to this month, older months included: the same
+ * figure as Outstanding on their payment history. {@link amountOwed} stays the
+ * month's own, for lists that sit under the month's totals.
+ */
+export function totalOwed(row: AdminInvoiceRow): number {
+  return amountOwed(row) + (row.earlierDue ?? 0);
+}
+
+/**
  * Whether this is the resident's **first** month in the hostel.
  *
  * ## Why a row says so
@@ -312,7 +321,7 @@ export function outstandingRows(rows: readonly AdminInvoiceRow[]): AdminInvoiceR
     .sort(
       (left, right) =>
         Number(right.displayStatus === "OVERDUE") - Number(left.displayStatus === "OVERDUE") ||
-        amountOwed(right) - amountOwed(left) ||
+        totalOwed(right) - totalOwed(left) ||
         left.resident.fullName.localeCompare(right.resident.fullName),
     );
 }
