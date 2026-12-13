@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { ListRow } from "@/lib/residents/existing-residents.types";
 import {
   autoFill,
+  bedsLeft,
   blankSheetRow,
   cleanCell,
+  fileCell,
   isBlankSheetRow,
   joinedDateText,
   pasteIntoSheet,
@@ -48,12 +50,15 @@ describe("the residents sheet", () => {
     expect(sheet).toHaveLength(6);
     expect(readSheet(sheet)).toEqual({
       errors: [],
+      keys: ["row-1"],
       rows: [
         {
           depositPaid: 10000,
+          details: null,
           email: "ram@example.com",
           fullName: "Ram Thapa",
           id: "row-1",
+          idDocument: null,
           // None written: the 1st of the month rent is paid till.
           joinedDate: fromBs({ day: 1, month: 4, year: 2083 }).toISOString(),
           monthlyRent: null,
@@ -61,10 +66,72 @@ describe("the residents sheet", () => {
           paidTill: "2083-04",
           partPaid: 0,
           phone: "9841234567",
+          photo: null,
           roomNumber: "",
           roomType: "Double",
         },
       ],
+    });
+  });
+
+  it("carries the admission form through the sheet and back", () => {
+    const details = {
+      dateOfBirth: "2004-07-30",
+      dateOfBirthAsEntered: "2061-04-15",
+      dateOfBirthCalendar: "BS" as const,
+      family: [{ name: "Hari Thapa", occupation: "Farmer", phone: "9800000001", relation: "Father" }],
+      gender: "MALE" as const,
+    };
+    const [row] = sheetFrom([listRow({ details, idDocument: true, residentType: "STUDENT" })], context, 0);
+
+    expect(row!.cells).toMatchObject({ dateOfBirth: "2061-04-15", fatherName: "Hari Thapa", idDocument: "kept" });
+
+    const [out] = readSheet([row!]).rows;
+
+    expect(out!.details).toMatchObject(details);
+    expect(out!.residentType).toBe("STUDENT");
+    // Already on the line: not sent, so it stays.
+    expect(out).not.toHaveProperty("idDocument");
+    expect(out!.photo).toBeNull();
+  });
+
+  it("holds a save back for a birth date, a phone with no name and a file still going up", () => {
+    const [row] = sheetFrom([listRow()], context, 0);
+    const cells = { ...row!.cells, dateOfBirth: "12/4", motherPhone: "98", photo: "busy" };
+
+    expect(readSheet([{ ...row!, cells }]).errors.map((error) => error.column)).toEqual([
+      "dateOfBirth",
+      "motherName",
+      "motherPhone",
+      "photo",
+    ]);
+    expect(readSheet([{ ...row!, cells: { ...row!.cells, photo: fileCell({ claimToken: "t", fileAssetId: "a" }) } }]).rows[0]!.photo).toEqual({
+      claimToken: "t",
+      fileAssetId: "a",
+    });
+  });
+
+  it("counts the beds left once every line has one", () => {
+    const rows = sheetFrom([listRow(), listRow({ id: "b" }), listRow({ id: "c", residentId: "added" })], context);
+
+    expect(bedsLeft(rows, [{ beds: 3, name: "Double" }], "roomType").get("double")).toBe(1);
+  });
+
+  it("pastes the form's columns past the two file boxes, reading each choice", () => {
+    const [row] = pasteIntoSheet(
+      sheetFrom([], context, 1),
+      { column: 8, row: 0 },
+      "ram@example.com\t2061-04-15\tmale\tstudent\tHari Thapa",
+      context,
+    );
+
+    expect(row!.cells).toMatchObject({
+      dateOfBirth: "2061-04-15",
+      email: "ram@example.com",
+      fatherName: "Hari Thapa",
+      gender: "MALE",
+      photo: "",
+      residentType: "STUDENT",
     });
   });
 

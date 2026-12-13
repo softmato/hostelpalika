@@ -1,8 +1,14 @@
+import type { ResidentDetails } from "@/lib/residents/resident-details.validation";
+
 export type ListRow = {
   depositPaid: number;
+  /** What the admission form asks, as far as the hostel filled it; the resident completes the rest. */
+  details?: ResidentDetails | null;
   email: string;
   fullName: string;
   id: string;
+  /** Their citizenship / ID scan is on the line already. */
+  idDocument?: boolean;
   /** ISO string, or null. */
   joinedDate: string | null;
   monthlyRent: number | null;
@@ -11,8 +17,11 @@ export type ListRow = {
   /** Rent already paid towards the oldest month due. */
   partPaid: number;
   phone: string;
+  /** Their photo is on the line already. */
+  photo?: boolean;
   /** Set once this row has been added as a resident. */
   residentId: string | null;
+  residentType?: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL";
   /** `101` — their numbered room, when the hostel keeps floors and rooms. */
   roomNumber: string;
   roomType: string;

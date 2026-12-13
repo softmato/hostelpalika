@@ -206,7 +206,7 @@ describe("emailing the resident", () => {
     const [sent] = mocks.sendEmail.mock.calls[0]!;
 
     // Never a password: residents are not sent credentials.
-    expect(sent.html).toContain("ask the hostel for your code");
+    expect(sent.html).toContain("log in with this email address");
   });
 
   it("sends nothing to a phone-only registration", async () => {

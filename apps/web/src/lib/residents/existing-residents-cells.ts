@@ -1,5 +1,7 @@
 import { formatPeriodKey, fromBs } from "@hostel/shared/calendar/bs";
 
+import { BLOOD_GROUPS } from "@/lib/residents/resident-details-form";
+
 /**
  * Reading one cell the way people write it — rupees, Nepali months and dates,
  * "months due", phones. No spreadsheet library here, so the browser sheet
@@ -193,4 +195,74 @@ export function readPhone(text: string): string {
   const plus = cleaned.startsWith("+") ? "+" : "";
 
   return plus + cleaned.replace(/\D/g, "");
+}
+
+/**
+ * A birth date, kept as AD with the date as it was written. Nobody living in a
+ * hostel was born in AD 2022 or after, so from that year on it is a Nepali date.
+ * ponytail: a Nepali year before 2022 (aged 60 and over today) reads as English.
+ */
+export function readBirthDate(
+  text: string,
+): { ad: string; calendar: "AD" | "BS"; entered: string } | null | undefined {
+  const cleaned = westernDigits(text).trim();
+
+  if (!cleaned) {
+    return null;
+  }
+
+  const match = /^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})$/.exec(cleaned);
+
+  if (!match) {
+    return undefined;
+  }
+
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])] as const;
+  const entered = `${match[1]}-${match[2]!.padStart(2, "0")}-${match[3]!.padStart(2, "0")}`;
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (year < 2022) {
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return year >= 1920 && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+      ? { ad: entered, calendar: "AD", entered }
+      : undefined;
+  }
+
+  try {
+    const ad = fromBs({ day, month, year }).toISOString().slice(0, 10);
+
+    return ad <= today ? { ad, calendar: "BS", entered } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** One of a fixed list, however it is written: `Male`, `male`, `M`. Empty is `null`, anything else `undefined`. */
+export function readChoice<Value extends string>(
+  text: string,
+  options: readonly (readonly [Value, string])[],
+): Value | null | undefined {
+  const letters = (value: string) => value.toLowerCase().replace(/[^a-z]/g, "");
+  const key = letters(text);
+
+  if (!key) {
+    return text.trim() ? undefined : null;
+  }
+
+  return options.find(
+    ([value, label]) =>
+      letters(value) === key || letters(label) === key || (key.length === 1 && letters(label).startsWith(key)),
+  )?.[0];
+}
+
+/** `A+`, `a +ve`, `O negative`. */
+export function readBloodGroup(text: string): (typeof BLOOD_GROUPS)[number] | null | undefined {
+  const key = text
+    .toUpperCase()
+    .replace(/POSITIVE|POS/, "+")
+    .replace(/NEGATIVE|NEG/, "-")
+    .replace(/VE|\s/g, "");
+
+  return key ? BLOOD_GROUPS.find((group) => group === key) : null;
 }

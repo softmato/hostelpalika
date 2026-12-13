@@ -125,6 +125,7 @@ describe("reading a filled file", () => {
     expect(result.rows).toEqual([
       {
         depositPaid: 10000,
+        details: null,
         email: "ram@example.com",
         fullName: "Ram Thapa",
         joinedDate: fromBs({ day: 15, month: 4, year: 2082 }),
@@ -137,6 +138,7 @@ describe("reading a filled file", () => {
       },
       {
         depositPaid: 0,
+        details: null,
         email: "",
         fullName: "Sita KC",
         joinedDate: null,

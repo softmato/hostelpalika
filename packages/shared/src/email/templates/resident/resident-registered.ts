@@ -21,8 +21,8 @@ import {
  *
  * `ACTIVATION_CODE` — nobody could be linked: registered phone-only, or with an
  * address that belongs to no account. Residents are **never** sent credentials
- * (`linkResidentAccount`), so the honest sentence is that the hostel will hand
- * them a code, not a promise of a login that does not exist.
+ * (`linkResidentAccount`): signing in with this address finds their hostel's
+ * invitation and opens their portal.
  *
  * `NEW_ACCOUNT` — registered off the admission form, and the form's email had
  * no account, so this registration made one. No password exists to send: they
@@ -131,7 +131,7 @@ export function residentRegisteredEmail(input: {
             ? "Log in the same way as before. No new password needed."
             : input.signIn === "NEW_ACCOUNT"
               ? `Your account is ready on ${escapeHtml(input.signInEmail ?? "this email")}. Log in with Google, or tap “Forgot password” on the login page to set one.`
-              : "To use the app, ask the hostel for your code.",
+              : "To use the app, sign up or log in with this email address.",
         ),
         smallPrint("Something wrong? Tell the hostel before you pay."),
       ]

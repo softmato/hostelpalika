@@ -1,3 +1,4 @@
+import { IdCardGate } from "@/components/id-card-gate";
 import { RoleTabs, type TabDef } from "@/components/role-tabs";
 import { usePortalWarmup } from "@/hooks/use-portal-warmup";
 import { prefetchResidentPortal } from "@/lib/resident-queries";
@@ -46,5 +47,9 @@ export default function RoleLayout() {
     opens on and one tap from every other. Nothing here renders it, and nothing
     here should: two of them is two countdowns.
   */
-  return <RoleTabs accent="RESIDENT" hidden={HIDDEN} tabs={TABS} />;
+  return (
+    <IdCardGate>
+      <RoleTabs accent="RESIDENT" hidden={HIDDEN} tabs={TABS} />
+    </IdCardGate>
+  );
 }

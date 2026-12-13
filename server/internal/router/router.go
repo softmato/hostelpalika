@@ -197,7 +197,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	arrivals.NewHandler(d.DB, guards, limiter, notify).Register(v1)
 	claims := files.Claims{Secret: cfg.Auth.AccessSecret}
 	hostels.NewApplications(d.DB, guards, claims, log).Register(v1)
-	files.NewHandler(d.DB, storage.New(cfg.R2), cfg.R2, limiter, claims).Register(v1)
+	files.NewHandler(d.DB, storage.New(cfg.R2), cfg.R2, limiter, claims, guards).Register(v1)
 	(&files.Assets{DB: d.DB, R2: storage.New(cfg.R2), R2Cfg: cfg.R2, Limits: cfg.Uploads, Guards: guards, Claims: claims}).Register(v1)
 	personal, _ := crypto.NewPersonal(cfg.Crypto.PersonalDataKey)
 	(&residents.Public{DB: d.DB, Guards: guards, Limiter: limiter, Claims: claims, Personal: personal, Notify: notify, RT: rt, Cache: ch}).Register(v1)
@@ -252,7 +252,8 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	safetySvc.Register(v1)
 	portal := &residentportal.Handler{DB: d.DB, Guards: guards, Cache: ch, Safety: safetySvc, Notify: notify, Audit: log, Config: siteConfig, RT: rt, Bump: ch}
 	portal.Register(v1)
-	(&residentaccount.Handler{DB: d.DB, Guards: guards, Limiter: limiter, Auth: authSvc, Cookies: cookies, Audit: log, Notify: notify, Mail: sender, ActivationSecret: cfg.Auth.ActivationCodeSecret}).Register(v1)
+	account := &residentaccount.Handler{DB: d.DB, Guards: guards, Limiter: limiter, Auth: authSvc, Cookies: cookies, Audit: log, Notify: notify, Mail: sender, ActivationSecret: cfg.Auth.ActivationCodeSecret}
+	account.Register(v1)
 	issuer := &users.Issuer{DB: d.DB, Mail: sender, Audit: log, AppURL: strings.TrimRight(cfg.AppURL, "/")}
 	appURL := func(path string) string { return residents.AppURL(cfg.OutboundURL(), path) }
 	(&hostelleave.Handler{DB: d.DB, Config: siteConfig, Guards: guards, R2: storage.New(cfg.R2), BG: bg, Mail: sender, Audit: log, AppURL: appURL, Public: ch}).Register(v1)
@@ -277,6 +278,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 		Fonepay: &gateway.Fonepay{HTTP: &http.Client{Timeout: 15 * time.Second}, Now: time.Now},
 		J:       &jobHosts{Safety: safetySvc, Portal: portal, Kitchen: kitchenH, Complaints: complaintsSvc, Deletion: deletion}}
 	mountHostelAdmin(v1, sh)
+	account.CardFromForm = sh.J.Residents.CardFromForm
 	signedBookings := &bookings.Signed{Service: bookingsSvc, Softmato: softmato.New(cfg.Softmato.BaseURL, cfg.Softmato.Secret, cfg.Softmato.WebhookSecret), Guards: guards, Limiter: limiter, Notify: notify, Mail: sender, Audit: log, RT: rt, Bump: ch, Outbound: cfg.OutboundURL(),
 		FinanceKeys: func() ([]crypto.MasterKey, error) {
 			return crypto.MasterKeys(cfg.Crypto.FinanceMasterKey, cfg.Crypto.FinanceMasterKeyPrev)

@@ -95,19 +95,24 @@ export async function cardFromAdmissionForm(
       await FileAssetModel.updateOne({ _id: photoId }, { $set: { ownerId: owner } });
     }
 
+    // The form's own ID scan is the card's: theirs, like the photo. A PDF is no picture of one.
+    const scan = await ResidentDocumentModel.findOne({ documentType: "APPLICANT_ID", residentId: resident._id })
+      .select("fileAssetId")
+      .lean<{ fileAssetId: Types.ObjectId } | null>();
+    const owned = scan
+      ? await FileAssetModel.updateOne(
+          { _id: scan.fileAssetId, mimeType: { $regex: "^image/" } },
+          { $set: { ownerId: owner } },
+        )
+      : null;
+    const idDocumentId = owned?.matchedCount ? scan!.fileAssetId : null;
+
     const complete = residentProfileDataSchema.safeParse(profile);
 
     if (complete.success && complete.data.signature && photoId) {
       try {
-        // The form's own ID scan is the card's: theirs, like the photo.
-        const scan = await ResidentDocumentModel.findOne({ documentType: "APPLICANT_ID", residentId: resident._id })
-          .select("fileAssetId")
-          .lean<{ fileAssetId: Types.ObjectId } | null>();
-
-        if (scan) await FileAssetModel.updateOne({ _id: scan.fileAssetId }, { $set: { ownerId: owner } });
-
         await saveResidentIdentity(owner.toString(), {
-          ...(scan ? { idDocumentAssetId: scan.fileAssetId.toString() } : {}),
+          ...(idDocumentId ? { idDocumentAssetId: idDocumentId.toString() } : {}),
           photoAssetId: photoId.toString(),
           profile: complete.data,
           sharingEnabled: true,
@@ -134,6 +139,7 @@ export async function cardFromAdmissionForm(
           sharingEnabled: true,
           updatedBy: owner,
           ...(photoId ? { photoAssetId: photoId, photoUpdatedAt: new Date() } : {}),
+          ...(idDocumentId ? { idDocumentAssetId: idDocumentId } : {}),
         },
         $setOnInsert: { createdBy: owner },
         // Only a card they had deleted reaches here with one; a draft is not a card.

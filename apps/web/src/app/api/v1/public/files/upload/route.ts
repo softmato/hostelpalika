@@ -4,9 +4,11 @@ import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { existsSync } from "fs";
 
+import { loadApiPrincipal } from "@/lib/api-auth";
 import { handleRouteError, successResponse, errorResponse } from "@/lib/api-response";
 import { connectToDatabase } from "@/lib/db";
-import { rateLimitPublicForm } from "@/lib/rate-limit";
+import { HOSTEL_STAFF_ROLES, TEAM_ROLES } from "@/lib/permissions";
+import { rateLimitPublicForm, rateLimitSubject } from "@/lib/rate-limit";
 import { generateFileKey, getR2Client, privateBucket, publicBucket } from "@/lib/r2";
 import { issueDocumentClaimToken } from "@/lib/registration-documents";
 import { contentTypeMismatch } from "@/lib/uploads/sniff";
@@ -51,15 +53,17 @@ function r2Configured(bucketVariable: "R2_BUCKET_PRIVATE" | "R2_BUCKET_PUBLIC") 
 
 export async function POST(request: NextRequest) {
   try {
+    const principal = await loadApiPrincipal(request).catch(() => null);
+    const day = 24 * 60 * 60 * 1000;
     const rateLimited =
-      rateLimitPublicForm(request, { namespace: "public-file-upload" }) ??
-      // A day's budget on top: anonymous uploads land in our buckets, and the
-      // per-minute budget alone allowed tens of GB a day from one IP.
-      rateLimitPublicForm(request, {
-        limit: 40,
-        namespace: "public-file-upload-day",
-        windowMs: 24 * 60 * 60 * 1000,
-      });
+      principal && [...HOSTEL_STAFF_ROLES, ...TEAM_ROLES].includes(principal.role)
+        ? // Staff have their own budget: a warden filling the residents sheet uploads two files a line.
+          (rateLimitSubject("staff-file-upload", principal.userId, 60, 60 * 1000) ??
+          rateLimitSubject("staff-file-upload-day", principal.userId, 1000, day))
+        : (rateLimitPublicForm(request, { namespace: "public-file-upload" }) ??
+          // A day's budget on top: anonymous uploads land in our buckets, and the
+          // per-minute budget alone allowed tens of GB a day from one IP.
+          rateLimitPublicForm(request, { limit: 40, namespace: "public-file-upload-day", windowMs: day }));
 
     if (rateLimited) {
       return rateLimited;

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, KeyRound, QrCode, Wallet } from "@/components/icons";
+import { CheckCircle2, CircleAlert, KeyRound, Wallet } from "@/components/icons";
 import { memo, useMemo, useState } from "react";
 
 import {
@@ -88,8 +88,8 @@ export type RegistrationOutcome = {
  * can act on.
  *
  * The server's reason codes are the truth; a sentence per code is what makes the
- * next step obvious. Anything unmapped falls through to the activation code,
- * which is the manual path that always works.
+ * next step obvious. The way in is always the
+ * email on their record: they sign in with it and their portal opens.
  */
 const LINK_REASON: Record<string, string> = {
   ACCOUNT_ALREADY_LINKED:
@@ -97,11 +97,11 @@ const LINK_REASON: Record<string, string> = {
   ACCOUNT_HAS_NO_EMAIL:
     "The scanned account has no email address on it, so there was nothing to sign in with.",
   ACCOUNT_LINK_FAILED:
-    "Their account could not be updated just now. Generate an activation code and they can redeem it themselves.",
+    "Their account could not be updated just now. They can sign in with the email on their record to open their portal.",
   NO_ACCOUNT:
-    "No platform account uses that email yet. They can create one and redeem an activation code, or sign up with this exact address.",
+    "No account uses that email yet. They sign up with this exact address and their portal opens.",
   NO_EMAIL:
-    "No email was recorded for them, so there is no account to promote. Add one to their profile, or hand them an activation code.",
+    "No email was recorded for them, so they cannot sign in yet. Add it on their record.",
   ROLE_TOO_PRIVILEGED:
     "That email belongs to an administrator account, which an intake may not change. They need a separate resident login.",
 };
@@ -109,7 +109,7 @@ const LINK_REASON: Record<string, string> = {
 function linkReason(reason?: string) {
   return (
     (reason ? LINK_REASON[reason] : null) ??
-    "Their account could not be linked automatically. Generate an activation code for them."
+    "Their login could not be linked. Check the email on their record."
   );
 }
 
@@ -238,11 +238,9 @@ function HowToPay({ outcome }: { outcome: RegistrationOutcome }) {
 
 export const ResidentRegisteredSummary = memo(function ResidentRegisteredSummary({
   onClose,
-  onGenerateActivation,
   outcome,
 }: {
   onClose: () => void;
-  onGenerateActivation: (residentId: string) => void;
   outcome: RegistrationOutcome | null;
 }) {
   return (
@@ -278,18 +276,6 @@ export const ResidentRegisteredSummary = memo(function ResidentRegisteredSummary
                     : linkReason(outcome.accountLinkReason)}
                 </span>
               </div>
-
-              {outcome.accountLinked ? null : (
-                <Button
-                  className="w-full"
-                  onClick={() => onGenerateActivation(outcome.residentId)}
-                  type="button"
-                  variant="outline"
-                >
-                  <QrCode className="size-4" />
-                  Generate activation code
-                </Button>
-              )}
 
               {outcome.invoices.length > 0 ? (
                 <div className="space-y-2.5">

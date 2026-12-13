@@ -46,8 +46,22 @@ export const existingResidentRowSchema = z.object({
   roomType: z.string().trim().max(80).default(""),
 });
 
+/**
+ * A line of the sheet: the list's own columns, and the admission form as far as
+ * the hostel can fill it. Left out, each of these stays as the line has it (an
+ * older app never sends them); `null` clears it.
+ */
+export const existingResidentSheetRowSchema = existingResidentRowSchema.extend({
+  details: residentDetailsSchema.nullable().optional(),
+  idDocument: applicantPhotoSchema.nullable().optional(),
+  photo: applicantPhotoSchema.nullable().optional(),
+  residentType: z.enum(["STUDENT", "WORKING_PROFESSIONAL", "OTHER"]).optional(),
+});
+
+export type ExistingResidentSheetRowInput = z.infer<typeof existingResidentSheetRowSchema>;
+
 export const existingResidentRowsSchema = z.object({
-  rows: z.array(existingResidentRowSchema).max(500, "A list can hold 500 residents."),
+  rows: z.array(existingResidentSheetRowSchema).max(500, "A list can hold 500 residents."),
 });
 
 export const existingResidentsFileSchema = z.object({

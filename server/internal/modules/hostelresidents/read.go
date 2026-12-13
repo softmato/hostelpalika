@@ -2,7 +2,6 @@ package hostelresidents
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
@@ -79,15 +78,21 @@ func (s *Service) List(ctx context.Context, q ListQuery, p *authz.Principal) (*L
 }
 
 // openDetails never fails: a blob that will not open reads as nothing on file.
+// What opens is an ordered.Map, its keys as stored.
 func (s *Service) openDetails(blob *string) any {
 	if blob == nil || *blob == "" || s.Personal == nil {
 		return nil
 	}
 	raw, err := s.Personal.Decrypt(*blob)
-	if err != nil || !json.Valid(raw) {
+	if err != nil {
 		return nil
 	}
-	return json.RawMessage(raw)
+	if d, err := ordered.FromJSON(raw); err == nil {
+		if m, ok := d.(ordered.Map); ok {
+			return m
+		}
+	}
+	return nil
 }
 
 var documentLabels = map[string]string{"APPLICANT_ID": "Citizenship or ID", "GUARDIAN_ID": "Guardian's citizenship or ID"}

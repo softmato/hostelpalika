@@ -184,29 +184,3 @@ export function FormQrDialog({ onClose }: { onClose: () => void }) {
     </Dialog>
   );
 }
-
-/** A form's family and local guardian as the resident's own contact records — what the app writes too. */
-export function detailsContacts(details: ResidentDetails | null) {
-  const longEnough = (phone?: string) => (phone ?? "").replace(/\D/g, "").length >= 7;
-  const guardians = (details?.family ?? [])
-    .filter((person) => longEnough(person.phone))
-    .map((person, index) => {
-      const [firstName = "", ...rest] = (person.name ?? "").trim().split(/\s+/);
-
-      return {
-        firstName,
-        isPrimary: index === 0,
-        // The same split the app makes: a one-word name is both.
-        lastName: rest.join(" ") || firstName,
-        phone: person.phone!,
-        relation: person.relation,
-      };
-    });
-  const local = details?.localGuardian;
-  const emergencyContact =
-    local && longEnough(local.phone)
-      ? { isPrimary: true, name: local.name, phone: local.phone!, relation: local.relation }
-      : null;
-
-  return { emergencyContact, guardians };
-}

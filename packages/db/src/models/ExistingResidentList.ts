@@ -37,6 +37,15 @@ const existingResidentRowSchema = new Schema(
     /** Only for the resident's profile. Never used to bill. */
     joinedDate: { default: null, type: Date },
     /**
+     * What the hostel already filled of the admission form, encrypted like
+     * `Resident.detailsData`, with the photo and ID scan when they had them.
+     * Copied onto the resident by "Add all"; the resident fills in the rest.
+     */
+    detailsData: { type: String },
+    photoAssetId: { ref: "FileAsset", type: Schema.Types.ObjectId },
+    idDocumentAssetId: { ref: "FileAsset", type: Schema.Types.ObjectId },
+    residentType: { enum: ["STUDENT", "WORKING_PROFESSIONAL", "OTHER"], type: String },
+    /**
      * The resident this row became. Set the moment it is created, so a retry
      * after a failure half-way through skips it instead of hitting its own phone
      * number as a duplicate.

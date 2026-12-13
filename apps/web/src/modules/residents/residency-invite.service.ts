@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
+import { cardFromAdmissionForm } from "@/modules/residents/card-from-form";
 import { connectToDatabase } from "@/lib/db";
 import { formatBsPeriod } from "@/lib/hostel-day";
 import { Role } from "@/lib/roles";
@@ -204,7 +205,7 @@ export async function acceptResidencyInvite(principal: ApiPrincipal, residentId:
     throw new ResidencyInviteError(
       link.reason === "ACCOUNT_ALREADY_LINKED"
         ? "This account is already a resident somewhere else. Ask your old hostel to move you out first."
-        : "We could not connect your account. Ask your hostel for an activation code.",
+        : "We could not connect your account. Ask your hostel to check the email they have for you.",
       link.reason ?? "RESIDENCY_INVITE_LINK_FAILED",
       409,
     );
@@ -215,6 +216,9 @@ export async function acceptResidencyInvite(principal: ApiPrincipal, residentId:
   if (!user) {
     throw new ResidencyInviteError("Your account was not found.", "USER_NOT_FOUND", 404);
   }
+
+  // What the hostel already filled in is on their ID card when they reach it.
+  await cardFromAdmissionForm(resident._id, asking.user._id);
 
   return { residentId: resident._id.toString(), session: await issueSessionForUser(user) };
 }

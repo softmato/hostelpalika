@@ -247,7 +247,7 @@ func ResidentRegistered(in RegisteredInput) Content {
 		}
 		signIn = "Your account is ready on " + EscapeHTML(addr) + ". Log in with Google, or tap “Forgot password” on the login page to set one."
 	default:
-		signIn = "To use the app, ask the hostel for your code."
+		signIn = "To use the app, sign up or log in with this email address."
 	}
 	var body []string
 	for _, b := range []string{

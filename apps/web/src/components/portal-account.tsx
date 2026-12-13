@@ -3,6 +3,7 @@
 import { apiFetch } from "@/lib/api-url";
 import { BadgePlus, ChevronDown, LockKeyhole, LogOut, QrCode, Smartphone, Users } from "@/components/icons";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { checkAuthWithRefresh } from "@/lib/auth-check";
@@ -179,6 +180,18 @@ export function PortalAccount({
   // The platform header is not a "clean" one, but it holds every hostel's data:
   // its PIN lock is offered and set from here too (owner, 2026-11-09).
   const pinActions = showPortalActions || tone === "platform";
+  const pathname = usePathname();
+  /*
+   * A resident's portal opens once their ID card is complete. SOS never waits
+   * for a form, and a temporary access login is not the resident.
+   */
+  const needsIdCard = Boolean(
+    tone === "resident" &&
+      user?.role === "RESIDENT" &&
+      !user.userResidentId &&
+      !user.viaTemporaryCredential &&
+      !pathname?.startsWith("/resident/sos"),
+  );
 
   const loadCurrentUser = useCallback(async () => {
     try {
@@ -440,7 +453,28 @@ export function PortalAccount({
         </div>
       ) : null}
 
-      <ResidentIdentityCenter onProfileSaved={loadCurrentUser} />
+      <ResidentIdentityCenter
+        onProfileSaved={loadCurrentUser}
+        required={needsIdCard}
+        requiredActions={
+          <>
+            <Link
+              className="inline-flex h-9 items-center rounded-lg bg-destructive px-3 text-sm font-semibold text-white"
+              href="/resident/sos"
+            >
+              SOS
+            </Link>
+            <button
+              className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-60"
+              disabled={isLoggingOut}
+              onClick={handleLogout}
+              type="button"
+            >
+              Log out
+            </button>
+          </>
+        }
+      />
       {showPortalActions ? (
         <GetAppDialog open={getAppOpen} onOpenChange={setGetAppOpen} />
       ) : null}
@@ -451,7 +485,8 @@ export function PortalAccount({
             if (!open) setPinSetup(null);
           }}
           onSaved={() => setUser((current) => (current ? { ...current, hasLockPin: true } : current))}
-          open={pinSetup !== null}
+          // The card comes first: two dialogs would fight over the keyboard.
+          open={pinSetup !== null && !needsIdCard}
         />
       ) : null}
     </div>

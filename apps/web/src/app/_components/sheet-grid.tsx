@@ -2,7 +2,9 @@
 
 import { Trash2, X } from "@/components/icons";
 import {
+  memo,
   useEffect,
+  useRef,
   type ClipboardEvent,
   type FocusEvent,
   type HTMLAttributes,
@@ -23,15 +25,19 @@ import { cn } from "@/lib/utils";
  */
 
 export type SheetGridColumn = {
+  /** The box is a button rather than text: what it says for its value. Pressed, it calls `onCellPress`; Delete clears it. */
+  button?: (value: string) => { filled: boolean; label: string };
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
   key: string;
   label: string;
   /** Dropdown choices for the cell's current value. A text box when absent. */
-  options?: (value: string) => { label: string; value: string }[];
+  options?: (value: string) => { disabled?: boolean; label: string; value: string }[];
   /** Shown in the first line's empty box, as an example. */
   placeholder?: string;
   /** Filled in by the system — shown, never typed in. */
   readOnly?: boolean;
+  /** Marked `*` in the header. */
+  required?: boolean;
   width: number;
 };
 
@@ -60,6 +66,8 @@ type Props<Row extends SheetGridRow> = {
   marker?: (row: Row) => ReactNode;
   onActiveChange: (cell: SheetCell) => void;
   onCellChange: (row: Row, column: string, value: string) => void;
+  /** A `button` box was pressed. */
+  onCellPress?: (row: Row, column: string) => void;
   /** Shows the sheet as a dialog over the page, with a close button. Without it, the sheet is the page. */
   onClose?: () => void;
   /** Adds lines under the last one when the cursor moves past it. */
@@ -87,7 +95,7 @@ const cellInput =
 const NUMBER_WIDTH = 48;
 
 function cellAt(row: number, column: number) {
-  return document.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-cell="${row}:${column}"]`);
+  return document.querySelector<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>(`[data-cell="${row}:${column}"]`);
 }
 
 export function focusCell(row: number, column: number) {
@@ -102,6 +110,177 @@ function cellOf(target: EventTarget | null) {
 
   return at ? { column: at[1]!, row: at[0]! } : null;
 }
+
+/** What a line needs of the grid's callbacks; read at the time of the event, so they never redraw a line. */
+type LineActions = {
+  change: (row: SheetGridRow, column: string, value: string) => void;
+  press: (row: SheetGridRow, column: string) => void;
+  remove: (row: SheetGridRow) => void;
+};
+
+type LineProps = {
+  actions: { current: LineActions };
+  active: boolean;
+  columns: readonly SheetGridColumn[];
+  /** The flagged columns and the cells' titles, as text so an unchanged line compares equal. */
+  flags: string;
+  held: boolean;
+  locked: boolean;
+  mark: ReactNode;
+  note: string | null;
+  number: number;
+  removable: boolean;
+  row: SheetGridRow;
+  rowIndex: number;
+  titles: string;
+};
+
+/** `mark` is drawn anew each time; a line with the same one has the same `row` too. */
+function sameLine(a: LineProps, b: LineProps) {
+  return (Object.keys(a) as (keyof LineProps)[]).every((key) =>
+    key === "mark" ? Boolean(a.mark) === Boolean(b.mark) : a[key] === b[key],
+  );
+}
+
+/** One line. Typing in a box redraws its own line, not a sheet of two thousand boxes. */
+const Line = memo(function Line({
+  actions,
+  active,
+  columns,
+  flags,
+  held,
+  locked,
+  mark,
+  note,
+  number,
+  removable,
+  row,
+  rowIndex,
+  titles,
+}: LineProps) {
+  const flagged = new Set(flags.split("\n"));
+  const titleOf = titles.split("\n");
+
+  return (
+    <tr className="group">
+      <td
+        className={cn(
+          "sticky left-0 z-10 border-b border-r border-border bg-muted px-1 text-center text-[11px] text-muted-foreground",
+          // A layer over the solid fill, so the pinned column stays opaque.
+          note && "bg-linear-to-r from-warning/25 to-warning/25 text-foreground",
+          active && "font-semibold text-brand-teal",
+        )}
+      >
+        <span className="group-hover:hidden">{mark ?? number}</span>
+        {locked || !removable ? (
+          <span className="hidden group-hover:inline">{number}</span>
+        ) : (
+          <button
+            aria-label={`Remove line ${number}`}
+            className="mx-auto hidden text-muted-foreground hover:text-destructive group-hover:block"
+            onClick={() => actions.current.remove(row)}
+            tabIndex={-1}
+            type="button"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        )}
+      </td>
+      {columns.map((column, columnIndex) => {
+        const value = row.cells[column.key] ?? "";
+        const choices = column.options?.(value);
+        const cellProps = {
+          "aria-label": `${column.label}, line ${number}`,
+          "data-cell": `${rowIndex}:${columnIndex}`,
+          disabled: held,
+        };
+
+        let control;
+
+        if (column.button) {
+          const { filled, label } = column.button(value);
+
+          control = (
+            <button
+              {...cellProps}
+              aria-label={`${column.label}, line ${number}: ${label}`}
+              className={cn(cellInput, "text-left", !filled && "text-muted-foreground")}
+              onClick={() => (locked ? undefined : actions.current.press(row, column.key))}
+              type="button"
+            >
+              {label}
+            </button>
+          );
+        } else if (locked || column.readOnly) {
+          const shown = choices?.find((option) => option.value === value)?.label ?? value;
+
+          control = (
+            <input
+              {...cellProps}
+              className={cn(cellInput, held && "cursor-not-allowed")}
+              readOnly
+              value={shown}
+            />
+          );
+        } else if (choices) {
+          control = (
+            <select
+              {...cellProps}
+              className={cellInput}
+              onChange={(event) => actions.current.change(row, column.key, event.target.value)}
+              value={value}
+            >
+              {choices.some((option) => option.value === "") ? null : <option disabled hidden value="" />}
+              {choices.map((option) => (
+                <option disabled={option.disabled} key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          );
+        } else {
+          control = (
+            <input
+              {...cellProps}
+              className={cellInput}
+              inputMode={column.inputMode}
+              onChange={(event) => actions.current.change(row, column.key, event.target.value)}
+              placeholder={rowIndex === 0 ? column.placeholder : undefined}
+              value={value}
+            />
+          );
+        }
+
+        return (
+          <td
+            className={cn(
+              "border-b border-r border-border bg-background p-0",
+              columnIndex === 0 && "sticky left-12 z-10",
+            )}
+            key={column.key}
+            title={titleOf[columnIndex] || undefined}
+          >
+            {/* The tint sits inside, so the pinned first column stays solid when scrolled under. */}
+            <div
+              className={cn(
+                note ? "bg-warning/15" : (locked || column.readOnly) && "bg-muted/50",
+                flagged.has(column.key) && "ring-1 ring-inset ring-warning",
+              )}
+            >
+              {control}
+            </div>
+            {note && columnIndex === 0 ? (
+              <span className="pointer-events-none absolute right-1 top-1/2 max-w-[75%] -translate-y-1/2 truncate rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold text-foreground ring-1 ring-warning">
+                {note}
+              </span>
+            ) : null}
+          </td>
+        );
+      })}
+      <td className="border-b border-border" />
+    </tr>
+  );
+}, sameLine);
 
 export function SheetGrid<Row extends SheetGridRow>({
   actions,
@@ -118,6 +297,7 @@ export function SheetGrid<Row extends SheetGridRow>({
   marker,
   onActiveChange,
   onCellChange,
+  onCellPress,
   onClose,
   onGrow,
   onLeave,
@@ -130,6 +310,17 @@ export function SheetGrid<Row extends SheetGridRow>({
   summary,
   title,
 }: Props<Row>) {
+  const lineActions = useRef<LineActions>({ change: () => {}, press: () => {}, remove: () => {} });
+
+  useEffect(() => {
+    // The rows handed to a line are this grid's own `rows`.
+    lineActions.current = {
+      change: (row, column, value) => onCellChange(row as Row, column, value),
+      press: (row, column) => onCellPress?.(row as Row, column),
+      remove: (row) => onRemove?.(row as Row),
+    };
+  });
+
   const sheetWidth = NUMBER_WIDTH + columns.reduce((sum, column) => sum + column.width, 0);
 
   useEffect(() => {
@@ -285,7 +476,15 @@ export function SheetGrid<Row extends SheetGridRow>({
                   )}
                   key={column.key}
                 >
-                  <span className="block truncate">{column.label}</span>
+                  <span className="block truncate">
+                    {column.label}
+                    {column.required ? (
+                      <span className="text-destructive">
+                        <span aria-hidden> *</span>
+                        <span className="sr-only">, required</span>
+                      </span>
+                    ) : null}
+                  </span>
                 </th>
               ))}
               <th className="sticky top-0 z-20 border-b border-border bg-muted" />
@@ -300,109 +499,22 @@ export function SheetGrid<Row extends SheetGridRow>({
               const mark = marker?.(row);
 
               return (
-                <tr className="group" key={row.key}>
-                  <td
-                    className={cn(
-                      "sticky left-0 z-10 border-b border-r border-border bg-muted px-1 text-center text-[11px] text-muted-foreground",
-                      // A layer over the solid fill, so the pinned column stays opaque.
-                      note && "bg-linear-to-r from-warning/25 to-warning/25 text-foreground",
-                      active.row === rowIndex && "font-semibold text-brand-teal",
-                    )}
-                  >
-                    <span className="group-hover:hidden">{mark ?? number}</span>
-                    {locked || !onRemove ? (
-                      <span className="hidden group-hover:inline">{number}</span>
-                    ) : (
-                      <button
-                        aria-label={`Remove line ${number}`}
-                        className="mx-auto hidden text-muted-foreground hover:text-destructive group-hover:block"
-                        onClick={() => onRemove(row)}
-                        tabIndex={-1}
-                        type="button"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    )}
-                  </td>
-                  {columns.map((column, columnIndex) => {
-                    const value = row.cells[column.key] ?? "";
-                    const choices = column.options?.(value);
-                    const cellProps = {
-                      "aria-label": `${column.label}, line ${number}`,
-                      "data-cell": `${rowIndex}:${columnIndex}`,
-                      disabled: held,
-                    };
-
-                    let control;
-
-                    if (locked || column.readOnly) {
-                      const shown = choices?.find((option) => option.value === value)?.label ?? value;
-
-                      control = (
-                        <input
-                          {...cellProps}
-                          className={cn(cellInput, held && "cursor-not-allowed")}
-                          readOnly
-                          value={shown}
-                        />
-                      );
-                    } else if (choices) {
-                      control = (
-                        <select
-                          {...cellProps}
-                          className={cellInput}
-                          onChange={(event) => onCellChange(row, column.key, event.target.value)}
-                          value={value}
-                        >
-                          <option disabled hidden value="" />
-                          {choices.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      );
-                    } else {
-                      control = (
-                        <input
-                          {...cellProps}
-                          className={cellInput}
-                          inputMode={column.inputMode}
-                          onChange={(event) => onCellChange(row, column.key, event.target.value)}
-                          placeholder={rowIndex === 0 ? column.placeholder : undefined}
-                          value={value}
-                        />
-                      );
-                    }
-
-                    return (
-                      <td
-                        className={cn(
-                          "border-b border-r border-border bg-background p-0",
-                          columnIndex === 0 && "sticky left-12 z-10",
-                        )}
-                        key={column.key}
-                        title={cellTitle?.(row, column.key)}
-                      >
-                        {/* The tint sits inside, so the pinned first column stays solid when scrolled under. */}
-                        <div
-                          className={cn(
-                            note ? "bg-warning/15" : (locked || column.readOnly) && "bg-muted/50",
-                            isFlagged?.(row, column.key) && "ring-1 ring-inset ring-warning",
-                          )}
-                        >
-                          {control}
-                        </div>
-                        {note && columnIndex === 0 ? (
-                          <span className="pointer-events-none absolute right-1 top-1/2 max-w-[75%] -translate-y-1/2 truncate rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold text-foreground ring-1 ring-warning">
-                            {note}
-                          </span>
-                        ) : null}
-                      </td>
-                    );
-                  })}
-                  <td className="border-b border-border" />
-                </tr>
+                <Line
+                  actions={lineActions}
+                  active={active.row === rowIndex}
+                  columns={columns}
+                  flags={columns.filter((column) => isFlagged?.(row, column.key)).map((column) => column.key).join("\n")}
+                  held={held}
+                  key={row.key}
+                  locked={locked}
+                  mark={mark}
+                  note={note}
+                  number={number}
+                  removable={Boolean(onRemove)}
+                  row={row}
+                  rowIndex={rowIndex}
+                  titles={cellTitle ? columns.map((column) => cellTitle(row, column.key) ?? "").join("\n") : ""}
+                />
               );
             })}
           </tbody>

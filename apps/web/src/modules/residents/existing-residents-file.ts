@@ -3,12 +3,19 @@ import * as XLSX from "xlsx";
 import { addBsMonths } from "@/lib/hostel-day";
 
 import {
+  readBirthDate,
+  readBloodGroup,
   readBsMonth,
+  readChoice,
   readJoinedDate,
   readMonthsDue,
   readPhone,
   readRupees,
 } from "@/lib/residents/existing-residents-cells";
+import { cleanCell, FORM_COLUMNS, PEOPLE, rowDetails } from "@/lib/residents/existing-residents-sheet-model";
+import type { ListRow } from "@/lib/residents/existing-residents.types";
+import { FOOD_OPTIONS, GENDER_OPTIONS, RESIDENT_TYPES } from "@/lib/residents/resident-details-form";
+import type { ResidentDetails } from "@/lib/residents/resident-details.validation";
 
 /**
  * The Excel file a hostel fills in with the people already living there
@@ -31,6 +38,7 @@ import {
 
 export type ExistingResidentFileRow = {
   depositPaid: number;
+  details: ResidentDetails | null;
   email: string;
   fullName: string;
   joinedDate: Date | null;
@@ -38,6 +46,7 @@ export type ExistingResidentFileRow = {
   oldDues: number;
   paidTill: string | null;
   phone: string;
+  residentType?: ListRow["residentType"];
   roomNumber: string;
   roomType: string;
 };
@@ -58,47 +67,77 @@ export class ExistingResidentFileError extends Error {
  * a number anybody holding the notebook can answer. `paidTill` is not in the
  * template but is still read, for a sheet somebody made with a month in it.
  */
-type ColumnKey = keyof ExistingResidentFileRow | "monthsDue";
+type FormKey = (typeof FORM_COLUMNS)[number]["key"];
+type ListKey = Exclude<keyof ExistingResidentFileRow, "details" | "residentType"> | "monthsDue";
+type ColumnKey = FormKey | ListKey;
+type Column = { key: ColumnKey; label: string };
 
-/** The header each column is written with, in the order it appears. */
-export const EXISTING_RESIDENT_COLUMNS: { key: ColumnKey; label: string }[] = [
-  { key: "fullName", label: "Full name" },
-  { key: "phone", label: "Phone" },
-  { key: "roomType", label: "Room type" },
+/** The header each column is written with, in the order it appears. `*` is needed; the reader skips it. */
+export const EXISTING_RESIDENT_COLUMNS: Column[] = [
+  { key: "fullName", label: "Full name *" },
+  { key: "phone", label: "Phone *" },
+  { key: "roomType", label: "Room type *" },
   // Filled by a formula from the room type; read back, never used — rent is the rate card's.
   { key: "monthlyRent", label: "Monthly rent (Rs)" },
   { key: "depositPaid", label: "Deposit paid (Rs)" },
-  { key: "monthsDue", label: "Months due" },
+  { key: "monthsDue", label: "Months due *" },
   { key: "oldDues", label: "Old dues (Rs)" },
   { key: "joinedDate", label: "Joined date" },
   { key: "email", label: "Email" },
 ];
 
 /**
- * Written last, and only for a hostel that keeps floors and rooms — last, so a
- * sheet copied from the older template still pastes into the same columns.
+ * Written only for a hostel that keeps floors and rooms, after the columns
+ * above — so a sheet copied from the older template still pastes into the same
+ * columns. The admission form (`FORM_COLUMNS`) comes after it.
  */
-const ROOM_NUMBER_COLUMN: { key: ColumnKey; label: string } = { key: "roomNumber", label: "Room no." };
+const ROOM_NUMBER_COLUMN: Column = { key: "roomNumber", label: "Room no. *" };
 
 /** Columns read but not always written, in the same shape. */
-const EXTRA_COLUMNS: { key: ColumnKey; label: string }[] = [
+const EXTRA_COLUMNS: Column[] = [
   { key: "paidTill", label: "Rent paid till" },
   ROOM_NUMBER_COLUMN,
+  ...FORM_COLUMNS,
 ];
 
 /** Other ways people write the same header. Compared with letters only. */
-const HEADER_ALIASES: Record<ColumnKey, string[]> = {
-  depositPaid: ["depositpaid", "deposit", "securitydeposit", "depositamount"],
-  email: ["email", "emailaddress", "mail"],
-  fullName: ["fullname", "name", "residentname", "studentname"],
-  joinedDate: ["joineddate", "joined", "joiningdate", "joindate", "moveindate", "admissiondate"],
-  monthlyRent: ["monthlyrent", "rent", "monthlyfee", "fee", "rentamount"],
-  monthsDue: ["monthsdue", "monthdue", "monthsnotpaid", "unpaidmonths", "duemonths", "monthsunpaid"],
-  oldDues: ["olddues", "dues", "due", "dueamount", "remaining", "baki"],
-  paidTill: ["rentpaidtill", "paidtill", "paiduntil", "rentpaidupto", "paidupto", "paidtillmonth"],
-  phone: ["phone", "phonenumber", "mobile", "mobilenumber", "contact", "contactnumber"],
-  roomNumber: ["roomno", "roomnumber", "roomnum", "roomnos"],
-  roomType: ["roomtype", "room", "roomcategory"],
+const HEADER_ALIASES: Partial<Record<ColumnKey, string[]>> = {
+  bloodGroup: ["blood"],
+  citizenshipIssuedAt: ["idissuedat", "citizenshipissueplace", "issueplace"],
+  citizenshipIssuedOn: ["citizenshipissuedate", "issuedate"],
+  citizenshipNo: ["idno", "citizenshipno", "citizenshipnumber", "nidnumber", "nidno"],
+  dateOfBirth: ["dob", "birthdate", "birthday"],
+  depositPaid: ["deposit", "securitydeposit", "depositamount"],
+  email: ["emailaddress", "mail"],
+  fatherName: ["father", "fathername"],
+  fatherOccupation: ["fatherwork", "fathersoccupation", "fatheroccupation"],
+  fatherPhone: ["fatherphone", "fathersnumber", "fathersmobile"],
+  food: ["diet", "foodpreference"],
+  fullName: ["name", "residentname", "studentname"],
+  gender: ["sex"],
+  institution: ["school", "institution", "collegename"],
+  joinedDate: ["joined", "joiningdate", "joindate", "moveindate", "admissiondate"],
+  levelOfStudy: ["level", "course"],
+  localAddress: ["guardianaddress"],
+  localName: ["guardian", "guardianname", "localguardianname"],
+  localPhone: ["guardianphone", "guardiannumber"],
+  localRelation: ["relation", "guardianrelation"],
+  medicalNotes: ["disease", "medicalnotes", "healthproblem"],
+  monthlyRent: ["rent", "monthlyfee", "fee", "rentamount"],
+  monthsDue: ["monthdue", "monthsnotpaid", "unpaidmonths", "duemonths", "monthsunpaid"],
+  motherName: ["mother", "mothername"],
+  motherOccupation: ["motherwork", "mothersoccupation", "motheroccupation"],
+  motherPhone: ["motherphone", "mothersnumber", "mothersmobile"],
+  municipality: ["city"],
+  oldDues: ["dues", "due", "dueamount", "remaining", "baki"],
+  paidTill: ["paidtill", "paiduntil", "rentpaidupto", "paidupto", "paidtillmonth"],
+  phone: ["phonenumber", "mobile", "mobilenumber", "contact", "contactnumber"],
+  residentType: ["occupation"],
+  roomNumber: ["roomnumber", "roomnum", "roomnos"],
+  roomType: ["room", "roomcategory"],
+  spouseName: ["spouse"],
+  tole: ["address", "permanentaddress", "street"],
+  wardNo: ["ward", "wardnumber"],
 };
 
 const MAX_ROWS = 500;
@@ -119,7 +158,7 @@ function columnFor(header: string): ColumnKey | null {
   }
 
   for (const column of [...EXISTING_RESIDENT_COLUMNS, ...EXTRA_COLUMNS]) {
-    if (HEADER_ALIASES[column.key].includes(key)) {
+    if (headerKey(column.label) === key || HEADER_ALIASES[column.key]?.includes(key)) {
       return column.key;
     }
   }
@@ -196,6 +235,14 @@ function headerRowColumns(row: unknown[] | undefined): Map<number, ColumnKey> {
   return columns;
 }
 
+/** The form's boxes with fixed choices, read however they were written. */
+const CHOICES: Partial<Record<FormKey, (text: string) => string | null | undefined>> = {
+  bloodGroup: readBloodGroup,
+  food: (text) => readChoice(text, FOOD_OPTIONS),
+  gender: (text) => readChoice(text, GENDER_OPTIONS),
+  residentType: (text) => readChoice(text, RESIDENT_TYPES),
+};
+
 /**
  * `currentPeriod` turns "2 months due" into the month the rent is paid till,
  * **at the moment the file is read** — so a list filled on Aswin 30 and added on
@@ -266,8 +313,33 @@ export function readExistingResidentsFile(
     }
     if (joined === undefined) cannotRead("Joined date", value("joinedDate"));
 
+    // The admission form, as far as the file has it.
+    const born = readBirthDate(value("dateOfBirth"));
+    const form: Partial<Record<FormKey, string>> = {};
+
+    if (born === undefined) cannotRead("Date of birth", value("dateOfBirth"));
+
+    for (const { key, label } of FORM_COLUMNS) {
+      const text = value(key);
+
+      if (!text || key === "dateOfBirth") continue;
+
+      const read = CHOICES[key];
+      const answer = read ? read(text) : cleanCell(key, text);
+
+      if (answer) form[key] = answer;
+      else cannotRead(label, text);
+    }
+
+    for (const { label, name, rest } of PEOPLE) {
+      if ((form[name as FormKey] ?? "").length < 2 && rest.some((key) => form[key as FormKey])) {
+        notes.push(`Line ${lineNumber}: the ${label} has no name, so their details were left out.`);
+      }
+    }
+
     rows.push({
       depositPaid: deposit ?? 0,
+      details: rowDetails(form, born),
       email: value("email").toLowerCase(),
       fullName: value("fullName").replace(/\s+/g, " "),
       joinedDate: joined ?? null,
@@ -275,6 +347,7 @@ export function readExistingResidentsFile(
       oldDues: dues ?? 0,
       paidTill: typeof paidTill === "string" ? paidTill : null,
       phone: readPhone(value("phone")),
+      ...(form.residentType ? { residentType: form.residentType as ListRow["residentType"] } : {}),
       roomNumber: value("roomNumber"),
       roomType: value("roomType"),
     });
@@ -299,7 +372,8 @@ export function buildExistingResidentsTemplate(input: {
 }): Buffer {
   const book = XLSX.utils.book_new();
   const withRooms = Boolean(input.roomNumbers?.length);
-  const columns = [...EXISTING_RESIDENT_COLUMNS, ...(withRooms ? [ROOM_NUMBER_COLUMN] : [])];
+  const listColumns = [...EXISTING_RESIDENT_COLUMNS, ...(withRooms ? [ROOM_NUMBER_COLUMN] : [])];
+  const columns = [...listColumns, ...FORM_COLUMNS];
   const exampleRooms = withRooms ? [input.roomNumbers![0], input.roomNumbers![1] ?? input.roomNumbers![0]] : [];
 
   const firstRoom = input.roomTypes[0];
@@ -307,6 +381,7 @@ export function buildExistingResidentsTemplate(input: {
     [`Residents already living in ${input.hostelName}`],
     [],
     ["Fill one line for each resident on the Residents sheet. Do not change the first line."],
+    ["Columns with * are needed. The resident fills what you leave empty when they open the portal."],
     [],
     ["Column", "What to write", "Needed"],
     ["Full name", "First and last name", "Yes"],
@@ -325,13 +400,20 @@ export function buildExistingResidentsTemplate(input: {
       "Date they joined, like 2082-04-15 (Nepali date). Empty = the 1st of the month their rent is paid till",
       "No",
     ],
-    ["Email", "Their email, if they use one", "No"],
+    ["Email", "Their email. They open the portal with it", "No"],
     ...(withRooms
       ? [["Room no.", `Their room number, like ${input.roomNumbers![0]}. The room type can be left empty then`, "Yes"]]
       : []),
+    ["Date of birth", "Like 2061-04-15 (Nepali date) or 2004-07-30 (English date)", "No"],
+    ["Gender", "Male, Female or Other", "No"],
+    ["They are a", "Student, Working professional or Other", "No"],
+    ["Blood group", "Like O+ or AB-", "No"],
+    ["Food", "Vegetarian, Only egg or Non-veg", "No"],
+    ["All other columns", "The same as your admission form", "No"],
+    ["Photo and ID document", "Not in this file. Add them in the sheet on the website, or the resident adds them", "No"],
     [],
     ["Example"],
-    columns.map((column) => column.label),
+    listColumns.map((column) => column.label),
     ["Ram Thapa", "9841234567", firstRoom?.roomType ?? "Double", firstRoom?.monthlyRent ?? "", "10000", "1", "2500", "2082-04-15", "", ...exampleRooms.slice(0, 1)],
     ["Sita KC", "9801234567", firstRoom?.roomType ?? "Double", firstRoom?.monthlyRent ?? "", "10000", "0", "", "", "", ...exampleRooms.slice(1)],
     [],
@@ -358,7 +440,7 @@ export function buildExistingResidentsTemplate(input: {
       };
     }
 
-    residents["!ref"] = `A1:${withRooms ? "J" : "I"}${MAX_ROWS + 1}`;
+    residents["!ref"] = `A1:${XLSX.utils.encode_cell({ c: columns.length - 1, r: MAX_ROWS })}`;
   }
 
   residents["!cols"] = [
@@ -372,6 +454,7 @@ export function buildExistingResidentsTemplate(input: {
     { wch: 14 },
     { wch: 28 },
     ...(withRooms ? [{ wch: 10 }] : []),
+    ...FORM_COLUMNS.map(() => ({ wch: 20 })),
   ];
 
   const help = XLSX.utils.aoa_to_sheet(helpRows);

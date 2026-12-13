@@ -10,6 +10,7 @@ import {
   addExistingResidents,
   addExistingResidentsFile,
   addScannedExistingResident,
+  checkExistingResidentRows,
   clearExistingResidents,
   existingResidentsTemplate,
   getExistingResidents,
@@ -110,6 +111,18 @@ function handlers(resolve: Resolve) {
           const { hostelId, principal } = await resolve(request, context);
 
           return successResponse(await addExistingResidents(hostelId, principal), "Residents added");
+        } catch (error) {
+          return handleRouteError(error);
+        }
+      },
+    },
+    check: {
+      POST: async (request: NextRequest, context: RouteContext) => {
+        try {
+          const { hostelId } = await resolve(request, context);
+          const { rows } = existingResidentRowsSchema.parse(await request.json());
+
+          return successResponse(await checkExistingResidentRows(hostelId, rows), "List checked");
         } catch (error) {
           return handleRouteError(error);
         }

@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType } from "r
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { currency } from "@/app/_components/shared-ui";
-import { ApiRequestError, browserApi } from "@/lib/browser-api";
+import { ApiRequestError, browserApi, browserAsk } from "@/lib/browser-api";
 import { downloadFile } from "@/lib/downloads/downloader";
 import { cn } from "@/lib/utils";
 import type { CheckResult, ListRow } from "@/lib/residents/existing-residents.types";
@@ -50,21 +50,9 @@ type Props = {
   tone: "admin" | "platform";
 };
 
-function toPayload(rows: SheetOutRow[]) {
-  return rows.map((row) => ({
-    depositPaid: row.depositPaid,
-    email: row.email,
-    fullName: row.fullName,
-    ...(row.id ? { id: row.id } : {}),
-    joinedDate: row.joinedDate,
-    monthlyRent: row.monthlyRent,
-    oldDues: row.oldDues,
-    partPaid: row.partPaid,
-    paidTill: row.paidTill,
-    phone: row.phone,
-    roomNumber: row.roomNumber,
-    roomType: row.roomType,
-  }));
+/** The page's own lines, as the list takes them back: their photo and ID are on the server already. */
+function unchanged(rows: ListRow[]): SheetOutRow[] {
+  return rows.map(({ idDocument: _, photo: __, residentId: ___, ...row }) => row);
 }
 
 function readAsBase64(file: File) {
@@ -162,7 +150,7 @@ export function ExistingResidentsPanel({ apiBase, tone }: Props) {
 
   async function save(next: SheetOutRow[]) {
     const result = await browserApi<ExistingResidentsView>(apiBase, {
-      body: JSON.stringify({ rows: toPayload(next) }),
+      body: JSON.stringify({ rows: next }),
       method: "PUT",
     });
 
@@ -227,7 +215,7 @@ export function ExistingResidentsPanel({ apiBase, tone }: Props) {
 
   function removeRow(id: string) {
     void run("check", async () => {
-      await save(rows.filter((row) => row.id !== id));
+      await save(unchanged(rows.filter((row) => row.id !== id)));
     });
   }
 
@@ -310,6 +298,13 @@ export function ExistingResidentsPanel({ apiBase, tone }: Props) {
           currentPeriod={period}
           hostelName={view.hostel.name}
           numberedRooms={view.numberedRooms ?? null}
+          onCheck={(next, signal) =>
+            browserAsk<CheckResult>(`${apiBase}/check`, {
+              body: JSON.stringify({ rows: next }),
+              method: "POST",
+              signal,
+            })
+          }
           onClose={() => setSheetAt(null)}
           onSave={async (next) => {
             const result = await save(next);
@@ -603,7 +598,7 @@ export function ExistingResidentsPanel({ apiBase, tone }: Props) {
           <div className="flex gap-2">
             <RoleButton
               disabled={busy !== null}
-              onClick={() => void run("check", async () => void (await save(rows)))}
+              onClick={() => void run("check", async () => void (await save(unchanged(rows))))}
               tone={tone}
               type="button"
               variant="outline"

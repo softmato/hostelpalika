@@ -41,6 +41,18 @@ Plain English that eSewa, Khalti and Nepali banks already use. No US finance wor
 | Old dues (Rs) | No | Blank = 0 |
 | Joined date | No | Only for the profile; never billed |
 | Email | No | Used to connect their app account if they have one |
+| Room no. | Yes, when the hostel keeps floors and rooms | The room type can be left empty then |
+| The admission form | No | Date of birth, gender, what they are, father, mother, spouse, local guardian, address, ID number, college, blood group, food, any disease. Same labels as the sheet (`FORM_COLUMNS`) |
+
+Needed columns carry a `*` in the file and in the sheet. Whatever is left empty the
+resident fills on their ID card, which their portal asks for before anything else.
+
+The sheet has two more columns the file cannot hold: **Photo** and **ID document**.
+Click to upload, or leave it and the resident adds it.
+
+The sheet also says how many beds of each room type (and each room) are left, less the
+lines already in it, and checks every box as it is typed (`POST …/existing/check`, the
+same check, nothing saved).
 
 ## Rules
 
@@ -213,6 +225,7 @@ Rules:
 
 | Date | Item | Note |
 |---|---|---|
+| 2026-12-13 | Sheet = admission form | The sheet, its Excel file and both servers carry the admission form's columns, photo and ID scan (or "Resident adds it"). Room type shows beds left; needed columns are starred; `…/existing/check` checks rows live without saving. The details become the resident's contacts and pre-fill their ID card, whichever way they get in (email match, invite, or the emailed link). A resident's portal (web and app) stays shut until that card is complete; SOS and signing out never do. Staff no longer see activation codes: the right email on the record is the way in; the emailed link and `/resident-activation` still work. The web register form follows the app's order. Recorded on TS, replayed on Go (`admin-residents-existing/sheet.json`). Not seen in a browser or on a device. |
 | 2026-10-01 | 14–18 | Join link and part paid. Web 3151 tests, mobile lib 1444, typecheck and lint clean on both. Not run live or on a device. Also put `/api/v1/hostel-admin/kyc/**` on the pdf-lib tracing list (the guard test was failing on main). |
 | 2026-09-14 | 3 | Excel that is not activated opens the template read-only. Web: "Fill in sheet" opens a full-screen Excel-style grid (`existing-residents-sheet.tsx`, logic in `existing-residents-sheet-model.ts`) — arrow keys/Enter move, rows paste from any sheet, joined date typed as a Nepali date, saves straight to the list. The page list is now read-only: problems on one line under the row, click a line to fix it in the sheet. Cell readers moved to `existing-residents-cells.ts` so the browser uses the same reading as the file. Tests. |
 | 2026-09-14 | 13 | Confirm step on web and app; congratulations email with certified receipts and the Resident Offer Program. Web 1591 + 70 route tests, app 35, typecheck and lint clean. Not run live. |

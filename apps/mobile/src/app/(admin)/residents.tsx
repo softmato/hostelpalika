@@ -93,7 +93,7 @@ import { promptKyc, useKycLock } from "@/lib/kyc-lock";
  * ## It edits now, and the argument that said it should not was wrong
  *
  * This block used to read "no edit affordances": registering, moving in and out,
- * changing status and issuing an activation code "all want documents, a deposit
+ * and changing status "all want documents, a deposit
  * figure or a room assignment in front of you", so they lived in the browser.
  * Every one of those is a thing a person does **standing in the hostel**, which
  * is where the phone is and the laptop is not. The rows open

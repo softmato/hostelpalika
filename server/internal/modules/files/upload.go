@@ -4,6 +4,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
+	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
@@ -46,10 +48,28 @@ type Handler struct {
 	r2cfg   config.R2
 	limiter *ratelimit.Limiter
 	claims  Claims
+	guards  *authz.Guards
 }
 
-func NewHandler(db *mongo.Database, r2 *storage.R2, r2cfg config.R2, limiter *ratelimit.Limiter, claims Claims) *Handler {
-	return &Handler{db, r2, r2cfg, limiter, claims}
+func NewHandler(db *mongo.Database, r2 *storage.R2, r2cfg config.R2, limiter *ratelimit.Limiter, claims Claims, guards *authz.Guards) *Handler {
+	return &Handler{db, r2, r2cfg, limiter, claims, guards}
+}
+
+// allow spends one upload from the caller's budget. Staff have their own: a
+// warden filling the residents sheet uploads two files a line.
+func (h *Handler) allow(c *gin.Context) error {
+	if p, err := h.guards.Load(c); err == nil && p != nil && (slices.Contains(authz.HostelStaffRoles, p.Role) || slices.Contains(authz.TeamRoles, p.Role)) {
+		if err := h.limiter.Subject(c, "staff-file-upload", p.UserID, 60, time.Minute); err != nil {
+			return err
+		}
+		return h.limiter.Subject(c, "staff-file-upload-day", p.UserID, 1000, 24*time.Hour)
+	}
+	if err := h.limiter.PublicForm(c, "public-file-upload"); err != nil {
+		return err
+	}
+	// A day's budget on top of the per-minute one: anonymous uploads land in our
+	// buckets, and the minute budget alone allowed tens of GB a day from one IP.
+	return h.limiter.Check(c, "public-file-upload-day", uploadsPerDay, 24*time.Hour)
 }
 
 func (h *Handler) Register(v1 *gin.RouterGroup) { v1.POST("/public/files/upload", h.upload) }
@@ -84,13 +104,7 @@ func (h *Handler) configured(bucket string) bool {
 }
 
 func (h *Handler) upload(c *gin.Context) {
-	if err := h.limiter.PublicForm(c, "public-file-upload"); err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	// A day's budget on top of the per-minute one: anonymous uploads land in our
-	// buckets, and the minute budget alone allowed tens of GB a day from one IP.
-	if err := h.limiter.Check(c, "public-file-upload-day", uploadsPerDay, 24*time.Hour); err != nil {
+	if err := h.allow(c); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

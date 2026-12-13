@@ -52,6 +52,87 @@ type storedRow struct {
 	ResidentID  *bson.ObjectID `bson:"residentId"`
 	RoomNumber  string         `bson:"roomNumber"`
 	RoomType    string         `bson:"roomType"`
+
+	// What the hostel already filled of the admission form; each is kept only when there is one.
+	DetailsData       *string        `bson:"detailsData,omitempty"`
+	PhotoAssetID      *bson.ObjectID `bson:"photoAssetId,omitempty"`
+	IDDocumentAssetID *bson.ObjectID `bson:"idDocumentAssetId,omitempty"`
+	ResidentType      string         `bson:"residentType,omitempty"`
+}
+
+// form is the row's share of the admission form, as fields to store.
+func (r storedRow) form() bson.D {
+	out := bson.D{}
+	if r.DetailsData != nil && *r.DetailsData != "" {
+		out = append(out, bson.E{Key: "detailsData", Value: *r.DetailsData})
+	}
+	if r.PhotoAssetID != nil {
+		out = append(out, bson.E{Key: "photoAssetId", Value: *r.PhotoAssetID})
+	}
+	if r.IDDocumentAssetID != nil {
+		out = append(out, bson.E{Key: "idDocumentAssetId", Value: *r.IDDocumentAssetID})
+	}
+	if r.ResidentType != "" {
+		out = append(out, bson.E{Key: "residentType", Value: r.ResidentType})
+	}
+	return out
+}
+
+// mergeForm is the row's form fields after a save: what was sent wins, a nil
+// takes the field off, and a field not sent stays as stored.
+func mergeForm(stored, sent bson.D) bson.D {
+	out, seen := bson.D{}, map[string]bool{}
+	for _, e := range sent {
+		seen[e.Key] = true
+		if e.Value != nil {
+			out = append(out, e)
+		}
+	}
+	for _, e := range stored {
+		if !seen[e.Key] {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// sentForm claims a sheet line's new uploads and seals its details, before
+// anything is written: a refused file refuses the save whole.
+func (s *Service) sentForm(ctx context.Context, hostel bson.ObjectID, r RowIn) (bson.D, error) {
+	out := bson.D{}
+	if r.HasDetails {
+		sealed, err := s.seal(r.Details)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, bson.E{Key: "detailsData", Value: sealed})
+	}
+	in := CreateIn{Photo: r.Photo}
+	if r.IDDocument != nil {
+		in.Documents = []Upload{{AssetID: r.IDDocument.AssetID, Token: r.IDDocument.Token, Kind: "APPLICANT_ID"}}
+	}
+	photo, docs, err := s.claimUploads(ctx, in, hostel)
+	if err != nil {
+		return nil, err
+	}
+	if r.HasPhoto {
+		e := bson.E{Key: "photoAssetId"}
+		if photo != nil {
+			e.Value = *photo
+		}
+		out = append(out, e)
+	}
+	if r.HasIDDocument {
+		e := bson.E{Key: "idDocumentAssetId"}
+		if len(docs) > 0 {
+			e.Value = docs[0].FileAssetID
+		}
+		out = append(out, e)
+	}
+	if r.ResidentType != "" {
+		out = append(out, bson.E{Key: "residentType", Value: r.ResidentType})
+	}
+	return out, nil
 }
 
 type storedList struct {
@@ -197,7 +278,21 @@ func (s *Service) ExistingView(ctx context.Context, hostel bson.ObjectID) (order
 		check = residents.CheckExistingResidents(rows, cctx).JSON()
 		jr := make([]any, len(rows))
 		for i, r := range rows {
-			jr[i] = r.JSON()
+			row, stored := r.JSON(), list.Rows[i]
+			// Only when filled in: most lines have none of it.
+			if d := s.openDetails(stored.DetailsData); d != nil {
+				row = append(row, ordered.Pair{Key: "details", Value: d})
+			}
+			if stored.IDDocumentAssetID != nil {
+				row = append(row, ordered.Pair{Key: "idDocument", Value: true})
+			}
+			if stored.PhotoAssetID != nil {
+				row = append(row, ordered.Pair{Key: "photo", Value: true})
+			}
+			if stored.ResidentType != "" {
+				row = append(row, ordered.Pair{Key: "residentType", Value: stored.ResidentType})
+			}
+			jr[i] = row
 		}
 		var updated any
 		if list.UpdatedAt != nil {
@@ -239,6 +334,12 @@ type RowIn struct {
 	Details                         ordered.Map
 	Photo                           *Upload
 	Documents                       []Upload
+
+	// A sheet line only (existingResidentSheetRowSchema). Has… says the key was
+	// sent: sent as null it clears, left out the line keeps what it has.
+	IDDocument                          *Upload
+	ResidentType                        string
+	HasDetails, HasPhoto, HasIDDocument bool
 }
 
 func storedFromInput(r RowIn) bson.D {
@@ -318,29 +419,36 @@ func rowDoc(r storedRow) bson.D {
 	if r.ResidentID != nil {
 		resident = *r.ResidentID
 	}
-	return bson.D{{Key: "_id", Value: r.ID}, {Key: "fullName", Value: r.FullName}, {Key: "phone", Value: r.Phone}, {Key: "email", Value: r.Email}, {Key: "roomNumber", Value: r.RoomNumber}, {Key: "roomType", Value: r.RoomType},
+	return append(bson.D{{Key: "_id", Value: r.ID}, {Key: "fullName", Value: r.FullName}, {Key: "phone", Value: r.Phone}, {Key: "email", Value: r.Email}, {Key: "roomNumber", Value: r.RoomNumber}, {Key: "roomType", Value: r.RoomType},
 		{Key: "monthlyRent", Value: rent}, {Key: "depositPaid", Value: r.DepositPaid}, {Key: "paidTill", Value: paid}, {Key: "oldDues", Value: r.OldDues}, {Key: "partPaid", Value: r.PartPaid},
-		{Key: "joinedDate", Value: joined}, {Key: "residentId", Value: resident}}
+		{Key: "joinedDate", Value: joined}, {Key: "residentId", Value: resident}}, r.form()...)
 }
 
 // SaveRows is saveExistingResidentRows.
 func (s *Service) SaveRows(ctx context.Context, hostel bson.ObjectID, rows []RowIn, p *authz.Principal) (ordered.Map, error) {
+	forms := make([]bson.D, len(rows))
+	for i, r := range rows {
+		form, err := s.sentForm(ctx, hostel, r)
+		if err != nil {
+			return nil, err
+		}
+		forms[i] = form
+	}
 	err := s.writeRows(ctx, hostel, p, func(current []storedRow) []any {
-		added := map[string]storedRow{}
+		stored := map[string]storedRow{}
 		for _, r := range current {
-			if r.ResidentID != nil {
-				added[r.ID.Hex()] = r
-			}
+			stored[r.ID.Hex()] = r
 		}
 		out, sent := []any{}, map[string]bool{}
-		for _, r := range rows {
+		for i, r := range rows {
 			if r.ID != "" {
-				sent[r.ID] = true
+				sent[strings.ToLower(r.ID)] = true
 			}
-			if a, ok := added[r.ID]; r.ID != "" && ok {
-				out = append(out, rowDoc(a))
+			was := stored[strings.ToLower(r.ID)]
+			if was.ResidentID != nil {
+				out = append(out, rowDoc(was))
 			} else {
-				out = append(out, storedFromInput(r))
+				out = append(out, append(storedFromInput(r), mergeForm(was.form(), forms[i])...))
 			}
 		}
 		for _, r := range current {
@@ -356,26 +464,81 @@ func (s *Service) SaveRows(ctx context.Context, hostel bson.ObjectID, rows []Row
 	return s.ExistingView(ctx, hostel)
 }
 
+// CheckRows is checkExistingResidentRows: the check on its own, for lines still
+// being typed. Nothing is saved; one answer per line, in the order sent, and a
+// line already added answers as stored.
+func (s *Service) CheckRows(ctx context.Context, hostel bson.ObjectID, in []RowIn) (ordered.Map, error) {
+	h, err := s.loadListHostel(ctx, hostel)
+	if err != nil {
+		return nil, err
+	}
+	list, err := s.openList(ctx, hostel)
+	if err != nil {
+		return nil, err
+	}
+	added := map[string]storedRow{}
+	if list != nil {
+		for _, r := range list.Rows {
+			if r.ResidentID != nil {
+				added[r.ID.Hex()] = r
+			}
+		}
+	}
+	rows := make([]residents.ListRow, len(in))
+	for i, r := range in {
+		row, ok := added[strings.ToLower(r.ID)]
+		if !ok {
+			// Through the stored shape, so a line is checked exactly as saving would leave it.
+			raw, err := bson.Marshal(storedFromInput(r))
+			if err != nil {
+				return nil, err
+			}
+			if err := bson.Unmarshal(raw, &row); err != nil {
+				return nil, err
+			}
+		}
+		rows[i] = row.listRow()
+	}
+	types, err := s.pub().RoomTypesFor(ctx, hostel, h.Rooms)
+	if err != nil {
+		return nil, err
+	}
+	numbered, err := s.numberedRooms(ctx, hostel)
+	if err != nil {
+		return nil, err
+	}
+	cctx, err := s.listContext(ctx, hostel, rows, types, numbered)
+	if err != nil {
+		return nil, err
+	}
+	return residents.CheckExistingResidents(rows, cctx).JSON(), nil
+}
+
 // AddFile is addExistingResidentsFile.
 func (s *Service) AddFile(ctx context.Context, hostel bson.ObjectID, content []byte, p *authz.Principal) (ordered.Map, error) {
 	rows, notes, err := readExistingFile(content, currentPeriod())
 	if err != nil {
 		return nil, err
 	}
+	forms := make([]bson.D, len(rows))
+	for i, r := range rows {
+		if forms[i], err = s.sentForm(ctx, hostel, RowIn{Details: r.Details, HasDetails: r.Details != nil, ResidentType: r.ResidentType}); err != nil {
+			return nil, err
+		}
+	}
 	err = s.writeRows(ctx, hostel, p, func(current []storedRow) []any {
 		out := make([]any, 0, len(current)+len(rows))
 		for _, r := range current {
 			out = append(out, rowDoc(r))
 		}
-		for _, r := range rows {
-			paid := any(nil)
+		for i, r := range rows {
 			var pt *string
 			if r.PaidTill != "" {
 				v := r.PaidTill
 				pt = &v
 			}
-			_ = paid
-			out = append(out, storedFromInput(RowIn{DepositPaid: r.DepositPaid, Email: r.Email, FullName: r.FullName, JoinedDate: r.JoinedDate, OldDues: r.OldDues, PaidTill: pt, Phone: r.Phone, RoomNumber: r.RoomNumber, RoomType: r.RoomType}))
+			out = append(out, append(storedFromInput(RowIn{DepositPaid: r.DepositPaid, Email: r.Email, FullName: r.FullName, JoinedDate: r.JoinedDate, OldDues: r.OldDues, PaidTill: pt, Phone: r.Phone, RoomNumber: r.RoomNumber, RoomType: r.RoomType}),
+				mergeForm(nil, forms[i])...))
 		}
 		return out
 	})
@@ -514,6 +677,10 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		}
 	}
 	residentIDs := map[string]bson.ObjectID{}
+	lines := map[string]storedRow{}
+	for _, r := range list.Rows {
+		lines[r.ID.Hex()] = r
+	}
 	type addedNow struct {
 		rent     *int64
 		resident bson.ObjectID
@@ -548,6 +715,18 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 				nonFatal(ctx, err2)
 			}
 		}
+		line := lines[row.ID]
+		var details, photo any
+		if line.DetailsData != nil {
+			details = *line.DetailsData
+		}
+		if line.PhotoAssetID != nil {
+			photo = *line.PhotoAssetID
+		}
+		kind := line.ResidentType
+		if kind == "" {
+			kind = "STUDENT"
+		}
 		id := bson.NewObjectID()
 		doc := bson.D{{Key: "_id", Value: id}, {Key: "admissionFee", Value: nil}, {Key: "bedType", Value: nilIfEmpty(finance.NormalizeBedType(room.RoomType))}, {Key: "createdBy", Value: bsonUser(p)},
 			{Key: "depositAmount", Value: float64(row.DepositPaid)}}
@@ -571,8 +750,8 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 			doc = append(doc, bson.E{Key: "roomId", Value: nil}, bson.E{Key: "floor", Value: nil}, bson.E{Key: "roomNumber", Value: nil})
 		}
 		doc = append(doc, bson.E{Key: "roomType", Value: room.RoomType}, bson.E{Key: "status", Value: "ACTIVE"}, bson.E{Key: "updatedBy", Value: bsonUser(p)},
-			bson.E{Key: "billingCycle", Value: "CALENDAR_MONTH"}, bson.E{Key: "residentType", Value: "STUDENT"}, bson.E{Key: "admissionFeeDiscount", Value: 0}, bson.E{Key: "deskIntake", Value: false},
-			bson.E{Key: "detailsData", Value: nil}, bson.E{Key: "photoAssetId", Value: nil}, bson.E{Key: "admissionFormId", Value: nil}, bson.E{Key: "stayEndsAt", Value: nil}, bson.E{Key: "moveOutDate", Value: nil},
+			bson.E{Key: "billingCycle", Value: "CALENDAR_MONTH"}, bson.E{Key: "residentType", Value: kind}, bson.E{Key: "admissionFeeDiscount", Value: 0}, bson.E{Key: "deskIntake", Value: false},
+			bson.E{Key: "detailsData", Value: details}, bson.E{Key: "photoAssetId", Value: photo}, bson.E{Key: "admissionFormId", Value: nil}, bson.E{Key: "stayEndsAt", Value: nil}, bson.E{Key: "moveOutDate", Value: nil},
 			bson.E{Key: "lastMonthCharge", Value: nil}, bson.E{Key: "leavingOn", Value: nil}, bson.E{Key: "leavingReason", Value: nil}, bson.E{Key: "leavingNoticeAt", Value: nil},
 			bson.E{Key: "accountLinkDeclinedAt", Value: nil}, bson.E{Key: "accountLinkDeclinedBy", Value: nil}, bson.E{Key: "isDemoData", Value: false},
 			bson.E{Key: "createdAt", Value: now()}, bson.E{Key: "updatedAt", Value: now()}, bson.E{Key: "__v", Value: 0})
@@ -593,6 +772,10 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		added = append(added, addedNow{rent: checked.Rent, resident: id})
 		res.Added++
 		nonFatal(ctx, s.auditResident(ctx, p, hostel, id, "RESIDENT_CREATED", bson.D{{Key: "existingListId", Value: list.ID.Hex()}, {Key: "roomType", Value: room.RoomType}, {Key: "source", Value: "EXISTING_RESIDENTS"}}))
+		if line.IDDocumentAssetID != nil {
+			nonFatal(ctx, s.saveDocuments(ctx, id, hostel, []formUpload{{FileAssetID: *line.IDDocumentAssetID, Kind: "APPLICANT_ID"}}, bsonUser(p)))
+		}
+		nonFatal(ctx, s.saveContacts(ctx, hostel, id, s.openDetails(line.DetailsData)))
 	}
 	period := currentPeriod()
 	bounds, _ := bs.PeriodBounds(period)

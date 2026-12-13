@@ -1915,13 +1915,13 @@ function registeredNote(result: ResidentIntakeResult, contacts: number) {
     /*
      * Said out loud because the alternative is silence. When the link does not
      * hold the resident has no login at all — their website account stays
-     * public and the resident portal never appears for them — until somebody
-     * issues an activation code, and this toast is the only moment anyone is in
-     * a position to notice.
+     * public and the resident portal never appears for them — until the
+     * email on their record is right, and this toast is the only moment anyone is
+     * in a position to notice.
      */
     result.accountLink?.linked
       ? "They can sign in with their own email."
-      : "No login was linked — issue their activation code.",
+      : "No login was linked — check the email on their record.",
   ];
 
   return sentences.filter(Boolean).join(" ");

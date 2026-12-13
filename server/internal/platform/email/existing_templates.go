@@ -108,7 +108,7 @@ func ExistingResidentAdded(in ExistingAddedInput) Content {
 	case in.ActivationURL != "":
 		access = []string{CTAButton(in.ActivationURL, "Start my account"), SmallPrint("This link works till " + EscapeHTML(in.ActivationExpiresOn) + ".")}
 	default:
-		access = []string{SmallPrint("To use the app, ask the hostel for your code.")}
+		access = []string{SmallPrint("To use the app, sign up or log in with this email address.")}
 	}
 	var rent, deposit string
 	if in.MonthlyRent != 0 {

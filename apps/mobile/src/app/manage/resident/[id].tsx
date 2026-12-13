@@ -32,9 +32,7 @@ import { useResource } from "@/hooks/use-resource";
 import {
   addEmergencyContact,
   addResidentGuardian,
-  type ActivationIssue,
   deleteResident,
-  issueActivationCode,
   type FeeScheduleData,
   saveMoveInChecklist,
   setResidentFee,
@@ -57,8 +55,8 @@ import { toastError, toastSuccess } from "@/lib/toast";
 /**
  * One resident, and everything a hostel does to a tenancy.
  *
- * The roster tab used to end with "registering, moving someone in or out, and
- * issuing activation codes are done from the web portal". This is those, plus
+ * The roster tab used to end with "registering and moving someone in or out are
+ * done from the web portal". This is those, plus
  * the record itself, the contacts, the guardian login and the fee override.
  *
  * ## Three of these actions move a bed or money, and say so before they run
@@ -72,17 +70,9 @@ import { toastError, toastSuccess } from "@/lib/toast";
  *   stay and the charge resolver honours it; null hands the resident back to the
  *   hostel's fee schedule. A form that treats an empty box as zero would quietly
  *   stop billing somebody.
- *
- * ## The activation code exists once
- *
- * Only its hash is stored. The plaintext comes back in the issuing response and
- * nowhere else, so this screen holds it on screen until dismissed and says
- * plainly that it cannot be looked up again. Email delivery is best-effort and
- * reports separately: a failed email does not invalidate the code.
  */
 
 type Panel =
-  | "activation"
   | "moveInDate"
   | "contact"
   | "email"
@@ -160,7 +150,6 @@ export default function ManageResidentScreen() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
   const [flags, setFlags] = useState<Record<string, boolean>>({});
-  const [issued, setIssued] = useState<ActivationIssue | null>(null);
 
   const resident = data.data?.resident ?? null;
   const layoutQuery = roomsQuery.layout();
@@ -261,11 +250,6 @@ export default function ManageResidentScreen() {
         setFlags({ rulesAccepted: checklist?.rulesAccepted ?? false });
       }
 
-      if (next === "activation") {
-        setIssued(null);
-        setFlags({ sendEmail: Boolean(resident.email) });
-      }
-
       setPanel(next);
     },
     [contacts, data.data, resident],
@@ -307,24 +291,6 @@ export default function ManageResidentScreen() {
     },
     [form, id, run],
   );
-
-  const issueCode = useCallback(async () => {
-    setBusy(true);
-
-    try {
-      const result = await issueActivationCode(id, {
-        reissue: true,
-        sendEmail: flags.sendEmail ?? false,
-      });
-
-      setIssued(result);
-      await refresh();
-    } catch (error) {
-      toastError("Could not issue a code", readApiError(error));
-    } finally {
-      setBusy(false);
-    }
-  }, [flags.sendEmail, id, refresh]);
 
   if (data.loading) {
     return (
@@ -627,17 +593,6 @@ export default function ManageResidentScreen() {
                 />
               </>
             ) : null}
-            <RowDivider inset />
-            <ListRow
-              icon="qr-code"
-              onPress={() => openPanel("activation")}
-              subtitle={
-                resident.userId
-                  ? "They already have an account — this issues a fresh code"
-                  : "Lets them sign in to the app for the first time"
-              }
-              title="Activation code"
-            />
           </Card>
         </View>
 
@@ -980,74 +935,6 @@ export default function ManageResidentScreen() {
             onPress={() => saveFee(true)}
             variant="outline"
           />
-        </View>
-      </Sheet>
-
-      {/* ------------------------------------------------------------------ */}
-      <Sheet
-        footer={
-          issued ? (
-            <Button label="Done" onPress={() => setPanel(null)} />
-          ) : (
-            <Button label="Issue a code" loading={busy} onPress={() => void issueCode()} />
-          )
-        }
-        onClose={() => setPanel(null)}
-        open={panel === "activation"}
-        title="Activation code"
-      >
-        <View className="gap-3 pb-2">
-          {issued ? (
-            <>
-              <Card className="items-center gap-2">
-                <Text variant="caption">Read this out or write it down</Text>
-                <Text className="text-2xl font-semibold tracking-[4px]">
-                  {issued.activation.code ?? "—"}
-                </Text>
-                {issued.activation.expiresAt ? (
-                  <Text variant="caption">
-                    {`Valid until ${dates.dateTime(issued.activation.expiresAt)}`}
-                  </Text>
-                ) : null}
-              </Card>
-
-              <Text variant="caption">{"Shown once. A new one cancels this."}</Text>
-
-              <Badge
-                label={
-                  issued.delivery.sent
-                    ? "Emailed to the resident"
-                    : `Not emailed${issued.delivery.reason ? ` (${issued.delivery.reason})` : ""}`
-                }
-                tone={issued.delivery.sent ? "success" : "warning"}
-              />
-            </>
-          ) : (
-            <>
-              <Text variant="caption">
-                {resident.userId
-                  ? "This person already has an account. A new code lets them set it up again on a different phone, and cancels any code still outstanding."
-                  : "The code is how they sign in for the first time. Issuing a new one cancels any that is still outstanding."}
-              </Text>
-
-              <View className="flex-row items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5">
-                <View className="flex-1">
-                  <Text variant="label">Email it to them</Text>
-                  <Text variant="caption">
-                    {resident.email
-                      ? resident.email
-                      : "No email on file — you will have to read it out."}
-                  </Text>
-                </View>
-                <Toggle
-                  accessibilityLabel="Email the activation code"
-                  disabled={!resident.email}
-                  onChange={(sendEmail) => setFlags((prev) => ({ ...prev, sendEmail }))}
-                  value={flags.sendEmail ?? false}
-                />
-              </View>
-            </>
-          )}
         </View>
       </Sheet>
 

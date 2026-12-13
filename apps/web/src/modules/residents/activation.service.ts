@@ -15,6 +15,7 @@ import { ResidentModel } from "@hostel/db/models/Resident";
 import { UserModel } from "@hostel/db/models/User";
 import { issueSessionForUser } from "@/modules/auth/auth.service";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
+import { cardFromAdmissionForm } from "@/modules/residents/card-from-form";
 import {
   normalizeObjectId,
   serializeResidentSummary,
@@ -492,6 +493,9 @@ export async function activateResident(
     "RESIDENT_ACTIVATED",
     { residentId: resident._id.toString(), userId: principal.userId },
   );
+
+  // What the hostel already filled in is on their ID card when they reach it.
+  await cardFromAdmissionForm(resident._id, principal.userId);
 
   const session = await issueSessionForUser(user);
 

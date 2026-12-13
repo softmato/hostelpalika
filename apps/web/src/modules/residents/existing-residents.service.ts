@@ -33,7 +33,17 @@ import {
   readExistingResidentsFile,
 } from "@/modules/residents/existing-residents-file";
 import { notifyExistingResidentsAdded } from "@/modules/residents/existing-resident-notify";
-import type { ExistingResidentRowInput } from "@/modules/residents/existing-residents.validation";
+import type {
+  ExistingResidentRowInput,
+  ExistingResidentSheetRowInput,
+} from "@/modules/residents/existing-residents.validation";
+import {
+  claimAdmissionDocuments,
+  claimApplicantPhoto,
+  saveResidentDocuments,
+} from "@/modules/residents/applicant-photo";
+import { openDetails, sealDetails } from "@/modules/residents/resident-details";
+import { detailsContacts } from "@/lib/residents/resident-details-form";
 import { getRoomLayout } from "@/modules/hostels/hostel-rooms.service";
 import { getIntakeQuote } from "@/modules/residents/resident-intake.service";
 import {
@@ -49,7 +59,9 @@ import {
   isDemoResidentEmail,
   liveResidencyMessage,
 } from "@/modules/residents/live-residency";
+import { EmergencyContactModel } from "@hostel/db/models/EmergencyContact";
 import { ExistingResidentListModel } from "@hostel/db/models/ExistingResidentList";
+import { GuardianModel } from "@hostel/db/models/Guardian";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { ResidentModel } from "@hostel/db/models/Resident";
@@ -116,15 +128,19 @@ export const PART_PAID_LINE = `Already paid at the hostel (before ${PLATFORM_NAM
 type StoredRow = {
   _id: Types.ObjectId;
   depositPaid?: number;
+  detailsData?: string | null;
   email?: string;
   fullName?: string;
+  idDocumentAssetId?: Types.ObjectId | null;
   joinedDate?: Date | null;
   monthlyRent?: number | null;
   oldDues?: number;
   paidTill?: string | null;
   partPaid?: number;
   phone?: string;
+  photoAssetId?: Types.ObjectId | null;
   residentId?: Types.ObjectId | null;
+  residentType?: ListRow["residentType"];
   roomNumber?: string;
   roomType?: string;
 };
@@ -146,6 +162,8 @@ type StoredList = {
 
 
 function toListRow(row: StoredRow): ListRow {
+  const details = openDetails(row.detailsData);
+
   return {
     depositPaid: row.depositPaid ?? 0,
     email: row.email ?? "",
@@ -160,6 +178,11 @@ function toListRow(row: StoredRow): ListRow {
     residentId: row.residentId ? row.residentId.toString() : null,
     roomNumber: row.roomNumber ?? "",
     roomType: row.roomType ?? "",
+    // Only when filled in: most lines have none of it.
+    ...(details ? { details } : {}),
+    ...(row.idDocumentAssetId ? { idDocument: true } : {}),
+    ...(row.photoAssetId ? { photo: true } : {}),
+    ...(row.residentType ? { residentType: row.residentType } : {}),
   };
 }
 
@@ -371,6 +394,36 @@ function storedFromInput(row: ExistingResidentRowInput) {
   };
 }
 
+/** A line's admission form, photo and ID once its uploads are claimed; a key left out keeps what is stored. */
+type SheetExtras = Partial<Pick<StoredRow, "detailsData" | "idDocumentAssetId" | "photoAssetId" | "residentType">>;
+
+/** Claims every new upload before a line is written, so a refused file refuses the save whole. */
+async function sheetExtras(hostelId: Types.ObjectId, row: ExistingResidentSheetRowInput): Promise<SheetExtras> {
+  const { details, idDocument, photo, residentType } = row;
+
+  return {
+    ...(details === undefined ? {} : { detailsData: sealDetails(details) }),
+    ...(idDocument === undefined
+      ? {}
+      : {
+          idDocumentAssetId: idDocument
+            ? (await claimAdmissionDocuments([{ ...idDocument, kind: "APPLICANT_ID" }], hostelId))[0]!.fileAssetId
+            : null,
+        }),
+    ...(photo === undefined ? {} : { photoAssetId: photo ? await claimApplicantPhoto(photo, hostelId) : null }),
+    ...(residentType ? { residentType } : {}),
+  };
+}
+
+function keptExtras(row: StoredRow | undefined): SheetExtras {
+  return {
+    ...(row?.detailsData ? { detailsData: row.detailsData } : {}),
+    ...(row?.idDocumentAssetId ? { idDocumentAssetId: row.idDocumentAssetId } : {}),
+    ...(row?.photoAssetId ? { photoAssetId: row.photoAssetId } : {}),
+    ...(row?.residentType ? { residentType: row.residentType } : {}),
+  };
+}
+
 function assertNotAdding(list: StoredList | null) {
   if (list?.addingSince && Date.now() - new Date(list.addingSince).getTime() < LOCK_STALE_MS) {
     throw new ExistingResidentsError(
@@ -439,20 +492,51 @@ async function writeRows(
  */
 export async function saveExistingResidentRows(
   hostelId: Types.ObjectId,
-  rows: ExistingResidentRowInput[],
+  rows: ExistingResidentSheetRowInput[],
   principal: ApiPrincipal,
 ) {
+  await connectToDatabase();
+
+  const extras = await Promise.all(rows.map((row) => sheetExtras(hostelId, row)));
+
   await writeRows(hostelId, principal, (current) => {
-    const added = new Map(
-      current.filter((row) => row.residentId).map((row) => [row._id.toString(), row]),
+    const stored = new Map(current.map((row) => [row._id.toString(), row]));
+    const added = new Map([...stored].filter(([, row]) => row.residentId));
+    const sent = rows.map((row, index) =>
+      row.id && added.has(row.id)
+        ? added.get(row.id)!
+        : { ...storedFromInput(row), ...keptExtras(stored.get(row.id ?? "")), ...extras[index] },
     );
-    const sent = rows.map((row) => (row.id && added.has(row.id) ? added.get(row.id)! : storedFromInput(row)));
     const sentIds = new Set(rows.map((row) => row.id).filter(Boolean));
 
     return [...sent, ...[...added.values()].filter((row) => !sentIds.has(row._id.toString()))];
   });
 
   return getExistingResidents(hostelId);
+}
+
+/**
+ * The check on its own, for lines still being typed: nothing is saved. One
+ * answer per line, in the order sent. A line already added answers as stored.
+ */
+export async function checkExistingResidentRows(
+  hostelId: Types.ObjectId,
+  input: ExistingResidentSheetRowInput[],
+): Promise<CheckResult> {
+  await connectToDatabase();
+
+  const hostel = await loadHostel(hostelId);
+  const [list, roomTypes, numberedRooms] = await Promise.all([
+    findOpenList(hostelId),
+    roomTypesFor(hostelId, hostel.roomConfigurations ?? []),
+    numberedRoomsFor(hostelId),
+  ]);
+  const added = new Map((list?.rows ?? []).filter((row) => row.residentId).map((row) => [row._id.toString(), row]));
+  const rows = input.map((row) =>
+    toListRow(added.get(row.id ?? "") ?? { _id: new Types.ObjectId(), ...storedFromInput(row) }),
+  );
+
+  return checkExistingResidents(rows, await contextFor(hostelId, rows, roomTypes, numberedRooms));
 }
 
 export async function addExistingResidentsFile(
@@ -467,7 +551,11 @@ export async function addExistingResidentsFile(
 
   await writeRows(hostelId, principal, (current) => [
     ...current,
-    ...rows.map((row) => storedFromInput({ ...row, id: undefined, partPaid: 0 })),
+    ...rows.map(({ details, residentType, ...row }) => ({
+      ...storedFromInput({ ...row, id: undefined, partPaid: 0 }),
+      ...(details ? { detailsData: sealDetails(details) } : {}),
+      ...(residentType ? { residentType } : {}),
+    })),
   ]);
 
   return { notes, read: rows.length, view: await getExistingResidents(hostelId) };
@@ -586,6 +674,7 @@ export async function addExistingResidents(
 
     if (check.toAdd > 0) await assertPlanRoom(hostelId, "residents", check.toAdd);
 
+    const stored = new Map(list.rows.map((row) => [row._id.toString(), row]));
     const residentIds = new Map<string, Types.ObjectId>();
     const addedNow: { rent: number | null; residentId: Types.ObjectId }[] = [];
 
@@ -600,6 +689,7 @@ export async function addExistingResidents(
       const placed = roomOfRow(row, numberedRooms);
       const room = roomTypes.find((candidate) => sameRoomType(candidate.roomType, placed.roomType))!;
       const name = splitFullName(row.fullName)!;
+      const line = stored.get(row.id)!;
 
       try {
         await claimBedForRoomType(hostelId, room.roomType);
@@ -621,6 +711,7 @@ export async function addExistingResidents(
           bedType: normalizeBedType(room.roomType),
           createdBy: principal.userId,
           depositAmount: row.depositPaid,
+          ...(line.detailsData ? { detailsData: line.detailsData } : {}),
           email: row.email.trim().toLowerCase() || undefined,
           existingListId: list._id,
           firstName: name.firstName,
@@ -631,6 +722,8 @@ export async function addExistingResidents(
           moveInDate: moveInDateFor(row),
           paidTill: row.paidTill,
           phone: row.phone,
+          ...(line.photoAssetId ? { photoAssetId: line.photoAssetId } : {}),
+          ...(line.residentType ? { residentType: line.residentType } : {}),
           ...(placed.room
             ? { floor: placed.room.floor, roomId: new Types.ObjectId(placed.room.id), roomNumber: placed.room.number }
             : {}),
@@ -669,6 +762,32 @@ export async function addExistingResidents(
           source: "EXISTING_RESIDENTS",
         }),
       );
+
+      if (line.idDocumentAssetId) {
+        await nonFatal("ID document", () =>
+          saveResidentDocuments(
+            resident._id,
+            hostelId,
+            [{ fileAssetId: line.idDocumentAssetId!, kind: "APPLICANT_ID" }],
+            principal.userId,
+          ),
+        );
+      }
+
+      const contacts = detailsContacts(row.details);
+
+      if (contacts.guardians.length || contacts.emergencyContact) {
+        const owner = { hostelId, residentId: resident._id };
+
+        await nonFatal("contacts", () =>
+          Promise.all([
+            GuardianModel.insertMany(contacts.guardians.map((guardian) => ({ ...guardian, ...owner }))),
+            contacts.emergencyContact
+              ? EmergencyContactModel.create({ ...contacts.emergencyContact, ...owner })
+              : undefined,
+          ]),
+        );
+      }
 
       /*
        * No account is linked here, even when one exists with this email. The

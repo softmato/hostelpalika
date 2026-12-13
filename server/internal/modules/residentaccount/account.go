@@ -40,6 +40,8 @@ type Handler struct {
 	Mail             *email.Sender
 	ActivationSecret string
 	Limiter          *ratelimit.Limiter
+	// CardFromForm is cardFromAdmissionForm; nil leaves the card for them to fill.
+	CardFromForm func(ctx context.Context, resident, user bson.ObjectID) string
 }
 
 func (h *Handler) Register(v1 *gin.RouterGroup) {
@@ -233,6 +235,10 @@ func (h *Handler) activate(c *gin.Context) {
 	if issued == nil {
 		httpx.Fail(c, fail(404, "USER_NOT_FOUND", "User account was not found."))
 		return
+	}
+	// What the hostel already filled in is on their ID card when they reach it.
+	if h.CardFromForm != nil {
+		h.CardFromForm(c, r.ID, uid)
 	}
 	a.Status, a.UsedAt, a.UsedBy = "USED", &now, &uid
 	out := activated{Activation: serializeActivation(a), AccessToken: issued.AccessToken, Resident: residents.Summary(&updated), User: issued.User}
@@ -517,7 +523,7 @@ func (h *Handler) accept(c *gin.Context) {
 		return
 	}
 	if reason := h.link(c, r, uid, email); reason != "" {
-		msg := "We could not connect your account. Ask your hostel for an activation code."
+		msg := "We could not connect your account. Ask your hostel to check the email they have for you."
 		if reason == "ACCOUNT_ALREADY_LINKED" {
 			msg = "This account is already a resident somewhere else. Ask your old hostel to move you out first."
 		}
@@ -532,6 +538,10 @@ func (h *Handler) accept(c *gin.Context) {
 	if issued == nil {
 		httpx.Fail(c, fail(404, "USER_NOT_FOUND", "Your account was not found."))
 		return
+	}
+	// What the hostel already filled in is on their ID card when they reach it.
+	if h.CardFromForm != nil {
+		h.CardFromForm(c, r.ID, uid)
 	}
 	out := accepted{AccessToken: issued.AccessToken, ResidentID: r.ID.Hex(), User: issued.User}
 	h.applySession(c, issued, &out.RefreshToken)

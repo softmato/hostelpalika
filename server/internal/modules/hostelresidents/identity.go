@@ -790,16 +790,21 @@ func (s *Service) CardFromForm(ctx context.Context, residentID, owner bson.Objec
 			return "SKIPPED"
 		}
 	}
+	// The form's own ID scan is the card's: theirs, like the photo. A PDF is no picture of one.
+	scan := s.formIDScan(ctx, r.ID)
+	if scan != nil {
+		owned, err := s.DB.Collection("fileassets").UpdateOne(ctx, bson.D{{Key: "_id", Value: *scan}, {Key: "mimeType", Value: bson.D{{Key: "$regex", Value: "^image/"}}}}, bson.D{{Key: "$set", Value: bson.D{{Key: "ownerId", Value: owner}}}})
+		if err != nil || owned.MatchedCount == 0 {
+			scan = nil
+		}
+	}
 	f := &valid.Form{M: toBody(profile)}
 	parsed := parseProfile(f)
 	if len(f.Is) == 0 && r.PhotoAssetID != nil {
 		if sig, _ := pstr(parsed, "signature"); sig != "" {
 			in := IdentityInput{PhotoAssetID: r.PhotoAssetID.Hex(), Profile: parsed, SharingEnabled: true}
-			// The form's own ID scan is the card's: theirs, like the photo.
-			if doc := s.formIDScan(ctx, r.ID); doc != nil {
-				if _, err := s.DB.Collection("fileassets").UpdateOne(ctx, bson.D{{Key: "_id", Value: *doc}}, bson.D{{Key: "$set", Value: bson.D{{Key: "ownerId", Value: owner}}}}); err == nil {
-					in.IDDocumentAssetID = doc.Hex()
-				}
+			if scan != nil {
+				in.IDDocumentAssetID = scan.Hex()
 			}
 			if _, err := s.SaveIdentity(ctx, owner, in); err == nil {
 				return "MADE"
@@ -829,6 +834,9 @@ func (s *Service) CardFromForm(ctx context.Context, residentID, owner bson.Objec
 		{Key: "primaryEmailHash", Value: s.Personal.LookupHash(mail)}, {Key: "sharingEnabled", Value: true}, {Key: "updatedBy", Value: owner}, {Key: "updatedAt", Value: at}}
 	if r.PhotoAssetID != nil {
 		set = append(set, bson.E{Key: "photoAssetId", Value: *r.PhotoAssetID}, bson.E{Key: "photoUpdatedAt", Value: at})
+	}
+	if scan != nil {
+		set = append(set, bson.E{Key: "idDocumentAssetId", Value: *scan})
 	}
 	// Only a card they had deleted reaches here with one; a draft is not a card.
 	if _, err := profiles(s).UpdateOne(ctx, bson.D{{Key: "userId", Value: owner}}, bson.D{{Key: "$set", Value: set},

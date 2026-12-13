@@ -191,6 +191,64 @@ func (s *Service) AddEmergencyContact(ctx context.Context, id string, in Emergen
 	return ordered.Map{{Key: "emergencyContact", Value: serializeContact(row, emergencyFields...)}, {Key: "resident", Value: Serialize(r)}}, nil
 }
 
+// detailsContacts is detailsContacts (resident-details-form.ts): a form's family
+// and local guardian as the resident's own contact records.
+func detailsContacts(details any) (guardians []GuardianIn, emergency *EmergencyIn) {
+	d, _ := details.(ordered.Map)
+	text := func(v any, key string) string {
+		m, _ := v.(ordered.Map)
+		out, _ := pstr(m, key)
+		return out
+	}
+	rings := func(phone string) bool {
+		n := 0
+		for _, r := range phone {
+			if r >= '0' && r <= '9' {
+				n++
+			}
+		}
+		return n >= 7
+	}
+	family, _ := d.Get("family")
+	people, _ := family.([]any)
+	for _, person := range people {
+		words := strings.Fields(text(person, "name"))
+		if len(words) == 0 || !rings(text(person, "phone")) {
+			continue
+		}
+		// A one-word name is both, as the app writes it.
+		last := words[0]
+		if len(words) > 1 {
+			last = strings.Join(words[1:], " ")
+		}
+		guardians = append(guardians, GuardianIn{First: words[0], IsPrimary: len(guardians) == 0, Last: last, Phone: text(person, "phone"), Relation: text(person, "relation")})
+	}
+	if local, ok := d.Get("localGuardian"); ok && rings(text(local, "phone")) {
+		emergency = &EmergencyIn{IsPrimary: true, Name: text(local, "name"), Phone: text(local, "phone"), Relation: text(local, "relation")}
+	}
+	return guardians, emergency
+}
+
+// saveContacts writes detailsContacts for a resident just added.
+func (s *Service) saveContacts(ctx context.Context, hostel, resident bson.ObjectID, details any) error {
+	guardians, emergency := detailsContacts(details)
+	t := now()
+	stamped := func(doc bson.D) bson.D {
+		return append(append(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "hostelId", Value: hostel}, {Key: "residentId", Value: resident}}, doc...),
+			bson.E{Key: "createdAt", Value: t}, bson.E{Key: "updatedAt", Value: t}, bson.E{Key: "__v", Value: 0})
+	}
+	for _, g := range guardians {
+		if _, err := s.DB.Collection("guardians").InsertOne(ctx, stamped(bson.D{{Key: "firstName", Value: g.First}, {Key: "lastName", Value: g.Last}, {Key: "phone", Value: g.Phone}, {Key: "relation", Value: g.Relation}, {Key: "isPrimary", Value: g.IsPrimary}})); err != nil {
+			return err
+		}
+	}
+	if emergency == nil {
+		return nil
+	}
+	_, err := s.DB.Collection("emergencycontacts").InsertOne(ctx, stamped(bson.D{{Key: "name", Value: emergency.Name}, {Key: "phone", Value: emergency.Phone}, {Key: "relation", Value: emergency.Relation}, {Key: "isPrimary", Value: true}}))
+	return err
+}
+
 // UpdateIn is residentUpdateSchema: nil means not given.
 type UpdateIn struct {
 	DepositAmount, MonthlyFee                         *float64

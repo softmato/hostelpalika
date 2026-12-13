@@ -356,7 +356,8 @@ All routes require `role IN (HOSTEL_ADMIN, WARDEN)` **and** the resolved `hostel
 | POST | `/api/v1/hostel-admin/residents/[id]/move-in` | `{ items[], depositAmount }` | `registerResidents` | Create move-in checklist |
 | POST | `/api/v1/hostel-admin/residents/[id]/move-out` | `{ items[], exitDate, depositRefund? }` | `registerResidents` | Create move-out checklist |
 | GET | `/api/v1/hostel-admin/residents/existing` | `?hostelId=` | `registerResidents` | The open existing-residents list, its check (problems per line, what each line will bill), room types with free beds and normal rent, and the last "Add all" result. See `docs/EXISTING_RESIDENTS.md` |
-| PUT | `/api/v1/hostel-admin/residents/existing` | `{ rows: [{ id?, fullName, phone, email, roomType, monthlyRent: number\|null, depositPaid, paidTill: "YYYY-MM"\|null, oldDues, joinedDate\|null }] }` (max 500) | `registerResidents` | Replace the list's rows not yet added. Rows already added are kept as stored |
+| PUT | `/api/v1/hostel-admin/residents/existing` | `{ rows: [{ id?, fullName, phone, email, roomType, monthlyRent: number\|null, depositPaid, paidTill: "YYYY-MM"\|null, oldDues, joinedDate\|null, details?, photo?, idDocument?, residentType? }] }` (max 500) | `registerResidents` | Replace the list's rows not yet added. Rows already added are kept as stored. `details` is the admission form (`residentDetailsSchema`); `photo` and `idDocument` are `{ fileAssetId, claimToken }` from `/public/files/upload`. Left out, each stays as stored; `null` clears it |
+| POST | `/api/v1/hostel-admin/residents/existing/check` | as PUT | `registerResidents` | Checks the lines as sent and saves nothing: the sheet asks while somebody types. One answer per line, in order |
 | DELETE | `/api/v1/hostel-admin/residents/existing` | — | `registerResidents` | Remove rows not yet added |
 | POST | `/api/v1/hostel-admin/residents/existing/file` | `{ fileName, contentBase64 }` (.xlsx/.xls/.csv, ≤ 2 MB) | `registerResidents` | Read a filled file onto the list → `{ read, notes[], view }`. `notes` names cells that could not be read |
 | GET | `/api/v1/hostel-admin/residents/existing/template` | — | `registerResidents` | Blank Excel file (Residents sheet + "How to fill" sheet with this hostel's room types) |
@@ -376,7 +377,7 @@ All routes require `role IN (HOSTEL_ADMIN, WARDEN)` **and** the resolved `hostel
 | PATCH | `/api/v1/hostel-admin/inquiries/[id]/status` | `{ status, followedUpAt? }` | — | Mark inquiry as contacted/converted/closed |
 
 **Existing residents for the field team.** The same six routes are mounted at
-`/api/v1/team/hostels/{id}/existing-residents` (`/file`, `/template`, `/add`) for a
+`/api/v1/team/hostels/{id}/existing-residents` (`/check`, `/file`, `/template`, `/add`) for a
 `PLATFORM_AGENT` who filed that hostel (`HostelSubscription.agentId`) or a
 `SUPERADMIN`. Any other hostel id is a 404. The team and the hostel share one open
 list per hostel.

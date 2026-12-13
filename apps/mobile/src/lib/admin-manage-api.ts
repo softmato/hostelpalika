@@ -2070,43 +2070,6 @@ export async function addEmergencyContact(
   await api.post(`/hostel-admin/residents/${id}/emergency-contacts`, input);
 }
 
-/**
- * `POST .../activation-code` issues one; `PATCH` reissues, cancelling whatever
- * was outstanding.
- *
- * **The plaintext code is returned exactly once**, in this response — only its
- * hash is stored — so a screen that does not show it has thrown it away. Email
- * delivery is best-effort and reports itself in `delivery`: the code is valid
- * whether or not the mail went, which is why `sendEmail: false` plus reading it
- * aloud is a supported way to do this.
- */
-export type ActivationIssue = {
-  activation: { code?: string; expiresAt?: string; id: string; status: string };
-  delivery: { reason?: string; sent: boolean };
-};
-
-export async function issueActivationCode(
-  id: string,
-  input: { expiresInHours?: number; reissue?: boolean; sendEmail?: boolean },
-) {
-  const body = {
-    expiresInHours: input.expiresInHours,
-    sendEmail: input.sendEmail ?? true,
-  };
-
-  const response = input.reissue
-    ? await api.patch<ApiEnvelope<ActivationIssue>>(
-        `/hostel-admin/residents/${id}/activation-code`,
-        body,
-      )
-    : await api.post<ApiEnvelope<ActivationIssue>>(
-        `/hostel-admin/residents/${id}/activation-code`,
-        body,
-      );
-
-  return unwrap(response);
-}
-
 export type MoveInChecklist = {
   bedCondition: string;
   completedAt?: string;

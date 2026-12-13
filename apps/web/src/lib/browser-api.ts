@@ -305,6 +305,11 @@ export async function browserApi<T>(
   return result;
 }
 
+/** A POST that only asks, its question too long for a URL. Nothing changed, so no write is announced. */
+export function browserAsk<T>(input: RequestInfo | URL, init: RequestInit) {
+  return request<T>(input, init);
+}
+
 async function request<T>(
   input: RequestInfo | URL,
   init?: RequestInit,

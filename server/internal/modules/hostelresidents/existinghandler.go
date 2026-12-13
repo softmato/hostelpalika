@@ -27,6 +27,7 @@ func (h *Handler) registerExisting(a *gin.RouterGroup, reg gin.HandlerFunc) {
 	a.PUT("/existing", reg, h.existingPut)
 	a.DELETE("/existing", reg, h.existingClear)
 	a.POST("/existing/add", reg, h.existingAdd)
+	a.POST("/existing/check", reg, h.existingCheck)
 	a.POST("/existing/file", reg, h.existingFile)
 	a.POST("/existing/one", reg, h.existingOne)
 	a.GET("/existing/template", reg, h.existingTemplate)
@@ -98,6 +99,68 @@ func parseRow(f *valid.Form, withID bool) RowIn {
 	return r
 }
 
+// parseSheetRow is existingResidentSheetRowSchema: the row, and its share of the
+// admission form.
+func parseSheetRow(f *valid.Form) RowIn {
+	r := parseRow(f, true)
+	var v any
+	if v, r.HasDetails = f.M["details"]; v != nil {
+		r.Details, _ = residents.ParseDetails(f, "details")
+	}
+	if v, r.HasPhoto = f.M["photo"]; v != nil {
+		f.Nest("photo", false, func(s *valid.Form) { u := upload(s, false); r.Photo = &u })
+	}
+	if v, r.HasIDDocument = f.M["idDocument"]; v != nil {
+		f.Nest("idDocument", false, func(s *valid.Form) { u := upload(s, false); r.IDDocument = &u })
+	}
+	if f.Present("residentType") {
+		r.ResidentType, _ = f.Enum("residentType", true, nil, "STUDENT", "WORKING_PROFESSIONAL", "OTHER")
+	}
+	return r
+}
+
+// sheetRows is existingResidentRowsSchema; it answers the request itself when the body is refused.
+func sheetRows(c *gin.Context) ([]RowIn, bool) {
+	body, err := valid.Body(c)
+	if fail(c, err) {
+		return nil, false
+	}
+	f := valid.NewForm(body)
+	var rows []RowIn
+	if items, ok := f.Array("rows", false, false); ok {
+		for i, raw := range items {
+			m, isObj := raw.(map[string]any)
+			if !isObj {
+				f.Is.Add("rows."+strconv.Itoa(i), valid.Type("object", valid.Received(raw, false)))
+				continue
+			}
+			sub := &valid.Form{M: m}
+			rows = append(rows, parseSheetRow(sub))
+			f.Join("rows."+strconv.Itoa(i), sub)
+		}
+		if len(items) > 500 {
+			f.Is.Add("rows", "A list can hold 500 residents.")
+		}
+	}
+	return rows, !fail(c, f.Err())
+}
+
+func (h *Handler) existingCheck(c *gin.Context) {
+	hostel, _, ok := existingScope(c)
+	if !ok {
+		return
+	}
+	rows, ok := sheetRows(c)
+	if !ok {
+		return
+	}
+	out, err := h.CheckRows(c, hostel, rows)
+	if fail(c, err) {
+		return
+	}
+	httpx.OK(c, out, "List checked")
+}
+
 func (h *Handler) existingGet(c *gin.Context) {
 	hostel, _, ok := existingScope(c)
 	if !ok {
@@ -127,31 +190,8 @@ func (h *Handler) existingPut(c *gin.Context) {
 	if !ok {
 		return
 	}
-	body, err := valid.Body(c)
-	if fail(c, err) {
-		return
-	}
-	f := valid.NewForm(body)
-	var rows []RowIn
-	if items, ok := f.Array("rows", false, false); ok {
-		aborted := false
-		for i, raw := range items {
-			m, isObj := raw.(map[string]any)
-			if !isObj {
-				aborted = true
-				f.Is.Add("rows."+strconv.Itoa(i), valid.Type("object", valid.Received(raw, false)))
-				continue
-			}
-			sub := &valid.Form{M: m}
-			rows = append(rows, parseRow(sub, true))
-			f.Join("rows."+strconv.Itoa(i), sub)
-		}
-		_ = aborted
-		if len(items) > 500 {
-			f.Is.Add("rows", "A list can hold 500 residents.")
-		}
-	}
-	if fail(c, f.Err()) {
+	rows, ok := sheetRows(c)
+	if !ok {
 		return
 	}
 	out, err := h.SaveRows(c, hostel, rows, p)
@@ -388,6 +428,7 @@ func (h *Handler) RegisterFieldTeam(v1 *gin.RouterGroup, filed func(c *gin.Conte
 	g.PUT("", h.existingPut)
 	g.DELETE("", h.existingClear)
 	g.POST("/add", h.existingAdd)
+	g.POST("/check", h.existingCheck)
 	g.POST("/file", h.existingFile)
 	g.GET("/template", h.existingTemplate)
 }

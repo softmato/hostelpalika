@@ -121,6 +121,8 @@ for (const file of files) {
   const mod = await web.import<Record<string, (input: unknown) => unknown>>(file);
   for (const stmt of source.statements) {
     if (!ts.isFunctionDeclaration(stmt) || !stmt.name || !stmt.name.text.endsWith("Email")) continue;
+    // Wraps a finished email in the hostel's brand; not a template.
+    if (stmt.name.text === "brandEmail") continue;
     if (!stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) || stmt.parameters.length === 0) continue;
     const name = stmt.name.text;
     const param = checker.getTypeAtLocation(stmt.parameters[0]);

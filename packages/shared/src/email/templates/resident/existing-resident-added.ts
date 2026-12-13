@@ -79,7 +79,7 @@ export function existingResidentAddedEmail(input: {
           ctaButton(input.activation.url, "Start my account"),
           smallPrint(`This link works till ${escapeHtml(input.activation.expiresOn)}.`),
         ]
-      : [smallPrint("To use the app, ask the hostel for your code.")];
+      : [smallPrint("To use the app, sign up or log in with this email address.")];
 
   return {
     category: "info",

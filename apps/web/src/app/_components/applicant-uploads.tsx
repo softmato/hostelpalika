@@ -26,7 +26,7 @@ const DOCUMENT_ORDER: DocumentKind[] = ["APPLICANT_ID", "GUARDIAN_ID"];
  * A phone camera's photo cut to 1600px, so it stays under the anonymous
  * upload's 5 MB cap. Small files and anything that will not decode go as they are.
  */
-async function shrinkImage(file: File): Promise<File> {
+export async function shrinkImage(file: File): Promise<File> {
   if (!file.type.startsWith("image/") || file.size <= 1_500_000) return file;
 
   try {

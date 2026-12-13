@@ -2,6 +2,15 @@
 
 import { MediaButton } from "@/components/media-lightbox";
 import { apiUrl } from "@/lib/api-url";
+import {
+  BLOOD_GROUPS,
+  detailsContacts,
+  detailsFromAnswers,
+  FAMILY,
+  FOOD_OPTIONS,
+  GENDER_OPTIONS,
+  RESIDENT_TYPES,
+} from "@/lib/residents/resident-details-form";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
@@ -63,7 +72,6 @@ import {
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { browserApi } from "@/lib/browser-api";
 import { ExportMenu } from "@/components/export-menu";
-import type { ResidentDetails } from "@/lib/residents/resident-details.validation";
 import { downloadTable, type TableFormat } from "@/lib/downloads/downloader";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
@@ -91,7 +99,6 @@ import { JoinLinkButton, JoinRequestsButton, JoinRequestsPanel } from "./residen
 import {
   ADMISSION_FORMS_URL,
   AdmissionFormsPanel,
-  detailsContacts,
   FormQrDialog,
   type AdmissionForm,
 } from "./admission-forms-panel";
@@ -339,24 +346,62 @@ function ImportedProfileSummary({
   );
 }
 
-/** One titled block of the registration form. */
-function FormSection({
-  children,
-  description,
-  title,
-}: {
-  children: ReactNode;
-  description: string;
-  title: string;
-}) {
+/** One titled block of the registration form, as the app draws it: the heading outside, the fields in a group. */
+function FormSection({ children, title }: { children: ReactNode; title: string }) {
   return (
-    <section className="space-y-3">
-      <div>
-        <h4 className="text-sm font-bold text-foreground">{title}</h4>
-        <p className="text-xs text-muted-foreground">{description}</p>
+    <section className="space-y-2">
+      <h4 className="text-[15px] font-semibold text-foreground">{title}</h4>
+      <div className="grid items-start gap-4 rounded-2xl border border-border bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        {children}
       </div>
-      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
+  );
+}
+
+/** One answer out of a few, all in view — the app's chips. Tapping the chosen one clears it unless it is required. */
+function ChipField({
+  defaultValue = "",
+  label,
+  name,
+  options,
+  required,
+}: {
+  defaultValue?: string;
+  label: string;
+  name: string;
+  options: readonly (readonly [string, string])[];
+  required?: boolean;
+}) {
+  const [chosen, setChosen] = useState(defaultValue);
+
+  return (
+    <fieldset className="sm:col-span-2 lg:col-span-3">
+      <legend className="mb-1.5 text-sm font-medium text-foreground">
+        {label}
+        {required ? <span className="text-danger"> *</span> : null}
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([value, text]) => (
+          <label className="relative cursor-pointer" key={value}>
+            <input
+              checked={chosen === value}
+              className="peer sr-only"
+              name={name}
+              onChange={() => setChosen(value)}
+              onClick={() => {
+                if (!required && chosen === value) setChosen("");
+              }}
+              required={required}
+              type="radio"
+              value={value}
+            />
+            <span className="inline-flex h-9 items-center rounded-full border border-border bg-background px-3.5 text-sm font-medium peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+              {text}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -396,70 +441,36 @@ function EaseBox({ children, open }: { children: ReactNode; open: boolean }) {
   );
 }
 
-const GENDER_OPTIONS = [
-  ["MALE", "Male"],
-  ["FEMALE", "Female"],
-  ["OTHER", "Other"],
-] as const;
-const FOOD_OPTIONS = [
-  ["VEG", "Vegetarian"],
-  ["EGGETARIAN", "Only egg"],
-  ["NON_VEG", "Non-veg"],
-] as const;
-const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
-const FAMILY = [
-  ["father", "Father", "Father's name"],
-  ["mother", "Mother", "Mother's name"],
-  ["spouse", "Spouse", "Spouse name"],
-] as const;
-
-/** The paper admission form's questions, as the app asks them on its no-card path. Names are `d.<key>`. */
+/** The paper form's questions after Personal, in the app's order. Names are `d.<key>`. */
 function AdmissionFields() {
+  const [signature, setSignature] = useState("");
+
   return (
     <>
-      <FormSection description="Everything the paper form asks. Their ID card is made from it, so it needs the starred ones." title="Personal">
-        <FormInput label="Date of birth" name="d.dateOfBirth" required type="date" />
-        <FormSelect defaultValue="" label="Gender" name="d.gender" required>
-          <option value="">Select</option>
-          {GENDER_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </FormSelect>
-        <FormSelect defaultValue="" label="Blood group" name="d.bloodGroup">
-          <option value="">Select</option>
-          {BLOOD_GROUPS.map((group) => (
-            <option key={group} value={group}>{group}</option>
-          ))}
-        </FormSelect>
-        <FormSelect defaultValue="" label="Food" name="d.food">
-          <option value="">Select</option>
-          {FOOD_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </FormSelect>
-      </FormSection>
-
-      <FormSection description="Where they are from." title="Address">
+      <FormSection title="Address">
         <FormInput label="District" name="d.district" />
         <FormInput label="Metro / Municipality / Rural" name="d.municipality" />
         <FormInput label="Ward no." name="d.wardNo" />
         <FormInput label="Street / Tole / Chowk" name="d.tole" />
       </FormSection>
 
-      <FormSection description="From their Citizenship, NID, Birth Certificate, or ID Card." title="Identification ID">
-        <FormInput label="ID (Citizenship, NID, Birth Certificate, or ID Card)" name="d.citizenshipNo" />
+      <FormSection title="Identification ID">
+        <FormInput label="Citizenship, NID or Birth Certificate no." name="d.citizenshipNo" />
         <FormInput label="Date of issue" name="d.citizenshipIssuedOn" placeholder="2078-04-12" />
         <FormInput label="Place of issue" name="d.citizenshipIssuedAt" />
       </FormSection>
 
-      <FormSection description="School or college, and how long they will stay." title="Study">
+      <FormSection title="Study">
         <FormInput label="Name of the educational institute" name="d.institution" />
         <FormInput label="Level of study" name="d.levelOfStudy" placeholder="Bachelor" />
         <FormInput label="Class time" name="d.classTime" placeholder="6 – 11 AM" />
         <FormInput label="How long in the hostel" name="d.stayDuration" placeholder="1 year" />
       </FormSection>
 
-      <FormSection description="At least one name with a contact no. — it is the guardian on their ID card." title="Family">
+      <FormSection title="Family *">
+        <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">
+          At least one name with a contact no.
+        </p>
         {FAMILY.map(([key, , label]) => (
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3 lg:col-span-3" key={key}>
             <FormInput label={label} name={`d.${key}Name`} />
@@ -469,7 +480,7 @@ function AdmissionFields() {
         ))}
       </FormSection>
 
-      <FormSection description="Someone near the hostel they can be reached through." title="Local guardian">
+      <FormSection title="Local guardian">
         <FormInput label="Name" name="d.localName" />
         <FormInput label="Relation" name="d.localRelation" placeholder="Uncle" />
         <FormInput label="Contact no." name="d.localPhone" />
@@ -477,98 +488,53 @@ function AdmissionFields() {
         <FormInput label="Address" name="d.localAddress" />
       </FormSection>
 
-      <FormSection description="Anything the hostel should know." title="Health">
-        <FormInput label="Any disease? (if any)" name="d.medicalNotes" placeholder="Optional" />
+      <FormSection title="Health">
+        <FormInput label="Any disease?" name="d.medicalNotes" placeholder="Optional" />
+      </FormSection>
+
+      <FormSection title="Signature *">
+        <div className="max-w-xl sm:col-span-2 lg:col-span-3">
+          <SignaturePad onChange={setSignature} value={signature} />
+          <input name="d.signature" type="hidden" value={signature} />
+        </div>
       </FormSection>
     </>
   );
 }
 
-/** The form's answers as the server's `details`; blank boxes are left out. */
-function detailsFromForm(form: FormData): ResidentDetails | undefined {
-  const v = (key: string) => optionalField(form, `d.${key}`);
-  const family = FAMILY.filter(([key]) => (v(`${key}Name`) ?? "").length >= 2).map(([key, relation]) => ({
-    name: v(`${key}Name`)!,
-    occupation: v(`${key}Occupation`),
-    phone: v(`${key}Phone`),
-    relation,
-  }));
-  const local = v("localName");
-  const details: ResidentDetails = {
-    // Selects with fixed options; the server's schema still checks each value.
-    bloodGroup: v("bloodGroup") as ResidentDetails["bloodGroup"],
-    citizenshipIssuedAt: v("citizenshipIssuedAt"),
-    citizenshipIssuedOn: v("citizenshipIssuedOn"),
-    citizenshipNo: v("citizenshipNo"),
-    classTime: v("classTime"),
-    dateOfBirth: v("dateOfBirth"),
-    district: v("district"),
-    family,
-    food: v("food") as ResidentDetails["food"],
-    gender: v("gender") as ResidentDetails["gender"],
-    institution: v("institution"),
-    levelOfStudy: v("levelOfStudy"),
-    localGuardian:
-      local && local.length >= 2
-        ? {
-            address: v("localAddress"),
-            name: local,
-            occupation: v("localOccupation"),
-            phone: v("localPhone"),
-            relation: (v("localRelation") ?? "").length >= 2 ? v("localRelation")! : "Local guardian",
-          }
-        : undefined,
-    medicalNotes: v("medicalNotes"),
-    municipality: v("municipality"),
-    signature: v("signature"),
-    stayDuration: v("stayDuration"),
-    tole: v("tole"),
-    wardNo: v("wardNo"),
-  };
-
-  return Object.values(details).some((value) => (Array.isArray(value) ? value.length : value !== undefined)) ? details : undefined;
-}
-
 const DESK_DOCUMENT_LABELS = {
-  APPLICANT_ID: "Their ID (Citizenship, NID, Birth Certificate, or ID Card)",
-  GUARDIAN_ID: "Guardian's ID (Citizenship, NID, Birth Certificate, or ID Card)",
+  APPLICANT_ID: "Their ID (Citizenship, NID or Birth Certificate)",
+  GUARDIAN_ID: "Guardian's ID (Citizenship, NID or Birth Certificate)",
 };
 
 /**
  * The no-card path makes their login and ID card from this form
- * (`card-from-form.ts`), and a card needs a face, a signature and their ID — so
- * the desk takes all three here. They reach the submit handler as hidden fields.
+ * (`card-from-form.ts`), and a card needs a face and their ID — so the desk
+ * takes both here. They reach the submit handler as hidden fields.
  */
-function DeskCardFields() {
+function DeskFiles() {
   const uploads = useApplicantUploads((message) => toast.error({ title: message }));
   const formLink = usePortalResource<{ guardianDocRequired?: boolean }>(
     "/api/v1/hostel-admin/residents/admission-form-link",
   );
   const guardianRequired = Boolean(formLink.data?.guardianDocRequired);
-  const [signature, setSignature] = useState("");
-  const wide = "space-y-3 sm:col-span-2 lg:col-span-3 max-w-xl";
+  const wide = "space-y-4 sm:col-span-2 lg:col-span-3";
 
   return (
-    <>
-      <FormSection description="Face clear and well lit — it goes on their ID card." title="Photo *">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <FormSection title="Photo *">
         <div className={wide}>
-          <ApplicantPhotoField hint="Take it now or upload one." title="Take their photo" uploads={uploads} />
+          <ApplicantPhotoField hint="Face clear and well lit." title="Take their photo" uploads={uploads} />
         </div>
       </FormSection>
-      <FormSection description="Kept on their record; only staff can open them." title="Documents">
+      <FormSection title="Documents">
         <div className={wide}>
           <ApplicantDocumentFields guardianRequired={guardianRequired} labels={DESK_DOCUMENT_LABELS} uploads={uploads} />
         </div>
       </FormSection>
-      <FormSection description="Their own signature — it goes on the back of their ID card." title="Signature *">
-        <div className={wide}>
-          <SignaturePad onChange={setSignature} value={signature} />
-        </div>
-      </FormSection>
-      <input name="d.signature" type="hidden" value={signature} />
       <input name="deskFiles" type="hidden" value={JSON.stringify(uploads.payload())} />
       <input name="deskFilesProblem" type="hidden" value={uploads.problem(guardianRequired, false) ?? ""} />
-    </>
+    </div>
   );
 }
 
@@ -731,7 +697,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   const isError = residentsQuery.state === "error" || roomTypesQuery.state === "error";
 
   const [selectedResidentId, setSelectedResidentId] = useState("");
-  const [activationCode, setActivationCode] = useState("");
   const [message, setMessage] = useState("");
   /*
    * What the last registration actually produced — reference codes, the amount
@@ -992,7 +957,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
           method: "DELETE",
         });
         setSelectedResidentId("");
-        setActivationCode("");
         setMessage(`${fullName} was removed from this hostel.`);
         // The freed bed changes vacancy, so the room-type dropdown refetches too.
         await Promise.all([residentsQuery.refreshAsync(), roomTypesQuery.refreshAsync()]);
@@ -1055,7 +1019,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             ? ""
             : result.accountLink.linked
               ? " They can sign in with their own email and land on their resident dashboard."
-              : " Their account could not be linked — generate an activation code for them.";
+              : " Their login could not be linked. Check the email on their record.";
         setMessage(
           `${fullName} is now ${status.replaceAll("_", " ").toLowerCase()}.${accountNote}`,
         );
@@ -1073,7 +1037,8 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
       const formElement = event.currentTarget;
       const form = new FormData(formElement);
       // Typed by hand (no card, no Form QR): the admission-form answers on this screen.
-      const manualDetails = prefill || fromForm ? undefined : detailsFromForm(form);
+      const manualDetails =
+        prefill || fromForm ? undefined : detailsFromAnswers((key) => optionalField(form, `d.${key}`));
       const deskProblem = prefill || fromForm ? null : deskCardProblem(form);
 
       if (deskProblem) {
@@ -1285,39 +1250,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
     [clearPrefill, fromForm, invalidate, lookupId, prefill, residentsQuery, roomTypesQuery],
   );
 
-  const handleGenerateActivation = useCallback(async (residentId: string) => {
-    if (!residentId) {
-      return;
-    }
-
-    // The code lands in the side panel, so make sure that panel is showing the
-    // resident it belongs to — the row menu can target any row.
-    setSelectedResidentId(residentId);
-
-    try {
-      const result = await browserApi<{
-        activation: { code?: string };
-        delivery: { sent: boolean; to?: string };
-      }>(`/api/v1/hostel-admin/residents/${residentId}/activation-code`, {
-        // Expiry is left to the platform's qrActivationExpiryDays setting.
-        body: JSON.stringify({}),
-        method: "POST",
-      });
-
-      setActivationCode(result.activation.code ?? "");
-      setMessage(
-        result.delivery.sent
-          ? `Activation code generated and emailed to ${result.delivery.to}.`
-          : "Activation code generated. No email was sent — share the code below with the resident.",
-      );
-    } catch (error) {
-      setActivationCode("");
-      setMessage(
-        error instanceof Error ? error.message : "Could not generate activation code.",
-      );
-    }
-  }, []);
-
   return (
     <div className="mx-auto max-w-[1448px] space-y-6">
       {confirmDialog}
@@ -1346,10 +1278,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
       />
       <ResidentRegisteredSummary
         onClose={() => setRegistered(null)}
-        onGenerateActivation={(residentId) => {
-          setRegistered(null);
-          void handleGenerateActivation(residentId);
-        }}
         outcome={registered}
       />
       <PortalPageHeader
@@ -1378,10 +1306,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 <DropdownMenuItem onSelect={() => setFormQrOpen(true)}>
                   <QrCode className="size-4" />
                   Form QR
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => handleGenerateActivation(activeResidentId)}>
-                  <QrCode className="size-4" />
-                  Activation code
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -1452,7 +1376,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
           description={
             addStep === "identify"
               ? "Start with the resident's ID — their saved details fill the form for you."
-              : "Review the details, assign a room, then save."
+              : undefined
           }
           title="Register a resident"
         >
@@ -1578,10 +1502,10 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             key={prefill ? `prefill-${lookupId}` : fromForm ? `form-${fromForm.id}` : "blank"}
             onSubmit={handleCreateResident}
           >
-            <FormSection
-              description="Who is checking in and how to reach them."
-              title="Resident"
-            >
+            {/* A scanned card or a sent Form QR already answered everything but the room. */}
+            {!prefill && !fromForm ? <DeskFiles /> : null}
+
+            <FormSection title="Personal">
               <FormInput
                 defaultValue={prefill?.resident.firstName ?? fromForm?.firstName}
                 label="First name"
@@ -1594,15 +1518,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 name="lastName"
                 required
               />
-              <FormSelect
-                defaultValue={prefill?.resident.residentType ?? fromForm?.residentType ?? "STUDENT"}
-                label="Resident type"
-                name="residentType"
-              >
-                <option value="STUDENT">Student</option>
-                <option value="WORKING_PROFESSIONAL">Working professional</option>
-                <option value="OTHER">Other</option>
-              </FormSelect>
               <FormInput
                 defaultValue={prefill?.resident.phone ?? fromForm?.phone}
                 label="Phone"
@@ -1613,20 +1528,30 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 defaultValue={prefill?.resident.email ?? (fromForm?.email || undefined)}
                 required={!prefill}
               />
+              {!prefill && !fromForm ? (
+                <>
+                  <FormInput label="Date of birth" name="d.dateOfBirth" required type="date" />
+                  <ChipField label="Gender" name="d.gender" options={GENDER_OPTIONS} required />
+                  <ChipField
+                    label="Blood group"
+                    name="d.bloodGroup"
+                    options={BLOOD_GROUPS.map((group) => [group, group] as const)}
+                  />
+                  <ChipField label="Food" name="d.food" options={FOOD_OPTIONS} />
+                </>
+              ) : null}
+              <ChipField
+                defaultValue={prefill?.resident.residentType ?? fromForm?.residentType ?? "STUDENT"}
+                label="They are a"
+                name="residentType"
+                options={RESIDENT_TYPES}
+                required
+              />
             </FormSection>
 
-            {/* A scanned card or a sent Form QR already answered all of this. */}
-            {!prefill && !fromForm ? (
-              <>
-                <AdmissionFields />
-                <DeskCardFields />
-              </>
-            ) : null}
+            {!prefill && !fromForm ? <AdmissionFields /> : null}
 
-            <FormSection
-              description="Picking a room type sets that type's monthly rent automatically."
-              title="Room & stay"
-            >
+            <FormSection title="Room & stay">
               <div className="grid gap-1">
                 <FormSelect
                   label="Room type"
@@ -1668,7 +1593,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 </FormSelect>
               ) : null}
               <FormInput
-                hint="A later day keeps them in To check in. Joining charges can be paid now; rent starts that day."
+                hint="A later day keeps them in To check in; rent starts that day."
                 label="Check-in date"
                 name="moveInDate"
                 required
@@ -1681,17 +1606,13 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
               {/* Optional: credits the resident whose code brought this person
                   in. A wrong code is rejected before the bed is taken. */}
               <FormInput
-                hint="If another resident referred them, enter their referral code."
                 label="Referral code"
                 name="referralCode"
                 placeholder="Optional"
               />
             </FormSection>
 
-            <FormSection
-              description="From the rate card. Edit any of them for this resident, with a reason."
-              title="Charges"
-            >
+            <FormSection title="Charges">
               <ResidentCharges key={roomType} roomType={roomType} />
             </FormSection>
 
@@ -1837,7 +1758,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       key={resident.id}
                       onClick={() => {
                         setSelectedResidentId(resident.id);
-                        setActivationCode("");
                       }}
                     >
                       <TableCell onClick={(event) => event.stopPropagation()}>
@@ -1845,7 +1765,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                           checked={selected}
                           onCheckedChange={() => {
                             setSelectedResidentId(resident.id);
-                            setActivationCode("");
                           }}
                         />
                       </TableCell>
@@ -1904,13 +1823,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-56">
                             <DropdownMenuLabel>{fullName}</DropdownMenuLabel>
-                            <DropdownMenuItem
-                              onSelect={() => void handleGenerateActivation(resident.id)}
-                            >
-                              <QrCode className="size-4" />
-                              Generate activation code
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
                             {STATUS_ACTIONS.filter(
                               (action) => action.status !== listOf(resident),
                             ).map((action) => (
@@ -2043,8 +1955,8 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       this screen used to say. Registering somebody is supposed
                       to turn their existing account into a resident login; when
                       that does not happen they are on the roll, billed, and
-                      unable to reach their own portal — and the only cure is an
-                      activation code nobody knew to issue.
+                      unable to reach their own portal — and the cure is the
+                      right email on their record.
                     */}
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted-foreground">Account</dt>
@@ -2184,68 +2096,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                   emergencyContacts.length === 0 ? (
                     <EmptyInline label="This resident has not added an emergency contact yet." />
                   ) : null}
-                </PanelSection>
-
-                {/*
-                  Offered where it is the answer, and explained where it is not.
-                  A resident who already has a login does not need a code, and a
-                  button standing next to a linked account invites an admin to
-                  issue one and then wonder why nothing changed. A fresh code is
-                  still reachable for the real case — setting the account up
-                  again on a new phone — behind a plainer control.
-                */}
-                <PanelSection title="Activation">
-                  {activationCode ? (
-                    <div className="rounded-xl border border-role-admin/30 bg-role-admin-soft/50 p-4">
-                      <p className="text-sm font-semibold text-foreground">
-                        Activation Code
-                      </p>
-                      <p className="mt-2 font-mono text-2xl font-bold tracking-widest text-role-admin">
-                        {activationCode}
-                      </p>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Emailed to them if they have an address on file. It is used
-                        once, and only after they sign in to their own account.
-                      </p>
-                    </div>
-                  ) : selectedResident.account ? (
-                    <div className="space-y-3">
-                      <p className="text-xs text-muted-foreground">
-                        They sign in as{" "}
-                        <span className="font-medium text-foreground">
-                          {selectedResident.account.email || "their linked account"}
-                        </span>{" "}
-                        and land on their resident dashboard. No code is needed.
-                      </p>
-                      <Button
-                        className="w-full gap-2"
-                        onClick={() => handleGenerateActivation(activeResidentId)}
-                        type="button"
-                        variant="outline"
-                      >
-                        <QrCode className="size-4" />
-                        Issue a new code anyway
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <p className="text-xs text-muted-foreground">
-                        This resident has no login yet. The code is how they claim
-                        one — they sign in to their own account, enter it, and their
-                        resident portal opens.
-                      </p>
-                      <RoleButton
-                        className="w-full"
-                        onClick={() => handleGenerateActivation(activeResidentId)}
-                        tone="admin"
-                        type="button"
-                        variant="outline"
-                      >
-                        <QrCode className="size-4" />
-                        Generate Activation Code
-                      </RoleButton>
-                    </div>
-                  )}
                 </PanelSection>
 
                 <Button

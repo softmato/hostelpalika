@@ -567,6 +567,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/api/v1/hostel-admin/residents/admission-forms/:formId/photo` | hostelStaffScope |  | residents |
 | ☑ | DELETE GET PUT | `/api/v1/hostel-admin/residents/existing` | in existing-residents.routes.ts |  | residents |
 | ☑ | POST | `/api/v1/hostel-admin/residents/existing/add` | in existing-residents.routes.ts | max300s | residents |
+| ☑ | POST | `/api/v1/hostel-admin/residents/existing/check` | in existing-residents.routes.ts |  | residents |
 | ☑ | POST | `/api/v1/hostel-admin/residents/existing/file` | in existing-residents.routes.ts |  | residents |
 | ☑ | POST | `/api/v1/hostel-admin/residents/existing/one` | in existing-residents.routes.ts | max300s | residents |
 | ☑ | GET | `/api/v1/hostel-admin/residents/existing/template` | in existing-residents.routes.ts |  | residents |
@@ -876,6 +877,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | POST | `/api/v1/team/hostels/:id/checkout` | requireTeamPrincipal |  | billing, team |
 | ☑ | DELETE GET PUT | `/api/v1/team/hostels/:id/existing-residents` | in existing-residents.routes.ts |  | residents |
 | ☑ | POST | `/api/v1/team/hostels/:id/existing-residents/add` | in existing-residents.routes.ts | max300s | residents |
+| ☑ | POST | `/api/v1/team/hostels/:id/existing-residents/check` | in existing-residents.routes.ts |  | residents |
 | ☑ | POST | `/api/v1/team/hostels/:id/existing-residents/file` | in existing-residents.routes.ts |  | residents |
 | ☑ | GET | `/api/v1/team/hostels/:id/existing-residents/template` | in existing-residents.routes.ts |  | residents |
 | ☑ | GET POST | `/api/v1/team/prepayments` | requireTeamPrincipal | etag | hostels, team |

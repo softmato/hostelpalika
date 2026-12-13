@@ -96,7 +96,8 @@ const CHANGED_EVENT = "hh:resident-identity-changed";
 const SNOOZE_KEY = "hh:resident-profile-prompt-until";
 const SNOOZE_DAYS = 7;
 
-export type ProfilePromptReason = "BROWSING" | "INQUIRY" | "MANUAL";
+/** REQUIRED: a resident's portal, shut until the card is complete. */
+export type ProfilePromptReason = "BROWSING" | "INQUIRY" | "MANUAL" | "REQUIRED";
 
 export function requestResidentQr() {
   window.dispatchEvent(new CustomEvent(QR_EVENT));
@@ -218,6 +219,7 @@ type IdentityResponse = {
 /* ── Small building blocks (public-site styling: brand-teal) ── */
 
 function Modal({
+  actions,
   children,
   onClose,
   subtitle,
@@ -225,8 +227,11 @@ function Modal({
   toolbar,
   wide,
 }: {
+  /** The ways out of a dialog that cannot be closed. */
+  actions?: ReactNode;
   children: ReactNode;
-  onClose: () => void;
+  /** Left out when the dialog has to be finished. */
+  onClose?: () => void;
   subtitle?: string;
   title: string;
   /** Pinned under the header, outside the scroll — the step meter. */
@@ -236,7 +241,7 @@ function Modal({
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        onClose();
+        onClose?.();
       }
     }
 
@@ -272,14 +277,19 @@ function Modal({
               </p>
             ) : null}
           </div>
-          <button
-            aria-label="Close"
-            className="rounded-md p-1.5 text-foreground transition hover:bg-muted"
-            onClick={onClose}
-            type="button"
-          >
-            <X className="size-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            {onClose ? (
+              <button
+                aria-label="Close"
+                className="rounded-md p-1.5 text-foreground transition hover:bg-muted"
+                onClick={onClose}
+                type="button"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
+          </div>
         </div>
         {toolbar ? (
           <div className="border-b border-border px-6 py-3 sm:px-8">{toolbar}</div>
@@ -659,17 +669,23 @@ const PROMPT_COPY: Record<ProfilePromptReason, { subtitle: string; title: string
       "Stored encrypted and shared only when you show your QR code or give someone your resident ID.",
     title: "Your resident details",
   },
+  REQUIRED: {
+    subtitle: "Your hostel needs these details. Finish them once to open your portal.",
+    title: "Finish your ID card",
+  },
 };
 
 function ProfileForm({
+  actions,
   identity,
   onClose,
   onSaved,
   profile,
   reason,
 }: {
+  actions?: ReactNode;
   identity: ResidentIdentity;
-  onClose: () => void;
+  onClose?: () => void;
   onSaved: (next: IdentityResponse) => void;
   profile: ResidentProfile | null;
   reason: ProfilePromptReason;
@@ -1063,6 +1079,7 @@ function ProfileForm({
 
   return (
     <Modal
+      actions={actions}
       onClose={onClose}
       subtitle={copy.subtitle}
       title={copy.title}
@@ -2872,7 +2889,13 @@ function SignInPrompt({ onClose }: { onClose: () => void }) {
  */
 export function ResidentIdentityCenter({
   onProfileSaved,
+  required,
+  requiredActions,
 }: {
+  /** The account has no finished card and this page needs one: the form opens and stays. */
+  required?: boolean;
+  /** SOS and log out, beside the title of the form that cannot be closed. */
+  requiredActions?: ReactNode;
   /** Lets the host refresh its own copy of the user once an ID is minted. */
   onProfileSaved?: () => void;
 }) {
@@ -2994,10 +3017,32 @@ export function ResidentIdentityCenter({
     };
   }, [loadIdentity]);
 
+  useEffect(() => {
+    if (!required) return;
+
+    // Only an answer of "no card" shuts the portal; a failed load never does.
+    const timer = window.setTimeout(() => {
+      void loadIdentity().then((result) => {
+        if (result.status !== "ok" || result.data.identity.hasProfile) return;
+        setReason("REQUIRED");
+        setView("form");
+      });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loadIdentity, required]);
+
   const close = useCallback(() => {
     setView("closed");
     setSaved(false);
   }, []);
+
+  const mustFinish = Boolean(required && reason === "REQUIRED" && !data?.identity.hasProfile);
+
+  // Moved to a page that does not need the card (SOS).
+  if (view === "form" && reason === "REQUIRED" && !mustFinish && !saved) {
+    return null;
+  }
 
   if (view === "closed") {
     return null;
@@ -3084,8 +3129,9 @@ export function ResidentIdentityCenter({
 
     return (
       <ProfileForm
+        actions={mustFinish ? requiredActions : undefined}
         identity={data.identity}
-        onClose={close}
+        onClose={mustFinish ? undefined : close}
         onSaved={(next) => {
           dataRef.current = next;
           setData(next);
