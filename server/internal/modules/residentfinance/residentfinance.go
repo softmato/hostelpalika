@@ -287,13 +287,13 @@ func (p *profile) usable() bool {
 
 const fonepayPersonalDailyLimit = 5000
 
-// methods is methodsFrom. Only the shipped adapters can be live: FONEPAY has none yet.
+// methods is methodsFrom. All three providers have an adapter (router/gateway.go).
 func (h *Handler) methods(p *profile, amountDue int64) []ordered.Map {
 	out := []ordered.Map{}
 	live := map[string]bool{}
 	for _, name := range []string{"ESEWA", "KHALTI", "FONEPAY"} {
 		g := p.gateway(name)
-		if g == nil || g.EnabledAt == nil || !g.eligible() || (g.Mode != "LIVE" && h.Production) || name == "FONEPAY" {
+		if g == nil || g.EnabledAt == nil || !g.eligible() || (g.Mode != "LIVE" && h.Production) {
 			continue
 		}
 		live[name] = true
