@@ -82,4 +82,10 @@ describe("waivedLines", () => {
     expect(waivedLines(bill, 8418)).toEqual([bill[0]]);
     expect(waivedLines(bill, 10_000)).toMatchObject([bill[0], { amount: 1000, basis: "FINE" }]);
   });
+
+  it("takes off only the part asked for, and never money already paid", () => {
+    expect(waivedLines(bill, 0, 800)).toMatchObject([bill[0], { amount: 2200, description: "Late fine — part waived" }]);
+    expect(waivedLines(bill, 0, 3000)).toEqual([bill[0]]);
+    expect(waivedLines(bill, 10_000, 2500)).toMatchObject([bill[0], { amount: 1000 }]);
+  });
 });

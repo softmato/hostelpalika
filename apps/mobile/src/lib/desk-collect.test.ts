@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { billTitle, deskMethods, firstTicked, trailBills, unpaidBills } from "./desk-collect";
+import { billTitle, deskMethods, firstTicked, unpaidFine, trailBills, unpaidBills } from "./desk-collect";
 
 const profile = {
   bankAccountNumber: null,
@@ -47,5 +47,19 @@ describe("desk collect", () => {
     expect(billTitle({ lines: [line("Admission fee"), line("Security deposit")] }, String)).toBe("Joining charges");
     expect(billTitle({ lines: [line("Security deposit"), line("Discount", -1)] }, String)).toBe("Security deposit");
     expect(billTitle({ lines: [] }, String)).toBe("Other charges");
+  });
+});
+
+describe("unpaidFine", () => {
+  const lines = [
+    { amount: 9000, basis: "SCHEDULE" },
+    { amount: 2400, basis: "FINE" },
+  ];
+
+  it("is what is left of the fine once payments have cleared the rent first", () => {
+    expect(unpaidFine({ dueAmount: 11400, lines, paidAmount: 0 })).toBe(2400);
+    expect(unpaidFine({ dueAmount: 11400, lines, paidAmount: 10000 })).toBe(1400);
+    expect(unpaidFine({ dueAmount: 11400, lines, paidAmount: 11400 })).toBe(0);
+    expect(unpaidFine({ dueAmount: 9000, lines: null, paidAmount: 0 })).toBe(0);
   });
 });

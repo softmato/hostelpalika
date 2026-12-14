@@ -62,7 +62,7 @@ import {
 import { MonthField, MonthPicker, type PeriodRow } from "./hostel-admin-month-picker";
 import { ProofReviewModal } from "./hostel-admin-proof-review-modal";
 import { HostelAdminReviewQueue } from "./hostel-admin-review-queue";
-import { ResidentPaymentTrackSheet, useWaiveFine } from "./hostel-admin-resident-payment-track";
+import { ResidentPaymentTrackSheet, unpaidFine, useWaiveFine } from "./hostel-admin-resident-payment-track";
 import {
   DataTable,
   EmptyInline,
@@ -544,7 +544,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
   );
 
   /* Takes the late fine off one bill; the matrix refetch shows the smaller due. */
-  const { confirmDialog, waiveFine } = useWaiveFine(refreshPayments);
+  const { waiveDialog, waiveFine } = useWaiveFine(refreshPayments);
 
   const reviewProof = useCallback(
     async (proofId: string, action: "approve" | "reject", rejectionReason?: string) => {
@@ -861,7 +861,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
             <DialogTitle>Record a payment</DialogTitle>
             <DialogDescription>Cash a resident handed over — tick what it pays for.</DialogDescription>
           </DialogHeader>
-          {confirmDialog}
+          {waiveDialog}
           <BusyForm className="grid gap-3 md:grid-cols-2" onSubmit={handleCreatePayment}>
             <FormSelect
               label="Resident"
@@ -946,10 +946,16 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                     incl. {currency(line.amount)} late fine{fineGrowth(line) ? ` · +${currency(fineGrowth(line)!.perDay)}/day` : ""}
                                   </SoftBadge>
                                 ))}
-                              {entry.lines.some((line) => line.basis === "FINE") ? (
+                              {unpaidFine(entry) > 0 ? (
                                 <Button
                                   className="h-7 px-2.5 text-xs"
-                                  onClick={() => void waiveFine(entry.invoiceId!, billTitle(entry, monthLabel))}
+                                  onClick={() =>
+                                    waiveFine({
+                                      fine: unpaidFine(entry),
+                                      invoiceId: entry.invoiceId!,
+                                      title: billTitle(entry, monthLabel),
+                                    })
+                                  }
                                   size="sm"
                                   type="button"
                                   variant="outline"
@@ -1248,10 +1254,11 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                     <TableRow className="hover:bg-transparent">
                       {/* Fixed widths, and columns that step aside by the table's own width: it never scrolls sideways. */}
                       {[
-                        ["Resident", ""],
-                        ["Status", "hidden w-48 @md:table-cell"],
-                        ["Paid", "hidden w-40 text-right @2xl:table-cell"],
-                        ["Total left", "w-32 text-right @md:w-36"],
+                        ["Resident", "@4xl:w-[28%]"],
+                        ["Billed", "hidden @4xl:table-cell @4xl:w-[22%]"],
+                        ["Status", "hidden w-48 @md:table-cell @4xl:w-[22%]"],
+                        ["Paid", "hidden w-40 text-right @2xl:table-cell @4xl:w-[14%]"],
+                        ["Total left", "w-32 text-right @md:w-36 @4xl:w-[14%]"],
                       ].map(([heading, width]) => (
                         <TableHead
                           className={cn(
@@ -1368,6 +1375,15 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                 </p>
                               </div>
                             </div>
+                          </TableCell>
+                          {/* Billed + older months − Paid = Total left. */}
+                          <TableCell className="hidden tabular-nums @4xl:table-cell">
+                            {bills.length > 0 ? currency(rowSum(row, "dueAmount")) : "—"}
+                            {row.earlierDue ? (
+                              <span className="mt-1 block text-xs text-muted-foreground">
+                                + {currency(row.earlierDue)} from older months
+                              </span>
+                            ) : null}
                           </TableCell>
                           <TableCell className="hidden @md:table-cell">{status}</TableCell>
                           <TableCell className="hidden text-right tabular-nums text-muted-foreground @2xl:table-cell">

@@ -397,8 +397,9 @@ func (h *Handler) putMoneyRules(c *gin.Context) {
 
 // waivedLines is a bill's lines once its fine is waived, and their total. Fine
 // money already paid is real, so that much of the line stays: dropping it would
-// leave the bill paid beyond its total, with the extra owed to nobody.
-func waivedLines(in []bson.Raw, settled float64) (bson.A, float64) {
+// leave the bill paid beyond its total, with the extra owed to nobody. With an
+// amount above 0, only that much comes off and the rest of the fine stays owed.
+func waivedLines(in []bson.Raw, settled, amount float64) (bson.A, float64) {
 	lines := bson.A{}
 	var fine bson.Raw
 	var total float64
@@ -412,29 +413,35 @@ func waivedLines(in []bson.Raw, settled float64) (bson.A, float64) {
 			total += v
 		}
 	}
-	covered := settled - total
-	if fine == nil || covered <= 0 {
+	if fine == nil {
 		return lines, total
 	}
-	if v, ok := fine.Lookup("amount").AsFloat64OK(); ok {
-		covered = min(covered, v)
+	was, _ := fine.Lookup("amount").AsFloat64OK()
+	paid := min(max(settled-total, 0), was)
+	left, note := paid, "Late fine — paid before it was waived"
+	if amount > 0 && was-amount > paid {
+		left, note = was-amount, "Late fine — part waived"
+	}
+	if left <= 0 {
+		return lines, total
 	}
 	kept := bson.D{}
 	elements, _ := fine.Elements()
 	for _, e := range elements {
 		switch e.Key() {
 		case "amount":
-			kept = append(kept, bson.E{Key: "amount", Value: jsNumber(covered)})
+			kept = append(kept, bson.E{Key: "amount", Value: jsNumber(left)})
 		case "description":
-			kept = append(kept, bson.E{Key: "description", Value: "Late fine — paid before it was waived"})
+			kept = append(kept, bson.E{Key: "description", Value: note})
 		default:
 			kept = append(kept, bson.E{Key: e.Key(), Value: e.Value()})
 		}
 	}
-	return append(lines, kept), total + covered
+	return append(lines, kept), total + left
 }
 
-// waiveFine takes the unpaid fine off one bill, any month's, for good. Refused once the bill is paid:
+// waiveFine takes the unpaid fine, or body.amount of it, off one bill, any month's, for good.
+// What a part waive leaves is final: it stops growing. Refused once the bill is paid:
 // that money is real, and the honest correction then is a reversal.
 func (h *Handler) waiveFine(c *gin.Context) {
 	p, err := h.Guards.RequireHostelCapability(c, "manageFeeSchedule")
@@ -445,6 +452,16 @@ func (h *Handler) waiveFine(c *gin.Context) {
 	id, err := bson.ObjectIDFromHex(c.Param("id"))
 	if err != nil {
 		httpx.Fail(c, httpx.NewError(404, "NOT_FOUND", "Not found", nil))
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		body = map[string]any{} // No body waives all of it.
+	}
+	f := valid.NewForm(body)
+	amount, _ := f.Num("amount", valid.N{Opt: true, Int: true, Min: valid.P(1)})
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
 		return
 	}
 	var inv struct {
@@ -471,7 +488,7 @@ func (h *Handler) waiveFine(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	lines, total := waivedLines(inv.Lines, balance.Settled)
+	lines, total := waivedLines(inv.Lines, balance.Settled, amount)
 	actor, _ := bson.ObjectIDFromHex(p.UserID)
 	if _, err := h.DB.Collection("invoices").UpdateOne(c, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$set", Value: bson.D{{Key: "fineWaived", Value: true},
 		{Key: "lines", Value: lines}, {Key: "totalAmount", Value: jsNumber(total)}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: nowMS()}}}}); err != nil {
@@ -484,10 +501,17 @@ func (h *Handler) waiveFine(c *gin.Context) {
 		return
 	}
 	realtime.PublishResourceChange(c, h.RT, h.Cache, realtime.Change{HostelIDs: []string{inv.HostelID.Hex()}, Topics: []realtime.Topic{realtime.Payments}})
-	h.Ledger.NotifyResident(c, inv.HostelID, inv.ResidentID, "Late fine waived", "The late fine on your bill was waived.",
+	said := "The late fine on your bill was waived."
+	// Only the fine is rebuilt as a bson.D; the other lines stay raw.
+	if n := len(lines); n > 0 && isDoc(lines[n-1]) {
+		said = "Part of the late fine on your bill was waived."
+	}
+	h.Ledger.NotifyResident(c, inv.HostelID, inv.ResidentID, "Late fine waived", said,
 		ordered.Map{{Key: "invoiceId", Value: id.Hex()}, {Key: "type", Value: "LATE_FINE_WAIVED"}})
 	httpx.OK(c, ordered.Map{{Key: "invoiceId", Value: id.Hex()}}, "Fine waived")
 }
+
+func isDoc(v any) bool { _, ok := v.(bson.D); return ok }
 
 // jsNumber stores a whole figure as an integer, as the node driver does.
 func jsNumber(f float64) any {

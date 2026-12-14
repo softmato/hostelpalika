@@ -3,11 +3,19 @@
 import { billTitle } from "@hostel/shared/constants/bill-title";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { CalendarDays, ReceiptText } from "@/components/icons";
-import { memo, useCallback } from "react";
+import { type FormEvent, memo, useCallback, useState } from "react";
 
-import { useConfirm } from "@/app/_components/confirm-dialog";
 import { currency, LoadingRows } from "@/app/_components/shared-ui";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetContent,
@@ -19,6 +27,7 @@ import { browserApi } from "@/lib/browser-api";
 import {
   dayMonthYear,
   dayMonthYearBoth,
+  dayMonthYearBs,
   dayMonthYearTime,
   monthLabel,
   movesInLater,
@@ -108,34 +117,100 @@ type ResidentLedger = {
   };
 };
 
-/** Asks, then takes the unpaid late fine off one bill, whichever month it is for. */
+type FineToWaive = {
+  /** The unpaid part of the fine: all that can still come off. */
+  fine: number;
+  invoiceId: string;
+  title: string;
+};
+
+/** What is still owed of a bill's late fine: a payment clears the rent first. Null when nothing is. */
+export function unpaidFine(bill: {
+  dueAmount: number;
+  lines?: { amount: number; basis?: string }[];
+  paidAmount: number;
+}) {
+  const fine = bill.lines?.find((line) => line.basis === "FINE")?.amount ?? 0;
+
+  return Math.max(Math.min(fine, bill.dueAmount - bill.paidAmount), 0);
+}
+
+/** Asks how much, then takes all or part of the late fine off one bill, whichever month it is for. */
 export function useWaiveFine(onWaived: () => void) {
-  const { confirm, confirmDialog } = useConfirm();
-  const waiveFine = useCallback(
-    async (invoiceId: string, title: string) => {
-      const sure = await confirm({
-        actionLabel: "Waive fine",
-        description: `The unpaid late fine comes off the ${title} bill and stops growing.`,
-        title: "Waive the late fine?",
+  const [asking, setAsking] = useState<FineToWaive | null>(null);
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const amount = Number(text) || 0;
+  const valid = asking !== null && amount >= 1 && amount <= asking.fine;
+
+  const waiveFine = useCallback((target: FineToWaive) => {
+    setText(String(target.fine));
+    setAsking(target);
+  }, []);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!asking || !valid || saving) return;
+
+    setSaving(true);
+
+    try {
+      await browserApi(`/api/v1/hostel-admin/finance/invoices/${asking.invoiceId}/waive-fine`, {
+        // All of it goes without a figure, so a fine that grew meanwhile still clears.
+        body: JSON.stringify(amount === asking.fine ? {} : { amount }),
+        method: "POST",
       });
+      toast.success(amount === asking.fine ? "Fine waived." : `${currency(amount)} of the fine waived.`);
+      setAsking(null);
+      onWaived();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not waive the fine.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
-      if (!sure) return;
-
-      try {
-        await browserApi(`/api/v1/hostel-admin/finance/invoices/${invoiceId}/waive-fine`, {
-          body: "{}",
-          method: "POST",
-        });
-        toast.success("Fine waived.");
-        onWaived();
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not waive the fine.");
-      }
-    },
-    [confirm, onWaived],
+  const waiveDialog = (
+    <Dialog onOpenChange={(open) => (open ? undefined : setAsking(null))} open={asking !== null}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Waive late fine</DialogTitle>
+          <DialogDescription>
+            {asking?.title} · {currency(asking?.fine ?? 0)} fine unpaid
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-3" onSubmit={save}>
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+            Amount to waive
+            <Input
+              autoFocus
+              inputMode="numeric"
+              onChange={(event) => setText(event.target.value.replace(/\D/g, ""))}
+              onFocus={(event) => event.target.select()}
+              value={text}
+            />
+          </label>
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {!valid
+              ? `Enter 1 to ${currency(asking?.fine ?? 0)}.`
+              : amount === asking.fine
+                ? "The whole fine comes off and stops growing."
+                : `${currency(asking.fine - amount)} of the fine stays on the bill and stops growing.`}
+          </p>
+          <DialogFooter>
+            <Button onClick={() => setAsking(null)} type="button" variant="outline">
+              Cancel
+            </Button>
+            <Button disabled={!valid || saving} type="submit">
+              {saving ? "Waiving…" : `Waive ${currency(amount)}`}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 
-  return { confirmDialog, waiveFine };
+  return { waiveDialog, waiveFine };
 }
 
 function StatSlab({
@@ -170,7 +245,7 @@ function BillRow({
   onWaiveFine,
 }: {
   bill: LedgerBill;
-  onWaiveFine: (invoiceId: string, title: string) => void;
+  onWaiveFine: (target: FineToWaive) => void;
 }) {
   const billed = Boolean(month.invoiceId);
   const outstanding = Math.max(month.dueAmount - month.paidAmount, 0);
@@ -230,10 +305,16 @@ function BillRow({
               <dt className="min-w-0">
                 <span className="block font-medium text-foreground">{row.label}</span>
                 {row.detail ? <span className="block truncate text-muted-foreground">{row.detail}</span> : null}
-                {row.order === BILL_ORDER.FINE && outstanding > 0 ? (
+                {row.order === BILL_ORDER.FINE && unpaidFine(month) > 0 ? (
                   <Button
                     className="mt-1 h-7 px-2.5 text-xs"
-                    onClick={() => onWaiveFine(month.invoiceId!, billTitle(month, monthLabel))}
+                    onClick={() => 
+                      onWaiveFine({
+                        fine: unpaidFine(month),
+                        invoiceId: month.invoiceId!,
+                        title: billTitle(month, monthLabel),
+                      })
+                    }
                     size="sm"
                     type="button"
                     variant="outline"
@@ -290,7 +371,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
     { errorMessage: "Could not load this resident's history." },
   );
 
-  const { confirmDialog, waiveFine } = useWaiveFine(onWaived);
+  const { waiveDialog, waiveFine } = useWaiveFine(onWaived);
   const data = ledger.data ?? null;
   const arriving = movesInLater(data?.resident.moveInDate);
   const bills = data ? [...data.months, ...(data.oneOffs ?? [])] : [];
@@ -314,7 +395,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                   ? ` · ${roomTypeLabel(data.resident.roomType)}`
                   : ""}
                 {data?.resident.moveInDate
-                  ? ` · ${arriving ? "moves in" : "here since"} ${dayMonthYear(data.resident.moveInDate)}`
+                  ? ` · ${arriving ? "moves in" : "here since"} ${dayMonthYearBs(data.resident.moveInDate) || dayMonthYear(data.resident.moveInDate)}`
                   : ""}
               </SheetDescription>
             </div>
@@ -371,7 +452,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                     <BillRow
                       bill={bill}
                       key={bill.invoiceId ?? bill.period}
-                      onWaiveFine={(invoiceId, title) => void waiveFine(invoiceId, title)}
+                      onWaiveFine={waiveFine}
                     />
                   ))}
                 </ul>
@@ -380,13 +461,13 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <CalendarDays className="size-3" />
                 {arriving
-                  ? `Rent is billed when they check in on ${dayMonthYear(data.resident.moveInDate!)}.`
+                  ? `Rent is billed when they check in on ${dayMonthYearBs(data.resident.moveInDate) || dayMonthYear(data.resident.moveInDate)}.`
                   : "Every month since check-in is listed, billed or not."}
               </p>
             </>
           ) : null}
         </div>
-        {confirmDialog}
+        {waiveDialog}
       </SheetContent>
     </Sheet>
   );

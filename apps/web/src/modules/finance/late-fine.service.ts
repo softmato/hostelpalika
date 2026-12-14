@@ -307,34 +307,50 @@ export async function accrueLateFines(now = new Date()) {
 /**
  * The bill's lines once its fine is waived. Fine money already paid is real, so
  * that much of the line stays: dropping it would leave the bill paid beyond its
- * total, with the extra owed to nobody. Go twin: `waivedLines` in `rules.go`.
+ * total, with the extra owed to nobody. With `amount`, only that much comes off
+ * and the rest of the fine stays owed. Go twin: `waivedLines` in `rules.go`.
  */
-export function waivedLines<T extends { amount: number; basis: string }>(lines: T[], settled: number): T[] {
+export function waivedLines<T extends { amount: number; basis: string }>(
+  lines: T[],
+  settled: number,
+  amount?: number,
+): T[] {
   const others = lines.filter((line) => line.basis !== "FINE");
   const fine = lines.find((line) => line.basis === "FINE");
-  const covered = settled - others.reduce((sum, line) => sum + line.amount, 0);
 
-  return fine && covered > 0
+  if (!fine) {
+    return others;
+  }
+
+  const covered = settled - others.reduce((sum, line) => sum + line.amount, 0);
+  const paid = Math.min(Math.max(covered, 0), fine.amount);
+  const kept = amount === undefined ? paid : Math.max(paid, fine.amount - amount);
+
+  return kept > 0
     ? [
         ...others,
         {
           ...fine,
-          amount: Math.min(covered, fine.amount),
-          description: "Late fine — paid before it was waived",
+          amount: kept,
+          description: kept > paid ? "Late fine — part waived" : "Late fine — paid before it was waived",
         },
       ]
     : others;
 }
 
+/** `amount`: rupees of the fine to take off. Left out, all of it. */
+export const waiveFineSchema = z.object({ amount: z.number().int().min(1).optional() });
+
 /**
- * Takes the unpaid fine off one bill, this month's or an older one, and stops it
- * growing. Refused once the bill is paid — the honest correction then is a
+ * Takes the unpaid fine, or `amount` of it, off one bill, this month's or an
+ * older one, and stops it growing: what is left after a part waive is final. Refused once the bill is paid — the honest correction then is a
  * reversal, not a smaller bill.
  */
 export async function waiveLateFine(
   invoiceId: string,
   hostelIds: string[],
   principal: ApiPrincipal,
+  amount?: number,
 ) {
   await connectToDatabase();
 
@@ -359,7 +375,7 @@ export async function waiveLateFine(
   const balance = await InvoiceBalanceModel.findOne({ invoiceId: invoice._id })
     .select("settledAmount")
     .lean<{ settledAmount?: number } | null>();
-  const lines = waivedLines(invoice.lines ?? [], balance?.settledAmount ?? 0);
+  const lines = waivedLines(invoice.lines ?? [], balance?.settledAmount ?? 0, amount);
 
   await InvoiceModel.updateOne(
     { _id: invoice._id },
@@ -381,7 +397,9 @@ export async function waiveLateFine(
   });
 
   await notifyResident({
-    body: "The late fine on your bill was waived.",
+    body: lines.some((line) => line.basis === "FINE")
+      ? "Part of the late fine on your bill was waived."
+      : "The late fine on your bill was waived.",
     data: { invoiceId: invoice._id.toString(), type: "LATE_FINE_WAIVED" },
     hostelId: invoice.hostelId,
     residentId: invoice.residentId,

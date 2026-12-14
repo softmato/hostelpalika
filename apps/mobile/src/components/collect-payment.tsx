@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WalletMark } from "@/components/ui/wallet-mark";
 import { Text } from "@/components/ui/text";
@@ -25,8 +26,7 @@ import {
   type ResidentLedger,
 } from "@/lib/admin-manage-api";
 import { billRows } from "@/lib/admin-money";
-import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills } from "@/lib/desk-collect";
-import { openConfirm } from "@/lib/confirm";
+import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills, unpaidFine } from "@/lib/desk-collect";
 import { formatMoney } from "@/lib/format";
 import { waiveLateFine } from "@/lib/khata-api";
 import { toastError, toastSuccess } from "@/lib/toast";
@@ -84,6 +84,8 @@ export function CollectPayment({
   // The undo window after Collect is tapped: the button turns into Cancel and counts down.
   const [arming, setArming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The bill whose fine is being waived; its form takes the sheet over. */
+  const [waiving, setWaiving] = useState<{ fine: number; invoiceId: string; title: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -109,23 +111,14 @@ export function CollectPayment({
 
   // Any month's fine, not only the one this sheet was opened from: each bill
   // carries its own, and an older one keeps growing until it is paid or waived.
-  const waive = (invoiceId: string, title: string) =>
-    openConfirm({
-      confirmLabel: "Waive fine",
-      message: `The unpaid late fine comes off the ${title} bill and stops growing.`,
-      onConfirm: async () => {
-        try {
-          await waiveLateFine(invoiceId);
-          setAmountText(null);
-          setLedger(await getResidentLedger(residentId).catch(() => ledger));
-          toastSuccess("Fine waived");
-          onWaived();
-        } catch (caught) {
-          toastError("Could not waive it", readApiError(caught));
-        }
-      },
-      title: "Waive the late fine?",
-    });
+  const waive = (invoiceId: string, title: string, fine: number) => setWaiving({ fine, invoiceId, title });
+
+  const onFineWaived = async () => {
+    setWaiving(null);
+    setAmountText(null);
+    onWaived();
+    setLedger(await getResidentLedger(residentId).catch(() => ledger));
+  };
 
   if (loading) {
     return (
@@ -135,6 +128,10 @@ export function CollectPayment({
         <Skeleton height={48} radius={12} />
       </View>
     );
+  }
+
+  if (waiving) {
+    return <WaiveFineForm {...waiving} onBack={() => setWaiving(null)} onDone={onFineWaived} />;
   }
 
   if (trail && ledger) {
@@ -163,11 +160,12 @@ export function CollectPayment({
   const showList = unpaid.length > 1 || !openUnpaid;
   // The ledger's copy of it: the row behind the sheet still has the fine after a waive.
   const month = bill ? (ledger?.months.find((item) => item.invoiceId === bill.id) ?? bill) : undefined;
+  const monthFine = month ? unpaidFine({ ...month, lines: month.lines ?? bill?.lines }) : 0;
   const receiptBill = bill && month && !(openUnpaid && showList) ? (
     <BillBreakdown
       dueAmount={month.dueAmount}
       lines={month.lines ?? bill.lines}
-      onWaiveFine={month.dueAmount > month.paidAmount ? () => waive(bill.id, dates.period(period)) : undefined}
+      onWaiveFine={monthFine > 0 ? () => waive(bill.id, dates.period(period), monthFine) : undefined}
       paidAmount={month.paidAmount}
     />
   ) : null;
@@ -254,6 +252,7 @@ export function CollectPayment({
               const on = chosen.includes(id);
               const opened = id === bill?.id;
               const lines = item.lines ?? (opened ? bill?.lines : null);
+              const fine = unpaidFine({ ...item, lines });
 
               return (
                 <View key={id}>
@@ -275,7 +274,11 @@ export function CollectPayment({
                       <BillBreakdown
                         dueAmount={item.dueAmount}
                         lines={lines}
-                        onWaiveFine={() => waive(id, billTitle({ lines, period: item.period }, dates.period))}
+                        onWaiveFine={
+                          fine > 0
+                            ? () => waive(id, billTitle({ lines, period: item.period }, dates.period), fine)
+                            : undefined
+                        }
                         paidAmount={item.paidAmount}
                       />
                     </View>
@@ -372,6 +375,89 @@ export function CollectPayment({
       )}
       {arming ? null : trailButton}
     </Animated.View>
+  );
+}
+
+/** How much of one bill's late fine to take off: all of it, or a part. */
+function WaiveFineForm({
+  fine,
+  invoiceId,
+  onBack,
+  onDone,
+  title,
+}: {
+  /** The unpaid part of the fine: all that can still come off. */
+  fine: number;
+  invoiceId: string;
+  onBack: () => void;
+  onDone: () => void;
+  title: string;
+}) {
+  const { colors } = useAppTheme();
+  // Null: the whole fine. A part is typed into an empty field, like Part payment.
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const amount = text === null ? fine : Number(text) || 0;
+  const valid = amount >= 1 && amount <= fine;
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      // All of it goes without a figure, so a fine that grew meanwhile still clears.
+      await waiveLateFine(invoiceId, amount === fine ? undefined : amount);
+      toastSuccess("Fine waived", amount === fine ? undefined : `${formatMoney(amount)} taken off`);
+      onDone();
+    } catch (caught) {
+      toastError("Could not waive it", readApiError(caught));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="gap-4">
+      <Pressable
+        accessibilityRole="button"
+        className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
+        disabled={busy}
+        onPress={onBack}
+      >
+        <Glyph color={colors.primary} name="chevron-back" size={18} />
+        <Text className="text-primary" variant="label">Collect payment</Text>
+      </Pressable>
+      <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+        <View className="flex-1">
+          <Text variant="subtitle">Late fine</Text>
+          <Text variant="caption">{title}</Text>
+        </View>
+        <Money value={fine} />
+      </View>
+      <Segmented
+        onChange={(value) => setText(value === "full" ? null : "")}
+        options={[
+          { label: "Full fine", value: "full" },
+          { label: "Part", value: "part" },
+        ]}
+        value={text === null ? "full" : "part"}
+      />
+      {text !== null ? (
+        <Input
+          autoFocus
+          keyboardType="number-pad"
+          label="Amount to waive"
+          leading={<Text variant="subtitle">Rs</Text>}
+          onChangeText={(value) => setText(value.replace(/\D/g, ""))}
+          value={text}
+        />
+      ) : null}
+      <Text variant="caption">
+        {!valid
+          ? `Enter 1 to ${formatMoney(fine)}.`
+          : amount === fine
+            ? "The whole fine comes off and stops growing."
+            : `${formatMoney(fine - amount)} of the fine stays on the bill and stops growing.`}
+      </Text>
+      <Button disabled={!valid} label={valid ? `Waive ${formatMoney(amount)}` : "Waive fine"} loading={busy} onPress={() => void save()} size="lg" />
+    </View>
   );
 }
 

@@ -40,10 +40,11 @@ export async function saveLateFine(input: LateFine) {
   return unwrap(response).lateFine;
 }
 
-export async function waiveLateFine(invoiceId: string) {
+/** Takes `amount` of the fine off one bill, or all of it when left out. Either way it stops growing. */
+export async function waiveLateFine(invoiceId: string, amount?: number) {
   const response = await api.post<ApiEnvelope<{ invoiceId: string }>>(
     `/hostel-admin/finance/invoices/${encodeURIComponent(invoiceId)}/waive-fine`,
-    {},
+    amount === undefined ? {} : { amount },
   );
 
   return unwrap(response);

@@ -35,6 +35,17 @@ export function unpaidBills(ledger: ResidentLedger | null): Bill[] {
   ].filter((bill) => bill.invoiceId && bill.dueAmount - bill.paidAmount > 0);
 }
 
+/** What is still owed of a bill's late fine: a payment clears the rent first. */
+export function unpaidFine(bill: {
+  dueAmount: number;
+  lines?: { amount: number; basis: string }[] | null;
+  paidAmount: number;
+}): number {
+  const fine = bill.lines?.find((line) => line.basis === "FINE")?.amount ?? 0;
+
+  return Math.max(Math.min(fine, bill.dueAmount - bill.paidAmount), 0);
+}
+
 /**
  * What the sheet ticks when it opens: exactly the bills behind the figure on the
  * row that was tapped — its joining charges and old dues, and every month up to

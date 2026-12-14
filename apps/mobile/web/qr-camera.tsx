@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { type StyleProp, View, type ViewStyle } from "react-native";
 
+import { openCamera } from "./camera";
+
 type Props = {
   active: boolean;
   onCode: (data: string) => void;
@@ -70,10 +72,7 @@ export function QrCamera({ active, onCode, style, torch }: Props) {
     }
 
     async function start() {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: "environment" }, height: { ideal: 1080 }, width: { ideal: 1920 } },
-      });
+      stream = await openCamera();
 
       if (stopped || !element) {
         stream.getTracks().forEach((each) => each.stop());
@@ -110,8 +109,8 @@ export function QrCamera({ active, onCode, style, torch }: Props) {
       nextFrame(read);
     }
 
-    // Refused or unavailable: the scanner screen already shows the
-    // permission card and the type-it-in button for exactly this.
+    // Refused or unavailable: `openCamera` has said why, and the scanner
+    // screen keeps its type-it-in button.
     start().catch(() => undefined);
 
     return () => {

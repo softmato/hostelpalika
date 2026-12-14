@@ -42,6 +42,7 @@ const WEB_STAND_INS = {
   "@/lib/questioncall": "questioncall.ts",
   "@/lib/unload-guard": "unload-guard.ts",
   "@/lib/usage-client": "usage-client.ts",
+  "expo-camera": "camera.ts",
   "expo-file-system": "file-system.ts",
   "expo-secure-store": "secure-store.ts",
   "react-native-webview": "webview.tsx",
