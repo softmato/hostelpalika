@@ -126,8 +126,9 @@ export async function raiseDueRenewals(now = new Date()) {
         continue;
       }
 
+      // An add-on's bill is not the plan's: `raiseRenewalInvoice` folds it in.
       let open = await SubscriptionInvoiceModel.findOne({
-        kind: { $ne: "SETUP_FEE" },
+        kind: { $nin: ["SETUP_FEE", "ADDON"] },
         status: { $in: ["OPEN", "PARTIAL"] },
         subscriptionId: subscription._id,
       })
@@ -158,6 +159,9 @@ export async function raiseDueRenewals(now = new Date()) {
             dueAt: subscription.currentPeriodEnd,
           },
         );
+
+        // An add-on payment is being checked; the plan is billed on the next run.
+        if (invoice.kind === "ADDON") continue;
 
         const owner = hostel.ownerId
           ? await UserModel.findById(hostel.ownerId)

@@ -186,7 +186,8 @@ type PlanState = { currentPeriodEnd?: Date | null; lifetimeSince?: Date | null; 
  * or its paid period over — because while the plan is paid ahead an open bill
  * is an offer the owner has not taken up: a renewal raised early, an upgrade,
  * a lifetime-deal checkout. Leaving simply means not taking it. A lifetime
- * checkout never is: it buys future time, so it is never what lapsed.
+ * checkout never is: it buys future time, so it is never what lapsed. Neither is
+ * an add-on's bill: nothing opens until it is paid.
  */
 export function owedOnPlan(bills: OpenBill[], plan: PlanState, now = new Date()) {
   const lapsed =
@@ -197,7 +198,7 @@ export function owedOnPlan(bills: OpenBill[], plan: PlanState, now = new Date())
       new Date(plan.currentPeriodEnd!).getTime() < now.getTime());
 
   return bills
-    .filter((bill) => bill.kind === "SETUP_FEE" || (lapsed && !bill.lifetime))
+    .filter((bill) => bill.kind === "SETUP_FEE" || (lapsed && !bill.lifetime && bill.kind !== "ADDON"))
     .reduce((sum, bill) => sum + bill.outstanding, 0);
 }
 

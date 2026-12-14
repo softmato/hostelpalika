@@ -1,0 +1,4153 @@
+[
+  {
+    "name": "anon",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "body": {}
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "warden",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000003:WARDEN:6d0400000000000000000001}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This role is not allowed to perform this action.",
+        "errorCode": "FORBIDDEN"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "empty",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {}
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "on": [
+              "Invalid input: expected boolean, received undefined"
+            ],
+            "slug": [
+              "Invalid input: expected string, received undefined"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected boolean, received undefined",
+              "path": "on"
+            },
+            {
+              "message": "Invalid input: expected string, received undefined",
+              "path": "slug"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "wrong types",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": "yes",
+        "slug": 5
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "on": [
+              "Invalid input: expected boolean, received string"
+            ],
+            "slug": [
+              "Invalid input: expected string, received number"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected boolean, received string",
+              "path": "on"
+            },
+            {
+              "message": "Invalid input: expected string, received number",
+              "path": "slug"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "blank slug",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "  "
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "slug": [
+              "Too small: expected string to have \u003e=1 characters"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Too small: expected string to have \u003e=1 characters",
+              "path": "slug"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "unknown service",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "nope"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This add-on is not sold on your plan.",
+        "errorCode": "ADDON_NOT_OFFERED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "service nobody sells alone",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "resident-directory"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This add-on is not sold on your plan.",
+        "errorCode": "ADDON_NOT_OFFERED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "renew bad list",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "addons": [
+          "",
+          5,
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "addons": [
+              "Too small: expected string to have \u003e=1 characters",
+              "Invalid input: expected string, received number",
+              "Too big: expected string to have \u003c=80 characters"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Too small: expected string to have \u003e=1 characters",
+              "path": "addons.0"
+            },
+            {
+              "message": "Invalid input: expected string, received number",
+              "path": "addons.1"
+            },
+            {
+              "message": "Too big: expected string to have \u003c=80 characters",
+              "path": "addons.2"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "renew list not a list",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "addons": "x",
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "addons": [
+              "Invalid input: expected array, received string"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected array, received string",
+              "path": "addons"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "renew too many",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "addons": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a"
+        ],
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "addons": [
+              "Too big: expected array to have \u003c=20 items"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Too big: expected array to have \u003c=20 items",
+              "path": "addons"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "checkout invoice bad list",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/plan-checkout",
+      "body": {
+        "addons": [
+          1
+        ],
+        "cycle": "monthly",
+        "step": "invoice",
+        "token": "nope"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "addons": [
+              "Invalid input: expected string, received number"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected string, received number",
+              "path": "addons.0"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "checkout months bad list",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/plan-checkout",
+      "body": {
+        "addons": {},
+        "months": 3,
+        "step": "months",
+        "token": "nope"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "addons": [
+              "Invalid input: expected array, received object"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected array, received object",
+              "path": "addons"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding locked",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "addonYearly": 2500,
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null,
+            "theme": "palika"
+          },
+          "requiredPlan": "Max",
+          "unlocked": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding save locked",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "displayName": "Mine",
+        "logoAssetId": null,
+        "theme": "palika"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Custom branding comes with Max, or as an add-on to your plan.",
+        "errorCode": "PLAN_FEATURE_LOCKED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "before",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": null,
+            "outstanding": 0,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "on for the days left",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "its own bill",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.state.invoice.amount",
+      "data.state.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 7623,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 7623,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 7623,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202545358c130d776442e3",
+              "invoiceNumber": "SUB-0001-0050",
+              "issuedAt": "2026-12-14T17:20:05.453Z",
+              "planName": "Custom Branding",
+              "status": "OPEN"
+            },
+            "outstanding": 7623,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "its own bill to pay",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id",
+      "data.instructions.amountDue"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 7623,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202545358c130d776442e3",
+              "invoiceNumber": "SUB-0001-0050",
+              "planName": "Custom Branding"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0001-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "on twice",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "off again",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": false,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched off",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill withdrawn",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.state.invoice.amount",
+      "data.state.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 7623,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202545358c130d776442e3",
+              "invoiceNumber": "SUB-0001-0050",
+              "issuedAt": "2026-12-14T17:20:05.453Z",
+              "planName": "Custom Branding",
+              "status": "VOID"
+            },
+            "outstanding": 7623,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "plan bill without it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "cycle": "halfYearly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice raised",
+        "data": {
+          "reused": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "plan bill amount",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 9480,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202546358c130d776442e6",
+              "invoiceNumber": "SUB-0002-0050",
+              "planName": "Pro"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0002-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "joins the open plan bill",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 8873,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "plan bill names it",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.state.invoice.amount",
+      "data.state.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 8873,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 18353,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 18353,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro + Custom Branding",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 18353,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": 3,
+              "dueBy": "2026-12-17T18:14:59.999Z",
+              "dueFrom": "2026-12-14T17:20:06.056Z",
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 18353,
+              "cycle": "halfYearly",
+              "documentUrl": null,
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "id": "6b202546358c130d776442e6",
+              "invoiceNumber": "SUB-0002-0050",
+              "issuedAt": "2026-12-14T17:20:06.056Z",
+              "planName": "Pro + Custom Branding",
+              "status": "OPEN"
+            },
+            "outstanding": 18353,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "checkout takes it off",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "addons": [],
+        "cycle": "halfYearly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice already open",
+        "data": {
+          "reused": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "plan bill amount is back",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 9480,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202546358c130d776442e6",
+              "invoiceNumber": "SUB-0002-0050",
+              "planName": "Pro"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0002-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "cancel plan bill",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/cancel-invoice",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice cancelled",
+        "data": {
+          "invoiceNumber": "SUB-0002-0050"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "on, then cancelled",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "cancel its bill",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/cancel-invoice",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice cancelled",
+        "data": {
+          "invoiceNumber": "SUB-0003-0050"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "cancelled means off",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.state.invoice.amount",
+      "data.state.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0003-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0003-0050",
+                "issuedAt": "2026-12-14T17:20:06.648Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0003-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 9480,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 7623,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202546358c130d776442ec",
+              "invoiceNumber": "SUB-0003-0050",
+              "issuedAt": "2026-12-14T17:20:06.648Z",
+              "planName": "Custom Branding",
+              "status": "VOID"
+            },
+            "outstanding": 7623,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "on, then a plan that has it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "max folds it in",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "cycle": "annual",
+        "planId": "max"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice raised",
+        "data": {
+          "reused": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "max amount",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 26689,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202547358c130d776442f2",
+              "invoiceNumber": "SUB-0005-0050",
+              "planName": "Max"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0005-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "included in max",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": null,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "included"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 26689,
+                "currency": "NPR",
+                "cycleLabel": "Annual",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0005-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0005-0050",
+                "issuedAt": "2026-12-14T17:20:07.055Z",
+                "issuedBy": "platform",
+                "outstanding": 26689,
+                "paid": 0,
+                "planId": "max",
+                "planName": "Max",
+                "printedNumber": "SUB-0005-0050",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0004-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0004-0050",
+                "issuedAt": "2026-12-14T17:20:06.936Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0004-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0003-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0003-0050",
+                "issuedAt": "2026-12-14T17:20:06.648Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0003-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 9480,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 26689,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": 3,
+              "dueBy": "2026-12-17T18:14:59.999Z",
+              "dueFrom": "2026-12-14T17:20:07.055Z",
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 26689,
+              "cycle": "annual",
+              "documentUrl": null,
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "id": "6b202547358c130d776442f2",
+              "invoiceNumber": "SUB-0005-0050",
+              "issuedAt": "2026-12-14T17:20:07.055Z",
+              "planName": "Max",
+              "status": "OPEN"
+            },
+            "outstanding": 26689,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "cancel max",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/cancel-invoice",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice cancelled",
+        "data": {
+          "invoiceNumber": "SUB-0005-0050"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "still wanted on the next plan bill",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": null,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "next"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 26689,
+                "currency": "NPR",
+                "cycleLabel": "Annual",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0005-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0005-0050",
+                "issuedAt": "2026-12-14T17:20:07.055Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "max",
+                "planName": "Max",
+                "printedNumber": "SUB-0005-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0004-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0004-0050",
+                "issuedAt": "2026-12-14T17:20:06.936Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0004-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0003-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0003-0050",
+                "issuedAt": "2026-12-14T17:20:06.648Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0003-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 9480,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 26689,
+              "cycle": "annual",
+              "documentUrl": null,
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "id": "6b202547358c130d776442f2",
+              "invoiceNumber": "SUB-0005-0050",
+              "issuedAt": "2026-12-14T17:20:07.055Z",
+              "planName": "Max",
+              "status": "VOID"
+            },
+            "outstanding": 26689,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "not wanted",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": false,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched off",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "on to pay",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "claim its payment",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/claim",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "proofAssetId": "6d040000000000000000006f"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.claim.id",
+      "data.claim.amount"
+    ],
+    "capture": {
+      "claimId": "data.claim.id"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment proof submitted",
+        "data": {
+          "claim": {
+            "amount": 7623,
+            "claimedAt": "2026-12-14T17:20:07.661Z",
+            "id": "6b202547358c130d776442f9",
+            "invoiceNumber": "SUB-0006-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "locked while checked",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "on": false,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Pay invoice SUB-0006-0050 first. Then you can change your add-ons.",
+        "errorCode": "INVOICE_LOCKED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "plan bill waits",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice already open",
+        "data": {
+          "reused": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "being checked",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.history.payments.*.amount",
+      "data.state.invoice.amount",
+      "data.state.outstanding",
+      "data.state.payments.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0006-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0006-0050",
+                "issuedAt": "2026-12-14T17:20:07.532Z",
+                "issuedBy": "platform",
+                "outstanding": 7623,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0006-0050",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              },
+              {
+                "amount": 26689,
+                "currency": "NPR",
+                "cycleLabel": "Annual",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0005-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0005-0050",
+                "issuedAt": "2026-12-14T17:20:07.055Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "max",
+                "planName": "Max",
+                "printedNumber": "SUB-0005-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0004-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0004-0050",
+                "issuedAt": "2026-12-14T17:20:06.936Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0004-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0003-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0003-0050",
+                "issuedAt": "2026-12-14T17:20:06.648Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0003-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 9480,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [
+              {
+                "amount": 7623,
+                "documentUrl": null,
+                "method": "MANUAL",
+                "paidAt": null,
+                "printedNumber": null,
+                "provider": null,
+                "providerRef": null,
+                "receiptNumber": null,
+                "softmatoTransactionNo": null,
+                "status": "IN_REVIEW"
+              }
+            ],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 7623,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 7623,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202547358c130d776442f7",
+              "invoiceNumber": "SUB-0006-0050",
+              "issuedAt": "2026-12-14T17:20:07.532Z",
+              "planName": "Custom Branding",
+              "status": "OPEN"
+            },
+            "outstanding": 7623,
+            "paid": 0,
+            "payments": [
+              {
+                "amount": 7623,
+                "id": "6b202547358c130d776442f9",
+                "isMocked": false,
+                "method": "MANUAL",
+                "receiptNumber": null,
+                "settledAt": null,
+                "status": "IN_REVIEW"
+              }
+            ],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "approve",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/platform/subscriptions/claims/{{claimId}}/review",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000002:PLATFORM_MODERATOR}}"
+      },
+      "body": {
+        "approve": true
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.claim.id",
+      "data.claim.amount",
+      "data.*.id",
+      "data.*.amount",
+      "data.amount",
+      "data.id",
+      "data.state.invoice.amount",
+      "data.state.paid",
+      "data.state.payments.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment confirmed",
+        "data": {
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 7623,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202547358c130d776442f7",
+              "invoiceNumber": "SUB-0006-0050",
+              "issuedAt": "2026-12-14T17:20:07.532Z",
+              "planName": "Custom Branding",
+              "status": "PAID"
+            },
+            "outstanding": 0,
+            "paid": 7623,
+            "payments": [
+              {
+                "amount": 7623,
+                "id": "6b202547358c130d776442f9",
+                "isMocked": false,
+                "method": "MANUAL",
+                "receiptNumber": "SRC-0001-0050",
+                "settledAt": "2026-12-14T17:20:07.918Z",
+                "status": "SETTLED"
+              }
+            ],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "on until the plan ends",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.history.payments.*.amount",
+      "data.history.invoices.*.paid",
+      "data.state.invoice.amount",
+      "data.state.paid",
+      "data.state.payments.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": null,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": "2030-01-01T00:00:00.000Z",
+              "yearly": 2500,
+              "state": "active"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0006-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0006-0050",
+                "issuedAt": "2026-12-14T17:20:07.532Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 7623,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0006-0050",
+                "softmatoInvoiceNo": null,
+                "status": "PAID"
+              },
+              {
+                "amount": 26689,
+                "currency": "NPR",
+                "cycleLabel": "Annual",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0005-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0005-0050",
+                "issuedAt": "2026-12-14T17:20:07.055Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "max",
+                "planName": "Max",
+                "printedNumber": "SUB-0005-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0004-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0004-0050",
+                "issuedAt": "2026-12-14T17:20:06.936Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0004-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0003-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0003-0050",
+                "issuedAt": "2026-12-14T17:20:06.648Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0003-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 9480,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [
+              {
+                "amount": 7623,
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/receipt/HH-TXN-2083%2F84-00000001",
+                "method": "MANUAL",
+                "paidAt": "2026-12-14T17:20:07.918Z",
+                "printedNumber": "HH-TXN-2083/84-00000001",
+                "provider": null,
+                "providerRef": null,
+                "receiptNumber": "SRC-0001-0050",
+                "softmatoTransactionNo": null,
+                "status": "SETTLED"
+              }
+            ],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 7623,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202547358c130d776442f7",
+              "invoiceNumber": "SUB-0006-0050",
+              "issuedAt": "2026-12-14T17:20:07.532Z",
+              "planName": "Custom Branding",
+              "status": "PAID"
+            },
+            "outstanding": 0,
+            "paid": 7623,
+            "payments": [
+              {
+                "amount": 7623,
+                "id": "6b202547358c130d776442f9",
+                "isMocked": false,
+                "method": "MANUAL",
+                "receiptNumber": "SRC-0001-0050",
+                "settledAt": "2026-12-14T17:20:07.918Z",
+                "status": "SETTLED"
+              }
+            ],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding open",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "addonYearly": 2500,
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null,
+            "theme": "palika"
+          },
+          "requiredPlan": "Max",
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "branding saved",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "displayName": "Mine",
+        "logoAssetId": null,
+        "theme": "palika"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding saved",
+        "data": {
+          "branding": {
+            "displayName": "Mine",
+            "logoAssetId": null,
+            "logoUrl": null,
+            "theme": "palika"
+          },
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "renewed with it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice raised",
+        "data": {
+          "reused": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a month of each",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 1907,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202548358c130d77644303",
+              "invoiceNumber": "SUB-0007-0050",
+              "planName": "Pro + Custom Branding"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0007-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "renewed without it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      },
+      "body": {
+        "addons": [],
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice already open",
+        "data": {
+          "reused": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a month of the plan",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 1699,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202548358c130d77644303",
+              "invoiceNumber": "SUB-0007-0050",
+              "planName": "Pro"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0007-0050"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "ends with the plan",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000051:HOSTEL_ADMIN:6d0400000000000000000050}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount",
+      "data.history.plan.daysRemaining",
+      "data.history.plan.amountDue",
+      "data.history.invoices.*.amount",
+      "data.history.invoices.*.outstanding",
+      "data.history.payments.*.amount",
+      "data.history.invoices.*.paid",
+      "data.state.payments.*.amount"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": null,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": "2030-01-01T00:00:00.000Z",
+              "yearly": 2500,
+              "state": "active"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 1699,
+                "currency": "NPR",
+                "cycleLabel": "Monthly",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0007-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0007-0050",
+                "issuedAt": "2026-12-14T17:20:08.319Z",
+                "issuedBy": "platform",
+                "outstanding": 1699,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0007-0050",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0006-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0006-0050",
+                "issuedAt": "2026-12-14T17:20:07.532Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 7623,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0006-0050",
+                "softmatoInvoiceNo": null,
+                "status": "PAID"
+              },
+              {
+                "amount": 26689,
+                "currency": "NPR",
+                "cycleLabel": "Annual",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0005-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0005-0050",
+                "issuedAt": "2026-12-14T17:20:07.055Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "max",
+                "planName": "Max",
+                "printedNumber": "SUB-0005-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0004-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0004-0050",
+                "issuedAt": "2026-12-14T17:20:06.936Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0004-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0003-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0003-0050",
+                "issuedAt": "2026-12-14T17:20:06.648Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0003-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 9480,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-0050",
+                "dueAt": "2026-12-17T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-0050",
+                "issuedAt": "2026-12-14T17:20:06.056Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Pro",
+                "printedNumber": "SUB-0002-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              },
+              {
+                "amount": 7623,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-0050",
+                "issuedAt": "2026-12-14T17:20:05.453Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-0050",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [
+              {
+                "amount": 7623,
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/receipt/HH-TXN-2083%2F84-00000001",
+                "method": "MANUAL",
+                "paidAt": "2026-12-14T17:20:07.918Z",
+                "printedNumber": "HH-TXN-2083/84-00000001",
+                "provider": null,
+                "providerRef": null,
+                "receiptNumber": "SRC-0001-0050",
+                "softmatoTransactionNo": null,
+                "status": "SETTLED"
+              }
+            ],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 1699,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Monthly",
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "daysRemaining": 1115,
+              "daysToDue": 3,
+              "dueBy": "2026-12-17T18:14:59.999Z",
+              "dueFrom": "2026-12-14T17:20:08.319Z",
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-00000050",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-clear",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 1699,
+              "cycle": "monthly",
+              "documentUrl": null,
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "id": "6b202548358c130d77644303",
+              "invoiceNumber": "SUB-0007-0050",
+              "issuedAt": "2026-12-14T17:20:08.319Z",
+              "planName": "Pro",
+              "status": "OPEN"
+            },
+            "outstanding": 1699,
+            "paid": 0,
+            "payments": [
+              {
+                "amount": 7623,
+                "id": "6b202547358c130d776442f9",
+                "isMocked": false,
+                "method": "MANUAL",
+                "receiptNumber": "SRC-0001-0050",
+                "settledAt": "2026-12-14T17:20:07.918Z",
+                "status": "SETTLED"
+              }
+            ],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000052",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lifetime before",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000060:HOSTEL_ADMIN:6d040000000000000000005f}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.history.plan.daysRemaining"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 2500,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Lifetime",
+              "currentPeriodEnd": null,
+              "daysRemaining": null,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": true,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-0000005F",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-lifetime",
+            "hostelStatus": "ACTIVE",
+            "invoice": null,
+            "outstanding": 0,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000061",
+              "lifetime": true,
+              "lifetimeSince": "2026-09-01T06:00:00.000Z",
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lifetime pays a year",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000060:HOSTEL_ADMIN:6d040000000000000000005f}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Add-on switched on",
+        "data": {
+          "addons": [
+            {
+              "amount": 2500,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lifetime bill",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000060:HOSTEL_ADMIN:6d040000000000000000005f}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.history.plan.daysRemaining"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [
+            {
+              "amount": 2500,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": true,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "due"
+            }
+          ],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 2500,
+                "currency": "NPR",
+                "cycleLabel": "Add-on",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-005F",
+                "dueAt": null,
+                "invoiceNumber": "SUB-0001-005F",
+                "issuedAt": "2026-12-14T17:20:08.770Z",
+                "issuedBy": "platform",
+                "outstanding": 2500,
+                "paid": 0,
+                "planId": "pro",
+                "planName": "Custom Branding",
+                "printedNumber": "SUB-0001-005F",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              }
+            ],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 2500,
+              "amountPaid": 0,
+              "cycle": "monthly",
+              "cycleMonths": 1,
+              "cycleLabel": "Lifetime",
+              "currentPeriodEnd": null,
+              "daysRemaining": null,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": true,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-0000005F",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Pay pay-lifetime",
+            "hostelStatus": "ACTIVE",
+            "invoice": {
+              "amount": 2500,
+              "cycle": "annual",
+              "documentUrl": null,
+              "dueAt": null,
+              "id": "6b202548358c130d77644307",
+              "invoiceNumber": "SUB-0001-005F",
+              "issuedAt": "2026-12-14T17:20:08.770Z",
+              "planName": "Custom Branding",
+              "status": "OPEN"
+            },
+            "outstanding": 2500,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
+              "cycle": "monthly",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d0400000000000000000061",
+              "lifetime": true,
+              "lifetimeSince": "2026-09-01T06:00:00.000Z",
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lifetime to pay",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000060:HOSTEL_ADMIN:6d040000000000000000005f}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 2500,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b202548358c130d77644307",
+              "invoiceNumber": "SUB-0001-005F",
+              "planName": "Custom Branding"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0001-005F"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lifetime invoice",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-005F",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000060:HOSTEL_ADMIN:6d040000000000000000005f}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 404,
+      "contentType": "text/plain;charset=UTF-8"
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lifetime still buys no plan",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000060:HOSTEL_ADMIN:6d040000000000000000005f}}"
+      },
+      "body": {
+        "cycle": "monthly",
+        "planId": "pro"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This hostel is on a lifetime plan. There is nothing to renew or change.",
+        "errorCode": "LIFETIME_PLAN"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "part paid bill is locked",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000047:HOSTEL_ADMIN:6d0400000000000000000046}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.addons.*.amount"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Pay invoice SUB-0002-0046 first. Then you can change your add-ons.",
+        "errorCode": "INVOICE_LOCKED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "platform ledger",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/platform/subscriptions",
+      "headers": {
+        "authorization": "Bearer {{access:6d0a00000000000000000002:PLATFORM_MODERATOR}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.*.*.amount",
+      "data.*.*.outstanding",
+      "data.*.amount",
+      "data.totals.*",
+      "data.invoices.*.paid"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Subscription ledger loaded",
+        "data": {
+          "invoices": [
+            {
+              "amount": 2500,
+              "currency": "NPR",
+              "cycle": "annual",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0001-005F",
+              "dueAt": null,
+              "hostelId": "6d040000000000000000005f",
+              "hostelName": "Pay pay-lifetime",
+              "invoiceNumber": "SUB-0001-005F",
+              "issuedAt": "2026-12-14T17:20:08.770Z",
+              "issuedBy": "platform",
+              "outstanding": 2500,
+              "paid": 0,
+              "planName": "Custom Branding",
+              "printedNumber": "SUB-0001-005F",
+              "source": "PUBLIC",
+              "status": "OPEN"
+            },
+            {
+              "amount": 1699,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0007-0050",
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0007-0050",
+              "issuedAt": "2026-12-14T17:20:08.319Z",
+              "issuedBy": "platform",
+              "outstanding": 1699,
+              "paid": 0,
+              "planName": "Pro",
+              "printedNumber": "SUB-0007-0050",
+              "source": "PUBLIC",
+              "status": "OPEN"
+            },
+            {
+              "amount": 7623,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0006-0050",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0006-0050",
+              "issuedAt": "2026-12-14T17:20:07.532Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 7623,
+              "planName": "Custom Branding",
+              "printedNumber": "SUB-0006-0050",
+              "source": "PUBLIC",
+              "status": "PAID"
+            },
+            {
+              "amount": 26689,
+              "currency": "NPR",
+              "cycle": "annual",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0005-0050",
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0005-0050",
+              "issuedAt": "2026-12-14T17:20:07.055Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Max",
+              "printedNumber": "SUB-0005-0050",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 7623,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0004-0050",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0004-0050",
+              "issuedAt": "2026-12-14T17:20:06.936Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Custom Branding",
+              "printedNumber": "SUB-0004-0050",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 7623,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0003-0050",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0003-0050",
+              "issuedAt": "2026-12-14T17:20:06.648Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Custom Branding",
+              "printedNumber": "SUB-0003-0050",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 9480,
+              "currency": "NPR",
+              "cycle": "halfYearly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0002-0050",
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0002-0050",
+              "issuedAt": "2026-12-14T17:20:06.056Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Pro",
+              "printedNumber": "SUB-0002-0050",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 7623,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0001-0050",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0001-0050",
+              "issuedAt": "2026-12-14T17:20:05.453Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Custom Branding",
+              "printedNumber": "SUB-0001-0050",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 2900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0004-0046",
+              "dueAt": null,
+              "hostelId": "6c00000000000000000000a6",
+              "hostelName": "Hidden Fixture Hostel",
+              "invoiceNumber": "SUB-0004-0046",
+              "issuedAt": "2026-09-30T04:15:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 0,
+              "planName": "Go",
+              "printedNumber": "SUB-0004-0046",
+              "source": "PUBLIC",
+              "status": "VOID"
+            },
+            {
+              "amount": 2900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0003-0046",
+              "dueAt": null,
+              "hostelId": "6c00000000000000000000a6",
+              "hostelName": "Hidden Fixture Hostel",
+              "invoiceNumber": "SUB-0003-0046",
+              "issuedAt": "2026-09-29T04:15:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 2900,
+              "paid": 0,
+              "planName": "Go",
+              "printedNumber": "SUB-0003-0046",
+              "source": "PUBLIC",
+              "status": "OPEN"
+            },
+            {
+              "amount": 4900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0001-0001",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000001",
+              "hostelName": "—",
+              "invoiceNumber": "SUB-0001-0001",
+              "issuedAt": "2026-09-01T06:00:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 4900,
+              "planName": "Pro",
+              "printedNumber": "LIN-1",
+              "source": "PUBLIC",
+              "status": "PAID"
+            },
+            {
+              "amount": 4900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0002-0001",
+              "dueAt": "2030-01-01T00:00:00.000Z",
+              "hostelId": "6d0400000000000000000001",
+              "hostelName": "—",
+              "invoiceNumber": "SUB-0002-0001",
+              "issuedAt": "2026-09-01T06:00:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 3900,
+              "paid": 1000,
+              "planName": "Pro",
+              "printedNumber": "SUB-0002-0001",
+              "source": "PUBLIC",
+              "status": "PARTIAL"
+            },
+            {
+              "amount": 4900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0002-0046",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0002-0046",
+              "issuedAt": "2026-09-01T06:00:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 3900,
+              "paid": 1000,
+              "planName": "Pro",
+              "printedNumber": "HH-INV-2083-84-000007",
+              "source": "PUBLIC",
+              "status": "PARTIAL"
+            },
+            {
+              "amount": 4900,
+              "currency": "NPR",
+              "cycle": "monthly",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/invoice/SUB-0001-0046",
+              "dueAt": null,
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0001-0046",
+              "issuedAt": "2026-09-01T06:00:00.000Z",
+              "issuedBy": "platform",
+              "outstanding": 0,
+              "paid": 4900,
+              "planName": "Pro",
+              "printedNumber": "SUB-0001-0046",
+              "source": "PUBLIC",
+              "status": "PAID"
+            }
+          ],
+          "payments": [
+            {
+              "amount": 7623,
+              "currency": "NPR",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/receipt/HH-TXN-2083%2F84-00000001",
+              "hostelId": "6d0400000000000000000050",
+              "hostelName": "Pay pay-clear",
+              "invoiceNumber": "SUB-0006-0050",
+              "method": "MANUAL",
+              "paidAt": "2026-12-14T17:20:07.918Z",
+              "printedNumber": "HH-TXN-2083/84-00000001",
+              "provider": null,
+              "receiptNumber": "SRC-0001-0050",
+              "status": "SETTLED"
+            },
+            {
+              "amount": 3900,
+              "currency": "NPR",
+              "documentUrl": null,
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0002-0046",
+              "method": "MANUAL",
+              "paidAt": null,
+              "printedNumber": null,
+              "provider": null,
+              "receiptNumber": null,
+              "status": "IN_REVIEW"
+            },
+            {
+              "amount": 3900,
+              "currency": "NPR",
+              "documentUrl": null,
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0002-0046",
+              "method": "CASH",
+              "paidAt": null,
+              "printedNumber": null,
+              "provider": null,
+              "receiptNumber": null,
+              "status": "PENDING"
+            },
+            {
+              "amount": 4900,
+              "currency": "NPR",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/receipt/SRC-0001-0001",
+              "hostelId": "6d0400000000000000000001",
+              "hostelName": "—",
+              "invoiceNumber": "SUB-0001-0001",
+              "method": "CASH",
+              "paidAt": "2026-09-01T06:00:00.000Z",
+              "printedNumber": null,
+              "provider": null,
+              "receiptNumber": "SRC-0001-0001",
+              "status": "SETTLED"
+            },
+            {
+              "amount": 1000,
+              "currency": "NPR",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/receipt/SRC-0002-0001",
+              "hostelId": "6d0400000000000000000001",
+              "hostelName": "—",
+              "invoiceNumber": "SUB-0002-0001",
+              "method": "CASH",
+              "paidAt": "2026-09-01T06:00:00.000Z",
+              "printedNumber": null,
+              "provider": null,
+              "receiptNumber": "SRC-0002-0001",
+              "status": "SETTLED"
+            },
+            {
+              "amount": 1000,
+              "currency": "NPR",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/receipt/HH-TXN-2083-84-00000009",
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0002-0046",
+              "method": "MANUAL",
+              "paidAt": "2026-09-01T06:00:00.000Z",
+              "printedNumber": "HH-TXN-2083-84-00000009",
+              "provider": null,
+              "receiptNumber": null,
+              "status": "SETTLED"
+            },
+            {
+              "amount": 4900,
+              "currency": "NPR",
+              "documentUrl": "http://localhost:3000/api/v1/platform/subscriptions/documents/receipt/SRC-0001-0046",
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0001-0046",
+              "method": "CASH",
+              "paidAt": "2026-09-01T06:00:00.000Z",
+              "printedNumber": null,
+              "provider": null,
+              "receiptNumber": "SRC-0001-0046",
+              "status": "SETTLED"
+            },
+            {
+              "amount": 500,
+              "currency": "NPR",
+              "documentUrl": null,
+              "hostelId": "6d0400000000000000000046",
+              "hostelName": "Pay Hostel",
+              "invoiceNumber": "SUB-0002-0046",
+              "method": "MANUAL",
+              "paidAt": null,
+              "printedNumber": null,
+              "provider": null,
+              "receiptNumber": "SRC-NOPE",
+              "status": "FAILED"
+            }
+          ],
+          "totals": {
+            "activePlans": 6,
+            "billed": 34322,
+            "collected": 19423,
+            "issuedByPlatform": 2,
+            "outstanding": 14899
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

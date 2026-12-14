@@ -483,6 +483,7 @@ const PLAN_SERVICES: PlanServiceSeed[] = [
     slug: "search-placement",
   },
   {
+    addonYearly: 2500,
     audience: ["Hostel admin", "Resident", "Warden"],
     blurb: "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
     module: "listing-growth",

@@ -9,6 +9,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -92,7 +93,8 @@ type settingRow struct {
 }
 
 // coerce is coerceSection: a stored value that no longer parses falls back to
-// the shipped default; a saved plans catalogue gains services shipped since.
+// the shipped default; a saved plans catalogue gains services shipped since, and
+// the shipped price of an add-on it was saved without.
 func coerce(section string, value any) any {
 	out, ok := schemas[section].Parse(value)
 	if !ok {
@@ -108,16 +110,29 @@ func coerce(section string, value any) any {
 			have[slug] = true
 		}
 		def, _ := Default("plans").(ordered.Map).Get("services")
-		added := false
+		list = slices.Clone(list)
 		for _, s := range def.([]any) {
-			if slug, _ := s.(ordered.Map).Get("slug"); !have[slug] {
-				list, added = append(list, s), true
+			shipped := s.(ordered.Map)
+			slug, _ := shipped.Get("slug")
+			if !have[slug] {
+				list = append(list, s)
+				continue
+			}
+			price, sold := shipped.Get("addonYearly")
+			if !sold {
+				continue
+			}
+			for i, v := range list {
+				own := v.(ordered.Map)
+				if theirs, _ := own.Get("slug"); theirs != slug {
+					continue
+				}
+				if _, set := own.Get("addonYearly"); !set {
+					list[i] = own.Set("addonYearly", price)
+				}
 			}
 		}
-		if added {
-			saved = saved.Set("services", list)
-		}
-		return saved
+		return saved.Set("services", list)
 	}
 	return out
 }

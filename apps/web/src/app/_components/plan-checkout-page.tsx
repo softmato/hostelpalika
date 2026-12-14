@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { formatBsAdDate } from "@hostel/shared/calendar/bs";
+import { addonPrice, addonsTotal, nameWithoutAddons, type BilledAddon } from "@hostel/shared/plans/addons";
 import {
   billingCycles,
   cycleTotal,
   getPlan,
+  getService,
   monthsTotal,
   planRank,
   type BillingCycle,
@@ -29,6 +31,7 @@ import type {
 
 import { CHECKOUT_TOKEN_KEY, CheckoutHandoffButton } from "./checkout-handoff";
 import { Badge } from "./hostel-admin-billing-page";
+import { AddonPicker } from "./plan-addons";
 import { PublicShell } from "./shared";
 
 type PaymentState = {
@@ -44,6 +47,8 @@ type PaymentState = {
 };
 
 type Invoice = {
+  /** Add-ons on this bill, already inside `amount` and `planName`. */
+  addons?: BilledAddon[];
   amount: number;
   /** A creator coupon came off `listAmount`; `amount` is what is owed. */
   coupon?: { code: string; listAmount: number; percent: number } | null;
@@ -100,7 +105,7 @@ function errorText(error: unknown) {
  */
 const CHECKOUT_STATE_KEY = "hostelpalika:plan-checkout";
 
-type SavedCheckout = { cycle: BillingCycle; planId: string; reused: boolean; token: string };
+type SavedCheckout = { addons?: string; cycle: BillingCycle; planId: string; reused: boolean; token: string };
 
 function readSavedCheckout() {
   try {
@@ -129,16 +134,45 @@ function checkout<T>(body: Record<string, unknown>) {
 }
 
 /**
+ * The bill with the add-ons switched on on the plan card, on top of any the
+ * hostel already has: those are only known once the bill is open.
+ */
+async function withPicked<T extends { invoice: Invoice | null }>(result: T, addons: string, token: string): Promise<T> {
+  const invoice = result.invoice;
+  const billed = (invoice?.addons ?? []).map((addon) => addon.slug);
+  const missing = addons.split(",").filter((slug) => slug && !billed.includes(slug));
+
+  if (!invoice?.months || invoice.monthsLocked || missing.length === 0) return result;
+
+  try {
+    const priced = await checkout<Partial<T>>({
+      addons: [...billed, ...missing],
+      months: invoice.months,
+      step: "months",
+      token,
+    });
+
+    return { ...result, ...priced };
+  } catch {
+    // The pay step still opens, with the switch off.
+    return result;
+  }
+}
+
+/**
  * Buying a plan for a hostel already on the platform, without signing in:
  * name the hostel (email + Hostel ID), prove it with a code sent to that
  * email, then pay. Paying extends the plan that is running.
  */
 export function PlanCheckoutPage({
+  addons = "",
   cycle: initialCycle,
   lifetime = false,
   link = "",
   planId,
 }: {
+  /** Add-on slugs picked on the plan card, comma separated. */
+  addons?: string;
   cycle: string;
   /** Arrived from a lifetime card: the invoice is the lifetime deal on `planId`. */
   lifetime?: boolean;
@@ -221,6 +255,20 @@ export function PlanCheckoutPage({
     setStep(result.instructions.claim ? "done" : "pay");
   }
 
+  // So the return page can tell a signed-out owner what happened to their money,
+  // and a reload of this one comes back to the pay step.
+  function keepCheckout(saved: Omit<SavedCheckout, "addons" | "planId">) {
+    try {
+      sessionStorage.setItem(CHECKOUT_TOKEN_KEY, saved.token);
+      sessionStorage.setItem(
+        CHECKOUT_STATE_KEY,
+        JSON.stringify({ ...saved, addons, planId } satisfies SavedCheckout),
+      );
+    } catch {
+      // Without it the return page asks them to sign in instead.
+    }
+  }
+
   useEffect(() => {
     if (!resumable) return;
 
@@ -232,7 +280,11 @@ export function PlanCheckoutPage({
         invoice: Invoice | null;
       }
     >({ step: "resume", token: resumable.token })
-      .then((result) => {
+      .then(async (opened) => {
+        // Back from the cards with other add-ons; a plain reload keeps what the pay step shows.
+        const result =
+          (resumable.addons ?? "") === addons ? opened : await withPicked(opened, addons, resumable.token);
+
         // Paid since, or nothing open: start clean rather than show an empty pay step.
         if (!result.invoice) {
           forgetSavedCheckout();
@@ -241,6 +293,7 @@ export function PlanCheckoutPage({
         }
 
         setCycle(resumable.cycle);
+        keepCheckout(resumable);
         applyCheckout(result, { hostel: result.hostel, reused: resumable.reused, token: resumable.token });
       })
       .catch(() => {
@@ -248,6 +301,8 @@ export function PlanCheckoutPage({
         forgetSavedCheckout();
       })
       .finally(() => setRestoreDone(true));
+    // Once per saved checkout, with the add-ons the page opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumable]);
 
   async function run(label: string, action: () => Promise<void>) {
@@ -297,28 +352,22 @@ export function PlanCheckoutPage({
 
   /** A proven checkout token, raised into the invoice for the chosen plan, and the pay step. */
   async function openCheckout(verified: PaymentState & { hostel: { branches?: number; code: string; name: string }; token: string }) {
-    const raised = await checkout<
-      PaymentState & { afterPayment: AfterPayment; history: History; invoice: Invoice; reused: boolean }
-    >({
-      cycle,
-      ...(lifetimeOffer ? { lifetime: true } : {}),
-      // None from the footer link: the server renews the plan the hostel is on.
-      planId: plan?.id,
-      step: "invoice",
-      token: verified.token,
-    });
+    const raised = await withPicked(
+      await checkout<
+        PaymentState & { afterPayment: AfterPayment; history: History; invoice: Invoice; reused: boolean }
+      >({
+        cycle,
+        ...(lifetimeOffer ? { lifetime: true } : {}),
+        // None from the footer link: the server renews the plan the hostel is on.
+        planId: plan?.id,
+        step: "invoice",
+        token: verified.token,
+      }),
+      addons,
+      verified.token,
+    );
 
-    // So the return page can tell a signed-out owner what happened to their money,
-    // and a reload of this one comes back to the pay step.
-    try {
-      sessionStorage.setItem(CHECKOUT_TOKEN_KEY, verified.token);
-      sessionStorage.setItem(
-        CHECKOUT_STATE_KEY,
-        JSON.stringify({ cycle, planId, reused: raised.reused, token: verified.token } satisfies SavedCheckout),
-      );
-    } catch {
-      // Without it the return page asks them to sign in instead.
-    }
+    keepCheckout({ cycle, reused: raised.reused, token: verified.token });
     applyCheckout(raised, { hostel: verified.hostel, reused: raised.reused, token: verified.token });
   }
 
@@ -431,12 +480,14 @@ export function PlanCheckoutPage({
       !renewsHeld &&
       reused &&
       invoice &&
-      (invoice.planName !== plan.name ||
+      (invoice.planId !== plan.id ||
         Boolean(invoice.lifetime) !== Boolean(lifetimeOffer) ||
         (!lifetimeOffer && invoice.cycle !== cycle)),
   );
 
-  function reprice(change: { months: number; planId?: string }) {
+  const billedAddons = invoice?.addons ?? [];
+
+  function reprice(change: { addons?: string[]; months: number; planId?: string }) {
     void run("months", async () => {
       const result = await checkout<
         PaymentState & { afterPayment: AfterPayment | null; history: History; invoice: Invoice | null }
@@ -499,8 +550,34 @@ export function PlanCheckoutPage({
                 {invoice.coupon ? (
                   <p className="mt-1 text-xs text-success">
                     Coupon {invoice.coupon.code} · {invoice.coupon.percent}% off{" "}
-                    <s className="text-muted-foreground">{rupees(invoice.coupon.listAmount)}</s>
+                    <s className="text-muted-foreground">
+                      {rupees(invoice.coupon.listAmount + addonsTotal(billedAddons))}
+                    </s>
                   </p>
+                ) : null}
+                {billedAddons.length > 0 ? (
+                  <dl className="mt-2 space-y-1 border-y border-border py-2 text-xs tabular-nums">
+                    {[
+                      {
+                        amount: invoice.amount - addonsTotal(billedAddons),
+                        name: nameWithoutAddons(invoice.planName, billedAddons),
+                      },
+                      ...billedAddons.map((addon) => {
+                        const yearly = getService(catalog, addon.slug)?.addonYearly ?? 0;
+                        // Switched on part-way: it also pays for the days left before this period.
+                        const early = invoice.months && addon.amount > addonPrice(yearly, invoice.months);
+
+                        return { amount: addon.amount, name: early ? `${addon.name}, from today` : addon.name };
+                      }),
+                    ]
+                      .filter((line) => line.amount > 0)
+                      .map((line) => (
+                        <div className="flex justify-between gap-3" key={line.name}>
+                          <dt className="text-muted-foreground">{line.name}</dt>
+                          <dd className="font-semibold text-foreground">{rupees(line.amount)}</dd>
+                        </div>
+                      ))}
+                  </dl>
                 ) : null}
                 <p className="mt-1 text-xs text-muted-foreground">
                   Invoice {invoice.invoiceNumber} ·{" "}
@@ -722,6 +799,14 @@ export function PlanCheckoutPage({
                           ))}
                         </select>
                       </label>
+                      <AddonPicker
+                        catalog={catalog}
+                        disabled={Boolean(busy)}
+                        months={invoice.months}
+                        onChange={(slugs) => reprice({ addons: slugs, months: invoice.months ?? 12 })}
+                        picked={billedAddons.map((addon) => addon.slug)}
+                        planId={invoice.planId}
+                      />
                     </div>
                   ) : null}
 

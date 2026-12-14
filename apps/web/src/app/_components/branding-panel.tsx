@@ -17,12 +17,18 @@ const SETTINGS = "/api/v1/hostel-admin/branding";
 export const SHOWN_BRANDING = "/api/v1/account/branding";
 
 type Branding = { displayName: string; logoAssetId: string | null; logoUrl: string | null; theme: string };
-type Settings = { branding: Branding; requiredPlan: string | null; unlocked: boolean };
+type Settings = {
+  /** What it costs a year on top of the hostel's own plan; null when it is not sold that way. */
+  addonYearly?: number | null;
+  branding: Branding;
+  requiredPlan: string | null;
+  unlocked: boolean;
+};
 
 /**
  * Settings → Branding: the hostel's own name and logo in place of the
- * platform's inside the portal, the app and resident emails. Receipts stay the platform's. Every plan sees it; below
- * the plan that includes it the form is locked and points to billing. The theme
+ * platform's inside the portal, the app and resident emails. Receipts stay the platform's. Every plan sees it; without
+ * the plan or the add-on that opens it the form is locked and points to billing. The theme
  * swaps the accent colour; the app icon and splash never change.
  */
 export function BrandingPanel() {
@@ -71,9 +77,13 @@ export function BrandingPanel() {
     <form className="grid gap-4" onSubmit={save}>
       {locked ? (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 p-3">
-          <p className="text-[13.5px]">Comes with {data.requiredPlan ?? "a higher plan"}.</p>
+          <p className="text-[13.5px]">
+            {data.addonYearly
+              ? `Add it to your plan for NPR ${data.addonYearly.toLocaleString("en-IN")} a year. It comes with ${data.requiredPlan ?? "a higher plan"}.`
+              : `Comes with ${data.requiredPlan ?? "a higher plan"}.`}
+          </p>
           <Link className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold hover:bg-muted" href="/hostel-admin/billing">
-            Upgrade
+            {data.addonYearly ? "Add" : "Upgrade"}
           </Link>
         </div>
       ) : null}

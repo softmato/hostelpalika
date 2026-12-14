@@ -108,6 +108,8 @@ func (p *PlanCheckout) run(c *gin.Context) {
 }
 
 type checkoutIn struct {
+	addons                                                                                        []string
+	addonsChosen                                                                                  bool
 	email, hostelCode, challengeID, code, token, link, planID, claimToken, fileAssetID, reference string
 	cycle                                                                                         plans.Cycle
 	lifetime                                                                                      bool
@@ -131,6 +133,7 @@ func (p *PlanCheckout) parse(f *valid.Form, step string) checkoutIn {
 		in.code, _ = f.Str("code", valid.S{Trim: true, Re: sixDigits, ReMsg: "Enter the 6-digit code."})
 		in.hostelCode, _ = f.Str("hostelCode", valid.S{Trim: true, Min: 1})
 	case "invoice":
+		in.addons, in.addonsChosen = addonSlugs(f)
 		cycle, _ := f.Enum("cycle", false, nil, "monthly", "halfYearly", "annual")
 		in.cycle = plans.Cycle(cycle)
 		in.lifetime, _ = f.Bool("lifetime", true, nil)
@@ -141,6 +144,7 @@ func (p *PlanCheckout) parse(f *valid.Form, step string) checkoutIn {
 	case "session":
 		// The sign-in is the proof; nothing to read from the body.
 	case "months":
+		in.addons, in.addonsChosen = addonSlugs(f)
 		months, _ := f.Num("months", valid.N{Coerce: true, Int: true, Min: valid.P(1), Max: valid.P(12)})
 		in.months = int(months)
 		planID()
@@ -210,6 +214,11 @@ func (p *PlanCheckout) step(c *gin.Context, step string, in checkoutIn) (any, er
 	t, err := p.Settler.readToken(in.token)
 	if err != nil {
 		return nil, err
+	}
+	if in.addonsChosen {
+		if err := s.SetAddons(c, t.hostel, in.addons, t.owner, false); err != nil {
+			return nil, err
+		}
 	}
 	switch step {
 	case "invoice":
@@ -543,6 +552,14 @@ func (s *Service) paymentState(ctx context.Context, hostelID bson.ObjectID) (ord
 	return ordered.Map{{Key: "instructions", Value: ins}, {Key: "online", Value: s.Softmato != nil}, {Key: "plan", Value: plan}}, nil
 }
 
+// addonsOut is the invoice's add-ons, [] on one from before add-ons.
+func (inv *planInvoice) addonsOut() []plans.BilledAddon {
+	if inv.Addons == nil {
+		return []plans.BilledAddon{}
+	}
+	return inv.Addons
+}
+
 func isoOrNil(t *time.Time) any {
 	if t == nil {
 		return nil
@@ -562,12 +579,27 @@ func (s *Service) checkoutView(ctx context.Context, hostelID bson.ObjectID, inv 
 	if err != nil {
 		return nil, err
 	}
+	// Add-ons for the period already running: the plan stays exactly as it is.
+	if inv != nil && inv.Kind == "ADDON" {
+		label, name := "", ""
+		if history.Plan != nil {
+			label, _ = history.Plan.CycleLabel.(string)
+			name, _ = history.Plan.PlanName.(string)
+		}
+		return append(ordered.Map{
+			{Key: "afterPayment", Value: ordered.Map{{Key: "cycleLabel", Value: label}, {Key: "daysRemaining", Value: daysLeftThrough(inv.PeriodEnd, time.Now())}, {Key: "note", Value: nil},
+				{Key: "planName", Value: plans.NameWithAddons(name, inv.Addons)}, {Key: "runsUntil", Value: isoOrNil(inv.PeriodEnd)}}},
+			{Key: "history", Value: hist},
+			{Key: "invoice", Value: ordered.Map{{Key: "addons", Value: inv.addonsOut()}, {Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: nil}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: false}, {Key: "monthsLocked", Value: true},
+				{Key: "months", Value: nil}, {Key: "periodEnd", Value: isoOrNil(inv.PeriodEnd)}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}}},
+		}, state...), nil
+	}
 	if inv != nil && inv.Lifetime {
 		return append(ordered.Map{
 			{Key: "afterPayment", Value: ordered.Map{{Key: "cycleLabel", Value: "Lifetime"}, {Key: "daysRemaining", Value: nil}, {Key: "note", Value: "Paid once. No renewals, and no free months — it starts the day it is paid."},
 				{Key: "planName", Value: inv.PlanName}, {Key: "runsUntil", Value: nil}}},
 			{Key: "history", Value: hist},
-			{Key: "invoice", Value: ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: inv.Coupon}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: true}, {Key: "monthsLocked", Value: true},
+			{Key: "invoice", Value: ordered.Map{{Key: "addons", Value: inv.addonsOut()}, {Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: inv.Coupon}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: true}, {Key: "monthsLocked", Value: true},
 				{Key: "months", Value: nil}, {Key: "periodEnd", Value: nil}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}}},
 		}, state...), nil
 	}
@@ -637,7 +669,7 @@ func (s *Service) checkoutView(ctx context.Context, hostelID bson.ObjectID, inv 
 	return append(ordered.Map{
 		{Key: "afterPayment", Value: ordered.Map{{Key: "cycleLabel", Value: cycleLabel}, {Key: "daysRemaining", Value: daysLeftThrough(runsUntil, time.Now())}, {Key: "note", Value: note}, {Key: "planName", Value: planName}, {Key: "runsUntil", Value: isoOrNil(runsUntil)}}},
 		{Key: "history", Value: hist},
-		{Key: "invoice", Value: ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: inv.Coupon}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: false}, {Key: "monthsLocked", Value: locked},
+		{Key: "invoice", Value: ordered.Map{{Key: "addons", Value: inv.addonsOut()}, {Key: "amount", Value: inv.Amount}, {Key: "coupon", Value: inv.Coupon}, {Key: "cycle", Value: inv.Cycle}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "lifetime", Value: false}, {Key: "monthsLocked", Value: locked},
 			{Key: "months", Value: months}, {Key: "periodEnd", Value: isoOrNil(inv.PeriodEnd)}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}}},
 	}, state...), nil
 }

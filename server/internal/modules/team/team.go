@@ -280,7 +280,7 @@ func (h *Handler) ledgers(ctx context.Context, subs []subscriptionRow) (map[bson
 		s := settled[inv.ID]
 		if inv.Kind != nil && *inv.Kind == "SETUP_FEE" {
 			l.setupFee = ordered.Map{{Key: "amount", Value: inv.Amount}, {Key: "collected", Value: s}}
-		} else if inv.Status == "OPEN" || inv.Status == "PARTIAL" {
+		} else if (inv.Kind == nil || *inv.Kind != "ADDON") && (inv.Status == "OPEN" || inv.Status == "PARTIAL") {
 			l.outstanding += max(0, inv.Amount-s)
 		}
 	}

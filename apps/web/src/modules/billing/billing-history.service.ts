@@ -124,6 +124,7 @@ export async function getBillingHistory(
           dueAt?: Date | null;
           invoiceNumber: string;
           issuedAt?: Date | null;
+          kind?: string;
           lifetime?: boolean;
           localInvoiceNo?: string | null;
           planId?: string | null;
@@ -197,7 +198,11 @@ export async function getBillingHistory(
       return {
         amount: invoice.amount,
         currency: invoice.currency ?? "NPR",
-        cycleLabel: invoice.lifetime ? "Lifetime" : cycleLabel(invoice.cycle, invoice.cycleMonths),
+        cycleLabel: invoice.lifetime
+          ? "Lifetime"
+          : invoice.kind === "ADDON"
+            ? "Add-on"
+            : cycleLabel(invoice.cycle, invoice.cycleMonths),
         /*
          * Built rather than read from the row. `documentUrl` is written when an
          * invoice is raised, so the rows that predate the local renderer carry a

@@ -18,13 +18,14 @@ import (
 )
 
 type capsSubscription struct {
-	CurrentPeriodEnd *time.Time `bson:"currentPeriodEnd"`
-	LifetimeSince    *time.Time `bson:"lifetimeSince"`
-	PlanID           *string    `bson:"planId"`
-	TrialEndsAt      *time.Time `bson:"trialEndsAt"`
+	Addons           []plans.HeldAddon `bson:"addons"`
+	CurrentPeriodEnd *time.Time        `bson:"currentPeriodEnd"`
+	LifetimeSince    *time.Time        `bson:"lifetimeSince"`
+	PlanID           *string           `bson:"planId"`
+	TrialEndsAt      *time.Time        `bson:"trialEndsAt"`
 }
 
-var subFields = bson.D{{Key: "planId", Value: 1}, {Key: "trialEndsAt", Value: 1}, {Key: "currentPeriodEnd", Value: 1}, {Key: "lifetimeSince", Value: 1}}
+var subFields = bson.D{{Key: "addons", Value: 1}, {Key: "planId", Value: 1}, {Key: "trialEndsAt", Value: 1}, {Key: "currentPeriodEnd", Value: 1}, {Key: "lifetimeSince", Value: 1}}
 
 var seats = []string{"residents", "wardens", "cooks"}
 
@@ -265,8 +266,8 @@ func (l *Limits) RefreshAll(ctx context.Context, now time.Time) error {
 }
 
 // serviceUnlocked is serviceUnlocked: a running trial is everything in Max, so
-// every service is open; otherwise only a live paid plan that includes it. A
-// slug the catalogue no longer has is locked, never free.
+// every service is open; otherwise only a live paid plan that includes it, or
+// has it as a paid add-on. A slug the catalogue no longer has is locked, never free.
 func serviceUnlocked(c plans.Catalog, sub *capsSubscription, slug string, now time.Time) bool {
 	service := plans.GetService(c, slug)
 	if service == nil {
@@ -276,7 +277,7 @@ func serviceUnlocked(c plans.Catalog, sub *capsSubscription, slug string, now ti
 	case "trial":
 		return true
 	case "paid":
-		return plans.PlanIncludes(c, *sub.PlanID, *service)
+		return plans.PlanIncludes(c, *sub.PlanID, *service) || plans.AddonCovered(plans.HeldBySlug(sub.Addons, slug), now)
 	}
 	return false
 }
@@ -292,6 +293,14 @@ func ServiceUnlocked(ctx context.Context, db *mongo.Database, c plans.Catalog, b
 		return false, err
 	}
 	return serviceUnlocked(c, &sub, slug, now), nil
+}
+
+// AddonYearlyFor is addonYearlyFor: what a service costs a year as an add-on; nil when not sold that way.
+func AddonYearlyFor(c plans.Catalog, slug string) *int64 {
+	if s := plans.GetService(c, slug); s != nil && s.AddonYearly > 0 {
+		return &s.AddonYearly
+	}
+	return nil
 }
 
 // PlanNameFor is planNameFor: the cheapest plan that includes a service, or "".

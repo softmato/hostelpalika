@@ -78,8 +78,8 @@ func (a *Admin) storedBranding(ctx context.Context, main bson.ObjectID) (brandin
 }
 
 // brandingState is the main hostel, the catalogue's plan name for branding,
-// and whether the hostel's plan unlocks it.
-func (a *Admin) brandingState(ctx context.Context, hostelID bson.ObjectID) (main bson.ObjectID, plan *string, unlocked bool, err error) {
+// its yearly price as an add-on, and whether the hostel has it.
+func (a *Admin) brandingState(ctx context.Context, hostelID bson.ObjectID) (main bson.ObjectID, plan *string, addon *int64, unlocked bool, err error) {
 	if main, err = billing.BillingHostelID(ctx, a.DB, hostelID); err != nil {
 		return
 	}
@@ -90,6 +90,7 @@ func (a *Admin) brandingState(ctx context.Context, hostelID bson.ObjectID) (main
 	if name := billing.PlanNameFor(catalog, brandingService); name != "" {
 		plan = &name
 	}
+	addon = billing.AddonYearlyFor(catalog, brandingService)
 	unlocked, err = billing.ServiceUnlocked(ctx, a.DB, catalog, main, brandingService, time.Now())
 	return
 }
@@ -101,7 +102,7 @@ func (a *Admin) brandingGet(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	main, plan, unlocked, err := a.brandingState(c, hostelID)
+	main, plan, addon, unlocked, err := a.brandingState(c, hostelID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -112,10 +113,11 @@ func (a *Admin) brandingGet(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, struct {
+		AddonYearly  *int64       `json:"addonYearly"`
 		Branding     brandingView `json:"branding"`
 		RequiredPlan *string      `json:"requiredPlan"`
 		Unlocked     bool         `json:"unlocked"`
-	}{row.view(), plan, unlocked}, "Branding loaded")
+	}{addon, row.view(), plan, unlocked}, "Branding loaded")
 }
 
 // brandingPut is PUT /hostel-admin/branding (saveBranding): refused below the
@@ -152,7 +154,7 @@ func (a *Admin) brandingPut(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	main, plan, unlocked, err := a.brandingState(c, hostelID)
+	main, plan, addon, unlocked, err := a.brandingState(c, hostelID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -161,6 +163,9 @@ func (a *Admin) brandingPut(c *gin.Context) {
 		which := "a higher plan"
 		if plan != nil {
 			which = *plan
+		}
+		if addon != nil {
+			which += ", or as an add-on to your plan"
 		}
 		httpx.Fail(c, httpx.NewError(403, "PLAN_FEATURE_LOCKED", "Custom branding comes with "+which+".", nil))
 		return
@@ -253,7 +258,7 @@ func (a *Admin) brandingRead(c *gin.Context) {
 	var out *shown
 	if len(p.HostelIDs) > 0 {
 		if hostelID, err := bson.ObjectIDFromHex(p.HostelIDs[0]); err == nil {
-			main, _, unlocked, err := a.brandingState(c, hostelID)
+			main, _, _, unlocked, err := a.brandingState(c, hostelID)
 			if err != nil {
 				httpx.Fail(c, err)
 				return
@@ -288,7 +293,7 @@ func (a *Admin) BrandingFor(ctx context.Context, hostelID string) *email.Brand {
 	if err != nil {
 		return nil
 	}
-	main, _, unlocked, err := a.brandingState(ctx, id)
+	main, _, _, unlocked, err := a.brandingState(ctx, id)
 	if err != nil || !unlocked {
 		return nil
 	}

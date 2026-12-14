@@ -239,6 +239,25 @@ export type PlatformSubscriptionLedger = {
   };
 };
 
+/** A service sold on top of the plan, and where this hostel stands with it. */
+export type PlanAddonRow = {
+  /** On the open bill, or what switching it on costs today. Null when it joins the next plan bill. */
+  amount: number | null;
+  blurb: string;
+  monthly: number;
+  name: string;
+  /** The switch: whether the next plan bill carries it. */
+  on: boolean;
+  slug: string;
+  /**
+   * `included` the plan carries it · `active` paid for · `due` on the open bill,
+   * opens once paid · `next` waiting for the next plan bill · `off`.
+   */
+  state: "included" | "active" | "due" | "next" | "off";
+  until: string | null;
+  yearly: number;
+};
+
 export type PlanPaymentInstructions = {
   /** What is still owed on the open invoice. The claim is for exactly this. */
   amountDue: number;

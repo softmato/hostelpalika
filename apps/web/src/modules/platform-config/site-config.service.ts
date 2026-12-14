@@ -51,13 +51,19 @@ function coerceSection<Section extends SiteConfigSection>(
   if (section === "plans") {
     // A saved catalogue predates services shipped since; add the missing ones
     // (by slug) so new features reach a hostel-owner-edited page too.
+    // The same for an add-on price it was saved without.
     const saved = parsed.data as SiteConfig["plans"];
     const have = new Set(saved.services.map((service) => service.slug));
-    const added = DEFAULT_SITE_CONFIG.plans.services.filter((service) => !have.has(service.slug));
+    const shipped = DEFAULT_SITE_CONFIG.plans.services;
+    const added = shipped.filter((service) => !have.has(service.slug));
+    const services = saved.services.map((service) => {
+      const addonYearly =
+        service.addonYearly ?? shipped.find((row) => row.slug === service.slug)?.addonYearly;
 
-    return (added.length
-      ? { ...saved, services: [...saved.services, ...added] }
-      : saved) as SiteConfig[Section];
+      return addonYearly === undefined ? service : { ...service, addonYearly };
+    });
+
+    return { ...saved, services: [...services, ...added] } as SiteConfig[Section];
   }
 
   return parsed.data as SiteConfig[Section];

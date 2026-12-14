@@ -38,6 +38,7 @@ const SOURCES: Source[] = [
   { file: "platform-config-facilities-page.tsx", href: "/platform/config/facilities" },
   {
     decls: {
+      AddonsPanel: "pricing",
       BadgeEditor: "offer",
       EventDiscount: "offer",
       LinksTab: "links",

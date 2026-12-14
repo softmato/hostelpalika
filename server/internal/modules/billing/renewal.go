@@ -93,12 +93,18 @@ func (s *Service) RaiseRenewalInvoice(ctx context.Context, hostelID bson.ObjectI
 	if sub.LifetimeSince != nil {
 		return nil, false, payErr(409, "LIFETIME_PLAN", "This hostel is on a lifetime plan. There is nothing to renew or change.")
 	}
-	open, err := s.openPlanInvoice(ctx, sub.ID)
+	// A checkout that picked nothing pays what is open, an add-on's bill included.
+	var open *planInvoice
+	if o.DeferDocument && !o.Reshape {
+		open, err = s.openPlanInvoice(ctx, sub.ID)
+	} else {
+		open, err = s.openForPlan(ctx, sub, actor)
+	}
 	if err != nil {
 		return nil, false, err
 	}
 	if open != nil {
-		if o.DeferDocument && o.Reshape && open.Lifetime != in.Lifetime {
+		if o.DeferDocument && o.Reshape && open.Kind != "ADDON" && open.Lifetime != in.Lifetime {
 			locked, err := s.InvoiceMonthsLocked(ctx, open)
 			if err != nil {
 				return nil, false, err
@@ -161,15 +167,19 @@ func (s *Service) RaiseRenewalInvoice(ctx context.Context, hostelID bson.ObjectI
 	if err != nil {
 		return nil, false, err
 	}
-	inv := &planInvoice{ID: bson.NewObjectID(), Amount: amount, Coupon: coupon, Cycle: priced.Cycle, CycleMonths: priced.CycleMonths, HostelID: sub.HostelID, InvoiceNumber: number, IssuedAt: &now, Kind: "PLAN", Lifetime: priced.Lifetime,
-		PeriodEnd: &end, PeriodStart: &start, PlanID: priced.PlanID, PlanName: priced.PlanName, Source: "PUBLIC", Status: "OPEN", SubscriptionID: sub.ID}
+	bill, err := s.billPlan(ctx, sub, priced, amount)
+	if err != nil {
+		return nil, false, err
+	}
+	inv := &planInvoice{ID: bson.NewObjectID(), Addons: bill.Addons, Amount: bill.Amount, Coupon: coupon, Cycle: priced.Cycle, CycleMonths: priced.CycleMonths, HostelID: sub.HostelID, InvoiceNumber: number, IssuedAt: &now, Kind: "PLAN", Lifetime: priced.Lifetime,
+		PeriodEnd: &end, PeriodStart: &start, PlanID: priced.PlanID, PlanName: bill.PlanName, Source: "PUBLIC", Status: "OPEN", SubscriptionID: sub.ID}
 	inv.BilledTo.Email, inv.BilledTo.HostelName, inv.BilledTo.Name = mail, hostel.Name, ownerName
 	due := bs.DayEnd(now, s.Config.OperationsTyped(ctx).SubscriptionDueGraceDays)
 	if o.DueAt != nil {
 		due = o.DueAt.UTC().Truncate(time.Millisecond)
 	}
 	inv.DueAt = &due
-	if _, err := s.DB.Collection("subscriptioninvoices").InsertOne(ctx, bson.D{{Key: "_id", Value: inv.ID}, {Key: "agentId", Value: sub.AgentID}, {Key: "amount", Value: inv.Amount}, {Key: "billedTo", Value: bson.D{{Key: "email", Value: mail}, {Key: "hostelName", Value: hostel.Name}, {Key: "name", Value: ownerName}}},
+	if _, err := s.DB.Collection("subscriptioninvoices").InsertOne(ctx, bson.D{{Key: "_id", Value: inv.ID}, {Key: "addons", Value: inv.Addons}, {Key: "agentId", Value: sub.AgentID}, {Key: "amount", Value: inv.Amount}, {Key: "billedTo", Value: bson.D{{Key: "email", Value: mail}, {Key: "hostelName", Value: hostel.Name}, {Key: "name", Value: ownerName}}},
 		{Key: "coupon", Value: coupon}, {Key: "currency", Value: "NPR"}, {Key: "cycle", Value: inv.Cycle}, {Key: "cycleMonths", Value: inv.CycleMonths}, {Key: "dueAt", Value: due}, {Key: "hostelId", Value: sub.HostelID}, {Key: "invoiceNumber", Value: number}, {Key: "issuedAt", Value: now}, {Key: "kind", Value: "PLAN"}, {Key: "lifetime", Value: inv.Lifetime},
 		{Key: "periodEnd", Value: end}, {Key: "periodStart", Value: start}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}, {Key: "source", Value: "PUBLIC"}, {Key: "status", Value: "OPEN"}, {Key: "subscriptionId", Value: sub.ID},
 		{Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}}); err != nil {
@@ -262,8 +272,13 @@ func (s *Service) reshape(ctx context.Context, sub *subRow, open *planInvoice, p
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: open.ID}, {Key: "status", Value: "OPEN"}}, bson.D{{Key: "$set", Value: bson.D{{Key: "amount", Value: amount}, {Key: "coupon", Value: coupon}, {Key: "cycle", Value: p.Cycle},
-		{Key: "cycleMonths", Value: p.CycleMonths}, {Key: "lifetime", Value: p.Lifetime}, {Key: "periodEnd", Value: end}, {Key: "periodStart", Value: start}, {Key: "planId", Value: p.PlanID}, {Key: "planName", Value: p.PlanName}, {Key: "updatedAt", Value: now}}}}); err != nil {
+	bill, err := s.billPlan(ctx, sub, p, amount)
+	if err != nil {
+		return nil, err
+	}
+	amount = bill.Amount
+	if _, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: open.ID}, {Key: "status", Value: "OPEN"}}, bson.D{{Key: "$set", Value: bson.D{{Key: "addons", Value: bill.Addons}, {Key: "amount", Value: amount}, {Key: "coupon", Value: coupon}, {Key: "cycle", Value: p.Cycle},
+		{Key: "cycleMonths", Value: p.CycleMonths}, {Key: "lifetime", Value: p.Lifetime}, {Key: "periodEnd", Value: end}, {Key: "periodStart", Value: start}, {Key: "planId", Value: p.PlanID}, {Key: "planName", Value: bill.PlanName}, {Key: "updatedAt", Value: now}}}}); err != nil {
 		return nil, err
 	}
 	meta := bson.D{{Key: "amount", Value: amount}, {Key: "fromLifetime", Value: open.Lifetime}, {Key: "fromPlanId", Value: open.PlanID}, {Key: "lifetime", Value: p.Lifetime}, {Key: "planId", Value: p.PlanID}}
@@ -310,7 +325,7 @@ func (s *Service) ChangeOpenInvoiceMonths(ctx context.Context, hostelID bson.Obj
 	if err != nil {
 		return nil, err
 	}
-	if locked {
+	if locked || open.Kind == "ADDON" {
 		return nil, payErr(409, "INVOICE_LOCKED", "This invoice can no longer be changed. Pay it as it is.")
 	}
 	if planID == "" {

@@ -9,6 +9,7 @@ import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
+import { addonCovered, type BilledAddon, type HeldAddon } from "@hostel/shared/plans/addons";
 
 /** A started Softmato checkout blocks the cancel this long (Go: `checkoutQuiet`). */
 const CHECKOUT_QUIET_MS = 30 * 60 * 1000;
@@ -22,6 +23,7 @@ const CHECKOUT_QUIET_MS = 30 * 60 * 1000;
 export async function cancelOpenInvoice(hostelId: string, userId: string) {
   const invoice = await SubscriptionInvoiceModel.findById(await invoiceIdFor(hostelId)).lean<{
     _id: Types.ObjectId;
+    addons?: BilledAddon[];
     amount: number;
     hostelId: Types.ObjectId;
     invoiceNumber: string;
@@ -85,8 +87,31 @@ export async function cancelOpenInvoice(hostelId: string, userId: string) {
   if (voided.matchedCount === 0) throw new SubscriptionError("There is no outstanding invoice to pay.", "NO_OPEN_INVOICE", 409);
 
   const subscription = await HostelSubscriptionModel.findById(invoice.subscriptionId)
-    .select("currentPeriodEnd planId status")
-    .lean<{ currentPeriodEnd?: Date | null; planId?: string | null; status: string } | null>();
+    .select("addons currentPeriodEnd planId status")
+    .lean<{
+      addons?: HeldAddon[];
+      currentPeriodEnd?: Date | null;
+      planId?: string | null;
+      status: string;
+    } | null>();
+
+  // The add-ons on it go with it, unless they are already paid for.
+  if (subscription?.addons?.length && invoice.addons?.length) {
+    const billed = invoice.addons;
+
+    await HostelSubscriptionModel.updateOne(
+      { _id: invoice.subscriptionId },
+      {
+        $set: {
+          addons: subscription.addons.map((row) =>
+            billed.some((addon) => addon.slug === row.slug) && !addonCovered(row, now)
+              ? { ...row, on: false }
+              : row,
+          ),
+        },
+      },
+    );
+  }
 
   if (subscription?.status === "AWAITING_PAYMENT") {
     const next =

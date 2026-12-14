@@ -100,7 +100,7 @@ type invoicePrint struct {
 	number       string
 	issuer       Issuer
 	presentation *softmato.Presentation
-	lineLabel    string
+	lines        []plans.BillLine
 }
 
 func (in invoicePrint) render() ([]byte, error) {
@@ -190,16 +190,18 @@ func (in invoicePrint) render() ([]byte, error) {
 	}
 	c.Down(pdf.SpaceLine + 4)
 	mono := pdf.Style{Font: pdf.Mono, Size: pdf.SizeBody}
-	c.Text(pdf.AtX, left, "1", pdf.Style{Font: pdf.Mono})
-	c.Text(pdf.AtX, left+26, in.lineLabel, pdf.Style{Size: pdf.SizeBody})
-	c.Text(pdf.AtX, left+218, "—", pdf.Style{Color: &muted, Font: pdf.Mono})
-	for _, v := range []struct {
-		right float64
-		value string
-	}{{qtyRight, "1"}, {rateRight, docAmount(inv.Amount)}, {amountRight, docAmount(inv.Amount)}} {
-		c.Text(pdf.AtX, v.right-c.Width(v.value, mono), v.value, mono)
+	for i, line := range in.lines {
+		c.Text(pdf.AtX, left, strconv.Itoa(i+1), pdf.Style{Font: pdf.Mono})
+		c.Text(pdf.AtX, left+26, line.Description, pdf.Style{Size: pdf.SizeBody})
+		c.Text(pdf.AtX, left+218, "—", pdf.Style{Color: &muted, Font: pdf.Mono})
+		for _, v := range []struct {
+			right float64
+			value string
+		}{{qtyRight, "1"}, {rateRight, docAmount(line.Amount)}, {amountRight, docAmount(line.Amount)}} {
+			c.Text(pdf.AtX, v.right-c.Width(v.value, mono), v.value, mono)
+		}
+		c.Down(pdf.SpaceLine + 2)
 	}
-	c.Down(pdf.SpaceLine + 2)
 	c.Down(pdf.SpaceTight)
 
 	labelX := left + 240
@@ -475,8 +477,16 @@ func (s *Service) resolveInvoice(ctx context.Context, number string, hostelIDs [
 		case plans.Annual:
 			label = catalog.CycleLabels.Annual
 		}
-		return invoicePrint{inv: &inv, amountPaid: paid, number: documentNumber, issuer: issuer, lineLabel: inv.PlanName + " — " + label,
-			presentation: buildPresentation("", label, inv.CycleMonths, plans.GetPlan(catalog, inv.PlanID), inv.PlanName)}.render()
+		lines := plans.InvoiceLines(inv.Addons, inv.Amount, inv.PlanName, label)
+		if lines == nil {
+			lines = []plans.BillLine{{Amount: inv.Amount, Description: inv.PlanName + " — " + label}}
+		}
+		// An add-on's bill sells no plan, so it prints no plan block.
+		presentation := buildPresentation("", label, inv.CycleMonths, plans.GetPlan(catalog, inv.PlanID), inv.PlanName)
+		if inv.Kind == "ADDON" {
+			presentation = nil
+		}
+		return invoicePrint{inv: &inv, amountPaid: paid, number: documentNumber, issuer: issuer, lines: lines, presentation: presentation}.render()
 	}
 	if inv.SoftmatoNo != nil {
 		theirs, err := s.softmatoDoc(ctx, "invoice", *inv.SoftmatoNo, inv.Status, func() ([]byte, error) { return draw(*inv.SoftmatoNo) })

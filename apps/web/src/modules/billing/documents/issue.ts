@@ -3,6 +3,7 @@ import "server-only";
 import { Types } from "mongoose";
 
 import { bsFiscalYear } from "@hostel/shared/calendar/bs";
+import { invoiceLines, type BilledAddon } from "@hostel/shared/plans/addons";
 import { PlatformDocumentSequenceModel } from "@hostel/db/models/PlatformDocumentSequence";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
@@ -137,12 +138,14 @@ const PAYMENT_METHODS = ["Khalti", "eSewa", "Fonepay", "Bank transfer"];
 type InvoiceRow = {
   _id: Types.ObjectId;
   amount: number;
+  addons?: BilledAddon[];
   billedTo?: { email?: string; hostelName?: string; name?: string };
   currency?: string;
   cycle: string;
   cycleMonths: number;
   invoiceNumber: string;
   issuedAt?: Date | null;
+  kind?: "PLAN" | "SETUP_FEE" | "ADDON";
   localInvoiceNo?: string | null;
   localIssuedAt?: Date | null;
   planId: string;
@@ -229,7 +232,12 @@ export async function renderInvoiceForRow(
     planName: invoice.planName,
   });
 
-  const presentation: InvoicePresentation | null = built
+  const lines = invoiceLines(invoice, cycleLabel) ?? [
+    { amount: invoice.amount, description: `${invoice.planName} — ${cycleLabel}` },
+  ];
+
+  // An add-on's bill sells no plan, so it prints no plan block.
+  const presentation: InvoicePresentation | null = built && invoice.kind !== "ADDON"
     ? {
         billingPeriod: built.billing_period,
         features: built.features,
@@ -249,15 +257,7 @@ export async function renderInvoiceForRow(
     documentNumber: options.documentNumber,
     issuedAt: invoice.localIssuedAt ?? invoice.issuedAt ?? new Date(),
     issuer,
-    lines: [
-      {
-        amount: invoice.amount,
-        description: `${invoice.planName} — ${cycleLabel}`,
-        period: null,
-        quantity: 1,
-        rate: invoice.amount,
-      },
-    ],
+    lines: lines.map((line) => ({ ...line, period: null, quantity: 1, rate: line.amount })),
     paymentMethods: PAYMENT_METHODS,
     presentation,
     status: invoiceStatus(invoice.status, options.amountPaid, invoice.amount),

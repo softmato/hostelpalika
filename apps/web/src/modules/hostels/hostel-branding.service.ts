@@ -6,7 +6,7 @@ import { assertHostelAccess } from "@/lib/tenant";
 import { connectToDatabase } from "@/lib/db";
 import { getPublicUrl, publicBucket } from "@/lib/r2";
 import { billingHostelId } from "@/modules/billing/billing-hostel";
-import { hostelServiceUnlocked, planNameFor } from "@/modules/billing/plan-limits";
+import { addonYearlyFor, hostelServiceUnlocked, planNameFor } from "@/modules/billing/plan-limits";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
@@ -82,7 +82,12 @@ export async function getBrandingSettings(principal: ApiPrincipal, requestedHost
     getSiteConfigSection("plans"),
   ]);
 
-  return { branding: present(branding), requiredPlan: planNameFor(catalog, BRANDING_SERVICE), unlocked };
+  return {
+    addonYearly: addonYearlyFor(catalog, BRANDING_SERVICE),
+    branding: present(branding),
+    requiredPlan: planNameFor(catalog, BRANDING_SERVICE),
+    unlocked,
+  };
 }
 
 /**
@@ -97,8 +102,10 @@ export async function saveBranding(principal: ApiPrincipal, input: z.infer<typeo
   const main = await billingHostelId(hostelId);
 
   if (!(await hostelServiceUnlocked(main, BRANDING_SERVICE))) {
-    const plan = planNameFor(await getSiteConfigSection("plans"), BRANDING_SERVICE);
-    throw new BrandingError(`Custom branding comes with ${plan ?? "a higher plan"}.`, "PLAN_FEATURE_LOCKED", 403);
+    const catalog = await getSiteConfigSection("plans");
+    const plan = planNameFor(catalog, BRANDING_SERVICE) ?? "a higher plan";
+    const addon = addonYearlyFor(catalog, BRANDING_SERVICE) ? ", or as an add-on to your plan" : "";
+    throw new BrandingError(`Custom branding comes with ${plan}${addon}.`, "PLAN_FEATURE_LOCKED", 403);
   }
 
   let logoUrl = "";

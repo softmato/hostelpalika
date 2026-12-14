@@ -88,13 +88,14 @@ type openBill struct {
 }
 
 // owedOnPlan: a bill is a debt only when it pays for time the hostel already had. A
-// setup fee always is; a plan bill only once the plan has lapsed; a lifetime checkout never.
+// setup fee always is; a plan bill only once the plan has lapsed; a lifetime checkout
+// or an add-on's bill never.
 func owedOnPlan(bills []openBill, plan *planState, now time.Time) float64 {
 	lapsed := plan != nil && (plan.Status == "PAST_DUE" ||
 		(plan.Status == "ACTIVE" && plan.LifetimeSince == nil && plan.CurrentPeriodEnd != nil && plan.CurrentPeriodEnd.Before(now)))
 	owed := 0.0
 	for _, b := range bills {
-		if b.Kind == "SETUP_FEE" || (lapsed && !b.Lifetime) {
+		if b.Kind == "SETUP_FEE" || (lapsed && !b.Lifetime && b.Kind != "ADDON") {
 			owed += b.outstanding
 		}
 	}

@@ -510,8 +510,8 @@
         "data": {
           "claim": {
             "amount": 3900,
-            "claimedAt": "2026-12-06T13:08:21.723Z",
-            "id": "6b155e45bc6f5094fbda9ef5",
+            "claimedAt": "2026-12-14T17:18:19.128Z",
+            "id": "6b2024db358c130d776442b2",
             "invoiceNumber": "SUB-0002-0046"
           }
         }
@@ -568,7 +568,7 @@
             "amountDue": 3900,
             "claim": {
               "amount": 3900,
-              "claimedAt": "2026-12-06T13:08:21.624Z",
+              "claimedAt": "2026-12-14T17:18:19.089Z",
               "reference": "REF-1"
             },
             "dueBy": null,
@@ -600,7 +600,8 @@
     },
     "masks": [
       "data.history.plan.daysRemaining",
-      "**dates"
+      "**dates",
+      "data.addons.*.amount"
     ],
     "response": {
       "status": 200,
@@ -609,6 +610,19 @@
         "success": true,
         "message": "Billing loaded",
         "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
           "history": {
             "docsUrl": null,
             "invoices": [
@@ -705,7 +719,7 @@
               "cycleMonths": 1,
               "cycleLabel": "Monthly",
               "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
-              "daysRemaining": 1123,
+              "daysRemaining": 1115,
               "daysToDue": null,
               "dueBy": null,
               "dueFrom": null,
@@ -739,7 +753,7 @@
             "payments": [
               {
                 "amount": 3900,
-                "id": "6b155e45bc6f5094fbda9ef5",
+                "id": "6b2024db358c130d776442b2",
                 "isMocked": false,
                 "method": "MANUAL",
                 "receiptNumber": null,
@@ -876,7 +890,7 @@
               "Invalid option: expected one of \"monthly\"|\"halfYearly\"|\"annual\""
             ],
             "planId": [
-              "Too small: expected string to have >=1 characters"
+              "Too small: expected string to have \u003e=1 characters"
             ]
           },
           "issues": [
@@ -885,7 +899,7 @@
               "path": "cycle"
             },
             {
-              "message": "Too small: expected string to have >=1 characters",
+              "message": "Too small: expected string to have \u003e=1 characters",
               "path": "planId"
             }
           ]
@@ -1086,7 +1100,7 @@
             "claim": null,
             "dueBy": null,
             "invoice": {
-              "id": "6b155e47bc6f5094fbda9ef7",
+              "id": "6b2024db358c130d776442b4",
               "invoiceNumber": "SUB-0001-0050",
               "planName": "Pro"
             },
@@ -1113,7 +1127,8 @@
     },
     "masks": [
       "data.history.plan.daysRemaining",
-      "**dates"
+      "**dates",
+      "data.addons.*.amount"
     ],
     "response": {
       "status": 200,
@@ -1122,6 +1137,19 @@
         "success": true,
         "message": "Billing loaded",
         "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
           "history": {
             "docsUrl": null,
             "invoices": [
@@ -1130,9 +1158,9 @@
                 "currency": "NPR",
                 "cycleLabel": "6 months",
                 "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
-                "dueAt": "2026-12-09T18:14:59.999Z",
+                "dueAt": "2026-12-17T18:14:59.999Z",
                 "invoiceNumber": "SUB-0001-0050",
-                "issuedAt": "2026-12-06T13:08:23.449Z",
+                "issuedAt": "2026-12-14T17:18:19.870Z",
                 "issuedBy": "platform",
                 "outstanding": 9480,
                 "paid": 0,
@@ -1152,10 +1180,10 @@
               "cycleMonths": 1,
               "cycleLabel": "Monthly",
               "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
-              "daysRemaining": 1123,
+              "daysRemaining": 1115,
               "daysToDue": 3,
-              "dueBy": "2026-12-09T18:14:59.999Z",
-              "dueFrom": "2026-12-06T13:08:23.449Z",
+              "dueBy": "2026-12-17T18:14:59.999Z",
+              "dueFrom": "2026-12-14T17:18:19.870Z",
               "lifetime": false,
               "periodDays": null,
               "planId": "pro",
@@ -1174,10 +1202,10 @@
               "amount": 9480,
               "cycle": "halfYearly",
               "documentUrl": null,
-              "dueAt": "2026-12-09T18:14:59.999Z",
-              "id": "6b155e47bc6f5094fbda9ef7",
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "id": "6b2024db358c130d776442b4",
               "invoiceNumber": "SUB-0001-0050",
-              "issuedAt": "2026-12-06T13:08:23.449Z",
+              "issuedAt": "2026-12-14T17:18:19.870Z",
               "planName": "Pro",
               "status": "OPEN"
             },
@@ -1546,7 +1574,8 @@
     },
     "masks": [
       "data.history.plan.daysRemaining",
-      "**dates"
+      "**dates",
+      "data.addons.*.amount"
     ],
     "response": {
       "status": 200,
@@ -1555,6 +1584,19 @@
         "success": true,
         "message": "Billing loaded",
         "data": {
+          "addons": [
+            {
+              "amount": 7623,
+              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
+              "monthly": 208,
+              "name": "Custom Branding",
+              "on": false,
+              "slug": "public-page-branding",
+              "until": null,
+              "yearly": 2500,
+              "state": "off"
+            }
+          ],
           "history": {
             "docsUrl": null,
             "invoices": [
@@ -1563,9 +1605,9 @@
                 "currency": "NPR",
                 "cycleLabel": "6 months",
                 "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-0050",
-                "dueAt": "2026-12-09T18:14:59.999Z",
+                "dueAt": "2026-12-17T18:14:59.999Z",
                 "invoiceNumber": "SUB-0001-0050",
-                "issuedAt": "2026-12-06T13:08:23.449Z",
+                "issuedAt": "2026-12-14T17:18:19.870Z",
                 "issuedBy": "platform",
                 "outstanding": 0,
                 "paid": 0,
@@ -1585,7 +1627,7 @@
               "cycleMonths": 1,
               "cycleLabel": "Monthly",
               "currentPeriodEnd": "2030-01-01T00:00:00.000Z",
-              "daysRemaining": 1123,
+              "daysRemaining": 1115,
               "daysToDue": null,
               "dueBy": null,
               "dueFrom": null,
@@ -1607,10 +1649,10 @@
               "amount": 9480,
               "cycle": "halfYearly",
               "documentUrl": null,
-              "dueAt": "2026-12-09T18:14:59.999Z",
-              "id": "6b155e47bc6f5094fbda9ef7",
+              "dueAt": "2026-12-17T18:14:59.999Z",
+              "id": "6b2024db358c130d776442b4",
               "invoiceNumber": "SUB-0001-0050",
-              "issuedAt": "2026-12-06T13:08:23.449Z",
+              "issuedAt": "2026-12-14T17:18:19.870Z",
               "planName": "Pro",
               "status": "VOID"
             },

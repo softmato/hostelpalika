@@ -243,6 +243,9 @@ if (process.env.HP_ONLY === "config") {
   const finance = await web.import<typeof import("../../../apps/web/src/modules/finance/money")>(
     "../../../apps/web/src/modules/finance/money",
   );
+  const addons = await web.import<typeof import("../../../packages/shared/src/plans/addons")>(
+    "../../../packages/shared/src/plans/addons",
+  );
   const softmato = await web.import<typeof import("../../../apps/web/src/modules/billing/softmato/money")>(
     "../../../apps/web/src/modules/billing/softmato/money",
   );
@@ -342,6 +345,7 @@ if (process.env.HP_ONLY === "config") {
         };
       }),
     ),
+    addonCases: addonCases(addons, DEFAULT_PLANS),
     lifetimeCases: [
       "2026-10-06T18:14:59.999Z", "2026-10-06T18:15:00.000Z", "2026-11-07T18:14:59.999Z",
       "2026-11-07T18:15:00.000Z",
@@ -828,3 +832,42 @@ if (process.env.HP_ONLY === "config") {
   writeJson("images.json", imagesOut);
   console.log("images.json written");
 })();
+
+/** Every kind of bill an add-on can be on: what it charges, names and leaves the hostel holding. */
+function addonCases(
+  addons: typeof import("../../../packages/shared/src/plans/addons"),
+  catalog: Parameters<typeof import("../../../packages/shared/src/plans/addons").addonLines>[0],
+) {
+  const now = new Date("2026-12-14T06:00:00.000Z");
+  const at = (days: number) => new Date(now.getTime() + days * 86_400_000);
+  const slug = "public-page-branding";
+  const row = { on: true, paidAt: null as Date | null, slug, until: null as Date | null };
+  const held = [
+    [], [row], [{ ...row, on: false }], [{ ...row, paidAt: now }], [{ ...row, on: false, paidAt: now }],
+    [{ ...row, paidAt: now, until: at(10.5) }], [{ ...row, paidAt: at(-40), until: at(-5) }], [{ ...row, slug: "gone" }],
+  ];
+  const bills = [
+    { months: 1, runningEnd: null }, { months: 12, runningEnd: at(73) }, { months: 6, runningEnd: at(0.4) },
+    { between: true, months: 0, runningEnd: at(146.9) }, { between: true, months: 12, runningEnd: null },
+  ];
+
+  return held.flatMap((rows) =>
+    bills.flatMap((bill) =>
+      ["go", "pro", "max", "none"].map((planId) => {
+        const lines = addons.addonLines(catalog, planId, rows, { ...bill, now });
+        const planName = addons.nameWithAddons("Go", lines);
+        const amount = 999 + addons.addonsTotal(lines);
+
+        return {
+          between: Boolean(bill.between), held: rows, months: bill.months, now, planId, runningEnd: bill.runningEnd,
+          lines, planName,
+          back: addons.nameWithoutAddons(planName, lines),
+          document: addons.invoiceLines({ addons: lines, amount, planName }, "Monthly") ?? null,
+          alone: addons.invoiceLines({ addons: lines, amount: amount - 999, planName }, "Monthly") ?? null,
+          covered: addons.addonCovered(rows[0], now),
+          settled: addons.settleAddons(rows, lines, { between: bill.between, now, periodEnd: bill.runningEnd, until: null }),
+        };
+      }),
+    ),
+  );
+}

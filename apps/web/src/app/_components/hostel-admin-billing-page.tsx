@@ -13,7 +13,8 @@ import {
 import { useEffect, useState } from "react";
 
 import { formatBsAdDate } from "@hostel/shared/calendar/bs";
-import { billingCycles, cycleTotal, getPlan, planRank, type BillingCycle } from "@hostel/shared/plans/catalog";
+import { addonsExtra } from "@hostel/shared/plans/addons";
+import { billingCycles, cycleMonths, cycleTotal, getPlan, planRank, type BillingCycle } from "@hostel/shared/plans/catalog";
 import { lifetimeOfferFor, lifetimeWindow } from "@hostel/shared/plans/lifetime";
 
 import { CheckoutHandoffButton, useCheckoutHandoff } from "@/app/_components/checkout-handoff";
@@ -21,6 +22,7 @@ import { useConfirm } from "@/app/_components/confirm-dialog";
 import { HostelFreeMonthCard } from "@/app/_components/hostel-free-month-card";
 import { LifetimeDeal, useLifetimeAvailability } from "@/app/_components/lifetime-deal";
 import { PayPlanButton, PayPlanPanel } from "@/app/_components/hostel-admin-pay-plan";
+import { PlanAddonsPanel } from "@/app/_components/plan-addons";
 import { PlanMark } from "@/app/_components/plan-mark";
 import { BillingToggle, PlanCards, type PlanBuy } from "@/app/_components/plans-cards";
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
@@ -42,6 +44,7 @@ import type {
   BillingInvoiceRow,
   BillingPaymentRow,
   BillingPlan,
+  PlanAddonRow,
 } from "@/lib/billing/billing.types";
 
 /**
@@ -113,6 +116,7 @@ const shortDate = (value: string | null) => (value ? formatBsAdDate(new Date(val
 
 export function HostelAdminBillingPageContent() {
   const [history, setHistory] = useState<BillingHistory | null>(null);
+  const [addons, setAddons] = useState<PlanAddonRow[]>([]);
   const [hostelCode, setHostelCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -124,17 +128,24 @@ export function HostelAdminBillingPageContent() {
   // A running plan owes nothing: its open invoice is paying early, so no due line and no pay banner.
   const running = Boolean(plan && isRunning(plan));
 
+  // The plan card, the add-ons and the invoices all read the same bill.
+  function reload() {
+    setVersion((current) => current + 1);
+    invalidate("/api/v1/hostel-admin/billing/pay-instructions");
+  }
+
   useEffect(() => {
     let cancelled = false;
 
     void (async () => {
       try {
-        const result = await browserApi<{ history: BillingHistory; hostelCode?: string }>(
+        const result = await browserApi<{ addons?: PlanAddonRow[]; history: BillingHistory; hostelCode?: string }>(
           "/api/v1/hostel-admin/billing",
         );
 
         if (!cancelled) {
           setHistory(result.history);
+          setAddons(result.addons ?? []);
           setHostelCode(result.hostelCode ?? "");
         }
       } catch (err) {
@@ -184,13 +195,7 @@ export function HostelAdminBillingPageContent() {
       <HostelFreeMonthCard showBillingLink={false} />
 
       {plan ? (
-        <PlanCard
-          onRaised={() => {
-            setVersion((current) => current + 1);
-            invalidate("/api/v1/hostel-admin/billing/pay-instructions");
-          }}
-          plan={plan}
-        />
+        <PlanCard addons={heldAddons(addons)} onRaised={reload} plan={plan} />
       ) : null}
 
       {/*
@@ -198,6 +203,8 @@ export function HostelAdminBillingPageContent() {
         itself sits in the plan card above, with the plan's other actions.
       */}
       {running ? null : <PayPlanPanel />}
+
+      <PlanAddonsPanel addons={addons} due={running ? (plan?.amountDue ?? 0) : 0} onChanged={reload} />
 
       {history ? (
         <>
@@ -265,6 +272,11 @@ function isRunning(plan: BillingPlan) {
   return plan.status === "ACTIVE" && (plan.lifetime || plan.daysRemaining === null || plan.daysRemaining > 0);
 }
 
+/** The add-ons switched on, as a checkout sends them. */
+function heldAddons(addons: PlanAddonRow[]) {
+  return addons.filter((addon) => addon.on && addon.state !== "included").map((addon) => addon.slug);
+}
+
 /** Inside this many days, the card offers to pay for the next period. */
 const RENEW_WITHIN_DAYS = 7;
 
@@ -294,11 +306,14 @@ function failed(error: unknown) {
  * onto it and adds that cycle after the period already paid for.
  */
 function UpgradeDialog({
+  addons,
   current,
   cycle: initialCycle,
   onClose,
   onRaised,
 }: {
+  /** Add-ons the bill will carry, so the price beside each plan is the bill's. */
+  addons: string[];
   current: string;
   cycle: string | null;
   onClose: () => void;
@@ -360,7 +375,7 @@ function UpgradeDialog({
               <div className="min-w-0">
                 <p className="font-semibold text-foreground">{plan.name}</p>
                 <p className="text-xs tabular-nums text-muted-foreground">
-                  {rupees(cycleTotal(plan, cycle))}
+                  {rupees(cycleTotal(plan, cycle) + addonsExtra(catalog, plan.id, addons, cycleMonths(cycle)))}
                 </p>
               </div>
               <button
@@ -443,10 +458,12 @@ function CancelInvoiceButton({ onCancelled }: { onCancelled: () => void }) {
  * with the reason on its button.
  */
 function PlansDialog({
+  addons,
   onClose,
   onRaised,
   plan,
 }: {
+  addons: string[];
   onClose: () => void;
   onRaised: () => void;
   plan: BillingPlan;
@@ -471,12 +488,12 @@ function PlansDialog({
   const handoff = useCheckoutHandoff();
   const current = plan.planId ?? "";
 
-  async function buy(planId: string) {
+  async function buy(planId: string, picked: string[]) {
     setBusy(planId);
 
     try {
       const result = await browserApi<{ reused: boolean }>("/api/v1/hostel-admin/billing/renew", {
-        body: JSON.stringify({ cycle, planId }),
+        body: JSON.stringify({ addons: picked, cycle, planId }),
         method: "POST",
       });
       onRaised();
@@ -503,7 +520,7 @@ function PlansDialog({
     }
   }
 
-  const action: PlanBuy = (tier) => {
+  const action: PlanBuy = (tier, picked) => {
     const blocked = plan.lifetime
       ? "You're on Lifetime"
       : plan.amountDue > 0
@@ -517,7 +534,7 @@ function PlansDialog({
       label:
         blocked ||
         (busy === tier.id ? "Opening checkout…" : tier.id === current ? `Extend ${tier.name}` : `Buy ${tier.name}`),
-      onClick: () => void buy(tier.id),
+      onClick: () => void buy(tier.id, picked),
     };
   };
 
@@ -574,7 +591,12 @@ function PlansDialog({
             </div>
             {shown === "standard" ? (
               <div className="[&>div]:mt-2">
-                <PlanCards buy={action} catalog={catalog} cycle={cycle} />
+                <PlanCards addons={addons} buy={action} catalog={catalog} cycle={cycle} />
+                {isRunning(plan) && plan.planId ? (
+                  <p className="mt-4 text-center text-xs text-muted-foreground">
+                    An add-on switched on now also pays for the days left on your current plan.
+                  </p>
+                ) : null}
               </div>
             ) : (
               // Its buttons go to the lifetime checkout, which skips the sign-in step for a signed-in owner.
@@ -599,7 +621,15 @@ function PlansDialog({
   );
 }
 
-function PlanCard({ onRaised, plan }: { onRaised: () => void; plan: BillingPlan }) {
+function PlanCard({
+  addons,
+  onRaised,
+  plan,
+}: {
+  addons: string[];
+  onRaised: () => void;
+  plan: BillingPlan;
+}) {
   const { plans: catalog } = useSiteConfig();
   const [upgrading, setUpgrading] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
@@ -780,10 +810,11 @@ function PlanCard({ onRaised, plan }: { onRaised: () => void; plan: BillingPlan 
       </div>
 
       {plansOpen ? (
-        <PlansDialog onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} />
+        <PlansDialog addons={addons} onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} />
       ) : null}
       {upgrading ? (
         <UpgradeDialog
+          addons={addons}
           current={plan.planId ?? ""}
           cycle={plan.cycle}
           onClose={() => setUpgrading(false)}
@@ -901,21 +932,22 @@ function InvoiceRow({
         <Badge status={invoice.status} />
 
         {/*
-          Always offered. There used to be a "document not raised yet" state
-          here, for an invoice Softmato had not managed to raise — that state no
-          longer exists, because we issue the document ourselves when they
-          cannot, and the route resolves whichever one there is.
+          A printed number of its own means there is a document, Softmato's or
+          ours. A bill raised at checkout or for an add-on gets one when paying
+          starts, so until then there is nothing to download.
         */}
-        <button
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-brand-teal/40"
-          onClick={() =>
-            grabDocument(invoice.documentUrl, invoice.printedNumber, "Invoice")
-          }
-          type="button"
-        >
-          <Download className="size-3.5" />
-          Invoice PDF
-        </button>
+        {invoice.printedNumber !== invoice.invoiceNumber ? (
+          <button
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-brand-teal/40"
+            onClick={() =>
+              grabDocument(invoice.documentUrl, invoice.printedNumber, "Invoice")
+            }
+            type="button"
+          >
+            <Download className="size-3.5" />
+            Invoice PDF
+          </button>
+        ) : null}
 
         {payEarly && invoice.outstanding > 0 ? (
           <CheckoutHandoffButton

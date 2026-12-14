@@ -43,23 +43,25 @@ type Priced struct {
 
 // subRow is the HostelSubscription the lifecycle reads.
 type subRow struct {
-	ID               bson.ObjectID  `bson:"_id"`
-	HostelID         bson.ObjectID  `bson:"hostelId"`
-	AgentID          *bson.ObjectID `bson:"agentId"`
-	ActivatedAt      *time.Time     `bson:"activatedAt"`
-	CurrentPeriodEnd *time.Time     `bson:"currentPeriodEnd"`
-	Cycle            *string        `bson:"cycle"`
-	CycleMonths      *int           `bson:"cycleMonths"`
-	CycleTotal       *int64         `bson:"cycleTotal"`
-	FreeMonths       *int           `bson:"freeMonths"`
-	FreeUntil        *time.Time     `bson:"freeUntil"`
-	Lifetime         bool           `bson:"lifetime"`
-	LifetimeSince    *time.Time     `bson:"lifetimeSince"`
-	PlanID           *string        `bson:"planId"`
-	PlanName         *string        `bson:"planName"`
-	Source           *string        `bson:"source"`
-	Status           string         `bson:"status"`
-	TrialDays        *int           `bson:"trialDays"`
+	ID               bson.ObjectID     `bson:"_id"`
+	HostelID         bson.ObjectID     `bson:"hostelId"`
+	Addons           []plans.HeldAddon `bson:"addons"`
+	AgentID          *bson.ObjectID    `bson:"agentId"`
+	ActivatedAt      *time.Time        `bson:"activatedAt"`
+	CurrentPeriodEnd *time.Time        `bson:"currentPeriodEnd"`
+	Cycle            *string           `bson:"cycle"`
+	CycleMonths      *int              `bson:"cycleMonths"`
+	CycleTotal       *int64            `bson:"cycleTotal"`
+	FreeMonths       *int              `bson:"freeMonths"`
+	FreeUntil        *time.Time        `bson:"freeUntil"`
+	Lifetime         bool              `bson:"lifetime"`
+	LifetimeSince    *time.Time        `bson:"lifetimeSince"`
+	PlanID           *string           `bson:"planId"`
+	PlanName         *string           `bson:"planName"`
+	Source           *string           `bson:"source"`
+	Status           string            `bson:"status"`
+	TrialDays        *int              `bson:"trialDays"`
+	TrialEndsAt      *time.Time        `bson:"trialEndsAt"`
 }
 
 func (s *Service) subscription(ctx context.Context, hostelID bson.ObjectID, source string, agent *bson.ObjectID) (*subRow, error) {
@@ -304,9 +306,12 @@ func (s *Service) IssueSubscriptionInvoice(ctx context.Context, hostelID, actor 
 	if sub.PlanID == nil || *sub.PlanID == "" || sub.Cycle == nil {
 		return nil, payErr(409, "NO_PLAN_SELECTED", "Choose a plan before asking for an invoice.")
 	}
-	if open, err := s.openPlanInvoice(ctx, sub.ID); err != nil || open != nil {
+	if open, err := s.openForPlan(ctx, sub, &actor); err != nil || open != nil {
 		if err != nil {
 			return nil, err
+		}
+		if open.Kind == "ADDON" {
+			return nil, payErr(409, "INVOICE_LOCKED", "A payment for invoice "+open.InvoiceNumber+" is being checked. Finish it before billing the plan.")
 		}
 		return s.ensureRaised(ctx, open, false)
 	}
@@ -365,7 +370,16 @@ func (s *Service) IssueSubscriptionInvoice(ctx context.Context, hostelID, actor 
 	if sub.PlanName != nil {
 		planName = *sub.PlanName
 	}
-	inv, err := s.insertInvoice(ctx, sub, invoiceFields{Agent: agent, Amount: amount, Cycle: *sub.Cycle, CycleMonths: months, DueAt: &due, IssuedAt: issued, Kind: "PLAN",
+	var addons []plans.BilledAddon
+	// Add-ons switched on during the trial join this bill too. Never one already paid.
+	if o.Prepaid == nil && !sub.Lifetime && amount > 0 {
+		bill, err := s.billPlan(ctx, sub, Priced{CycleMonths: months, PlanID: *sub.PlanID, PlanName: planName}, amount)
+		if err != nil {
+			return nil, err
+		}
+		amount, addons, planName = bill.Amount, bill.Addons, bill.PlanName
+	}
+	inv, err := s.insertInvoice(ctx, sub, invoiceFields{Addons: addons, Agent: agent, Amount: amount, Cycle: *sub.Cycle, CycleMonths: months, DueAt: &due, IssuedAt: issued, Kind: "PLAN",
 		Lifetime: sub.Lifetime, PeriodStart: &start, PeriodEnd: &end, PlanID: *sub.PlanID, PlanName: planName, Source: source, Prepaid: o.Prepaid}, hostel.Name)
 	if err != nil {
 		return nil, err
@@ -386,10 +400,12 @@ func (s *Service) IssueSubscriptionInvoice(ctx context.Context, hostelID, actor 
 }
 
 type invoiceFields struct {
+	Addons                 []plans.BilledAddon
 	Agent                  *bson.ObjectID
 	Amount                 int64
 	Cycle                  string
 	CycleMonths            int
+	DeferDocument          bool // left for Pay to raise
 	DueAt                  *time.Time
 	IssuedAt               time.Time
 	Kind                   string
@@ -416,7 +432,10 @@ func (s *Service) insertInvoice(ctx context.Context, sub *subRow, f invoiceField
 		return nil, err
 	}
 	now := nowMS()
-	inv := &planInvoice{ID: bson.NewObjectID(), Amount: f.Amount, Cycle: f.Cycle, CycleMonths: f.CycleMonths, DueAt: f.DueAt, HostelID: sub.HostelID, InvoiceNumber: number,
+	if f.Addons == nil {
+		f.Addons = []plans.BilledAddon{}
+	}
+	inv := &planInvoice{ID: bson.NewObjectID(), Addons: f.Addons, Amount: f.Amount, Cycle: f.Cycle, CycleMonths: f.CycleMonths, DueAt: f.DueAt, HostelID: sub.HostelID, InvoiceNumber: number,
 		IssuedAt: &f.IssuedAt, Kind: f.Kind, Lifetime: f.Lifetime, PeriodEnd: f.PeriodEnd, PeriodStart: f.PeriodStart, PlanID: f.PlanID, PlanName: f.PlanName, Status: "OPEN", SubscriptionID: sub.ID}
 	inv.BilledTo.Email, inv.BilledTo.HostelName, inv.BilledTo.Name = mail, hostelName, ownerName
 	if f.Prepaid != nil {
@@ -433,7 +452,7 @@ func (s *Service) insertInvoice(ctx context.Context, sub *subRow, f invoiceField
 		ps, pe = *f.PeriodStart, *f.PeriodEnd
 	}
 	if _, err := s.DB.Collection("subscriptioninvoices").InsertOne(ctx, bson.D{{Key: "_id", Value: inv.ID}, {Key: "invoiceNumber", Value: number}, {Key: "hostelId", Value: sub.HostelID},
-		{Key: "subscriptionId", Value: sub.ID}, {Key: "kind", Value: f.Kind}, {Key: "lifetime", Value: f.Lifetime}, {Key: "planId", Value: f.PlanID}, {Key: "planName", Value: f.PlanName},
+		{Key: "subscriptionId", Value: sub.ID}, {Key: "kind", Value: f.Kind}, {Key: "addons", Value: f.Addons}, {Key: "lifetime", Value: f.Lifetime}, {Key: "planId", Value: f.PlanID}, {Key: "planName", Value: f.PlanName},
 		{Key: "cycle", Value: f.Cycle}, {Key: "cycleMonths", Value: f.CycleMonths}, {Key: "amount", Value: f.Amount}, {Key: "currency", Value: "NPR"}, {Key: "status", Value: "OPEN"},
 		{Key: "billedTo", Value: bson.D{{Key: "email", Value: mail}, {Key: "hostelName", Value: hostelName}, {Key: "name", Value: ownerName}}},
 		{Key: "issuedAt", Value: f.IssuedAt}, {Key: "dueAt", Value: due}, {Key: "periodStart", Value: ps}, {Key: "periodEnd", Value: pe}, {Key: "source", Value: f.Source},
@@ -441,6 +460,9 @@ func (s *Service) insertInvoice(ctx context.Context, sub *subRow, f invoiceField
 		{Key: "softmatoBalanceInvoices", Value: bson.A{}}, {Key: "localInvoiceNo", Value: nil}, {Key: "localIssuedAt", Value: nil}, {Key: "voidedAt", Value: nil}, {Key: "voidedBy", Value: nil},
 		{Key: "voidReason", Value: nil}, {Key: "reminders", Value: bson.D{{Key: "sent", Value: bson.A{}}}}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}}); err != nil {
 		return nil, err
+	}
+	if f.DeferDocument {
+		return inv, nil
 	}
 	return s.ensureRaised(ctx, inv, false)
 }

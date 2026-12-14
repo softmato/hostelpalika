@@ -117,7 +117,7 @@ export default function BrandingScreen() {
     <Screen
       footer={
         locked ? (
-          <Button label={`Get ${data.requiredPlan ?? "a higher plan"}`} onPress={() => router.push("/manage/billing")} />
+          <Button label="See your plan" onPress={() => router.push("/manage/billing")} />
         ) : dirty ? (
           <View className="flex-row gap-2">
             <Button className="flex-1" label="Discard" onPress={() => setDraft(null)} variant="outline" />
@@ -132,7 +132,7 @@ export default function BrandingScreen() {
         {locked ? (
           <Card className="flex-row items-center gap-3">
             <Glyph color={colors.primary} name="lock-closed" size={20} />
-            <Text className="flex-1" variant="caption">{`Comes with ${data.requiredPlan ?? "a higher plan"}. You can try it here; saving needs the plan.`}</Text>
+            <Text className="flex-1" variant="caption">{`Comes with ${data.requiredPlan ?? "a higher plan"}${data.addonYearly ? ", or as an add-on to your plan" : ""}. You can try it here; saving needs it.`}</Text>
           </Card>
         ) : null}
 

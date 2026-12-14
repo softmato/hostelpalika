@@ -88,7 +88,8 @@ func (s *Service) RaiseDueRenewalsFor(ctx context.Context, now time.Time, only *
 			if err != nil {
 				return err
 			}
-			if open == nil {
+			// An add-on's bill is not the plan's: RaiseRenewalInvoice folds it in.
+			if open == nil || open.Kind == "ADDON" {
 				o := RenewalOptions{DueAt: &sub.CurrentPeriodEnd}
 				if sub.FreeUntil != nil && sub.FreeUntil.Equal(sub.CurrentPeriodEnd) && sub.CycleTotal != nil && *sub.CycleTotal != 0 && sub.CycleMonths != nil && *sub.CycleMonths != 0 && sub.PlanName != nil && *sub.PlanName != "" {
 					rate := 0.0
@@ -100,6 +101,9 @@ func (s *Service) RaiseDueRenewalsFor(ctx context.Context, now time.Time, only *
 				inv, _, err := s.RaiseRenewalInvoice(ctx, sub.HostelID, RenewalIn{Cycle: plans.Cycle(*sub.Cycle), PlanID: *sub.PlanID}, nil, o)
 				if err != nil {
 					return err
+				}
+				if inv.Kind == "ADDON" {
+					return nil // an add-on payment is being checked; the plan is billed on the next run
 				}
 				s.onInvoiceIssued(ctx, inv, h.Name, h.Slug, true, false)
 				open = inv

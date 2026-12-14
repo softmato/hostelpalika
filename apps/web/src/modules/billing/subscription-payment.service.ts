@@ -20,6 +20,7 @@ import { claimFreeMonths } from "@/modules/billing/free-months";
 import { LIFETIME_PERIOD_END } from "@/modules/billing/lifetime";
 import { servicePeriod } from "@/modules/billing/softmato/invoice";
 import { planAfterPayment } from "@/modules/billing/subscription.service";
+import { addonsTotal, nameWithoutAddons, settleAddons, type HeldAddon } from "@hostel/shared/plans/addons";
 import { ensureLocalReceiptNumber } from "@/modules/billing/documents/issue";
 import { isSoftmatoConfigured } from "@/modules/billing/softmato/config";
 import { unlessSoftmatoDown } from "@/modules/billing/softmato/outage";
@@ -473,8 +474,11 @@ async function applySettlement(
     invoice.subscriptionId,
   ).lean<{
     _id: Types.ObjectId;
+    addons?: HeldAddon[];
+    currentPeriodEnd?: Date | null;
     cycle?: string | null;
     cycleMonths?: number | null;
+    lifetimeSince?: Date | null;
     planId?: string | null;
     source?: string;
   } | null>();
@@ -485,6 +489,31 @@ async function applySettlement(
 
   // A setup fee buys no time on the plan and publishes nothing.
   if (invoice.kind === "SETUP_FEE") {
+    return { dueBy: null };
+  }
+
+  // Paid in full: its add-ons open now and last as long as the plan does. A
+  // plan bill without one of them lets that one end with the old period.
+  const between = invoice.kind === "ADDON";
+
+  if (outstanding <= 0 && (subscription.addons?.length || invoice.addons?.length)) {
+    await HostelSubscriptionModel.updateOne(
+      { _id: subscription._id },
+      {
+        $set: {
+          addons: settleAddons(subscription.addons ?? [], invoice.addons ?? [], {
+            between,
+            now: new Date(),
+            periodEnd: subscription.currentPeriodEnd ?? null,
+            until: between && subscription.lifetimeSince ? (invoice.periodEnd ?? null) : null,
+          }),
+        },
+      },
+    );
+  }
+
+  // Like a setup fee, it moves nothing about the plan.
+  if (between) {
     return { dueBy: null };
   }
 
@@ -535,6 +564,8 @@ async function applySettlement(
   }
 
   if (outstanding <= 0) {
+    const planTotal = invoice.coupon?.listAmount ?? invoice.amount - addonsTotal(invoice.addons);
+
     /*
      * A renewal bought on a different plan or cycle (`raiseRenewalInvoice`)
      * becomes the hostel's plan now that it is paid — not when it was raised,
@@ -551,11 +582,12 @@ async function applySettlement(
           $set: {
             cycle: invoice.cycle,
             cycleMonths: invoice.cycleMonths,
-            // The plan's own price: a coupon cut this bill, not the ones after it.
-            cycleTotal: invoice.coupon?.listAmount ?? invoice.amount,
-            monthlyRate: Math.round((invoice.coupon?.listAmount ?? invoice.amount) / (invoice.cycleMonths || 1)),
+            // The plan's own price: a coupon cut this bill, not the ones after it,
+            // and add-ons are priced again on each bill.
+            cycleTotal: planTotal,
+            monthlyRate: Math.round(planTotal / (invoice.cycleMonths || 1)),
             planId: invoice.planId,
-            planName: invoice.planName,
+            planName: nameWithoutAddons(invoice.planName, invoice.addons),
           },
         },
       );

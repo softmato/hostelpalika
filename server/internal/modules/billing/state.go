@@ -86,6 +86,7 @@ type invoice struct {
 	DueAt         *time.Time    `bson:"dueAt"`
 	InvoiceNumber string        `bson:"invoiceNumber"`
 	IssuedAt      *time.Time    `bson:"issuedAt"`
+	Kind          string        `bson:"kind"`
 	Lifetime      bool          `bson:"lifetime"`
 	LocalNo       *string       `bson:"localInvoiceNo"`
 	PlanID        *string       `bson:"planId"`
@@ -514,6 +515,8 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 		label := cycleLabel(inv.Cycle, inv.CycleMonths)
 		if inv.Lifetime {
 			label = "Lifetime"
+		} else if inv.Kind == "ADDON" {
+			label = "Add-on"
 		}
 		cur := "NPR"
 		if inv.Currency != nil {

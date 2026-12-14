@@ -465,6 +465,12 @@ const prose = z
   .transform((paragraphs) => paragraphs.filter(Boolean));
 
 const planServiceSchema = z.object({
+  /**
+   * Rupees a year to add it to a plan that does not carry it; 0 means it is not
+   * sold that way. Absent on a catalogue saved before add-ons: `coerceSection`
+   * gives those the shipped price.
+   */
+  addonYearly: z.number().int().min(0).max(10_000_000).optional(),
   /** Who touches this day to day. Shown on the detail page, not on the cards. */
   audience: z.array(trimmed.min(1).max(40)).max(8).default([]),
   /** One line, sentence case. What it does — not why it is wonderful. */

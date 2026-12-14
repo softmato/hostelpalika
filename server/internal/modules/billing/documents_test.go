@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 )
 
@@ -14,7 +15,7 @@ func TestPlanDocumentsRender(t *testing.T) {
 	inv := &planInvoice{Amount: 4900, Cycle: "monthly", CycleMonths: 1, PlanName: "Pro", Status: "PARTIAL", IssuedAt: &now}
 	inv.BilledTo.Name, inv.BilledTo.Email = "Pay Owner", "o@x.test"
 	issuer := Issuer{LegalName: "Softmato Technology", Pan: "123", Email: "work@softmato.com", ProductName: "HostelPalika", Address: "Kathmandu", Phone: "98"}
-	a, err := invoicePrint{inv: inv, amountPaid: 1000, number: "HH-INV-1", issuer: issuer, lineLabel: "Pro — Monthly", presentation: &softmato.Presentation{PlanName: "Pro — Monthly", Tagline: "All of it", Features: []string{"Up to 50 residents", "2 warden accounts", "1 cook account"}}}.render()
+	a, err := invoicePrint{inv: inv, amountPaid: 1000, number: "HH-INV-1", issuer: issuer, lines: []plans.BillLine{{Amount: inv.Amount, Description: "Pro — Monthly"}}, presentation: &softmato.Presentation{PlanName: "Pro — Monthly", Tagline: "All of it", Features: []string{"Up to 50 residents", "2 warden accounts", "1 cook account"}}}.render()
 	if err != nil || !bytes.HasPrefix(a, pdfMagic) {
 		t.Fatal(err)
 	}

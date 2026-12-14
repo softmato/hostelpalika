@@ -54,9 +54,11 @@ const subscriptionInvoiceSchema = new Schema(
      * agent collects at registration: it has no period and no due date, and
      * settling it never starts, extends or changes the plan — it only earns
      * the agent their commission. Its plan fields name the plan chosen that
-     * day, for the record; `planName` reads "Setup fee".
+     * day, for the record; `planName` reads "Setup fee". `ADDON` buys services
+     * for the rest of the period already running (`addons` below): it has no
+     * due date, moves nothing about the plan, and is never a plan debt.
      */
-    kind: { default: "PLAN", enum: ["PLAN", "SETUP_FEE"], type: String },
+    kind: { default: "PLAN", enum: ["PLAN", "SETUP_FEE", "ADDON"], type: String },
     /**
      * Pays for the plan for life (the lifetime deal) rather than for
      * `cycleMonths`. `cycle` / `cycleMonths` are still written because the
@@ -75,6 +77,22 @@ const subscriptionInvoiceSchema = new Schema(
         percent: { required: true, type: Number },
       },
       default: null,
+    },
+
+    /**
+     * The add-ons billed here, each with its price. Already inside `amount`, and
+     * named in `planName` ("Go + Custom Branding").
+     */
+    addons: {
+      default: [],
+      type: [
+        {
+          _id: false,
+          amount: { required: true, type: Number },
+          name: { required: true, type: String },
+          slug: { required: true, type: String },
+        },
+      ],
     },
 
     /* ── The plan, snapshotted at issue ────────────────────────────────── */

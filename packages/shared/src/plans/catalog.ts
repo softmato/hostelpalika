@@ -67,6 +67,8 @@ export type PlanModuleLike = {
 };
 
 export type PlanServiceLike = {
+  /** Rupees a year for a plan that does not carry it (`addons.ts`). 0 or absent: not sold on its own. */
+  addonYearly?: number;
   audience: string[];
   blurb: string;
   demo: { mobileAssetId: string; webAssetId: string };
@@ -373,7 +375,7 @@ export function getService(catalog: PlansCatalog, slug: string) {
 }
 
 /** Cheapest-first rank, so "is it in this plan" is a comparison, not a lookup. */
-export function planRank(catalog: PlansCatalog, id: string) {
+export function planRank(catalog: Pick<PlansCatalog, "plans">, id: string) {
   return catalog.plans.findIndex((plan) => plan.id === id);
 }
 
@@ -386,7 +388,7 @@ export function planBelow(catalog: PlansCatalog, id: string) {
 
 /** A plan carries a service when the service's own tier is at or below it. */
 export function planIncludes(
-  catalog: PlansCatalog,
+  catalog: Pick<PlansCatalog, "plans">,
   planId: string,
   service: PlanServiceLike,
 ) {

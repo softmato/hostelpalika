@@ -227,7 +227,7 @@ func (s *Service) addPlanBonus(ctx context.Context, hostel bson.ObjectID, b Plan
 	if sub.CurrentPeriodEnd == nil || sub.Status != "ACTIVE" || sub.LifetimeSince != nil {
 		return false, nil
 	}
-	n, err := s.db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}},
+	n, err := s.db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: bson.A{"SETUP_FEE", "ADDON"}}}},
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}, {Key: "subscriptionId", Value: sub.ID}}, options.Count().SetLimit(1))
 	if err != nil || n > 0 {
 		return false, err

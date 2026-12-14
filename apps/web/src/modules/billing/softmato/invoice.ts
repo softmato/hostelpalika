@@ -52,6 +52,8 @@ export interface EnsureInvoiceInput {
   /** What the line says on the document. */
   description: string;
   dueAt?: Date | null;
+  /** The document split into lines adding up to `amount`. Absent: one line, `description`. */
+  lines?: { amount: number; description: string }[];
   presentation?: Presentation;
   /** The period this invoice pays for. Drives their deferred revenue. */
   serviceEndsAt?: Date | null;
@@ -68,13 +70,11 @@ export async function ensureSoftmatoInvoice(
       ...(input.customer.email ? { email: input.customer.email } : {}),
     },
     external_ref: invoiceExternalRef(input.invoiceNumber),
-    lines: [
-      {
-        description: input.description,
-        quantity: 1,
-        unit_price_minor: rupeesToPaisa(input.amount),
-      },
-    ],
+    lines: (input.lines ?? [{ amount: input.amount, description: input.description }]).map((line) => ({
+      description: line.description,
+      quantity: 1,
+      unit_price_minor: rupeesToPaisa(line.amount),
+    })),
     // Only a due date still ahead. An overdue invoice (or the balance document
     // for one) carries a date that has passed, and that is not one to send.
     ...(input.dueAt && input.dueAt.getTime() > Date.now()

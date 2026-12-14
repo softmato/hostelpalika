@@ -438,6 +438,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/api/v1/hostel-admin/billing/documents/:kind/:number` | requireHostelStaffPrincipal |  | billing |
 | ☑ | GET | `/api/v1/hostel-admin/billing/pay-instructions` | requireHostelAdminPrincipal | etag | billing |
 | ☑ | POST | `/api/v1/hostel-admin/billing/cancel-invoice` | requireHostelAdminPrincipal |  | billing |
+| ☑ | POST | `/api/v1/hostel-admin/billing/addons` | requireHostelAdminPrincipal |  | billing |
 | ☑ | POST | `/api/v1/hostel-admin/billing/renew` | requireHostelAdminPrincipal |  | billing |
 | ☑ | GET | `/api/v1/hostel-admin/bookings` | requireHostelAdminPrincipal | etag | bookings, hostels |
 | ☑ | POST | `/api/v1/hostel-admin/bookings/:id/:action` | requireHostelAdminPrincipal |  | bookings |

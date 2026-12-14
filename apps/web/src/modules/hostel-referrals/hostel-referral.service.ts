@@ -395,7 +395,7 @@ async function addPlanBonus(hostelId: Types.ObjectId, bonus: PlanBonus, reason: 
   }
 
   const openBill = await SubscriptionInvoiceModel.exists({
-    kind: { $ne: "SETUP_FEE" },
+    kind: { $nin: ["SETUP_FEE", "ADDON"] },
     status: { $in: ["OPEN", "PARTIAL"] },
     subscriptionId: subscription._id,
   });

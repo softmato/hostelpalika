@@ -2,6 +2,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { Types } from "mongoose";
 import { z } from "zod";
 
+import { nameWithAddons, type BilledAddon } from "@hostel/shared/plans/addons";
 import { planRank } from "@hostel/shared/plans/catalog";
 
 import { jwtSecret } from "@/lib/auth";
@@ -16,6 +17,7 @@ import {
 } from "@/modules/auth/auth.service";
 import { billingHostelId, countBranches } from "@/modules/billing/billing-hostel";
 import { daysLeftThrough, getBillingHistory } from "@/modules/billing/billing-history.service";
+import { setPlanAddons } from "@/modules/billing/plan-addons.service";
 import { planAfterPayment } from "@/modules/billing/subscription.service";
 import {
   getPlanPaymentInstructions,
@@ -59,6 +61,9 @@ function fail(message: string, errorCode: string, status: number): never {
   throw new SubscriptionError(message, errorCode, status);
 }
 
+/** The add-ons switched on, all of them. Absent: whatever the hostel chose before stands. */
+export const addonSlugs = z.array(z.string().trim().min(1).max(80)).max(20).optional();
+
 export const planCheckoutSchema = z.discriminatedUnion("step", [
   z.object({
     email: z.string().trim().toLowerCase().email("Enter the hostel's email address."),
@@ -72,6 +77,7 @@ export const planCheckoutSchema = z.discriminatedUnion("step", [
     step: z.literal("verify"),
   }),
   z.object({
+    addons: addonSlugs,
     cycle: z.enum(["monthly", "halfYearly", "annual"]),
     /** The lifetime deal on `planId` — paid once, instead of a cycle. */
     lifetime: z.boolean().optional(),
@@ -87,6 +93,7 @@ export const planCheckoutSchema = z.discriminatedUnion("step", [
   z.object({ step: z.literal("session") }),
   /** The pay step's plan and month pickers, on an invoice nothing has touched yet. */
   z.object({
+    addons: addonSlugs,
     months: z.coerce.number().int().min(1).max(12),
     planId: z.string().trim().min(1).optional(),
     step: z.literal("months"),
@@ -243,11 +250,13 @@ async function paymentState(hostelId: string) {
 
 type CheckoutInvoice = {
   _id: Types.ObjectId;
+  addons?: BilledAddon[];
   amount: number;
   coupon?: { code: string; listAmount: number; percent: number } | null;
   cycle: string;
   cycleMonths?: number;
   invoiceNumber: string;
+  kind?: string;
   lifetime?: boolean;
   periodEnd?: Date | null;
   planId: string;
@@ -261,6 +270,36 @@ type CheckoutInvoice = {
 async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
   const history = await getBillingHistory(hostelId);
 
+  // Add-ons for the period already running: the plan stays exactly as it is.
+  if (invoice?.kind === "ADDON") {
+    const runsUntil = invoice.periodEnd ?? null;
+
+    return {
+      afterPayment: {
+        cycleLabel: history.plan?.cycleLabel ?? "",
+        daysRemaining: daysLeftThrough(runsUntil),
+        note: null,
+        planName: nameWithAddons(history.plan?.planName ?? "", invoice.addons ?? []),
+        runsUntil: runsUntil?.toISOString() ?? null,
+      },
+      history: { invoices: history.invoices, payments: history.payments, plan: history.plan },
+      invoice: {
+        addons: invoice.addons ?? [],
+        amount: invoice.amount,
+        coupon: null,
+        cycle: invoice.cycle,
+        invoiceNumber: invoice.invoiceNumber,
+        lifetime: false,
+        monthsLocked: true,
+        months: null,
+        periodEnd: runsUntil?.toISOString() ?? null,
+        planId: invoice.planId,
+        planName: invoice.planName,
+      },
+      ...(await paymentState(hostelId)),
+    };
+  }
+
   // The lifetime deal: no period to count down and nothing added to another plan.
   if (invoice?.lifetime) {
     return {
@@ -273,6 +312,7 @@ async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
       },
       history: { invoices: history.invoices, payments: history.payments, plan: history.plan },
       invoice: {
+        addons: [],
         amount: invoice.amount,
         coupon: invoice.coupon ?? null,
         cycle: invoice.cycle,
@@ -326,6 +366,7 @@ async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
     history: { invoices: history.invoices, payments: history.payments, plan: history.plan },
     invoice: invoice
       ? {
+          addons: invoice.addons ?? [],
           amount: invoice.amount,
           // A creator coupon's cut: the page shows the list price struck through.
           coupon: invoice.coupon ?? null,
@@ -491,6 +532,9 @@ export async function runPlanCheckout(
 
     case "invoice": {
       const { hostelId, ownerId } = await readCheckoutToken(input.token);
+
+      if (input.addons) await setPlanAddons(hostelId, input.addons, ownerId);
+
       const { invoice, reused } = await raiseRenewalInvoice(
         hostelId,
         {
@@ -511,6 +555,8 @@ export async function runPlanCheckout(
 
     case "months": {
       const { hostelId, ownerId } = await readCheckoutToken(input.token);
+
+      if (input.addons) await setPlanAddons(hostelId, input.addons, ownerId);
 
       return checkoutView(
         hostelId,

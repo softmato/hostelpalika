@@ -43,6 +43,7 @@ export async function checkoutDocumentFor(
     amount: outstanding,
     description: `Balance of ${invoice.invoiceNumber} — ${base.description}`,
     invoiceNumber: `${invoice.invoiceNumber}-B${outstanding}`,
+    lines: undefined,
   });
 
   await SubscriptionInvoiceModel.updateOne(

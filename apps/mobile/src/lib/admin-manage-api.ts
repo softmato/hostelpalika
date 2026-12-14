@@ -3224,7 +3224,18 @@ export type PlanBillingPlan = {
   trialEndsAt?: string | null;
 };
 
+/** A service on top of the plan and where the hostel stands with it. Status only: plans are paid on the website. */
+export type PlanAddon = {
+  name: string;
+  on: boolean;
+  slug: string;
+  state: "included" | "active" | "due" | "next" | "off";
+  until: string | null;
+};
+
 export type PlanBilling = {
+  /** Absent from a server that predates add-ons. */
+  addons?: PlanAddon[];
   docsUrl: string | null;
   invoices: PlanBillingInvoice[];
   payments: PlanBillingPayment[];
@@ -3256,11 +3267,11 @@ export async function getPlanUsage() {
 
 export async function getPlanBilling() {
   const response = await api.get<
-    ApiEnvelope<{ history: PlanBilling; state: AdminSubscription | null }>
+    ApiEnvelope<{ addons?: PlanAddon[]; history: PlanBilling; state: AdminSubscription | null }>
   >("/hostel-admin/billing");
 
-  const { history, state } = unwrap(response);
-  return { ...history, subscriptionState: state };
+  const { addons, history, state } = unwrap(response);
+  return { ...history, addons, subscriptionState: state };
 }
 
 /** Staff upload a resident's citizenship / ID scan when they have not added it themselves. */

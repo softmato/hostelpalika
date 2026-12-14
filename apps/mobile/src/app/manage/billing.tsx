@@ -29,6 +29,7 @@ import { useMinuteTick } from "@/hooks/use-minute-tick";
 import { useResource } from "@/hooks/use-resource";
 import { useSiteConfig } from "@/hooks/use-site-config";
 import type {
+  PlanAddon,
   PlanBilling,
   PlanBillingInvoice,
   PlanBillingPayment,
@@ -137,6 +138,21 @@ function statusOf(status: string) {
   );
 }
 
+function addonBadge({ on, state }: PlanAddon): { label: string; tone: BadgeTone } {
+  if (state === "due") return { label: "Unpaid", tone: "warning" };
+  if (state === "next") return { label: "Not started", tone: "neutral" };
+
+  return on ? { label: "On", tone: "success" } : { label: "Ending", tone: "neutral" };
+}
+
+function addonNote({ on, state, until }: PlanAddon, dates: PortalDates) {
+  if (state === "included") return "In your plan";
+  if (state === "due") return "Opens when its invoice is paid";
+  if (state === "next") return "Starts with your plan";
+
+  return until ? `${on ? "Until" : "Ends"} ${dates.dateLong(until)}` : undefined;
+}
+
 /**
  * The document route, rebuilt against this build's API host.
  *
@@ -168,6 +184,8 @@ export default function ManageBillingScreen() {
   const plan = data?.plan ?? null;
   const invoices = useMemo(() => data?.invoices ?? [], [data]);
   const payments = useMemo(() => data?.payments ?? [], [data]);
+  // What the hostel has, not what it could buy: plans are sold on the website only.
+  const addons = data?.addons?.filter((addon) => addon.state !== "off") ?? [];
 
   /*
    * `busy` is keyed by the row rather than a screen-wide boolean: an owner may
@@ -270,6 +288,23 @@ export default function ManageBillingScreen() {
             title="No plan"
           />
         )}
+        {addons.length > 0 ? (
+          <View>
+            <SectionHeader title="Add-ons" />
+            <Card className="py-1">
+              {addons.map((addon, index) => (
+                <View key={addon.slug}>
+                  {index > 0 ? <RowDivider /> : null}
+                  <ListRow
+                    right={<Badge {...addonBadge(addon)} />}
+                    subtitle={addonNote(addon, dates)}
+                    title={addon.name}
+                  />
+                </View>
+              ))}
+            </Card>
+          </View>
+        ) : null}
         <PlanUsageSection usage={planUsage} />
 
         <View>
@@ -709,18 +744,16 @@ function InvoiceCard({
 
       <RowDivider />
 
-      {/*
-        Always offered. Every invoice has a document now — theirs when Softmato
-        raised it, ours when they could not be reached — so there is no state
-        left where this row would produce nothing.
-      */}
-      <ListRow
-        busy={busy}
-        icon="download"
-        onPress={onDownload}
-        subtitle="PDF"
-        title="Download invoice"
-      />
+      {/* A bill raised at checkout or for an add-on has no document until paying starts. */}
+      {invoice.printedNumber !== invoice.invoiceNumber ? (
+        <ListRow
+          busy={busy}
+          icon="download"
+          onPress={onDownload}
+          subtitle="PDF"
+          title="Download invoice"
+        />
+      ) : null}
     </Card>
   );
 }

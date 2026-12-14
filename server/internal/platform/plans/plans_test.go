@@ -176,3 +176,69 @@ func TestDefaults(t *testing.T) {
 	eq(t, "plans", catalog, v.Catalogs["standard"])
 	eq(t, "lifetime", lifetime, v.Lifetime)
 }
+
+// Every kind of bill an add-on can be on, against what TS answered.
+func TestAddons(t *testing.T) {
+	raw, err := os.ReadFile("../../../testdata/vectors/plans.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type held struct {
+		On            bool
+		PaidAt, Until *time.Time
+		Slug          string
+	}
+	type line struct {
+		Amount      int64
+		Description string
+	}
+	var v struct {
+		Catalogs   map[string]Catalog
+		AddonCases []struct {
+			Between, Covered       bool
+			Held, Settled          []held
+			Months                 int
+			Now                    time.Time
+			RunningEnd             *time.Time
+			PlanID, PlanName, Back string
+			Lines                  []BilledAddon
+			Document, Alone        []line
+		}
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	if len(v.AddonCases) == 0 {
+		t.Fatal("no add-on cases")
+	}
+	doc := func(lines []BillLine) []line {
+		var out []line
+		for _, l := range lines {
+			out = append(out, line(l))
+		}
+		return out
+	}
+	for i, c := range v.AddonCases {
+		l := fmt.Sprintf("add-on case %d (%s)", i, c.PlanID)
+		rows := []HeldAddon{}
+		for _, h := range c.Held {
+			rows = append(rows, HeldAddon{On: h.On, PaidAt: h.PaidAt, Slug: h.Slug, Until: h.Until})
+		}
+		lines := AddonLines(v.Catalogs["standard"], c.PlanID, rows, AddonBill{Between: c.Between, Months: c.Months, Now: c.Now, RunningEnd: c.RunningEnd})
+		name, amount := NameWithAddons("Go", lines), 999+AddonsTotal(lines)
+		eq(t, l+" lines", lines, c.Lines)
+		eq(t, l+" names", []string{name, NameWithoutAddons(name, lines)}, []string{c.PlanName, c.Back})
+		eq(t, l+" document", doc(InvoiceLines(lines, amount, name, "Monthly")), c.Document)
+		eq(t, l+" alone", doc(InvoiceLines(lines, amount-999, name, "Monthly")), c.Alone)
+		covered := false
+		if len(rows) > 0 {
+			covered = AddonCovered(&rows[0], c.Now)
+		}
+		eq(t, l+" covered", covered, c.Covered)
+		got := []held{}
+		for _, h := range SettleAddons(rows, lines, SettledBill{Between: c.Between, Now: c.Now, PeriodEnd: c.RunningEnd}) {
+			got = append(got, held{On: h.On, PaidAt: h.PaidAt, Slug: h.Slug, Until: h.Until})
+		}
+		eq(t, l+" settled", got, c.Settled)
+	}
+}

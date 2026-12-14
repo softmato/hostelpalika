@@ -277,13 +277,15 @@ func (s *Settler) creditTeamCommission(ctx context.Context, inv *planInvoice, no
 }
 
 type settlingSubscription struct {
-	ID               bson.ObjectID `bson:"_id"`
-	ActivatedAt      *time.Time    `bson:"activatedAt"`
-	CurrentPeriodEnd *time.Time    `bson:"currentPeriodEnd"`
-	Cycle            *string       `bson:"cycle"`
-	CycleMonths      *int          `bson:"cycleMonths"`
-	PlanID           *string       `bson:"planId"`
-	Source           string        `bson:"source"`
+	ID               bson.ObjectID     `bson:"_id"`
+	Addons           []plans.HeldAddon `bson:"addons"`
+	ActivatedAt      *time.Time        `bson:"activatedAt"`
+	CurrentPeriodEnd *time.Time        `bson:"currentPeriodEnd"`
+	Cycle            *string           `bson:"cycle"`
+	CycleMonths      *int              `bson:"cycleMonths"`
+	LifetimeSince    *time.Time        `bson:"lifetimeSince"`
+	PlanID           *string           `bson:"planId"`
+	Source           string            `bson:"source"`
 }
 
 // applySettlement moves the subscription and, where the rules allow, the
@@ -300,6 +302,22 @@ func (s *Settler) applySettlement(ctx context.Context, inv *planInvoice, outstan
 	}
 	// A setup fee buys no time on the plan and publishes nothing.
 	if inv.Kind == "SETUP_FEE" {
+		return nil, nil
+	}
+	// Paid in full: its add-ons open now and last as long as the plan does. A plan
+	// bill without one of them lets that one end with the old period.
+	between := inv.Kind == "ADDON"
+	if outstanding <= 0 && (len(sub.Addons) > 0 || len(inv.Addons) > 0) {
+		b := plans.SettledBill{Between: between, Now: now, PeriodEnd: sub.CurrentPeriodEnd}
+		if between && sub.LifetimeSince != nil {
+			b.Until = inv.PeriodEnd
+		}
+		if err := s.saveAddons(ctx, sub.ID, plans.SettleAddons(sub.Addons, inv.Addons, b)); err != nil {
+			return nil, err
+		}
+	}
+	// Like a setup fee, it moves nothing about the plan.
+	if between {
 		return nil, nil
 	}
 	if outstanding <= 0 && inv.Lifetime {
@@ -323,14 +341,15 @@ func (s *Settler) applySettlement(ctx context.Context, inv *planInvoice, outstan
 			if months == 0 {
 				months = 1
 			}
-			// The plan's own price: a coupon cut this bill, not the ones after it.
-			list := inv.Amount
+			// The plan's own price: a coupon cut this bill, not the ones after it, and
+			// add-ons are priced again on each bill.
+			list := inv.Amount - plans.AddonsTotal(inv.Addons)
 			if inv.Coupon != nil {
 				list = inv.Coupon.ListAmount
 			}
 			if _, err := subs.UpdateOne(ctx, bson.D{{Key: "_id", Value: sub.ID}}, bson.D{{Key: "$set", Value: bson.D{
 				{Key: "cycle", Value: inv.Cycle}, {Key: "cycleMonths", Value: inv.CycleMonths}, {Key: "cycleTotal", Value: list},
-				{Key: "monthlyRate", Value: int64(math.Floor(float64(list)/float64(months) + 0.5))}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: inv.PlanName}, {Key: "updatedAt", Value: now}}}}); err != nil {
+				{Key: "monthlyRate", Value: int64(math.Floor(float64(list)/float64(months) + 0.5))}, {Key: "planId", Value: inv.PlanID}, {Key: "planName", Value: plans.NameWithoutAddons(inv.PlanName, inv.Addons)}, {Key: "updatedAt", Value: now}}}}); err != nil {
 				return nil, err
 			}
 		}

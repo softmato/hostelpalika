@@ -12,6 +12,7 @@ import { HostelMemberModel } from "@hostel/db/models/HostelMember";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { hostelDayEnd } from "@hostel/shared/calendar/bs";
+import { addonCovered, type HeldAddon } from "@hostel/shared/plans/addons";
 import { getPlan, planIncludes, type PlansCatalog, type PlanTierLike } from "@hostel/shared/plans/catalog";
 
 /**
@@ -51,13 +52,14 @@ function countLive(hostelId: Types.ObjectId, seat: PlanSeat) {
 type CapsPlan = Pick<PlanTierLike, "maxResidents" | "name" | "portalAccess">;
 
 export type PlanSub = {
+  addons?: HeldAddon[];
   currentPeriodEnd?: Date | null;
   lifetimeSince?: Date | null;
   planId?: string | null;
   trialEndsAt?: Date | null;
 };
 
-const SUB_FIELDS = "planId trialEndsAt currentPeriodEnd lifetimeSince";
+const SUB_FIELDS = "addons planId trialEndsAt currentPeriodEnd lifetimeSince";
 
 /**
  * Where a hostel stands. One rule: a live paid plan holds its own caps, a
@@ -101,7 +103,8 @@ export function branchPlan(catalog: PlansCatalog, sub: PlanSub | null, now = new
 
 /**
  * Whether a plans service (by slug) is unlocked: a running trial is everything
- * in Max, so it is; otherwise only a live paid plan that includes the service.
+ * in Max, so it is; otherwise only a live paid plan that includes the service
+ * or has it as a paid add-on.
  * Free, lapsed and pre-trial hostels are not. A slug the catalogue no longer has
  * is locked — an unknown service must not read as free. **Pure.**
  */
@@ -112,7 +115,11 @@ export function serviceUnlocked(catalog: PlansCatalog, sub: PlanSub | null, slug
   const state = planState(catalog, sub, now).kind;
   if (state === "trial") return true;
 
-  return state === "paid" && Boolean(sub?.planId) && planIncludes(catalog, sub!.planId!, service);
+  return (
+    state === "paid" &&
+    (planIncludes(catalog, sub!.planId!, service) ||
+      addonCovered(sub!.addons?.find((row) => row.slug === slug), now))
+  );
 }
 
 /** {@link serviceUnlocked} for a hostel; a branch answers for its main hostel. */
@@ -122,6 +129,11 @@ export async function hostelServiceUnlocked(hostelId: string | Types.ObjectId, s
     .lean<PlanSub | null>();
 
   return serviceUnlocked(await getSiteConfigSection("plans"), subscription, slug, now);
+}
+
+/** What a service costs a year as an add-on; null when it is not sold that way. */
+export function addonYearlyFor(catalog: PlansCatalog, slug: string) {
+  return catalog.services.find((row) => row.slug === slug)?.addonYearly || null;
 }
 
 /** The cheapest plan that includes a service, for "Upgrade to …". */

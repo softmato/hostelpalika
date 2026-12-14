@@ -12,6 +12,7 @@ import {
 } from "@/app/_components/portal-dashboard-ui";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { currentBsPeriod, formatBsPeriod } from "@hostel/shared/calendar/bs";
+import { addonPrice } from "@hostel/shared/plans/addons";
 import { ContentIcon } from "@/components/content-icon";
 import { CONTENT_ICON_SLUGS } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
@@ -31,8 +32,10 @@ import {
   cycleTotal,
   eventRuns,
   freeTierOf,
+  getPlan,
   monthlyRateFor,
   orphanedServices,
+  planRank,
   savingFor,
   sellingCatalog,
   sellingPlan,
@@ -794,6 +797,8 @@ function PricingTab({
         </div>
       </ConfigPanel>
 
+      <AddonsPanel catalog={catalog} onPatch={onPatch} />
+
       <ConfigPanel
         description="Free forever. Every hostel without a live paid plan is here and held to these caps; over them, it gets the grace days, then goes read-only."
         title="Free plan"
@@ -831,6 +836,107 @@ function PricingTab({
         </div>
       </ConfigPanel>
     </div>
+  );
+}
+
+/**
+ * Services sold on top of a plan that does not carry them. The price is for a
+ * year and every bill charges the share it covers. Bills already raised keep
+ * the price they were raised at; removing one stops new sales and leaves the
+ * hostels that paid with it.
+ */
+function AddonsPanel({
+  catalog,
+  onPatch,
+}: {
+  catalog: PlansConfig;
+  onPatch: (changes: Partial<PlansConfig>) => void;
+}) {
+  // Kept apart from the price: a box emptied on the way to a new price is 0, which means "not sold".
+  const [listed, setListed] = useState(() =>
+    catalog.services.filter((service) => service.addonYearly).map((service) => service.slug),
+  );
+  const isListed = (service: PlanService) => Boolean(service.addonYearly) || listed.includes(service.slug);
+  const sold = catalog.services.filter(isListed);
+  // A service on the lowest plan is already on every plan: nobody is left to sell it to.
+  const sellable = catalog.services.filter(
+    (service) => !isListed(service) && planRank(catalog, service.plan) > 0,
+  );
+
+  function price(slug: string, addonYearly: number) {
+    onPatch({
+      services: catalog.services.map((service) =>
+        service.slug === slug ? { ...service, addonYearly } : service,
+      ),
+    });
+  }
+
+  return (
+    <ConfigPanel
+      description="Services a hostel can switch on without moving to the plan that has them. Priced per year; shorter bills charge their share."
+      title="Add-ons"
+    >
+      <div className="space-y-2.5">
+        {sold.map((service) => (
+          <div
+            className="flex flex-wrap items-end gap-3 rounded-lg border border-border/70 bg-muted/10 p-3"
+            key={service.slug}
+          >
+            <div className="min-w-0 flex-1">
+              <h3 className="font-heading text-[13.5px] font-bold text-foreground">{service.name}</h3>
+              <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                Included from {getPlan(catalog, service.plan)?.name ?? "no plan"} ·{" "}
+                {service.addonYearly
+                  ? `NPR ${addonPrice(service.addonYearly, 1).toLocaleString("en-IN")} a month`
+                  : "not sold at 0"}
+              </p>
+            </div>
+            <div className="w-44">
+              <NumberField
+                label="Price per year"
+                max={10_000_000}
+                onChange={(yearly) => price(service.slug, yearly ?? 0)}
+                prefix="NPR"
+                value={service.addonYearly ?? 0}
+              />
+            </div>
+            <button
+              aria-label={`Stop selling ${service.name} as an add-on`}
+              className="mb-1.5 rounded border border-rose-200 px-1.5 py-1 text-rose-600 transition hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/40"
+              onClick={() => {
+                setListed(listed.filter((slug) => slug !== service.slug));
+                price(service.slug, 0);
+              }}
+              title="Stop selling it as an add-on"
+              type="button"
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          </div>
+        ))}
+
+        {sellable.length > 0 ? (
+          <select
+            aria-label="Sell a service as an add-on"
+            className="h-9 rounded-lg border border-dashed border-border bg-background px-2.5 text-[11.5px] font-semibold text-muted-foreground"
+            onChange={(event) => {
+              setListed([...listed, event.target.value]);
+              price(event.target.value, 2500);
+            }}
+            value=""
+          >
+            <option disabled value="">
+              Add a service
+            </option>
+            {sellable.map((service) => (
+              <option key={service.slug} value={service.slug}>
+                {service.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
+    </ConfigPanel>
   );
 }
 

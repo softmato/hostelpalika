@@ -153,6 +153,24 @@ const hostelSubscriptionSchema = new Schema(
      */
     lifetimeSince: { default: null, type: Date },
 
+    /**
+     * Services bought on top of the plan (`packages/shared/src/plans/addons.ts`).
+     * `on` is the owner's choice for the next bill; `paidAt` unlocks it while
+     * the plan runs, or up to `until` when that is set.
+     */
+    addons: {
+      default: [],
+      type: [
+        {
+          _id: false,
+          on: { default: false, type: Boolean },
+          paidAt: { default: null, type: Date },
+          slug: { required: true, type: String },
+          until: { default: null, type: Date },
+        },
+      ],
+    },
+
     selectedAt: { default: null, type: Date },
     selectedBy: { default: null, ref: "User", type: Schema.Types.ObjectId },
 

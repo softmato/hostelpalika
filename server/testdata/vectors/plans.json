@@ -1100,6 +1100,7 @@
      ]
     },
     {
+     "addonYearly": 2500,
      "audience": [
       "Hostel admin",
       "Resident",
@@ -2389,6 +2390,7 @@
      ]
     },
     {
+     "addonYearly": 2500,
      "audience": [
       "Hostel admin",
       "Resident",
@@ -6108,6 +6110,5388 @@
        "label": "24 months"
       }
      ]
+    }
+   ]
+  }
+ ],
+ "addonCases": [
+  {
+   "between": false,
+   "held": [],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": true,
+   "held": [],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": []
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 3000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 3000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 3000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": null,
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2027-02-25T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T15:36:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2027-02-25T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2027-02-25T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2027-02-25T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2027-02-25T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T15:36:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T15:36:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T15:36:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-14T15:36:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": false,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 2925,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2925,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2925,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 2925,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2925,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2925,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 2925,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2925,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2925,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 932,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 932,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 932,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 932,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 932,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 932,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 932,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 932,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 932,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": true,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-24T18:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 208,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 208,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 3000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 3000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [
+    {
+     "amount": 3000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 3000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1250,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1250,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [
+    {
+     "amount": 1000,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 1000,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": "2026-11-04T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": "2026-12-09T06:00:00.000Z"
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [
+    {
+     "amount": 2500,
+     "name": "Custom Branding",
+     "slug": "public-page-branding"
+    }
+   ],
+   "planName": "Go + Custom Branding",
+   "back": "Go",
+   "document": [
+    {
+     "amount": 999,
+     "description": "Go — Monthly"
+    },
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "alone": [
+    {
+     "amount": 2500,
+     "description": "Custom Branding — plan add-on"
+    }
+   ],
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": "2026-12-14T06:00:00.000Z",
+     "slug": "public-page-branding",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 1,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-02-25T06:00:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": false,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 6,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2026-12-14T15:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 0,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": "2027-05-10T03:36:00.000Z",
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "go",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "pro",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "max",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ]
+  },
+  {
+   "between": true,
+   "held": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
+    }
+   ],
+   "months": 12,
+   "now": "2026-12-14T06:00:00.000Z",
+   "planId": "none",
+   "runningEnd": null,
+   "lines": [],
+   "planName": "Go",
+   "back": "Go",
+   "document": null,
+   "alone": null,
+   "covered": false,
+   "settled": [
+    {
+     "on": true,
+     "paidAt": null,
+     "slug": "gone",
+     "until": null
     }
    ]
   }

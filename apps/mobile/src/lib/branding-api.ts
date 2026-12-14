@@ -10,7 +10,8 @@ import { invalidateQuery } from "@/lib/query-cache";
  * Gated by the plan (`public-page-branding`); the server refuses a locked save.
  */
 export type Branding = { displayName: string; logoAssetId: string | null; logoUrl: string | null; theme: string };
-export type BrandingSettings = { branding: Branding; requiredPlan: string | null; unlocked: boolean };
+/** `addonYearly` is set when the hostel can have it on its own plan; absent on an older server. */
+export type BrandingSettings = { addonYearly?: number | null; branding: Branding; requiredPlan: string | null; unlocked: boolean };
 /** `theme` is missing from an older server: read it as the platform green. */
 export type ShownBranding = { logoUrl: string | null; name: string | null; theme?: string } | null;
 
@@ -21,7 +22,7 @@ export async function getBrandingSettings() {
   return unwrap(await api.get<ApiEnvelope<BrandingSettings>>("/hostel-admin/branding"));
 }
 
-/** `PUT /hostel-admin/branding`. 403 PLAN_FEATURE_LOCKED below the plan that includes it. */
+/** `PUT /hostel-admin/branding`. 403 PLAN_FEATURE_LOCKED without the plan or add-on that opens it. */
 export async function saveBranding(input: { displayName: string; logoAssetId: string | null; theme: string }) {
   const saved = unwrap(await api.put<ApiEnvelope<Pick<BrandingSettings, "branding" | "unlocked">>>("/hostel-admin/branding", input));
   invalidateQuery(SHOWN_KEY);

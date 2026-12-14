@@ -117,7 +117,7 @@ async function ledgerBySubscription(subscriptionIds: Types.ObjectId[]) {
 
     if (invoice.kind === "SETUP_FEE") {
       entry.setupFee = { amount: invoice.amount, collected: settled };
-    } else if (invoice.status === "OPEN" || invoice.status === "PARTIAL") {
+    } else if (invoice.kind !== "ADDON" && (invoice.status === "OPEN" || invoice.status === "PARTIAL")) {
       entry.outstanding += Math.max(0, invoice.amount - settled);
     }
 
@@ -463,7 +463,7 @@ export async function listTeamRegistrations(limit = 200) {
     ledgerBySubscription(subscriptions.map((row) => row._id)),
     // The plan's invoice, not the setup fee's: that is the number a due is asked about.
     SubscriptionInvoiceModel.find({
-      kind: { $ne: "SETUP_FEE" },
+      kind: { $nin: ["SETUP_FEE", "ADDON"] },
       subscriptionId: { $in: subscriptions.map((row) => row._id) },
     })
       .select("invoiceNumber subscriptionId")

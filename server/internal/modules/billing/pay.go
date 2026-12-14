@@ -40,8 +40,10 @@ func payErr(status int, code, message string) error {
 
 // planInvoice is an InvoiceRecord: the whole row the pay paths read.
 type planInvoice struct {
-	ID       bson.ObjectID `bson:"_id"`
-	Amount   int64         `bson:"amount"`
+	ID bson.ObjectID `bson:"_id"`
+	// Addons billed here; already inside Amount and named in PlanName.
+	Addons   []plans.BilledAddon `bson:"addons"`
+	Amount   int64               `bson:"amount"`
 	BilledTo struct {
 		Email      string `bson:"email"`
 		HostelName string `bson:"hostelName"`
@@ -221,7 +223,7 @@ func (s *Service) documentInput(ctx context.Context, inv *planInvoice, amount in
 		name = "Hostel"
 	}
 	in := softmato.CreateInvoice{Customer: softmato.Customer{ExternalRef: "hh-hostel:" + inv.HostelID.Hex(), Name: name, Email: inv.BilledTo.Email}, ExternalRef: "hh-sub:" + invoiceNumber}
-	description := ""
+	description, period := "", ""
 	if inv.DueAt != nil && inv.DueAt.After(time.Now()) && inv.Kind != "SETUP_FEE" {
 		in.DueAt = httpx.ISO(*inv.DueAt)
 	}
@@ -232,6 +234,12 @@ func (s *Service) documentInput(ctx context.Context, inv *planInvoice, amount in
 			hostel = "hostel registration"
 		}
 		description = "Setup fee — " + hostel
+	case inv.Kind == "ADDON":
+		// Services for the period already running: its days, and no plan block.
+		description = inv.PlanName + " — plan add-on"
+		if inv.PeriodStart != nil && inv.PeriodEnd != nil {
+			in.ServiceStartsAt, in.ServiceEndsAt = httpx.ISO(*inv.PeriodStart), httpx.ISO(*inv.PeriodEnd)
+		}
 	default:
 		catalog, err := s.catalog(ctx)
 		if err != nil {
@@ -248,6 +256,7 @@ func (s *Service) documentInput(ctx context.Context, inv *planInvoice, amount in
 			months = plans.CycleMonths(plans.Cycle(inv.Cycle))
 		}
 		label := plans.MonthsLabel(catalog, months)
+		period = label
 		description = inv.PlanName + " — " + label
 		in.Presentation = buildPresentation("", label, inv.CycleMonths, plan, inv.PlanName)
 		start, end := inv.PeriodStart, inv.PeriodEnd
@@ -269,6 +278,13 @@ func (s *Service) documentInput(ctx context.Context, inv *planInvoice, amount in
 		in.ServiceStartsAt, in.ServiceEndsAt = httpx.ISO(*start), httpx.ISO(*end)
 	}
 	in.Lines = []softmato.InvoiceLine{{Description: descPrefix + description, Quantity: 1, UnitPriceMinor: amount * 100}}
+	// The invoice itself prints its add-ons line by line; a balance is one line.
+	if lines := plans.InvoiceLines(inv.Addons, amount, inv.PlanName, period); descPrefix == "" && lines != nil {
+		in.Lines = nil
+		for _, l := range lines {
+			in.Lines = append(in.Lines, softmato.InvoiceLine{Description: l.Description, Quantity: 1, UnitPriceMinor: l.Amount * 100})
+		}
+	}
 	return in, nil
 }
 
@@ -790,9 +806,20 @@ func (a *Admin) renew(c *gin.Context) {
 	f := valid.NewForm(body)
 	cycle, _ := f.Enum("cycle", false, nil, "monthly", "halfYearly", "annual")
 	planID, _ := f.Str("planId", valid.S{Trim: true, Min: 1})
+	slugs, chosen := addonSlugs(f)
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
+	}
+	if chosen {
+		actor, err := httpx.OID(p.UserID, "user id")
+		if err == nil {
+			err = a.Service.SetAddons(c, id, slugs, actor, false)
+		}
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
 	}
 	reused, err := a.Service.raiseRenewal(c, id, plans.Cycle(cycle), planID, p.UserID)
 	if err != nil {

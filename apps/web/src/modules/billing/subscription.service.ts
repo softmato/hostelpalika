@@ -39,6 +39,14 @@ import {
   monthsTotal,
   sellingCatalog,
 } from "@hostel/shared/plans/catalog";
+import {
+  addonLines,
+  addonsTotal,
+  invoiceLines,
+  nameWithAddons,
+  type BilledAddon,
+  type HeldAddon,
+} from "@hostel/shared/plans/addons";
 import type { BillingCycle } from "@hostel/shared/plans/catalog";
 
 /**
@@ -82,9 +90,11 @@ export class SubscriptionError extends Error {
   }
 }
 
-type SubscriptionRecord = {
+export type SubscriptionRecord = {
   _id: Types.ObjectId;
   activatedAt?: Date | null;
+  /** Services bought on top of the plan. See the model. */
+  addons?: HeldAddon[];
   agentId?: Types.ObjectId | null;
   currency?: string;
   currentPeriodEnd?: Date | null;
@@ -111,11 +121,13 @@ type SubscriptionRecord = {
 
 export type InvoiceRecord = {
   _id: Types.ObjectId;
+  /** Add-ons billed here; already inside `amount` and named in `planName`. */
+  addons?: BilledAddon[];
   amount: number;
   /** A creator coupon's percent came off `listAmount`; `amount` is what is owed. */
   coupon?: { code: string; listAmount: number; percent: number } | null;
-  /** `SETUP_FEE` buys no time on the plan. Absent on invoices older than the field: `PLAN`. */
-  kind?: "PLAN" | "SETUP_FEE";
+  /** `SETUP_FEE` and `ADDON` buy no time on the plan. Absent on invoices older than the field: `PLAN`. */
+  kind?: "PLAN" | "SETUP_FEE" | "ADDON";
   /** Pays for the plan for life. See the model. */
   lifetime?: boolean;
   billedTo?: { email?: string; hostelName?: string; name?: string } | null;
@@ -326,8 +338,8 @@ function assertNotLifetime(subscription: Pick<SubscriptionRecord, "lifetimeSince
 
 /* ── Reading state ─────────────────────────────────────────────────────── */
 
-/** The live invoice for a subscription, if one is outstanding. */
-async function findOpenInvoice(subscriptionId: Types.ObjectId) {
+/** The live invoice for a subscription, if one is outstanding: the plan's, or an add-on's. */
+export async function findOpenInvoice(subscriptionId: Types.ObjectId) {
   return SubscriptionInvoiceModel.findOne({
     kind: { $ne: "SETUP_FEE" },
     status: { $in: ["OPEN", "PARTIAL"] },
@@ -605,6 +617,63 @@ function withCoupon(listAmount: number, coupon: Coupon | null) {
     : { amount: listAmount, coupon: null };
 }
 
+/** The end of the **paid** period running now; null on a trial, a lapsed plan or a lifetime one. */
+export function paidUntil(subscription: SubscriptionRecord, now = new Date()) {
+  const end = subscription.currentPeriodEnd ?? null;
+  const trial = subscription.trialEndsAt?.getTime() === end?.getTime();
+
+  return subscription.planId && end && end > now && !trial && !subscription.lifetimeSince ? end : null;
+}
+
+/**
+ * What a plan bill charges: the plan's price (a coupon cuts only this) plus the
+ * add-ons the hostel has switched on. The lifetime deal carries neither.
+ */
+export async function planBill(
+  subscription: SubscriptionRecord,
+  priced: { cycleMonths: number; cycleTotal: number; lifetime?: boolean; planId: string; planName: string },
+  coupon: Coupon | null,
+) {
+  const price = withCoupon(priced.cycleTotal, priced.lifetime ? null : coupon);
+  const now = new Date();
+  const addons = priced.lifetime
+    ? []
+    : addonLines(await getSiteConfigSection("plans"), priced.planId, subscription.addons ?? [], {
+        months: priced.cycleMonths,
+        now,
+        runningEnd: paidUntil(subscription, now),
+      });
+
+  return {
+    addons,
+    amount: price.amount + addonsTotal(addons),
+    coupon: price.coupon,
+    planName: nameWithAddons(priced.planName, addons),
+  };
+}
+
+/**
+ * The open invoice a plan bill has to settle with first. An add-on bill nobody
+ * has paid on is withdrawn: its add-ons are still switched on, so they go on
+ * the plan bill instead of leaving two open.
+ */
+async function openInvoiceForPlan(subscription: SubscriptionRecord, actorId: string | null) {
+  const open = await findOpenInvoice(subscription._id);
+
+  if (open?.kind !== "ADDON" || (await invoiceMonthsLocked(open))) return open;
+
+  await voidInvoice(open, actorId);
+
+  return null;
+}
+
+export async function voidInvoice(invoice: Pick<InvoiceRecord, "_id">, actorId: string | null) {
+  return SubscriptionInvoiceModel.updateOne(
+    { _id: invoice._id, status: "OPEN" },
+    { $set: { status: "VOID", voidedAt: new Date(), voidedBy: actorId ? new Types.ObjectId(actorId) : null } },
+  );
+}
+
 /**
  * An invoice that buys more time for a hostel already on the platform — the
  * "Get plan" checkout on the pricing page.
@@ -650,7 +719,10 @@ export async function raiseRenewalInvoice(
 
   assertNotLifetime(subscription);
 
-  const open = await findOpenInvoice(subscription._id);
+  const open =
+    options.reshape === false
+      ? await findOpenInvoice(subscription._id)
+      : await openInvoiceForPlan(subscription, actorId);
 
   if (open) {
     /*
@@ -662,6 +734,7 @@ export async function raiseRenewalInvoice(
     if (
       options.deferDocument &&
       options.reshape !== false &&
+      open.kind !== "ADDON" &&
       Boolean(open.lifetime) !== Boolean(input.lifetime) &&
       !(await invoiceMonthsLocked(open))
     ) {
@@ -718,9 +791,14 @@ export async function raiseRenewalInvoice(
   const owner = await resolveBillingContact(subscription.hostelId);
   const invoiceNumber = await allocateNumber(subscription.hostelId, "SUBSCRIPTION_INVOICE");
   // The lifetime deal is always full price.
-  const price = withCoupon(priced.cycleTotal, lifetime ? null : await pendingCoupon(subscription.hostelId));
+  const price = await planBill(
+    subscription,
+    { ...priced, lifetime },
+    lifetime ? null : await pendingCoupon(subscription.hostelId),
+  );
 
   const created = await SubscriptionInvoiceModel.create({
+    addons: price.addons,
     agentId: subscription.agentId ?? null,
     amount: price.amount,
     billedTo: { email: owner.email, hostelName: hostel.name, name: owner.name },
@@ -735,7 +813,7 @@ export async function raiseRenewalInvoice(
     periodEnd: period.endsAt,
     periodStart: period.startsAt,
     planId: priced.planId,
-    planName: priced.planName,
+    planName: price.planName,
     source: "PUBLIC",
     status: "OPEN",
     subscriptionId: subscription._id,
@@ -797,12 +875,17 @@ async function reshapeOpenInvoice(
   const period = lifetime
     ? lifetimePeriod(from)
     : servicePeriod(priced.cycleMonths, subscription.currentPeriodEnd ?? null, from);
-  const price = withCoupon(priced.cycleTotal, lifetime ? null : await pendingCoupon(subscription.hostelId));
+  const price = await planBill(
+    subscription,
+    { ...priced, lifetime },
+    lifetime ? null : await pendingCoupon(subscription.hostelId),
+  );
 
   await SubscriptionInvoiceModel.updateOne(
     { _id: open._id, status: "OPEN" },
     {
       $set: {
+        addons: price.addons,
         amount: price.amount,
         coupon: price.coupon,
         cycle: priced.cycle,
@@ -811,7 +894,7 @@ async function reshapeOpenInvoice(
         periodEnd: period.endsAt,
         periodStart: period.startsAt,
         planId: priced.planId,
-        planName: priced.planName,
+        planName: price.planName,
       },
     },
   );
@@ -911,7 +994,7 @@ export async function changeOpenInvoiceMonths(
     throw new SubscriptionError("There is no open invoice to change.", "NO_OPEN_INVOICE", 409);
   }
 
-  if (await invoiceMonthsLocked(open)) {
+  if (open.kind === "ADDON" || (await invoiceMonthsLocked(open))) {
     throw new SubscriptionError(
       "This invoice can no longer be changed. Pay it as it is.",
       "INVOICE_LOCKED",
@@ -928,12 +1011,13 @@ export async function changeOpenInvoiceMonths(
     subscription.currentPeriodEnd ?? null,
     open.issuedAt ?? new Date(),
   );
-  const price = withCoupon(priced.cycleTotal, await pendingCoupon(subscription.hostelId));
+  const price = await planBill(subscription, priced, await pendingCoupon(subscription.hostelId));
 
   await SubscriptionInvoiceModel.updateOne(
     { _id: open._id, status: "OPEN" },
     {
       $set: {
+        addons: price.addons,
         amount: price.amount,
         coupon: price.coupon,
         cycle: priced.cycle,
@@ -943,7 +1027,7 @@ export async function changeOpenInvoiceMonths(
         periodEnd: period.endsAt,
         periodStart: period.startsAt,
         planId: priced.planId,
-        planName: priced.planName,
+        planName: price.planName,
       },
     },
   );
@@ -1126,7 +1210,7 @@ export async function issueSubscriptionInvoice(
     );
   }
 
-  const existing = await findOpenInvoice(subscription._id);
+  const existing = await openInvoiceForPlan(subscription, actorId);
 
   /*
    * An invoice already outstanding is returned rather than duplicated — a
@@ -1136,6 +1220,14 @@ export async function issueSubscriptionInvoice(
    * of the second. Resuming here is what turns that into a delay rather than an
    * invoice nobody can pay.
    */
+  if (existing?.kind === "ADDON") {
+    throw new SubscriptionError(
+      `A payment for invoice ${existing.invoiceNumber} is being checked. Finish it before billing the plan.`,
+      "INVOICE_LOCKED",
+      409,
+    );
+  }
+
   if (existing) {
     return ensureInvoiceRaised(existing, { required: false });
   }
@@ -1194,7 +1286,22 @@ export async function issueSubscriptionInvoice(
   const { prepaid } = options;
   const invoiceNumber =
     prepaid?.invoiceNumber ?? (await allocateNumber(subscription.hostelId, "SUBSCRIPTION_INVOICE"));
-  const amount = prepaid?.amount ?? subscription.cycleTotal;
+  // Add-ons switched on during the trial join this bill too. Never one already paid.
+  const bill =
+    prepaid || lifetime || !subscription.cycleTotal
+      ? null
+      : await planBill(
+          subscription,
+          {
+            cycleMonths: subscription.cycleMonths || 1,
+            cycleTotal: subscription.cycleTotal,
+            planId: subscription.planId,
+            planName: subscription.planName ?? "",
+          },
+          null,
+        );
+  const amount = prepaid?.amount ?? bill?.amount ?? subscription.cycleTotal;
+  const planName = bill?.planName ?? subscription.planName;
 
   /*
    * **Our row first, their document second**, and the order is the whole
@@ -1214,6 +1321,7 @@ export async function issueSubscriptionInvoice(
    * ever pay it and nobody would know to void it.
    */
   const created = await SubscriptionInvoiceModel.create({
+    addons: bill?.addons ?? [],
     agentId: options.agentId ?? subscription.agentId ?? null,
     amount,
     billedTo: { email: owner.email, hostelName: hostel.name, name: owner.name },
@@ -1227,7 +1335,7 @@ export async function issueSubscriptionInvoice(
     periodEnd: period.endsAt,
     periodStart: period.startsAt,
     planId: subscription.planId,
-    planName: subscription.planName,
+    planName,
     source,
     status: "OPEN",
     subscriptionId: subscription._id,
@@ -1286,7 +1394,7 @@ export async function issueSubscriptionInvoice(
     invoiceNumber,
     ownerEmail: owner.email,
     ownerName: owner.name,
-    planName: subscription.planName ?? "",
+    planName: planName ?? "",
     source: source === "TEAM" ? "TEAM" : "PUBLIC",
   });
 
@@ -1391,6 +1499,24 @@ export async function invoiceDocumentInput(invoice: InvoiceRecord): Promise<Ensu
     };
   }
 
+  // Services for the period already running: its days, and no plan block.
+  if (invoice.kind === "ADDON") {
+    return {
+      amount: invoice.amount,
+      customer: {
+        hostelId: invoice.hostelId.toString(),
+        name: invoice.billedTo?.hostelName || invoice.billedTo?.name || "Hostel",
+        ...(invoice.billedTo?.email ? { email: invoice.billedTo.email } : {}),
+      },
+      description: `${invoice.planName} — plan add-on`,
+      dueAt: null,
+      invoiceNumber: invoice.invoiceNumber,
+      lines: invoiceLines(invoice, ""),
+      serviceEndsAt: invoice.periodEnd ?? null,
+      serviceStartsAt: invoice.periodStart ?? null,
+    };
+  }
+
   const subscription = await HostelSubscriptionModel.findById(
     invoice.subscriptionId,
   ).lean<SubscriptionRecord | null>();
@@ -1453,6 +1579,10 @@ export async function invoiceDocumentInput(invoice: InvoiceRecord): Promise<Ensu
     description: `${invoice.planName} — ${monthsLabel(catalog, invoice.cycleMonths || cycleMonths(invoice.cycle))}`,
     dueAt: invoice.dueAt ?? null,
     invoiceNumber: invoice.invoiceNumber,
+    lines: invoiceLines(
+      invoice,
+      monthsLabel(catalog, invoice.cycleMonths || cycleMonths(invoice.cycle)),
+    ),
     /*
      * The plan in our own words, rendered beside the amount on the checkout
      * page and under the line items on the invoice. Built defensively: every
@@ -1555,7 +1685,7 @@ export async function ensureInvoiceRaised(
 }
 
 /** The address a plan document is sent to: the hostel's owner. */
-async function resolveBillingContact(hostelId: Types.ObjectId) {
+export async function resolveBillingContact(hostelId: Types.ObjectId) {
   const { UserModel } = await import("@hostel/db/models/User");
   const hostel = await HostelModel.findById(hostelId)
     .select("ownerId contact")

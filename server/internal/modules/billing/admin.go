@@ -36,6 +36,7 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.POST("/billing/claim", admin, a.claim)
 	g.POST("/billing/renew", admin, a.renew)
 	g.POST("/billing/cancel-invoice", admin, a.cancelInvoice)
+	g.POST("/billing/addons", admin, a.addons)
 	g.GET("/billing/pay-instructions", admin, httpx.ETag(), a.payInstructions)
 	g.GET("/billing/documents/:kind/:number", staff, a.document)
 }
@@ -90,9 +91,10 @@ func (a *Admin) subscription(c *gin.Context) {
 }
 
 type historyOut struct {
-	History    History `json:"history"`
-	HostelCode string  `json:"hostelCode"`
-	State      *State  `json:"state"`
+	Addons     []AddonRow `json:"addons"`
+	History    History    `json:"history"`
+	HostelCode string     `json:"hostelCode"`
+	State      *State     `json:"state"`
 }
 
 func (a *Admin) history(c *gin.Context) {
@@ -104,9 +106,15 @@ func (a *Admin) history(c *gin.Context) {
 	}
 	if !ok {
 		httpx.OK(c, struct {
-			History History `json:"history"`
-			State   *State  `json:"state"`
-		}{EmptyHistory(), nil}, "No hostel in scope")
+			Addons  []AddonRow `json:"addons"`
+			History History    `json:"history"`
+			State   *State     `json:"state"`
+		}{[]AddonRow{}, EmptyHistory(), nil}, "No hostel in scope")
+		return
+	}
+	addons, err := a.Service.Addons(c, id)
+	if err != nil {
+		httpx.Fail(c, err)
 		return
 	}
 	h, err := a.Service.History(c, id)
@@ -119,5 +127,5 @@ func (a *Admin) history(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, historyOut{h, HostelCode(p.HostelIDs[0]), st}, "Billing loaded")
+	httpx.OK(c, historyOut{addons, h, HostelCode(p.HostelIDs[0]), st}, "Billing loaded")
 }

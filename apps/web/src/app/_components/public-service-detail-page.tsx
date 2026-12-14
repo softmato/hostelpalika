@@ -252,7 +252,11 @@ function PlanMatrix({
                 {plan.name}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {included ? "Included" : "Not in this plan"}
+                {included
+                  ? "Included"
+                  : service.addonYearly
+                    ? `Add-on, NPR ${service.addonYearly.toLocaleString("en-IN")} a year`
+                    : "Not in this plan"}
               </p>
             </li>
           );

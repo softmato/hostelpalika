@@ -3,7 +3,9 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowUpRight, Check } from "@/components/icons";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+import { addonsExtra } from "@hostel/shared/plans/addons";
 
 import type { PublicSiteConfig } from "@/components/site-config-provider";
 import { fillPlaceholders } from "@/lib/site-content";
@@ -12,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { GetPlanButton } from "./get-plan-button";
 import { InlineText } from "./inline-text";
 import { TIER_TONE } from "./listing-tier-tone";
+import { AddonPicker } from "./plan-addons";
 import { PlanMark } from "./plan-mark";
 import { StarsCtaCard } from "./stars-cta-card";
 import {
@@ -20,6 +23,7 @@ import {
   bestSaving,
   billingCycles,
   cardServicesForPlan,
+  cycleMonths,
   cycleTotal,
   freeTierLines,
   freeTierOf,
@@ -106,8 +110,9 @@ export type PlansEditor = {
  * Inside the portal the card's button buys for the signed-in hostel instead of
  * going to registration or the public checkout. `disabled` keeps the card but
  * says why it cannot be bought (below the current plan, a bill already open).
+ * `addons` are the slugs switched on on that card.
  */
-export type PlanBuy = (plan: PlanTier) => { disabled: boolean; label: string; onClick: () => void };
+export type PlanBuy = (plan: PlanTier, addons: string[]) => { disabled: boolean; label: string; onClick: () => void };
 
 export function useEntranceVariants() {
   const reduced = useReducedMotion();
@@ -396,6 +401,7 @@ function OpenServiceButton({ href, name }: { href: string; name: string }) {
 }
 
 export function PlanCard({
+  addons = [],
   buy,
   catalog,
   cycle,
@@ -403,6 +409,8 @@ export function PlanCard({
   plan,
   reduced,
 }: {
+  /** Add-ons switched on when the card opens: the ones the hostel already has. */
+  addons?: string[];
   buy?: PlanBuy;
   catalog: PlansConfig;
   cycle: BillingCycle;
@@ -410,7 +418,10 @@ export function PlanCard({
   plan: Plan;
   reduced: boolean | null;
 }) {
-  const rate = monthlyRateFor(plan, cycle);
+  const [picked, setPicked] = useState(addons);
+  // Every figure on the card carries the add-ons switched on, the struck one included.
+  const addonRate = addonsExtra(catalog, plan.id, picked, 1);
+  const rate = monthlyRateFor(plan, cycle) + addonRate;
   const ctaClass = cn(
     "inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold transition",
     plan.featured
@@ -533,7 +544,7 @@ export function PlanCard({
             initial={{ opacity: 0 }}
             transition={{ duration: 0.25, ease: EASE }}
           >
-            <Money rupees={struck} />
+            <Money rupees={struck + addonRate} />
           </motion.span>
         ) : null}
       </div>
@@ -546,7 +557,10 @@ export function PlanCard({
         ) : (
           <>
             {cycle === "annual" ? "One year costs " : "Six months cost "}
-            <Money rupees={cycleTotal(plan, cycle)} />, paid once.
+            <Money
+              rupees={cycleTotal(plan, cycle) + addonsExtra(catalog, plan.id, picked, cycleMonths(cycle))}
+            />
+            , paid once.
           </>
         )}
       </p>
@@ -574,6 +588,16 @@ export function PlanCard({
         </div>
       </div>
 
+      <AddonPicker
+        catalog={catalog}
+        className="mt-5"
+        months={cycleMonths(cycle)}
+        onChange={setPicked}
+        picked={picked}
+        planId={plan.id}
+        showIncluded
+      />
+
       <div className="mt-6">
         {editor ? (
           <span
@@ -593,7 +617,7 @@ export function PlanCard({
           </span>
         ) : buy ? (
           (() => {
-            const action = buy(plan);
+            const action = buy(plan, picked);
             return (
               <button
                 className={cn(ctaClass, "disabled:pointer-events-none disabled:opacity-50")}
@@ -607,6 +631,7 @@ export function PlanCard({
           })()
         ) : plan.ctaHref.startsWith("/register-hostel") ? (
           <GetPlanButton
+            addons={picked}
             className={ctaClass}
             cycle={cycle}
             label={plan.ctaLabel}
@@ -722,12 +747,14 @@ export function PlanCard({
  * on a marketing page, and wrong on a screen the owner is typing into.
  */
 export function PlanCards({
+  addons,
   animate = true,
   buy,
   catalog,
   cycle,
   editor,
 }: {
+  addons?: string[];
   animate?: boolean;
   buy?: PlanBuy;
   catalog: PlansConfig;
@@ -743,6 +770,7 @@ export function PlanCards({
         {catalog.plans.map((plan) => (
           <div className="flex" key={plan.id}>
             <PlanCard
+              addons={addons}
               buy={buy}
               catalog={catalog}
               cycle={cycle}
@@ -766,6 +794,7 @@ export function PlanCards({
       {catalog.plans.map((plan) => (
         <motion.div className="flex" key={plan.id} variants={item}>
           <PlanCard
+            addons={addons}
             buy={buy}
             catalog={catalog}
             cycle={cycle}

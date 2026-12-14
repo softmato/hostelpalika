@@ -13,6 +13,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 // checkoutQuiet is how long a started Softmato checkout blocks cancelling its
@@ -99,9 +100,20 @@ func (s *Service) cancelOpenInvoice(ctx context.Context, hostelID, actor bson.Ob
 	}
 	// Undo what raising it did: a plan that was not running goes back to waiting
 	// for a choice, or to ended when its paid period is over.
-	var sub subscription
+	var sub subRow
 	if err := s.DB.Collection("hostelsubscriptions").FindOne(ctx, bson.D{{Key: "_id", Value: inv.SubscriptionID}}).Decode(&sub); err != nil {
 		return "", err
+	}
+	// The add-ons on it go with it, unless they are already paid for.
+	if len(inv.Addons) > 0 && len(sub.Addons) > 0 {
+		for i := range sub.Addons {
+			if row := &sub.Addons[i]; plans.BilledBySlug(inv.Addons, row.Slug) != nil && !plans.AddonCovered(row, now) {
+				row.On = false
+			}
+		}
+		if err := s.saveAddons(ctx, sub.ID, sub.Addons); err != nil {
+			return "", err
+		}
 	}
 	if sub.Status == "AWAITING_PAYMENT" {
 		next := "PENDING_SELECTION"

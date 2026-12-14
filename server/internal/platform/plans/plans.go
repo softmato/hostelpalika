@@ -57,6 +57,9 @@ type Module struct {
 }
 
 type Service struct {
+	// AddonYearly is rupees a year for a plan that does not carry it; 0: not sold on its own.
+	AddonYearly int64 `json:"addonYearly,omitempty"`
+
 	Audience []string `json:"audience"`
 	Blurb    string   `json:"blurb"`
 	Module   string   `json:"module"`

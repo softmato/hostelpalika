@@ -53,6 +53,7 @@ export const PLATFORM_FIELDS: ReadonlyArray<{
   { href: "/platform/config/plans", label: "Warden accounts", section: "Free plan", tab: "pricing" },
   { href: "/platform/config/plans", label: "Cook accounts", section: "Free plan", tab: "pricing" },
   { href: "/platform/config/plans", label: "Grace days", section: "Free plan", tab: "pricing" },
+  { href: "/platform/config/plans", label: "Price per year", section: "Add-ons", tab: "pricing" },
   { href: "/platform/config/plans", label: "Highlighted", section: "Prices & discounts", tab: "pricing" },
   { href: "/platform/config/plans", label: "Monthly price", section: "Prices & discounts", tab: "pricing" },
   { href: "/platform/config/plans", label: "Branches", section: "Prices & discounts", tab: "pricing" },

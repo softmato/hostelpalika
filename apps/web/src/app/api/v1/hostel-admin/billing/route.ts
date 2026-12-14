@@ -5,6 +5,7 @@ import { handleRouteError, successResponse } from "@/lib/api-response";
 import { withEtag } from "@/lib/etag";
 import { hostelCode } from "@/lib/hostel-code";
 import { getBillingHistory } from "@/modules/billing/billing-history.service";
+import { getPlanAddons } from "@/modules/billing/plan-addons.service";
 import { getSubscriptionState } from "@/modules/billing/subscription.service";
 
 export const runtime = "nodejs";
@@ -28,18 +29,19 @@ export async function GET(request: NextRequest) {
 
     if (!hostelId) {
       return withEtag(request, successResponse(
-        { history: { docsUrl: null, invoices: [], payments: [] }, state: null },
+        { addons: [], history: { docsUrl: null, invoices: [], payments: [] }, state: null },
         "No hostel in scope",
       ));
     }
 
-    const [history, state] = await Promise.all([
+    const [addons, history, state] = await Promise.all([
+      getPlanAddons(hostelId),
       getBillingHistory(hostelId),
       getSubscriptionState(hostelId),
     ]);
 
     // The ID the pricing page's "Get plan" checkout asks for.
-    return withEtag(request, successResponse({ history, hostelCode: hostelCode(hostelId), state }, "Billing loaded"));
+    return withEtag(request, successResponse({ addons, history, hostelCode: hostelCode(hostelId), state }, "Billing loaded"));
   } catch (error) {
     return handleRouteError(error);
   }
