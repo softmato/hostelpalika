@@ -265,10 +265,14 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 	}
 	extra := bson.A{}
 	earlierDue := map[string]int64{}
+	earlierStatus := map[string]string{}
 	for _, inv := range invoices {
 		if inv.Period != nil && *inv.Period != "" && *inv.Period != period {
 			if bill := byID[inv.ID.Hex()]; bill != nil {
-				earlierDue[bill.ResidentID] += max(bill.DueAmount-bill.PaidAmount, 0)
+				if left := bill.DueAmount - bill.PaidAmount; left > 0 {
+					earlierDue[bill.ResidentID] += left
+					earlierStatus[bill.ResidentID] = finance.WorstStatus(earlierStatus[bill.ResidentID], bill.Status)
+				}
 			}
 			continue
 		}
@@ -350,6 +354,10 @@ func (h *Handler) matrix(ctx context.Context, hostel bson.ObjectID, period strin
 				x.paid, x.due = x.paid+o.inv.PaidAmount, x.due+o.inv.DueAmount
 			}
 			extras = append(extras, append(portalInvoice(o.inv), ordered.Pair{Key: "lines", Value: lines[o.inv.ID]}))
+		}
+		// Someone who paid this month and still owes an older one is not "Paid".
+		if s := earlierStatus[r.ID.Hex()]; s != "" {
+			x.status = finance.WorstStatus(x.status, s)
 		}
 		moveIn := ""
 		if r.MoveInDate != nil {

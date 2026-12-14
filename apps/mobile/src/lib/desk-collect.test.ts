@@ -34,7 +34,9 @@ describe("desk collect", () => {
     const unpaid = unpaidBills(ledger);
 
     expect(unpaid.map((item) => item.invoiceId)).toEqual(["join", "rent8", "rent9"]);
-    expect(firstTicked(unpaid)).toEqual(["join", "rent8"]);
+    // The current month's row holds all three; an older month's row stops at itself.
+    expect(firstTicked(unpaid, "2083-09", ["join"])).toEqual(["join", "rent8", "rent9"]);
+    expect(firstTicked(unpaid, "2083-08", [])).toEqual(["rent8"]);
     expect(trailBills(ledger)[0]?.invoiceId).toBe("rent9");
   });
 

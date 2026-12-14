@@ -3,9 +3,11 @@
 import { billTitle } from "@hostel/shared/constants/bill-title";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { CalendarDays, ReceiptText } from "@/components/icons";
-import { memo } from "react";
+import { memo, useCallback } from "react";
 
+import { useConfirm } from "@/app/_components/confirm-dialog";
 import { currency, LoadingRows } from "@/app/_components/shared-ui";
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { browserApi } from "@/lib/browser-api";
 import {
   dayMonthYear,
   dayMonthYearBoth,
@@ -22,6 +25,7 @@ import {
 } from "@/lib/format-month";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
+import { toast } from "@/stores/toast-store";
 
 import {
   EmptyInline,
@@ -104,6 +108,36 @@ type ResidentLedger = {
   };
 };
 
+/** Asks, then takes the unpaid late fine off one bill, whichever month it is for. */
+export function useWaiveFine(onWaived: () => void) {
+  const { confirm, confirmDialog } = useConfirm();
+  const waiveFine = useCallback(
+    async (invoiceId: string, title: string) => {
+      const sure = await confirm({
+        actionLabel: "Waive fine",
+        description: `The unpaid late fine comes off the ${title} bill and stops growing.`,
+        title: "Waive the late fine?",
+      });
+
+      if (!sure) return;
+
+      try {
+        await browserApi(`/api/v1/hostel-admin/finance/invoices/${invoiceId}/waive-fine`, {
+          body: "{}",
+          method: "POST",
+        });
+        toast.success("Fine waived.");
+        onWaived();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Could not waive the fine.");
+      }
+    },
+    [confirm, onWaived],
+  );
+
+  return { confirmDialog, waiveFine };
+}
+
 function StatSlab({
   hint,
   label,
@@ -131,7 +165,13 @@ function StatSlab({
  * it is a billing run that skipped somebody — and rendering both as "unpaid"
  * would send the owner chasing the wrong person.
  */
-function BillRow({ bill: month }: { bill: LedgerBill }) {
+function BillRow({
+  bill: month,
+  onWaiveFine,
+}: {
+  bill: LedgerBill;
+  onWaiveFine: (invoiceId: string, title: string) => void;
+}) {
   const billed = Boolean(month.invoiceId);
   const outstanding = Math.max(month.dueAmount - month.paidAmount, 0);
 
@@ -190,6 +230,17 @@ function BillRow({ bill: month }: { bill: LedgerBill }) {
               <dt className="min-w-0">
                 <span className="block font-medium text-foreground">{row.label}</span>
                 {row.detail ? <span className="block truncate text-muted-foreground">{row.detail}</span> : null}
+                {row.order === BILL_ORDER.FINE && outstanding > 0 ? (
+                  <Button
+                    className="mt-1 h-7 px-2.5 text-xs"
+                    onClick={() => onWaiveFine(month.invoiceId!, billTitle(month, monthLabel))}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    Waive fine
+                  </Button>
+                ) : null}
               </dt>
               <dd className={row.less ? "shrink-0 text-emerald-700 dark:text-emerald-400" : "shrink-0 text-foreground"}>
                 {currency(row.amount)}
@@ -226,9 +277,12 @@ function BillRow({ bill: month }: { bill: LedgerBill }) {
  */
 export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet({
   onClose,
+  onWaived,
   residentId,
 }: {
   onClose: () => void;
+  /** A fine was waived here; every list that counts this bill is out of date. */
+  onWaived: () => void;
   residentId: string;
 }) {
   const ledger = usePortalResource<ResidentLedger>(
@@ -236,6 +290,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
     { errorMessage: "Could not load this resident's history." },
   );
 
+  const { confirmDialog, waiveFine } = useWaiveFine(onWaived);
   const data = ledger.data ?? null;
   const arriving = movesInLater(data?.resident.moveInDate);
   const bills = data ? [...data.months, ...(data.oneOffs ?? [])] : [];
@@ -313,7 +368,11 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
               ) : (
                 <ul className="space-y-2.5">
                   {bills.map((bill) => (
-                    <BillRow bill={bill} key={bill.invoiceId ?? bill.period} />
+                    <BillRow
+                      bill={bill}
+                      key={bill.invoiceId ?? bill.period}
+                      onWaiveFine={(invoiceId, title) => void waiveFine(invoiceId, title)}
+                    />
                   ))}
                 </ul>
               )}
@@ -327,6 +386,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
             </>
           ) : null}
         </div>
+        {confirmDialog}
       </SheetContent>
     </Sheet>
   );

@@ -395,7 +395,46 @@ func (h *Handler) putMoneyRules(c *gin.Context) {
 	httpx.OK(c, ordered.Map{{Key: "rules", Value: readMoneyRules(s)}}, "Saved")
 }
 
-// waiveFine takes the fine off one bill for good. Refused once the bill is paid:
+// waivedLines is a bill's lines once its fine is waived, and their total. Fine
+// money already paid is real, so that much of the line stays: dropping it would
+// leave the bill paid beyond its total, with the extra owed to nobody.
+func waivedLines(in []bson.Raw, settled float64) (bson.A, float64) {
+	lines := bson.A{}
+	var fine bson.Raw
+	var total float64
+	for _, l := range in {
+		if basis, _ := l.Lookup("basis").StringValueOK(); basis == "FINE" {
+			fine = l
+			continue
+		}
+		lines = append(lines, l)
+		if v, ok := l.Lookup("amount").AsFloat64OK(); ok {
+			total += v
+		}
+	}
+	covered := settled - total
+	if fine == nil || covered <= 0 {
+		return lines, total
+	}
+	if v, ok := fine.Lookup("amount").AsFloat64OK(); ok {
+		covered = min(covered, v)
+	}
+	kept := bson.D{}
+	elements, _ := fine.Elements()
+	for _, e := range elements {
+		switch e.Key() {
+		case "amount":
+			kept = append(kept, bson.E{Key: "amount", Value: jsNumber(covered)})
+		case "description":
+			kept = append(kept, bson.E{Key: "description", Value: "Late fine — paid before it was waived"})
+		default:
+			kept = append(kept, bson.E{Key: e.Key(), Value: e.Value()})
+		}
+	}
+	return append(lines, kept), total + covered
+}
+
+// waiveFine takes the unpaid fine off one bill, any month's, for good. Refused once the bill is paid:
 // that money is real, and the honest correction then is a reversal.
 func (h *Handler) waiveFine(c *gin.Context) {
 	p, err := h.Guards.RequireHostelCapability(c, "manageFeeSchedule")
@@ -425,20 +464,17 @@ func (h *Handler) waiveFine(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	others := bson.A{}
-	var total float64
-	for _, l := range inv.Lines {
-		if basis, _ := l.Lookup("basis").StringValueOK(); basis == "FINE" {
-			continue
-		}
-		others = append(others, l)
-		if v, ok := l.Lookup("amount").AsFloat64OK(); ok {
-			total += v
-		}
+	var balance struct {
+		Settled float64 `bson:"settledAmount"`
 	}
+	if err := h.DB.Collection("invoicebalances").FindOne(c, bson.D{{Key: "invoiceId", Value: id}}).Decode(&balance); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		httpx.Fail(c, err)
+		return
+	}
+	lines, total := waivedLines(inv.Lines, balance.Settled)
 	actor, _ := bson.ObjectIDFromHex(p.UserID)
 	if _, err := h.DB.Collection("invoices").UpdateOne(c, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$set", Value: bson.D{{Key: "fineWaived", Value: true},
-		{Key: "lines", Value: others}, {Key: "totalAmount", Value: jsNumber(total)}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: nowMS()}}}}); err != nil {
+		{Key: "lines", Value: lines}, {Key: "totalAmount", Value: jsNumber(total)}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: nowMS()}}}}); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

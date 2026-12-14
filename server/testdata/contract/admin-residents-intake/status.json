@@ -20,7 +20,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "resident",
@@ -46,7 +46,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "warden no grant",
@@ -72,7 +72,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "bad id",
@@ -98,7 +98,7 @@
         "errorCode": "INVALID_OBJECT_ID"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "bad status",
@@ -138,7 +138,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "no status",
@@ -176,7 +176,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "bad hostel",
@@ -217,7 +217,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "unknown",
@@ -243,7 +243,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "outsiders",
@@ -269,7 +269,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "outsider hostel",
@@ -296,7 +296,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "suspend",
@@ -354,12 +354,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "SUSPENDED",
-            "updatedAt": "2026-12-13T15:58:11.064Z"
+            "updatedAt": "2026-12-13T17:59:11.802Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "suspend again",
@@ -417,12 +417,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "SUSPENDED",
-            "updatedAt": "2026-12-13T15:58:11.156Z"
+            "updatedAt": "2026-12-13T17:59:11.878Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "reactivate",
@@ -481,12 +481,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T15:58:11.208Z"
+            "updatedAt": "2026-12-13T17:59:11.930Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "pending",
@@ -544,12 +544,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "PENDING",
-            "updatedAt": "2026-12-13T15:58:11.259Z"
+            "updatedAt": "2026-12-13T17:59:11.979Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "admit with account",
@@ -588,7 +588,7 @@
           "firstMonth": {
             "amount": 724,
             "dueDate": "2026-12-15T00:00:00.000Z",
-            "invoiceId": "6b1ec09313cea158aceb702b",
+            "invoiceId": "6b1edcf0c3db93091309aed9",
             "period": "2083-08",
             "raised": true,
             "referenceCode": "CON-001D-MAN83"
@@ -600,7 +600,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T15:58:06.422Z",
+            "createdAt": "2026-12-13T17:59:07.877Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "hari@contract.test",
@@ -622,13 +622,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T15:58:11.466Z",
+            "updatedAt": "2026-12-13T17:59:12.183Z",
             "userId": "6d010000000000000000003c"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "hari after",
@@ -656,7 +656,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T15:58:06.422Z",
+            "createdAt": "2026-12-13T17:59:07.877Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "hari@contract.test",
@@ -678,7 +678,7 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T15:58:11.466Z",
+            "updatedAt": "2026-12-13T17:59:12.183Z",
             "userId": "6d010000000000000000003c",
             "details": null,
             "documents": [],
@@ -692,7 +692,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "admit no email",
@@ -729,7 +729,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T15:58:06.422Z",
+            "createdAt": "2026-12-13T17:59:07.877Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "",
@@ -751,12 +751,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T15:58:15.767Z"
+            "updatedAt": "2026-12-13T17:59:15.908Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "checked out clash",
@@ -782,7 +782,7 @@
         "errorCode": "RESIDENT_ALREADY_HERE"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "return linked",
@@ -824,7 +824,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T15:58:06.422Z",
+            "createdAt": "2026-12-13T17:59:07.877Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "jay@contract.test",
@@ -846,13 +846,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T15:58:15.905Z",
+            "updatedAt": "2026-12-13T17:59:16.011Z",
             "userId": "6d010000000000000000003d"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "check out",
@@ -910,12 +910,12 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T15:58:16.025Z"
+            "updatedAt": "2026-12-13T17:59:16.164Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "check out again",
@@ -973,12 +973,12 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T15:58:16.307Z"
+            "updatedAt": "2026-12-13T17:59:16.414Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoices of 42",
@@ -1007,7 +1007,7 @@
           "month": "2083-08",
           "rows": [
             {
-              "displayStatus": "NOT_BILLED",
+              "displayStatus": "UNPAID",
               "earlierDue": 500000,
               "notBilled": {
                 "amount": 5000,
@@ -1033,7 +1033,7 @@
               "payment": {
                 "dueAmount": 4334,
                 "dueDate": "2026-12-15T00:00:00.000Z",
-                "id": "6b1ec09813cea158aceb7038",
+                "id": "6b1edcf4c3db93091309aee6",
                 "month": "2083-08",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -1126,7 +1126,7 @@
               "payment": {
                 "dueAmount": 724,
                 "dueDate": "2026-12-15T00:00:00.000Z",
-                "id": "6b1ec09313cea158aceb702b",
+                "id": "6b1edcf0c3db93091309aed9",
                 "month": "2083-08",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -1226,7 +1226,7 @@
               }
             },
             {
-              "displayStatus": "PENDING_PROOF",
+              "displayStatus": "PARTIAL",
               "earlierDue": 400000,
               "notBilled": {
                 "amount": null,
@@ -1235,7 +1235,7 @@
               "oneOffs": [
                 {
                   "dueAmount": 100000,
-                  "dueDate": "2026-12-15T15:58:03.493Z",
+                  "dueDate": "2026-12-15T17:59:05.671Z",
                   "id": "6c0000000000000000000013",
                   "month": null,
                   "paidAmount": 0,
@@ -1258,16 +1258,16 @@
           "totals": {
             "collected": 0,
             "due": 105058,
-            "notBilled": 8,
+            "notBilled": 7,
             "overdue": 0,
             "paid": 0,
-            "partial": 0,
+            "partial": 1,
             "unpaid": 3
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "rooms after",
@@ -1440,6 +1440,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   }
 ]

@@ -36,13 +36,14 @@ export function unpaidBills(ledger: ResidentLedger | null): Bill[] {
 }
 
 /**
- * What the sheet ticks when it opens: everything without a month, and the oldest
- * month. A new resident pays joining charges and their first rent in one go.
+ * What the sheet ticks when it opens: exactly the bills behind the figure on the
+ * row that was tapped — its joining charges and old dues, and every month up to
+ * that one — so the sheet's total is the number the reader just saw.
  */
-export function firstTicked(bills: readonly Bill[]): string[] {
-  const oldest = bills.find((bill) => bill.period);
-
-  return bills.filter((bill) => !bill.period || bill === oldest).map((bill) => bill.invoiceId!);
+export function firstTicked(bills: readonly Bill[], period: string, oneOffIds: readonly string[]): string[] {
+  return bills
+    .filter((bill) => (bill.period ? bill.period <= period : oneOffIds.includes(bill.invoiceId!)))
+    .map((bill) => bill.invoiceId!);
 }
 
 /** Every bill ever raised, newest first. */

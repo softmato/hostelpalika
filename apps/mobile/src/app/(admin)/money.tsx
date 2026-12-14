@@ -1,6 +1,6 @@
 import { roomTypeLabel } from "@hostel/constants/room-types";
 import { CollectPayment } from "@/components/collect-payment";
-import { billTitle, collectedLine, type DeskMethod } from "@/lib/desk-collect";
+import { collectedLine, type DeskMethod } from "@/lib/desk-collect";
 import { OverallTabScreen } from "@/components/overall-views";
 import { useIsOverall } from "@/components/hostel-switcher";
 import { KycLockedScreen } from "@/components/kyc-frost";
@@ -60,7 +60,6 @@ import {
 import { readApiError } from "@/lib/api-contract";
 import { claimsForPeriod, paymentMonths } from "@/lib/payment-months";
 import { openConfirm } from "@/lib/confirm";
-import { waiveLateFine } from "@/lib/khata-api";
 import { formatMoney, nepalPeriodKey } from "@/lib/format";
 import { toastError, toastSuccess } from "@/lib/toast";
 
@@ -345,6 +344,8 @@ function BranchAdminMoneyScreen() {
    * They describe the month, not the visible list, which is why the search
    * branch replaces the whole sentence instead of appending to it.
    */
+  // From the rows: the server's count leaves out anyone whose status is an older debt.
+  const neverBilled = rows.filter((row) => row.notBilled && row.notBilled.amount !== 0).length;
   const listSubtitle = useMemo(() => {
     if (query.trim()) {
       return listed.length === 1 ? "1 match" : `${listed.length} matches`;
@@ -361,11 +362,11 @@ function BranchAdminMoneyScreen() {
         ? "1 person still owes"
         : `${listed.length} people still owe`,
       totals?.overdue ? `${totals.overdue} overdue` : null,
-      totals?.notBilled ? `${totals.notBilled} never billed` : null,
+      neverBilled ? `${neverBilled} never billed` : null,
     ]
       .filter(Boolean)
       .join(" · ");
-  }, [listed.length, query, segment, totals]);
+  }, [listed.length, neverBilled, query, segment, totals]);
 
   /*
    * Empty because the search found nobody is a different fact from empty because
@@ -462,37 +463,6 @@ function BranchAdminMoneyScreen() {
     return () => clearTimeout(timer);
   }, [moneyData, moneyRefreshing, openFor, openRow, refreshMoney, rows]);
 
-
-  /* Takes the late fine off this bill; the sheet then offers the smaller total. */
-  const waiveFine = useCallback(() => {
-    const payment = open?.payment;
-
-    if (!payment) {
-      return;
-    }
-
-    openConfirm({
-      confirmLabel: "Waive fine",
-      message: "The fine comes off this bill and stops growing.",
-      onConfirm: async () => {
-        try {
-          await waiveLateFine(payment.id);
-          const fine = payment.lines?.find((line) => line.basis === "FINE")?.amount ?? 0;
-          const lines = payment.lines?.filter((line) => line.basis !== "FINE");
-          const dueAmount = payment.dueAmount - fine;
-
-          setOpen((current) =>
-            current?.payment ? { ...current, payment: { ...current.payment, dueAmount, lines } } : current,
-          );
-          toastSuccess("Fine waived");
-          money.refresh();
-        } catch (error) {
-          toastError("Could not waive it", readApiError(error));
-        }
-      },
-      title: "Waive the late fine?",
-    });
-  }, [money, open]);
 
   const voidIt = useCallback(async () => {
     if (!open?.payment) {
@@ -786,11 +756,6 @@ function BranchAdminMoneyScreen() {
                           {totalOwed(row) > 0 ? (
                             <Amount value={totalOwed(row)} />
                           ) : null}
-                          {/* In the figure above, so it matches the resident's own
-                              Outstanding; the month's totals still leave it out. */}
-                          {row.earlierDue ? (
-                            <Text variant="caption">{`Incl. ${formatMoney(row.earlierDue)} older months`}</Text>
-                          ) : null}
 
                           {/*
                             Only on the mixed list, and now carrying the work the
@@ -812,25 +777,11 @@ function BranchAdminMoneyScreen() {
                       }
                       subtitle={[
                         roomTypeLabel(row.resident.roomType),
-                        // Room type, then this month's fine as one total. The room
-                        // number, the per-day growth and the phone are on the
-                        // resident's sheet; here they made a row of five facts.
-                        // The fine is on this month's own bill — an older month's
-                        // fine stays on that month's bill, never added to this one.
+                        // Which bills and fines make up the total is the sheet's job;
+                        // here the row is a person, a total and a status.
                         movesInLater(row.resident.moveInDate)
                           ? `Moves in ${dates.date(row.resident.moveInDate)}`
                           : isFirstMonth(row, period) ? "First month" : null,
-                        // A person whose only open bill is their deposit or admission fee.
-                        ...(row.oneOffs ?? [])
-                          .filter((bill) => bill.dueAmount > bill.paidAmount)
-                          .map((bill) => billTitle(bill, dates.period)),
-                        (() => {
-                          const fine = row.payment?.lines?.find((line) => line.basis === "FINE");
-
-                          if (!fine && row.payment?.fineWaived) return "Fine waived";
-
-                          return fine ? `Fine ${formatMoney(fine.amount)}` : null;
-                        })(),
                         projectedAmount(row)
                           ? `Would be ${formatMoney(projectedAmount(row)!)}`
                           : null,
@@ -943,7 +894,7 @@ function BranchAdminMoneyScreen() {
                       : roomTypeLabel(open.resident.roomType)}
                   </Text>
                 </View>
-                <StatusPill status={open.displayStatus} />
+                <StatusPill status={(rows.find((row) => row.resident.id === open.resident.id) ?? open).displayStatus} />
               </View>
 
               {open.payment ? null : projectedAmount(open) ? (
@@ -1021,7 +972,9 @@ function BranchAdminMoneyScreen() {
                   : undefined
               }
               onTrail={setTrail}
-              onWaiveFine={waiveFine}
+              onWaived={money.refresh}
+              oneOffIds={(open.oneOffs ?? []).map((bill) => bill.id)}
+              period={period}
               residentId={open.resident.id}
               slip={slip}
               trail={trail}

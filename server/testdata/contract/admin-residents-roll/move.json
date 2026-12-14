@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in resident",
@@ -40,7 +40,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in warden no grant",
@@ -63,7 +63,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in bad id",
@@ -86,7 +86,7 @@
         "errorCode": "INVALID_OBJECT_ID"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in unknown",
@@ -109,7 +109,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in outsiders",
@@ -132,7 +132,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in outsider hostel",
@@ -155,7 +155,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in none yet",
@@ -197,7 +197,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save signed out",
@@ -218,7 +218,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save warden no grant",
@@ -242,7 +242,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save bad",
@@ -330,7 +330,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save too many",
@@ -392,7 +392,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save outsiders",
@@ -416,7 +416,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save empty",
@@ -440,11 +440,11 @@
         "data": {
           "checklist": {
             "bedCondition": "",
-            "completedAt": "2026-12-13T15:58:23.149Z",
+            "completedAt": "2026-12-13T17:59:26.823Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0a49fd5bf80351ec8dc",
+            "id": "6b1edcfe1173417c249ee2b0",
             "itemsProvided": [],
             "residentId": "6d0100000000000000000028",
             "roomCondition": "",
@@ -471,7 +471,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in get after empty",
@@ -494,11 +494,11 @@
         "data": {
           "checklist": {
             "bedCondition": "",
-            "completedAt": "2026-12-13T15:58:23.149Z",
+            "completedAt": "2026-12-13T17:59:26.823Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0a49fd5bf80351ec8dc",
+            "id": "6b1edcfe1173417c249ee2b0",
             "itemsProvided": [],
             "residentId": "6d0100000000000000000028",
             "roomCondition": "",
@@ -525,7 +525,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save",
@@ -565,14 +565,14 @@
         "data": {
           "checklist": {
             "bedCondition": "Good",
-            "completedAt": "2026-12-13T15:58:29.259Z",
+            "completedAt": "2026-12-13T17:59:26.975Z",
             "depositAmount": 3000.5,
             "documentsCollected": [
               "Citizenship",
               "ID card"
             ],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0a49fd5bf80351ec8dc",
+            "id": "6b1edcfe1173417c249ee2b0",
             "itemsProvided": [
               "Mattress",
               "Pillow"
@@ -604,7 +604,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in save again",
@@ -633,11 +633,11 @@
         "data": {
           "checklist": {
             "bedCondition": "Good",
-            "completedAt": "2026-12-13T15:58:29.405Z",
+            "completedAt": "2026-12-13T17:59:27.074Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0a49fd5bf80351ec8dc",
+            "id": "6b1edcfe1173417c249ee2b0",
             "itemsProvided": [
               "Mattress"
             ],
@@ -666,7 +666,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "in get after",
@@ -689,11 +689,11 @@
         "data": {
           "checklist": {
             "bedCondition": "Good",
-            "completedAt": "2026-12-13T15:58:29.405Z",
+            "completedAt": "2026-12-13T17:59:27.074Z",
             "depositAmount": 0,
             "documentsCollected": [],
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0a49fd5bf80351ec8dc",
+            "id": "6b1edcfe1173417c249ee2b0",
             "itemsProvided": [
               "Mattress"
             ],
@@ -722,7 +722,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out signed out",
@@ -742,7 +742,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out warden no grant",
@@ -765,7 +765,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out bad id",
@@ -788,7 +788,7 @@
         "errorCode": "INVALID_OBJECT_ID"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out unknown",
@@ -811,7 +811,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out outsiders",
@@ -834,7 +834,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out preview",
@@ -894,7 +894,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out preview first day",
@@ -954,7 +954,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out preview late",
@@ -1014,7 +1014,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out preview checked out",
@@ -1066,7 +1066,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save signed out",
@@ -1087,7 +1087,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save warden no grant",
@@ -1111,7 +1111,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save bad",
@@ -1191,7 +1191,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save partial too much",
@@ -1218,7 +1218,7 @@
         "errorCode": "REFUND_OVER_DEPOSIT"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save before check in",
@@ -1244,7 +1244,7 @@
         "errorCode": "MOVE_OUT_BEFORE_MOVE_IN"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save write off without cash grant",
@@ -1271,7 +1271,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save outsiders",
@@ -1295,7 +1295,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save",
@@ -1323,13 +1323,13 @@
         "message": "Check-out checklist saved",
         "data": {
           "checklist": {
-            "completedAt": "2026-12-13T15:58:35.048Z",
+            "completedAt": "2026-12-13T17:59:31.808Z",
             "damageNotes": "Scratched",
             "depositRefundAmount": 0,
             "depositRefundDecision": "APPROVED",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0ab9fd5bf80351ec8df",
+            "id": "6b1edd031173417c249ee2b3",
             "itemReturnNotes": "All back",
             "pendingFeeAmount": 355,
             "residentId": "6d010000000000000000002a"
@@ -1355,7 +1355,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out get after",
@@ -1377,13 +1377,13 @@
         "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
-            "completedAt": "2026-12-13T15:58:35.048Z",
+            "completedAt": "2026-12-13T17:59:31.808Z",
             "damageNotes": "Scratched",
             "depositRefundAmount": 0,
             "depositRefundDecision": "APPROVED",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0ab9fd5bf80351ec8df",
+            "id": "6b1edd031173417c249ee2b3",
             "itemReturnNotes": "All back",
             "pendingFeeAmount": 355,
             "residentId": "6d010000000000000000002a"
@@ -1405,12 +1405,12 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T15:58:35.054Z"
+            "updatedAt": "2026-12-13T17:59:31.816Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "rooms after",
@@ -1563,7 +1563,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save again",
@@ -1589,13 +1589,13 @@
         "message": "Check-out checklist saved",
         "data": {
           "checklist": {
-            "completedAt": "2026-12-13T15:58:35.263Z",
+            "completedAt": "2026-12-13T17:59:32.050Z",
             "damageNotes": "Scratched",
             "depositRefundAmount": 0,
             "depositRefundDecision": "FORFEITED",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0ab9fd5bf80351ec8df",
+            "id": "6b1edd031173417c249ee2b3",
             "itemReturnNotes": "All back",
             "pendingFeeAmount": 355,
             "residentId": "6d010000000000000000002a"
@@ -1615,13 +1615,13 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T15:58:35.054Z"
+            "updatedAt": "2026-12-13T17:59:31.816Z"
           },
           "writtenOff": 0
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out save till day",
@@ -1648,13 +1648,13 @@
         "message": "Check-out checklist saved",
         "data": {
           "checklist": {
-            "completedAt": "2026-12-13T15:58:35.506Z",
+            "completedAt": "2026-12-13T17:59:32.415Z",
             "damageNotes": "",
             "depositRefundAmount": 0,
             "depositRefundDecision": "PENDING",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0ab9fd5bf80351ec8e2",
+            "id": "6b1edd041173417c249ee2b6",
             "itemReturnNotes": "",
             "pendingFeeAmount": 500355,
             "residentId": "6d0100000000000000000028"
@@ -1680,7 +1680,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoice 40 after",
@@ -1799,7 +1799,7 @@
               }
             },
             {
-              "displayStatus": "PENDING_PROOF",
+              "displayStatus": "PARTIAL",
               "earlierDue": 400000,
               "notBilled": {
                 "amount": null,
@@ -1808,7 +1808,7 @@
               "oneOffs": [
                 {
                   "dueAmount": 100000,
-                  "dueDate": "2026-12-15T15:58:16.654Z",
+                  "dueDate": "2026-12-15T17:59:17.095Z",
                   "id": "6c0000000000000000000013",
                   "month": null,
                   "paidAmount": 0,
@@ -1834,13 +1834,13 @@
             "notBilled": 5,
             "overdue": 0,
             "paid": 0,
-            "partial": 0,
-            "unpaid": 1
+            "partial": 1,
+            "unpaid": 0
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff signed out",
@@ -1861,7 +1861,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff warden no cash",
@@ -1885,7 +1885,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff bad reason",
@@ -1925,7 +1925,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff still here",
@@ -1949,7 +1949,7 @@
         "errorCode": "RESIDENT_STILL_HERE"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff outsiders",
@@ -1973,7 +1973,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff unknown",
@@ -1997,7 +1997,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff",
@@ -2025,7 +2025,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "writeoff again",
@@ -2050,7 +2050,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "out get after writeoff",
@@ -2072,13 +2072,13 @@
         "message": "Check-out checklist loaded",
         "data": {
           "checklist": {
-            "completedAt": "2026-12-13T15:58:35.506Z",
+            "completedAt": "2026-12-13T17:59:32.415Z",
             "damageNotes": "",
             "depositRefundAmount": 0,
             "depositRefundDecision": "PENDING",
             "finalReceiptAssetId": "",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6b1ec0ab9fd5bf80351ec8e2",
+            "id": "6b1edd041173417c249ee2b6",
             "itemReturnNotes": "",
             "pendingFeeAmount": 0,
             "residentId": "6d0100000000000000000028"
@@ -2100,12 +2100,12 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T15:58:35.514Z"
+            "updatedAt": "2026-12-13T17:59:32.423Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "move events after",
@@ -2132,7 +2132,7 @@
               "residentName": "Asha Rai",
               "residentStatus": "MOVED_OUT",
               "roomType": "Double Sharing",
-              "date": "2026-12-13T15:58:35.506Z",
+              "date": "2026-12-13T17:59:32.415Z",
               "type": "MOVE_OUT"
             },
             {
@@ -2140,7 +2140,7 @@
               "residentName": "Chandra Gurung",
               "residentStatus": "MOVED_OUT",
               "roomType": "Double Sharing",
-              "date": "2026-12-13T15:58:35.263Z",
+              "date": "2026-12-13T17:59:32.050Z",
               "type": "MOVE_OUT"
             },
             {
@@ -2251,6 +2251,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   }
 ]

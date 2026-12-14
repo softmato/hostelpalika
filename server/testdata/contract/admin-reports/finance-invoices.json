@@ -20,7 +20,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoices bad period",
@@ -57,7 +57,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoices 2083-05",
@@ -228,7 +228,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoices 2083-06",
@@ -252,7 +252,7 @@
           "month": "2083-06",
           "rows": [
             {
-              "displayStatus": "UNPAID",
+              "displayStatus": "PARTIAL",
               "earlierDue": 750,
               "notBilled": null,
               "oneOffs": [],
@@ -362,13 +362,13 @@
             "notBilled": 4,
             "overdue": 0,
             "paid": 0,
-            "partial": 0,
-            "unpaid": 1
+            "partial": 1,
+            "unpaid": 0
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoices 2083-08",
@@ -392,7 +392,7 @@
           "month": "2083-08",
           "rows": [
             {
-              "displayStatus": "UNPAID",
+              "displayStatus": "PARTIAL",
               "earlierDue": 1750,
               "notBilled": null,
               "oneOffs": [
@@ -512,13 +512,13 @@
             "notBilled": 4,
             "overdue": 0,
             "paid": 0,
-            "partial": 0,
-            "unpaid": 1
+            "partial": 1,
+            "unpaid": 0
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "invoices current",
@@ -542,7 +542,7 @@
           "month": "2083-08",
           "rows": [
             {
-              "displayStatus": "UNPAID",
+              "displayStatus": "PARTIAL",
               "earlierDue": 1750,
               "notBilled": null,
               "oneOffs": [
@@ -662,13 +662,13 @@
             "notBilled": 4,
             "overdue": 0,
             "paid": 0,
-            "partial": 0,
-            "unpaid": 1
+            "partial": 1,
+            "unpaid": 0
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "ledger resident",
@@ -691,7 +691,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "ledger",
@@ -823,7 +823,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "periods",
@@ -900,7 +900,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "resident ledger",
@@ -1031,7 +1031,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "resident ledger own fee",
@@ -1115,7 +1115,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "resident ledger bad id",
@@ -1138,7 +1138,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   },
   {
     "name": "resident ledger erased",
@@ -1161,6 +1161,6 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 7f56dbbd"
+    "recorded": "http://localhost:3100 827ef45b"
   }
 ]

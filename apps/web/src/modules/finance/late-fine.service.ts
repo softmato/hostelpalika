@@ -11,6 +11,7 @@ import { notifyResident, notifyResidentsBatch } from "@/modules/finance/finance-
 import { recomputeInvoiceBalance } from "@/modules/finance/payment-event.service";
 import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
+import { InvoiceBalanceModel } from "@hostel/db/models/InvoiceBalance";
 
 /**
  * Fine for paying rent late.
@@ -304,10 +305,31 @@ export async function accrueLateFines(now = new Date()) {
 }
 
 /**
- * Takes the fine off one bill and keeps it off.
- *
- * Refused once money has covered the fine — that money is real, and the honest
- * correction then is a reversal, not a smaller bill.
+ * The bill's lines once its fine is waived. Fine money already paid is real, so
+ * that much of the line stays: dropping it would leave the bill paid beyond its
+ * total, with the extra owed to nobody. Go twin: `waivedLines` in `rules.go`.
+ */
+export function waivedLines<T extends { amount: number; basis: string }>(lines: T[], settled: number): T[] {
+  const others = lines.filter((line) => line.basis !== "FINE");
+  const fine = lines.find((line) => line.basis === "FINE");
+  const covered = settled - others.reduce((sum, line) => sum + line.amount, 0);
+
+  return fine && covered > 0
+    ? [
+        ...others,
+        {
+          ...fine,
+          amount: Math.min(covered, fine.amount),
+          description: "Late fine — paid before it was waived",
+        },
+      ]
+    : others;
+}
+
+/**
+ * Takes the unpaid fine off one bill, this month's or an older one, and stops it
+ * growing. Refused once the bill is paid — the honest correction then is a
+ * reversal, not a smaller bill.
  */
 export async function waiveLateFine(
   invoiceId: string,
@@ -334,15 +356,18 @@ export async function waiveLateFine(
     );
   }
 
-  const others = (invoice.lines ?? []).filter((line) => line.basis !== "FINE");
+  const balance = await InvoiceBalanceModel.findOne({ invoiceId: invoice._id })
+    .select("settledAmount")
+    .lean<{ settledAmount?: number } | null>();
+  const lines = waivedLines(invoice.lines ?? [], balance?.settledAmount ?? 0);
 
   await InvoiceModel.updateOne(
     { _id: invoice._id },
     {
       $set: {
         fineWaived: true,
-        lines: others,
-        totalAmount: others.reduce((sum, line) => sum + line.amount, 0),
+        lines,
+        totalAmount: lines.reduce((sum, line) => sum + line.amount, 0),
         updatedBy: principal.userId,
       },
     },

@@ -471,7 +471,7 @@ function priceUnbilled(
 type MatrixLine = { amount: number; basis: string; description: string };
 
 export type InvoiceMatrixRow = {
-  /** The most urgent of everything on the row — rent and one-offs. */
+  /** The most urgent of everything on the row — rent, one-offs and older months still owed. */
   displayStatus: string;
   /** Still owed on the rent of months before this one. Never in the month's totals. */
   earlierDue: number;
@@ -656,14 +656,23 @@ export async function getInvoiceMatrix(
   const oneOffsByResident = new Map<string, { adds: { due: number; paid: number }; invoice: LedgerInvoice }[]>();
 
   const earlierDueByResident = new Map<string, number>();
+  const earlierStatusByResident = new Map<string, string>();
 
   for (const invoice of balances) {
     if (invoice.period && invoice.period < period) {
+      const left = Math.max(invoice.dueAmount - invoice.paidAmount, 0);
+
       earlierDueByResident.set(
         invoice.residentId,
-        (earlierDueByResident.get(invoice.residentId) ?? 0) +
-          Math.max(invoice.dueAmount - invoice.paidAmount, 0),
+        (earlierDueByResident.get(invoice.residentId) ?? 0) + left,
       );
+
+      if (left > 0) {
+        earlierStatusByResident.set(
+          invoice.residentId,
+          worstStatus(earlierStatusByResident.get(invoice.residentId) ?? "", invoice.status),
+        );
+      }
     }
 
     const adds = invoice.period ? null : oneOffIn(invoice, period, current);
@@ -722,6 +731,11 @@ export async function getInvoiceMatrix(
       due += oneOff.adds.due;
       displayStatus = worstStatus(displayStatus, oneOff.invoice.status);
     }
+
+    // Someone who paid this month and still owes an older one is not "Paid".
+    const earlierStatus = earlierStatusByResident.get(resident._id.toString());
+
+    if (earlierStatus) displayStatus = worstStatus(displayStatus, earlierStatus);
 
     return {
       displayStatus,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fineDueDate, lateFineLine, refineInvoice } from "@/modules/finance/late-fine.service";
+import { fineDueDate, lateFineLine, refineInvoice, waivedLines } from "@/modules/finance/late-fine.service";
 
 const DAY = 24 * 60 * 60 * 1000;
 // Calendar days are stored as UTC midnight; Nepal noon is 06:15 UTC.
@@ -69,5 +69,17 @@ describe("late fine", () => {
     expect(next?.totalAmount).toBe(8200);
     expect(next?.lines.filter((line) => line.basis === "FINE")).toHaveLength(1);
     expect(refineInvoice({ ...invoice, ...next! }, { enabledAt: null, mode: "PER_DAY_AMOUNT", rate: 200 }, nepalNoon(4))).toBeNull();
+  });
+});
+
+describe("waivedLines", () => {
+  const bill = [
+    { amount: 9000, basis: "SCHEDULE", description: "Monthly rent" },
+    { amount: 3000, basis: "FINE", description: "Late fine" },
+  ];
+
+  it("drops the fine no payment has reached, and keeps what was paid of it", () => {
+    expect(waivedLines(bill, 8418)).toEqual([bill[0]]);
+    expect(waivedLines(bill, 10_000)).toMatchObject([bill[0], { amount: 1000, basis: "FINE" }]);
   });
 });

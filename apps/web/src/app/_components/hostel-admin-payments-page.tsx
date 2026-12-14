@@ -62,7 +62,7 @@ import {
 import { MonthField, MonthPicker, type PeriodRow } from "./hostel-admin-month-picker";
 import { ProofReviewModal } from "./hostel-admin-proof-review-modal";
 import { HostelAdminReviewQueue } from "./hostel-admin-review-queue";
-import { ResidentPaymentTrackSheet } from "./hostel-admin-resident-payment-track";
+import { ResidentPaymentTrackSheet, useWaiveFine } from "./hostel-admin-resident-payment-track";
 import {
   DataTable,
   EmptyInline,
@@ -340,11 +340,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
         .sort((x, y) => (x.period ?? "").localeCompare(y.period ?? "")),
     [payLedger.data],
   );
-  // Opens on everything with no month plus the oldest month: a new resident pays both at once.
-  const oldestMonth = unpaidBills.find((entry) => entry.period);
-  const chosenIds =
-    payBills ??
-    unpaidBills.filter((entry) => !entry.period || entry === oldestMonth).map((entry) => entry.invoiceId!);
+  // Opens on everything owed, the same total the table shows; untick what is not being paid.
+  const chosenIds = payBills ?? unpaidBills.map((entry) => entry.invoiceId!);
   const chosenBills = unpaidBills.filter((entry) => chosenIds.includes(entry.invoiceId!));
   const payBalance = chosenBills.reduce(
     (sum, entry) => sum + (entry.dueAmount - entry.paidAmount),
@@ -547,25 +544,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
   );
 
   /* Takes the late fine off one bill; the matrix refetch shows the smaller due. */
-  const waiveFine = useCallback(
-    async (invoiceId: string, residentName: string) => {
-      if (!window.confirm(`Waive ${residentName}'s late fine? It comes off this bill and stops growing.`)) {
-        return;
-      }
-
-      try {
-        await browserApi(`/api/v1/hostel-admin/finance/invoices/${invoiceId}/waive-fine`, {
-          body: "{}",
-          method: "POST",
-        });
-        setActionMessage("Fine waived.");
-        await matrixResource.refreshAsync();
-      } catch (error) {
-        setActionMessage(error instanceof Error ? error.message : "Could not waive the fine.");
-      }
-    },
-    [matrixResource],
-  );
+  const { confirmDialog, waiveFine } = useWaiveFine(refreshPayments);
 
   const reviewProof = useCallback(
     async (proofId: string, action: "approve" | "reject", rejectionReason?: string) => {
@@ -682,7 +661,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
     () => ({
       // The month's own numbers still drive the tab counts, because the tabs
       // filter the month's table.
-      notBilled: totals?.notBilled ?? 0,
+      // From the rows: the server's count leaves out anyone whose status is an older debt.
+      notBilled: rows.filter((row) => row.notBilled && row.notBilled.amount !== 0).length,
       overdue: totals?.overdue ?? 0,
       // Counted from the rows: `totals.unpaid` folds these in, and the tab
       // needs them on their own.
@@ -881,6 +861,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
             <DialogTitle>Record a payment</DialogTitle>
             <DialogDescription>Cash a resident handed over — tick what it pays for.</DialogDescription>
           </DialogHeader>
+          {confirmDialog}
           <BusyForm className="grid gap-3 md:grid-cols-2" onSubmit={handleCreatePayment}>
             <FormSelect
               label="Resident"
@@ -933,7 +914,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
 
                         return (
                           <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5" key={entry.invoiceId}>
-                            <span className="flex items-center gap-2">
+                            <span className="flex flex-wrap items-center gap-2">
                               <input
                                 checked={chosenIds.includes(entry.invoiceId!)}
                                 className="size-4 accent-[var(--brand)]"
@@ -965,6 +946,17 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                                     incl. {currency(line.amount)} late fine{fineGrowth(line) ? ` · +${currency(fineGrowth(line)!.perDay)}/day` : ""}
                                   </SoftBadge>
                                 ))}
+                              {entry.lines.some((line) => line.basis === "FINE") ? (
+                                <Button
+                                  className="h-7 px-2.5 text-xs"
+                                  onClick={() => void waiveFine(entry.invoiceId!, billTitle(entry, monthLabel))}
+                                  size="sm"
+                                  type="button"
+                                  variant="outline"
+                                >
+                                  Waive fine
+                                </Button>
+                              ) : null}
                             </span>
                             <span className="font-medium text-foreground">{currency(owed)}</span>
                           </label>
@@ -1257,11 +1249,9 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       {/* Fixed widths, and columns that step aside by the table's own width: it never scrolls sideways. */}
                       {[
                         ["Resident", ""],
-                        ["Fine", "w-24 @4xl:w-44"],
-                        ["Bill", "hidden w-28 text-right @4xl:table-cell"],
-                        ["Paid", "hidden w-32 text-right @4xl:table-cell"],
-                        ["Total left", "w-28 text-right @md:w-36"],
-                        ["Status", "hidden w-40 pl-5 @md:table-cell"],
+                        ["Status", "hidden w-48 @md:table-cell"],
+                        ["Paid", "hidden w-40 text-right @2xl:table-cell"],
+                        ["Total left", "w-32 text-right @md:w-36"],
                       ].map(([heading, width]) => (
                         <TableHead
                           className={cn(
@@ -1292,10 +1282,6 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                       const paidWith = bills.find((bill) => bill.paymentMethod && bill.paidAmount > 0);
                       const thisMonth = rowLeft(row);
                       const total = totalLeft(row);
-                      const fine = fineOf(row);
-                      // Once the month's bill is settled its fine stops growing and
-                      // the server refuses a waive, even if a joining charge is open.
-                      const fineOpen = row.payment ? row.payment.dueAmount > row.payment.paidAmount : false;
                       const dueDate = (bills.find((bill) => bill.dueAmount > bill.paidAmount) ?? bills[0])?.dueDate;
 
                       // Its own column, or under the total where there is no room for one.
@@ -1313,7 +1299,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                               : row.displayStatus.replaceAll("_", " ")}
                           </SoftBadge>
                           {/* NOT_YET_DUE is left alone: the run skips them until their own day. */}
-                          {row.displayStatus === "NOT_BILLED" &&
+                          {!row.payment &&
                           !arriving &&
                           row.notBilled?.reason === "NOT_YET_RUN" ? (
                             <Button
@@ -1330,6 +1316,11 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                             >
                               {billingResidentId === row.resident.id ? "Billing…" : "Bill now"}
                             </Button>
+                          ) : null}
+                          {!row.payment && row.notBilled?.amount ? (
+                            <span className="mt-1 block text-xs text-muted-foreground">
+                              Rent would be {currency(row.notBilled.amount)}
+                            </span>
                           ) : null}
                           {dueDate && thisMonth > 0 ? (
                             <span
@@ -1378,49 +1369,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>
-                            {fine ? (
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <p className="font-medium text-warning" title={fine.description}>
-                                  {currency(fine.amount)}
-                                </p>
-                                {fineOpen ? (
-                                  <Button
-                                    aria-label={`Waive ${name}'s late fine`}
-                                    className="h-7 px-2.5 text-xs"
-                                    onClick={(event) => {
-                                      // The row it sits in opens the resident's track sheet.
-                                      event.stopPropagation();
-                                      void waiveFine(row.payment!.id, name);
-                                    }}
-                                    onKeyDown={(event) => event.stopPropagation()}
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                  >
-                                    Waive
-                                  </Button>
-                                ) : null}
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground">
-                                {row.payment?.fineWaived ? "Waived" : "—"}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell
-                            className="hidden text-right tabular-nums @4xl:table-cell"
-                            title={billedFor(row).map((item) => `${item.label} ${currency(item.amount)}`).join(" · ") || undefined}
-                          >
-                            {bills.length > 0 ? (
-                              currency(rowSum(row, "dueAmount"))
-                            ) : row.notBilled?.amount ? (
-                              <span className="text-muted-foreground">{currency(row.notBilled.amount)}</span>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-                          <TableCell className="hidden text-right tabular-nums text-muted-foreground @4xl:table-cell">
+                          <TableCell className="hidden @md:table-cell">{status}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums text-muted-foreground @2xl:table-cell">
                             <span className="inline-flex items-center gap-2">
                               {paidWith?.paymentMethod ? (
                                 <WalletMark name={paidWith.paymentMethod} size={20} />
@@ -1435,15 +1385,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                             )}
                           >
                             {bills.length > 0 || total > 0 ? currency(total) : "—"}
-                            {row.earlierDue ? (
-                              <span className="block text-xs font-normal text-warning">
-                                Incl. {currency(row.earlierDue)} older
-                              </span>
-                            ) : null}
                             <div className="mt-1 font-normal @md:hidden">{status}</div>
-                          </TableCell>
-                          <TableCell className="hidden pl-5 @md:table-cell">
-                            {status}
                           </TableCell>
                         </TableRow>
                       );
@@ -1478,6 +1420,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
       {trackResidentId ? (
         <ResidentPaymentTrackSheet
           onClose={() => setTrackResidentId("")}
+          onWaived={refreshPayments}
           residentId={trackResidentId}
         />
       ) : null}

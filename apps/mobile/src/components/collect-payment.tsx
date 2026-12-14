@@ -26,7 +26,10 @@ import {
 } from "@/lib/admin-manage-api";
 import { billRows } from "@/lib/admin-money";
 import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills } from "@/lib/desk-collect";
+import { openConfirm } from "@/lib/confirm";
 import { formatMoney } from "@/lib/format";
+import { waiveLateFine } from "@/lib/khata-api";
+import { toastError, toastSuccess } from "@/lib/toast";
 import { fileAssetUrl } from "@/lib/finance-api";
 
 /**
@@ -40,7 +43,9 @@ export function CollectPayment({
   collectedBy,
   onDone,
   onTrail,
-  onWaiveFine,
+  oneOffIds,
+  onWaived,
+  period,
   residentId,
   slip,
   trail,
@@ -55,7 +60,11 @@ export function CollectPayment({
   };
   /** Opens and closes the payment trail; `trail` says which of the two is showing. */
   onTrail: (open: boolean) => void;
-  onWaiveFine?: () => void;
+  /** The month on screen and the row's bills with no month: what opens ticked. */
+  period: string;
+  oneOffIds: readonly string[];
+  /** A bill's fine was waived here; the list behind the sheet is out of date. */
+  onWaived: () => void;
   collectedBy: string;
   onDone: (result: { amount: number; method: DeskMethod; pending: boolean }) => void;
   residentId: string;
@@ -89,16 +98,34 @@ export function CollectPayment({
     return () => {
       active = false;
     };
-    // The bill's total is a dependency on purpose: Waive fine lowers it, and the
-    // months below must be read again or Collect keeps offering the old total.
-  }, [residentId, bill?.dueAmount]);
+  }, [residentId]);
 
   const unpaid = useMemo(() => unpaidBills(ledger), [ledger]);
-  const chosen = ticked ?? firstTicked(unpaid);
+  const chosen = ticked ?? firstTicked(unpaid, period, oneOffIds);
   const bills = unpaid.filter((item) => chosen.includes(item.invoiceId!));
   const balance = bills.reduce((sum, item) => sum + item.dueAmount - item.paidAmount, 0);
   const amount = amountText === null ? balance : Number(amountText) || 0;
   const methods = deskMethods(profile);
+
+  // Any month's fine, not only the one this sheet was opened from: each bill
+  // carries its own, and an older one keeps growing until it is paid or waived.
+  const waive = (invoiceId: string, title: string) =>
+    openConfirm({
+      confirmLabel: "Waive fine",
+      message: `The unpaid late fine comes off the ${title} bill and stops growing.`,
+      onConfirm: async () => {
+        try {
+          await waiveLateFine(invoiceId);
+          setAmountText(null);
+          setLedger(await getResidentLedger(residentId).catch(() => ledger));
+          toastSuccess("Fine waived");
+          onWaived();
+        } catch (caught) {
+          toastError("Could not waive it", readApiError(caught));
+        }
+      },
+      title: "Waive the late fine?",
+    });
 
   if (loading) {
     return (
@@ -134,12 +161,14 @@ export function CollectPayment({
   // to collect, or is already paid. Otherwise it is one of the rows to tick.
   const openUnpaid = bill ? unpaid.some((item) => item.invoiceId === bill.id) : false;
   const showList = unpaid.length > 1 || !openUnpaid;
-  const receiptBill = bill && !(openUnpaid && showList) ? (
+  // The ledger's copy of it: the row behind the sheet still has the fine after a waive.
+  const month = bill ? (ledger?.months.find((item) => item.invoiceId === bill.id) ?? bill) : undefined;
+  const receiptBill = bill && month && !(openUnpaid && showList) ? (
     <BillBreakdown
-      dueAmount={bill.dueAmount}
-      lines={bill.lines}
-      onWaiveFine={bill.status !== "PAID" ? onWaiveFine : undefined}
-      paidAmount={bill.paidAmount}
+      dueAmount={month.dueAmount}
+      lines={month.lines ?? bill.lines}
+      onWaiveFine={month.dueAmount > month.paidAmount ? () => waive(bill.id, dates.period(period)) : undefined}
+      paidAmount={month.paidAmount}
     />
   ) : null;
 
@@ -246,7 +275,7 @@ export function CollectPayment({
                       <BillBreakdown
                         dueAmount={item.dueAmount}
                         lines={lines}
-                        onWaiveFine={opened ? onWaiveFine : undefined}
+                        onWaiveFine={() => waive(id, billTitle({ lines, period: item.period }, dates.period))}
                         paidAmount={item.paidAmount}
                       />
                     </View>
