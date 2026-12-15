@@ -37,6 +37,7 @@ import {
   statusToneFromLabel,
 } from "@/app/_components/portal-dashboard-ui";
 import { FilterButton, FilterChoice } from "@/components/filter-panel";
+import { useSiteConfig } from "@/components/site-config-provider";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
@@ -60,6 +61,9 @@ const TABS = [
 ];
 
 const PAGE_SIZE = 10;
+
+/** The Plan filter's value for a hostel with no plan row yet. */
+const NO_PLAN = "none";
 
 /** Whole days left before the purge cron erases an archived hostel. */
 function daysUntilPurge(purgeScheduledAt: string | null | undefined) {
@@ -93,6 +97,8 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
   const [tab, setTab] = useState("PUBLISHED");
   const [cityFilter, setCityFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
+  const [planFilter, setPlanFilter] = useState("");
+  const plans = useSiteConfig().plans.plans;
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   // Ticked rows, for a group notice. Cleared on tab change: a selection made
@@ -113,6 +119,16 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
     { errorMessage: "Could not load archived listings." },
   );
   const hostelsResource = showingArchived ? archivedResource : liveResource;
+  // Which plan each hostel is on: the Subscriptions page's list, read only once
+  // a plan is picked, so "send every Pro hostel a notice" is tick-all + send.
+  const plansResource = usePortalResource<{ subscriptions: { hostelId: string; planId: string | null }[] }>(
+    planFilter ? platformEndpoints.hostelPlans : null,
+    { errorMessage: "Could not load hostel plans." },
+  );
+  const planOf = useMemo(
+    () => new Map((plansResource.data?.subscriptions ?? []).map((row) => [row.hostelId, row.planId || NO_PLAN])),
+    [plansResource.data],
+  );
 
   const hostels = useMemo(
     () => hostelsResource.data?.hostels ?? [],
@@ -124,8 +140,8 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
     () => liveResource.data?.hostels ?? [],
     [liveResource.data],
   );
-  const state = hostelsResource.state;
-  const message = actionMessage || hostelsResource.message;
+  const state = planFilter && !plansResource.data ? plansResource.state : hostelsResource.state;
+  const message = actionMessage || hostelsResource.message || (planFilter ? plansResource.message : "");
 
   /**
    * Archive, and undo it. Both move a hostel between the two lists, so both
@@ -276,12 +292,15 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
       if (tab !== "ALL" && !showingArchived && hostel.status !== tab) return false;
       if (cityFilter && hostel.location.city !== cityFilter) return false;
       if (typeFilter && hostel.hostelType !== typeFilter) return false;
+      // A branch runs on its main hostel's plan.
+      const plan = planOf.get(hostel.parentHostelId || hostel.id) ?? NO_PLAN;
+      if (planFilter && plan !== planFilter) return false;
       if (!term) return true;
       return `${hostel.name} ${hostel.slug} ${hostel.location.area}`
         .toLowerCase()
         .includes(term);
     });
-  }, [cityFilter, hostels, query, showingArchived, tab, typeFilter]);
+  }, [cityFilter, hostels, planFilter, planOf, query, showingArchived, tab, typeFilter]);
 
   const paged = useMemo(
     () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
@@ -395,10 +414,11 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
             </div>
           ) : null}
           <FilterButton
-            active={(cityFilter ? 1 : 0) + (typeFilter ? 1 : 0)}
+            active={(cityFilter ? 1 : 0) + (typeFilter ? 1 : 0) + (planFilter ? 1 : 0)}
             onClear={() => {
               setCityFilter("");
               setTypeFilter("");
+              setPlanFilter("");
               setPage(1);
             }}
           >
@@ -424,6 +444,19 @@ export const PlatformListingsPageContent = memo(function PlatformListingsPageCon
                 { label: "Co-living", value: "CO_LIVING" },
               ]}
               value={typeFilter}
+            />
+            <FilterChoice
+              label="Plan"
+              onChange={(next) => {
+                setPlanFilter(next);
+                setPage(1);
+              }}
+              options={[
+                { label: "All", value: "" },
+                ...plans.map((plan) => ({ label: plan.name, value: plan.id })),
+                { label: "No plan", value: NO_PLAN },
+              ]}
+              value={planFilter}
             />
           </FilterButton>
         </div>

@@ -236,7 +236,7 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 			Run: func(ctx context.Context) (any, error) { return hostels.RefreshStaleNearby(ctx, db, mapsClient) }},
 		&jobs.Job{Name: "customer-backup", Schedule: "5 * * * *", Deadline: 5 * minute, Heavy: true, Message: "Customer backups run",
 			Run: func(ctx context.Context) (any, error) { return j.Backup.RunScheduled(ctx) }},
-		&jobs.Job{Name: "billing-cycle", Schedule: "15 0 * * *", Deadline: minute, Message: "Billing cycle processed", Run: billingCycle("", nil),
+		&jobs.Job{Name: "billing-cycle", Schedule: "15 0 * * *", Deadline: 5 * minute, Message: "Billing cycle processed", Run: billingCycle("", nil),
 			Prepare: func(c *gin.Context) (*jobs.Job, error) {
 				only, err := onlyHostel(c)
 				if err != nil {
