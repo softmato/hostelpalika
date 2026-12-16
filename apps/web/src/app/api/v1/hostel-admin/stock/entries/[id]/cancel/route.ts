@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { requireHostelCapability } from "@/lib/api-auth";
+import { requireStockPrincipal } from "@/lib/stock/stock-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { cancelStockEntry, resolveStockActor } from "@/modules/stock/stock.service";
 import { cancelStockEntrySchema } from "@/lib/stock/stock.validation";
@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 /** Cancel with a reason. The owner: any entry. A warden: their own, and a Send only before Got it. */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const principal = await requireHostelCapability(request, "manageStock");
+    const principal = await requireStockPrincipal(request);
     const { id } = await context.params;
     const input = cancelStockEntrySchema.parse(await request.json());
 

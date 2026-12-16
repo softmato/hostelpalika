@@ -237,6 +237,23 @@ export function recentDayChoices(now: Date = new Date(), days = 7): DayChoice[] 
   });
 }
 
+/**
+ * `ahead` days from today, then `back` days before it, as chips: `Today`,
+ * `Tomorrow`, `Asoj 18`, …, `Yesterday`, `Asoj 13`. For a day that can be on
+ * either side of today, like the day somebody leaves.
+ */
+export function dayChoicesAround(back: number, ahead: number, now: Date = new Date()): DayChoice[] {
+  const today = hostelToday(now).getTime();
+  const offsets = [...Array.from({ length: ahead + 1 }, (_, index) => index), ...Array.from({ length: back }, (_, index) => -(index + 1))];
+
+  return offsets.map((offset) => {
+    const key = dayKey(new Date(today + offset * MS_PER_DAY));
+    const named = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : offset === -1 ? "Yesterday" : null;
+
+    return { key, label: named ?? bsDayMonth(key), sub: named ? bsDayMonth(key) : `${toBs(dayFromKey(key)!).year}` };
+  });
+}
+
 /** Not after today in Nepal. The server refuses it too; this says so sooner. */
 export function isFutureDay(key: string, now: Date = new Date()): boolean {
   return key > todayKey(now);

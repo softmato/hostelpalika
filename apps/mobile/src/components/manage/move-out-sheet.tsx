@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
+import { DateField } from "@/components/stock/stock-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FactRow } from "@/components/ui/layout";
@@ -16,12 +17,13 @@ import {
   type MoveOutChecklist,
   type MoveOutPreview,
   saveMoveOutChecklist,
+  setLeavingDay,
   writeOffResidentDues,
 } from "@/lib/admin-manage-api";
 import { readApiError } from "@/lib/api-contract";
 import { openConfirm } from "@/lib/confirm";
 import { formatMoney } from "@/lib/format";
-import { dayInputFromNow, parseDayInput } from "@/lib/manage-dates";
+import { bsDayLong, dayChoicesAround, todayKey } from "@/lib/expenses";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 type DepositDecision = "APPROVED" | "PARTIAL" | "FORFEITED" | "PENDING";
@@ -49,13 +51,17 @@ type Resident = {
 };
 
 /**
- * Moving somebody out (docs/FIELD_FIXES_2026_10.md §1): the day, how the
- * leaving month is charged, what happens to anything unpaid, and the deposit.
- * Every figure is the server's preview for the day picked — nothing is worked
- * out on the phone.
+ * Moving somebody out (docs/FIELD_FIXES_2026_10.md §1), from one day picker:
  *
- * Once they have left, the same sheet settles the deposit and can write off
- * what they still owe.
+ * - **A day after today** sets their leaving day. The notice rule binds the
+ *   resident, not staff, so "notice for the 10th, gone on the 7th" is moved
+ *   here. Rent stops that day; Check out happens when they go.
+ * - **Today or earlier** checks them out: how the last month is charged, what
+ *   happens to anything unpaid, the deposit.
+ *
+ * Every figure is the server's preview for the day picked — nothing is worked
+ * out on the phone. Once they have left, the same sheet settles the deposit and
+ * can write off what they still owe.
  */
 export function MoveOutSheet({
   checklist,
@@ -74,7 +80,13 @@ export function MoveOutSheet({
   resident: Resident;
 }) {
   const gone = resident.status === "MOVED_OUT";
-  const [date, setDate] = useState(() => dayInputFromNow(0));
+  const notice = resident.leavingOn?.slice(0, 10) ?? null;
+  const [date, setDate] = useState(() => todayKey());
+  // Two weeks ahead for a leaving day, a week back for someone already gone.
+  const choices = useMemo(() => dayChoicesAround(7, 14), []);
+  const today = todayKey();
+  /** A day still to come: this sets the leaving day rather than checking out. */
+  const scheduling = !gone && date > today;
   /** The preview, and the day it was read for. */
   const [fetched, setFetched] = useState<{ date: string; preview: MoveOutPreview | null } | null>(null);
   const [seeded, setSeeded] = useState(false);
@@ -89,7 +101,7 @@ export function MoveOutSheet({
   if (open && !seeded) {
     setSeeded(true);
     // The day they gave notice for (E5), or today.
-    setDate(resident.leavingOn?.slice(0, 10) ?? dayInputFromNow(0));
+    setDate(notice ?? todayKey());
     setCharge(null);
     setDues("WRITE_OFF");
     setDeposit((checklist?.depositRefundDecision as DepositDecision) ?? "APPROVED");
@@ -103,7 +115,7 @@ export function MoveOutSheet({
 
   // The preview follows the day; a half-typed date waits.
   useEffect(() => {
-    if (!open || gone || !parseDayInput(date)) return;
+    if (!open || gone || !date) return;
 
     let live = true;
 
@@ -123,7 +135,8 @@ export function MoveOutSheet({
   const preview = fetched?.preview ?? null;
   const loading = fetched?.date !== date;
 
-  const chosen: LastMonthCharge = charge ?? preview?.defaultCharge ?? "TILL_DAY";
+  // A leaving day is always billed till the day; the choice is made at check-out.
+  const chosen: LastMonthCharge = scheduling ? "TILL_DAY" : (charge ?? preview?.defaultCharge ?? "TILL_DAY");
   const owedAfter = gone ? (owed ?? 0) : (preview?.owedAfter[chosen] ?? owed ?? 0);
   const paidBack = gone ? 0 : (preview?.paidBack[chosen] ?? 0);
   const hasDeposit = resident.depositAmount > 0;
@@ -138,12 +151,22 @@ export function MoveOutSheet({
       return;
     }
 
-    if (!gone && !parseDayInput(date)) {
-      toastError("Check the day", "Write it as YYYY-MM-DD.");
+    setBusy(true);
+
+    if (scheduling) {
+      try {
+        await setLeavingDay(resident.id, date);
+        toastSuccess("Leaving day set", `${resident.firstName} · ${bsDayLong(date)}`);
+        onClose();
+        onDone();
+      } catch (error) {
+        toastError("That did not work", readApiError(error));
+      } finally {
+        setBusy(false);
+      }
       return;
     }
 
-    setBusy(true);
 
     try {
       await saveMoveOutChecklist(resident.id, {
@@ -166,7 +189,25 @@ export function MoveOutSheet({
     } finally {
       setBusy(false);
     }
-  }, [chosen, date, deposit, dues, gone, hasDeposit, holdsBack, onClose, onDone, owedAfter, partAmount, resident, why]);
+  }, [chosen, date, deposit, dues, gone, hasDeposit, holdsBack, onClose, onDone, owedAfter, partAmount, resident, scheduling, why]);
+
+  const clearDay = useCallback(() => {
+    openConfirm({
+      confirmLabel: "They are staying",
+      message: `Their leaving day, ${bsDayLong(notice ?? "")}, is cleared and rent carries on as usual.`,
+      onConfirm: async () => {
+        try {
+          await setLeavingDay(resident.id, null);
+          toastSuccess("Leaving day cleared");
+          onClose();
+          onDone();
+        } catch (error) {
+          toastError("Could not clear it", readApiError(error));
+        }
+      },
+      title: `${resident.firstName} is staying?`,
+    });
+  }, [notice, onClose, onDone, resident]);
 
   const writeOff = useCallback(() => {
     openConfirm({
@@ -192,30 +233,43 @@ export function MoveOutSheet({
     <Sheet
       footer={
         <Button
-          icon={gone ? undefined : "log-out"}
-          label={gone ? "Save" : "Check out"}
+          icon={gone ? undefined : scheduling ? "calendar-check" : "log-out"}
+          label={gone ? "Save" : scheduling ? `Set leaving day · ${bsDayLong(date)}` : "Check out now"}
           loading={busy}
           onPress={() => void submit()}
-          variant={gone ? "primary" : "danger"}
+          variant={gone || scheduling ? "primary" : "danger"}
         />
       }
       onClose={onClose}
       open={open}
       tall
-      title={gone ? "Deposit" : `Check out ${resident.firstName}`}
+      title={gone ? "Deposit" : scheduling ? `${resident.firstName} leaves on` : `Check out ${resident.firstName}`}
     >
       <View className="gap-4 pb-2">
         {gone ? null : (
-          <Input
-            hint={preview?.dateLabel || undefined}
-            label="Leaving on"
-            onChangeText={setDate}
-            placeholder="YYYY-MM-DD"
+          <DateField
+            choices={choices}
+            future
+            hint={
+              notice && notice !== date
+                ? `Gave notice for ${bsDayLong(notice)}. Picking another day moves it.`
+                : scheduling
+                  ? "Rent stops that day. Check them out when they go."
+                  : date < today
+                    ? "Already gone: billed till this day."
+                    : "Leaving today."
+            }
+            label="Leaving day"
+            onChange={setDate}
             value={date}
           />
         )}
 
-        {gone ? null : (
+        {!gone && notice ? (
+          <Button label="Clear leaving day · they are staying" onPress={clearDay} size="sm" variant="outline" />
+        ) : null}
+
+        {gone || scheduling ? null : (
           <View className="gap-2">
             <Text variant="label">{preview ? `Last month · ${preview.periodLabel}` : "Last month"}</Text>
             <Segmented
@@ -258,7 +312,7 @@ export function MoveOutSheet({
           />
         </View>
 
-        {!gone && owedAfter > 0 ? (
+        {!gone && !scheduling && owedAfter > 0 ? (
           <View className="gap-2">
             <Text variant="label">Unpaid</Text>
             <Segmented onChange={setDues} options={DUES_OPTIONS} value={dues} />
@@ -274,14 +328,14 @@ export function MoveOutSheet({
           <Button label={`Write off ${formatMoney(owed ?? 0)}`} onPress={writeOff} variant="outline" />
         ) : null}
 
-        {hasDeposit ? (
+        {hasDeposit && !scheduling ? (
           <View className="gap-2">
             <Text variant="label">Deposit</Text>
             <Segmented onChange={setDeposit} options={DEPOSIT_OPTIONS} value={deposit} />
           </View>
         ) : null}
 
-        {hasDeposit && deposit === "PARTIAL" ? (
+        {hasDeposit && !scheduling && deposit === "PARTIAL" ? (
           <Input
             keyboardType="number-pad"
             label="Amount to return (NPR)"
@@ -290,7 +344,7 @@ export function MoveOutSheet({
           />
         ) : null}
 
-        {hasDeposit && holdsBack ? (
+        {hasDeposit && !scheduling && holdsBack ? (
           <Input
             label="Why it is held back"
             multiline

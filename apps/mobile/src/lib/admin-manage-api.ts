@@ -1105,13 +1105,17 @@ export async function listWardens() {
  * this hostel rather than rejected, which is how one person wardens two
  * buildings.
  */
-export async function createWarden(input: {
-  email: string;
-  name: string;
-  permissions?: WardenPermission[];
-  phone?: string;
-}) {
-  await api.post("/hostel-admin/wardens", input);
+/** `hostelId` adds them to that branch instead of the one being worked in. */
+export async function createWarden(
+  input: {
+    email: string;
+    name: string;
+    permissions?: WardenPermission[];
+    phone?: string;
+  },
+  hostelId?: string,
+) {
+  await api.post("/hostel-admin/wardens", input, hostelId ? { headers: { "x-hostel-id": hostelId } } : undefined);
 }
 
 export async function updateWarden(
@@ -2147,6 +2151,15 @@ export async function getMoveOutChecklist(id: string, date?: string) {
   return unwrap(response);
 }
 
+/**
+ * Set, move or clear (null) a resident's leaving day — a day after today. The
+ * hostel's notice rule binds the resident, not staff, so an emergency move from
+ * the 10th to the 7th is made here. Today or a past day is a check-out instead.
+ */
+export async function setLeavingDay(id: string, date: string | null) {
+  await api.patch(`/hostel-admin/residents/${id}/leaving`, { date });
+}
+
 /** Let go of what a moved-out resident still owes. */
 export async function writeOffResidentDues(id: string, reason?: string) {
   const response = await api.post<ApiEnvelope<{ writtenOff: number }>>(
@@ -2919,6 +2932,38 @@ export async function voidInvoice(invoiceId: string, reason: string) {
   await api.post(`/hostel-admin/finance/invoices/${invoiceId}/void`, {
     reason,
   });
+}
+
+/** One voided bill or waived fine on the undo list. */
+export type CorrectionRow = {
+  /** The bill's total for a void; what came off for a waive (null on a waive older than this build's server). */
+  amount: number | null;
+  at: string | null;
+  by: string | null;
+  id: string;
+  lines: { amount: number; basis: string; description: string }[];
+  period: string | null;
+  reason: string | null;
+  resident: { id: string; name: string; roomNumber: string | null };
+  status: string;
+  totalAmount: number;
+};
+
+export type Corrections = { voided: CorrectionRow[]; waived: CorrectionRow[] };
+
+/** Voided bills and waived fines, newest first. */
+export async function listCorrections() {
+  return unwrap(await api.get<ApiEnvelope<Corrections>>("/hostel-admin/finance/corrections"));
+}
+
+/** Undo a void. Owner only; the server checks their password. */
+export async function restoreInvoice(invoiceId: string, password: string) {
+  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/restore`, { password });
+}
+
+/** Undo a fine waiver: the fine comes back and keeps growing. Owner only, with their password. */
+export async function restoreFine(invoiceId: string, password: string) {
+  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/restore-fine`, { password });
 }
 
 type LedgerBill = {

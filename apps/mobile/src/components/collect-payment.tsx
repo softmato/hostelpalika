@@ -7,6 +7,7 @@ import { BillBreakdown } from "@/components/bill-extras";
 import { CopyButton } from "@/components/pay-methods";
 import { PaymentTrail } from "@/components/payment-trail";
 import { Button } from "@/components/ui/button";
+import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
@@ -24,6 +25,7 @@ import {
   type PaymentProfile,
   recordCashPayment,
   type ResidentLedger,
+  voidInvoice,
 } from "@/lib/admin-manage-api";
 import { billRows } from "@/lib/admin-money";
 import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills, unpaidFine } from "@/lib/desk-collect";
@@ -44,7 +46,7 @@ export function CollectPayment({
   onDone,
   onTrail,
   oneOffIds,
-  onWaived,
+  onChanged,
   period,
   residentId,
   slip,
@@ -63,8 +65,8 @@ export function CollectPayment({
   /** The month on screen and the row's bills with no month: what opens ticked. */
   period: string;
   oneOffIds: readonly string[];
-  /** A bill's fine was waived here; the list behind the sheet is out of date. */
-  onWaived: () => void;
+  /** A bill was voided or its fine waived here; the list behind the sheet is out of date. */
+  onChanged: () => void;
   collectedBy: string;
   onDone: (result: { amount: number; method: DeskMethod; pending: boolean }) => void;
   residentId: string;
@@ -86,6 +88,8 @@ export function CollectPayment({
   const [error, setError] = useState<string | null>(null);
   /** The bill whose fine is being waived; its form takes the sheet over. */
   const [waiving, setWaiving] = useState<{ fine: number; invoiceId: string; title: string } | null>(null);
+  /** The bill being voided — the one whose link was tapped, never the month the sheet opened on. */
+  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; title: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -113,10 +117,12 @@ export function CollectPayment({
   // carries its own, and an older one keeps growing until it is paid or waived.
   const waive = (invoiceId: string, title: string, fine: number) => setWaiving({ fine, invoiceId, title });
 
-  const onFineWaived = async () => {
+  const onBillChanged = async () => {
     setWaiving(null);
+    setVoiding(null);
     setAmountText(null);
-    onWaived();
+    setTicked(null);
+    onChanged();
     setLedger(await getResidentLedger(residentId).catch(() => ledger));
   };
 
@@ -131,7 +137,11 @@ export function CollectPayment({
   }
 
   if (waiving) {
-    return <WaiveFineForm {...waiving} onBack={() => setWaiving(null)} onDone={onFineWaived} />;
+    return <WaiveFineForm {...waiving} onBack={() => setWaiving(null)} onDone={onBillChanged} />;
+  }
+
+  if (voiding) {
+    return <VoidBillForm {...voiding} onBack={() => setVoiding(null)} onDone={onBillChanged} />;
   }
 
   if (trail && ledger) {
@@ -154,6 +164,23 @@ export function CollectPayment({
     <Button icon="time" label="See payment trail" onPress={() => onTrail(true)} variant="secondary" />
   ) : null;
 
+  // Under the bill it cancels, named by it: the sheet lists several bills, and a void
+  // that hit "the month this sheet opened on" cancelled one nobody was looking at.
+  // Nothing paid only — the server refuses a bill with money on it.
+  const voidLink = (invoiceId: string, title: string, due: number, paid: number) =>
+    paid > 0 ? null : (
+      <Pressable
+        accessibilityLabel={`Void ${title}`}
+        accessibilityRole="button"
+        className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
+        hitSlop={4}
+        onPress={() => setVoiding({ amount: due, invoiceId, title })}
+      >
+        <Glyph color={colors.destructive} name="close-circle" size={16} />
+        <Text className="text-destructive" variant="label">Void this bill</Text>
+      </Pressable>
+    );
+
   // The month this sheet was opened from, read on its own: when it is all there is
   // to collect, or is already paid. Otherwise it is one of the rows to tick.
   const openUnpaid = bill ? unpaid.some((item) => item.invoiceId === bill.id) : false;
@@ -162,12 +189,15 @@ export function CollectPayment({
   const month = bill ? (ledger?.months.find((item) => item.invoiceId === bill.id) ?? bill) : undefined;
   const monthFine = month ? unpaidFine({ ...month, lines: month.lines ?? bill?.lines }) : 0;
   const receiptBill = bill && month && !(openUnpaid && showList) ? (
-    <BillBreakdown
-      dueAmount={month.dueAmount}
-      lines={month.lines ?? bill.lines}
-      onWaiveFine={monthFine > 0 ? () => waive(bill.id, dates.period(period), monthFine) : undefined}
-      paidAmount={month.paidAmount}
-    />
+    <View className="gap-1">
+      <BillBreakdown
+        dueAmount={month.dueAmount}
+        lines={month.lines ?? bill.lines}
+        onWaiveFine={monthFine > 0 ? () => waive(bill.id, dates.period(period), monthFine) : undefined}
+        paidAmount={month.paidAmount}
+      />
+      {openUnpaid ? voidLink(bill.id, dates.period(period), month.dueAmount, month.paidAmount) : null}
+    </View>
   ) : null;
 
   if (unpaid.length === 0) {
@@ -269,8 +299,8 @@ export function CollectPayment({
                     </View>
                     <Money value={item.dueAmount - item.paidAmount} />
                   </Pressable>
-                  {billRows(lines).length > 1 || item.paidAmount > 0 ? (
-                    <View className="pb-2 pl-8">
+                  <View className="pb-2 pl-8">
+                    {billRows(lines).length > 1 || item.paidAmount > 0 ? (
                       <BillBreakdown
                         dueAmount={item.dueAmount}
                         lines={lines}
@@ -281,8 +311,9 @@ export function CollectPayment({
                         }
                         paidAmount={item.paidAmount}
                       />
-                    </View>
-                  ) : null}
+                    ) : null}
+                    {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount)}
+                  </View>
                 </View>
               );
             })}
@@ -457,6 +488,106 @@ function WaiveFineForm({
             : `${formatMoney(fine - amount)} of the fine stays on the bill and stops growing.`}
       </Text>
       <Button disabled={!valid} label={valid ? `Waive ${formatMoney(amount)}` : "Waive fine"} loading={busy} onPress={() => void save()} size="lg" />
+    </View>
+  );
+}
+
+const VOID_REASONS = [
+  { label: "Billed by mistake", value: "Billed by mistake" },
+  { label: "Billed twice", value: "Billed twice" },
+  { label: "Wrong amount", value: "Wrong amount" },
+  { label: "Left before this month", value: "Left before this month" },
+] as const;
+
+/**
+ * Cancel one bill. Named at the top by its title and amount, so what is voided is
+ * what was tapped; the reason goes to the resident word for word. Undone from
+ * Payments → Voided & waived, with the owner's password.
+ */
+function VoidBillForm({
+  amount,
+  invoiceId,
+  onBack,
+  onDone,
+  title,
+}: {
+  amount: number;
+  invoiceId: string;
+  onBack: () => void;
+  onDone: () => void;
+  title: string;
+}) {
+  const { colors } = useAppTheme();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = reason.trim();
+
+  const save = async () => {
+    if (trimmed.length < 3) {
+      setError("Write a short reason. The resident sees it.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await voidInvoice(invoiceId, trimmed);
+      toastSuccess("Bill voided", `${title} · ${formatMoney(amount)}`);
+      onDone();
+    } catch (caught) {
+      setError(readApiError(caught));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="gap-4">
+      <Pressable
+        accessibilityRole="button"
+        className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
+        disabled={busy}
+        onPress={onBack}
+      >
+        <Glyph color={colors.primary} name="chevron-back" size={18} />
+        <Text className="text-primary" variant="label">Collect payment</Text>
+      </Pressable>
+      <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+        <View className="flex-1">
+          <Text variant="caption">Void</Text>
+          <Text variant="subtitle">{title}</Text>
+        </View>
+        <Money value={amount} />
+      </View>
+      <ChoiceChips
+        label="Why"
+        onToggle={(value) => {
+          setReason(value);
+          setError(null);
+        }}
+        options={VOID_REASONS}
+        value={VOID_REASONS.some((option) => option.value === trimmed) ? (trimmed as (typeof VOID_REASONS)[number]["value"]) : null}
+      />
+      <Input
+        error={error}
+        hint="The resident sees this reason."
+        label="Reason"
+        maxLength={500}
+        multiline
+        onChangeText={(value) => {
+          setReason(value);
+          setError(null);
+        }}
+        placeholder="Or write your own"
+        style={{ height: 72 }}
+        value={reason}
+      />
+      <Text variant="caption">It stops being owed now. The owner can bring it back from Voided & waived.</Text>
+      <Button
+        label={`Void ${formatMoney(amount)} bill`}
+        loading={busy}
+        onPress={() => void save()}
+        size="lg"
+        variant="danger"
+      />
     </View>
   );
 }

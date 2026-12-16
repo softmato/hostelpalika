@@ -19,6 +19,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/modules/residents"
+	"github.com/softmato/hostelpalika/server/internal/modules/stock"
 	"github.com/softmato/hostelpalika/server/internal/modules/users"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -393,6 +394,7 @@ type todayBody struct {
 	ResidentCount   int64       `json:"residentCount"`
 	ExpensesEnabled bool        `json:"expensesEnabled"`
 	StockEnabled    bool        `json:"stockEnabled"`
+	StockActions    []string    `json:"stockActions"`
 }
 
 type todayOut struct {
@@ -446,13 +448,16 @@ func (h *Handler) today(c *gin.Context) {
 		}
 		var settings struct {
 			Expenses *bool `bson:"cookCanRecordExpenses"`
-			Stock    *bool `bson:"cookCanUseStock"`
 		}
 		if err := h.DB.Collection("hostelsettings").FindOne(c, bson.D{{Key: "hostelId", Value: hostelID}}).Decode(&settings); err != nil && err != mongo.ErrNoDocuments {
 			return todayOut{}, err
 		}
-		stock := false
-		if settings.Stock == nil || *settings.Stock {
+		actions, err := stock.CookActions(c, h.DB, hostelID)
+		if err != nil {
+			return todayOut{}, err
+		}
+		stockOn := false
+		if len(actions) > 0 {
 			group := hostelID
 			var parent struct {
 				Parent *bson.ObjectID `bson:"parentHostelId"`
@@ -467,9 +472,13 @@ func (h *Handler) today(c *gin.Context) {
 			if err != nil {
 				return todayOut{}, err
 			}
-			stock = n > 0
+			// An empty store still opens for a kitchen that may enter goods bought.
+			stockOn = n > 0 || slices.Contains(actions, "BUY")
 		}
-		body := todayBody{Announced: []announced{}, Date: bs.Today(time.Now()).Format("2006-01-02"), Meals: food.MealsOn(routine, today), Routine: routine, ResidentCount: count, ExpensesEnabled: settings.Expenses != nil && *settings.Expenses, StockEnabled: stock}
+		if !stockOn {
+			actions = []string{}
+		}
+		body := todayBody{Announced: []announced{}, Date: bs.Today(time.Now()).Format("2006-01-02"), Meals: food.MealsOn(routine, today), Routine: routine, ResidentCount: count, ExpensesEnabled: settings.Expenses != nil && *settings.Expenses, StockEnabled: stockOn, StockActions: actions}
 		for _, l := range logs {
 			body.Announced = append(body.Announced, announced{httpx.ISO(l.AnnouncedAt), l.ID.Hex(), l.MealType, l.Message, l.NotifiedCount})
 		}

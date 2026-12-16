@@ -23,6 +23,7 @@ import { prepareEvidenceForUpload } from "@/lib/evidence-image";
 import {
   bsDayLong,
   bsDayMonth,
+  type DayChoice,
   groupDigits,
   isFutureDay,
   parseAmountInput,
@@ -242,10 +243,18 @@ export function readQty(text: string | undefined): number | false | null {
  * opens the last week as chips, and a box for an older Nepali date.
  */
 export function DateField({
+  choices,
+  future = false,
+  hint,
   label = "Date",
   onChange,
   value,
 }: {
+  /** The chips, when not the last week. Memoise them: a new array each render redraws the sheet. */
+  choices?: DayChoice[];
+  /** A typed day may be after today. */
+  future?: boolean;
+  hint?: string;
   label?: string;
   onChange: (day: string) => void;
   value: string;
@@ -254,9 +263,9 @@ export function DateField({
   const [open, setOpen] = useState(false);
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
-  const days = useMemo(() => recentDayChoices(), []);
+  const days = useMemo(() => choices ?? recentDayChoices(), [choices]);
   const typedDay = parseBsDayInput(typed);
-  const typedError = !typedDay ? "Write it like 2083-06-15." : isFutureDay(typedDay) ? "This day has not come yet." : null;
+  const typedError = !typedDay ? "Write it like 2083-06-15." : !future && isFutureDay(typedDay) ? "This day has not come yet." : null;
 
   return (
     <>
@@ -275,6 +284,7 @@ export function DateField({
           <Text variant="body">{bsDayLong(value)}</Text>
           <Glyph color={colors.mutedForeground} name="calendar" size={20} />
         </Pressable>
+        {hint ? <Text variant="caption">{hint}</Text> : null}
       </View>
 
       <Sheet
@@ -329,13 +339,13 @@ export function DateField({
               error={typed.trim() ? typedError : null}
               hint="Nepali date: year-month-day"
               keyboardType="numbers-and-punctuation"
-              label="Older day"
+              label={future ? "Another day" : "Older day"}
               onChangeText={setTyped}
               placeholder="2083-06-15"
               value={typed}
             />
           ) : (
-            <Button label="An older day" onPress={() => setTyping(true)} variant="outline" />
+            <Button label={future ? "Another day" : "An older day"} onPress={() => setTyping(true)} variant="outline" />
           )}
         </View>
       </Sheet>

@@ -600,6 +600,12 @@ var errorStatus = map[string]int{
 	"LEAVE_NOT_FOUND":               404,
 	"EVENT_NOT_PENDING":             409,
 	"EVENT_NOT_SETTLED":             409,
+	"INVOICE_NOT_VOID":              409,
+	"INVOICE_PERIOD_TAKEN":          409,
+	"KHATA_REBILLED":                409,
+	"FINE_NOT_WAIVED":               409,
+	"PASSWORD_INCORRECT":            403,
+	"PASSWORD_NOT_SET":              409,
 }
 
 // Err is new FinanceServiceError(message, code, details?).

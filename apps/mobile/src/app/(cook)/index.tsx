@@ -18,7 +18,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useMinuteTick } from "@/hooks/use-minute-tick";
 import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
-import { announceFoodReady, type CookToday } from "@/lib/cook-api";
+import { announceFoodReady, kitchenStockHref, type CookToday } from "@/lib/cook-api";
 import { cookQuery, recordCookAnnouncement } from "@/lib/cook-queries";
 import { khataQuery } from "@/lib/khata-api";
 import {
@@ -305,7 +305,7 @@ export default function CookTodayScreen() {
                     icon: "cube",
                     key: "/kitchen-stock",
                     label: "Kitchen inventory",
-                    onPress: () => router.push("/kitchen-stock"),
+                    onPress: () => router.push(kitchenStockHref(today.data?.stockActions)),
                     tone: "brand",
                   } satisfies ActionTile,
                 ]

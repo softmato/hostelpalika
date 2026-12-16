@@ -128,6 +128,8 @@ export type StockSummary = {
 };
 
 export type StockHome = StockRights & {
+  /** The kitchen's switches when a cook reads; null for staff. */
+  cookActions: string[] | null;
   currentPeriod: string;
   /** This month's entries touching the buildings this person sees, newest first. */
   entries: StockEntryRow[];

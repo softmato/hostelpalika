@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { requireHostelCapability } from "@/lib/api-auth";
+import { requireStockPrincipal } from "@/lib/stock/stock-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { receiveStock, resolveStockActor } from "@/modules/stock/stock.service";
 import { receiveStockSchema } from "@/lib/stock/stock.validation";
@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 /** Got it — the receiving building confirms a Send, with what actually came. */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const principal = await requireHostelCapability(request, "manageStock");
+    const principal = await requireStockPrincipal(request);
     const { id } = await context.params;
     const input = receiveStockSchema.parse(await request.json().catch(() => ({})));
 

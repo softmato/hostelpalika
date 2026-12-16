@@ -470,6 +470,7 @@ func (h *Handler) waiveFine(c *gin.Context) {
 		ResidentID bson.ObjectID `bson:"residentId"`
 		Status     string        `bson:"status"`
 		Lines      []bson.Raw    `bson:"lines"`
+		Total      float64       `bson:"totalAmount"`
 	}
 	err = h.DB.Collection("invoices").FindOne(c, bson.D{{Key: "_id", Value: id}, {Key: "hostelId", Value: bson.D{{Key: "$in", Value: scopeOf(p)}}}}).Decode(&inv)
 	if errors.Is(err, mongo.ErrNoDocuments) {
@@ -490,8 +491,10 @@ func (h *Handler) waiveFine(c *gin.Context) {
 	}
 	lines, total := waivedLines(inv.Lines, balance.Settled, amount)
 	actor, _ := bson.ObjectIDFromHex(p.UserID)
-	if _, err := h.DB.Collection("invoices").UpdateOne(c, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$set", Value: bson.D{{Key: "fineWaived", Value: true},
-		{Key: "lines", Value: lines}, {Key: "totalAmount", Value: jsNumber(total)}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: nowMS()}}}}); err != nil {
+	// What came off is kept so the waive can be listed with its amount and undone.
+	if _, err := h.DB.Collection("invoices").UpdateOne(c, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$inc", Value: bson.D{{Key: "fineWaiver.amount", Value: jsNumber(max(inv.Total-total, 0))}}},
+		{Key: "$set", Value: bson.D{{Key: "fineWaived", Value: true}, {Key: "fineWaiver.at", Value: nowMS()}, {Key: "fineWaiver.by", Value: actor},
+			{Key: "lines", Value: lines}, {Key: "totalAmount", Value: jsNumber(total)}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: nowMS()}}}}); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

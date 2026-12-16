@@ -161,7 +161,11 @@ export default function StockScreen() {
           <UsedToday />
 
           {/* Guarded here, not inside: a Stagger slot that renders nothing still takes a gap. */}
-          {!overall && (home.waiting.length > 0 || home.toApprove.length > 0) ? <Waiting home={home} /> : null}
+          {!overall &&
+          (!home.cookActions || home.cookActions.includes("RECEIVE")) &&
+          (home.waiting.length > 0 || home.toApprove.length > 0) ? (
+            <Waiting home={home} />
+          ) : null}
 
           {low.length > 0 ? (
             <View>
@@ -275,6 +279,16 @@ function tilesFor(
 ): ActionTile[] {
   const go = (pathname: Parameters<typeof router.push>[0]) => () => router.push(pathname);
   const tiles: ActionTile[] = [];
+  const kitchen = home.cookActions;
+
+  // The kitchen sees only the tiles the owner switched on (Cook tab).
+  if (kitchen) {
+    const need: Record<string, string> = { buy: "BUY", count: "COUNT", use: "USE", waste: "USE" };
+
+    return tilesFor({ ...home, cookActions: null, places: home.places.slice(0, 1) }, false, colors).filter((tile) =>
+      kitchen.includes(need[tile.key] ?? ""),
+    );
+  }
 
   if (!overall) {
     tiles.push(

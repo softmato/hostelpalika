@@ -166,6 +166,18 @@ export const FINANCE_ERROR_STATUS = {
   EVENT_NOT_FOUND: 404,
   // FIN-5b: reversing a payment that never settled is the caller's mistake, not ours.
   EVENT_NOT_SETTLED: 409,
+  /** Restoring a bill that is not voided. */
+  INVOICE_NOT_VOID: 409,
+  /** Restoring a month's bill when the month already has a newer live one. */
+  INVOICE_PERIOD_TAKEN: 409,
+  /** A khata line the void released is on another bill now. */
+  KHATA_REBILLED: 409,
+  /** Undoing a fine waiver on a bill whose fine was never waived. */
+  FINE_NOT_WAIVED: 409,
+  /** The owner's password did not match, on an undo that asks for it. */
+  PASSWORD_INCORRECT: 403,
+  /** The account has no password to confirm with (Google sign-in only). */
+  PASSWORD_NOT_SET: 409,
   /** Assigning an orphan credit that is not, in fact, unassigned. */
   EVENT_ALREADY_ASSIGNED: 409,
   /**

@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { cookActionsFrom } from "@/modules/stock/cook-actions";
 import type { z } from "zod";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
@@ -639,11 +640,14 @@ export async function getCookToday(principal: ApiPrincipal, requestedHostelId?: 
       >(),
     // Whether the owner let the kitchen add what it spends (docs/EXPENSES_PLAN.md).
     HostelSettingsModel.findOne({ hostelId })
-      .select("cookCanRecordExpenses cookCanUseStock")
-      .lean<{ cookCanRecordExpenses?: boolean; cookCanUseStock?: boolean } | null>(),
+      .select("cookCanRecordExpenses cookCanUseStock cookStockActions")
+      .lean<{ cookCanRecordExpenses?: boolean; cookCanUseStock?: boolean; cookStockActions?: string[] } | null>(),
   ]);
 
-  const stockEnabled = settings?.cookCanUseStock !== false && (await storeHasItems(hostelId));
+  const switched = cookActionsFrom(settings);
+  // An empty store still opens for a kitchen that may enter goods bought.
+  const stockEnabled = switched.length > 0 && (switched.includes("BUY") || (await storeHasItems(hostelId)));
+  const stockActions = stockEnabled ? switched : [];
 
   return {
     today: {
@@ -682,6 +686,8 @@ export async function getCookToday(principal: ApiPrincipal, requestedHostelId?: 
       expensesEnabled: Boolean(settings?.cookCanRecordExpenses),
       /** Shows *Kitchen stock*: allowed, and there is something in the store to take. */
       stockEnabled,
+      /** Which kitchen stock switches are on (`cook-actions.ts`); empty while stockEnabled is false. */
+      stockActions,
     },
   };
 }

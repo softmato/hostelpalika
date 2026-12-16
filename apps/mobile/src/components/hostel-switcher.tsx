@@ -87,6 +87,20 @@ function useActiveHostel() {
 }
 
 /**
+ * The owner's hostels and the one being worked in, for screens that act per
+ * branch (Wardens). Both empty with a single hostel.
+ */
+export function useOwnerBranches() {
+  const rows = useBranches(false).data?.hostels ?? [];
+  const active = useActiveHostel();
+
+  return rows.length > 1 ? { current: currentRow(rows, active), rows } : { current: undefined, rows: [] };
+}
+
+/** What a branch is called in a chip or a subtitle. */
+export const branchName = (row: BranchName) => row.branchLabel || row.name || (row.isBranch ? "Branch" : "Main hostel");
+
+/**
  * Whether the tabs should show every branch at once. Owner only: a stale value
  * left on a shared phone never puts a warden into a view they cannot read.
  */

@@ -23,6 +23,7 @@ import type {
 } from "@/modules/finance/fee-schedule.service";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { notifyInvoicesRaised, notifyResident } from "@/modules/finance/finance-notify";
+import { recomputeInvoiceBalance } from "@/modules/finance/payment-event.service";
 import { getRentConcession } from "@/modules/finance/rent-concession.service";
 import { markKhataBilled, releaseKhata, unbilledKhata } from "@/modules/finance/khata.service";
 import { fineDueDate, getLateFine } from "@/modules/finance/late-fine.service";
@@ -33,6 +34,7 @@ import { allocateMonthCode } from "@/modules/finance/reference-sequence.service"
 import { applyPendingFeeOffsQuietly } from "@/modules/offer-program/offer-program.service";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
+import { KhataEntryModel } from "@hostel/db/models/KhataEntry";
 import { OfferAwardModel } from "@hostel/db/models/OfferAward";
 import { PaymentEventModel } from "@hostel/db/models/PaymentEvent";
 import { ResidentModel } from "@hostel/db/models/Resident";
@@ -708,7 +710,7 @@ export async function voidInvoice(
   } | null>();
 
   if (!invoice) {
-    throw new FinanceServiceError("Invoice was not found.", "FEE_SCHEDULE_MISSING");
+    throw new FinanceServiceError("Invoice was not found.", "INVOICE_NOT_FOUND");
   }
 
   if (invoice.status === "VOID") {
@@ -727,6 +729,9 @@ export async function voidInvoice(
     );
   }
 
+  // The khata lines it releases, kept on the bill so a restore can take them back.
+  const released = await KhataEntryModel.find({ invoiceId: invoice._id }).distinct("_id");
+
   await InvoiceModel.updateOne(
     { _id: invoice._id },
     {
@@ -736,6 +741,7 @@ export async function voidInvoice(
         voidReason: options.reason,
         voidedAt: new Date(),
         voidedBy: options.principal.userId,
+        voidedKhataIds: released,
       },
     },
   );
@@ -762,6 +768,98 @@ export async function voidInvoice(
   });
 
   return { invoiceId: invoice._id.toString(), status: "VOID" };
+}
+
+/**
+ * Undoes {@link voidInvoice}: the bill is owed again with its khata lines back
+ * on it, and its status is derived afresh. Refused when the month has a newer
+ * live bill, or a released khata line went onto another bill since — restoring
+ * then would charge the same thing twice. The route has already checked the
+ * owner's password.
+ */
+export async function restoreInvoice(
+  invoiceId: string,
+  options: { hostelIds: string[]; principal: ApiPrincipal },
+): Promise<{ invoiceId: string; status: string }> {
+  await connectToDatabase();
+
+  if (!Types.ObjectId.isValid(invoiceId)) {
+    throw new FinanceServiceError("Invoice was not found.", "INVOICE_NOT_FOUND");
+  }
+
+  const invoice = await InvoiceModel.findOne({ _id: invoiceId, hostelId: { $in: options.hostelIds } }).lean<{
+    _id: Types.ObjectId;
+    hostelId: Types.ObjectId;
+    period?: string | null;
+    residentId: Types.ObjectId;
+    status: string;
+    totalAmount: number;
+    voidedKhataIds?: Types.ObjectId[];
+  } | null>();
+
+  if (!invoice) throw new FinanceServiceError("Invoice was not found.", "INVOICE_NOT_FOUND");
+  if (invoice.status !== "VOID") throw new FinanceServiceError("This bill is not voided.", "INVOICE_NOT_VOID");
+
+  if (invoice.period) {
+    const newer = await InvoiceModel.countDocuments({
+      _id: { $ne: invoice._id },
+      period: invoice.period,
+      residentId: invoice.residentId,
+      status: { $ne: "VOID" },
+    });
+
+    if (newer > 0) {
+      throw new FinanceServiceError("This month already has a newer bill. Void that one first.", "INVOICE_PERIOD_TAKEN");
+    }
+  }
+
+  const khata = invoice.voidedKhataIds ?? [];
+
+  await inTransaction(async () => {
+    if (khata.length > 0) {
+      const taken = await KhataEntryModel.countDocuments({ _id: { $in: khata }, invoiceId: { $ne: null } });
+
+      if (taken > 0) {
+        throw new FinanceServiceError("A khata line on this bill is on a newer bill now. Void that one first.", "KHATA_REBILLED");
+      }
+
+      await KhataEntryModel.updateMany({ _id: { $in: khata } }, { $set: { invoiceId: invoice._id } });
+    }
+
+    const result = await InvoiceModel.updateOne(
+      { _id: invoice._id, status: "VOID" },
+      {
+        $set: { restoredAt: new Date(), restoredBy: options.principal.userId, status: "OPEN", updatedBy: options.principal.userId },
+        $unset: { voidReason: "", voidedAt: "", voidedBy: "", voidedKhataIds: "" },
+      },
+    );
+
+    if (result.modifiedCount === 0) throw new FinanceServiceError("This bill is not voided.", "INVOICE_NOT_VOID");
+  });
+
+  const balance = await recomputeInvoiceBalance(invoice._id);
+
+  await auditFinanceAction(options.principal, {
+    action: "INVOICE_RESTORED",
+    amountAfter: invoice.totalAmount,
+    amountBefore: 0,
+    entityId: invoice._id,
+    entityType: "Invoice",
+    hostelId: invoice.hostelId,
+    invoiceId: invoice._id.toString(),
+    reason: "Void undone",
+    source: "INVOICE_RESTORE",
+  });
+
+  await notifyResident({
+    body: `Your bill of Rs ${invoice.totalAmount.toLocaleString("en-US")} is due again. It was cancelled by mistake.`,
+    data: { invoiceId: invoice._id.toString(), type: "INVOICE_RESTORED" },
+    hostelId: invoice.hostelId,
+    residentId: invoice.residentId,
+    title: "Bill restored",
+  });
+
+  return { invoiceId: invoice._id.toString(), status: balance.status };
 }
 
 export type BillingPeriodSummary = {

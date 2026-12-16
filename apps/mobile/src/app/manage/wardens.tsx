@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { branchName, useOwnerBranches } from "@/components/hostel-switcher";
 import { AppBar } from "@/components/ui/app-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusPill } from "@/components/ui/badge";
@@ -122,9 +123,11 @@ const SENSITIVE: WardenPermission[] = [
   "managePaymentProfile",
 ];
 
-type Draft = { email: string; name: string; permissions: string[]; phone: string };
+/** `branchIds`: where to add them; one login works in every branch ticked. */
+type Draft = { branchIds: string[]; email: string; name: string; permissions: string[]; phone: string };
 
 const BLANK_DRAFT: Draft = {
+  branchIds: [],
   email: "",
   name: "",
   permissions: [...DEFAULT_WARDEN_PERMISSIONS],
@@ -134,6 +137,7 @@ const BLANK_DRAFT: Draft = {
 export default function ManageWardensScreen() {
   const dates = useDates();
   const query = adminQuery.wardens();
+  const branches = useOwnerBranches();
   const wardens = useResource<ManagedWarden[]>(query.load, {
     cacheKey: query.key,
     topics: query.topics,
@@ -164,25 +168,38 @@ export default function ManageWardensScreen() {
       return;
     }
 
+    if (branches.rows.length > 0 && draft.branchIds.length === 0) {
+      toastError("Pick a branch", "Tick where this warden works.");
+      return;
+    }
+
     setBusy(true);
 
+    const targets: (string | undefined)[] = draft.branchIds.length > 0 ? draft.branchIds : [undefined];
+    let done = 0;
+
     try {
-      await createWarden({
-        email,
-        name,
-        permissions: draft.permissions as WardenPermission[],
-        phone: draft.phone.trim() || undefined,
-      });
+      for (const hostelId of targets) {
+        await createWarden(
+          { email, name, permissions: draft.permissions as WardenPermission[], phone: draft.phone.trim() || undefined },
+          hostelId,
+        );
+        done += 1;
+      }
       toastSuccess("Warden invited", "Their sign-in details have been emailed.");
       setInviting(false);
       setDraft(BLANK_DRAFT);
-      await refresh();
     } catch (error) {
-      toastError("Could not invite", readApiError(error));
+      const failed = branches.rows.find((row) => row.id === targets[done]);
+
+      toastError(failed ? `Could not add them to ${branchName(failed)}` : "Could not invite", readApiError(error));
+      // Branches already done stay done; leave only the rest ticked for a retry.
+      setDraft((prev) => ({ ...prev, branchIds: prev.branchIds.filter((id) => !targets.slice(0, done).includes(id)) }));
     } finally {
       setBusy(false);
+      if (done > 0) await refresh();
     }
-  }, [draft, refresh]);
+  }, [branches.rows, draft, refresh]);
 
   const savePermissions = useCallback(async () => {
     if (!editing) {
@@ -285,12 +302,20 @@ export default function ManageWardensScreen() {
           icon="person-add"
           label="Invite a warden"
           onPress={() => {
-            setDraft(BLANK_DRAFT);
+            setDraft({ ...BLANK_DRAFT, branchIds: branches.current ? [branches.current.id] : [] });
             setInviting(true);
           }}
         />
       }
-      header={<AppBar accent centerTitle showBack title="Wardens" />}
+      header={
+        <AppBar
+          accent
+          centerTitle
+          showBack
+          subtitle={branches.current ? branchName(branches.current) : undefined}
+          title="Wardens"
+        />
+      }
       onRefresh={wardens.refresh}
       refreshing={wardens.refreshing}
       scroll
@@ -412,6 +437,30 @@ export default function ManageWardensScreen() {
             onChangeText={(phone) => setDraft((prev) => ({ ...prev, phone }))}
             value={draft.phone}
           />
+
+          {branches.rows.length > 0 ? (
+            <View className="gap-2">
+              <Text variant="label">Works at</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {branches.rows.map((row) => (
+                  <Chip
+                    key={row.id}
+                    label={branchName(row)}
+                    onPress={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        branchIds: prev.branchIds.includes(row.id)
+                          ? prev.branchIds.filter((id) => id !== row.id)
+                          : [...prev.branchIds, row.id],
+                      }))
+                    }
+                    tone={draft.branchIds.includes(row.id) ? "brand" : "neutral"}
+                  />
+                ))}
+              </View>
+              <Text variant="caption">One login works in every branch you tick.</Text>
+            </View>
+          ) : null}
 
           <View className="flex-row items-center justify-between gap-3 rounded-xl border border-brand/30 bg-brand-soft p-3">
             <View className="flex-1 gap-1">

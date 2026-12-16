@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 
+import { cookActionFor, cookActionsFrom, type CookStockAction } from "@/modules/stock/cook-actions";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { addBsMonths, bsPeriodBounds, currentBsPeriod, formatBsPeriod, hostelPeriodOf, hostelToday, isBsPeriod } from "@/lib/hostel-day";
@@ -112,8 +113,10 @@ export class StockError extends Error {
 export type StockActor = {
   /** The building the request is about. */
   activeHostelId: Types.ObjectId;
-  /** The kitchen's login: Use and Waste in its own building, nothing else, no money. */
+  /** The kitchen's login: its own building only, no money, only what the owner switched on. */
   cook: boolean;
+  /** The kitchen's switches (`cook-actions.ts`); null for staff. */
+  cookActions: string[] | null;
   groupId: Types.ObjectId;
   /** Buildings this person may act for. */
   mine: string[];
@@ -134,6 +137,15 @@ export type StockActor = {
  * a branch's Stock never shows another branch's shelves. Only the owner's
  * Overall read passes `everyBuilding` and sees the whole group at once.
  */
+function cookOff() {
+  return new StockError("The owner has not turned this on for the kitchen.", "STOCK_OFF_FOR_COOK", 403);
+}
+
+/** Refuses the kitchen anything the owner has not switched on. Staff pass. */
+export function assertCookAction(actor: StockActor, action: CookStockAction) {
+  if (actor.cook && !actor.cookActions?.includes(action)) throw cookOff();
+}
+
 export async function resolveStockActor(principal: ApiPrincipal, everyBuilding = false): Promise<StockActor> {
   const active = principal.hostelIds[0];
   const cook = principal.role === Role.COOK;
@@ -144,14 +156,16 @@ export async function resolveStockActor(principal: ApiPrincipal, everyBuilding =
 
   await connectToDatabase();
 
-  if (cook) {
-    const settings = await HostelSettingsModel.findOne({ hostelId: active })
-      .select("cookCanUseStock")
-      .lean<{ cookCanUseStock?: boolean } | null>();
+  let cookActions: string[] | null = null;
 
-    if (settings?.cookCanUseStock === false) {
-      throw new StockError("The owner has turned off stock for the kitchen.", "STOCK_OFF_FOR_COOK", 403);
-    }
+  if (cook) {
+    cookActions = cookActionsFrom(
+      await HostelSettingsModel.findOne({ hostelId: active })
+        .select("cookCanUseStock cookStockActions")
+        .lean<{ cookCanUseStock?: boolean; cookStockActions?: string[] } | null>(),
+    );
+
+    if (cookActions.length === 0) throw cookOff();
   }
 
   const hostel = await HostelModel.findById(active)
@@ -192,6 +206,7 @@ export async function resolveStockActor(principal: ApiPrincipal, everyBuilding =
   return {
     activeHostelId: new Types.ObjectId(active),
     cook,
+    cookActions,
     groupId,
     mine: places.filter((place) => held.has(place.id)).map((place) => place.id),
     overall: owner && everyBuilding,
@@ -661,6 +676,7 @@ export async function getStockHome(actor: StockActor, requestedPeriod?: string):
 
   return {
     ...actor.rights,
+    cookActions: actor.cookActions,
     currentPeriod: currentBsPeriod(),
     entries: inPeriod
       .sort((a, b) => b.on.getTime() - a.on.getTime() || b.createdAt.getTime() - a.createdAt.getTime())
@@ -839,8 +855,11 @@ export async function createStockEntry(actor: StockActor, input: CreateStockEntr
 
   if (actor.overall) throw new StockError("Overall only shows. Pick a building to add stock.", "OVERALL_READ_ONLY", 422);
 
-  if (actor.cook && input.kind !== "USE" && input.kind !== "WASTE") {
-    throw new StockError("The kitchen enters what it used or threw away. Ask the warden for the rest.", "CAPABILITY_DENIED", 403);
+  if (actor.cook) {
+    const action = cookActionFor(input.kind);
+
+    if (!action) throw new StockError("Ask the warden for this one.", "CAPABILITY_DENIED", 403);
+    assertCookAction(actor, action);
   }
 
   const main = actor.places.find((place) => place.isMain)?.id;
@@ -1160,6 +1179,7 @@ export async function receiveStock(
   entryId: string,
   input: { lines?: { itemId: string; receivedQty: number }[] },
 ) {
+  assertCookAction(actor, "RECEIVE");
   await connectToDatabase();
 
   if (!Types.ObjectId.isValid(entryId)) throw new StockError("Not found.", "ENTRY_NOT_FOUND", 404);
@@ -1401,6 +1421,7 @@ function packOf(input: { packSize?: number | null; packUnit?: StockUnit | null }
 
 /** Anyone who handles stock can add an item: it is usually added standing at the shop. */
 export async function createStockItem(actor: StockActor, input: CreateStockItemInput) {
+  assertCookAction(actor, "BUY");
   await connectToDatabase();
 
   if ((await StockItemModel.countDocuments({ groupHostelId: actor.groupId })) >= STOCK_ITEM_LIMIT) {
@@ -1819,6 +1840,7 @@ export type CookStockLine = {
  * the cook does not enter the warden's 10 kg a second time. No prices, ever.
  */
 export async function getCookStock(actor: StockActor) {
+  assertCookAction(actor, "USE");
   await connectToDatabase();
 
   const here = actor.activeHostelId.toString();
@@ -1882,8 +1904,8 @@ export async function getCookStock(actor: StockActor) {
   };
 }
 
-/** The owner turns the kitchen's *Kitchen stock* on or off, for the building being worked in. */
-export async function setCookStockEnabled(actor: StockActor, enabled: boolean) {
+/** The owner picks what the kitchen may do in stock, for the building being worked in. */
+export async function setCookStockActions(actor: StockActor, actions: CookStockAction[]) {
   if (!actor.owner || actor.overall) {
     throw new StockError("Only the owner can change this, for one building at a time.", "CAPABILITY_DENIED", 403);
   }
@@ -1892,13 +1914,13 @@ export async function setCookStockEnabled(actor: StockActor, enabled: boolean) {
   await HostelSettingsModel.updateOne(
     { hostelId: actor.activeHostelId },
     {
-      $set: { cookCanUseStock: enabled, updatedBy: actor.principal.userId },
+      $set: { cookCanUseStock: actions.length > 0, cookStockActions: actions, updatedBy: actor.principal.userId },
       $setOnInsert: { hostelId: actor.activeHostelId },
     },
     { upsert: true },
   );
 
-  return { stockEnabled: enabled };
+  return { stockActions: actions, stockEnabled: actions.length > 0 };
 }
 
 /* -------------------------------------------------------------------------- */

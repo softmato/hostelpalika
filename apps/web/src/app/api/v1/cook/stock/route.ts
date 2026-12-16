@@ -11,8 +11,8 @@ export const runtime = "nodejs";
 
 /**
  * The kitchen's stock (docs/INVENTORY_PLAN.md): what is in its building's store
- * and what was taken out today. A COOK only — and only while the owner leaves
- * `HostelSettings.cookCanUseStock` on. No prices.
+ * and what was taken out today. A COOK only — and only while the owner has
+ * switched Use on for the kitchen (`cook-actions.ts`). No prices.
  */
 export async function GET(request: NextRequest) {
   try {

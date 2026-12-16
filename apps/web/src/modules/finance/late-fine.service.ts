@@ -376,14 +376,19 @@ export async function waiveLateFine(
     .select("settledAmount")
     .lean<{ settledAmount?: number } | null>();
   const lines = waivedLines(invoice.lines ?? [], balance?.settledAmount ?? 0, amount);
+  const totalAmount = lines.reduce((sum, line) => sum + line.amount, 0);
 
   await InvoiceModel.updateOne(
     { _id: invoice._id },
     {
+      // Kept so the waive can be listed with its amount and undone.
+      $inc: { "fineWaiver.amount": Math.max(invoice.totalAmount - totalAmount, 0) },
       $set: {
         fineWaived: true,
+        "fineWaiver.at": new Date(),
+        "fineWaiver.by": principal.userId,
         lines,
-        totalAmount: lines.reduce((sum, line) => sum + line.amount, 0),
+        totalAmount,
         updatedBy: principal.userId,
       },
     },
@@ -404,6 +409,49 @@ export async function waiveLateFine(
     hostelId: invoice.hostelId,
     residentId: invoice.residentId,
     title: "Late fine waived",
+  });
+
+  return { invoiceId: invoice._id.toString() };
+}
+
+/**
+ * Undoes {@link waiveLateFine}: the bill is fined again as if it was never
+ * waived, brought up to today when the hostel's fine is on, and keeps growing
+ * from here. Refused once paid, like the waive. The route has checked the
+ * owner's password.
+ */
+export async function undoFineWaiver(invoiceId: string, hostelIds: string[], principal: ApiPrincipal) {
+  await connectToDatabase();
+
+  const invoice = await InvoiceModel.findOne({ _id: invoiceId, hostelId: { $in: hostelIds } }).lean<
+    (FineableInvoice & { fineWaived?: boolean; hostelId: Types.ObjectId; residentId: Types.ObjectId; status: string }) | null
+  >();
+
+  if (!invoice) throw new FinanceServiceError("Invoice was not found.", "INVOICE_NOT_FOUND");
+  if (!invoice.fineWaived) throw new FinanceServiceError("This bill's fine is not waived.", "FINE_NOT_WAIVED");
+  if (invoice.status === "PAID" || invoice.status === "VOID") {
+    throw new FinanceServiceError("This bill is closed. Its fine cannot come back.", "INVOICE_ALREADY_PAID");
+  }
+
+  const fine = await getLateFine(invoice.hostelId);
+  const next = fine.enabled ? refineInvoice(invoice, fine, new Date()) : null;
+
+  await InvoiceModel.updateOne(
+    { _id: invoice._id },
+    {
+      $set: { fineWaived: false, ...(next ?? {}), updatedBy: principal.userId },
+      $unset: { fineWaiver: "" },
+    },
+  );
+  await recomputeInvoiceBalance(invoice._id);
+  await publishResourceChange({ hostelIds: [invoice.hostelId.toString()], topics: [REALTIME_TOPIC.PAYMENTS] });
+
+  await notifyResident({
+    body: next ? `The late fine is back on your bill. It is now Rs ${next.totalAmount.toLocaleString("en-US")}.` : "The late fine waiver on your bill was undone.",
+    data: { invoiceId: invoice._id.toString(), type: "LATE_FINE_RESTORED" },
+    hostelId: invoice.hostelId,
+    residentId: invoice.residentId,
+    title: "Late fine back",
   });
 
   return { invoiceId: invoice._id.toString() };

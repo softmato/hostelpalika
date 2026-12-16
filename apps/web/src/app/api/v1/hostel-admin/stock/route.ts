@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { requireHostelCapability } from "@/lib/api-auth";
+import { requireStockPrincipal } from "@/lib/stock/stock-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { withEtag } from "@/lib/etag";
 import { cachedRead } from "@/lib/redis-cache";
@@ -16,7 +16,7 @@ export const runtime = "nodejs";
  */
 export async function GET(request: NextRequest) {
   try {
-    const principal = await requireHostelCapability(request, "manageStock");
+    const principal = await requireStockPrincipal(request);
     const query = stockHomeQuerySchema.parse(Object.fromEntries(request.nextUrl.searchParams));
 
     const load = async () => getStockHome(await resolveStockActor(principal, query.scope === "all"), query.period);
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 /** Bought, Opening stock, Used, Wasted, Send or Count. `201` new; `200` when `clientRequestId` matched one already saved. */
 export async function POST(request: NextRequest) {
   try {
-    const principal = await requireHostelCapability(request, "manageStock");
+    const principal = await requireStockPrincipal(request);
     const input = createStockEntrySchema.parse(await request.json());
     const result = await createStockEntry(await resolveStockActor(principal), input);
 

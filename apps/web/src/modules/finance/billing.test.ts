@@ -101,6 +101,10 @@ vi.mock("@hostel/db/models/FeeSchedule", () => ({
 vi.mock("@hostel/db/models/RentConcession", () => ({
   RentConcessionModel: { findOne: mocks.concessionFindOne },
 }));
+// Voiding remembers which khata lines it let go, so Restore can take them back.
+vi.mock("@hostel/db/models/KhataEntry", () => ({
+  KhataEntryModel: { find: () => ({ distinct: async () => [] }) },
+}));
 
 import {
   findBillableResidents,

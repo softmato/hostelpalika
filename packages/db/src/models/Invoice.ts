@@ -184,9 +184,19 @@ const invoiceSchema = new Schema(
 
     /** Staff took the late fine off; the daily fine pass leaves this bill alone. */
     fineWaived: { default: false, type: Boolean },
+    /** What the waive took off, when and by whom — so it can be listed and undone. */
+    fineWaiver: {
+      amount: Number,
+      at: Date,
+      by: { ref: "User", type: Schema.Types.ObjectId },
+    },
     voidedAt: Date,
     voidedBy: { ref: "User", type: Schema.Types.ObjectId },
+    /** The khata lines the void released, so restoring it can take them back. */
+    voidedKhataIds: { default: undefined, type: [{ ref: "KhataEntry", type: Schema.Types.ObjectId }] },
     voidReason: { type: String, trim: true },
+    restoredAt: Date,
+    restoredBy: { ref: "User", type: Schema.Types.ObjectId },
     createdBy: { ref: "User", type: Schema.Types.ObjectId },
     updatedBy: { ref: "User", type: Schema.Types.ObjectId },
   },

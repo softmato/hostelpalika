@@ -4,7 +4,8 @@ import { z } from "zod";
 import { noticePhrase } from "@hostel/shared/calendar/notice";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
-import { addBsMonths, bsCycleBounds, bsDayOfMonth, bsPeriodOf, formatBsDate, hostelToday } from "@/lib/hostel-day";
+import { addBsMonths, bsCycleBounds, bsDayOfMonth, bsPeriodOf, formatBsDate, hostelCalendarDay, hostelToday } from "@/lib/hostel-day";
+import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
 import { getMoneyRules } from "@/modules/finance/money-rules.service";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { findCurrentResident } from "@/modules/residents/resident-access";
@@ -108,7 +109,7 @@ export async function giveLeavingNotice(
   if (Number.isNaN(day.getTime()) || day < earliest) {
     throw new LeavingNoticeError(
       moveOutNoticeDays > 0 || moveOutNoticeMonths > 0
-        ? `This hostel needs ${noticePhrase(moveOutNoticeDays, moveOutNoticeMonths)}. The earliest day is ${formatBsDate(earliest)}.`
+        ? `This hostel needs ${noticePhrase(moveOutNoticeDays, moveOutNoticeMonths)}. The earliest day is ${formatBsDate(earliest)}. Leaving sooner? Ask your warden.`
         : "Pick today or a later day.",
     );
   }
@@ -225,6 +226,95 @@ export async function sendLeavingReminders(now = new Date()) {
   }
 
   return { leavingReminders: sent };
+}
+
+/**
+ * Staff set, move or clear a resident's leaving day, without the notice rule —
+ * that rule binds the resident, not the office. The case it exists for: notice
+ * for the 10th, an emergency, gone on the 7th. Today or a past day is a
+ * check-out, which Check out does. Go twin: `SetLeaving` in hostelresidents.
+ */
+export async function setResidentLeavingDay(
+  residentId: string,
+  date: string | null,
+  principal: ApiPrincipal,
+  requestedHostelId?: string,
+) {
+  await connectToDatabase();
+
+  if (!Types.ObjectId.isValid(residentId)) throw new StaffLeavingError("Resident was not found.", "RESIDENT_NOT_FOUND", 404);
+
+  const resident = await ResidentModel.findOne({
+    _id: residentId,
+    hostelId: resolveAdminHostelId(principal, requestedHostelId),
+    isDeleted: false,
+  })
+    .select("firstName hostelId lastName leavingOn moveInDate status userId")
+    .lean<(NoticeResident & { leavingOn?: Date | null; moveInDate?: Date | null; status: string; userId?: Types.ObjectId | null }) | null>();
+
+  if (!resident) throw new StaffLeavingError("Resident was not found.", "RESIDENT_NOT_FOUND", 404);
+  if (resident.status !== "ACTIVE") {
+    throw new StaffLeavingError("Only someone living here has a leaving day.", "RESIDENT_NOT_ACTIVE", 409);
+  }
+
+  const tell = (body: string) =>
+    resident.userId
+      ? createInAppNotification({
+          actionUrl: "/resident/leaving",
+          body,
+          category: "ACCOUNT",
+          data: { residentId: resident._id.toString(), type: "LEAVING_DAY_SET" },
+          hostelId: resident.hostelId.toString(),
+          title: "Leaving day",
+          userId: resident.userId.toString(),
+        }).catch(() => null)
+      : null;
+
+  if (date === null) {
+    await ResidentModel.updateOne(
+      { _id: resident._id },
+      { $set: { lastMonthCharge: null, leavingOn: null, leavingReason: null, moveOutDate: null, updatedBy: principal.userId } },
+    );
+    await tell("Your leaving day was cleared. You are staying.");
+
+    return { leavingOn: null };
+  }
+
+  const day = new Date(`${date}T00:00:00.000Z`);
+
+  if (Number.isNaN(day.getTime())) throw new StaffLeavingError("Pick a day.", "VALIDATION_ERROR", 400);
+  if (day <= hostelToday()) {
+    throw new StaffLeavingError("That day is today or past. Check them out instead.", "LEAVING_DAY_PAST", 400);
+  }
+  if (resident.moveInDate && day < hostelCalendarDay(resident.moveInDate)) {
+    throw new StaffLeavingError("They can't leave before the day they checked in.", "MOVE_OUT_BEFORE_MOVE_IN", 400);
+  }
+
+  await ResidentModel.updateOne(
+    { _id: resident._id },
+    {
+      $set: {
+        lastMonthCharge: "TILL_DAY",
+        leavingOn: day,
+        moveOutDate: day,
+        updatedBy: principal.userId,
+        ...(resident.leavingOn ? {} : { leavingNoticeAt: new Date() }),
+      },
+    },
+  );
+  await tell(`Your leaving day is now ${formatBsDate(day)}. Rent stops that day.`);
+
+  return { leavingOn: day.toISOString() };
+}
+
+export class StaffLeavingError extends Error {
+  constructor(
+    message: string,
+    readonly errorCode: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
 }
 
 export class LeavingNoticeError extends Error {

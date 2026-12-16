@@ -96,6 +96,8 @@ type storeActor struct {
 	places  []storePlace
 	p       *authz.Principal
 	rights  rights
+	// cookActions is set only for the kitchen: what the owner switched on for it.
+	cookActions []string
 }
 
 func (a *storeActor) nameOf(id string) string {
@@ -204,6 +206,61 @@ func (a *Admin) resolveStore(ctx context.Context, p *authz.Principal, everyBuild
 	spend := has("recordExpenses")
 	s.rights = rights{has("approveStockCount"), spend, spend, !slices.Contains(member.Permissions, "expenseWithoutProof")}
 	return s, nil
+}
+
+// principal guards every stock route the kitchen may use: staff with manageStock as
+// before; a cook only when the owner switched `action` on for their building (any
+// action, when ""). The kitchen gets the warden path with no money rights and only
+// its own building, so prices, payments and other buildings stay out of reach.
+func (a *Admin) principal(c *gin.Context, action string) (*authz.Principal, []string, error) {
+	p, err := a.Guards.Require(c)
+	if err != nil {
+		return nil, nil, err
+	}
+	if p.Role != authz.Cook {
+		p, err = a.Guards.RequireHostelCapability(c, "manageStock")
+		return p, nil, err
+	}
+	if len(p.HostelIDs) == 0 {
+		return nil, nil, fail(422, "HOSTEL_SCOPE_REQUIRED", "This cook account is not linked to a hostel.")
+	}
+	id, err := bson.ObjectIDFromHex(p.HostelIDs[0])
+	if err != nil {
+		return nil, nil, fail(422, "HOSTEL_SCOPE_REQUIRED", "This cook account is not linked to a hostel.")
+	}
+	actions, err := CookActions(c, a.DB, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(actions) == 0 || (action != "" && !slices.Contains(actions, action)) {
+		return nil, nil, fail(403, "STOCK_OFF_FOR_COOK", "The owner has not turned this on for the kitchen.")
+	}
+	return p, actions, nil
+}
+
+// store is staffStore for a route the kitchen may also use (see principal).
+func (a *Admin) store(c *gin.Context, action string) (*storeActor, error) {
+	p, actions, err := a.principal(c, action)
+	if err != nil {
+		return nil, err
+	}
+	s, err := a.resolveStore(c, p, false)
+	if err != nil {
+		return nil, err
+	}
+	s.cookActions = actions
+	return s, nil
+}
+
+// cookActionFor is the kitchen switch an entry kind needs; "" is never the kitchen's.
+func cookActionFor(kind string) string {
+	switch kind {
+	case "USE", "WASTE":
+		return "USE"
+	case "COUNT", "BUY":
+		return kind
+	}
+	return ""
 }
 
 func (a *Admin) staffStore(c *gin.Context, every bool) (*storeActor, error) {
@@ -525,7 +582,7 @@ func scopeAll(q map[string]string, is *valid.Issues) bool {
 }
 
 func (a *Admin) adminHome(c *gin.Context) {
-	p, err := a.Guards.RequireHostelCapability(c, "manageStock")
+	p, actions, err := a.principal(c, "")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -545,6 +602,7 @@ func (a *Admin) adminHome(c *gin.Context) {
 		if err != nil {
 			return nil, err
 		}
+		s.cookActions = actions
 		return a.home2(c, s, q["period"])
 	})
 }
@@ -814,7 +872,11 @@ func (a *Admin) home2(ctx context.Context, s *storeActor, requested string) (ord
 		}
 		places[i] = ordered.Map{{Key: "id", Value: x.ID}, {Key: "isMain", Value: x.IsMain}, {Key: "location", Value: x.Location}, {Key: "name", Value: x.Name}, {Key: "mine", Value: s.isMine(x.ID)}, {Key: "residents", Value: residents}}
 	}
-	return ordered.Map{{Key: "canApprove", Value: s.rights.CanApprove}, {Key: "canSpend", Value: s.rights.CanSpend}, {Key: "money", Value: money}, {Key: "proofRequired", Value: s.rights.ProofRequired}, {Key: "currentPeriod", Value: current}, {Key: "entries", Value: entries}, {Key: "items", Value: itemRows},
+	var cookActions any
+	if s.cookActions != nil {
+		cookActions = s.cookActions
+	}
+	return ordered.Map{{Key: "canApprove", Value: s.rights.CanApprove}, {Key: "canSpend", Value: s.rights.CanSpend}, {Key: "cookActions", Value: cookActions}, {Key: "money", Value: money}, {Key: "proofRequired", Value: s.rights.ProofRequired}, {Key: "currentPeriod", Value: current}, {Key: "entries", Value: entries}, {Key: "items", Value: itemRows},
 		{Key: "owner", Value: s.owner}, {Key: "period", Value: period}, {Key: "places", Value: places}, {Key: "recentUse", Value: recent}, {Key: "sentWaiting", Value: sent}, {Key: "summary", Value: summary}, {Key: "suppliers", Value: supplierRows}, {Key: "toApprove", Value: approve}, {Key: "waiting", Value: waiting}}, nil
 }
 
@@ -1069,7 +1131,7 @@ func (a *Admin) warnLow(ctx context.Context, s *storeActor, hostel string, items
 }
 
 func (a *Admin) adminCreate(c *gin.Context) {
-	s, err := a.staffStore(c, false)
+	s, err := a.store(c, "")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -1082,6 +1144,10 @@ func (a *Admin) adminCreate(c *gin.Context) {
 	in, err := parseEntry(body)
 	if err != nil {
 		httpx.Fail(c, err)
+		return
+	}
+	if s.cookActions != nil && !slices.Contains(s.cookActions, cookActionFor(in.kind)) {
+		httpx.Fail(c, fail(403, "STOCK_OFF_FOR_COOK", "The owner has not turned this on for the kitchen."))
 		return
 	}
 	out, duplicate, err := a.createEntry(c, s, in)
@@ -1378,6 +1444,8 @@ func (a *Admin) createEntry(ctx context.Context, s *storeActor, in *entryIn) (or
 	role := "WARDEN"
 	if s.owner {
 		role = "OWNER"
+	} else if s.cookActions != nil {
+		role = "COOK"
 	}
 	id := bson.NewObjectID()
 	var amountVal, toVal, supplierIDVal, photoVal, useForVal, wasteVal, requestVal, expenseVal any
@@ -1506,7 +1574,7 @@ func (a *Admin) findEntry(ctx context.Context, s *storeActor, raw, kind string) 
 }
 
 func (a *Admin) receive(c *gin.Context) {
-	s, err := a.staffStore(c, false)
+	s, err := a.store(c, "RECEIVE")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -1704,7 +1772,7 @@ func (a *Admin) voidLinked(ctx context.Context, s *storeActor, hostel bson.Objec
 }
 
 func (a *Admin) cancel(c *gin.Context) {
-	s, err := a.staffStore(c, false)
+	s, err := a.store(c, "")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -1851,7 +1919,7 @@ func packOf(size *float64, unit *string, base string) (any, any) {
 }
 
 func (a *Admin) addItem(c *gin.Context) {
-	s, err := a.staffStore(c, false)
+	s, err := a.store(c, "BUY")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -2527,8 +2595,25 @@ func (a *Admin) cookSwitch(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	// actions is the list of kitchen switches; the old app sends enabled, which
+	// is the Use switch alone.
 	f := valid.NewForm(body)
-	enabled, _ := f.Bool("enabled", false, nil)
+	actions := []string{}
+	if f.Present("actions") {
+		raw, _ := f.Array("actions", false, false)
+		for _, v := range raw {
+			k, _ := v.(string)
+			if !slices.Contains(CookActionKeys, k) {
+				httpx.Fail(c, fail(422, "VALIDATION_FAILED", "Unknown kitchen stock action."))
+				return
+			}
+			if !slices.Contains(actions, k) {
+				actions = append(actions, k)
+			}
+		}
+	} else if enabled, _ := f.Bool("enabled", false, nil); enabled {
+		actions = []string{"USE"}
+	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
@@ -2548,16 +2633,17 @@ func (a *Admin) cookSwitch(c *gin.Context) {
 		return
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
-	if _, err := a.DB.Collection("hostelsettings").UpdateOne(c, bson.D{{Key: "hostelId", Value: s.active}}, bson.D{{Key: "$set", Value: bson.D{{Key: "cookCanUseStock", Value: enabled}, {Key: "updatedBy", Value: me}, {Key: "updatedAt", Value: now}}},
+	if _, err := a.DB.Collection("hostelsettings").UpdateOne(c, bson.D{{Key: "hostelId", Value: s.active}}, bson.D{{Key: "$set", Value: bson.D{{Key: "cookCanUseStock", Value: len(actions) > 0}, {Key: "cookStockActions", Value: actions}, {Key: "updatedBy", Value: me}, {Key: "updatedAt", Value: now}}},
 		{Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: now}, {Key: "__v", Value: 0}}}}, options.UpdateOne().SetUpsert(true)); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
+	a.changed(c, s.active.Hex())
 	message := "The kitchen can no longer enter stock"
-	if enabled {
-		message = "The kitchen can enter stock used"
+	if len(actions) > 0 {
+		message = "Kitchen stock access saved"
 	}
-	httpx.OK(c, ordered.Map{{Key: "stockEnabled", Value: enabled}}, message)
+	httpx.OK(c, ordered.Map{{Key: "stockActions", Value: actions}, {Key: "stockEnabled", Value: len(actions) > 0}}, message)
 }
 
 func addDays(key string, days int) string {

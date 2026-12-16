@@ -264,6 +264,13 @@ export default function ManageFinanceScreen() {
             />
             <RowDivider inset />
             <ListRow
+              icon="archive-restore"
+              onPress={() => router.push("/manage/finance/corrections")}
+              subtitle="Bills cancelled and fines taken off · undo"
+              title="Voided & waived"
+            />
+            <RowDivider inset />
+            <ListRow
               icon="wallet"
               iconBgColor="#34C759"
               onPress={payout.error ? undefined : () => router.push("/manage/finance/payouts")}

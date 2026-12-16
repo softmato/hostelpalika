@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { COOK_STOCK_ACTIONS } from "@/modules/stock/cook-actions";
 import { EXPENSE_AMOUNT_MAX, EXPENSE_PAID_BY } from "@hostel/shared/expenses/categories";
 import {
   STOCK_ENTRY_KINDS,
@@ -177,7 +178,12 @@ export const cookStockEntrySchema = z.object({
   wasteReason: z.enum(STOCK_WASTE_REASONS).optional(),
 });
 
-export const cookStockToggleSchema = z.object({ enabled: z.boolean() });
+/** The kitchen's stock switches; the old app sends `enabled`, which is Use alone. */
+export const cookStockToggleSchema = z
+  .object({ actions: z.array(z.enum(COOK_STOCK_ACTIONS)).optional(), enabled: z.boolean().optional() })
+  .transform(({ actions, enabled }) => ({
+    actions: actions ? [...new Set(actions)] : enabled ? ["USE" as const] : [],
+  }));
 
 /** Today, the last seven days, or this Nepali month. `scope=all` is the owner's Overall. */
 export const stockUsageQuerySchema = z.object({

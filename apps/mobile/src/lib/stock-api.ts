@@ -195,6 +195,8 @@ export type StockSummary = {
 export type StockHome = {
   /** May approve someone else's Count. */
   canApprove: boolean;
+  /** The kitchen's switches when a cook reads; null/absent for staff. */
+  cookActions?: string[] | null;
   /** May put prices on a bill and pay suppliers. */
   canSpend: boolean;
   currentPeriod: string;
@@ -427,9 +429,11 @@ export async function undoCookStock(entryId: string) {
   return unwrap(await api.post<ApiEnvelope<StockEntry>>(`/cook/stock/entries/${entryId}/undo`, {}));
 }
 
-/** Owner only: let the kitchen enter what it used. On by default. */
-export async function setCookStock(enabled: boolean) {
-  return unwrap(await api.put<ApiEnvelope<{ stockEnabled: boolean }>>("/hostel-admin/stock/cook", { enabled }));
+/** Owner only: what the kitchen may do in stock (USE, COUNT, RECEIVE, BUY). All off by default. */
+export async function setCookStock(actions: string[]) {
+  return unwrap(
+    await api.put<ApiEnvelope<{ stockActions: string[]; stockEnabled: boolean }>>("/hostel-admin/stock/cook", { actions }),
+  );
 }
 
 /* -------------------------------------------------------------------------- */

@@ -17,7 +17,7 @@ import { Text } from "@/components/ui/text";
 import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
-import type { CookToday, FoodReadyAnnouncement } from "@/lib/cook-api";
+import { kitchenStockHref, type CookToday, type FoodReadyAnnouncement } from "@/lib/cook-api";
 import { cookQuery } from "@/lib/cook-queries";
 import { collectDeviceInfo } from "@/lib/device-info";
 import { humanizeEnum } from "@/lib/format";
@@ -108,7 +108,7 @@ export default function CookMoreScreen() {
         <MenuGroups>
           {kitchen.data?.stockEnabled ? (
             <MenuGroup>
-              <MenuRow icon="cube" onPress={() => router.push("/kitchen-stock")} title="Kitchen inventory" />
+              <MenuRow icon="cube" onPress={() => router.push(kitchenStockHref(kitchen.data?.stockActions))} title="Kitchen inventory" />
             </MenuGroup>
           ) : null}
 

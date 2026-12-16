@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/opsscope"
 	"github.com/softmato/hostelpalika/server/internal/modules/residents"
+	"github.com/softmato/hostelpalika/server/internal/modules/stock"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
@@ -465,6 +466,7 @@ type cooksOut struct {
 	Cooks           []ordered.Map `json:"cooks"`
 	ExpensesEnabled bool          `json:"expensesEnabled"`
 	StockEnabled    bool          `json:"stockEnabled"`
+	StockActions    []string      `json:"stockActions"`
 	FingerprintLock bool          `json:"fingerprintLock"`
 	PortalEnabled   bool          `json:"portalEnabled"`
 }
@@ -495,10 +497,9 @@ func (a *Admin) listCooks(c *gin.Context) {
 		return
 	}
 	var settings struct {
-		Expenses    bool  `bson:"cookCanRecordExpenses"`
-		Stock       *bool `bson:"cookCanUseStock"`
-		Fingerprint bool  `bson:"cookFingerprintLock"`
-		Portal      bool  `bson:"cookPortalEnabled"`
+		Expenses    bool `bson:"cookCanRecordExpenses"`
+		Fingerprint bool `bson:"cookFingerprintLock"`
+		Portal      bool `bson:"cookPortalEnabled"`
 	}
 	if err := a.DB.Collection("hostelsettings").FindOne(c, bson.D{{Key: "hostelId", Value: hostel}}).Decode(&settings); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		httpx.Fail(c, err)
@@ -529,7 +530,12 @@ func (a *Admin) listCooks(c *gin.Context) {
 			must[x.ID] = x.Must
 		}
 	}
-	out := cooksOut{Cooks: []ordered.Map{}, ExpensesEnabled: settings.Expenses, StockEnabled: settings.Stock == nil || *settings.Stock, FingerprintLock: settings.Fingerprint, PortalEnabled: settings.Portal}
+	actions, err := stock.CookActions(c, a.DB, hostel)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	out := cooksOut{Cooks: []ordered.Map{}, ExpensesEnabled: settings.Expenses, StockEnabled: len(actions) > 0, StockActions: actions, FingerprintLock: settings.Fingerprint, PortalEnabled: settings.Portal}
 	serialized := func(x *cookRow) ordered.Map {
 		return serializeCook(x, x.UserID != nil && must[*x.UserID])
 	}

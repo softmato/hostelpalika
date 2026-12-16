@@ -853,7 +853,7 @@ func (h *Handler) leavingPut(c *gin.Context) {
 	if perr != nil || day.Before(earliest) {
 		msg := "Pick today or a later day."
 		if rule.Days > 0 || rule.Months > 0 {
-			msg = fmt.Sprintf("This hostel needs %s. The earliest day is %s.", rule.phrase(), bs.FormatDate(earliest))
+			msg = fmt.Sprintf("This hostel needs %s. The earliest day is %s. Leaving sooner? Ask your warden.", rule.phrase(), bs.FormatDate(earliest))
 		}
 		httpx.Fail(c, httpx.NewError(400, "LEAVING_TOO_SOON", msg, nil))
 		return

@@ -5,10 +5,11 @@ import { OverallTabScreen } from "@/components/overall-views";
 import { useIsOverall } from "@/components/hostel-switcher";
 import { KycLockedScreen } from "@/components/kyc-frost";
 import { Glyph } from "@/components/ui/glyph";
+import { IconButton } from "@/components/ui/icon-button";
 import { useKycLock } from "@/lib/kyc-lock";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import {
   DeniedNotice,
@@ -45,7 +46,7 @@ import {
   adminQuery,
   prefetchAdminResident,
 } from "@/lib/admin-queries";
-import { runBilling, voidInvoice } from "@/lib/admin-manage-api";
+import { runBilling } from "@/lib/admin-manage-api";
 import {
   totalOwed,
   type InvoiceSegment,
@@ -401,16 +402,13 @@ function BranchAdminMoneyScreen() {
    */
   const [slip, setSlip] = useState("");
   const [done, setDone] = useState<{ amount: number; method: DeskMethod; pending: boolean } | null>(null);
-  const [voidOpen, setVoidOpen] = useState(false);
-  const [voidReason, setVoidReason] = useState("");
-  const [voidError, setVoidError] = useState<string | null>(null);
   /*
    * Which of the sheet's two actions is at the server. They are stacked in the
    * same sheet — take the cash, or void the invoice — and one boolean spun both
    * buttons at once, so the sheet reported that it was voiding an invoice while
    * it was banking a payment.
    */
-  const [busy, setBusy] = useState<"bill" | "cash" | "void" | null>(null);
+  const [busy, setBusy] = useState<"bill" | null>(null);
 
   const openRow = useCallback((row: AdminInvoiceRow) => {
     setOpen(row);
@@ -424,9 +422,6 @@ function BranchAdminMoneyScreen() {
     setSlip(`APP-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`.toUpperCase());
     setDone(null);
     setTrail(false);
-    setVoidOpen(false);
-    setVoidReason("");
-    setVoidError(null);
   }, []);
 
   /*
@@ -463,31 +458,6 @@ function BranchAdminMoneyScreen() {
     return () => clearTimeout(timer);
   }, [moneyData, moneyRefreshing, openFor, openRow, refreshMoney, rows]);
 
-
-  const voidIt = useCallback(async () => {
-    if (!open?.payment) {
-      return;
-    }
-
-    if (voidReason.trim().length < 3) {
-      setVoidError("Write a short reason — the resident sees it.");
-      return;
-    }
-
-    setVoidError(null);
-    setBusy("void");
-
-    try {
-      await voidInvoice(open.payment.id, voidReason.trim());
-      toastSuccess("Invoice voided", "The resident has been told why.");
-      setOpen(null);
-      money.refresh();
-    } catch (error) {
-      setVoidError(readApiError(error));
-    } finally {
-      setBusy(null);
-    }
-  }, [money, open, voidReason]);
 
   /* An unbilled row, billed now for the month on screen: the same run, one resident. */
   const billNow = useCallback(async () => {
@@ -526,7 +496,20 @@ function BranchAdminMoneyScreen() {
    * a size up; this bar was the only tab title still at bar-chrome size.
    */
   const header = (
-    <AppBar actions={<NotificationBell />} large title="Payments" />
+    <AppBar
+      actions={
+        <View className="flex-row items-center gap-1">
+          <IconButton
+            label="Voided & waived"
+            name="archive-restore"
+            onPress={() => router.push("/manage/finance/corrections")}
+          />
+          <NotificationBell />
+        </View>
+      }
+      large
+      title="Payments"
+    />
   );
 
   if (money.loading) {
@@ -972,7 +955,7 @@ function BranchAdminMoneyScreen() {
                   : undefined
               }
               onTrail={setTrail}
-              onWaived={money.refresh}
+              onChanged={money.refresh}
               oneOffIds={(open.oneOffs ?? []).map((bill) => bill.id)}
               period={period}
               residentId={open.resident.id}
@@ -980,50 +963,6 @@ function BranchAdminMoneyScreen() {
               trail={trail}
             />
 
-            {open.payment && !trail ? (
-              <>
-                {/* Rare and irreversible, so it stays folded away. */}
-                <View className="border-t border-border pt-1">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: voidOpen }}
-                    className="flex-row items-center justify-between py-3"
-                    onPress={() => setVoidOpen((value) => !value)}
-                  >
-                    <Text variant="muted">Void this invoice</Text>
-                    <Glyph
-                      color={colors.mutedForeground}
-                      name={voidOpen ? "chevron-up" : "chevron-down"}
-                      size={18}
-                    />
-                  </Pressable>
-                  {voidOpen ? (
-                    <View className="gap-3">
-                      <Input
-                        error={voidError}
-                        hint="The resident sees this reason."
-                        label="Reason"
-                        multiline
-                        onChangeText={(reason) => {
-                          setVoidReason(reason);
-                          setVoidError(null);
-                        }}
-                        placeholder="Billed by mistake"
-                        style={{ height: 72 }}
-                        value={voidReason}
-                      />
-                      <Button
-                        disabled={busy === "cash"}
-                        label="Void invoice"
-                        loading={busy === "void"}
-                        onPress={() => void voidIt()}
-                        variant="danger"
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              </>
-            ) : null}
           </View>
         ) : null}
       </Sheet>

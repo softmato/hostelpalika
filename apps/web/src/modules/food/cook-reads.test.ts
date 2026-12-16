@@ -149,15 +149,19 @@ describe("the cook's own reads", () => {
     expect((await getCookToday(cookPrincipal)).today.expensesEnabled).toBe(false);
   });
 
-  it("shows the kitchen its stock unless the owner turned it off", async () => {
+  it("shows the kitchen its stock only once the owner switches it on", async () => {
     mocks.hostelSettingsFindOne.mockReturnValue(leanResult(null));
 
-    // No settings row: on, because nothing about it is money.
-    expect((await getCookToday(cookPrincipal)).today.stockEnabled).toBe(true);
-
-    mocks.hostelSettingsFindOne.mockReturnValue(leanResult({ cookCanUseStock: false }));
-
+    // No settings row: off until the owner turns a kitchen stock switch on.
     expect((await getCookToday(cookPrincipal)).today.stockEnabled).toBe(false);
+
+    mocks.hostelSettingsFindOne.mockReturnValue(leanResult({ cookCanUseStock: true }));
+
+    expect((await getCookToday(cookPrincipal)).today.stockActions).toEqual(["USE"]);
+
+    mocks.hostelSettingsFindOne.mockReturnValue(leanResult({ cookCanUseStock: true, cookStockActions: ["COUNT"] }));
+
+    expect((await getCookToday(cookPrincipal)).today.stockActions).toEqual(["COUNT"]);
   });
 
   it("counts plates, which is every active resident and not only the notifiable ones", async () => {

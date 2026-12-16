@@ -84,7 +84,14 @@ export type CookToday = {
   expensesEnabled?: boolean;
   /** Shows *Kitchen stock*: the owner allows it and the store has items. Absent reads as off. */
   stockEnabled?: boolean;
+  /** Which inventory switches the owner turned on: USE, COUNT, RECEIVE, BUY. */
+  stockActions?: string[];
 };
+
+/** The kitchen's inventory screen: the simple Use screen, or the stock screen when it may do more. */
+export function kitchenStockHref(actions?: string[]) {
+  return actions?.some((action) => action !== "USE") ? "/stock" : "/kitchen-stock";
+}
 
 export async function getCookToday() {
   const response = await api.get<ApiEnvelope<{ today: CookToday }>>("/cook/today");

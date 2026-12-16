@@ -79,6 +79,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	h.registerGateways(v1)
 	h.registerStatements(v1)
 	h.registerReportPDFs(v1)
+	h.registerCorrections(v1)
 }
 
 func scopeOf(p *authz.Principal) bson.A {

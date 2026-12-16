@@ -5,6 +5,7 @@ package stock
 
 import (
 	"context"
+	"errors"
 	"math"
 	"regexp"
 	"slices"
@@ -52,6 +53,32 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 
 func fail(status int, code, message string) error { return httpx.NewError(status, code, message, nil) }
 
+// CookActionKeys are what the owner may let the kitchen do with stock, per building:
+// enter used and wasted, count what is left, tap Got it on a delivery, and enter
+// goods that came in (no prices — a cook never sees or adds money).
+var CookActionKeys = []string{"USE", "COUNT", "RECEIVE", "BUY"}
+
+// CookActions is what the kitchen of one building may do. Off until the owner turns
+// something on. A building that only had the old single switch turned on keeps Use.
+func CookActions(ctx context.Context, db *mongo.Database, hostel bson.ObjectID) ([]string, error) {
+	var s struct {
+		Actions *[]string `bson:"cookStockActions"`
+		On      *bool     `bson:"cookCanUseStock"`
+	}
+	err := db.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}},
+		options.FindOne().SetProjection(bson.D{{Key: "cookCanUseStock", Value: 1}, {Key: "cookStockActions", Value: 1}})).Decode(&s)
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, err
+	}
+	switch {
+	case s.Actions != nil:
+		return *s.Actions, nil
+	case s.On != nil && *s.On:
+		return []string{"USE"}, nil
+	}
+	return []string{}, nil
+}
+
 type place struct {
 	id, name string
 }
@@ -80,14 +107,11 @@ func (h *Handler) resolve(c *gin.Context) (*actor, error) {
 	if err != nil {
 		return nil, fail(422, "HOSTEL_SCOPE_REQUIRED", "This cook account is not linked to a hostel.")
 	}
-	var settings struct {
-		On *bool `bson:"cookCanUseStock"`
-	}
-	err = h.DB.Collection("hostelsettings").FindOne(c, bson.D{{Key: "hostelId", Value: id}}).Decode(&settings)
-	if err != nil && err != mongo.ErrNoDocuments {
+	actions, err := CookActions(c, h.DB, id)
+	if err != nil {
 		return nil, err
 	}
-	if settings.On != nil && !*settings.On {
+	if !slices.Contains(actions, "USE") {
 		return nil, fail(403, "STOCK_OFF_FOR_COOK", "The owner has turned off stock for the kitchen.")
 	}
 	var hostel struct {

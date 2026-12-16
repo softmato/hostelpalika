@@ -21,10 +21,13 @@ const hostelSettingsSchema = new Schema(
     cookCanRecordExpenses: { default: false, type: Boolean },
     /**
      * Whether the cook may enter what the kitchen took from the store
-     * (docs/INVENTORY_PLAN.md). On unless the owner turns it off: no money is
-     * involved, and the kitchen is who knows what was used.
+     * (docs/INVENTORY_PLAN.md). Off until the owner turns it on; the Cook tab
+     * now saves the finer list below and keeps this in step.
      */
-    cookCanUseStock: { default: true, type: Boolean },
+    cookCanUseStock: { default: false, type: Boolean },
+    // What the kitchen may do in stock: USE (used and wasted), COUNT, RECEIVE, BUY.
+    // Absent on hostels that only ever had the switch above (apps/web cook-actions.ts).
+    cookStockActions: { default: undefined, type: [String] },
     // The owner asks cooks to lock the app with a fingerprint (apps/mobile `lib/app-lock.ts`).
     cookFingerprintLock: { default: false, type: Boolean },
     cookName: { trim: true, type: String },

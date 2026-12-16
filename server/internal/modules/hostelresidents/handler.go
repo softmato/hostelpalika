@@ -63,6 +63,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	a.POST("/:id/move-in", reg, h.saveMoveIn)
 	a.GET("/:id/move-out", reg, httpx.ETag(), h.moveOut)
 	a.POST("/:id/move-out", reg, h.saveMoveOut)
+	a.PATCH("/:id/leaving", reg, h.setLeaving)
 	a.POST("/:id/write-off", hostelrooms.Cap(h.Guards, "recordCash"), h.writeOff)
 	a.POST("/:id/activation-code", reg, h.activation(http.StatusCreated, "Activation code generated"))
 	a.PATCH("/:id/activation-code", reg, h.activation(http.StatusOK, "Activation code regenerated"))

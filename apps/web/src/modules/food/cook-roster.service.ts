@@ -1,4 +1,5 @@
 import { assertPlanRoom } from "@/modules/billing/plan-limits";
+import { cookActionsFrom } from "@/modules/stock/cook-actions";
 import { randomBytes } from "node:crypto";
 
 import { Types } from "mongoose";
@@ -365,10 +366,11 @@ export async function listCookAccounts(
     .sort({ createdAt: 1 })
     .lean<CookAccountRecord[]>();
   const settings = await HostelSettingsModel.findOne({ hostelId })
-    .select("cookCanRecordExpenses cookCanUseStock cookFingerprintLock cookPortalEnabled")
+    .select("cookCanRecordExpenses cookCanUseStock cookStockActions cookFingerprintLock cookPortalEnabled")
     .lean<{
       cookCanRecordExpenses?: boolean;
       cookCanUseStock?: boolean;
+      cookStockActions?: string[];
       cookFingerprintLock?: boolean;
       cookPortalEnabled?: boolean;
     } | null>();
@@ -399,8 +401,10 @@ export async function listCookAccounts(
     ],
     /** Whether the cook may add expenses. Only the owner can change it. */
     expensesEnabled: Boolean(settings?.cookCanRecordExpenses),
-    /** Whether the kitchen may enter what it used from the store. On unless the owner turned it off. */
-    stockEnabled: settings?.cookCanUseStock !== false,
+    /** Whether the kitchen has any stock switch on. Off until the owner turns one on. */
+    stockEnabled: cookActionsFrom(settings).length > 0,
+    /** The kitchen's stock switches (`cook-actions.ts`). */
+    stockActions: cookActionsFrom(settings),
     /** Whether cooks are asked for a fingerprint lock in the app. Owner only. */
     fingerprintLock: Boolean(settings?.cookFingerprintLock),
     portalEnabled: Boolean(settings?.cookPortalEnabled),

@@ -89,6 +89,14 @@ const MODES: { label: string; value: Mode }[] = [
 /** What the credentials sheet is showing, and which cook it belongs to. */
 type Issued = { cookName: string; credentials: CookCredentials; rotated: boolean };
 
+/** The kitchen's inventory switches; keys match the server's `cook-actions.ts`. */
+const COOK_STOCK_SWITCHES = [
+  { caption: "Used and thrown away", key: "USE", label: "Enter what was used" },
+  { caption: "Count the shelf · a warden approves", key: "COUNT", label: "Stock check" },
+  { caption: "Confirm goods sent from another building", key: "RECEIVE", label: "Got it" },
+  { caption: "Enter goods that came · no prices", key: "BUY", label: "Goods bought" },
+] as const;
+
 export default function ManageCookScreen() {
   const dates = useDates();
   const { colors } = useAppTheme();
@@ -124,23 +132,32 @@ export default function ManageCookScreen() {
 
   const [savingStock, setSavingStock] = useState(false);
 
-  /** The kitchen's *Kitchen stock* — on by default, owner only, like the expense switch above. */
+  /** The kitchen's inventory switches — each off until the owner turns it on, like the expense switch above. */
+  const stockActions = useMemo(
+    () => roster.data?.stockActions ?? (roster.data?.stockEnabled ? ["USE"] : []),
+    [roster.data],
+  );
   const toggleCookStock = useCallback(
-    async (enabled: boolean) => {
+    async (key: string, on: boolean) => {
+      const before = stockActions;
+      const next = on ? [...before.filter((k) => k !== key), key] : before.filter((k) => k !== key);
+      const put = (actions: string[]) =>
+        setData((current) => (current ? { ...current, stockActions: actions, stockEnabled: actions.length > 0 } : current));
+
       setSavingStock(true);
-      setData((current) => (current ? { ...current, stockEnabled: enabled } : current));
+      put(next);
 
       try {
-        await setCookStock(enabled);
-        toastSuccess(enabled ? "The cook can enter what was used" : "The cook can no longer enter what was used");
+        await setCookStock(next);
+        toastSuccess(on ? "Turned on for the kitchen" : "Turned off for the kitchen");
       } catch (error) {
-        setData((current) => (current ? { ...current, stockEnabled: !enabled } : current));
+        put(before);
         toastError("Could not change it", readApiError(error));
       } finally {
         setSavingStock(false);
       }
     },
-    [setData],
+    [setData, stockActions],
   );
 
   const toggleCookExpenses = useCallback(
@@ -382,20 +399,33 @@ export default function ManageCookScreen() {
         </Card>
 
         {isOwner ? (
-          <Card className="flex-row items-center gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-xl bg-brand-soft">
-              <Glyph color={colors.primary} name="cube" size={19} />
+          <Card className="gap-3">
+            <View className="flex-row items-center gap-3">
+              <View className="h-11 w-11 items-center justify-center rounded-xl bg-brand-soft">
+                <Glyph color={colors.primary} name="cube" size={19} />
+              </View>
+              <View className="flex-1">
+                <Text variant="label">Kitchen inventory</Text>
+                <Text variant="caption">{"All off until you turn them on · prices hidden"}</Text>
+              </View>
             </View>
-            <View className="flex-1">
-              <Text variant="label">Cook enters what was used</Text>
-              <Text variant="caption">{"From the store · prices hidden"}</Text>
-            </View>
-            <Toggle
-              accessibilityLabel="Cook enters what was used"
-              disabled={savingStock}
-              onChange={(on) => void toggleCookStock(on)}
-              value={roster.data?.stockEnabled !== false}
-            />
+            {COOK_STOCK_SWITCHES.map((item) => (
+              <View key={item.key}>
+                <RowDivider />
+                <View className="flex-row items-center gap-3 pt-3">
+                  <View className="flex-1">
+                    <Text variant="label">{item.label}</Text>
+                    <Text variant="caption">{item.caption}</Text>
+                  </View>
+                  <Toggle
+                    accessibilityLabel={item.label}
+                    disabled={savingStock}
+                    onChange={(on) => void toggleCookStock(item.key, on)}
+                    value={stockActions.includes(item.key)}
+                  />
+                </View>
+              </View>
+            ))}
           </Card>
         ) : null}
 

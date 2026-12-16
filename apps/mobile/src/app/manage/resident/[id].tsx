@@ -712,11 +712,12 @@ export default function ManageResidentScreen() {
         </View>
 
         {resident.status !== "MOVED_OUT" ? (
+          // Opens the sheet, which holds the destructive step itself: not red here.
           <Button
             icon="log-out"
-            label="Check out"
+            label={resident.leavingOn ? "Change leaving day or check out" : "Check out or set leaving day"}
             onPress={() => openPanel("moveOut")}
-            variant="danger"
+            variant="outline"
           />
         ) : null}
 
@@ -898,7 +899,7 @@ export default function ManageResidentScreen() {
             value={form.status ?? null}
           />
           {resident.status === "MOVED_OUT" ? null : (
-            <Text variant="caption">{"Leaving? Use Check out below."}</Text>
+            <Text variant="caption">{"Leaving? Use Check out or set leaving day below."}</Text>
           )}
         </View>
       </Sheet>
