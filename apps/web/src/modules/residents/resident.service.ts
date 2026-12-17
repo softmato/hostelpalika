@@ -68,7 +68,8 @@ import {
   raiseAdmissionInvoice,
 } from "@/modules/residents/resident-intake.service";
 import { ordinalDay, runBillingCycle, voidInvoice } from "@/modules/finance/billing.service";
-import { billDayOf } from "@/modules/finance/fee-schedule.service";
+import { billDayOf, getEffectiveSchedule, rateForRoomType } from "@/modules/finance/fee-schedule.service";
+import { currentBsPeriod } from "@hostel/shared/calendar/bs";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { resolveRoom } from "@/modules/hostels/hostel-rooms.service";
 import { hostelToday } from "@/lib/hostel-day";
@@ -231,7 +232,33 @@ function scopedHostelFilter(principal: ApiPrincipal, requestedHostelId?: string)
 /** The login behind a resident row, when they have activated one. */
 type ResidentAccount = { email: string; image: string | null; name: string; signedIn: boolean };
 
-function serializeResident(resident: ResidentRecord) {
+/**
+ * What each resident is billed a month: their special fee, else this month's
+ * rate card for their room type (the lookup billing uses), else null — the card
+ * prices nothing for that room type. One rate-card read per hostel.
+ */
+async function rentReader(residents: ResidentRecord[]) {
+  const period = currentBsPeriod();
+  const hostels = [
+    ...new Set(
+      residents
+        .filter((resident) => resident.monthlyFee === null || resident.monthlyFee === undefined)
+        .map((resident) => resident.hostelId.toString()),
+    ),
+  ];
+  const schedules = new Map(
+    await Promise.all(hostels.map(async (id) => [id, await getEffectiveSchedule(id, period)] as const)),
+  );
+
+  return (resident: ResidentRecord): number | null =>
+    resident.monthlyFee ?? rateForRoomType(schedules.get(resident.hostelId.toString()), resident.roomType)?.monthlyAmount ?? null;
+}
+
+async function serializeOne(resident: ResidentRecord) {
+  return serializeResident(resident, (await rentReader([resident]))(resident));
+}
+
+function serializeResident(resident: ResidentRecord, monthlyRent: number | null) {
   return {
     /** What was levied at intake. Null — not zero — when none was. */
     admissionFee: resident.admissionFee ?? null,
@@ -252,6 +279,8 @@ function serializeResident(resident: ResidentRecord) {
     isDemoData: Boolean(resident.isDemoData),
     lastName: resident.lastName,
     monthlyFee: resident.monthlyFee ?? 0,
+    /** The rent they are billed a month — special fee or rate card; null when neither prices it. */
+    monthlyRent,
     /** A special fee replaces the room type's rate, with the reason it was given. */
     specialFee:
       resident.monthlyFee === null || resident.monthlyFee === undefined
@@ -1468,7 +1497,7 @@ export async function createResident(
     howToPay,
     quote,
     referral,
-    resident: serializeResident(
+    resident: await serializeOne(
       (accountLink.linked
         ? await ResidentModel.findById(resident._id).lean<ResidentRecord>()
         : resident) as ResidentRecord,
@@ -1509,9 +1538,9 @@ async function findCardPhotos(userIds: Types.ObjectId[]) {
 }
 
 /** `serializeResident`, with the card photo when there is no form photo. */
-function serializeWithCardPhoto(resident: ResidentRecord, cards: Map<string, Types.ObjectId>) {
+function serializeWithCardPhoto(resident: ResidentRecord, cards: Map<string, Types.ObjectId>, monthlyRent: number | null) {
   const card = !resident.photoAssetId && resident.userId ? cards.get(resident.userId.toString()) : undefined;
-  const row = serializeResident(resident);
+  const row = serializeResident(resident, monthlyRent);
 
   return card ? { ...row, photo: residentPhotoPath(resident._id, card) } : row;
 }
@@ -1625,12 +1654,12 @@ export async function listResidents(query: ResidentListQuery, principal: ApiPrin
   ]);
 
   const ids = residents.flatMap((resident) => (resident.userId ? [resident.userId] : []));
-  const [accounts, cards] = await Promise.all([findResidentAccounts(residents), findCardPhotos(ids)]);
+  const [accounts, cards, rentOf] = await Promise.all([findResidentAccounts(residents), findCardPhotos(ids), rentReader(residents)]);
 
   return {
     pagination: paginationMeta(query, total),
     residents: residents.map((resident) => ({
-      ...serializeWithCardPhoto(resident, cards),
+      ...serializeWithCardPhoto(resident, cards, rentOf(resident)),
       /*
        * `null` means no login — either nobody linked one, or the account behind
        * `userId` is gone. Both end the same way for the hostel: this person
@@ -1656,14 +1685,15 @@ export async function getResidentById(
    * checks a record against a person, so it needs the same two things the list
    * needs: the address they actually sign in with, and their photograph.
    */
-  const [accounts, cards] = await Promise.all([
+  const [accounts, cards, rentOf] = await Promise.all([
     findResidentAccounts([resident]),
     findCardPhotos(resident.userId ? [resident.userId] : []),
+    rentReader([resident]),
   ]);
 
   return {
     resident: {
-      ...serializeWithCardPhoto(resident, cards),
+      ...serializeWithCardPhoto(resident, cards, rentOf(resident)),
       /** The application form, opened only here — never on the list. */
       details: openDetails(resident.detailsData),
       /** Citizenship / ID scans on file, opened by asset id through the staff-only file route. */
@@ -1846,7 +1876,7 @@ export async function updateResident(
   }
 
   return {
-    resident: serializeResident(updatedResident),
+    resident: await serializeOne(updatedResident),
   };
 }
 
@@ -2067,7 +2097,7 @@ export async function updateResidentStatus(
   return {
     accountLink,
     firstMonth,
-    resident: serializeResident(finalResident),
+    resident: await serializeOne(finalResident),
   };
 }
 
@@ -2187,7 +2217,7 @@ export async function addGuardian(
 
   return {
     guardian: serializeGuardian(guardian as GuardianRecord),
-    resident: serializeResident(resident),
+    resident: await serializeOne(resident),
   };
 }
 
@@ -2262,7 +2292,7 @@ export async function addEmergencyContact(
     emergencyContact: serializeEmergencyContact(
       emergencyContact as EmergencyContactRecord,
     ),
-    resident: serializeResident(resident),
+    resident: await serializeOne(resident),
   };
 }
 

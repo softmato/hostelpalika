@@ -181,15 +181,21 @@ export default function ManageResidentScreen() {
     topics: feeQuery.topics,
   });
 
-  /* The rent this person is billed: their own rate, else the open rate card's line for their room type. */
-  const fee = useMemo(() => {
-    if (!resident) return 0;
+  /*
+   * The rent this person is billed: the server's `monthlyRent` (special fee, else
+   * this month's rate card; null when the card prices nothing for the room type).
+   * An API older than that field leaves it undefined — then read the card here.
+   */
+  const fee = useMemo((): number | null => {
+    if (!resident) return null;
+    if (resident.monthlyRent !== undefined) return resident.monthlyRent;
     if (resident.monthlyFee > 0) return resident.monthlyFee;
-    const open = schedules.data?.schedules.find((schedule) => schedule.effectiveTo === null);
+    // The card billing this month — not the open row, which may only start next month.
+    const open = schedules.data?.schedules.find((schedule) => schedule.standing === "current");
     return (
       open?.rates.find((rate) => rate.roomType === resident.roomType)?.monthlyAmount ??
       schedules.data?.roomTypes.find((type) => type.roomType === resident.roomType)?.monthlyRent ??
-      0
+      null
     );
   }, [resident, schedules.data]);
 
@@ -394,7 +400,7 @@ export default function ManageResidentScreen() {
                   </View>
                 ) : (
                   <View className="items-end">
-                    <Money value={fee} />
+                    {fee === null ? <Text variant="muted">{"No rent set for this room type"}</Text> : <Money value={fee} />}
                     <Text variant="caption">{resident.monthlyFee > 0 ? "Own rate" : "From the rate card"}</Text>
                   </View>
                 )
@@ -517,9 +523,7 @@ export default function ManageResidentScreen() {
 
           <FactRow
             label="Monthly fee"
-            value={
-              <Money value={fee} />
-            }
+            value={fee === null ? <Text variant="muted">{"No rent set for this room type"}</Text> : <Money value={fee} />}
           />
           <FactRow label="Deposit held" value={<Money value={resident.depositAmount} />} />
         </DetailSection>
@@ -578,7 +582,9 @@ export default function ManageResidentScreen() {
               subtitle={
                 resident.specialFee
                   ? `Special fee · ${resident.specialFee.reason || "no reason given"}`
-                  : `Rs ${fee.toLocaleString("en-IN")} a month · ${resident.monthlyFee > 0 ? "own rate" : "rate card"}`
+                  : fee === null
+                    ? "No rent set for this room type"
+                    : `Rs ${fee.toLocaleString("en-IN")} a month · ${resident.monthlyFee > 0 ? "own rate" : "rate card"}`
               }
               title="Monthly fee"
             />

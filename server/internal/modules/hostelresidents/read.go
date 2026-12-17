@@ -70,9 +70,17 @@ func (s *Service) List(ctx context.Context, q ListQuery, p *authz.Principal) (*L
 	if err != nil {
 		return nil, err
 	}
+	ptrs := make([]*Resident, len(rows))
+	for i := range rows {
+		ptrs[i] = &rows[i]
+	}
+	rentOf, err := s.rentReader(ctx, ptrs...)
+	if err != nil {
+		return nil, err
+	}
 	out := &ListOut{Pagination: pagination.MetaOf(q.Page, int(total)), Residents: make([]ordered.Map, 0, len(rows))}
 	for i := range rows {
-		out.Residents = append(out.Residents, withAccount(Serialize(&rows[i]), &rows[i], accts))
+		out.Residents = append(out.Residents, withAccount(Serialize(&rows[i], rentOf(&rows[i])), &rows[i], accts))
 	}
 	return out, nil
 }
@@ -148,7 +156,10 @@ func (s *Service) Get(ctx context.Context, id, hostelID string, p *authz.Princip
 			return nil, err
 		}
 	}
-	m := Serialize(r)
+	m, err := s.serializeOne(ctx, r)
+	if err != nil {
+		return nil, err
+	}
 	m = append(m, ordered.Pair{Key: "details", Value: s.openDetails(r.DetailsData)}, ordered.Pair{Key: "documents", Value: docs})
 	return ordered.Map{{Key: "resident", Value: withAccount(m, r, accts)}}, nil
 }

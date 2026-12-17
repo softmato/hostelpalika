@@ -1624,6 +1624,8 @@ export type ManagedResident = {
   monthlyFee: number;
   /** A special fee replacing the rate, with why. Null = the rate card. */
   specialFee?: { amount: number; reason: string } | null;
+  /** What they are billed a month: special fee, else this month's rate card; null when neither prices it. Absent from older APIs. */
+  monthlyRent?: number | null;
   /** The numbered room, when the hostel keeps floors and rooms. */
   floor?: number | null;
   roomId?: string | null;

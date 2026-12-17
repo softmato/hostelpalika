@@ -53,6 +53,8 @@ export type Resident = {
   roomType: string;
   /** A special fee replacing the rate, with why. */
   specialFee?: { amount: number; reason: string } | null;
+  /** What they are billed a month: special fee, else this month's rate card; null when neither prices it. */
+  monthlyRent?: number | null;
   status: "PENDING" | "ACTIVE" | "SUSPENDED" | "MOVED_OUT";
 };
 

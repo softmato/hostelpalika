@@ -1,15 +1,11 @@
 "use client";
 
-import { Switch } from "@/components/ui/switch";
 import { MediaButton } from "@/components/media-lightbox";
 import { apiUrl } from "@/lib/api-url";
 import {
-  BLOOD_GROUPS,
   detailsContacts,
   detailsFromAnswers,
   FAMILY,
-  FOOD_OPTIONS,
-  GENDER_OPTIONS,
   RESIDENT_TYPES,
 } from "@/lib/residents/resident-details-form";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
@@ -94,7 +90,7 @@ import {
   ResidentRegisteredSummary,
 } from "./resident-registered-summary";
 import { ResidentDaysAway } from "./money-rules-panel";
-import { CHARGE_KEYS, ResidentCharges } from "./resident-charges-field";
+import { IntakeTermsFields, isoDay, rs, useIntakeTerms } from "./intake-terms";
 import { ResidentMoveOutDialog } from "./resident-move-out-dialog";
 import { ADMISSION_FORMS_URL, FormQrDialog, type AdmissionForm } from "./admission-forms-panel";
 import { SubmittedPanel } from "./submitted-panel";
@@ -672,10 +668,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
     () => residentsQuery.data?.residents ?? [],
     [residentsQuery.data],
   );
-  const roomTypeOptions = useMemo(
-    () => roomTypesQuery.data?.roomTypes ?? [],
-    [roomTypesQuery.data],
-  );
   const isPending =
     residentsQuery.state === "loading" || roomTypesQuery.state === "loading";
   const isError = residentsQuery.state === "error" || roomTypesQuery.state === "error";
@@ -711,10 +703,10 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   const [fromForm, setFromForm] = useState<AdmissionForm | null>(null);
   const [formQrOpen, setFormQrOpen] = useState(false);
   const invalidate = useInvalidateResources();
-  /** "identify" asks for the resident ID first; "form" is the actual registration. */
-  const [addStep, setAddStep] = useState<"identify" | "form">("identify");
-  /** Room type drives the charges and the room list, so it is controlled. */
-  const [roomType, setRoomType] = useState("");
+  /** "form" is the registration; "identify" loads a HostelPalika ID card into it. */
+  const [addStep, setAddStep] = useState<"identify" | "form">("form");
+  /** Room, dates and money — the same block as the Check dialog. */
+  const terms = useIntakeTerms();
   /** Floors and numbered rooms, when the hostel keeps them (§3). */
   const roomLayout = usePortalResource<{
     rooms: { beds: number; floor: number; free: number; id: string; number: string; roomType: string }[];
@@ -742,23 +734,12 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
     },
     [residentsQuery, roomLayout],
   );
-  const numberedRooms = useMemo(
-    () =>
-      roomLayout.data?.tracking
-        ? roomLayout.data.rooms
-            .filter((room) => room.roomType === roomType)
-            .sort((left, right) => left.floor - right.floor || left.number.localeCompare(right.number))
-        : [],
-    [roomLayout.data, roomType],
-  );
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [moveOutResident, setMoveOutResident] = useState<Resident | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const workspaceHref = useWorkspaceHref();
   const [saveBusy, setSaveBusy] = useState(false);
-  // The check modal's two switches: an existing resident skips the first bills; the deposit is billed or only recorded.
-  const [livesHere, setLivesHere] = useState(false);
-  const [billDeposit, setBillDeposit] = useState(true);
+  const livesHere = terms.existing;
 
   const selectedResident =
     residents.find((resident) => resident.id === selectedResidentId) ?? residents[0];
@@ -796,6 +777,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         if (residents.length < 100) break;
       }
 
+
       await downloadTable(
         format,
         "residents",
@@ -812,6 +794,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         ],
         all.map((resident) => ({
           ...resident,
+          monthlyFee: resident.monthlyRent ?? "",
           moveInDate: resident.moveInDate?.slice(0, 10) ?? "",
           name: resident.fullName ?? `${resident.firstName} ${resident.lastName}`.trim(),
         })),
@@ -905,9 +888,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
     setLookupError("");
   }, []);
 
-  /** A Form QR row's Register: their own answers fill the form; staff pick the bed. */
-  /** The Charges block below re-quotes from this room type's rate card. */
-  const handleRoomTypeChange = setRoomType;
 
   const handleDeleteResident = useCallback(
     async (resident: Resident) => {
@@ -1014,42 +994,51 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
       // Typed by hand (no card, no Form QR): the admission-form answers on this screen.
       const manualDetails =
         prefill || fromForm ? undefined : detailsFromAnswers((key) => optionalField(form, `d.${key}`));
+      const { quote } = terms;
+      const problem = !terms.roomType
+        ? "Pick a room type."
+        : terms.rooms.length && !terms.roomId
+          ? "Pick their room."
+          : !quote
+            ? "Wait for the bill to load."
+            : terms.changed && terms.reason.trim().length < 3
+              ? "Say why the amount is different."
+              : null;
+      if (problem || !quote) {
+        toast.error({ title: problem ?? "Wait for the bill to load." });
+        return;
+      }
+      const moveInDate = isoDay(terms.moveIn);
+      const roomId = terms.roomId || undefined;
       // Already living here: the existing-residents sheet's path, billed from the paid-up day.
       if (livesHere) {
-        const charge = (key: string) => {
-          const value = optionalField(form, `charge.${key}`);
-          return value === undefined ? undefined : Number(value);
-        };
-        const roomId = optionalField(form, "roomId");
-
         setSaveBusy(true);
         try {
           await browserApi("/api/v1/hostel-admin/residents/existing/one", {
             body: JSON.stringify({
-              admissionFee: charge("admissionFee"),
-              billDeposit,
-              depositPaid: charge("depositAmount"),
+              admissionFee: quote.admissionFee,
+              admissionFormId: fromForm?.id,
+              billDeposit: terms.billDeposit,
+              depositPaid: quote.depositAmount,
               details: fromForm?.details ?? manualDetails,
               email: optionalField(form, "email") ?? "",
-              feeReason: optionalField(form, "feeReason"),
+              feeReason: terms.reason.trim() || undefined,
               fullName: `${field(form, "firstName")} ${field(form, "lastName")}`.trim(),
-              joinedDate: field(form, "moveInDate"),
-              paidThrough: optionalField(form, "paidThrough"),
+              paidThrough: isoDay(terms.paidThrough),
               phone: field(form, "phone"),
-              rentOverride: charge("monthlyFee") ?? null,
-              roomNumber: numberedRooms.find((room) => room.id === roomId)?.number ?? "",
-              roomType: field(form, "roomType"),
+              // Only a rent that differs from the rate card is an override (and needs a reason).
+              rentOverride: terms.amount(terms.rent) !== quote.standard?.monthlyRent ? terms.amount(terms.rent) ?? null : null,
+              roomNumber: terms.rooms.find((room) => room.id === roomId)?.number ?? "",
+              roomType: terms.roomType,
             }),
             method: "POST",
           });
           toast.success({ title: `${field(form, "firstName")} added` });
           invalidate("/api/v1/hostel-admin/residents*");
           formElement.reset();
-          setRoomType("");
-          setLivesHere(false);
-          setBillDeposit(true);
+          terms.reset();
           setShowAddForm(false);
-          setAddStep("identify");
+          setAddStep("form");
         } catch (caught) {
           toast.error({ title: caught instanceof Error ? caught.message : "Not added." });
         } finally {
@@ -1102,25 +1091,26 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
           body: JSON.stringify({
             // Only the charges the desk changed, each with the one reason — an
             // untouched charge is left to the rate card (docs/FIELD_FIXES_2026_10.md §2).
-            ...Object.fromEntries(
-              CHARGE_KEYS.flatMap((key) => {
-                const value = optionalField(form, `charge.${key}`);
-                return value === undefined ? [] : [[key, Number(value)]];
-              }),
-            ),
-            feeReason: optionalField(form, "feeReason"),
-            billDeposit,
+            ...(terms.changed
+              ? {
+                  admissionFee: terms.amount(terms.admission),
+                  depositAmount: terms.amount(terms.deposit),
+                  feeReason: terms.reason.trim(),
+                  monthlyFee: terms.amount(terms.rent),
+                }
+              : {}),
+            billDeposit: terms.billDeposit,
             billingCycle: optionalField(form, "billingCycle"),
             email: optionalField(form, "email"),
             firstName: field(form, "firstName"),
             lastName: field(form, "lastName"),
-            moveInDate: field(form, "moveInDate"),
+            moveInDate,
             phone: field(form, "phone"),
             referralCode: optionalField(form, "referralCode"),
             residentType: field(form, "residentType"),
             // The server decrements this room type's vacant-bed count.
-            roomType: field(form, "roomType"),
-            roomId: optionalField(form, "roomId"),
+            roomType: terms.roomType,
+            roomId,
             // The ID this intake was loaded from, when it was loaded from one.
             // It is how the server knows which account to turn into a resident
             // login — the email on the form is their profile address, which is
@@ -1185,11 +1175,11 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         }
 
         formElement.reset();
-        setRoomType("");
+        terms.reset();
         setShowAddForm(false);
-        setAddStep("identify");
+        setAddStep("form");
         // A later check-in day puts them in To check in, so that is the list to open.
-        if (movesInLater(field(form, "moveInDate"))) setStatusFilter("PENDING");
+        if (movesInLater(moveInDate)) setStatusFilter("PENDING");
         const referralNote = created.referral
           ? ` Credited to referral code ${created.referral.code}.`
           : "";
@@ -1242,8 +1232,8 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
            * until somebody marks them as living here, so the missing rent line is
            * explained rather than left as an absence.
            */
-          rentNote: movesInLater(field(form, "moveInDate"))
-            ? `They are in To check in until ${formatHostelDate(field(form, "moveInDate"))}. Rent is billed that day.`
+          rentNote: movesInLater(moveInDate)
+            ? `They are in To check in until ${formatHostelDate(moveInDate)}. Rent is billed that day.`
             : created.firstMonth && !created.firstMonth.raised
               ? "No rent is due yet — it is invoiced when they are marked as living here."
               : null,
@@ -1260,7 +1250,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         setSaveBusy(false);
       }
     },
-    [billDeposit, clearPrefill, fromForm, invalidate, livesHere, lookupId, numberedRooms, prefill, residentsQuery, roomTypesQuery],
+    [clearPrefill, fromForm, invalidate, livesHere, lookupId, prefill, residentsQuery, roomTypesQuery, terms],
   );
 
   return (
@@ -1323,10 +1313,9 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             </DropdownMenu>
             <RoleButton
               onClick={() => {
-                // Always reopen on the "ask for the resident ID" step — that is
-                // the fast path, and typing everything by hand is the fallback.
+                // Opens on the form itself; a HostelPalika ID card is a button inside it.
                 clearPrefill();
-                setAddStep("identify");
+                setAddStep("form");
                 setShowAddForm((value) => !value);
               }}
               tone="admin"
@@ -1373,20 +1362,24 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         <EaseBox open={addForm.shown}>
         <SectionCard
           actions={
-            <Button
-              className="size-8"
-              onClick={() => setShowAddForm(false)}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <X className="size-4" />
-            </Button>
-          }
-          description={
-            addStep === "identify"
-              ? "Start with the resident's ID — their saved details fill the form for you."
-              : undefined
+            <div className="flex items-center gap-1">
+              {addStep === "form" && !prefill && !fromForm ? (
+                <Button onClick={() => setAddStep("identify")} size="sm" type="button" variant="outline">
+                  <ScanLine className="size-4" />
+                  From HostelPalika ID card
+                </Button>
+              ) : null}
+              <Button
+                aria-label="Close"
+                className="size-8"
+                onClick={() => setShowAddForm(false)}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
           }
           title="Register a resident"
         >
@@ -1445,7 +1438,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 }}
                 type="button"
               >
-                They do not have one — enter the details manually
+                Back to the form
               </button>
             </div>
           ) : null}
@@ -1512,30 +1505,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             key={prefill ? `prefill-${lookupId}` : fromForm ? `form-${fromForm.id}` : "blank"}
             onSubmit={handleCreateResident}
           >
-            <div className="grid gap-3 rounded-xl bg-muted/40 p-4 sm:grid-cols-2">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Already lives here</p>
-                  <p className="text-xs text-muted-foreground">{livesHere ? "Billed from the day after Paid up to" : "New resident"}</p>
-                </div>
-                <Switch
-                  checked={livesHere}
-                  label="Already lives here"
-                  onChange={(on) => {
-                    setLivesHere(on);
-                    setBillDeposit(!on);
-                  }}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Put the deposit on the bill</p>
-                  <p className="text-xs text-muted-foreground">{billDeposit ? "Billed now" : "Recorded as collected"}</p>
-                </div>
-                <Switch checked={billDeposit} label="Put the deposit on the bill" onChange={setBillDeposit} />
-              </div>
-            </div>
-
             <FormSection title="Personal">
               <FormInput
                 defaultValue={prefill?.resident.firstName ?? fromForm?.firstName}
@@ -1559,18 +1528,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 defaultValue={prefill?.resident.email ?? (fromForm?.email || undefined)}
                 required={!prefill}
               />
-              {!prefill && !fromForm ? (
-                <>
-                  <FormInput label="Date of birth" name="d.dateOfBirth" required type="date" />
-                  <ChipField label="Gender" name="d.gender" options={GENDER_OPTIONS} required />
-                  <ChipField
-                    label="Blood group"
-                    name="d.bloodGroup"
-                    options={BLOOD_GROUPS.map((group) => [group, group] as const)}
-                  />
-                  <ChipField label="Food" name="d.food" options={FOOD_OPTIONS} />
-                </>
-              ) : null}
               <ChipField
                 defaultValue={prefill?.resident.residentType ?? fromForm?.residentType ?? "STUDENT"}
                 label="They are a"
@@ -1581,96 +1538,50 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             </FormSection>
 
 
-            <FormSection title="Room & stay">
-              <div className="grid gap-1">
-                <FormSelect
-                  label="Room type"
-                  name="roomType"
-                  onChange={(event) => handleRoomTypeChange(event.target.value)}
-                  required
-                  value={roomType}
-                >
-                  <option value="">
-                    {roomTypeOptions.length > 0
-                      ? "Select room type"
-                      : "No room types available"}
-                  </option>
-                  {roomTypeOptions.map((option) => (
-                    <option key={option.roomType} value={option.roomType}>
-                      {roomTypeLabel(option.roomType)} ({option.vacantBeds} vacant ·{" "}
-                      {currency(option.monthlyRent)}/mo)
-                    </option>
-                  ))}
-                </FormSelect>
-                {/* Only room types with a free bed are listed, so an empty
-                    dropdown means the hostel is full or has no types set up. */}
-                {roomTypeOptions.length === 0 && roomTypesQuery.state !== "loading" ? (
-                  <p className="text-[11px] font-normal text-amber-700 dark:text-amber-300">
-                    {roomTypesQuery.state === "error"
-                      ? "Room types could not be loaded."
-                      : "No vacant beds left. Add or update room types in Rooms & Beds."}
-                  </p>
+            <section className="space-y-2">
+              <h4 className="text-[15px] font-semibold text-foreground">Room &amp; bill</h4>
+              <div className="space-y-4 rounded-2xl border border-border bg-muted/30 p-4">
+                <IntakeTermsFields terms={terms} />
+                {!livesHere ? (
+                  <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                    <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
+                      <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
+                      <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
+                    </FormSelect>
+                    {/* Optional: credits the resident whose code brought this person
+                        in. A wrong code is rejected before the bed is taken. */}
+                    <FormInput label="Referral code" name="referralCode" placeholder="Optional" />
+                  </div>
                 ) : null}
               </div>
-              {numberedRooms.length > 0 ? (
-                <FormSelect label="Floor & room" name="roomId" required>
-                  <option value="">Pick their room</option>
-                  {numberedRooms.map((room) => (
-                    <option disabled={room.free <= 0} key={room.id} value={room.id}>
-                      {`Room ${room.number} · ${floorName(room.floor)} (${room.free > 0 ? `${room.free} of ${room.beds} free` : "full"})`}
-                    </option>
-                  ))}
-                </FormSelect>
-              ) : null}
-              <FormInput
-                hint="A later day keeps them in To check in; rent starts that day."
-                label="Check-in date"
-                name="moveInDate"
-                required
-                type="date"
-              />
-              {livesHere ? (
-                <FormInput hint="The last day already paid for; the rest of that month is billed prorated." label="Paid up to" name="paidThrough" type="date" />
-              ) : null}
-              <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
-                <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
-                <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
-              </FormSelect>
-              {/* Optional: credits the resident whose code brought this person
-                  in. A wrong code is rejected before the bed is taken. */}
-              <FormInput
-                label="Referral code"
-                name="referralCode"
-                placeholder="Optional"
-              />
-            </FormSection>
+            </section>
 
-            <FormSection title="Charges">
-              <ResidentCharges key={roomType} roomType={roomType} />
-            </FormSection>
             {/* A scanned card or a sent Form QR already answered all of this. */}
             {!prefill && !fromForm ? (
-              <div className="space-y-6 border-t border-border pt-6">
-                <div>
-                  <h3 className="text-base font-bold text-foreground">Optional</h3>
-                  <p className="text-xs text-muted-foreground">Leave these blank: the resident fills them in from their portal before their ID card is made.</p>
+              <details className="group rounded-2xl border border-dashed border-border p-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground">
+                  <span>
+                    More details
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Optional — the resident fills these in themselves before their portal opens.
+                    </span>
+                  </span>
+                  <Plus className="size-4 shrink-0 transition group-open:rotate-45" />
+                </summary>
+                <div className="mt-5 space-y-6">
+                  <DeskFiles />
+                  <AdmissionFields />
                 </div>
-                <DeskFiles />
-                <AdmissionFields />
-              </div>
+              </details>
             ) : null}
 
             <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end">
-              <p className="mr-auto text-xs text-muted-foreground">
-                {roomType
-                  ? roomType
-                  : "Pick a room type to see the charges."}
-              </p>
               <Button
                 onClick={() => {
                   setShowAddForm(false);
-                  setAddStep("identify");
+                  setAddStep("form");
                   clearPrefill();
+                  terms.reset();
                 }}
                 type="button"
                 variant="ghost"
@@ -1687,7 +1598,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 ) : (
                   <UserPlus className="size-4" />
                 )}
-                {saveBusy ? "Saving…" : "Save Resident"}
+                {saveBusy ? "Saving…" : terms.quote ? (terms.total ? `Add · bill ${rs(terms.total)}` : "Add · nothing billed") : "Add resident"}
               </RoleButton>
             </div>
           </form>
@@ -2031,7 +1942,11 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted-foreground">Monthly fee</dt>
                       <dd className="font-medium text-foreground">
-                        {currency(selectedResident.monthlyFee ?? 0)}
+                        {selectedResident.monthlyRent != null ? (
+                          currency(selectedResident.monthlyRent)
+                        ) : (
+                          <span className="font-normal text-muted-foreground">No rent set for this room type</span>
+                        )}
                       </dd>
                     </div>
                     {selectedResident.billsOn ? (

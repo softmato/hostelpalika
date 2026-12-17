@@ -140,7 +140,11 @@ func (s *Service) AddGuardian(ctx context.Context, id string, in GuardianIn, p *
 	if in.Email != "" {
 		row["email"] = strings.ToLower(in.Email)
 	}
-	return ordered.Map{{Key: "guardian", Value: serializeContact(row, guardianFields...)}, {Key: "resident", Value: Serialize(r)}}, nil
+	resident, err := s.serializeOne(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	return ordered.Map{{Key: "guardian", Value: serializeContact(row, guardianFields...)}, {Key: "resident", Value: resident}}, nil
 }
 
 // tellGuardian is notifyGuardianOfRegistration: never fails the request.
@@ -188,7 +192,11 @@ func (s *Service) AddEmergencyContact(ctx context.Context, id string, in Emergen
 	}
 	row := bson.M{"_id": _id, "hostelId": r.HostelID, "residentId": r.ID, "name": in.Name, "phone": in.Phone, "relation": in.Relation, "isPrimary": in.IsPrimary,
 		"createdAt": bson.NewDateTimeFromTime(t), "updatedAt": bson.NewDateTimeFromTime(t)}
-	return ordered.Map{{Key: "emergencyContact", Value: serializeContact(row, emergencyFields...)}, {Key: "resident", Value: Serialize(r)}}, nil
+	resident, err := s.serializeOne(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	return ordered.Map{{Key: "emergencyContact", Value: serializeContact(row, emergencyFields...)}, {Key: "resident", Value: resident}}, nil
 }
 
 // detailsContacts is detailsContacts (resident-details-form.ts): a form's family
@@ -395,7 +403,11 @@ func (s *Service) Update(ctx context.Context, id, hostelID string, in UpdateIn, 
 			up = *fresh
 		}
 	}
-	return ordered.Map{{Key: "resident", Value: Serialize(&up)}}, nil
+	row, err := s.serializeOne(ctx, &up)
+	if err != nil {
+		return nil, err
+	}
+	return ordered.Map{{Key: "resident", Value: row}}, nil
 }
 
 // hostelName is getHostelName.

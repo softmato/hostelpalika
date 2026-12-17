@@ -45,6 +45,13 @@ vi.mock("@/lib/db", () => ({
   connectToDatabase: serviceMocks.connectToDatabase,
 }));
 
+// A resident's `monthlyRent` reads this month's rate card: none on file here.
+vi.mock("@hostel/db/models/FeeSchedule", () => ({
+  FeeScheduleModel: {
+    findOne: () => ({ sort: () => ({ lean: async () => null }) }),
+  },
+}));
+
 vi.mock("@hostel/db/models/AuditLog", () => ({
   AuditLogModel: {
     create: serviceMocks.auditCreate,

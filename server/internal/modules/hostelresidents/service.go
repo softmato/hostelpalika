@@ -25,6 +25,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
@@ -142,8 +143,50 @@ func orDefault(p *string, def string) string {
 	return *p
 }
 
+// rentReader is rentReader: what each resident is billed a month — their special
+// fee, else this month's rate card for their room type (the lookup billing uses),
+// else nil when the card prices nothing for it. One rate-card read per hostel.
+func (s *Service) rentReader(ctx context.Context, rows ...*Resident) (func(*Resident) any, error) {
+	period, err := bs.CurrentPeriod(time.Now())
+	if err != nil {
+		return nil, err
+	}
+	schedules := map[bson.ObjectID]*finance.Schedule{}
+	for _, r := range rows {
+		if r.MonthlyFee != nil {
+			continue
+		}
+		if _, done := schedules[r.HostelID]; done {
+			continue
+		}
+		sched, err := finance.EffectiveSchedule(ctx, s.DB, r.HostelID, period)
+		if err != nil {
+			return nil, err
+		}
+		schedules[r.HostelID] = sched
+	}
+	return func(r *Resident) any {
+		if r.MonthlyFee != nil {
+			return *r.MonthlyFee
+		}
+		if rate := finance.RateForRoomType(schedules[r.HostelID], r.RoomType); rate != nil && rate.MonthlyAmount != nil {
+			return *rate.MonthlyAmount
+		}
+		return nil
+	}, nil
+}
+
+// serializeOne is serializeOne: Serialize with the resident's rent read.
+func (s *Service) serializeOne(ctx context.Context, r *Resident) (ordered.Map, error) {
+	rentOf, err := s.rentReader(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	return Serialize(r, rentOf(r)), nil
+}
+
 // Serialize is serializeResident, key for key.
-func Serialize(r *Resident) ordered.Map {
+func Serialize(r *Resident, monthlyRent any) ordered.Map {
 	day := finance.BillDay(r.billable())
 	if day == 0 {
 		day = 1
@@ -165,6 +208,7 @@ func Serialize(r *Resident) ordered.Map {
 		{Key: "isDemoData", Value: r.IsDemoData},
 		{Key: "lastName", Value: r.LastName},
 		{Key: "monthlyFee", Value: zeroIfNil(r.MonthlyFee)},
+		{Key: "monthlyRent", Value: monthlyRent},
 	}
 	if r.MonthlyFee == nil {
 		out = append(out, ordered.Pair{Key: "specialFee", Value: nil})

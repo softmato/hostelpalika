@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { bsDaysInMonth } from "@hostel/calendar/bs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -12,6 +13,7 @@ import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WalletMark } from "@/components/ui/wallet-mark";
 import { Text } from "@/components/ui/text";
@@ -91,7 +93,7 @@ export function CollectPayment({
   /** The bill whose fine is being waived; its form takes the sheet over. */
   const [waiving, setWaiving] = useState<{ fine: number; invoiceId: string; title: string } | null>(null);
   /** The bill being voided — the one whose link was tapped, never the month the sheet opened on. */
-  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; lines: BillLine[]; title: string } | null>(null);
+  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; lines: BillLine[]; period: string | null; title: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -169,14 +171,14 @@ export function CollectPayment({
   // Under the bill it cancels, named by it: the sheet lists several bills, and a void
   // that hit "the month this sheet opened on" cancelled one nobody was looking at.
   // Nothing paid only — the server refuses a bill with money on it.
-  const voidLink = (invoiceId: string, title: string, due: number, paid: number, lines?: BillLine[] | null) =>
+  const voidLink = (invoiceId: string, title: string, due: number, paid: number, lines?: BillLine[] | null, billPeriod: string | null = null) =>
     paid > 0 ? null : (
       <Pressable
         accessibilityLabel={`${lines?.length ? "Edit or void" : "Void"} ${title}`}
         accessibilityRole="button"
         className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
         hitSlop={4}
-        onPress={() => setVoiding({ amount: due, invoiceId, lines: lines ?? [], title })}
+        onPress={() => setVoiding({ amount: due, invoiceId, lines: lines ?? [], period: billPeriod, title })}
       >
         <Glyph color={colors.destructive} name="close-circle" size={16} />
         <Text className="text-destructive" variant="label">{lines?.length ? "Edit or void" : "Void this bill"}</Text>
@@ -198,7 +200,16 @@ export function CollectPayment({
         onWaiveFine={monthFine > 0 ? () => waive(bill.id, dates.period(period), monthFine) : undefined}
         paidAmount={month.paidAmount}
       />
-      {openUnpaid ? voidLink(bill.id, dates.period(period), month.dueAmount, month.paidAmount) : null}
+      {openUnpaid
+        ? voidLink(
+            bill.id,
+            dates.period(period),
+            month.dueAmount,
+            month.paidAmount,
+            month.lines ?? bill.lines,
+            ledger?.months.find((item) => item.invoiceId === bill.id)?.period ?? null,
+          )
+        : null}
     </View>
   ) : null;
 
@@ -314,8 +325,8 @@ export function CollectPayment({
                         paidAmount={item.paidAmount}
                       />
                     ) : null}
-                    {/* Joining charges can be edited; a month's rent is only voided. */}
-                    {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount, item.period ? null : lines)}
+                    {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
+                    {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount, lines, item.period ?? null)}
                   </View>
                 </View>
               );
@@ -521,6 +532,7 @@ function VoidBillForm({
   lines,
   onBack,
   onDone,
+  period,
   title,
 }: {
   amount: number;
@@ -528,6 +540,8 @@ function VoidBillForm({
   lines: BillLine[];
   onBack: () => void;
   onDone: () => void;
+  /** The bill's BS month ("2083-09"); null for joining charges. */
+  period: string | null;
   title: string;
 }) {
   const { colors } = useAppTheme();
@@ -538,6 +552,17 @@ function VoidBillForm({
   /** The deposit was collected before HostelPalika: off the bill, kept on the resident. */
   const [collected, setCollected] = useState(false);
   const trimmed = reason.trim();
+  // A month's rent can start part-way through: "billed from day 10" prorates the first editable line (as on the web).
+  const [fromDay, setFromDay] = useState(1);
+  const [bsYear, bsMonth] = (period ?? "").split("-").map(Number);
+  const monthDays = period && bsYear && bsMonth ? bsDaysInMonth(bsYear, bsMonth) : 0;
+  const rentAt = period ? lines.findIndex((line) => !LOCKED_BASIS.has(line.basis) && line.amount > 0) : -1;
+  const billFrom = (day: number) => {
+    setFromDay(day);
+    const full = lines[rentAt]?.amount ?? 0;
+    const prorated = Math.round((full * (monthDays - day + 1)) / monthDays);
+    setAmounts((current) => current.map((value, at) => (at === rentAt ? String(prorated) : value)));
+  };
   const deposit = lines.findIndex((line) => line.description === DEPOSIT_LINE);
   const editable = (line: BillLine) => !LOCKED_BASIS.has(line.basis) && line.amount >= 0;
   const typed = lines.map((line, index) => (editable(line) ? Number(amounts[index]) || 0 : line.amount));
@@ -589,6 +614,17 @@ function VoidBillForm({
       {lines.some(editable) ? (
         <View className="gap-3">
           <Text variant="caption">Edit an amount, or mark the deposit as collected.</Text>
+          {rentAt >= 0 && monthDays > 0 ? (
+            <Select
+              label="Billed from"
+              onChange={(day) => billFrom(Number(day))}
+              options={Array.from({ length: monthDays }, (_, at) => ({
+                label: at === 0 ? "The 1st (whole month)" : `Day ${at + 1} to ${monthDays}`,
+                value: String(at + 1),
+              }))}
+              value={String(fromDay)}
+            />
+          ) : null}
           {lines.map((line, index) =>
             editable(line) ? (
               <View className="gap-2" key={index}>

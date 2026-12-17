@@ -555,8 +555,12 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 			return nil, err
 		}
 	}
+	row, err := s.serializeOne(ctx, &out)
+	if err != nil {
+		return nil, err
+	}
 	return ordered.Map{{Key: "accountLink", Value: link.JSON()}, {Key: "admission", Value: admission}, {Key: "firstMonth", Value: first}, {Key: "howToPay", Value: howToPay},
-		{Key: "quote", Value: quote.JSON()}, {Key: "referral", Value: referral}, {Key: "resident", Value: Serialize(&out)}}, nil
+		{Key: "quote", Value: quote.JSON()}, {Key: "referral", Value: referral}, {Key: "resident", Value: row}}, nil
 }
 
 type roomPick struct {

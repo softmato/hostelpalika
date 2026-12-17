@@ -186,5 +186,9 @@ func (s *Service) UpdateStatus(ctx context.Context, id, hostelID, status string,
 		}
 	}
 	s.notifyStatusChanged(ctx, r.HostelID, r.Status, status, final.UserID)
-	return ordered.Map{{Key: "accountLink", Value: link.JSON()}, {Key: "firstMonth", Value: firstMonth}, {Key: "resident", Value: Serialize(final)}}, nil
+	row, err := s.serializeOne(ctx, final)
+	if err != nil {
+		return nil, err
+	}
+	return ordered.Map{{Key: "accountLink", Value: link.JSON()}, {Key: "firstMonth", Value: firstMonth}, {Key: "resident", Value: row}}, nil
 }
