@@ -30,16 +30,19 @@ function Field({
  * is the branch's own KYC, done from the branch once it exists.
  */
 export function BranchForm({
+  branch,
   main,
   onCancel,
   onFiled,
 }: {
+  /** A draft branch to edit; without it the form adds a new one. */
+  branch?: { branchLabel: string; id: string; name: string };
   main: { name: string };
   onCancel: () => void;
   onFiled: () => void;
 }) {
-  const [name, setName] = useState(main.name);
-  const [branchLabel, setBranchLabel] = useState("");
+  const [name, setName] = useState(branch?.name ?? main.name);
+  const [branchLabel, setBranchLabel] = useState(branch?.branchLabel ?? "");
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -59,6 +62,16 @@ export function BranchForm({
     setSaving(true);
     setError("");
     try {
+      if (branch) {
+        await browserApi(`/api/v1/hostel-admin/branches/${branch.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(parsed.data),
+        });
+        router.refresh();
+        toast.success({ title: `${parsed.data.branchLabel} saved` });
+        onFiled();
+        return;
+      }
       await browserApi("/api/v1/hostel-admin/branches", {
         method: "POST",
         body: JSON.stringify(parsed.data),
@@ -73,7 +86,7 @@ export function BranchForm({
       });
       onFiled();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not add the branch. Please try again.");
+      setError(cause instanceof Error ? cause.message : "Could not save the branch. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -81,7 +94,7 @@ export function BranchForm({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
-      <h2 className="text-xl font-bold text-foreground">New branch</h2>
+      <h2 className="text-xl font-bold text-foreground">{branch ? "Edit branch" : "New branch"}</h2>
       <p className="sr-only">
         Name the branch and give it a short label. Its KYC, done from the branch, covers
         the rest.
@@ -125,7 +138,7 @@ export function BranchForm({
             disabled={saving}
             className="inline-flex items-center gap-2 rounded-xl bg-brand-teal px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50"
           >
-            {saving ? "Adding…" : "Add branch"}
+            {saving ? "Saving…" : branch ? "Save" : "Add branch"}
             <CheckCircle2 className="size-4" />
           </button>
         </div>

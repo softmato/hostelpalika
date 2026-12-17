@@ -447,6 +447,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET PUT | `/api/v1/hostel-admin/bookings/short-stays` | requireHostelAdminPrincipal | etag | bookings, hostels |
 | ☑ | GET POST | `/api/v1/hostel-admin/branches` | requireHostelAdminPrincipal | etag | billing, hostels |
 | ☑ | GET | `/api/v1/hostel-admin/branches/:branchId` | requireHostelAdminPrincipal | etag | billing, hostels |
+| ☑ | DELETE | `/api/v1/hostel-admin/branches/:branchId` | requireHostelAdminPrincipal | — | billing, hostels |
 | ☑ | GET | `/api/v1/hostel-admin/branches/names` | requireHostelStaffPrincipal | etag | hostels |
 | ☑ | GET | `/api/v1/hostel-admin/branches/summary` | requireHostelAdminPrincipal | etag | hostels |
 | ☑ | GET PUT | `/api/v1/hostel-admin/branding` | requireHostelAdminPrincipal | etag | hostels |

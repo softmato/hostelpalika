@@ -68,6 +68,7 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.GET("/branches/names", authz.Use(a.Guards.RequireHostelStaff), httpx.ETag(), a.branchNames)
 	g.GET("/branches/:branchId", admin, httpx.ETag(), a.branchDetails)
 	g.PATCH("/branches/:branchId", admin, a.branchLabelPatch)
+	g.DELETE("/branches/:branchId", admin, a.branchDelete)
 	g.GET("/kyc", admin, httpx.ETag(), a.kycGet)
 	g.POST("/kyc", admin, a.kycAddDocuments)
 	g.POST("/kyc/copy-documents", admin, a.kycCopyDocuments)

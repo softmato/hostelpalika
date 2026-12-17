@@ -131,17 +131,65 @@ export async function listBranches(mainHostelId: string, principal: ApiPrincipal
 }
 
 /** Owner-only read, including branches whose registration is still pending. */
-/** Renames the short key a hostel in this group goes by ("Block B"). */
-export async function setBranchLabel(mainHostelId: string, branchId: string, label: string, principal: ApiPrincipal) {
+/**
+ * Renames the short key a hostel in this group goes by ("Block B"). A branch
+ * still in DRAFT can also take a new name — a live one is renamed through its
+ * profile, where the public listing follows.
+ */
+export async function setBranchLabel(
+  mainHostelId: string,
+  branchId: string,
+  label: string,
+  principal: ApiPrincipal,
+  name?: string,
+) {
   await connectToDatabase();
   const main = await resolveOwnedHostel(mainHostelId, principal.userId);
   if (!Types.ObjectId.isValid(branchId)) throw new BranchError("Branch not found.", "HOSTEL_NOT_FOUND", 404);
-  const done = await HostelModel.updateOne(
-    { _id: new Types.ObjectId(branchId), isDeleted: { $ne: true }, $or: [{ _id: main._id }, { parentHostelId: main._id }] },
-    { $set: { branchLabel: label, updatedBy: principal.userId } },
-  );
+  const filter = { _id: new Types.ObjectId(branchId), isDeleted: { $ne: true }, $or: [{ _id: main._id }, { parentHostelId: main._id }] };
+  if (name) {
+    const draft = await HostelModel.updateOne(
+      { ...filter, parentHostelId: main._id, status: "DRAFT" },
+      { $set: { branchLabel: label, name, updatedBy: principal.userId } },
+    );
+    if (!draft.matchedCount) throw new BranchError("Only a draft branch can be renamed here.", "BRANCH_NOT_DRAFT");
+    return { branchLabel: label, name };
+  }
+  const done = await HostelModel.updateOne(filter, { $set: { branchLabel: label, updatedBy: principal.userId } });
   if (!done.matchedCount) throw new BranchError("Branch not found.", "HOSTEL_NOT_FOUND", 404);
   return { branchLabel: label };
+}
+
+/**
+ * Removes a branch that never went live. Archived like any hostel and purged
+ * by the `hostel-purge` sweep at once — a draft has nothing to keep — and
+ * refused while it holds residents or is the hostel this session has open.
+ */
+export async function deleteDraftBranch(mainHostelId: string, branchId: string, principal: ApiPrincipal) {
+  await connectToDatabase();
+  const main = await resolveOwnedHostel(mainHostelId, principal.userId);
+  if (!Types.ObjectId.isValid(branchId)) throw new BranchError("Branch not found.", "HOSTEL_NOT_FOUND", 404);
+  if (principal.hostelIds[0] === branchId)
+    throw new BranchError("Switch to another hostel before deleting this branch.", "BRANCH_OPEN");
+  const id = new Types.ObjectId(branchId);
+  if (await ResidentModel.exists({ hostelId: id, isDeleted: { $ne: true } }))
+    throw new BranchError("This branch has residents. Move them out before deleting it.", "BRANCH_HAS_RESIDENTS");
+  const now = new Date();
+  const done = await HostelModel.updateOne(
+    { _id: id, isDeleted: { $ne: true }, parentHostelId: main._id, status: "DRAFT" },
+    { $set: { isDeleted: true, deletedAt: now, deletedBy: principal.userId, purgeScheduledAt: now, updatedBy: principal.userId } },
+  );
+  if (!done.matchedCount) throw new BranchError("Only a draft branch can be deleted.", "BRANCH_NOT_DRAFT", 404);
+  if (main.ownerId) await UserModel.updateOne({ _id: main.ownerId }, { $pull: { hostelIds: id } });
+  await AuditLogModel.create({
+    action: "HOSTEL_BRANCH_DELETED",
+    actorId: principal.userId,
+    entityId: branchId,
+    entityType: "Hostel",
+    hostelId: id,
+    metadata: { mainHostelId: main._id.toString() },
+  });
+  return { id: branchId };
 }
 
 export async function getBranchDetails(mainHostelId: string, branchId: string, principal: ApiPrincipal) {
