@@ -2209,10 +2209,14 @@
    [
     "number",
     1
+   ],
+   [
+    "roomType",
+    1
    ]
   ],
   "options": {
-   "name": "hostelId_1_number_1_live",
+   "name": "hostelId_1_number_1_roomType_1_live",
    "partialFilterExpression": {
     "isDeleted": false
    },
