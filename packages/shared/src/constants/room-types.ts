@@ -60,7 +60,7 @@ const BED_WORDS: Record<string, number> = { single: 1, double: 2, two: 2, triple
 export function bedsForRoomType(roomType: string) {
   if (BEDS_BY_ROOM_TYPE[roomType]) return BEDS_BY_ROOM_TYPE[roomType];
 
-  const counted = /(\d{1,2})/.exec(roomType);
+  const counted = /\b(\d{1,2})\b/.exec(roomType);
   if (counted) return Math.max(1, Number(counted[1]));
 
   const word = roomType.toLowerCase().split(/[^a-z]+/).find((part) => BED_WORDS[part]);

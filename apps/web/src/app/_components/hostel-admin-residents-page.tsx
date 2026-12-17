@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "@/components/ui/switch";
 import { MediaButton } from "@/components/media-lightbox";
 import { apiUrl } from "@/lib/api-url";
 import {
@@ -76,7 +77,7 @@ import { downloadTable, type TableFormat } from "@/lib/downloads/downloader";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { toast } from "@/stores/toast-store";
-import { isSignatureComplete, SIGNATURE_HEIGHT, SIGNATURE_WIDTH } from "@/lib/signature";
+import { SIGNATURE_HEIGHT, SIGNATURE_WIDTH } from "@/lib/signature";
 import { SignaturePad } from "@/components/signature-pad";
 import { ApplicantDocumentFields, ApplicantPhotoField, useApplicantUploads } from "./applicant-uploads";
 import { cn } from "@/lib/utils";
@@ -462,7 +463,7 @@ function AdmissionFields() {
         <FormInput label="How long in the hostel" name="d.stayDuration" placeholder="1 year" />
       </FormSection>
 
-      <FormSection title="Family *">
+      <FormSection title="Family">
         <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">
           At least one name with a contact no.
         </p>
@@ -487,7 +488,7 @@ function AdmissionFields() {
         <FormInput label="Any disease?" name="d.medicalNotes" placeholder="Optional" />
       </FormSection>
 
-      <FormSection title="Signature *">
+      <FormSection title="Signature">
         <div className="max-w-xl sm:col-span-2 lg:col-span-3">
           <SignaturePad onChange={setSignature} value={signature} />
           <input name="d.signature" type="hidden" value={signature} />
@@ -517,7 +518,7 @@ function DeskFiles() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <FormSection title="Photo *">
+      <FormSection title="Photo">
         <div className={wide}>
           <ApplicantPhotoField hint="Face clear and well lit." title="Take their photo" uploads={uploads} />
         </div>
@@ -531,18 +532,6 @@ function DeskFiles() {
       <input name="deskFilesProblem" type="hidden" value={uploads.problem(guardianRequired, false) ?? ""} />
     </div>
   );
-}
-
-/** What the ID card made from the desk's form still lacks (the server's `cardGap`, plus the photo). */
-function deskCardProblem(form: FormData): string | null {
-  const v = (key: string) => optionalField(form, key) ?? "";
-
-  if (!FAMILY.some(([key]) => v(`d.${key}Name`).length >= 2 && v(`d.${key}Phone`).replace(/\D/g, "").length >= 7)) {
-    return "Write a parent's name and contact no. — it is the guardian on their ID card.";
-  }
-  if (!isSignatureComplete(v("d.signature"))) return "Have them sign — the signature goes on their ID card.";
-
-  return v("deskFilesProblem") || null;
 }
 
 /**
@@ -767,6 +756,9 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   const { confirm, confirmDialog } = useConfirm();
   const workspaceHref = useWorkspaceHref();
   const [saveBusy, setSaveBusy] = useState(false);
+  // The check modal's two switches: an existing resident skips the first bills; the deposit is billed or only recorded.
+  const [livesHere, setLivesHere] = useState(false);
+  const [billDeposit, setBillDeposit] = useState(true);
 
   const selectedResident =
     residents.find((resident) => resident.id === selectedResidentId) ?? residents[0];
@@ -1022,10 +1014,47 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
       // Typed by hand (no card, no Form QR): the admission-form answers on this screen.
       const manualDetails =
         prefill || fromForm ? undefined : detailsFromAnswers((key) => optionalField(form, `d.${key}`));
-      const deskProblem = prefill || fromForm ? null : deskCardProblem(form);
+      // Already living here: the existing-residents sheet's path, billed from the paid-up day.
+      if (livesHere) {
+        const charge = (key: string) => {
+          const value = optionalField(form, `charge.${key}`);
+          return value === undefined ? undefined : Number(value);
+        };
+        const roomId = optionalField(form, "roomId");
 
-      if (deskProblem) {
-        toast.error({ title: deskProblem });
+        setSaveBusy(true);
+        try {
+          await browserApi("/api/v1/hostel-admin/residents/existing/one", {
+            body: JSON.stringify({
+              admissionFee: charge("admissionFee"),
+              billDeposit,
+              depositPaid: charge("depositAmount"),
+              details: fromForm?.details ?? manualDetails,
+              email: optionalField(form, "email") ?? "",
+              feeReason: optionalField(form, "feeReason"),
+              fullName: `${field(form, "firstName")} ${field(form, "lastName")}`.trim(),
+              joinedDate: field(form, "moveInDate"),
+              paidThrough: optionalField(form, "paidThrough"),
+              phone: field(form, "phone"),
+              rentOverride: charge("monthlyFee") ?? null,
+              roomNumber: numberedRooms.find((room) => room.id === roomId)?.number ?? "",
+              roomType: field(form, "roomType"),
+            }),
+            method: "POST",
+          });
+          toast.success({ title: `${field(form, "firstName")} added` });
+          invalidate("/api/v1/hostel-admin/residents*");
+          formElement.reset();
+          setRoomType("");
+          setLivesHere(false);
+          setBillDeposit(true);
+          setShowAddForm(false);
+          setAddStep("identify");
+        } catch (caught) {
+          toast.error({ title: caught instanceof Error ? caught.message : "Not added." });
+        } finally {
+          setSaveBusy(false);
+        }
         return;
       }
 
@@ -1080,6 +1109,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
               }),
             ),
             feeReason: optionalField(form, "feeReason"),
+            billDeposit,
             billingCycle: optionalField(form, "billingCycle"),
             email: optionalField(form, "email"),
             firstName: field(form, "firstName"),
@@ -1230,7 +1260,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
         setSaveBusy(false);
       }
     },
-    [clearPrefill, fromForm, invalidate, lookupId, prefill, residentsQuery, roomTypesQuery],
+    [billDeposit, clearPrefill, fromForm, invalidate, livesHere, lookupId, numberedRooms, prefill, residentsQuery, roomTypesQuery],
   );
 
   return (
@@ -1482,8 +1512,29 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             key={prefill ? `prefill-${lookupId}` : fromForm ? `form-${fromForm.id}` : "blank"}
             onSubmit={handleCreateResident}
           >
-            {/* A scanned card or a sent Form QR already answered everything but the room. */}
-            {!prefill && !fromForm ? <DeskFiles /> : null}
+            <div className="grid gap-3 rounded-xl bg-muted/40 p-4 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Already lives here</p>
+                  <p className="text-xs text-muted-foreground">{livesHere ? "Billed from the day after Paid up to" : "New resident"}</p>
+                </div>
+                <Switch
+                  checked={livesHere}
+                  label="Already lives here"
+                  onChange={(on) => {
+                    setLivesHere(on);
+                    setBillDeposit(!on);
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Put the deposit on the bill</p>
+                  <p className="text-xs text-muted-foreground">{billDeposit ? "Billed now" : "Recorded as collected"}</p>
+                </div>
+                <Switch checked={billDeposit} label="Put the deposit on the bill" onChange={setBillDeposit} />
+              </div>
+            </div>
 
             <FormSection title="Personal">
               <FormInput
@@ -1529,7 +1580,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
               />
             </FormSection>
 
-            {!prefill && !fromForm ? <AdmissionFields /> : null}
 
             <FormSection title="Room & stay">
               <div className="grid gap-1">
@@ -1579,6 +1629,9 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 required
                 type="date"
               />
+              {livesHere ? (
+                <FormInput hint="The last day already paid for; the rest of that month is billed prorated." label="Paid up to" name="paidThrough" type="date" />
+              ) : null}
               <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
                 <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
                 <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
@@ -1595,6 +1648,17 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             <FormSection title="Charges">
               <ResidentCharges key={roomType} roomType={roomType} />
             </FormSection>
+            {/* A scanned card or a sent Form QR already answered all of this. */}
+            {!prefill && !fromForm ? (
+              <div className="space-y-6 border-t border-border pt-6">
+                <div>
+                  <h3 className="text-base font-bold text-foreground">Optional</h3>
+                  <p className="text-xs text-muted-foreground">Leave these blank: the resident fills them in from their portal before their ID card is made.</p>
+                </div>
+                <DeskFiles />
+                <AdmissionFields />
+              </div>
+            ) : null}
 
             <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end">
               <p className="mr-auto text-xs text-muted-foreground">
