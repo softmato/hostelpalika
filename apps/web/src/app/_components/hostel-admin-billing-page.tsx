@@ -346,7 +346,7 @@ function UpgradeDialog({
     <Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{current ? "Upgrade your plan" : "Choose a plan"}</DialogTitle>
+          <DialogTitle>Upgrade your plan</DialogTitle>
           <DialogDescription>
             The new plan starts when it is paid, and its time is added after your current period.
           </DialogDescription>
@@ -754,27 +754,23 @@ function PlanCard({
           </span>
         ) : null}
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {isRunning(plan) ? null : <PayPlanButton />}
           {cancellable(plan) ? <CancelInvoiceButton onCancelled={onRaised} /> : null}
+          {/* One button to the plans: with nothing bought yet, it is the call to buy. */}
           <button
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-foreground transition hover:border-brand-teal/40"
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition",
+              canChoose
+                ? "bg-brand-teal text-white hover:brightness-110"
+                : "border border-border text-foreground hover:border-brand-teal/40",
+            )}
             onClick={() => setPlansOpen(true)}
             type="button"
           >
-            <LayoutList className="size-3.5" />
-            See plans
+            {canChoose ? <ArrowUpCircle className="size-3.5" /> : <LayoutList className="size-3.5" />}
+            {canChoose ? "Choose a plan" : "See plans"}
           </button>
-          {canChoose ? (
-            <button
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-teal px-3 text-xs font-bold text-white transition hover:brightness-110"
-              onClick={() => setUpgrading(true)}
-              type="button"
-            >
-              <ArrowUpCircle className="size-3.5" />
-              Choose a plan
-            </button>
-          ) : null}
           {/* The plan starts after the trial (servicePeriod), so nothing is lost by buying early. */}
           {canChoose && onTrial && days ? (
             <p className="basis-full text-right text-xs text-muted-foreground">

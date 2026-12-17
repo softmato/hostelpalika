@@ -19,6 +19,7 @@ import {
 import { normalizeBedType } from "@/lib/finance/bed-type";
 import { projectScheduleOntoListing } from "@/modules/finance/listing-projection.service";
 import { notifyRateCardChanged } from "@/modules/finance/rate-card-notify";
+import { applyRentChange } from "@/modules/finance/rent-change";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { assertWholeRupees, prorate } from "@/modules/finance/money";
 import { FeeScheduleModel } from "@hostel/db/models/FeeSchedule";
@@ -72,7 +73,16 @@ export type BillableResident = {
   moveInDate?: Date | null;
   moveOutDate?: Date | null;
   roomType?: string | null;
+  /** First day rent is owed when later than moving in (`Resident.billFrom`). */
+  billFrom?: Date | null;
 };
+
+/** The day billing counts from: the later of moving in and `billFrom`. */
+export function billStart(resident: Pick<BillableResident, "billFrom" | "moveInDate">): Date | null | undefined {
+  const { billFrom, moveInDate } = resident;
+
+  return billFrom && (!moveInDate || billFrom > moveInDate) ? billFrom : moveInDate;
+}
 
 /**
  * Where the number on a rent line came from.
@@ -622,32 +632,42 @@ export async function createFeeSchedule(
    */
   const inEffect = await getEffectiveSchedule(hostelId, bsPeriodOf(new Date()));
   let displaced: "CLOSE" | "DELETE" | null = null;
+  /** The card `displaced` acts on, and booked cards dropped with it. */
+  let retiring = current;
+  let booked: Types.ObjectId[] = [];
 
-  if (current && input.startsToday) {
+  if (input.startsToday) {
     /*
-     * From today: the card in force is closed at the end of last month and the
+     * From today: the card billing now is closed at the end of last month and the
      * new one prices every bill this month that is not raised yet. Raised bills
-     * keep their amount. A future card or a card already started this month that
-     * has priced a bill is in the way, and is not silently overwritten.
+     * keep their amount. Rates booked for a later month have not started, so these
+     * replace them (the screen says so before saving). A card that started this
+     * month and has priced a bill is not overwritten.
      */
-    const currentStart = hostelMonthStart(current.effectiveFrom);
+    retiring = inEffect;
+    booked = (
+      await FeeScheduleModel.find({
+        effectiveFrom: { $gt: bsPeriodBounds(bsPeriodOf(new Date())).end },
+        hostelId,
+      }).lean<FeeScheduleRecord[]>()
+    ).map((card) => card._id);
 
-    if (currentStart > thisMonth) {
+    if (booked.length && (await InvoiceModel.exists({ "lines.feeScheduleId": { $in: booked } }))) {
       throw new FinanceServiceError(
-        `A rate change is already set for ${formatBsPeriod(bsPeriodOf(current.effectiveFrom))}. Change that one, or start next month.`,
-        "FEE_SCHEDULE_MISSING",
+        "The booked rates have already priced a bill. Change those instead.",
+        "FEE_SCHEDULE_MONTH_LOCKED",
       );
     }
 
-    if (currentStart.getTime() === thisMonth.getTime()) {
-      if (await InvoiceModel.exists({ "lines.feeScheduleId": current._id })) {
+    if (retiring && hostelMonthStart(retiring.effectiveFrom).getTime() === thisMonth.getTime()) {
+      if (await InvoiceModel.exists({ "lines.feeScheduleId": retiring._id })) {
         throw new FinanceServiceError(
           "Rates already changed this month. Start these next month.",
           "FEE_SCHEDULE_MONTH_LOCKED",
         );
       }
       displaced = "DELETE";
-    } else {
+    } else if (retiring) {
       displaced = "CLOSE";
     }
   } else if (current) {
@@ -695,11 +715,15 @@ export async function createFeeSchedule(
    * the hostel with no open card to bill from.
    */
   const created = (await inTransaction(async () => {
-    if (current && displaced === "DELETE") {
-      await FeeScheduleModel.deleteOne({ _id: current._id });
-    } else if (current && displaced === "CLOSE") {
+    if (booked.length) {
+      await FeeScheduleModel.deleteMany({ _id: { $in: booked } });
+    }
+
+    if (retiring && displaced === "DELETE") {
+      await FeeScheduleModel.deleteOne({ _id: retiring._id });
+    } else if (retiring && displaced === "CLOSE") {
       await FeeScheduleModel.updateOne(
-        { _id: current._id },
+        { _id: retiring._id },
         { $set: { effectiveTo: dayBefore(effectiveFrom) } },
       );
     }
@@ -724,6 +748,18 @@ export async function createFeeSchedule(
    */
   await projectScheduleOntoListing(hostelId, { admissionFee: input.admissionFee, formFee: input.formFee ?? 0, rates });
 
+  // Allowed to fail the request: money left uncorrected must not look corrected.
+  const bills =
+    input.startsToday && input.updateBills && inEffect
+      ? await applyRentChange({
+          hostelId,
+          includePaid: Boolean(input.includePaid),
+          next: created,
+          previous: inEffect,
+          principal,
+        })
+      : [];
+
   /*
    * And the residents whose rent this just changed.
    *
@@ -732,6 +768,7 @@ export async function createFeeSchedule(
    * whose own room type moved are written to — see `notifyRateCardChanged`.
    */
   await notifyRateCardChanged({
+    changes: bills,
     // Residents already billed this month pay the new rent from next month.
     effectiveFrom: input.startsToday
       ? bsPeriodBounds(addBsMonths(bsPeriodOf(new Date()), 1)).start
@@ -753,7 +790,7 @@ export async function createFeeSchedule(
     source: "FEE_SCHEDULE_EDITOR",
   });
 
-  return created;
+  return { bills, schedule: created };
 }
 
 /**

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -41,12 +42,10 @@ func (p *Public) Register(v1 *gin.RouterGroup) {
 	v1.GET("/public/join-requests/me", httpx.ETag(), MyJoinRequest(p.DB, p.Guards))
 	v1.GET("/public/admission-form/:token", httpx.ETag(), p.admissionPage)
 	v1.POST("/public/admission-form/:token", p.admissionSubmit)
+	v1.GET("/public/admission-form/:token/check", p.admissionCheck)
 	v1.GET("/public/join/:token", httpx.ETag(), p.joinGet)
 	v1.POST("/public/join/:token", p.joinSend)
 }
-
-// maxWaiting is MAX_WAITING: forms waiting at once.
-const maxWaiting = 60
 
 func admissionErr(status int, code, msg string) *httpx.Error {
 	return httpx.NewError(status, code, msg, nil)
@@ -112,6 +111,9 @@ type admissionIn struct {
 	details                                 ordered.Map
 	photo                                   docIn
 	docs                                    []docIn
+	// livesHere: "I already live in this hostel" — staff add them as an existing resident.
+	livesHere bool
+	roomNote  string
 }
 
 var (
@@ -161,6 +163,9 @@ func parseAdmission(body any) (admissionIn, error) {
 		}
 		f.Size("documents", len(items), 0, 4, "", aborted)
 	}
+	no := false
+	in.livesHere, _ = f.Bool("livesHere", true, &no)
+	in.roomNote, _ = f.Str("roomNote", valid.S{Opt: true, Trim: true, Max: 40})
 	if b, _ := f.M["agreed"].(bool); !b && f.M != nil {
 		f.Is.Add("agreed", "Tick that you agree to the hostel's rules.")
 	}
@@ -261,7 +266,7 @@ func (p *Public) admissionSubmit(c *gin.Context) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	fields := bson.D{{Key: "detailsData", Value: sealed}, {Key: "documents", Value: claimed}, {Key: "photoAssetId", Value: photoID},
 		{Key: "email", Value: in.email}, {Key: "firstName", Value: in.first}, {Key: "lastName", Value: in.last}, {Key: "phone", Value: in.phone},
-		{Key: "residentType", Value: in.residentType}, {Key: "submittedAt", Value: now}}
+		{Key: "residentType", Value: in.residentType}, {Key: "submittedAt", Value: now}, {Key: "livesHere", Value: in.livesHere}, {Key: "roomNote", Value: in.roomNote}}
 	if principal != nil {
 		uid, err := bson.ObjectIDFromHex(principal.UserID)
 		if err != nil {
@@ -279,15 +284,8 @@ func (p *Public) admissionSubmit(c *gin.Context) {
 		return
 	}
 	if res.Err() == mongo.ErrNoDocuments {
-		waiting, err := forms.CountDocuments(c, bson.D{{Key: "hostelId", Value: link.HostelID}, {Key: "status", Value: "PENDING"}})
-		if err != nil {
-			httpx.Fail(c, err)
-			return
-		}
-		if waiting >= maxWaiting {
-			httpx.Fail(c, admissionErr(http.StatusConflict, "ADMISSION_FORM_FULL", "This hostel has too many forms waiting. Ask them at the desk."))
-			return
-		}
+		// No cap on waiting forms (owner, 2026-12-16): one QR for everyone, and the
+		// same phone sending again replaces its own form above.
 		doc := bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "hostelId", Value: link.HostelID}}
 		if principal == nil {
 			doc = append(doc, bson.E{Key: "userId", Value: nil})
@@ -324,4 +322,64 @@ func (p *Public) tellStaff(ctx context.Context, hostelID bson.ObjectID, name, fo
 			return
 		}
 	}
+}
+
+// phoneVariants is the ways one Nepali number is commonly written, for an exact match.
+func phoneVariants(raw string) bson.A {
+	digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, raw)
+	out := bson.A{valid.Trim(raw)}
+	if len(digits) >= 10 {
+		last := digits[len(digits)-10:]
+		out = append(out, last, "+977"+last, "+977 "+last, "977"+last)
+	}
+	return out
+}
+
+// admissionCheck answers the form while it is being filled: is this phone or email
+// already a resident of this hostel, or already waiting? It only ever speaks about
+// the hostel whose QR was scanned, never where else someone lives.
+func (p *Public) admissionCheck(c *gin.Context) {
+	if err := p.Limiter.Check(c, "admission-form-check", 60, p.Limiter.FormWindow); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	link, _, err := p.openLink(c, c.Param("token"))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	living := bson.D{{Key: "hostelId", Value: link.HostelID}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "MOVED_OUT"}}}}
+	var phoneMsg, emailMsg any
+	if raw := valid.Trim(c.Query("phone")); len(raw) >= 7 && len(raw) <= 24 {
+		variants := phoneVariants(raw)
+		n, err := p.DB.Collection("residents").CountDocuments(c, append(living, bson.E{Key: "phone", Value: bson.D{{Key: "$in", Value: variants}}}), options.Count().SetLimit(1))
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if n > 0 {
+			phoneMsg = "This number is already a resident here. Ask the hostel desk."
+		} else if n, err = p.DB.Collection("admissionforms").CountDocuments(c, bson.D{{Key: "hostelId", Value: link.HostelID}, {Key: "phone", Value: bson.D{{Key: "$in", Value: variants}}}, {Key: "status", Value: "PENDING"}}, options.Count().SetLimit(1)); err != nil {
+			httpx.Fail(c, err)
+			return
+		} else if n > 0 {
+			phoneMsg = "You already sent a form from this number. Sending again replaces it."
+		}
+	}
+	if raw := strings.ToLower(valid.Trim(c.Query("email"))); raw != "" && len(raw) <= 160 && strings.Contains(raw, "@") {
+		n, err := p.DB.Collection("residents").CountDocuments(c, append(living, bson.E{Key: "email", Value: raw}), options.Count().SetLimit(1))
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if n > 0 {
+			emailMsg = "This email already belongs to a resident here. Use your own email."
+		}
+	}
+	httpx.OK(c, ordered.Map{{Key: "email", Value: emailMsg}, {Key: "phone", Value: phoneMsg}}, "Checked")
 }

@@ -31,6 +31,7 @@ import {
   updateJoinLink,
 } from "@/modules/residents/resident-join.service";
 import { markAdmissionFormAdded } from "@/modules/residents/admission-form.service";
+import { type FormTerms, joiningForExisting, paidThroughTerms, pickTerms } from "@/modules/residents/form-terms";
 import { cardFromAdmissionForm } from "@/modules/residents/card-from-form";
 import {
   linkResidentAccount,
@@ -46,6 +47,9 @@ import { sealDetails } from "@/modules/residents/resident-details";
 import { hostelStaffScope } from "@/modules/residents/hostel-staff-scope";
 import { assertAgentFiledHostel } from "@/modules/team/team.service";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { EmergencyContactModel } from "@hostel/db/models/EmergencyContact";
+import { GuardianModel } from "@hostel/db/models/Guardian";
+import { detailsContacts } from "@/lib/residents/resident-details-form";
 
 /**
  * The existing-residents routes, written once and mounted twice
@@ -132,11 +136,35 @@ function handlers(resolve: Resolve) {
       POST: async (request: NextRequest, context: RouteContext) => {
         try {
           const { hostelId, principal } = await resolve(request, context);
-          const { admissionFormId, details, documents, photo, userResidentId, ...row } =
-            scannedExistingResidentSchema.parse(await request.json());
+          const {
+            admissionFee,
+            admissionFormId,
+            billDeposit,
+            details,
+            documents,
+            feeReason,
+            paidThrough,
+            photo,
+            rentOverride,
+            userResidentId,
+            ...row
+          } = scannedExistingResidentSchema.parse(await request.json());
+          const terms = pickTerms({ admissionFee, billDeposit, feeReason, paidThrough, rentOverride });
+
+          if (terms?.paidThrough) {
+            const { billFrom, paidTill } = paidThroughTerms(terms.paidThrough);
+
+            row.paidTill = paidTill;
+            terms.billFrom = billFrom;
+          }
+
           const photoAssetId = photo ? await claimApplicantPhoto(photo, hostelId) : null;
           const scans = documents ? await claimAdmissionDocuments(documents, hostelId) : [];
-          const added = await addScannedExistingResident(hostelId, row, userResidentId, principal);
+          const added = await addScannedExistingResident(hostelId, row, userResidentId, principal, terms);
+          const joining =
+            added.residentId && terms
+              ? await joiningForExisting(hostelId, added.residentId, row.depositPaid, terms, principal)
+              : undefined;
           const detailsData = sealDetails(details);
 
           if (added.residentId && (detailsData || photoAssetId)) {
@@ -148,6 +176,17 @@ function handlers(resolve: Resolve) {
 
           if (added.residentId && scans.length) {
             await saveResidentDocuments(new Types.ObjectId(added.residentId), hostelId, scans, principal.userId);
+          }
+
+          if (added.residentId && terms && details) {
+            // The Check screen: their family and local guardian from the form, as registering does.
+            const contacts = detailsContacts(details);
+            const owner = { hostelId, residentId: new Types.ObjectId(added.residentId) };
+
+            await Promise.all([
+              GuardianModel.insertMany(contacts.guardians.map((guardian) => ({ ...guardian, ...owner }))),
+              contacts.emergencyContact ? EmergencyContactModel.create({ ...contacts.emergencyContact, ...owner }) : null,
+            ]).catch(() => undefined);
           }
 
           if (added.residentId && admissionFormId) {
@@ -171,7 +210,7 @@ function handlers(resolve: Resolve) {
             }
           }
 
-          return successResponse(added, "Resident added");
+          return successResponse(joining ? { ...added, joining } : added, "Resident added");
         } catch (error) {
           return handleRouteError(error);
         }
@@ -263,7 +302,13 @@ export const hostelStaffJoin = {
 
         return decision.action === "add"
           ? successResponse(
-              await addJoinRequest(hostelId, requestId ?? "", principal, decision.roomNumber),
+              await addJoinRequest(
+                hostelId,
+                requestId ?? "",
+                principal,
+                decision.roomNumber,
+                staffTerms(decision),
+              ),
               "Resident added",
             )
           : successResponse(
@@ -276,3 +321,11 @@ export const hostelStaffJoin = {
     },
   },
 };
+
+/** The Check screen's figures on a join request's Add; null from an older client. */
+function staffTerms(decision: { depositPaid?: number | null; roomType?: string } & FormTerms) {
+  const { depositPaid, roomType, ...rest } = decision as typeof decision & { action?: string; roomNumber?: string };
+  const terms = pickTerms(rest);
+
+  return terms ? { depositPaid, roomType, terms } : null;
+}

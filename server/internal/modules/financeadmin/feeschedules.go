@@ -198,6 +198,9 @@ type scheduleInput struct {
 	// Today starts the rents this month for every bill not raised yet (owner,
 	// 2026-11-16); raised bills keep their amount.
 	Today bool
+	// UpdateBills puts the new rent on raised bills; IncludePaid lets a rise reach
+	// bills that already have money on them (owner, 2026-12-16).
+	UpdateBills, IncludePaid bool
 }
 
 var (
@@ -208,62 +211,92 @@ var (
 // createSchedule is createFeeSchedule. Retiring the open card and inserting its
 // successor is one transaction: TS deleted or closed the old card first, so a
 // failed insert left the hostel with no rate card at all (FIN-7).
-func (h *Handler) createSchedule(ctx context.Context, hostel bson.ObjectID, in scheduleInput, p *authz.Principal) (bson.Raw, error) {
+func (h *Handler) createSchedule(ctx context.Context, hostel bson.ObjectID, in scheduleInput, p *authz.Principal) (created bson.Raw, bills []ledger.RentBillChange, err error) {
+	bills = []ledger.RentBillChange{}
 	now := time.Now()
 	from, err := bs.MonthStart(in.From)
 	if err != nil {
-		return nil, err
+		return
 	}
 	thisMonth, err := bs.MonthStart(now)
 	if err != nil {
-		return nil, err
+		return
 	}
 	if in.Today {
 		from = thisMonth
 	}
 	current, err := h.loadSchedule(ctx, bson.D{{Key: "effectiveTo", Value: nil}, {Key: "hostelId", Value: hostel}})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	period, err := bs.PeriodOf(now)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	inEffect, err := finance.EffectiveSchedule(ctx, h.DB, hostel, period)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var retire bson.D // nil: nothing; else the write on current
+	var retire bson.D // nil: nothing; else the write on retiring
 	replace := false
-	if current != nil {
-		curStart, err := bs.MonthStart(current.From)
+	retiring, booked := current, bson.A{}
+	if in.Today {
+		// The card billing now is retired. Rates booked for a later month have
+		// not started, so these replace them (the screen says so before saving).
+		b, err := bs.PeriodBounds(period)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		switch {
-		case in.Today && curStart.After(thisMonth):
-			return nil, finance.Err("FEE_SCHEDULE_MISSING", "A rate change is already set for "+bs.FormatPeriod(mustPeriod(current.From))+". Change that one, or start next month.")
-		case in.Today && curStart.Equal(thisMonth):
-			used, err := h.DB.Collection("invoices").CountDocuments(ctx, bson.D{{Key: "lines.feeScheduleId", Value: current.ID}})
+		later, err := h.loadSchedules(ctx, bson.D{{Key: "effectiveFrom", Value: bson.D{{Key: "$gt", Value: b.End}}}, {Key: "hostelId", Value: hostel}})
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, s := range later {
+			booked = append(booked, s.ID)
+		}
+		if len(booked) > 0 {
+			used, err := h.DB.Collection("invoices").CountDocuments(ctx, bson.D{{Key: "lines.feeScheduleId", Value: bson.D{{Key: "$in", Value: booked}}}})
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if used > 0 {
-				return nil, finance.Err("FEE_SCHEDULE_MONTH_LOCKED", "Rates already changed this month. Start these next month.")
+				return nil, nil, finance.Err("FEE_SCHEDULE_MONTH_LOCKED", "The booked rates have already priced a bill. Change those instead.")
+			}
+		}
+		retiring = nil
+		if inEffect != nil {
+			if retiring, err = h.loadSchedule(ctx, bson.D{{Key: "_id", Value: inEffect.ID}}); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	if retiring != nil {
+		curStart, err := bs.MonthStart(retiring.From)
+		if err != nil {
+			return nil, nil, err
+		}
+		switch {
+		case in.Today && curStart.Equal(thisMonth):
+			used, err := h.DB.Collection("invoices").CountDocuments(ctx, bson.D{{Key: "lines.feeScheduleId", Value: retiring.ID}})
+			if err != nil {
+				return nil, nil, err
+			}
+			if used > 0 {
+				return nil, nil, finance.Err("FEE_SCHEDULE_MONTH_LOCKED", "Rates already changed this month. Start these next month.")
 			}
 			replace = true
 		case in.Today:
 			retire = bson.D{{Key: "$set", Value: bson.D{{Key: "effectiveTo", Value: from.Add(-24 * time.Hour)}, {Key: "updatedAt", Value: nowMS()}}}}
 		case !from.After(thisMonth):
-			return nil, errMonthLocked
+			return nil, nil, errMonthLocked
 		case from.Equal(curStart):
 			replace = true
-		case from.Before(current.From):
-			label := bs.FormatPeriod(mustPeriod(current.From))
+		case from.Before(retiring.From):
+			label := bs.FormatPeriod(mustPeriod(retiring.From))
 			if label == "" {
-				label = current.From.UTC().Format("2006-01-02")
+				label = retiring.From.UTC().Format("2006-01-02")
 			}
-			return nil, finance.Err("FEE_SCHEDULE_MISSING", "The rate card already changes in "+label+". Replace that one, or pick a later month.")
+			return nil, nil, finance.Err("FEE_SCHEDULE_MISSING", "The rate card already changes in "+label+". Replace that one, or pick a later month.")
 		default:
 			retire = bson.D{{Key: "$set", Value: bson.D{{Key: "effectiveTo", Value: from.Add(-24 * time.Hour)}, {Key: "updatedAt", Value: nowMS()}}}}
 		}
@@ -295,12 +328,17 @@ func (h *Handler) createSchedule(ctx context.Context, hostel bson.ObjectID, in s
 	doc = append(doc, bson.E{Key: "createdAt", Value: at}, bson.E{Key: "updatedAt", Value: at}, bson.E{Key: "__v", Value: 0})
 	err = appmongo.InTx(ctx, h.DB, func(ctx context.Context) error {
 		col := h.DB.Collection("feeschedules")
+		if len(booked) > 0 {
+			if _, err := col.DeleteMany(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: booked}}}}); err != nil {
+				return err
+			}
+		}
 		if replace {
-			if _, err := col.DeleteOne(ctx, bson.D{{Key: "_id", Value: current.ID}}); err != nil {
+			if _, err := col.DeleteOne(ctx, bson.D{{Key: "_id", Value: retiring.ID}}); err != nil {
 				return err
 			}
 		} else if retire != nil {
-			if _, err := col.UpdateOne(ctx, bson.D{{Key: "_id", Value: current.ID}}, retire); err != nil {
+			if _, err := col.UpdateOne(ctx, bson.D{{Key: "_id", Value: retiring.ID}}, retire); err != nil {
 				return err
 			}
 		}
@@ -308,9 +346,19 @@ func (h *Handler) createSchedule(ctx context.Context, hostel bson.ObjectID, in s
 		return err
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	h.projectOntoListing(ctx, hostel, in.Admission, &form, in.Rates)
+	// Allowed to fail the request: money left uncorrected must not look corrected.
+	if in.Today && in.UpdateBills && inEffect != nil {
+		var next finance.Schedule
+		if err = h.DB.Collection("feeschedules").FindOne(ctx, bson.D{{Key: "_id", Value: id}}).Decode(&next); err != nil {
+			return
+		}
+		if bills, err = h.Ledger.ApplyRentChange(ctx, hostel, &next, inEffect, in.IncludePaid, p); err != nil {
+			return
+		}
+	}
 	if inEffect != nil {
 		notice := from
 		if in.Today {
@@ -319,16 +367,17 @@ func (h *Handler) createSchedule(ctx context.Context, hostel bson.ObjectID, in s
 				notice = next
 			}
 		}
-		h.notifyRateCard(ctx, hostel, notice, inEffect.Rates, in.Rates)
+		h.notifyRateCard(ctx, hostel, notice, inEffect.Rates, in.Rates, bills)
 	}
 	before := int64(0)
 	if current != nil {
 		before = totalOfRates(current.Rates)
 	}
 	if err := h.auditSchedule(ctx, p, audit.Finance{Action: "FEE_SCHEDULE_CREATED", AmountAfter: totalOfRates(in.Rates), AmountBefore: before, EntityID: id.Hex(), EntityType: "FeeSchedule", HostelID: hostel, Source: "FEE_SCHEDULE_EDITOR"}); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return h.DB.Collection("feeschedules").FindOne(ctx, bson.D{{Key: "_id", Value: id}}).Raw()
+	created, err = h.DB.Collection("feeschedules").FindOne(ctx, bson.D{{Key: "_id", Value: id}}).Raw()
+	return
 }
 
 func mustPeriod(t time.Time) string { p, _ := bs.PeriodOf(t); return p }
@@ -432,7 +481,7 @@ func numberOf(v any) (int64, bool) {
 
 // notifyRateCard is notifyRateCardChanged: each live resident whose room type's
 // rent moves hears the new figure. Failures are logged, never thrown.
-func (h *Handler) notifyRateCard(ctx context.Context, hostel bson.ObjectID, from time.Time, previous []finance.Rate, rates []rateDoc) {
+func (h *Handler) notifyRateCard(ctx context.Context, hostel bson.ObjectID, from time.Time, previous []finance.Rate, rates []rateDoc, changes []ledger.RentBillChange) {
 	if h.Ledger == nil || h.Ledger.Notify == nil {
 		return
 	}
@@ -461,14 +510,16 @@ func (h *Handler) notifyRateCard(ctx context.Context, hostel bson.ObjectID, from
 		slog.WarnContext(ctx, "rate_card_notification_failed", "hostelId", hostel.Hex(), "error", err)
 	}
 	cur, err := h.DB.Collection("residents").Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}, {Key: "status", Value: "ACTIVE"}, {Key: "userId", Value: bson.D{{Key: "$ne", Value: nil}}}},
-		options.Find().SetProjection(bson.D{{Key: "roomType", Value: 1}, {Key: "userId", Value: 1}}))
+		options.Find().SetProjection(bson.D{{Key: "monthlyFee", Value: 1}, {Key: "roomType", Value: 1}, {Key: "userId", Value: 1}}))
 	if err != nil {
 		warn(err)
 		return
 	}
 	var rows []struct {
-		RoomType string         `bson:"roomType"`
-		UserID   *bson.ObjectID `bson:"userId"`
+		ID         bson.ObjectID  `bson:"_id"`
+		MonthlyFee *float64       `bson:"monthlyFee"`
+		RoomType   string         `bson:"roomType"`
+		UserID     *bson.ObjectID `bson:"userId"`
 	}
 	if err := cur.All(ctx, &rows); err != nil || len(rows) == 0 {
 		if err != nil {
@@ -505,6 +556,15 @@ func (h *Handler) notifyRateCard(ctx context.Context, hostel bson.ObjectID, from
 	if month == "" {
 		month = from.UTC().Format("2006-01-02")
 	}
+	residentIDs := bson.A{}
+	for _, r := range rows {
+		residentIDs = append(residentIDs, r.ID)
+	}
+	billLines, err := h.currentBillLines(ctx, hostel, residentIDs, changes)
+	if err != nil {
+		warn(err)
+		return
+	}
 	for _, r := range rows {
 		if r.UserID == nil || r.RoomType == "" || !live[*r.UserID] {
 			continue
@@ -526,11 +586,91 @@ func (h *Handler) notifyRateCard(ctx context.Context, hostel bson.ObjectID, from
 		if next > current {
 			title = "Your rent is going up"
 		}
+		for _, c := range changes {
+			if c.ResidentID == r.ID.Hex() && !c.Kept && had {
+				body = "Your rent is now Rs " + money.GroupUS(next) + " a month (was Rs " + money.GroupUS(current) + ")."
+				break
+			}
+		}
+		if r.MonthlyFee != nil {
+			title = "Room rates changed"
+			body = "The room rate at " + name + " changed. Your own fee of Rs " + money.GroupUS(int64(*r.MonthlyFee)) + " a month stays the same."
+		}
+		if line := billLines[r.ID]; line != "" {
+			body += " " + line
+		}
 		if _, err := h.Ledger.Notify.CreateInApp(ctx, notifications.Input{Body: body, Category: "PAYMENT", Data: ordered.Map{{Key: "effectiveFrom", Value: httpx.ISO(from)}, {Key: "roomType", Value: r.RoomType}},
 			HostelID: hostel.Hex(), Priority: "NORMAL", Title: title, UserID: r.UserID.Hex()}); err != nil {
 			warn(err)
 		}
 	}
+}
+
+// currentBillLines is currentBills (rate-card-notify.ts): where this month's bill
+// stands, one sentence per resident who has one.
+func (h *Handler) currentBillLines(ctx context.Context, hostel bson.ObjectID, residentIDs bson.A, changes []ledger.RentBillChange) (map[bson.ObjectID]string, error) {
+	period := mustPeriod(time.Now())
+	cur, err := h.DB.Collection("invoices").Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "kind", Value: "MONTHLY_RENT"}, {Key: "period", Value: period},
+		{Key: "residentId", Value: bson.D{{Key: "$in", Value: residentIDs}}}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}},
+		options.Find().SetProjection(bson.D{{Key: "residentId", Value: 1}, {Key: "totalAmount", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var bills []struct {
+		ID       bson.ObjectID `bson:"_id"`
+		Resident bson.ObjectID `bson:"residentId"`
+		Total    int64         `bson:"totalAmount"`
+	}
+	if err := cur.All(ctx, &bills); err != nil {
+		return nil, err
+	}
+	invoiceIDs := bson.A{}
+	for _, b := range bills {
+		invoiceIDs = append(invoiceIDs, b.ID)
+	}
+	bcur, err := h.DB.Collection("invoicebalances").Find(ctx, bson.D{{Key: "invoiceId", Value: bson.D{{Key: "$in", Value: invoiceIDs}}}})
+	if err != nil {
+		return nil, err
+	}
+	var balances []struct {
+		Invoice bson.ObjectID `bson:"invoiceId"`
+		Settled int64         `bson:"settledAmount"`
+	}
+	if err := bcur.All(ctx, &balances); err != nil {
+		return nil, err
+	}
+	settled := map[bson.ObjectID]int64{}
+	for _, b := range balances {
+		settled[b.Invoice] = b.Settled
+	}
+	month := bs.FormatPeriod(period)
+	if month == "" {
+		month = period
+	}
+	out := map[bson.ObjectID]string{}
+	for _, b := range bills {
+		var change *ledger.RentBillChange
+		for i := range changes {
+			if changes[i].ResidentID == b.Resident.Hex() && changes[i].Period == period {
+				change = &changes[i]
+				break
+			}
+		}
+		due := max(b.Total-settled[b.ID], 0)
+		status := "Nothing is due."
+		switch {
+		case change != nil && change.Credit > 0:
+			status = "Rs " + money.GroupUS(change.Credit) + " is credit for next month."
+		case due > 0:
+			status = "Rs " + money.GroupUS(due) + " is due."
+		}
+		if change != nil && !change.Kept {
+			out[b.Resident] = "Your " + month + " bill changed from Rs " + money.GroupUS(change.Before) + " to Rs " + money.GroupUS(change.After) + ". " + status
+		} else {
+			out[b.Resident] = "Your " + month + " bill stays Rs " + money.GroupUS(b.Total) + ". " + status
+		}
+	}
+	return out, nil
 }
 
 var bedTypes = []string{"SINGLE", "DOUBLE_SHARING", "TRIPLE_SHARING", "FOUR_SHARING", "DORMITORY"}
@@ -577,6 +717,8 @@ func (h *Handler) createFeeSchedule(c *gin.Context) {
 	requested, _ := f.Str("hostelId", valid.S{Opt: true, Re: hex24, ReMsg: "Invalid object id."})
 	in.Referral, _ = wholeRupees(f, "referralAdmissionDiscount", true, "")
 	in.Today, _ = f.Bool("startsToday", true, nil)
+	in.UpdateBills, _ = f.Bool("updateBills", true, nil)
+	in.IncludePaid, _ = f.Bool("includePaid", true, nil)
 	list, listOK := f.Array("rates", false, false)
 	ratesOK := listOK
 	seen := map[string]bool{}
@@ -656,12 +798,12 @@ func (h *Handler) createFeeSchedule(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	created, err := h.createSchedule(c, hostel, in, p)
+	created, bills, err := h.createSchedule(c, hostel, in, p)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.Write(c, http.StatusCreated, ordered.Map{{Key: "schedule", Value: createdOut(created)}}, "Rate card updated")
+	httpx.Write(c, http.StatusCreated, ordered.Map{{Key: "bills", Value: bills}, {Key: "schedule", Value: createdOut(created)}}, "Rate card updated")
 }
 
 func (h *Handler) scheduleOf(c *gin.Context, hostel bson.ObjectID) (*schedDoc, error) {
@@ -908,7 +1050,7 @@ func (h *Handler) saveKycRates(ctx context.Context, hostel bson.ObjectID, admiss
 		for _, r := range typed {
 			in.Rates = append(in.Rates, withBed(r))
 		}
-		raw, err := h.createSchedule(ctx, hostel, in, p)
+		raw, _, err := h.createSchedule(ctx, hostel, in, p)
 		if err != nil {
 			return nil, err
 		}

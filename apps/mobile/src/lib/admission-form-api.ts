@@ -18,7 +18,11 @@ export type AdmissionForm = {
   firstName: string;
   id: string;
   lastName: string;
+  /** They switched on "I already live in this hostel". Staff still decide on Check. */
+  livesHere?: boolean;
   phone: string;
+  /** "My room no." they wrote; a hint for staff, never a room. */
+  roomNote?: string;
   /** The staff route for their face — draw it with `PersonAvatar`. */
   photo: string | null;
   residentId: string | null;
@@ -50,7 +54,9 @@ export type AdmissionFormInput = {
   email?: string;
   firstName: string;
   lastName: string;
+  livesHere: boolean;
   phone: string;
+  roomNote: string;
   photo: { claimToken: string; fileAssetId: string };
   documents: { claimToken: string; fileAssetId: string; kind: "APPLICANT_ID" | "GUARDIAN_ID" }[];
   residentType: AdmissionForm["residentType"];
@@ -97,6 +103,17 @@ export async function sendAdmissionForm(token: string, input: AdmissionFormInput
     await api.post<ApiEnvelope<{ hostelName: string; sent: true }>>(
       `/public/admission-form/${encodeURIComponent(token)}`,
       input,
+    ),
+  );
+}
+
+/** Asked as they fill it: is this number or email already here? Null when nothing to say. */
+export async function checkAdmissionForm(token: string, query: { email?: string; phone?: string }) {
+  const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value) as [string, string][]);
+
+  return unwrap(
+    await api.get<ApiEnvelope<{ email: string | null; phone: string | null }>>(
+      `/public/admission-form/${encodeURIComponent(token)}/check?${params}`,
     ),
   );
 }

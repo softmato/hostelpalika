@@ -44,6 +44,7 @@ export function ApplicantForm({
   onSigning,
   own = false,
   photo,
+  short = false,
 }: {
   /** Citizenship / ID scans: their own always required, the guardian's per the hostel's setting. */
   documents: ApplicantDocuments;
@@ -60,6 +61,11 @@ export function ApplicantForm({
   /** The person filling their own form, not the warden for them. */
   own?: boolean;
   photo: ApplicantPhoto | null;
+  /**
+   * Someone who already lives here: only what their ID card prints and one
+   * family number. Address, study, local guardian and health are left out.
+   */
+  short?: boolean;
 }) {
   const star = " *";
   const box = (
@@ -162,6 +168,8 @@ export function ApplicantForm({
             </View>
           </View>
 
+          {short ? null : (
+          <>
           <View className="gap-2">
             <Text variant="label">Blood group</Text>
             <View className="flex-row flex-wrap gap-2">
@@ -190,11 +198,15 @@ export function ApplicantForm({
               ))}
             </View>
           </View>
+          </>
+          )}
 
           {extra}
         </Card>
       </View>
 
+      {short ? null : (
+      <>
       <View>
         <SectionHeader title="Address" />
         <Card className="gap-3">
@@ -226,6 +238,8 @@ export function ApplicantForm({
           {box("stayDuration", "How long in the hostel", { placeholder: "1 year" })}
         </Card>
       </View>
+      </>
+      )}
 
       <View>
         <SectionHeader
@@ -235,10 +249,12 @@ export function ApplicantForm({
         <Card className="gap-5">
           {family("father", "Father's name")}
           {family("mother", "Mother's name")}
-          {family("spouse", "Spouse name")}
+          {short ? null : family("spouse", "Spouse name")}
         </Card>
       </View>
 
+      {short ? null : (
+      <>
       <View>
         <SectionHeader subtitle="Someone near the hostel" title="Local guardian" />
         <Card className="gap-3">
@@ -252,6 +268,8 @@ export function ApplicantForm({
         <SectionHeader title="Health" />
         <Card>{box("medicalNotes", "Any disease? (if any)", { multiline: true, placeholder: "Optional" })}</Card>
       </View>
+      </>
+      )}
 
       <View>
         <SectionHeader subtitle="It goes on the back of the ID card" title={`Signature${star}`} />

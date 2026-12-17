@@ -10,6 +10,8 @@ import { logger } from "@/lib/logger";
 import { outboundUrl } from "@/lib/site";
 import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { JOIN_REQUEST_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
+import { formTokenFor } from "@/modules/residents/admission-form.service";
+import { type FormTerms, joiningForExisting, paidThroughTerms } from "@/modules/residents/form-terms";
 import {
   type BillPreview,
   checkExistingResidents,
@@ -117,9 +119,8 @@ async function renderQr(text: string) {
 }
 
 function linkState(link: LinkDoc): JoinPageView["link"] {
-  if (!link.enabled) return "OFF";
-
-  return link.used >= link.cap ? "FULL" : "OPEN";
+  // No cap any more (owner, 2026-12-16); `used` is still counted.
+  return link.enabled ? "OPEN" : "OFF";
 }
 
 async function ensureLink(hostelId: Types.ObjectId, principal: ApiPrincipal): Promise<LinkDoc> {
@@ -366,6 +367,7 @@ export async function getJoinPage(token: string, userId: string | null): Promise
     roomTypes: roomTypes.map((room) => ({ monthlyRent: room.monthlyRent, roomType: room.roomType })),
     token: link.token,
     viewer,
+    formToken: await formTokenFor(link.hostelId),
   };
 }
 
@@ -460,21 +462,14 @@ export async function sendJoinRequest(token: string, input: JoinRequestInput, us
       },
     );
   } else {
-    // A new request uses up one place on the link, taken atomically so two
-    // people sending the last place at once cannot both get it.
+    // No cap any more (owner, 2026-12-16): only a paused link stops a send.
     const claimed = await ResidentJoinLinkModel.findOneAndUpdate(
-      { _id: link._id, enabled: true, $expr: { $lt: ["$used", "$cap"] } },
+      { _id: link._id, enabled: true },
       { $inc: { used: 1 } },
     );
 
     if (!claimed) {
-      throw joinError(
-        link.enabled
-          ? "This link is full. Ask your hostel to allow more requests."
-          : "This hostel has paused its join link. Ask them.",
-        link.enabled ? "JOIN_LINK_FULL" : "JOIN_LINK_OFF",
-        409,
-      );
+      throw joinError("This hostel has paused its join link. Ask them.", "JOIN_LINK_OFF", 409);
     }
 
     if (existing) {
@@ -638,6 +633,8 @@ export async function addJoinRequest(
   principal: ApiPrincipal,
   /** Their numbered room — needed when the hostel keeps floors and rooms. */
   roomNumber = "",
+  /** The Check screen's own figures; these win over what the person typed. */
+  staff?: { depositPaid?: number | null; roomType?: string; terms: FormTerms } | null,
 ) {
   await connectToDatabase();
 
@@ -660,23 +657,30 @@ export async function addJoinRequest(
   }
 
   try {
+    const terms = staff?.terms ?? null;
+    const paid = terms?.paidThrough ? paidThroughTerms(terms.paidThrough) : null;
+
+    if (terms && paid) terms.billFrom = paid.billFrom;
+
+    const depositPaid = staff?.depositPaid ?? request.depositPaid;
     const added = await addScannedExistingResident(
       hostelId,
       {
-        depositPaid: request.depositPaid,
+        depositPaid,
         email: request.email,
         fullName: request.fullName,
         joinedDate: request.joinedDate ?? null,
         monthlyRent: null,
         oldDues: 0,
-        paidTill: request.paidTill,
-        partPaid: request.partPaid,
+        paidTill: paid?.paidTill ?? request.paidTill,
+        partPaid: paid ? 0 : request.partPaid,
         phone: request.phone,
         roomNumber,
-        roomType: request.roomType,
+        roomType: staff?.roomType || request.roomType,
       },
       request.cardId,
       principal,
+      terms,
     );
 
     await ResidentApplicationModel.updateOne(
@@ -693,7 +697,12 @@ export async function addJoinRequest(
 
     await settleJoinRequest(request, "add");
 
-    return { residentId: added.residentId, result: added.result };
+    const joining =
+      terms && added.residentId
+        ? await joiningForExisting(hostelId, added.residentId, depositPaid, terms, principal)
+        : undefined;
+
+    return { residentId: added.residentId, result: added.result, ...(joining ? { joining } : {}) };
   } catch (error) {
     await ResidentApplicationModel.updateOne(
       { _id: request._id, status: "PENDING" },

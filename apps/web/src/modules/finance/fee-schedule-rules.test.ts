@@ -19,7 +19,9 @@ const mocks = vi.hoisted(() => ({
   connectToDatabase: vi.fn(),
   invoiceCountDocuments: vi.fn(),
   projectScheduleOntoListing: vi.fn(),
+  invoiceExists: vi.fn(),
   scheduleCreate: vi.fn(),
+  scheduleDeleteMany: vi.fn(),
   scheduleDeleteOne: vi.fn(),
   scheduleFind: vi.fn(),
   scheduleFindOne: vi.fn(),
@@ -40,6 +42,7 @@ vi.mock("@/modules/finance/listing-projection.service", () => ({
 vi.mock("@hostel/db/models/FeeSchedule", () => ({
   FeeScheduleModel: {
     create: mocks.scheduleCreate,
+    deleteMany: mocks.scheduleDeleteMany,
     deleteOne: mocks.scheduleDeleteOne,
     find: mocks.scheduleFind,
     findOne: mocks.scheduleFindOne,
@@ -48,7 +51,7 @@ vi.mock("@hostel/db/models/FeeSchedule", () => ({
 }));
 
 vi.mock("@hostel/db/models/Invoice", () => ({
-  InvoiceModel: { countDocuments: mocks.invoiceCountDocuments },
+  InvoiceModel: { countDocuments: mocks.invoiceCountDocuments, exists: mocks.invoiceExists },
 }));
 
 import {
@@ -150,6 +153,26 @@ describe("createFeeSchedule — when rates may change", () => {
     mocks.scheduleUpdateOne.mockResolvedValue({ acknowledged: true });
     mocks.scheduleDeleteOne.mockResolvedValue({ deletedCount: 1 });
     mocks.projectScheduleOntoListing.mockResolvedValue(null);
+  });
+
+  it("starts from today in place of booked rates, closing the card billing now", async () => {
+    const bookedId = new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0b3");
+    const running = card({ _id: previousId, effectiveFrom: bs(SHRAWAN, 1), effectiveTo: bs(BHADRA, 1) });
+    const booked = card({ _id: bookedId, effectiveFrom: bs(ASWIN, 1) });
+    // The open card first, then the one billing this month.
+    mocks.scheduleFindOne.mockReturnValueOnce(lean(booked)).mockReturnValueOnce(lean(running));
+    mocks.scheduleFind.mockReturnValue(lean([booked]));
+    mocks.invoiceExists.mockResolvedValue(null);
+
+    await createFeeSchedule(
+      hostelId,
+      { ...input(bs(BHADRA, 1).toISOString()), startsToday: true },
+      principal,
+    );
+
+    expect(mocks.scheduleDeleteMany).toHaveBeenCalledWith({ _id: { $in: [bookedId] } });
+    expect(mocks.scheduleUpdateOne).toHaveBeenCalledWith({ _id: previousId }, expect.anything());
+    expect(created().effectiveFrom.toISOString()).toBe(bs(BHADRA, 1).toISOString());
   });
 
   it("pulls a mid-month start back to the first of that month", async () => {

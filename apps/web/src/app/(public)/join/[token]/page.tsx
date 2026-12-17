@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ResidentJoinPage } from "@/app/_components/resident-join-page";
+import { JoinLinkRedirect } from "@/app/_components/join-link-redirect";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
 
-  return <ResidentJoinPage token={token} />;
+  return <JoinLinkRedirect token={token} />;
 }

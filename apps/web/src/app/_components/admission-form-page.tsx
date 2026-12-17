@@ -13,15 +13,18 @@ import {
 import { SignaturePad } from "@/components/signature-pad";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { PublicShell } from "@/app/_components/shared";
 import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
+import { suggestEmail } from "@hostel/constants/email-typos";
 
 /**
- * `/join/apply/{token}` — a hostel's admission form, filled by the person who
- * wants to live there (the Form QR on the warden's scanner screen). The paper
- * "Student Application Form", one column, plain words. Only name and phone are
- * required; the hostel sees the rest when it picks their bed.
+ * `/join/apply/{token}` — the hostel's one form, filled on the person's own phone
+ * from the hostel's one QR. New people fill the paper "Student Application Form";
+ * someone who already lives here flips "I already live in this hostel" and gets
+ * the short form. Nobody types money or rooms: the hostel decides those when it
+ * checks the form.
  */
 
 type PageView = {
@@ -40,6 +43,10 @@ const DOCUMENT_LABELS: Record<DocumentKind, string> = {
 type Draft = Record<string, string>;
 
 type Field = { full?: boolean; key: string; label: string; type?: "date" | "tel" | "email"; placeholder?: string };
+
+/** The short form keeps only these: enough for the ID card and one family contact. */
+const SHORT_SECTIONS = new Set(["About you", "Family — at least one contact no."]);
+const SHORT_FIELDS = new Set(["firstName", "lastName", "phone", "email", "dateOfBirth", "fatherName", "fatherPhone", "motherName", "motherPhone"]);
 
 const SECTIONS: { fields: Field[]; title: string }[] = [
   {
@@ -123,7 +130,12 @@ const inputClass =
   "h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-brand-teal";
 
 /** The form as the server's `admissionFormInputSchema` reads it. */
-function toPayload(draft: Draft, agreed: boolean, files: ReturnType<ReturnType<typeof useApplicantUploads>["payload"]>) {
+function toPayload(
+  draft: Draft,
+  agreed: boolean,
+  livesHere: boolean,
+  files: ReturnType<ReturnType<typeof useApplicantUploads>["payload"]>,
+) {
   const v = (key: string) => draft[key]?.trim() ?? "";
   const family = (["father", "mother", "spouse"] as const)
     .filter((who) => v(`${who}Name`).length >= 2)
@@ -170,15 +182,21 @@ function toPayload(draft: Draft, agreed: boolean, files: ReturnType<ReturnType<t
     email: v("email"),
     firstName: v("firstName"),
     lastName: v("lastName"),
+    livesHere,
     phone: v("phone"),
+    roomNote: livesHere ? v("roomNote").slice(0, 40) : "",
     ...files,
   };
 }
 
-export function AdmissionFormPage({ token }: { token: string }) {
+type Check = { email: string | null; phone: string | null };
+
+export function AdmissionFormPage({ livesHereAtFirst = false, token }: { livesHereAtFirst?: boolean; token: string }) {
   const url = `/api/v1/public/admission-form/${encodeURIComponent(token)}`;
   const page = usePortalResource<PageView>(url, { errorMessage: "This form could not be opened." });
   const [draft, setDraft] = useState<Draft>({});
+  const [livesHere, setLivesHere] = useState(livesHereAtFirst);
+  const [check, setCheck] = useState<Check>({ email: null, phone: null });
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -196,6 +214,11 @@ export function AdmissionFormPage({ token }: { token: string }) {
     if (uploadProblem) return setError(uploadProblem);
     // The rest of what their ID card prints: registering them makes the card from this form.
     if (!/^\S+@\S+\.\S+$/.test(draft.email?.trim() ?? "")) return setError("Write your email — you log in with it.");
+    if ((draft.email ?? "").trim().toLowerCase() !== (draft.emailAgain ?? "").trim().toLowerCase()) {
+      return setError("The two emails are not the same. Check your email.");
+    }
+    if (check.phone?.startsWith("This number is already")) return setError(check.phone);
+    if (check.email) return setError(check.email);
     if (!draft.dateOfBirth) return setError("Write your date of birth.");
     if (!draft.gender) return setError("Choose your gender.");
     if (!["fatherPhone", "motherPhone", "spousePhone"].some((key) => (draft[key] ?? "").replace(/\D/g, "").length >= 7)) {
@@ -208,7 +231,7 @@ export function AdmissionFormPage({ token }: { token: string }) {
 
     try {
       await browserApi(url, {
-        body: JSON.stringify(toPayload(draft, agreed, uploads.payload())),
+        body: JSON.stringify(toPayload(draft, agreed, livesHere, uploads.payload())),
         method: "POST",
       });
       setSent(true);
@@ -250,7 +273,9 @@ export function AdmissionFormPage({ token }: { token: string }) {
           <CheckCircle2 className="size-8 text-success" />
           <h2 className="text-lg font-bold">Sent to {view.hostel.name}</h2>
           <p className="text-sm text-muted-foreground">
-            The hostel has your form. They will choose your bed and call you on {draft.phone}.
+            {livesHere
+              ? `The hostel has your form. They will check it and add you; you can then log in with ${draft.email}.`
+              : `The hostel has your form. They will choose your bed and call you on ${draft.phone}.`}
           </p>
         </Panel>
       </Shell>
@@ -270,9 +295,40 @@ export function AdmissionFormPage({ token }: { token: string }) {
   }
 
   const set = (key: string, value: string) => setDraft((current) => ({ ...current, [key]: value }));
+  const emailTypo = suggestEmail(draft.email ?? "");
+  const sections = SECTIONS.filter((section) => !livesHere || SHORT_SECTIONS.has(section.title)).map((section) =>
+    livesHere ? { ...section, fields: section.fields.filter((field) => SHORT_FIELDS.has(field.key)) } : section,
+  );
+
+  /** Asked as they leave the field, so a mistake shows before they reach the end. */
+  async function checkField(key: "email" | "phone") {
+    const value = (draft[key] ?? "").trim();
+
+    if (!value) return setCheck((current) => ({ ...current, [key]: null }));
+
+    try {
+      const answer = await browserApi<Check>(`${url}/check?${key}=${encodeURIComponent(value)}`);
+
+      setCheck((current) => ({ ...current, [key]: answer[key] }));
+    } catch {
+      // A check that fails says nothing; the hostel still checks the form.
+    }
+  }
 
   return (
     <Shell city={view.hostel.city} hostelName={view.hostel.name}>
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-base font-bold">I already live in this hostel</span>
+            <span className="block text-sm text-muted-foreground">
+              {livesHere ? "Short form: your details, photo and ID only." : "Leave this off if you are new here."}
+            </span>
+          </span>
+          <Switch checked={livesHere} label="I already live in this hostel" onChange={setLivesHere} />
+        </div>
+      </section>
+
       <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Your photo *</h2>
         <ApplicantPhotoField
@@ -287,7 +343,7 @@ export function AdmissionFormPage({ token }: { token: string }) {
         <ApplicantDocumentFields guardianRequired={guardianDocRequired} labels={DOCUMENT_LABELS} uploads={uploads} />
       </section>
 
-      {SECTIONS.map((section) => (
+      {sections.map((section) => (
         <section className="space-y-3 rounded-2xl border border-border bg-card p-5 shadow-sm" key={section.title}>
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{section.title}</h2>
           <div className="grid grid-cols-2 gap-3">
@@ -295,15 +351,58 @@ export function AdmissionFormPage({ token }: { token: string }) {
               <label className={`block space-y-1.5 ${field.full ? "col-span-2" : ""}`} key={field.key}>
                 <span className="text-sm font-semibold">{field.label}</span>
                 <input
+                  autoComplete={field.key === "email" ? "email" : field.key === "phone" ? "tel" : undefined}
                   className={inputClass}
                   max={field.type === "date" ? new Date().toISOString().slice(0, 10) : undefined}
+                  onBlur={field.key === "email" || field.key === "phone" ? () => void checkField(field.key as "email" | "phone") : undefined}
                   onChange={(event) => set(field.key, event.target.value)}
                   placeholder={field.placeholder}
                   type={field.type ?? "text"}
                   value={draft[field.key] ?? ""}
                 />
+                {field.key === "phone" && check.phone ? <span className="block text-xs font-medium text-warning">{check.phone}</span> : null}
+                {field.key === "email" && check.email ? <span className="block text-xs font-medium text-destructive">{check.email}</span> : null}
+                {field.key === "email" && emailTypo ? (
+                  <button
+                    className="block text-left text-xs font-medium text-brand-teal underline"
+                    onClick={() => set("email", emailTypo)}
+                    type="button"
+                  >
+                    Did you mean {emailTypo}?
+                  </button>
+                ) : null}
               </label>
             ))}
+            {section.title === "About you" ? (
+              <label className="col-span-2 block space-y-1.5">
+                <span className="text-sm font-semibold">Email again</span>
+                <input
+                  autoComplete="off"
+                  className={inputClass}
+                  onChange={(event) => set("emailAgain", event.target.value)}
+                  onPaste={(event) => event.preventDefault()}
+                  type="email"
+                  value={draft.emailAgain ?? ""}
+                />
+                {draft.emailAgain && draft.emailAgain.trim().toLowerCase() !== (draft.email ?? "").trim().toLowerCase() ? (
+                  <span className="block text-xs font-medium text-destructive">Not the same as the email above.</span>
+                ) : null}
+              </label>
+            ) : null}
+            {section.title === "About you" && livesHere ? (
+              <label className="col-span-2 block space-y-1.5">
+                <span className="text-sm font-semibold">
+                  Your room no. <span className="font-normal text-muted-foreground">Optional</span>
+                </span>
+                <input
+                  className={inputClass}
+                  maxLength={40}
+                  onChange={(event) => set("roomNote", event.target.value)}
+                  placeholder="e.g. 202"
+                  value={draft.roomNote ?? ""}
+                />
+              </label>
+            ) : null}
           </div>
 
           {section.title === "About you" ? (
@@ -327,7 +426,7 @@ export function AdmissionFormPage({ token }: { token: string }) {
             </fieldset>
           ) : null}
 
-          {section.title === "About you" ? (
+          {section.title === "About you" && !livesHere ? (
             <fieldset className="space-y-2 pt-1">
               <legend className="mb-2 text-sm font-semibold">Food</legend>
               <div className="flex flex-wrap gap-2">
@@ -348,7 +447,7 @@ export function AdmissionFormPage({ token }: { token: string }) {
             </fieldset>
           ) : null}
 
-          {section.title === "About you" ? (
+          {section.title === "About you" && !livesHere ? (
             <label className="block space-y-1.5">
               <span className="text-sm font-semibold">
                 Any disease? <span className="font-normal text-muted-foreground">Optional</span>

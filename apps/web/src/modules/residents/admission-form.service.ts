@@ -43,8 +43,11 @@ import { ResidentModel } from "@hostel/db/models/Resident";
  * the normal intake — pick a bed, register — and the intake marks it ADDED.
  */
 
-/** Forms waiting at once; past this a leaked QR cannot flood the queue. */
-const MAX_WAITING = 60;
+/**
+ * How many waiting forms the list sends. There is no cap on sending (owner,
+ * 2026-12-16): one QR for everyone; the same phone sending again replaces its form.
+ */
+const FORMS_SHOWN = 300;
 
 export class AdmissionFormError extends Error {
   constructor(
@@ -73,6 +76,10 @@ export const admissionFormInputSchema = z.object({
   photo: applicantPhotoSchema,
   /** Their own ID always; the guardian's when the hostel requires it. */
   documents: z.array(admissionDocumentSchema).max(4).default([]),
+  /** "I already live in this hostel" — staff add them as an existing resident. */
+  livesHere: z.boolean().default(false),
+  /** Their room, in their words, to help staff find them. Never trusted for billing. */
+  roomNote: z.string().trim().max(40).default(""),
   /** "I agree to the rules of the hostel" — the paper form's declaration. */
   agreed: z.literal(true, { error: "Tick that you agree to the hostel's rules." }),
 });
@@ -94,6 +101,8 @@ type FormDoc = {
   residentType: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL";
   status: "ADDED" | "DECLINED" | "PENDING";
   submittedAt: Date;
+  livesHere?: boolean;
+  roomNote?: string;
 };
 
 export type AdmissionFormView = {
@@ -111,6 +120,9 @@ export type AdmissionFormView = {
   residentType: FormDoc["residentType"];
   status: FormDoc["status"];
   submittedAt: string;
+  /** They said they already live here: staff add them as an existing resident. */
+  livesHere: boolean;
+  roomNote: string;
 };
 
 function toView(form: FormDoc): AdmissionFormView {
@@ -131,6 +143,8 @@ function toView(form: FormDoc): AdmissionFormView {
     residentType: form.residentType,
     status: form.status,
     submittedAt: new Date(form.submittedAt).toISOString(),
+    livesHere: Boolean(form.livesHere),
+    roomNote: form.roomNote ?? "",
   };
 }
 
@@ -154,16 +168,19 @@ async function renderQr(text: string) {
 /* Staff                                                                      */
 /* -------------------------------------------------------------------------- */
 
-export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: ApiPrincipal) {
-  await connectToDatabase();
-
+/**
+ * The hostel's one Form QR link, made the first time anyone needs it — staff
+ * opening it, or an old join-link QR being scanned (owner, 2026-12-16: one QR,
+ * one form).
+ */
+async function ensureFormLink(hostelId: Types.ObjectId, createdBy?: string): Promise<LinkDoc> {
   let link = await AdmissionFormLinkModel.findOne({ hostelId }).lean<LinkDoc | null>();
 
   if (!link) {
     try {
       link = (
         await AdmissionFormLinkModel.create({
-          createdBy: principal.userId,
+          ...(createdBy ? { createdBy } : {}),
           hostelId,
           // 12 url-safe characters: short enough to read out, far too many to guess.
           token: randomBytes(9).toString("base64url"),
@@ -177,15 +194,27 @@ export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: 
     }
   }
 
-  const url = admissionFormUrl(link!.token);
+  return link!;
+}
+
+/** The Form QR token an old join link now opens. */
+export async function formTokenFor(hostelId: Types.ObjectId): Promise<string> {
+  return (await ensureFormLink(hostelId)).token;
+}
+
+export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: ApiPrincipal) {
+  await connectToDatabase();
+
+  const link = await ensureFormLink(hostelId, principal.userId);
+  const url = admissionFormUrl(link.token);
   const [hostel, qrDataUrl] = await Promise.all([
     HostelModel.findById(hostelId).select("name").lean<{ name?: string } | null>(),
     renderQr(url),
   ]);
 
   return {
-    enabled: link!.enabled,
-    guardianDocRequired: Boolean(link!.guardianDocRequired),
+    enabled: link.enabled,
+    guardianDocRequired: Boolean(link.guardianDocRequired),
     hostelName: hostel?.name ?? "",
     qrDataUrl,
     url,
@@ -212,10 +241,14 @@ export async function listAdmissionForms(hostelId: Types.ObjectId) {
 
   const forms = await AdmissionFormModel.find({ hostelId, status: "PENDING" })
     .sort({ submittedAt: -1 })
-    .limit(MAX_WAITING)
+    .limit(FORMS_SHOWN)
     .lean<FormDoc[]>();
+  const waiting =
+    forms.length === FORMS_SHOWN
+      ? await AdmissionFormModel.countDocuments({ hostelId, status: "PENDING" })
+      : forms.length;
 
-  return { forms: forms.map(toView), waiting: forms.length };
+  return { forms: forms.map(toView), waiting };
 }
 
 async function findForm(hostelId: Types.ObjectId, formId: string) {
@@ -407,6 +440,8 @@ export async function submitAdmissionForm(
     phone: input.phone,
     residentType: input.residentType,
     submittedAt: new Date(),
+    livesHere: input.livesHere,
+    roomNote: input.roomNote,
     ...(userId ? { userId: new Types.ObjectId(userId) } : {}),
   };
 
@@ -417,16 +452,6 @@ export async function submitAdmissionForm(
   );
 
   if (!replaced) {
-    const waiting = await AdmissionFormModel.countDocuments({ hostelId: link.hostelId, status: "PENDING" });
-
-    if (waiting >= MAX_WAITING) {
-      throw new AdmissionFormError(
-        "This hostel has too many forms waiting. Ask them at the desk.",
-        "ADMISSION_FORM_FULL",
-        409,
-      );
-    }
-
     const created = await AdmissionFormModel.create({ ...fields, hostelId: link.hostelId });
     afterResponse(() => tellStaff(link.hostelId, `${input.firstName} ${input.lastName}`.trim(), created._id.toString()));
   }
@@ -462,4 +487,50 @@ async function tellStaff(hostelId: Types.ObjectId, name: string, formId: string)
       error: error instanceof Error ? error.message : String(error),
     });
   }
+}
+
+/** The ways one Nepali number is commonly written, for an exact match. */
+function phoneVariants(raw: string): string[] {
+  const digits = raw.replace(/\D/g, "");
+  const out = [raw.trim()];
+
+  if (digits.length >= 10) {
+    const last = digits.slice(-10);
+    out.push(last, `+977${last}`, `+977 ${last}`, `977${last}`);
+  }
+
+  return out;
+}
+
+/**
+ * Answers the form while it is being filled: is this phone or email already a
+ * resident of this hostel, or already waiting? It only ever speaks about the
+ * hostel whose QR was scanned, never where else someone lives.
+ */
+export async function checkAdmissionForm(token: string, input: { email?: string; phone?: string }) {
+  await connectToDatabase();
+
+  const { link } = await openLink(token);
+  const living = { hostelId: link.hostelId, isDeleted: { $ne: true }, status: { $ne: "MOVED_OUT" } };
+  let phone: string | null = null;
+  let email: string | null = null;
+  const rawPhone = (input.phone ?? "").trim();
+
+  if (rawPhone.length >= 7 && rawPhone.length <= 24) {
+    const variants = phoneVariants(rawPhone);
+
+    if (await ResidentModel.exists({ ...living, phone: { $in: variants } })) {
+      phone = "This number is already a resident here. Ask the hostel desk.";
+    } else if (await AdmissionFormModel.exists({ hostelId: link.hostelId, phone: { $in: variants }, status: "PENDING" })) {
+      phone = "You already sent a form from this number. Sending again replaces it.";
+    }
+  }
+
+  const rawEmail = (input.email ?? "").trim().toLowerCase();
+
+  if (rawEmail.includes("@") && rawEmail.length <= 160 && (await ResidentModel.exists({ ...living, email: rawEmail }))) {
+    email = "This email already belongs to a resident here. Use your own email.";
+  }
+
+  return { email, phone };
 }

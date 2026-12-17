@@ -36,9 +36,12 @@ type CreateIn struct {
 	ReferralCode, ResidentType, RoomType, Status     string
 	BillingCycle                                     *string
 	UserResidentID, AdmissionFormID                  string
-	Details                                          ordered.Map
-	Photo                                            *Upload
-	Documents                                        []Upload
+	// KeepDepositOffBill records the deposit as collected without billing it
+	// (`billDeposit: false`): it was paid before the hostel joined HostelPalika.
+	KeepDepositOffBill bool
+	Details            ordered.Map
+	Photo              *Upload
+	Documents          []Upload
 }
 
 var photoTypes = []string{"image/jpeg", "image/png", "image/webp"}
@@ -497,7 +500,14 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 		first = admission
 		admissionRes, firstRes = Admission{Reason: "A short stay is paid through its booking."}, FirstInvoice{Reason: "A short stay is paid through its booking."}
 	} else {
-		admissionRes = s.RaiseAdmission(ctx, hostel, id, in.MoveInDate, quote, in.FeeReason, p)
+		billed := quote
+		if in.KeepDepositOffBill && quote.DepositAmount > 0 {
+			off := *quote
+			off.DepositAmount = 0
+			billed = &off
+			s.financeAudit(ctx, p, hostel, id, "RESIDENT_DEPOSIT_RECORDED", quote.DepositAmount, 0, "Already collected — not billed")
+		}
+		admissionRes = s.RaiseAdmission(ctx, hostel, id, in.MoveInDate, billed, in.FeeReason, p)
 		firstRes = s.RaiseFirstMonth(ctx, hostel, id, in.MoveInDate, p)
 		admission, first = admissionRes.JSON(), firstRes.JSON()
 	}

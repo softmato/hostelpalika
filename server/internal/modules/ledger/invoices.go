@@ -128,6 +128,7 @@ func (e *Engine) RestoreInvoice(ctx context.Context, rawID string, p *authz.Prin
 		ID         bson.ObjectID   `bson:"_id"`
 		HostelID   bson.ObjectID   `bson:"hostelId"`
 		Khata      []bson.ObjectID `bson:"voidedKhataIds"`
+		AmendedTo  *bson.ObjectID  `bson:"amendedToId"`
 		Period     *string         `bson:"period"`
 		ResidentID bson.ObjectID   `bson:"residentId"`
 		Status     string          `bson:"status"`
@@ -142,6 +143,16 @@ func (e *Engine) RestoreInvoice(ctx context.Context, rawID string, p *authz.Prin
 	}
 	if inv.Status != "VOID" {
 		return nil, finance.Err("INVOICE_NOT_VOID", "This bill is not voided.")
+	}
+	if inv.AmendedTo != nil {
+		// A changed bill: restoring it beside its replacement would charge twice.
+		n, err := e.DB.Collection("invoices").CountDocuments(ctx, bson.D{{Key: "_id", Value: *inv.AmendedTo}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}})
+		if err != nil {
+			return nil, err
+		}
+		if n > 0 {
+			return nil, finance.Err("INVOICE_PERIOD_TAKEN", "This bill was changed. Void the changed bill first.")
+		}
 	}
 	if inv.Period != nil && *inv.Period != "" {
 		n, err := e.DB.Collection("invoices").CountDocuments(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$ne", Value: inv.ID}}}, {Key: "period", Value: *inv.Period},

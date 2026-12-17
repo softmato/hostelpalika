@@ -66,6 +66,11 @@ export const residentCreateSchema = z.object({
   formFee: z.coerce.number().int().min(0).max(10_000_000).optional(),
   /** "Short stay", "Relative", or the warden's own words. Covers every charge changed here. */
   feeReason: z.string().trim().min(3).max(120).optional(),
+  /**
+   * False records the deposit as collected without billing it — it was paid
+   * before the hostel joined HostelPalika. The finance trail says who chose that.
+   */
+  billDeposit: z.boolean().optional(),
   /** The numbered room (`HostelRoom`), when the hostel tracks floors and rooms. */
   roomId: objectIdSchema.optional(),
   /**

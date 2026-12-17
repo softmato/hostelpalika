@@ -371,6 +371,13 @@ func (h *Handler) intakeQuote(c *gin.Context) {
 	if s := valid.QueryString(q, "referralCode", 0, 32, &is); s != nil {
 		in.ReferralCode = *s
 	}
+	if raw, ok := q["paidThrough"]; ok {
+		if t, ok := valid.CoerceDate(raw); ok {
+			in.PaidThrough = &t
+		} else {
+			is.Add("paidThrough", "Invalid input: expected date, received Date")
+		}
+	}
 	if raw, ok := q["roomType"]; !ok {
 		is.Add("roomType", valid.Type("string", valid.Received(nil, true)))
 	} else if in.RoomType = valid.Trim(raw); in.RoomType == "" {
@@ -759,6 +766,9 @@ func (h *Handler) create(c *gin.Context) {
 	in.HostelID = hostelrooms.OptionalID(f, "hostelId", "Invalid object id.")
 	in.MonthlyFee, in.AdmissionFee, in.FormFee = num("monthlyFee"), num("admissionFee"), num("formFee")
 	in.FeeReason, _ = f.Str("feeReason", valid.S{Opt: true, Trim: true, Min: 3, Max: 120})
+	yes := true
+	billDeposit, _ := f.Bool("billDeposit", true, &yes)
+	in.KeepDepositOffBill = !billDeposit
 	in.RoomID = hostelrooms.OptionalID(f, "roomId", "Invalid object id.")
 	in.DepositAmount = num("depositAmount")
 	in.Email, _ = f.Str("email", valid.S{Opt: true, Trim: true, Email: true})

@@ -48,6 +48,8 @@ export const FINANCE_ERROR_STATUS = {
    * the payments first — that path notifies the resident and stays on the ledger.
    */
   INVOICE_HAS_SETTLED_PAYMENTS: 409,
+  /** Already cancelled, or changed by someone else a moment ago. */
+  INVOICE_NOT_OPEN: 409,
   /** The reference code's check character does not verify (target §5.1). */
   REFERENCE_CODE_INVALID: 422,
   /**

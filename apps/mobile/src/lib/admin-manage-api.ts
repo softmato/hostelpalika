@@ -1730,6 +1730,8 @@ export type ResidentIntakeResult = {
  */
 export async function createResident(input: ChargeOverrides & {
   billingCycle?: "CALENDAR_MONTH" | "SAME_DAY";
+  /** False records the deposit as collected without billing it. Default true. */
+  billDeposit?: boolean;
   email?: string;
   /** Why any charge differs from the rate card. Needed with any of them. */
   feeReason?: string;
@@ -1909,6 +1911,8 @@ export type RentBasis = "OVERRIDE" | "ROOM_CONFIGURATION" | "SCHEDULE" | "UNPRIC
  */
 export type FirstMonthCharge = {
   amount: number;
+  /** `Bhadra 19-31`; null when the BS conversion cannot name the days. */
+  dayRange?: string | null;
   /** Days they are resident for, inclusive of the move-in day. */
   billableDays: number;
   daysInMonth: number;
@@ -1940,6 +1944,11 @@ export type IntakeQuote = {
   };
   rentBasis: RentBasis;
   roomType: string;
+  /**
+   * Asked with `paidThrough` (someone already living here): every month after
+   * that day up to this one, the part month prorated. `firstMonth` is null then.
+   */
+  rentDue?: { amount: number; dayRange: string | null; label: string; period: string; prorated: boolean }[];
   /** The rate card's own figures, before anything set for this resident. */
   standard?: { admissionFee: number; depositAmount: number; formFee: number; monthlyRent: number | null };
   /** The room type's normal rent, when a special fee replaced it. */
@@ -1962,6 +1971,8 @@ export async function getIntakeQuote(input: ChargeOverrides & {
   billingCycle?: "CALENDAR_MONTH" | "SAME_DAY";
   /** ISO. Decides which rate card is in force. */
   moveInDate?: string;
+  /** `YYYY-MM-DD`: the last day already paid for — asks for `rentDue`. */
+  paidThrough?: string;
   referralCode?: string;
   roomType: string;
 }) {
@@ -2496,6 +2507,19 @@ export async function listFeeSchedules() {
   };
 }
 
+/** What a from-today rent change did to one resident's raised bill. */
+export type RentBillChange = {
+  after: number;
+  before: number;
+  credit: number;
+  due: number;
+  /** A rise left off because the bill already had money on it. */
+  kept: boolean;
+  name: string;
+  period: string;
+  residentId: string;
+};
+
 /**
  * `POST /hostel-admin/finance/fee-schedules`.
  *
@@ -2520,8 +2544,17 @@ export async function createFeeSchedule(input: {
   referralAdmissionDiscount?: number;
   /** Rents start this month for bills not raised yet; raised bills keep their amount. */
   startsToday?: boolean;
+  /** With `startsToday`: put the new rent on bills already raised. */
+  updateBills?: boolean;
+  /** With `updateBills`: a rise also reaches bills with money on them. */
+  includePaid?: boolean;
 }) {
-  await api.post("/hostel-admin/finance/fee-schedules", input);
+  const response = await api.post<ApiEnvelope<{ bills?: RentBillChange[] }>>(
+    "/hostel-admin/finance/fee-schedules",
+    input,
+  );
+
+  return unwrap(response).bills ?? [];
 }
 
 /** Admission, form fee, deposit, referral: changed right away. 0 = not charged. */
@@ -2932,6 +2965,47 @@ export async function voidInvoice(invoiceId: string, reason: string) {
   await api.post(`/hostel-admin/finance/invoices/${invoiceId}/void`, {
     reason,
   });
+}
+
+/**
+ * Edits a joining bill nobody has paid towards: one amount per line, in the
+ * bill's order (fine, khata and credit lines unchanged). `depositCollected`
+ * takes the deposit off the bill and keeps that amount on the resident as
+ * collected before HostelPalika. The server voids it and issues the edited
+ * bill under a new reference. Who, when and why go to the finance log.
+ */
+export async function amendInvoice(invoiceId: string, amounts: number[], reason: string, depositCollected?: number) {
+  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/amend`, {
+    amounts,
+    reason,
+    ...(depositCollected === undefined ? {} : { depositCollected }),
+  });
+}
+
+/** What staff set on the Check screen for someone already living here. */
+export type ExistingTerms = {
+  admissionFee: number;
+  billDeposit: boolean;
+  feeReason?: string;
+  /** `YYYY-MM-DD`: the last day already paid for. */
+  paidThrough: string;
+  rentOverride: number | null;
+};
+
+/** `POST /hostel-admin/residents/existing/one` — a form answered as someone already living here. */
+export async function addFormAsExisting(
+  input: ExistingTerms & {
+    admissionFormId: string;
+    depositPaid: number;
+    details?: import("@/lib/resident-details").ResidentDetails;
+    email: string;
+    fullName: string;
+    phone: string;
+    roomNumber: string;
+    roomType: string;
+  },
+) {
+  return unwrap(await api.post<ApiEnvelope<{ residentId: string | null }>>("/hostel-admin/residents/existing/one", input));
 }
 
 /** One voided bill or waived fine on the undo list. */

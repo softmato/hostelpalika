@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     const hostelId = resolveAdminHostelId(principal, input.hostelId);
 
     return successResponse(
-      { schedule: await createFeeSchedule(hostelId, input, principal) },
+      await createFeeSchedule(hostelId, input, principal),
       "Rate card updated",
       { status: 201 },
     );

@@ -21,6 +21,17 @@ type Billable struct {
 	MoveInDate   *time.Time    `bson:"moveInDate"`
 	MoveOutDate  *time.Time    `bson:"moveOutDate"`
 	RoomType     *string       `bson:"roomType"`
+	// BillFrom is the first day rent is owed when it differs from the move-in day:
+	// someone already living here who paid the hostel up to the middle of a month.
+	BillFrom *time.Time `bson:"billFrom"`
+}
+
+// BillStart is the day billing counts from: the later of moving in and BillFrom.
+func (r *Billable) BillStart() *time.Time {
+	if r.BillFrom != nil && (r.MoveInDate == nil || r.BillFrom.After(*r.MoveInDate)) {
+		return r.BillFrom
+	}
+	return r.MoveInDate
 }
 
 // Charge is ResolvedCharge.

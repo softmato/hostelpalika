@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { ApplicantForm } from "@/components/manage/applicant-form";
@@ -7,13 +7,20 @@ import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Glyph } from "@/components/ui/glyph";
+import { Input } from "@/components/ui/input";
 import { Screen } from "@/components/ui/screen";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
+import { Toggle } from "@/components/ui/toggle";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
-import { type AdmissionFormPage, getAdmissionFormPage, sendAdmissionForm } from "@/lib/admission-form-api";
+import {
+  type AdmissionFormPage,
+  checkAdmissionForm,
+  getAdmissionFormPage,
+  sendAdmissionForm,
+} from "@/lib/admission-form-api";
 import { readApiError } from "@/lib/api-contract";
 import {
   type ApplicantDocuments,
@@ -43,7 +50,12 @@ import { toastError } from "@/lib/toast";
  */
 export default function ApplyScreen() {
   const { colors } = useAppTheme();
-  const { token = "" } = useLocalSearchParams<{ token: string }>();
+  // `existing=1`: an old join-link QR, made for people already living here.
+  const { existing, token = "" } = useLocalSearchParams<{ existing?: string; token: string }>();
+  const [livesHere, setLivesHere] = useState(existing === "1");
+  const [emailAgain, setEmailAgain] = useState("");
+  const [roomNote, setRoomNote] = useState("");
+  const [check, setCheck] = useState<{ email: string | null; phone: string | null }>({ email: null, phone: null });
   const page = useResource<AdmissionFormPage>(
     useCallback(() => getAdmissionFormPage(token), [token]),
     { cacheKey: `admission-form:${token}` },
@@ -66,6 +78,24 @@ export default function ApplyScreen() {
     [],
   );
 
+  // Asked a moment after they stop typing, so a mistake shows before they reach the end.
+  useEffect(() => {
+    const email = draft.email.trim();
+    const phone = draft.phone.trim();
+
+    if (!email && phone.replace(/\D/g, "").length < 7) return;
+
+    const timer = setTimeout(() => {
+      checkAdmissionForm(token, { email, phone })
+        .then(setCheck)
+        .catch(() => undefined);
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [draft.email, draft.phone, token]);
+
+  // Said only while the field still holds something to say it about.
+  const said = { email: draft.email.trim() ? check.email : null, phone: draft.phone.trim() ? check.phone : null };
   const header = <AppBar showBack title="Admission form" />;
 
   if (page.loading) {
@@ -97,6 +127,11 @@ export default function ApplyScreen() {
       (ready ? null : "Add your photo — take one or upload one.") ??
       documentsProblem(documents, guardianDocRequired) ??
       applicantProblem(draft) ??
+      (emailAgain.trim().toLowerCase() === draft.email.trim().toLowerCase()
+        ? null
+        : "The two emails are not the same. Check your email.") ??
+      said.email ??
+      (said.phone?.startsWith("This number is already") ? said.phone : null) ??
       cardProblem(draft) ??
       (agreed ? null : "Tick that you agree to the hostel's rules.");
 
@@ -114,7 +149,9 @@ export default function ApplyScreen() {
         email: draft.email.trim(),
         firstName: draft.firstName.trim(),
         lastName: draft.lastName.trim(),
+        livesHere,
         phone: draft.phone.trim(),
+        roomNote: livesHere ? roomNote.trim().slice(0, 40) : "",
         photo: ready!,
         documents: documentsPayload(documents),
         residentType: "STUDENT",
@@ -159,7 +196,9 @@ export default function ApplyScreen() {
             </Text>
             <Text className="text-center" variant="muted">
               {sent
-                ? `They have your form. They will choose your bed and call you on ${draft.phone.trim()}.`
+                ? livesHere
+                  ? `They have your form. Once they add you, log in with ${draft.email.trim()}.`
+                  : `They have your form. They will choose your bed and call you on ${draft.phone.trim()}.`
                 : `Ask ${hostel.name} at the desk.`}
             </Text>
           </Card>
@@ -178,9 +217,40 @@ export default function ApplyScreen() {
       <View className="gap-5">
         {banner}
 
+        <Card className="flex-row items-center gap-3">
+          <View className="flex-1 gap-0.5">
+            <Text variant="subtitle">I already live in this hostel</Text>
+            <Text variant="muted">
+              {livesHere ? "Short form: your details, photo and ID only." : "Leave this off if you are new here."}
+            </Text>
+          </View>
+          <Toggle accessibilityLabel="I already live in this hostel" onChange={setLivesHere} value={livesHere} />
+        </Card>
+
         <ApplicantForm
           documents={documents}
           draft={draft}
+          extra={
+            <View className="gap-3">
+              {said.phone ? <Text className="text-sm text-warning">{said.phone}</Text> : null}
+              {said.email ? <Text className="text-sm text-destructive">{said.email}</Text> : null}
+              <Input
+                autoCapitalize="none"
+                hint={
+                  emailAgain && emailAgain.trim().toLowerCase() !== draft.email.trim().toLowerCase()
+                    ? "Not the same as the email above."
+                    : undefined
+                }
+                keyboardType="email-address"
+                label="Email again *"
+                onChangeText={setEmailAgain}
+                value={emailAgain}
+              />
+              {livesHere ? (
+                <Input label="Your room no." onChangeText={setRoomNote} placeholder="Optional · e.g. 202" value={roomNote} />
+              ) : null}
+            </View>
+          }
           guardianDocRequired={guardianDocRequired}
           onChange={set}
           onDocument={setDocument}
@@ -188,6 +258,7 @@ export default function ApplyScreen() {
           onSigning={setSigning}
           own
           photo={photo}
+          short={livesHere}
         />
 
         <Pressable

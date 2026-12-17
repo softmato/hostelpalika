@@ -117,7 +117,7 @@ export function FormQrPage() {
         >
           <Glyph color={colors.foreground} name="document-text" size={20} />
           <Text className="flex-1 text-sm font-semibold" style={{ color: colors.foreground }}>
-            {waiting === 1 ? "1 form waiting for a bed" : `${waiting} forms waiting for a bed`}
+            {waiting === 1 ? "1 form to check" : `${waiting} forms to check`}
           </Text>
           <Glyph color={colors.mutedForeground} name="chevron-forward" size={18} />
         </Pressable>

@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Sheet,
   SheetContent,
@@ -240,11 +241,137 @@ function StatSlab({
  * it is a billing run that skipped somebody — and rendering both as "unpaid"
  * would send the owner chasing the wrong person.
  */
+const LOCKED = new Set(["CREDIT", "FINE", "KHATA"]);
+const DEPOSIT_LINE = "Security deposit";
+
+/**
+ * Edit a joining bill — admission fee, form fee, deposit (owner, 2026-12-16).
+ * A month's rent is never edited here: it follows the resident's rate. A deposit
+ * collected before HostelPalika comes off the bill but stays on the resident
+ * as collected, so the record still says what the hostel holds. The server
+ * voids the bill and issues the edited one under a new reference; the finance
+ * log keeps who, when and why (`POST /finance/invoices/:id/amend`).
+ */
+export function useEditBill(onChanged: () => void) {
+  const [bill, setBill] = useState<LedgerBill | null>(null);
+  const [amounts, setAmounts] = useState<string[]>([]);
+  const [collected, setCollected] = useState(false);
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const lines = bill?.lines ?? [];
+  const deposit = lines.findIndex((line) => line.description === DEPOSIT_LINE);
+  const editable = (line: BillLine) => !LOCKED.has(line.basis) && line.amount >= 0;
+  const typed = lines.map((line, index) => (editable(line) ? Number(amounts[index]) || 0 : line.amount));
+  const next = typed.map((value, index) => (collected && index === deposit ? 0 : value));
+  const total = next.reduce((sum, value) => sum + value, 0);
+  const changed = collected || next.some((value, index) => value !== lines[index]?.amount);
+
+  const editBill = useCallback((target: LedgerBill) => {
+    setAmounts((target.lines ?? []).map((line) => String(line.amount)));
+    setCollected(false);
+    setReason("");
+    setBill(target);
+  }, []);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!bill?.invoiceId || !changed || reason.trim().length < 3 || saving) return;
+
+    setSaving(true);
+
+    try {
+      await browserApi(`/api/v1/hostel-admin/finance/invoices/${bill.invoiceId}/amend`, {
+        body: JSON.stringify({
+          amounts: next,
+          ...(collected ? { depositCollected: typed[deposit] } : {}),
+          reason: reason.trim(),
+        }),
+        method: "POST",
+      });
+      toast.success(total > 0 ? `Bill is now ${currency(total)}.` : "Nothing left to pay on this bill.");
+      setBill(null);
+      onChanged();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not edit the bill.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const editDialog = (
+    <Dialog onOpenChange={(open) => (open ? undefined : setBill(null))} open={bill !== null}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Edit bill</DialogTitle>
+          <DialogDescription>{bill ? `${billTitle(bill, monthLabel)} · ${currency(bill.dueAmount)}` : ""}</DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-3" onSubmit={save}>
+          {lines.map((line, index) =>
+            editable(line) ? (
+              <div className="grid gap-1.5" key={index}>
+                <label className="grid gap-1 text-sm font-semibold text-foreground">
+                  {line.description}
+                  <Input
+                    inputMode="numeric"
+                    onChange={(event) =>
+                      setAmounts((current) => current.map((value, at) => (at === index ? event.target.value.replace(/\D/g, "") : value)))
+                    }
+                    value={amounts[index] ?? ""}
+                  />
+                </label>
+                {index === deposit ? (
+                  <label className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
+                    <span className="text-xs">
+                      <span className="block font-semibold text-foreground">Collected before HostelPalika</span>
+                      <span className="text-muted-foreground">
+                        {collected ? `Off the bill · ${currency(typed[deposit] ?? 0)} kept as their deposit` : "Still on the bill"}
+                      </span>
+                    </span>
+                    <Switch checked={collected} label="Collected before HostelPalika" onChange={setCollected} />
+                  </label>
+                ) : null}
+              </div>
+            ) : null,
+          )}
+          <label className="grid gap-1 text-sm font-semibold text-foreground">
+            Why
+            <Input
+              maxLength={200}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="e.g. Collected before HostelPalika"
+              value={reason}
+            />
+          </label>
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {!changed
+              ? "Change an amount, or mark the deposit as collected."
+              : total > 0
+                ? `The bill becomes ${currency(total)} under a new reference. The old one stays in the records.`
+                : "Nothing is left to pay: the bill is closed. It stays in the records."}
+          </p>
+          <DialogFooter>
+            <Button onClick={() => setBill(null)} type="button" variant="outline">
+              Cancel
+            </Button>
+            <Button disabled={!changed || reason.trim().length < 3 || saving} type="submit">
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+
+  return { editBill, editDialog };
+}
+
 function BillRow({
   bill: month,
+  onEditBill,
   onWaiveFine,
 }: {
   bill: LedgerBill;
+  onEditBill: (bill: LedgerBill) => void;
   onWaiveFine: (target: FineToWaive) => void;
 }) {
   const billed = Boolean(month.invoiceId);
@@ -344,6 +471,13 @@ function BillRow({
           </div>
         </dl>
       ) : null}
+
+      {/* Joining charges only, and only while nothing is paid on them: rent follows the resident's rate. */}
+      {billed && !month.period && month.paidAmount === 0 && month.payments.length === 0 && month.status !== "VOID" ? (
+        <Button className="mt-2 h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
+          Edit bill
+        </Button>
+      ) : null}
     </li>
   );
 }
@@ -372,6 +506,10 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
   );
 
   const { waiveDialog, waiveFine } = useWaiveFine(onWaived);
+  const { editBill, editDialog } = useEditBill(() => {
+    void ledger.refreshAsync();
+    onWaived();
+  });
   const data = ledger.data ?? null;
   const arriving = movesInLater(data?.resident.moveInDate);
   const bills = data ? [...data.months, ...(data.oneOffs ?? [])] : [];
@@ -452,6 +590,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                     <BillRow
                       bill={bill}
                       key={bill.invoiceId ?? bill.period}
+                      onEditBill={editBill}
                       onWaiveFine={waiveFine}
                     />
                   ))}
@@ -468,6 +607,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
           ) : null}
         </div>
         {waiveDialog}
+        {editDialog}
       </SheetContent>
     </Sheet>
   );

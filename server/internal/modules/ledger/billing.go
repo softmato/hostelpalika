@@ -574,7 +574,7 @@ func planBilling(rows []billableRow, s *finance.Schedule, period string, listed 
 			if err != nil {
 				return nil, nil, err
 			}
-			amt, err := finance.ComputeInvoiceAmount(ch.Amount, r.MoveInDate, out, b)
+			amt, err := finance.ComputeInvoiceAmount(ch.Amount, r.BillStart(), out, b)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -593,7 +593,7 @@ func planBilling(rows []billableRow, s *finance.Schedule, period string, listed 
 			}
 			full := amt
 			if ch.ConcessionPercent > 0 {
-				if full, err = finance.ComputeInvoiceAmount(ch.FullAmount, r.MoveInDate, out, b); err != nil {
+				if full, err = finance.ComputeInvoiceAmount(ch.FullAmount, r.BillStart(), out, b); err != nil {
 					return nil, nil, err
 				}
 			}

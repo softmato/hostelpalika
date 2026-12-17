@@ -226,7 +226,15 @@ func answered(r *residents.JoinRequest) error {
 }
 
 // AddJoinRequest is addJoinRequest.
-func (s *Service) AddJoinRequest(ctx context.Context, hostel bson.ObjectID, id string, p *authz.Principal, roomNumber string) (ordered.Map, error) {
+// JoinStaffTerms is what staff set on the Check screen for a join request: these
+// win over what the person typed on the old join link.
+type JoinStaffTerms struct {
+	Terms       *FormTerms
+	DepositPaid *int64
+	RoomType    string
+}
+
+func (s *Service) AddJoinRequest(ctx context.Context, hostel bson.ObjectID, id string, p *authz.Principal, roomNumber string, staff *JoinStaffTerms) (ordered.Map, error) {
 	r, err := s.findRequest(ctx, hostel, id)
 	if err != nil {
 		return nil, err
@@ -250,7 +258,24 @@ func (s *Service) AddJoinRequest(ctx context.Context, hostel bson.ObjectID, id s
 		v := r.PaidTill
 		row.PaidTill = &v
 	}
-	added, _, err := s.AddScanned(ctx, hostel, row, r.CardID, p)
+	var terms *FormTerms
+	if staff != nil {
+		terms = staff.Terms
+		if staff.RoomType != "" {
+			row.RoomType = staff.RoomType
+		}
+		if staff.DepositPaid != nil {
+			row.DepositPaid = *staff.DepositPaid
+		}
+		if terms.PaidThrough != nil {
+			paidTill, billFrom, terr := PaidThroughTerms(*terms.PaidThrough)
+			if terr != nil {
+				return nil, existingErr("Pick the day their rent is paid up to.", "EXISTING_RESIDENT_NOT_READY", http.StatusUnprocessableEntity)
+			}
+			row.PaidTill, row.PartPaid, terms.billFrom = &paidTill, 0, billFrom
+		}
+	}
+	added, _, err := s.AddScanned(ctx, hostel, row, r.CardID, p, terms)
 	if err != nil {
 		if _, undo := coll.UpdateOne(context.WithoutCancel(ctx), bson.D{{Key: "_id", Value: r.ID}, {Key: "status", Value: "PENDING"}}, bson.D{{Key: "$set", Value: bson.D{{Key: "decidedAt", Value: nil}, {Key: "updatedAt", Value: now()}}}}); undo != nil {
 			slog.ErrorContext(ctx, "join request claim not released; the request stays decided", "request", r.ID.Hex(), "error", undo)
@@ -267,7 +292,11 @@ func (s *Service) AddJoinRequest(ctx context.Context, hostel bson.ObjectID, id s
 		return nil, err
 	}
 	s.settleJoin(ctx, r, "add")
-	return ordered.Map{{Key: "residentId", Value: resident}, {Key: "result", Value: added.Result.JSON()}}, nil
+	out := ordered.Map{{Key: "residentId", Value: resident}, {Key: "result", Value: added.Result.JSON()}}
+	if terms != nil && added.ResidentID != "" {
+		out = append(out, ordered.Pair{Key: "joining", Value: s.joiningForExisting(ctx, hostel, added.ResidentID, row.DepositPaid, terms, p)})
+	}
+	return out, nil
 }
 
 // ReturnJoinRequest is returnJoinRequest.

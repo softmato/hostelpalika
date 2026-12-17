@@ -55,6 +55,8 @@ export type JoinPageView = {
   request: JoinRequestView | null;
   roomTypes: { monthlyRent: number | null; roomType: string }[];
   token: string;
+  /** The hostel's Form QR token: an old join link opens that form now. */
+  formToken: string;
   /** Null when signed out. */
   viewer: {
     /** READY can send; the rest say what to do first. */

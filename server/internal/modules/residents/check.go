@@ -29,13 +29,16 @@ type ListRow struct {
 	ID          string
 	JoinedDate  *string // ISO
 	MonthlyRent *int64
-	OldDues     int64
-	PaidTill    string // "" = null
-	PartPaid    int64
-	Phone       string
-	ResidentID  string
-	RoomNumber  string
-	RoomType    string
+	// RentOverride is the rent staff set on the Check screen for this one person.
+	// The sheet's MonthlyRent is never used: only this, or the rate card.
+	RentOverride *int64
+	OldDues      int64
+	PaidTill     string // "" = null
+	PartPaid     int64
+	Phone        string
+	ResidentID   string
+	RoomNumber   string
+	RoomType     string
 }
 
 type RoomTypeContext struct {
@@ -307,6 +310,10 @@ func CheckExistingResidents(rows []ListRow, ctx CheckContext) CheckResult {
 		var rent *int64
 		if room != nil {
 			rent = room.MonthlyRent
+		}
+		if row.RentOverride != nil {
+			// Staff set this person's own rent on the Check screen: it wins over the rate card.
+			rent = row.RentOverride
 		}
 		if room != nil && rent == nil {
 			add("monthlyRent", RoomTypeLabel(room.RoomType)+" has no rent in the rate card. Set it in Fee schedule first.")

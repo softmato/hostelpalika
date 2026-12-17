@@ -99,6 +99,33 @@ func parseRow(f *valid.Form, withID bool) RowIn {
 	return r
 }
 
+// parseTerms reads the Check screen's money (FormTerms). Nil when none of it was
+// sent: an older app adding through this route keeps its old behaviour.
+func parseTerms(f *valid.Form) *FormTerms {
+	if !f.Present("paidThrough") && !f.Present("rentOverride") && !f.Present("billDeposit") && !f.Present("admissionFee") {
+		return nil
+	}
+	t := &FormTerms{}
+	if v, present := f.M["paidThrough"]; present && v != nil {
+		if d, ok := valid.CoerceDate(v); ok {
+			t.PaidThrough = &d
+		} else {
+			f.Is.Add("paidThrough", "Pick the day their rent is paid up to.")
+		}
+	}
+	t.RentOverride = rupees(f, "rentOverride", true)
+	if n := rupees(f, "admissionFee", false); n != nil {
+		t.AdmissionFee = *n
+	}
+	no := false
+	t.BillDeposit, _ = f.Bool("billDeposit", true, &no)
+	t.FeeReason, _ = f.Str("feeReason", valid.S{Opt: true, Trim: true, Max: 120})
+	if t.RentOverride != nil && len(t.FeeReason) < 3 {
+		f.Is.Add("feeReason", "Say why this resident pays a different fee.")
+	}
+	return t
+}
+
 // parseSheetRow is existingResidentSheetRowSchema: the row, and its share of the
 // admission form.
 func parseSheetRow(f *valid.Form) RowIn {
@@ -206,7 +233,7 @@ func (h *Handler) existingAdd(c *gin.Context) {
 	if !ok {
 		return
 	}
-	res, view, err := h.AddAll(c, hostel, p, "")
+	res, view, err := h.AddAll(c, hostel, p, "", nil)
 	if fail(c, err) {
 		return
 	}
@@ -289,10 +316,11 @@ func (h *Handler) existingOne(c *gin.Context) {
 		}
 		f.Size("documents", len(items), 0, 4, "", aborted)
 	}
+	terms := parseTerms(f)
 	if fail(c, f.Err()) {
 		return
 	}
-	out, err := h.AddOne(c, hostel, row, p)
+	out, err := h.AddOne(c, hostel, row, p, terms)
 	if fail(c, err) {
 		return
 	}
@@ -379,10 +407,16 @@ func (h *Handler) joinDecide(c *gin.Context) {
 	switch action {
 	case "add":
 		room, _ := f.Str("roomNumber", valid.S{Opt: true, Trim: true, Max: 20})
+		// The Check screen: staff decide the room type, deposit and money, not the request.
+		var staff *JoinStaffTerms
+		if terms := parseTerms(f); terms != nil {
+			staff = &JoinStaffTerms{Terms: terms, DepositPaid: rupees(f, "depositPaid", true)}
+			staff.RoomType, _ = f.Str("roomType", valid.S{Opt: true, Trim: true, Max: 80})
+		}
 		if fail(c, f.Err()) {
 			return
 		}
-		out, err = h.AddJoinRequest(c, hostel, c.Param("requestId"), p, room)
+		out, err = h.AddJoinRequest(c, hostel, c.Param("requestId"), p, room, staff)
 		msg = "Resident added"
 	case "reject":
 		reason, _ := f.Str("reason", valid.S{Trim: true, Min: 3, MinMsg: "Say what they need to fix.", Max: 300})

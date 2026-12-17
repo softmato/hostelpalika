@@ -269,6 +269,24 @@ export async function applyCreditToInvoice(input: {
   return created ? applied : 0;
 }
 
+/** A bill got cheaper than the credit already used on it: that much goes back. */
+export async function releaseAppliedCredit(input: {
+  amount: number;
+  hostelId: Types.ObjectId | string;
+  invoiceId: Types.ObjectId | string;
+  residentId: Types.ObjectId | string;
+}): Promise<void> {
+  await CreditBalanceModel.updateOne(
+    {
+      "entries.idempotencyKey": `apply:${input.invoiceId.toString()}`,
+      hostelId: input.hostelId,
+      residentId: input.residentId,
+    },
+    { $inc: { "entries.$.amount": -input.amount } },
+  );
+  await recomputeCreditBalance(input.hostelId, input.residentId);
+}
+
 /**
  * The credit a **festival discount** left behind on an invoice already paid.
  *
@@ -309,13 +327,25 @@ export async function setConcessionCredit(input: {
     { $pull: { entries: { idempotencyKey } } },
   );
 
-  if (input.amount > 0) {
+  // Callers pass everything paid beyond the bill. What this bill already credited
+  // another way (an overpayment, an earlier correction) is not credited twice.
+  const row = await CreditBalanceModel.findOne({
+    hostelId: input.hostelId,
+    residentId: input.residentId,
+  }).lean<{ entries?: { amount: number; invoiceId?: Types.ObjectId | null; kind: string }[] } | null>();
+  const amount =
+    input.amount -
+    (row?.entries ?? [])
+      .filter((entry) => entry.invoiceId?.toString() === input.invoiceId.toString() && entry.kind !== "APPLIED")
+      .reduce((total, entry) => total + (entry.kind === "EARNED" ? entry.amount : -entry.amount), 0);
+
+  if (amount > 0) {
     await CreditBalanceModel.updateOne(
       { hostelId: input.hostelId, residentId: input.residentId },
       {
         $push: {
           entries: {
-            amount: input.amount,
+            amount,
             eventId: null,
             idempotencyKey,
             invoiceId: input.invoiceId,

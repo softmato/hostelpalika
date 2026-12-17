@@ -1332,10 +1332,25 @@ export async function createResident(
         dueDate: input.moveInDate,
         hostelId,
         principal,
-        quote,
+        quote: input.billDeposit === false ? { ...quote, depositAmount: 0 } : quote,
         reason: input.feeReason,
         residentId: resident._id,
       });
+
+  if (!shortStay && input.billDeposit === false && quote.depositAmount > 0) {
+    await nonFatal(() =>
+      auditFinanceAction(principal, {
+        action: "RESIDENT_DEPOSIT_RECORDED",
+        amountAfter: quote.depositAmount,
+        amountBefore: 0,
+        entityId: resident._id,
+        entityType: "Resident",
+        hostelId,
+        reason: "Already collected — not billed",
+        source: "RESIDENT_INTAKE",
+      }),
+    );
+  }
 
   /*
    * And the rent for the month they are moving into — prorated from the move-in

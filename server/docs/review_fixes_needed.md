@@ -380,3 +380,13 @@ Scripted-abuse pass over every anonymous route and every route that mails or not
 |---|---|---|---|---|---|
 | ☑ | ER-1 | High | `openDetails` returned raw JSON, so `CardFromForm` read no answers and always skipped: on Go no resident's ID card was ever pre-filled or made from the admission form | Returns the ordered map `CardFromForm` reads; covered by `admin-residents-existing/sheet.json` ("card opens filled") | TS was right |
 | ☑ | ER-2 | Medium | Redeeming the emailed activation link, or accepting the residency invite, linked the account but never carried the form onto the ID card | Both call `CardFromForm` after linking | Same |
+
+## One form for adding residents, and changing a bill (2026-12-16)
+
+| Done | ID | Severity | Finding | Fix | TS |
+|---|---|---|---|---|---|
+| ☑ | AF-1 | High | Someone already living here who filled the new-resident Form QR had their security deposit put on a bill (Form QR register always billed admission + deposit). The join link was the only "existing" path and needed an account + ID card | One QR and one form; the form asks "I already live in this hostel" (`livesHere`, `roomNote`), and staff decide on Check. `POST /existing/one` and join-request Add take `paidThrough`, `rentOverride`+`feeReason`, `billDeposit`, `admissionFee`; deposit is recorded, not billed, unless switched on (`joiningForExisting`, audit `RESIDENT_DEPOSIT_RECORDED`). Register takes `billDeposit` | Same (`form-terms.ts`) |
+| ☑ | AF-2 | High | Paid up to a mid-month day could not be said: only whole months | `PaidThroughTerms`: mid-month = previous period paid + `Resident.billFrom` the next day; billing prorates from `BillStart()` (later of move-in and billFrom). Intake quote `paidThrough` returns `rentDue`. `fromform_test.go` | `billStart`, `rentDueFor` |
+| ☑ | AF-3 | Medium | A bill could only be voided, not corrected, and the web had no void at all | `POST /finance/invoices/:id/amend`: void + reissue in one transaction with a new reference, `amendedFromId`/`amendedToId`, audit `INVOICE_AMENDED`; restore refuses while the changed bill lives | `amend-invoice.ts` (no transaction); web "Change bill" on the resident's bill sheet |
+| ☑ | AF-4 | Low | Waiting Form QR forms were capped (ADMISSION_FORM_FULL) and the join link had a cap | No cap (owner); the same phone sending again replaces its own form. Live check `GET /public/admission-form/:token/check` | Same |
+| ☐ | AF-5 | Low | Contract cases not re-recorded for the new keys: join page `formToken`, forms list `livesHere`/`roomNote`, join link state no longer `FULL`, intake quote `rentDue` | Re-record with `record-ts.sh` against Mongo | — |

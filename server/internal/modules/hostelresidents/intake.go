@@ -32,6 +32,8 @@ type Quote struct {
 	StdRent                                                *float64
 	StandardRent                                           *float64 // standardRent: only when a special fee is set
 	FirstMonth                                             *FirstMonth
+	RentDue                                                []RentDueMonth // only for a PaidThrough quote
+	rentDueAsked                                           bool
 }
 
 // FirstMonth is FirstMonthCharge.
@@ -51,6 +53,9 @@ type QuoteIn struct {
 	MoveInDate                                       time.Time
 	ReferralCode                                     string
 	RoomType                                         string
+	// PaidThrough asks for an already-living-here quote: rent owed after this day
+	// up to this month (RentDue) instead of a move-in month.
+	PaidThrough *time.Time
 }
 
 // JSON is the quote as TS returns it, key for key.
@@ -74,7 +79,7 @@ func (q *Quote) JSON() ordered.Map {
 	if q.ReferralCode != "" {
 		code = q.ReferralCode
 	}
-	return ordered.Map{
+	m := ordered.Map{
 		{Key: "admissionFee", Value: q.AdmissionFee}, {Key: "admissionPayable", Value: q.AdmissionPayable}, {Key: "formFee", Value: q.FormFee},
 		{Key: "bedType", Value: bed}, {Key: "currency", Value: q.Currency}, {Key: "depositAmount", Value: q.DepositAmount}, {Key: "feeScheduleId", Value: sched},
 		{Key: "firstMonth", Value: fm}, {Key: "monthlyRent", Value: nullable(q.MonthlyRent)},
@@ -83,6 +88,10 @@ func (q *Quote) JSON() ordered.Map {
 		{Key: "standard", Value: ordered.Map{{Key: "admissionFee", Value: q.StdAdmission}, {Key: "depositAmount", Value: q.StdDeposit}, {Key: "formFee", Value: q.StdForm}, {Key: "monthlyRent", Value: nullable(q.StdRent)}}},
 		{Key: "standardRent", Value: nullable(q.StandardRent)},
 	}
+	if q.rentDueAsked {
+		m = m.Set("rentDue", rentDueJSON(q.RentDue))
+	}
+	return m
 }
 
 // Payable is joiningPayable: admission after discount, deposit and form fee.
@@ -190,6 +199,15 @@ func (s *Service) Quote(ctx context.Context, hostel bson.ObjectID, in QuoteIn) (
 	}
 	q.AdmissionPayable = q.AdmissionFee - q.ReferralDiscount
 	q.ReferralReason = referralReason(active, q.AdmissionFee, code, offered)
+	if in.PaidThrough != nil {
+		q.rentDueAsked, q.RentDue = true, []RentDueMonth{}
+		if q.MonthlyRent != nil {
+			if q.RentDue, err = s.rentDue(ctx, hostel, int64(*q.MonthlyRent), *in.PaidThrough); err != nil {
+				return nil, err
+			}
+		}
+		return q, nil
+	}
 	if q.MonthlyRent != nil {
 		q.FirstMonth = firstMonthOf(int64(ledger.DiscountRent(int64(*q.MonthlyRent), conc.PercentOff)), moveIn, in.BillingCycle)
 	}

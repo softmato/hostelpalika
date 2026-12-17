@@ -95,13 +95,8 @@ import {
 import { ResidentDaysAway } from "./money-rules-panel";
 import { CHARGE_KEYS, ResidentCharges } from "./resident-charges-field";
 import { ResidentMoveOutDialog } from "./resident-move-out-dialog";
-import { JoinLinkButton, JoinRequestsButton, JoinRequestsPanel } from "./resident-join-panel";
-import {
-  ADMISSION_FORMS_URL,
-  AdmissionFormsPanel,
-  FormQrDialog,
-  type AdmissionForm,
-} from "./admission-forms-panel";
+import { ADMISSION_FORMS_URL, FormQrDialog, type AdmissionForm } from "./admission-forms-panel";
+import { SubmittedPanel } from "./submitted-panel";
 import {
   DataTable,
   EmptyInline,
@@ -726,7 +721,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   /** The Form QR submission this registration answers, when it came from one. */
   const [fromForm, setFromForm] = useState<AdmissionForm | null>(null);
   const [formQrOpen, setFormQrOpen] = useState(false);
-  const [joinOpen, setJoinOpen] = useState(false);
   const invalidate = useInvalidateResources();
   /** "identify" asks for the resident ID first; "form" is the actual registration. */
   const [addStep, setAddStep] = useState<"identify" | "form">("identify");
@@ -920,17 +914,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   }, []);
 
   /** A Form QR row's Register: their own answers fill the form; staff pick the bed. */
-  const registerFromForm = useCallback(
-    (form: AdmissionForm) => {
-      clearPrefill();
-      setFromForm(form);
-      setShowAddForm(true);
-      setAddStep("form");
-      window.scrollTo({ behavior: "smooth", top: 0 });
-    },
-    [clearPrefill],
-  );
-
   /** The Charges block below re-quotes from this room type's rate card. */
   const handleRoomTypeChange = setRoomType;
 
@@ -1283,8 +1266,11 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
       <PortalPageHeader
         actions={
           <>
-            <JoinLinkButton />
-            <JoinRequestsButton onToggle={() => setJoinOpen((value) => !value)} open={joinOpen} />
+            {/* The hostel's one QR: new people and those already living here fill the same form. */}
+            <Button className="h-9 rounded-xl" onClick={() => setFormQrOpen(true)} type="button" variant="outline">
+              <QrCode className="size-4" />
+              QR
+            </Button>
             <ExportMenu
               disabled={exporting}
               label={exporting ? "Exporting…" : "Export"}
@@ -1302,10 +1288,6 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                     <FileSpreadsheet className="size-4" />
                     Add existing residents
                   </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setFormQrOpen(true)}>
-                  <QrCode className="size-4" />
-                  Form QR
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -1337,9 +1319,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
 
       {formQrOpen ? <FormQrDialog onClose={() => setFormQrOpen(false)} /> : null}
 
-      <AdmissionFormsPanel onRegister={registerFromForm} />
-
-      <JoinRequestsPanel open={joinOpen} />
+      <SubmittedPanel />
 
       {/* Floor & room is on and some residents — usually those from before — have no room yet. */}
       {roomLayout.data?.tracking && roomLayout.data.rooms.length > 0 && roomLayout.data.unassigned.length > 0 ? (

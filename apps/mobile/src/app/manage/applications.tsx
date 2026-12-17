@@ -1,31 +1,29 @@
-import { router } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { View } from "react-native";
 
+import { type Submitted, SubmittedRow, useSubmitted } from "@/components/manage/submitted";
 import { AppBar } from "@/components/ui/app-bar";
-import { PersonAvatar } from "@/components/ui/avatar";
 import { Card, SectionHeader } from "@/components/ui/card";
-import { CardRow } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { useDates } from "@/hooks/use-dates";
-import { useResource } from "@/hooks/use-resource";
-import type { AdmissionForm, AdmissionForms } from "@/lib/admission-form-api";
-import { adminQuery } from "@/lib/admin-queries";
 import { formatTime } from "@/lib/format";
 
 /**
- * Admission forms people filled through the hostel's Form QR, waiting for a
- * bed. Grouped by the day they came in, heading outside the cards; a row opens
- * the normal intake at the form, read back — pick a bed, register.
+ * Just submitted: everyone who filled the hostel's one form, new or already
+ * living here, grouped by day, heading outside the cards. A row opens Check,
+ * where staff decide the room and money and add them.
  */
-export default function ApplicationsScreen() {
+export default function SubmittedScreen() {
   const dates = useDates();
-  const query = adminQuery.admissionForms();
-  const forms = useResource<AdmissionForms>(query.load, { cacheKey: query.key, topics: query.topics });
-  const header = <AppBar accent centerTitle showBack subtitle="Filled through your Form QR" title="Admission forms" />;
+  const submitted = useSubmitted();
+  const header = <AppBar accent centerTitle showBack subtitle="Filled through your QR" title="Just submitted" />;
 
-  if (forms.loading) {
+  // Back from Check: the one just added has left the list.
+  useFocusEffect(submitted.refresh);
+
+  if (submitted.loading && submitted.items.length === 0) {
     return (
       <Screen header={header}>
         <SkeletonRows rows={4} />
@@ -33,30 +31,30 @@ export default function ApplicationsScreen() {
     );
   }
 
-  if (forms.error || !forms.data) {
+  if (submitted.error && submitted.items.length === 0) {
     return (
       <Screen header={header}>
-        <ErrorState message={forms.error ?? "The forms could not be loaded."} onRetry={forms.reload} />
+        <ErrorState message={submitted.error} onRetry={submitted.reload} />
       </Screen>
     );
   }
 
-  const days = new Map<string, AdmissionForm[]>();
+  const days = new Map<string, Submitted[]>();
 
-  for (const form of forms.data.forms) {
-    const day = dates.date(form.submittedAt);
+  for (const item of submitted.items) {
+    const day = dates.date(item.at);
 
-    days.set(day, [...(days.get(day) ?? []), form]);
+    days.set(day, [...(days.get(day) ?? []), item]);
   }
 
   return (
-    <Screen header={header} onRefresh={forms.refresh} refreshing={forms.refreshing} scroll>
+    <Screen header={header} onRefresh={submitted.refresh} refreshing={false} scroll>
       {days.size === 0 ? (
         <Card>
           <EmptyState
             compact
-            description="Open Register a resident and swipe to Form QR. Whoever scans it and sends the form shows up here."
-            title="No forms waiting"
+            description="Share your QR. Whoever fills the form shows up here."
+            title="Nobody waiting"
           />
         </Card>
       ) : (
@@ -64,21 +62,9 @@ export default function ApplicationsScreen() {
           {[...days].map(([day, list]) => (
             <View className="gap-2" key={day}>
               <SectionHeader title={day} />
-              {list.map((form) => {
-                const name = `${form.firstName} ${form.lastName}`.trim();
-
-                return (
-                  <CardRow
-                    key={form.id}
-                    left={<PersonAvatar image={form.photo} name={name} size="md" />}
-                    onPress={() => router.push({ params: { application: form.id }, pathname: "/manage/resident/new" })}
-                    subtitle={[form.phone, form.details?.institution, formatTime(form.submittedAt)]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    title={name}
-                  />
-                );
-              })}
+              {list.map((item) => (
+                <SubmittedRow item={item} key={`${item.kind}-${item.id}`} time={formatTime(item.at)} />
+              ))}
             </View>
           ))}
         </View>

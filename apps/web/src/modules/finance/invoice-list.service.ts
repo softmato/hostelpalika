@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/db";
 import { hostelPeriodOf, hostelToday } from "@/lib/hostel-day";
 import { getCreditAmount } from "@/modules/finance/credit-balance.service";
 import {
+  billStart,
   computeInvoiceAmount,
   getEffectiveSchedule,
   listedRoomRates,
@@ -350,6 +351,7 @@ type ResidentRow = {
   monthlyFee?: number | null;
   moveInDate?: Date;
   moveOutDate?: Date | null;
+  billFrom?: Date | null;
   /** Months up to here were paid before the hostel joined — never billed. */
   paidTill?: string | null;
   phone?: string;
@@ -431,7 +433,7 @@ function priceUnbilled(
     const bounds = residentPeriodBounds(resident, period);
     const invoiceAmount = computeInvoiceAmount(
       charge.amount,
-      resident.moveInDate,
+      billStart(resident),
       resident.moveOutDate,
       period,
       bounds,
@@ -579,7 +581,7 @@ export async function getInvoiceMatrix(
       status: "ACTIVE",
     })
       .select(
-        "bedType billingCycle firstName lastName monthlyFee moveInDate moveOutDate paidTill phone roomNumber roomType userId",
+        "bedType billFrom billingCycle firstName lastName monthlyFee moveInDate moveOutDate paidTill phone roomNumber roomType userId",
       )
       .lean<ResidentRow[]>(),
     InvoiceModel.find({

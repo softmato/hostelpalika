@@ -69,6 +69,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/hostel-admin/finance/events/:id/reverse", h.reverse)
 	v1.POST("/hostel-admin/finance/invoices/:id/cash", h.cash)
 	v1.POST("/hostel-admin/finance/invoices/:id/void", h.voidInvoice)
+	v1.POST("/hostel-admin/finance/invoices/:id/amend", h.amendInvoice)
 	v1.GET("/hostel-admin/finance/receipts/:id/pdf", h.receiptPDF)
 	h.registerRules(v1)
 	h.registerBalance(v1)
@@ -601,6 +602,50 @@ func (h *Handler) voidInvoice(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, out, "Invoice voided")
+}
+
+// amendInvoice changes the amounts on an unpaid bill, with a reason (ledger.AmendInvoice).
+func (h *Handler) amendInvoice(c *gin.Context) {
+	p, err := h.Guards.RequireHostelCapability(c, "reversePayments")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	reason, _ := f.Str("reason", valid.S{Trim: true, Min: 3, Max: 500})
+	var amounts []int64
+	if items, ok := f.Array("amounts", false, false); ok {
+		for i, raw := range items {
+			n, isNum := raw.(float64)
+			if !isNum || n != float64(int64(n)) {
+				f.Is.Add("amounts."+strconv.Itoa(i), "Write rupees without paisa.")
+				continue
+			}
+			amounts = append(amounts, int64(n))
+		}
+		f.Size("amounts", len(items), 1, 40, "", false)
+	}
+	// The deposit was collected before HostelPalika: off the bill, kept on the resident.
+	var collected *int64
+	if raw, ok := f.M["depositCollected"].(float64); ok {
+		n := int64(raw)
+		collected = &n
+	}
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	out, err := h.Ledger.AmendInvoice(c, c.Param("id"), p, reason, amounts, collected)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, out, "Bill changed")
 }
 
 func (h *Handler) receiptPDF(c *gin.Context) {

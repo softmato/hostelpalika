@@ -5,6 +5,7 @@ import { requireHostelCapability } from "@/lib/api-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { withEtag } from "@/lib/etag";
 import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
+import { rentDueFor } from "@/modules/residents/form-terms";
 import { getIntakeQuote } from "@/modules/residents/resident-intake.service";
 
 export const runtime = "nodejs";
@@ -17,6 +18,8 @@ const intakeQuoteQuerySchema = z.object({
   hostelId: z.string().optional(),
   monthlyFee: z.coerce.number().int().min(0).max(10_000_000).optional(),
   moveInDate: z.coerce.date().optional(),
+  /** Asks for an already-living-here quote: rent owed after this day (`rentDue`). */
+  paidThrough: z.coerce.date().optional(),
   referralCode: z.string().trim().max(32).optional(),
   roomType: z.string().trim().min(1, "Pick a room type."),
 });
@@ -37,19 +40,27 @@ export async function GET(request: NextRequest) {
       Object.fromEntries(request.nextUrl.searchParams.entries()),
     );
     const hostelId = resolveAdminHostelId(principal, query.hostelId);
+    const quote = await getIntakeQuote(hostelId, {
+      admissionFee: query.admissionFee,
+      billingCycle: query.billingCycle,
+      depositAmount: query.depositAmount,
+      formFee: query.formFee,
+      monthlyFee: query.monthlyFee,
+      moveInDate: query.moveInDate,
+      referralCode: query.referralCode,
+      roomType: query.roomType,
+    });
 
     return withEtag(request, successResponse(
       {
-        quote: await getIntakeQuote(hostelId, {
-          admissionFee: query.admissionFee,
-          billingCycle: query.billingCycle,
-          depositAmount: query.depositAmount,
-          formFee: query.formFee,
-          monthlyFee: query.monthlyFee,
-          moveInDate: query.moveInDate,
-          referralCode: query.referralCode,
-          roomType: query.roomType,
-        }),
+        quote: query.paidThrough
+          ? {
+              ...quote,
+              firstMonth: null,
+              rentDue:
+                quote.monthlyRent === null ? [] : await rentDueFor(hostelId, quote.monthlyRent, query.paidThrough),
+            }
+          : quote,
       },
       "Intake quote",
     ));

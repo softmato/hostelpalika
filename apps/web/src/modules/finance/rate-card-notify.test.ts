@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * changed, tell everybody" — says something false to somebody.
  */
 const mocks = vi.hoisted(() => ({
+  bills: vi.fn(async (): Promise<unknown[]> => []),
   createNotification: vi.fn(),
   hostelName: vi.fn(),
   residents: vi.fn(),
@@ -26,6 +27,18 @@ vi.mock("@/modules/residents/resident-notify", () => ({
 vi.mock("@hostel/db/models/Resident", () => ({
   ResidentModel: {
     find: () => ({ select: () => ({ lean: mocks.residents }) }),
+  },
+}));
+
+vi.mock("@hostel/db/models/Invoice", () => ({
+  InvoiceModel: {
+    find: () => ({ select: () => ({ lean: mocks.bills }) }),
+  },
+}));
+
+vi.mock("@hostel/db/models/InvoiceBalance", () => ({
+  InvoiceBalanceModel: {
+    find: () => ({ select: () => ({ lean: async () => [] }) }),
   },
 }));
 
@@ -143,6 +156,21 @@ describe("notifyRateCardChanged", () => {
     await notify({ rates: [{ monthlyAmount: 7000, roomType: "TWO_SHARING" }] });
 
     expect(mocks.createNotification).not.toHaveBeenCalled();
+  });
+
+  it("tells them where this month's bill stands, and leaves a special fee alone", async () => {
+    mocks.residents.mockResolvedValue([
+      { _id: ashaId, roomType: "FOUR_SHARING", userId: ashaId },
+      { _id: binodId, monthlyFee: 4000, roomType: "FOUR_SHARING", userId: binodId },
+    ]);
+    mocks.bills.mockResolvedValueOnce([{ _id: new Types.ObjectId(), residentId: ashaId, totalAmount: 6000 }]);
+
+    await notify();
+
+    const bodies = new Map(mocks.createNotification.mock.calls.map(([call]) => [call.userId, call.body]));
+
+    expect(bodies.get(ashaId.toString())).toMatch(/bill stays Rs 6,000\. Rs 6,000 is due\./);
+    expect(bodies.get(binodId.toString())).toContain("Your own fee of Rs 4,000 a month stays the same.");
   });
 
   it("never lets a notification failure escape into the rate change", async () => {

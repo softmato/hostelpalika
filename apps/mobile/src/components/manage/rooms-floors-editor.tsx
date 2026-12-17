@@ -326,12 +326,14 @@ function FloorPlan({
   const pickedFloor = floorPick ?? floors[0]?.floor;
   const open = rooms.find((room) => room.number === openNumber) ?? null;
 
-  const addFloor = () => {
+  const topFloor = floors.at(-1);
+  const nextFloor = topFloor ? topFloor.floor + 1 : 0;
+
+  const addFloor = (floor: number) => {
     if (busy) return;
-    const above = floors.at(-1);
-    const floor = above ? above.floor + 1 : 0;
-    // A new floor copies the one above it; the first starts with one room.
-    const plan = above ? [...above.rooms].sort(byNumber).map((room) => room.roomType) : [types[0]];
+    // A new floor copies its neighbour (the one above for a late ground floor); the first starts with one room.
+    const beside = floors.find((entry) => entry.floor > floor) ?? topFloor;
+    const plan = beside ? [...beside.rooms].sort(byNumber).map((room) => room.roomType) : [types[0]];
     void run(async () => {
       const numbers = nextRoomNumbers(floor, taken, plan.length);
       let last: RoomLayout | undefined;
@@ -342,7 +344,10 @@ function FloorPlan({
     }).then((ok) => {
       if (!ok) return;
       setFloorPick(floor);
-      setTimeout(() => floorStrip.current?.scrollToEnd({ animated: true }), 120);
+      setTimeout(() => {
+        if (floor === 0) floorStrip.current?.scrollTo({ animated: true, x: 0 });
+        else floorStrip.current?.scrollToEnd({ animated: true });
+      }, 120);
     });
   };
 
@@ -400,7 +405,7 @@ function FloorPlan({
   }, [floorPicks]);
 
   if (!current) {
-    return <EmptyCard action={<Button disabled={busy} icon="add" label="Add ground floor" onPress={addFloor} />} title="No floors added yet" />;
+    return <EmptyCard action={<Button disabled={busy} icon="add" label="Add ground floor" onPress={() => addFloor(nextFloor)} />} title="No floors added yet" />;
   }
 
   // The server sends each floor in the owner's dragged order; a drop shows at once, before the save returns.
@@ -448,6 +453,17 @@ function FloorPlan({
           ref={floorStrip}
           showsHorizontalScrollIndicator={false}
         >
+          {floorPicks || floors.some((entry) => entry.floor === 0) ? null : (
+            <Pressable
+              accessibilityLabel="Add ground floor"
+              accessibilityRole="button"
+              className="w-20 items-center justify-center gap-1 rounded-2xl border border-dashed border-primary bg-brand-soft active:opacity-70"
+              onPress={() => addFloor(0)}
+            >
+              <Glyph color={colors.primary} name="add" size={20} />
+              <Text className="text-xs font-semibold text-primary" variant={null}>Ground</Text>
+            </Pressable>
+          )}
           {floors.map((entry) => {
             const hasPeople = lived(entry.rooms);
             const picked = floorPicks?.includes(entry.floor) ?? false;
@@ -474,7 +490,7 @@ function FloorPlan({
               accessibilityLabel="Add floor"
               accessibilityRole="button"
               className="w-14 items-center justify-center rounded-2xl border border-dashed border-primary bg-brand-soft active:opacity-70"
-              onPress={addFloor}
+              onPress={() => addFloor(nextFloor)}
             >
               <Glyph color={colors.primary} name="add" size={20} />
             </Pressable>

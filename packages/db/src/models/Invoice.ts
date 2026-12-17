@@ -90,7 +90,7 @@ const invoiceLineSchema = new Schema(
      * the unused days of a leaving month, an unpaid balance written off at
      * move-out, or days away. One line per kind per bill, recomputed whole.
      */
-    adjust: { type: String, enum: ["MOVE_OUT", "WRITE_OFF", "LEAVE"] },
+    adjust: { type: String, enum: ["MOVE_OUT", "WRITE_OFF", "LEAVE", "RENT_CHANGE"] },
   },
   { _id: false },
 );
@@ -195,6 +195,9 @@ const invoiceSchema = new Schema(
     /** The khata lines the void released, so restoring it can take them back. */
     voidedKhataIds: { default: undefined, type: [{ ref: "KhataEntry", type: Schema.Types.ObjectId }] },
     voidReason: { type: String, trim: true },
+    /** Set when a bill was changed: the old one points at its replacement, the new one back. */
+    amendedToId: { default: undefined, ref: "Invoice", type: Schema.Types.ObjectId },
+    amendedFromId: { default: undefined, ref: "Invoice", type: Schema.Types.ObjectId },
     restoredAt: Date,
     restoredBy: { ref: "User", type: Schema.Types.ObjectId },
     createdBy: { ref: "User", type: Schema.Types.ObjectId },

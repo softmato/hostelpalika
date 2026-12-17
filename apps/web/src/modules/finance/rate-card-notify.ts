@@ -4,10 +4,13 @@ import type { Types } from "mongoose";
 import { bsPeriodOf, formatBsPeriod } from "@/lib/hostel-day";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { getHostelName } from "@/modules/residents/resident-notify";
+import { InvoiceModel } from "@hostel/db/models/Invoice";
+import { InvoiceBalanceModel } from "@hostel/db/models/InvoiceBalance";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { UserModel } from "@hostel/db/models/User";
 
 import type { FeeScheduleRate } from "@/modules/finance/fee-schedule.service";
+import type { RentBillChange } from "@/modules/finance/rent-change";
 
 /**
  * Telling residents that the price of their room has changed.
@@ -53,6 +56,8 @@ export async function notifyRateCardChanged(input: {
   /** The card being replaced, or `null` when this hostel is pricing its first. */
   previousRates: FeeScheduleRate[] | null;
   rates: FeeScheduleRate[];
+  /** Bills this change was put on (or deliberately left off), if it was. */
+  changes?: RentBillChange[];
 }): Promise<void> {
   try {
     /*
@@ -80,8 +85,8 @@ export async function notifyRateCardChanged(input: {
       status: "ACTIVE",
       userId: { $ne: null },
     })
-      .select({ roomType: 1, userId: 1 })
-      .lean<{ roomType?: string; userId?: Types.ObjectId }[]>();
+      .select({ monthlyFee: 1, roomType: 1, userId: 1 })
+      .lean<{ _id: Types.ObjectId; monthlyFee?: number | null; roomType?: string; userId?: Types.ObjectId }[]>();
 
     if (residents.length === 0) {
       return;
@@ -103,6 +108,12 @@ export async function notifyRateCardChanged(input: {
       formatBsPeriod(bsPeriodOf(input.effectiveFrom)) ||
       input.effectiveFrom.toISOString().slice(0, 10);
 
+    const billLine = await currentBills(
+      input.hostelId,
+      residents.map((resident) => resident._id),
+      input.changes ?? [],
+    );
+
     await Promise.all(
       residents.map(async (resident) => {
         const userId = resident.userId?.toString();
@@ -120,16 +131,30 @@ export async function notifyRateCardChanged(input: {
           return;
         }
 
+        const special = resident.monthlyFee ?? null;
+        const change = input.changes?.find((row) => row.residentId === resident._id?.toString());
+        const applied = change && !change.kept;
+        const rent =
+          special !== null
+            ? `The room rate at ${hostelName} changed. Your own fee of ${npr(special)} a month stays the same.`
+            : current === undefined
+              ? `From ${month}, ${roomTypeLabel(roomType)} at ${hostelName} is ${npr(next)} a month.`
+              : applied
+                ? `Your rent is now ${npr(next)} a month (was ${npr(current)}).`
+                : `From ${month}, your rent ${next > current ? "rises" : "falls"} from ${npr(current)} to ${npr(next)} a month.`;
+
         await createInAppNotification({
-          body:
-            current === undefined
-              ? `From ${month}, ${roomTypeLabel(roomType)} at ${hostelName} is Rs ${next.toLocaleString("en-US")} a month.`
-              : `From ${month}, your rent ${next > current ? "rises" : "falls"} from Rs ${current.toLocaleString("en-US")} to Rs ${next.toLocaleString("en-US")} a month.`,
+          body: [rent, billLine.get(resident._id?.toString())].filter(Boolean).join(" "),
           category: "PAYMENT",
           data: { effectiveFrom: input.effectiveFrom.toISOString(), roomType },
           hostelId: input.hostelId.toString(),
           priority: "NORMAL",
-          title: next > (current ?? 0) ? "Your rent is going up" : "Your rent is changing",
+          title:
+            special !== null
+              ? "Room rates changed"
+              : next > (current ?? 0)
+                ? "Your rent is going up"
+                : "Your rent is changing",
           userId,
         });
       }),
@@ -144,6 +169,51 @@ export async function notifyRateCardChanged(input: {
       }),
     );
   }
+}
+
+const npr = (amount: number) => `Rs ${amount.toLocaleString("en-US")}`;
+
+/** Where this month's bill stands, one sentence per resident who has one. */
+async function currentBills(
+  hostelId: Types.ObjectId | string,
+  residentIds: Types.ObjectId[],
+  changes: RentBillChange[],
+): Promise<Map<string, string>> {
+  const period = bsPeriodOf(new Date());
+  const bills = await InvoiceModel.find({
+    hostelId,
+    kind: "MONTHLY_RENT",
+    period,
+    residentId: { $in: residentIds },
+    status: { $ne: "VOID" },
+  })
+    .select({ residentId: 1, totalAmount: 1 })
+    .lean<{ _id: Types.ObjectId; residentId: Types.ObjectId; totalAmount: number }[]>();
+  const balances = await InvoiceBalanceModel.find({ invoiceId: { $in: bills.map((bill) => bill._id) } })
+    .select({ invoiceId: 1, settledAmount: 1 })
+    .lean<{ invoiceId: Types.ObjectId; settledAmount?: number }[]>();
+  const settled = new Map(balances.map((row) => [row.invoiceId.toString(), row.settledAmount ?? 0]));
+  const month = formatBsPeriod(period) || period;
+
+  return new Map(
+    bills.map((bill) => {
+      const residentId = bill.residentId.toString();
+      const change = changes.find((row) => row.residentId === residentId && row.period === period);
+      const due = Math.max(bill.totalAmount - (settled.get(bill._id.toString()) ?? 0), 0);
+      const status = change?.credit
+        ? `${npr(change.credit)} is credit for next month.`
+        : due > 0
+          ? `${npr(due)} is due.`
+          : "Nothing is due.";
+
+      return [
+        residentId,
+        change && !change.kept
+          ? `Your ${month} bill changed from ${npr(change.before)} to ${npr(change.after)}. ${status}`
+          : `Your ${month} bill stays ${npr(bill.totalAmount)}. ${status}`,
+      ];
+    }),
+  );
 }
 
 /**

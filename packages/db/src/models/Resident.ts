@@ -96,6 +96,12 @@ const residentSchema = new Schema(
      */
     paidTill: { type: String, default: null, trim: true },
     /**
+     * The first day rent is owed when it is not the move-in day: someone already
+     * living here who paid up to the middle of a month. That month is billed from
+     * this day only (prorated); months before it are covered by `paidTill`.
+     */
+    billFrom: { type: Date, default: null },
+    /**
      * The resident's khata — things taken from the hostel (an egg, laundry)
      * charged onto next month's bill. Opened on request, approved by staff.
      * Absent means never asked. See `khata.service`.

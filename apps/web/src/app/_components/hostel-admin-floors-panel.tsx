@@ -571,11 +571,13 @@ export function FloorsPanel() {
   const setMode = (floorWise: boolean) =>
     floorWise !== data.tracking && void run(() => browserApi(`${BASE}/tracking`, { body: JSON.stringify({ enabled: floorWise }), method: "PUT" }));
 
-  const addFloor = () => {
-    const above = floors.at(-1);
-    const floor = above === undefined ? 0 : above + 1;
-    // A new floor copies the one above it; the first starts with one room.
-    const plan = above === undefined ? [paint ?? types[0]] : rooms.filter((room) => room.floor === above).sort(byNumber).map((room) => room.roomType);
+  const topFloor = floors.at(-1);
+  const nextFloor = topFloor === undefined ? 0 : topFloor + 1;
+
+  const addFloor = (floor: number) => {
+    // A new floor copies its neighbour (the one above for a late ground floor); the first starts with one room.
+    const beside = floors.find((value) => value > floor) ?? topFloor;
+    const plan = beside === undefined ? [paint ?? types[0]] : rooms.filter((room) => room.floor === beside).sort(byNumber).map((room) => room.roomType);
     const numbers = nextRoomNumbers(floor, taken, plan.length);
     void run(async () => {
       for (const roomType of [...new Set(plan)]) {
@@ -879,7 +881,7 @@ export function FloorsPanel() {
               <button
                 className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border px-4 py-10 text-center transition hover:border-brand-teal"
                 disabled={busy}
-                onClick={addFloor}
+                onClick={() => addFloor(nextFloor)}
                 type="button"
               >
                 <span className="flex size-11 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal">
@@ -890,6 +892,18 @@ export function FloorsPanel() {
                   <Plus className="size-3.5" />
                   Add ground floor
                 </span>
+              </button>
+            ) : null}
+
+            {floors.length && !floors.includes(0) ? (
+              <button
+                className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border py-3 text-[13px] font-semibold text-brand-teal transition hover:border-brand-teal"
+                disabled={busy}
+                onClick={() => addFloor(0)}
+                type="button"
+              >
+                <Plus className="size-4" />
+                Add ground floor
               </button>
             ) : null}
 
@@ -1033,11 +1047,11 @@ export function FloorsPanel() {
               <button
                 className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border py-3 text-[13px] font-semibold text-brand-teal transition hover:border-brand-teal"
                 disabled={busy}
-                onClick={addFloor}
+                onClick={() => addFloor(nextFloor)}
                 type="button"
               >
                 <Plus className="size-4" />
-                Add floor
+                Add {floorName(nextFloor).toLowerCase()}
               </button>
             ) : null}
           </div>

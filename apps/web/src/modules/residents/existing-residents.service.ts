@@ -6,6 +6,7 @@ import { connectToDatabase } from "@/lib/db";
 import { afterResponse } from "@/lib/after-response";
 import { logger } from "@/lib/logger";
 import { bsPeriodBounds, hostelPeriodOf } from "@/lib/hostel-day";
+import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { runBillingCycle } from "@/modules/finance/billing.service";
 import { normalizeBedType } from "@/lib/finance/bed-type";
 import { allocateReferenceCode } from "@/modules/finance/reference-sequence.service";
@@ -46,6 +47,7 @@ import { openDetails, sealDetails } from "@/modules/residents/resident-details";
 import { detailsContacts } from "@/lib/residents/resident-details-form";
 import { getRoomLayout } from "@/modules/hostels/hostel-rooms.service";
 import { getIntakeQuote } from "@/modules/residents/resident-intake.service";
+import type { FormTerms } from "@/modules/residents/form-terms";
 import {
   auditResidentAction,
   findAccountForIntake,
@@ -624,6 +626,8 @@ export async function addExistingResidents(
   principal: ApiPrincipal,
   /** Add just this row (the scan desk's one person); the rest of the list is left alone. */
   onlyRowId?: string,
+  /** With `onlyRowId`: the staff's Check-screen money for that one person. */
+  terms?: FormTerms | null,
 ): Promise<{ result: AddResult; view: ExistingResidentsView }> {
   await connectToDatabase();
 
@@ -656,7 +660,10 @@ export async function addExistingResidents(
   const result: AddResult = { added: 0, billsRaised: 0, problems: [] };
 
   try {
-    const rows = list.rows.map(toListRow).filter((row) => !onlyRowId || row.id === onlyRowId);
+    const rows = list.rows
+      .map(toListRow)
+      .filter((row) => !onlyRowId || row.id === onlyRowId)
+      .map((row) => (onlyRowId && terms?.rentOverride != null ? { ...row, rentOverride: terms.rentOverride } : row));
     const [roomTypes, numberedRooms] = await Promise.all([
       roomTypesFor(hostelId, hostel.roomConfigurations ?? []),
       numberedRoomsFor(hostelId),
@@ -718,7 +725,15 @@ export async function addExistingResidents(
           hostelId,
           isDeleted: false,
           lastName: name.lastName,
-          monthlyFee: null,
+          ...(onlyRowId && terms?.rentOverride != null
+            ? {
+                feeOverrideReason: terms.feeReason ?? "",
+                feeOverrideSetAt: new Date(),
+                feeOverrideSetBy: principal.userId,
+                monthlyFee: terms.rentOverride,
+              }
+            : { monthlyFee: null }),
+          ...(onlyRowId && terms?.billFrom ? { billFrom: terms.billFrom } : {}),
           moveInDate: moveInDateFor(row),
           paidTill: row.paidTill,
           phone: row.phone,
@@ -754,6 +769,21 @@ export async function addExistingResidents(
       residentIds.set(row.id, resident._id);
       addedNow.push({ rent: checked.rent, residentId: resident._id });
       result.added += 1;
+
+      if (onlyRowId && terms?.rentOverride != null) {
+        await nonFatal("audit", () =>
+          auditFinanceAction(principal, {
+            action: "RESIDENT_MONTHLY_FEE_SET",
+            amountAfter: terms.rentOverride!,
+            amountBefore: room.monthlyRent ?? 0,
+            entityId: resident._id,
+            entityType: "Resident",
+            hostelId,
+            reason: terms.feeReason,
+            source: "RESIDENT_INTAKE",
+          }),
+        );
+      }
 
       await nonFatal("audit", () =>
         auditResidentAction(principal, hostelId, resident._id, "RESIDENT_CREATED", {
@@ -981,6 +1011,7 @@ export async function addScannedExistingResident(
   row: ExistingResidentRowInput,
   userResidentId: string | undefined,
   principal: ApiPrincipal,
+  terms?: FormTerms | null,
 ) {
   await connectToDatabase();
 
@@ -1014,7 +1045,7 @@ export async function addScannedExistingResident(
   let result: AddResult;
 
   try {
-    ({ result } = await addExistingResidents(hostelId, principal, rowId.toString()));
+    ({ result } = await addExistingResidents(hostelId, principal, rowId.toString(), terms));
   } catch (error) {
     await takeBack();
 

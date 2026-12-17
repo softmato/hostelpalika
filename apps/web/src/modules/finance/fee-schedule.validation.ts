@@ -53,6 +53,10 @@ export const feeScheduleCreateSchema = z
      * Bills already raised keep their amount; everyone pays the new rent next month.
      */
     startsToday: z.boolean().optional(),
+    /** With `startsToday`: put the new rent on bills already raised (owner, 2026-12-16). */
+    updateBills: z.boolean().optional(),
+    /** With `updateBills`: a rise also reaches bills that already have money on them. */
+    includePaid: z.boolean().optional(),
     /** Comes off the admission fee for a referred resident. See the model. */
     referralAdmissionDiscount: wholeRupeeSchema.optional(),
     // At least one rate: an empty rate card prices nobody, and would fail every

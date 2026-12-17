@@ -55,6 +55,8 @@ export type JoinRequests = {
 
 export type JoinPage = {
   currentMonth: { label: string; period: string };
+  /** The hostel's one form: an old join link now opens it (owner, 2026-12-16). */
+  formToken: string;
   hostel: { city: string; name: string };
   link: "FULL" | "OFF" | "OPEN";
   request: JoinRequest | null;
@@ -95,12 +97,15 @@ export async function listJoinRequests() {
   return unwrap(await api.get<ApiEnvelope<JoinRequests>>("/hostel-admin/residents/join-requests"));
 }
 
-/** `roomNumber` — their numbered room, needed when the hostel keeps floors and rooms. */
-export async function addJoinRequest(id: string, roomNumber?: string) {
+/**
+ * `roomNumber` — their numbered room, needed when the hostel keeps floors and rooms.
+ * `terms` — the Check screen's own room type, deposit and money (`ExistingTerms`).
+ */
+export async function addJoinRequest(id: string, roomNumber?: string, terms?: Record<string, unknown>) {
   return unwrap(
     await api.post<ApiEnvelope<{ residentId: string | null }>>(
       `/hostel-admin/residents/join-requests/${id}`,
-      { action: "add", ...(roomNumber ? { roomNumber } : {}) },
+      { action: "add", ...(roomNumber ? { roomNumber } : {}), ...terms },
     ),
   );
 }

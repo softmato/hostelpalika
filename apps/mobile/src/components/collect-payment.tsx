@@ -15,11 +15,13 @@ import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WalletMark } from "@/components/ui/wallet-mark";
 import { Text } from "@/components/ui/text";
+import { Toggle } from "@/components/ui/toggle";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
 import { readApiError } from "@/lib/api-contract";
 import {
+  amendInvoice,
   getPaymentProfile,
   getResidentLedger,
   type PaymentProfile,
@@ -89,7 +91,7 @@ export function CollectPayment({
   /** The bill whose fine is being waived; its form takes the sheet over. */
   const [waiving, setWaiving] = useState<{ fine: number; invoiceId: string; title: string } | null>(null);
   /** The bill being voided — the one whose link was tapped, never the month the sheet opened on. */
-  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; title: string } | null>(null);
+  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; lines: BillLine[]; title: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -167,17 +169,17 @@ export function CollectPayment({
   // Under the bill it cancels, named by it: the sheet lists several bills, and a void
   // that hit "the month this sheet opened on" cancelled one nobody was looking at.
   // Nothing paid only — the server refuses a bill with money on it.
-  const voidLink = (invoiceId: string, title: string, due: number, paid: number) =>
+  const voidLink = (invoiceId: string, title: string, due: number, paid: number, lines?: BillLine[] | null) =>
     paid > 0 ? null : (
       <Pressable
-        accessibilityLabel={`Void ${title}`}
+        accessibilityLabel={`${lines?.length ? "Edit or void" : "Void"} ${title}`}
         accessibilityRole="button"
         className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
         hitSlop={4}
-        onPress={() => setVoiding({ amount: due, invoiceId, title })}
+        onPress={() => setVoiding({ amount: due, invoiceId, lines: lines ?? [], title })}
       >
         <Glyph color={colors.destructive} name="close-circle" size={16} />
-        <Text className="text-destructive" variant="label">Void this bill</Text>
+        <Text className="text-destructive" variant="label">{lines?.length ? "Edit or void" : "Void this bill"}</Text>
       </Pressable>
     );
 
@@ -312,7 +314,8 @@ export function CollectPayment({
                         paidAmount={item.paidAmount}
                       />
                     ) : null}
-                    {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount)}
+                    {/* Joining charges can be edited; a month's rent is only voided. */}
+                    {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount, item.period ? null : lines)}
                   </View>
                 </View>
               );
@@ -499,20 +502,30 @@ const VOID_REASONS = [
   { label: "Left before this month", value: "Left before this month" },
 ] as const;
 
+type BillLine = { amount: number; basis: string; description: string };
+
+/** Changed elsewhere: a fine is waived, khata and credits have their own screens. */
+const LOCKED_BASIS = new Set(["CREDIT", "FINE", "KHATA"]);
+const DEPOSIT_LINE = "Security deposit";
+
 /**
- * Cancel one bill. Named at the top by its title and amount, so what is voided is
- * what was tapped; the reason goes to the resident word for word. Undone from
- * Payments → Voided & waived, with the owner's password.
+ * Change or cancel one bill. Named at the top by its title and amount, so what
+ * changes is what was tapped; the reason goes to the resident word for word.
+ * A changed bill is the old one voided and a new one issued, both kept, with
+ * who, when and why in the finance log (`POST /finance/invoices/:id/amend`).
+ * Undone from Payments → Voided & waived, with the owner's password.
  */
 function VoidBillForm({
   amount,
   invoiceId,
+  lines,
   onBack,
   onDone,
   title,
 }: {
   amount: number;
   invoiceId: string;
+  lines: BillLine[];
   onBack: () => void;
   onDone: () => void;
   title: string;
@@ -521,7 +534,18 @@ function VoidBillForm({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [amounts, setAmounts] = useState(() => lines.map((line) => String(line.amount)));
+  /** The deposit was collected before HostelPalika: off the bill, kept on the resident. */
+  const [collected, setCollected] = useState(false);
   const trimmed = reason.trim();
+  const deposit = lines.findIndex((line) => line.description === DEPOSIT_LINE);
+  const editable = (line: BillLine) => !LOCKED_BASIS.has(line.basis) && line.amount >= 0;
+  const typed = lines.map((line, index) => (editable(line) ? Number(amounts[index]) || 0 : line.amount));
+  const next = typed.map((value, index) => (collected && index === deposit ? 0 : value));
+  const changed = collected || next.some((value, index) => value !== lines[index].amount);
+  const total = next.reduce((sum, value) => sum + value, 0);
+  // Nothing edited is a void; a deposit marked collected is always an edit, so it stays on record.
+  const voids = !changed || (total <= 0 && !collected);
 
   const save = async () => {
     if (trimmed.length < 3) {
@@ -530,8 +554,13 @@ function VoidBillForm({
     }
     setBusy(true);
     try {
-      await voidInvoice(invoiceId, trimmed);
-      toastSuccess("Bill voided", `${title} · ${formatMoney(amount)}`);
+      if (voids) {
+        await voidInvoice(invoiceId, trimmed);
+        toastSuccess("Bill voided", `${title} · ${formatMoney(amount)}`);
+      } else {
+        await amendInvoice(invoiceId, next, trimmed, collected ? typed[deposit] : undefined);
+        toastSuccess("Bill edited", `${title} · ${formatMoney(total)}`);
+      }
       onDone();
     } catch (caught) {
       setError(readApiError(caught));
@@ -557,6 +586,34 @@ function VoidBillForm({
         </View>
         <Money value={amount} />
       </View>
+      {lines.some(editable) ? (
+        <View className="gap-3">
+          <Text variant="caption">Edit an amount, or mark the deposit as collected.</Text>
+          {lines.map((line, index) =>
+            editable(line) ? (
+              <View className="gap-2" key={index}>
+                <Input
+                  keyboardType="number-pad"
+                  label={line.description}
+                  onChangeText={(value) => setAmounts((current) => current.map((old, at) => (at === index ? value.replace(/\D/g, "") : old)))}
+                  value={amounts[index]}
+                />
+                {index === deposit ? (
+                  <View className="flex-row items-center gap-3 rounded-xl bg-muted px-3 py-2">
+                    <View className="flex-1">
+                      <Text variant="label">Collected before HostelPalika</Text>
+                      <Text variant="caption">
+                        {collected ? `Off the bill · ${formatMoney(typed[deposit] ?? 0)} kept as their deposit` : "Still on the bill"}
+                      </Text>
+                    </View>
+                    <Toggle accessibilityLabel="Collected before HostelPalika" onChange={setCollected} value={collected} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null,
+          )}
+        </View>
+      ) : null}
       <ChoiceChips
         label="Why"
         onToggle={(value) => {
@@ -580,13 +637,19 @@ function VoidBillForm({
         style={{ height: 72 }}
         value={reason}
       />
-      <Text variant="caption">It stops being owed now. The owner can bring it back from Voided & waived.</Text>
+      <Text variant="caption">
+        {voids
+          ? "It stops being owed now. The owner can bring it back from Voided & waived."
+          : total > 0
+            ? `The bill becomes ${formatMoney(total)} under a new reference. The old one stays in Voided & waived.`
+            : "Nothing is left to pay. The old bill stays in Voided & waived."}
+      </Text>
       <Button
-        label={`Void ${formatMoney(amount)} bill`}
+        label={voids ? `Void ${formatMoney(amount)} bill` : "Save"}
         loading={busy}
         onPress={() => void save()}
         size="lg"
-        variant="danger"
+        variant={voids ? "danger" : "primary"}
       />
     </View>
   );

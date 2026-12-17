@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { admissionDocumentSchema, applicantPhotoSchema } from "@/modules/residents/applicant-photo";
+import { formTermsSchema } from "@/modules/residents/form-terms.validation";
 import { residentDetailsSchema } from "@/modules/residents/resident-details";
 
 /**
@@ -85,7 +86,10 @@ export const scannedExistingResidentSchema = existingResidentRowSchema.omit({ id
   admissionFormId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
   photo: applicantPhotoSchema.optional(),
   documents: z.array(admissionDocumentSchema).max(4).optional(),
-});
+}).extend(formTermsSchema.shape).refine(
+  (input) => input.rentOverride == null || (input.feeReason ?? "").length >= 3,
+  { message: "Say why this resident pays a different fee.", path: ["feeReason"] },
+);
 
 /* -------------------------------------------------------------------------- */
 /* Join link — residents sending their own request                            */
@@ -115,6 +119,10 @@ export const joinDecisionSchema = z.discriminatedUnion("action", [
     action: z.literal("add"),
     /** Their numbered room, picked by the staff adding them. */
     roomNumber: z.string().trim().max(20).optional(),
+    /** The Check screen: staff decide the room type, deposit and money, not the request. */
+    roomType: z.string().trim().max(80).optional(),
+    depositPaid: z.coerce.number().int().min(0).max(10_000_000).nullable().optional(),
+    ...formTermsSchema.shape,
   }),
   z.object({
     action: z.literal("reject"),

@@ -619,7 +619,9 @@ func (s *Service) Template(ctx context.Context, hostel bson.ObjectID) ([]byte, s
 }
 
 // AddAll is addExistingResidents; onlyRow limits it to one row of the list.
-func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Principal, onlyRow string) (res AddResult, view ordered.Map, err error) {
+// AddAll adds the open list, or only onlyRow. terms, with onlyRow, are the staff's
+// Check-screen money for that one person (FormTerms).
+func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Principal, onlyRow string, terms *FormTerms) (res AddResult, view ordered.Map, err error) {
 	h, err := s.loadListHostel(ctx, hostel)
 	if err != nil {
 		return res, nil, err
@@ -652,7 +654,11 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 	var rows []residents.ListRow
 	for _, r := range list.Rows {
 		if onlyRow == "" || r.ID.Hex() == onlyRow {
-			rows = append(rows, r.listRow())
+			row := r.listRow()
+			if onlyRow != "" && terms != nil && terms.RentOverride != nil {
+				row.RentOverride = terms.RentOverride
+			}
+			rows = append(rows, row)
 		}
 	}
 	types, err := s.pub().RoomTypesFor(ctx, hostel, h.Rooms)
@@ -734,7 +740,16 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 			doc = append(doc, bson.E{Key: "email", Value: e})
 		}
 		doc = append(doc, bson.E{Key: "existingListId", Value: list.ID}, bson.E{Key: "firstName", Value: first}, bson.E{Key: "hostelId", Value: hostel}, bson.E{Key: "isDeleted", Value: false},
-			bson.E{Key: "lastName", Value: last}, bson.E{Key: "monthlyFee", Value: nil})
+			bson.E{Key: "lastName", Value: last})
+		if terms != nil && terms.RentOverride != nil {
+			doc = append(doc, bson.E{Key: "monthlyFee", Value: float64(*terms.RentOverride)}, bson.E{Key: "feeOverrideReason", Value: terms.FeeReason},
+				bson.E{Key: "feeOverrideSetAt", Value: now()}, bson.E{Key: "feeOverrideSetBy", Value: bsonUser(p)})
+		} else {
+			doc = append(doc, bson.E{Key: "monthlyFee", Value: nil})
+		}
+		if terms != nil && terms.billFrom != nil {
+			doc = append(doc, bson.E{Key: "billFrom", Value: *terms.billFrom})
+		}
 		if mi := residents.MoveInDateFor(row); mi != nil {
 			doc = append(doc, bson.E{Key: "moveInDate", Value: *mi})
 		}
@@ -772,6 +787,13 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		added = append(added, addedNow{rent: checked.Rent, resident: id})
 		res.Added++
 		nonFatal(ctx, s.auditResident(ctx, p, hostel, id, "RESIDENT_CREATED", bson.D{{Key: "existingListId", Value: list.ID.Hex()}, {Key: "roomType", Value: room.RoomType}, {Key: "source", Value: "EXISTING_RESIDENTS"}}))
+		if terms != nil && terms.RentOverride != nil {
+			std := 0.0
+			if room.MonthlyRent != nil {
+				std = float64(*room.MonthlyRent)
+			}
+			s.financeAudit(ctx, p, hostel, id, "RESIDENT_MONTHLY_FEE_SET", float64(*terms.RentOverride), std, terms.FeeReason)
+		}
 		if line.IDDocumentAssetID != nil {
 			nonFatal(ctx, s.saveDocuments(ctx, id, hostel, []formUpload{{FileAssetID: *line.IDDocumentAssetID, Kind: "APPLICANT_ID"}}, bsonUser(p)))
 		}
@@ -936,7 +958,7 @@ type ScannedResult struct {
 }
 
 // AddScanned is addScannedExistingResident.
-func (s *Service) AddScanned(ctx context.Context, hostel bson.ObjectID, row RowIn, userResidentID string, p *authz.Principal) (*ScannedResult, *IntakeAccount, error) {
+func (s *Service) AddScanned(ctx context.Context, hostel bson.ObjectID, row RowIn, userResidentID string, p *authz.Principal, terms *FormTerms) (*ScannedResult, *IntakeAccount, error) {
 	acct, err := s.FindAccountForIntake(ctx, strings.ToLower(strings.TrimSpace(row.Email)), userResidentID, nil)
 	if err != nil {
 		return nil, nil, err
@@ -971,7 +993,7 @@ func (s *Service) AddScanned(ctx context.Context, hostel bson.ObjectID, row RowI
 		_, _ = s.DB.Collection("existingresidentlists").UpdateOne(context.WithoutCancel(ctx), bson.D{{Key: "hostelId", Value: hostel}, {Key: "status", Value: "OPEN"}},
 			bson.D{{Key: "$pull", Value: bson.D{{Key: "rows", Value: bson.D{{Key: "_id", Value: rowID}, {Key: "residentId", Value: nil}}}}}})
 	}
-	result, _, err := s.AddAll(ctx, hostel, p, rowID.Hex())
+	result, _, err := s.AddAll(ctx, hostel, p, rowID.Hex(), terms)
 	if err != nil {
 		takeBack()
 		var he *httpx.Error
@@ -1194,14 +1216,25 @@ var _ = hostelrooms.TypeLabel
 
 // AddOne is the `one` route: a scanned or hand-typed resident added now, with the
 // form, photo and papers that came with them.
-func (s *Service) AddOne(ctx context.Context, hostel bson.ObjectID, row RowIn, p *authz.Principal) (ordered.Map, error) {
+func (s *Service) AddOne(ctx context.Context, hostel bson.ObjectID, row RowIn, p *authz.Principal, terms *FormTerms) (ordered.Map, error) {
+	if terms != nil && terms.PaidThrough != nil {
+		paidTill, billFrom, err := PaidThroughTerms(*terms.PaidThrough)
+		if err != nil {
+			return nil, existingErr("Pick the day their rent is paid up to.", "EXISTING_RESIDENT_NOT_READY", http.StatusUnprocessableEntity)
+		}
+		row.PaidTill, terms.billFrom = &paidTill, billFrom
+	}
 	photoID, scans, err := s.claimUploads(ctx, CreateIn{Photo: row.Photo, Documents: row.Documents}, hostel)
 	if err != nil {
 		return nil, err
 	}
-	added, acct, err := s.AddScanned(ctx, hostel, row, row.UserResidentID, p)
+	added, acct, err := s.AddScanned(ctx, hostel, row, row.UserResidentID, p, terms)
 	if err != nil {
 		return nil, err
+	}
+	var joining ordered.Map
+	if added.ResidentID != "" && terms != nil {
+		joining = s.joiningForExisting(ctx, hostel, added.ResidentID, row.DepositPaid, terms, p)
 	}
 	sealed, err := s.seal(row.Details)
 	if err != nil {
@@ -1225,6 +1258,10 @@ func (s *Service) AddOne(ctx context.Context, hostel bson.ObjectID, row RowIn, p
 			if err := s.saveDocuments(ctx, rid, hostel, scans, bsonUser(p)); err != nil {
 				return nil, err
 			}
+		}
+		if terms != nil && row.Details != nil {
+			// The Check screen: their family and local guardian from the form, as the register path does.
+			nonFatal(ctx, s.saveContacts(ctx, hostel, rid, row.Details))
 		}
 		if row.AdmissionFormID != "" {
 			if err := s.markFormAdded(ctx, hostel, row.AdmissionFormID, rid, p); err != nil {
@@ -1258,5 +1295,9 @@ func (s *Service) AddOne(ctx context.Context, hostel bson.ObjectID, row RowIn, p
 	if added.ResidentID != "" {
 		resident = added.ResidentID
 	}
-	return ordered.Map{{Key: "residentId", Value: resident}, {Key: "result", Value: added.Result.JSON()}}, nil
+	out := ordered.Map{{Key: "residentId", Value: resident}, {Key: "result", Value: added.Result.JSON()}}
+	if joining != nil {
+		out = append(out, ordered.Pair{Key: "joining", Value: joining})
+	}
+	return out, nil
 }

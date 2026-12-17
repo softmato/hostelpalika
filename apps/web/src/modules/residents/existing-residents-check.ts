@@ -228,7 +228,7 @@ export function checkExistingResidents(rows: ListRow[], context: CheckContext): 
     }
 
     // The rate card is the only rent — a typed or uploaded one is never used.
-    const rent = room?.monthlyRent ?? null;
+    const rent = row.rentOverride ?? room?.monthlyRent ?? null;
 
     if (room && rent === null) {
       add("monthlyRent", `${roomTypeLabel(room.roomType)} has no rent in the rate card. Set it in Fee schedule first.`);

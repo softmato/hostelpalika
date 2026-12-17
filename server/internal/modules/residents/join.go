@@ -2,7 +2,10 @@ package residents
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -47,9 +50,6 @@ type joinLink struct {
 func (l joinLink) state() string {
 	if !l.Enabled {
 		return "OFF"
-	}
-	if l.Used >= l.Cap {
-		return "FULL"
 	}
 	return "OPEN"
 }
@@ -565,6 +565,10 @@ func (p *Public) joinPage(ctx context.Context, token, userID string) (ordered.Ma
 	if err != nil {
 		return nil, err
 	}
+	formToken, err := FormToken(ctx, p.DB, link.HostelID)
+	if err != nil {
+		return nil, err
+	}
 	period, err := bs.PeriodOf(time.Now())
 	if err != nil {
 		return nil, err
@@ -605,8 +609,43 @@ func (p *Public) joinPage(ctx context.Context, token, userID string) (ordered.Ma
 		{Key: "currentMonth", Value: ordered.Map{{Key: "label", Value: MonthLabel(period)}, {Key: "period", Value: period}}},
 		{Key: "hostel", Value: ordered.Map{{Key: "city", Value: hostel.City}, {Key: "name", Value: hostel.Name}}},
 		{Key: "link", Value: link.state()}, {Key: "request", Value: requestOut}, {Key: "roomTypes", Value: rooms}, {Key: "token", Value: link.Token},
-		{Key: "viewer", Value: viewerOut},
+		{Key: "viewer", Value: viewerOut}, {Key: "formToken", Value: formToken},
 	}, nil
+}
+
+// FormToken is the hostel's one Form QR token, made the first time anyone needs it.
+// An old join-link QR opens this form now (owner, 2026-12-16: one QR, one form).
+func FormToken(ctx context.Context, db *mongo.Database, hostel bson.ObjectID) (string, error) {
+	links := db.Collection("admissionformlinks")
+	var link struct {
+		Token string `bson:"token"`
+	}
+	err := links.FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}}).Decode(&link)
+	if err == nil {
+		return link.Token, nil
+	}
+	if !errors.Is(err, mongo.ErrNoDocuments) {
+		return "", err
+	}
+	raw := make([]byte, 9)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	at := time.Now().UTC().Truncate(time.Millisecond)
+	_, err = links.InsertOne(ctx, bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "hostelId", Value: hostel}, {Key: "token", Value: token}, {Key: "enabled", Value: true},
+		{Key: "guardianDocRequired", Value: false}, {Key: "createdAt", Value: at}, {Key: "updatedAt", Value: at}, {Key: "__v", Value: 0}})
+	if mongo.IsDuplicateKeyError(err) {
+		// Two people opening it at once: both get the one link.
+		if err := links.FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}}).Decode(&link); err != nil {
+			return "", err
+		}
+		return link.Token, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 func (p *Public) joinGet(c *gin.Context) {
@@ -823,13 +862,10 @@ func (p *Public) sendJoinRequest(ctx context.Context, token string, in joinIn, u
 			return err
 		}
 	} else {
-		// A new request uses up one place on the link, taken atomically.
-		res := p.DB.Collection("residentjoinlinks").FindOneAndUpdate(ctx, bson.D{{Key: "_id", Value: link.ID}, {Key: "enabled", Value: true},
-			{Key: "$expr", Value: bson.D{{Key: "$lt", Value: bson.A{"$used", "$cap"}}}}}, bson.D{{Key: "$inc", Value: bson.D{{Key: "used", Value: 1}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: now}}}})
+		// No cap any more (owner, 2026-12-16): `used` is still counted, only a paused link stops a send.
+		res := p.DB.Collection("residentjoinlinks").FindOneAndUpdate(ctx, bson.D{{Key: "_id", Value: link.ID}, {Key: "enabled", Value: true}},
+			bson.D{{Key: "$inc", Value: bson.D{{Key: "used", Value: 1}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: now}}}})
 		if res.Err() == mongo.ErrNoDocuments {
-			if link.Enabled {
-				return joinErr(http.StatusConflict, "JOIN_LINK_FULL", "This link is full. Ask your hostel to allow more requests.", nil)
-			}
 			return joinErr(http.StatusConflict, "JOIN_LINK_OFF", "This hostel has paused its join link. Ask them.", nil)
 		}
 		if res.Err() != nil {

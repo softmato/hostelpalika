@@ -24,6 +24,6 @@ func (h *Handler) SeedOpeningRateCard(ctx context.Context, hostel bson.ObjectID,
 		}
 		in.Rates = append(in.Rates, doc)
 	}
-	_, err := h.createSchedule(ctx, hostel, in, &authz.Principal{UserID: actor, Role: "PLATFORM_AGENT", HostelIDs: []string{hostel.Hex()}})
+	_, _, err := h.createSchedule(ctx, hostel, in, &authz.Principal{UserID: actor, Role: "PLATFORM_AGENT", HostelIDs: []string{hostel.Hex()}})
 	return err
 }

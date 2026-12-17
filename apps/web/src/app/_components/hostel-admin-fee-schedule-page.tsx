@@ -4,12 +4,14 @@ import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { CalendarClock, Coins, Layers, PartyPopper, Pencil, Plus, Trash2 } from "@/components/icons";
 import { memo, useCallback, useMemo, useState, type FormEvent } from "react";
 
+import { useConfirm } from "@/app/_components/confirm-dialog";
 import {
   currency,
   EmptyState,
   Input,
   LoadingRows,
   Panel,
+  Select,
 } from "@/app/_components/shared-ui";
 import {
   DataTable,
@@ -36,6 +38,7 @@ import { addBsMonths, bsPeriodBounds } from "@/lib/hostel-day";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
 import { normalizeBedType } from "@/lib/finance/bed-type";
+import type { RentBillChange } from "@/modules/finance/rent-change";
 import { BED_TYPE_LABELS, type BedType } from "@hostel/shared/types/bed-type";
 import { MonthField } from "./hostel-admin-month-picker";
 import { LateFinePanel } from "./khata-pages";
@@ -153,6 +156,17 @@ type RentConcession = {
  */
 function formatDate(value: string | null) {
   return value ? dayMonthYearBoth(value) : "—";
+}
+
+/** How a card is named in the "Copy rents from" list. */
+function cardLabel(schedule: FeeSchedule) {
+  if (schedule.standing === "upcoming") {
+    return `Booked rates, from ${formatDate(schedule.effectiveFrom)}`;
+  }
+
+  return schedule.standing === "current"
+    ? "Rates running now"
+    : `${formatDate(schedule.effectiveFrom)} to ${formatDate(schedule.effectiveTo)}`;
 }
 
 /**
@@ -459,6 +473,16 @@ export const HostelAdminFeeSchedulePageContent = memo(
     const [message, setMessage] = useState("");
     const [saving, setSaving] = useState(false);
     const [editing, setEditing] = useState(false);
+    /** Rents start this month for every bill not raised yet, as in the app. */
+    const [fromToday, setFromToday] = useState(false);
+    const { confirm, confirmDialog } = useConfirm();
+    /** With "from today": put the new rent on bills already raised, and on paid ones too. */
+    const [updateBills, setUpdateBills] = useState(false);
+    const [includePaid, setIncludePaid] = useState(false);
+    /** What the last save did to each bill, until it is closed. */
+    const [billChanges, setBillChanges] = useState<RentBillChange[] | null>(null);
+    /** Another card's id while its rents are copied into the boxes. */
+    const [copyFrom, setCopyFrom] = useState("");
 
     const resource = usePortalResource<{
       roomTypes: RoomTypeOption[];
@@ -545,7 +569,9 @@ export const HostelAdminFeeSchedulePageContent = memo(
       },
       [],
     );
-    const rateFor = useCallback((roomType: string) => rateOn(open, roomType), [open, rateOn]);
+    /** Which card fills the rent boxes: the one being edited, unless another is copied. */
+    const seed = schedules.find((schedule) => schedule._id === copyFrom) ?? open;
+    const rateFor = useCallback((roomType: string) => rateOn(seed, roomType), [seed, rateOn]);
     const dearestRate = Math.max(
       1,
       ...roomTypes.map((option) => Number(rateOn(current, option.roomType)) || 0),
@@ -586,6 +612,27 @@ export const HostelAdminFeeSchedulePageContent = memo(
       [resource],
     );
 
+    const closeEditor = () => {
+      setEditing(false);
+      setFromToday(false);
+      setUpdateBills(false);
+      setIncludePaid(false);
+      setCopyFrom("");
+    };
+
+    const changeFromToday = async () => {
+      const confirmed = await confirm({
+        actionLabel: "Change from today",
+        description: `Anyone billed from today, like a new resident, pays the new rent now. Bills already raised this month keep their amount unless you choose to update them below.${upcoming ? ` The rates booked for ${formatDate(upcoming.effectiveFrom)} are replaced by these.` : ""}`,
+        title: "Change rents from today?",
+      });
+
+      if (confirmed) {
+        setMessage("");
+        setFromToday(true);
+      }
+    };
+
     const save = useCallback(
       async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -610,35 +657,74 @@ export const HostelAdminFeeSchedulePageContent = memo(
           return;
         }
 
+        // Joining charges change right away, rents wait for their month (owner,
+        // 2026-11-16) — the same two saves the app makes.
+        const fees = {
+          admissionFee: Number(field(form, "admissionFee") || 0),
+          depositAmount: Number(field(form, "depositAmount") || 0),
+          formFee: Number(field(form, "formFee") || 0),
+          referralAdmissionDiscount: Number(field(form, "referralAdmissionDiscount") || 0),
+        };
+        const feesChanged =
+          open !== null &&
+          (Object.keys(fees) as (keyof typeof fees)[]).some((key) => fees[key] !== (open[key] ?? 0));
+        const rentsChanged =
+          !open ||
+          (fromToday && open.standing === "upcoming") ||
+          (open.standing === "upcoming" &&
+            !fromToday &&
+            field(form, "effectiveFrom") !== periodKey(new Date(open.effectiveFrom))) ||
+          roomTypes.some(
+            (option) => field(form, `rate-${option.roomType}`) !== String(rateOn(open, option.roomType)),
+          );
+
+        if (!rentsChanged && !feesChanged) {
+          setMessage("Nothing changed. Change a rent or a fee first.");
+          return;
+        }
+
         setSaving(true);
         setMessage("");
 
         try {
-          await browserApi(SCHEDULES_ENDPOINT, {
-            body: JSON.stringify({
-              formFee: field(form, "formFee") ? Number(field(form, "formFee")) : 0,
-              admissionFee: field(form, "admissionFee")
-                ? Number(field(form, "admissionFee"))
-                : undefined,
-              depositAmount: field(form, "depositAmount")
-                ? Number(field(form, "depositAmount"))
-                : undefined,
-              // The field holds a BS period key; the API takes the instant that
-              // month opens on. Converting here rather than posting the key
-              // keeps `effectiveFrom` the date it has always been on the wire.
-              effectiveFrom: periodStartDate(field(form, "effectiveFrom")),
-              rates,
-              referralAdmissionDiscount: field(form, "referralAdmissionDiscount")
-                ? Number(field(form, "referralAdmissionDiscount"))
-                : undefined,
-            }),
-            method: "POST",
-          });
+          if (feesChanged) {
+            await browserApi(`${SCHEDULES_ENDPOINT}/one-off-fees`, {
+              body: JSON.stringify(fees),
+              method: "PATCH",
+            });
+          }
+
+          const saved = rentsChanged
+            ? await browserApi<{ bills: RentBillChange[] }>(SCHEDULES_ENDPOINT, {
+                body: JSON.stringify({
+                  formFee: fees.formFee,
+                  admissionFee: field(form, "admissionFee") ? fees.admissionFee : undefined,
+                  depositAmount: field(form, "depositAmount") ? fees.depositAmount : undefined,
+                  // The field holds a BS period key; the API takes the instant that
+                  // month opens on. Converting here rather than posting the key
+                  // keeps `effectiveFrom` the date it has always been on the wire.
+                  effectiveFrom: periodStartDate(fromToday ? monthStartPeriod(0) : field(form, "effectiveFrom")),
+                  ...(fromToday ? { startsToday: true, updateBills, includePaid } : {}),
+                  rates,
+                  referralAdmissionDiscount: field(form, "referralAdmissionDiscount")
+                    ? fees.referralAdmissionDiscount
+                    : undefined,
+                }),
+                method: "POST",
+              })
+            : null;
 
           setMessage(
-            "New rate card saved. Your public listing now shows these rents, and the previous card is closed and stays readable below.",
+            !rentsChanged
+              ? "New joining fees apply right away."
+              : !fromToday
+                ? "New rate card saved. Your public listing now shows these rents, and the previous card is closed and stays readable below."
+                : updateBills
+                  ? `New rents apply from today. ${saved?.bills.filter((row) => !row.kept).length ?? 0} bills updated.`
+                  : "New rents apply from today. Bills already raised keep their amount.",
           );
-          setEditing(false);
+          setBillChanges(saved?.bills.length ? saved.bills : null);
+          closeEditor();
           await resource.refreshAsync();
         } catch (error) {
           setMessage(
@@ -648,7 +734,7 @@ export const HostelAdminFeeSchedulePageContent = memo(
           setSaving(false);
         }
       },
-      [resource, roomTypes],
+      [fromToday, includePaid, open, rateOn, resource, roomTypes, updateBills],
     );
 
     return (
@@ -770,11 +856,14 @@ export const HostelAdminFeeSchedulePageContent = memo(
               </div>
             ) : null}
 
-            <Dialog onOpenChange={setEditing} open={editing}>
+            {confirmDialog}
+            <Dialog onOpenChange={(next) => (next ? setEditing(true) : closeEditor())} open={editing}>
               <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                   <DialogTitle>
-                    {upcoming
+                    {fromToday
+                      ? "Change rates from today"
+                      : upcoming
                       ? "Change next month's rates"
                       : current
                         ? "Set rates for a future month"
@@ -786,6 +875,20 @@ export const HostelAdminFeeSchedulePageContent = memo(
                 </DialogHeader>
                 <Message value={message} />
               <form className="grid gap-4" key={open?._id ?? "new"} onSubmit={save}>
+                {schedules.length > 1 ? (
+                  <Select
+                    label="Copy rents from"
+                    name="copyFrom"
+                    onChange={(event) => setCopyFrom(event.target.value)}
+                    value={seed?._id ?? ""}
+                  >
+                    {schedules.map((schedule) => (
+                      <option key={schedule._id} value={schedule._id}>
+                        {cardLabel(schedule)}
+                      </option>
+                    ))}
+                  </Select>
+                ) : null}
                 {roomTypes.length === 0 ? (
                   <EmptyState label="Add your room types on the hostel profile first — a rate is set against one." />
                 ) : (
@@ -810,7 +913,7 @@ export const HostelAdminFeeSchedulePageContent = memo(
                                 ? BED_TYPE_LABELS[bedType]
                                 : "No listed price yet"
                           }
-                          key={option.roomType}
+                          key={`${option.roomType}:${seed?._id}`}
                           label={`${roomTypeLabel(option.roomType)} (NPR / month)`}
                           min="0"
                           name={`rate-${option.roomType}`}
@@ -854,17 +957,73 @@ export const HostelAdminFeeSchedulePageContent = memo(
                     name="depositAmount"
                     type="number"
                   />
-                  <MonthField
-                    defaultValue={
-                      upcoming
-                        ? periodKey(new Date(upcoming.effectiveFrom))
-                        : monthStartPeriod(1)
-                    }
-                    hint="From the 1st of a Nepali month. Not this one."
-                    label="Starts from"
-                    name="effectiveFrom"
-                  />
+                  <div className="flex flex-col items-start gap-2">
+                    {fromToday ? (
+                      <>
+                        <p className="text-sm font-medium text-foreground">Starts from</p>
+                        <p className="flex h-11 items-center text-sm font-semibold text-foreground">Today</p>
+                        <Button onClick={() => setFromToday(false)} size="sm" type="button" variant="outline">
+                          Pick a month instead
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-full">
+                          <MonthField
+                            defaultValue={
+                              upcoming
+                                ? periodKey(new Date(upcoming.effectiveFrom))
+                                : monthStartPeriod(1)
+                            }
+                            hint="From the 1st of a Nepali month."
+                            label="Starts from"
+                            name="effectiveFrom"
+                          />
+                        </div>
+                        {open ? (
+                          <Button onClick={() => void changeFromToday()} size="sm" type="button" variant="outline">
+                            Change from today
+                          </Button>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
                 </div>
+                {fromToday ? (
+                  <div className="space-y-3 rounded-xl border border-border p-3">
+                    <label className="flex items-start gap-2.5 text-sm font-semibold text-foreground">
+                      <input
+                        checked={updateBills}
+                        className="mt-0.5 h-4 w-4 accent-brand-teal"
+                        onChange={(event) => setUpdateBills(event.target.checked)}
+                        type="checkbox"
+                      />
+                      <span>
+                        Also update this month&rsquo;s bills
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          A price cut reaches every bill; money already paid above it becomes credit. A price rise
+                          skips bills that have money on them.
+                        </span>
+                      </span>
+                    </label>
+                    {updateBills ? (
+                      <label className="flex items-start gap-2.5 pl-6 text-sm font-semibold text-foreground">
+                        <input
+                          checked={includePaid}
+                          className="mt-0.5 h-4 w-4 accent-brand-teal"
+                          onChange={(event) => setIncludePaid(event.target.checked)}
+                          type="checkbox"
+                        />
+                        <span>
+                          Also charge residents who already paid
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            They owe the difference of a price rise.
+                          </span>
+                        </span>
+                      </label>
+                    ) : null}
+                  </div>
+                ) : null}
                 <DialogFooter>
                   <button
                     className="h-10 rounded-xl bg-brand-teal px-4 text-[13.5px] font-semibold text-white transition hover:bg-brand-teal/90 disabled:opacity-60"
@@ -875,6 +1034,35 @@ export const HostelAdminFeeSchedulePageContent = memo(
                   </button>
                 </DialogFooter>
               </form>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog onOpenChange={() => setBillChanges(null)} open={billChanges !== null}>
+              <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Bills after the change</DialogTitle>
+                  <DialogDescription>
+                    Residents have been told. A changed bill shows the difference as its own line.
+                  </DialogDescription>
+                </DialogHeader>
+                <ul className="max-h-[60vh] divide-y divide-border overflow-y-auto">
+                  {(billChanges ?? []).map((row) => (
+                    <li className="flex items-start justify-between gap-3 py-2 text-sm" key={`${row.residentId}:${row.period}`}>
+                      <span className="font-medium">{row.name}</span>
+                      <span className="text-right tabular-nums">
+                        {row.kept ? `Stays ${currency(row.before)}` : `${currency(row.before)} → ${currency(row.after)}`}
+                        <span className="block text-xs text-muted-foreground">
+                          {row.credit
+                            ? `${currency(row.credit)} credit for next month`
+                            : row.due
+                              ? `${currency(row.due)} due`
+                              : "Paid"}
+                          {row.kept ? " · new rent from next bill" : ""}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </DialogContent>
             </Dialog>
 

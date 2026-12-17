@@ -110,7 +110,7 @@ func priceUnbilled(r *matrixResident, s *finance.Schedule, listed map[string]flo
 	if err != nil {
 		return fail(err)
 	}
-	amt, err := finance.ComputeInvoiceAmount(ch.Amount, r.MoveInDate, r.MoveOutDate, b)
+	amt, err := finance.ComputeInvoiceAmount(ch.Amount, r.BillStart(), r.MoveOutDate, b)
 	if err != nil {
 		return fail(err)
 	}

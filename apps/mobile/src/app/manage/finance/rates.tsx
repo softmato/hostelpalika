@@ -8,20 +8,23 @@ import {
 } from "@hostel/calendar/bs";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
 
 import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/input";
+import { Chip } from "@/components/ui/layout";
+import { ListRow } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
+import { Sheet } from "@/components/ui/sheet";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
-import { createFeeSchedule, type FeeScheduleData, updateOneOffFees } from "@/lib/admin-manage-api";
+import { createFeeSchedule, type FeeScheduleData, type RentBillChange, updateOneOffFees } from "@/lib/admin-manage-api";
 import { adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
 import { openConfirm } from "@/lib/confirm";
@@ -84,6 +87,11 @@ export default function ManageRatesScreen() {
   const [monthOffset, setMonthOffset] = useState(1);
   /** "Change from today": rents start this month for bills not raised yet (owner, 2026-11-16). */
   const [fromToday, setFromToday] = useState(false);
+  /** With "from today": put the new rent on bills already raised, and on paid ones too. */
+  const [updateBills, setUpdateBills] = useState(false);
+  const [includePaid, setIncludePaid] = useState(false);
+  /** What the save did to each bill, shown before leaving the screen. */
+  const [billChanges, setBillChanges] = useState<RentBillChange[] | null>(null);
   const [ratesDraft, setRatesDraft] = useState<Record<string, string> | null>(null);
   const [formDraft, setFormDraft] = useState<Record<string, string> | null>(null);
 
@@ -123,7 +131,7 @@ export default function ManageRatesScreen() {
    * up. A null draft simply means "nothing typed yet", so a later response can
    * change what is displayed only while that is still true.
    */
-  const seededRates = useMemo(() => {
+  const ratesOf = useCallback((card: typeof open) => {
     const next: Record<string, string> = {};
 
     for (const option of roomTypes) {
@@ -134,10 +142,10 @@ export default function ManageRatesScreen() {
        * an un-migrated rate is the one that has a bed type and no room type.
        */
       const rate =
-        open?.rates.find(
+        card?.rates.find(
           (entry) => roomTypeKey(entry.roomType) === roomTypeKey(option.roomType),
         ) ??
-        open?.rates.find(
+        card?.rates.find(
           (entry) =>
             !entry.roomType &&
             roomTypeKey(entry.bedType) === roomTypeKey(option.roomType),
@@ -147,7 +155,11 @@ export default function ManageRatesScreen() {
     }
 
     return next;
-  }, [open, roomTypes]);
+  }, [roomTypes]);
+
+  const seededRates = useMemo(() => ratesOf(open), [open, ratesOf]);
+  /** The other cards whose rents can be copied into the boxes. */
+  const others = (schedules.data?.schedules ?? []).filter((card) => card !== open);
 
   const seededForm = useMemo(
     () => ({
@@ -187,7 +199,8 @@ export default function ManageRatesScreen() {
     const changed = (draft: Record<string, string> | null, seed: Record<string, string>) =>
       draft !== null &&
       Object.keys({ ...seed, ...draft }).some((key) => (draft[key] ?? "").trim() !== (seed[key] ?? "").trim());
-    const rentsChanged = !open || changed(ratesDraft, seededRates);
+    // From today moves a booked card's start, even with no rent retyped.
+    const rentsChanged = !open || (fromToday && open.standing === "upcoming") || changed(ratesDraft, seededRates);
     const feesChanged = changed(formDraft, seededForm);
 
     if (!rentsChanged && !feesChanged) {
@@ -215,6 +228,7 @@ export default function ManageRatesScreen() {
     }
 
     setSaving(true);
+    let bills: RentBillChange[] = [];
 
     try {
       if (open && feesChanged) {
@@ -227,7 +241,7 @@ export default function ManageRatesScreen() {
       }
 
       if (rentsChanged) {
-        await createFeeSchedule({
+        bills = await createFeeSchedule({
           admissionFee: form.admissionFee?.trim() ? Number(form.admissionFee) : undefined,
           depositAmount: form.depositAmount?.trim() ? Number(form.depositAmount) : undefined,
           effectiveFrom: bsPeriodBounds(addBsMonths(currentBsPeriod(), fromToday ? 0 : monthOffset)).start.toISOString(),
@@ -236,7 +250,7 @@ export default function ManageRatesScreen() {
           referralAdmissionDiscount: form.referralAdmissionDiscount?.trim()
             ? Number(form.referralAdmissionDiscount)
             : undefined,
-          ...(open && fromToday ? { startsToday: true } : {}),
+          ...(open && fromToday ? { includePaid, startsToday: true, updateBills } : {}),
         });
       }
 
@@ -248,13 +262,18 @@ export default function ManageRatesScreen() {
             : `New rents start ${formatBsPeriod(addBsMonths(currentBsPeriod(), monthOffset))}.`
           : "New joining fees apply right away.",
       );
-      router.back();
+
+      if (bills.length) {
+        setBillChanges(bills);
+      } else {
+        router.back();
+      }
     } catch (error) {
       toastError("Could not save", readApiError(error));
     } finally {
       setSaving(false);
     }
-  }, [form, formDraft, fromToday, monthOffset, open, rates, ratesDraft, roomTypes, seededForm, seededRates]);
+  }, [form, formDraft, fromToday, includePaid, monthOffset, open, rates, ratesDraft, roomTypes, seededForm, seededRates, updateBills]);
 
   if (schedules.loading) {
     return (
@@ -301,6 +320,27 @@ export default function ManageRatesScreen() {
         <View>
           <SectionHeader subtitle="Per month, per room type" title="Rent" />
           <Card className="gap-3">
+            {others.length ? (
+              <View className="gap-2">
+                <Text variant="caption">Copy rents from</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {others.map((card) => (
+                    <Chip
+                      icon="calendar"
+                      key={card.effectiveFrom}
+                      label={
+                        card.standing === "upcoming"
+                          ? `Booked, ${formatBsDate(new Date(card.effectiveFrom))}`
+                          : card.standing === "current"
+                            ? "Running now"
+                            : `From ${formatBsDate(new Date(card.effectiveFrom))}`
+                      }
+                      onPress={() => setRatesDraft(ratesOf(card))}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
             {roomTypes.length === 0 ? (
               <Text variant="caption">
                 Add room types on the hostel profile first.
@@ -348,8 +388,38 @@ export default function ManageRatesScreen() {
               <View className="items-center gap-1 py-1">
                 <Text className="text-lg font-bold text-foreground">From today</Text>
                 <Text className="text-center" variant="caption">
-                  {"Bills already raised stay the same. Everyone pays the new rent from next month."}
+                  {updateBills
+                    ? "A price cut reaches every bill; money already paid becomes credit."
+                    : "Bills already raised stay the same. Everyone pays the new rent from next month."}
                 </Text>
+                <View className="self-stretch">
+                  <ListRow
+                    right={
+                      <Switch
+                        onValueChange={setUpdateBills}
+                        thumbColor={updateBills ? colors.primary : undefined}
+                        trackColor={{ true: colors.brandSoft }}
+                        value={updateBills}
+                      />
+                    }
+                    subtitle="A rise skips bills with money on them"
+                    title="Also update this month's bills"
+                  />
+                  {updateBills ? (
+                    <ListRow
+                      right={
+                        <Switch
+                          onValueChange={setIncludePaid}
+                          thumbColor={includePaid ? colors.primary : undefined}
+                          trackColor={{ true: colors.brandSoft }}
+                          value={includePaid}
+                        />
+                      }
+                      subtitle="They owe the difference of a rise"
+                      title="Also charge who already paid"
+                    />
+                  ) : null}
+                </View>
                 <Pressable
                   accessibilityRole="button"
                   className="py-2 active:opacity-60"
@@ -403,8 +473,7 @@ export default function ManageRatesScreen() {
                 onPress={() =>
                   openConfirm({
                     confirmLabel: "Change from today",
-                    message:
-                      "Residents already billed this month are not affected. They are billed at the new rent from next month. Anyone billed from today, like a new resident, pays the new rent now.",
+                    message: `Anyone billed from today, like a new resident, pays the new rent now. Bills already raised this month keep their amount unless you choose to update them.${open.standing === "upcoming" ? ` The rates booked for ${formatBsDate(new Date(open.effectiveFrom))} are replaced by these.` : ""}`,
                     onConfirm: () => setFromToday(true),
                     title: "Change rents from today?",
                   })
@@ -459,6 +528,25 @@ export default function ManageRatesScreen() {
         </View>
 
       </View>
+      <Sheet
+        onClose={() => {
+          setBillChanges(null);
+          router.back();
+        }}
+        open={billChanges !== null}
+        title="Bills after the change"
+      >
+        {(billChanges ?? []).map((row) => (
+          <ListRow
+            key={`${row.residentId}:${row.period}`}
+            subtitle={[
+              row.kept ? `Stays ${formatMoney(row.before)}` : `${formatMoney(row.before)} → ${formatMoney(row.after)}`,
+              row.credit ? `${formatMoney(row.credit)} credit` : row.due ? `${formatMoney(row.due)} due` : "Paid",
+            ].join(" · ")}
+            title={row.name}
+          />
+        ))}
+      </Sheet>
     </Screen>
   );
 }

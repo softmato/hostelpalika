@@ -8,6 +8,7 @@ import { applyCreditToInvoice } from "@/modules/finance/credit-balance.service";
 import { formatBsDayRange, formatBsPeriod, hostelPeriodOf, hostelToday } from "@/lib/hostel-day";
 import {
   billDayOf,
+  billStart,
   computeInvoiceAmount,
   getEffectiveSchedule,
   listedRoomRates,
@@ -269,7 +270,7 @@ export function planBillingCycle(
       );
       const invoiceAmount = computeInvoiceAmount(
         charge.amount,
-        resident.moveInDate,
+        billStart(resident),
         billedMoveOut(resident, period),
         period,
         bounds,
@@ -290,7 +291,7 @@ export function planBillingCycle(
         concession.percentOff > 0
           ? computeInvoiceAmount(
               resolveMonthlyCharge(resident, schedule, listed).amount,
-              resident.moveInDate,
+              billStart(resident),
               billedMoveOut(resident, period),
               period,
               bounds,
@@ -794,11 +795,17 @@ export async function restoreInvoice(
     residentId: Types.ObjectId;
     status: string;
     totalAmount: number;
+    amendedToId?: Types.ObjectId | null;
     voidedKhataIds?: Types.ObjectId[];
   } | null>();
 
   if (!invoice) throw new FinanceServiceError("Invoice was not found.", "INVOICE_NOT_FOUND");
   if (invoice.status !== "VOID") throw new FinanceServiceError("This bill is not voided.", "INVOICE_NOT_VOID");
+
+  // A changed bill: restoring it beside its replacement would charge twice.
+  if (invoice.amendedToId && (await InvoiceModel.exists({ _id: invoice.amendedToId, status: { $ne: "VOID" } }))) {
+    throw new FinanceServiceError("This bill was changed. Void the changed bill first.", "INVOICE_PERIOD_TAKEN");
+  }
 
   if (invoice.period) {
     const newer = await InvoiceModel.countDocuments({

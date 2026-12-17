@@ -12,6 +12,8 @@ export type ListRow = {
   /** ISO string, or null. */
   joinedDate: string | null;
   monthlyRent: number | null;
+  /** The rent staff set on the Check screen for this one person; the sheet's `monthlyRent` is never used. */
+  rentOverride?: number | null;
   oldDues: number;
   paidTill: string | null;
   /** Rent already paid towards the oldest month due. */

@@ -20,7 +20,8 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/qr"
 )
 
-const maxWaiting = 60
+// formsShown is how many waiting forms the list sends; the count stays exact past it.
+const formsShown = 300
 
 func formErr(msg, code string, status int) *httpx.Error {
 	return httpx.NewError(status, code, msg, nil)
@@ -117,6 +118,8 @@ type formDoc struct {
 	PhotoAssetID *bson.ObjectID `bson:"photoAssetId"`
 	ResidentID   *bson.ObjectID `bson:"residentId"`
 	ResidentType string         `bson:"residentType"`
+	LivesHere    bool           `bson:"livesHere"`
+	RoomNote     string         `bson:"roomNote"`
 	Status       string         `bson:"status"`
 	SubmittedAt  time.Time      `bson:"submittedAt"`
 	UserID       *bson.ObjectID `bson:"userId"`
@@ -140,13 +143,14 @@ func (s *Service) formView(f *formDoc) ordered.Map {
 	}
 	return ordered.Map{{Key: "details", Value: s.openDetails(f.DetailsData)}, {Key: "documents", Value: docs}, {Key: "email", Value: f.Email}, {Key: "firstName", Value: f.FirstName},
 		{Key: "id", Value: f.ID.Hex()}, {Key: "lastName", Value: f.LastName}, {Key: "phone", Value: f.Phone}, {Key: "photo", Value: photo}, {Key: "residentId", Value: rid},
-		{Key: "residentType", Value: f.ResidentType}, {Key: "status", Value: f.Status}, {Key: "submittedAt", Value: httpx.ISO(f.SubmittedAt)}}
+		{Key: "residentType", Value: f.ResidentType}, {Key: "status", Value: f.Status}, {Key: "submittedAt", Value: httpx.ISO(f.SubmittedAt)},
+		{Key: "livesHere", Value: f.LivesHere}, {Key: "roomNote", Value: f.RoomNote}}
 }
 
 // Forms is listAdmissionForms.
 func (s *Service) Forms(ctx context.Context, hostel bson.ObjectID) (ordered.Map, error) {
 	cur, err := s.DB.Collection("admissionforms").Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "status", Value: "PENDING"}},
-		options.Find().SetSort(bson.D{{Key: "submittedAt", Value: -1}}).SetLimit(maxWaiting))
+		options.Find().SetSort(bson.D{{Key: "submittedAt", Value: -1}}).SetLimit(formsShown))
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +162,13 @@ func (s *Service) Forms(ctx context.Context, hostel bson.ObjectID) (ordered.Map,
 	for i := range rows {
 		out = append(out, s.formView(&rows[i]))
 	}
-	return ordered.Map{{Key: "forms", Value: out}, {Key: "waiting", Value: len(rows)}}, nil
+	waiting := int64(len(rows))
+	if len(rows) == formsShown {
+		if waiting, err = s.DB.Collection("admissionforms").CountDocuments(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "status", Value: "PENDING"}}); err != nil {
+			return nil, err
+		}
+	}
+	return ordered.Map{{Key: "forms", Value: out}, {Key: "waiting", Value: waiting}}, nil
 }
 
 func (s *Service) findForm(ctx context.Context, hostel bson.ObjectID, id string) (*formDoc, error) {

@@ -9,8 +9,15 @@ export const metadata: Metadata = {
   title: "Admission form",
 };
 
-export default async function ApplyPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function ApplyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ existing?: string }>;
+}) {
+  const [{ token }, { existing }] = await Promise.all([params, searchParams]);
 
-  return <AdmissionFormPage token={token} />;
+  // `?existing=1`: an old join-link QR, made for people already living here.
+  return <AdmissionFormPage livesHereAtFirst={existing === "1"} token={token} />;
 }

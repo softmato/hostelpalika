@@ -49,6 +49,10 @@ const admissionFormSchema = new Schema(
     decidedAt: { default: null, type: Date },
     decidedBy: { ref: "User", type: Schema.Types.ObjectId },
     residentId: { default: null, ref: "Resident", type: Schema.Types.ObjectId },
+    /** "I already live in this hostel" — staff add them as an existing resident. */
+    livesHere: { default: false, type: Boolean },
+    /** Their room, in their words. Staff pick the real one. */
+    roomNote: { default: "", trim: true, type: String },
   },
   { timestamps: true },
 );

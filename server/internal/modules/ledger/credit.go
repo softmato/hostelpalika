@@ -91,6 +91,17 @@ func (e *Engine) appendCredit(ctx context.Context, hostel, resident bson.ObjectI
 	return amount, created, err
 }
 
+// releaseAppliedCredit is releaseAppliedCredit: a bill got cheaper than the credit
+// already used on it, so that much goes back.
+func (e *Engine) releaseAppliedCredit(ctx context.Context, hostel, resident, invoice bson.ObjectID, amount int64) error {
+	filter := append(balanceFilter(hostel, resident), bson.E{Key: "entries.idempotencyKey", Value: "apply:" + invoice.Hex()})
+	if _, err := e.DB.Collection("creditbalances").UpdateOne(ctx, filter, bson.D{{Key: "$inc", Value: bson.D{{Key: "entries.$.amount", Value: JSInt(-amount)}}}}); err != nil {
+		return err
+	}
+	_, err := e.RecomputeCredit(ctx, hostel, resident)
+	return err
+}
+
 // creditOverpayment records the change from an overpayment, idempotent on the event.
 func (e *Engine) creditOverpayment(ctx context.Context, ev *Event, excess int64, at time.Time) error {
 	_, _, err := e.appendCredit(ctx, ev.HostelID, *ev.ResidentID, creditEntry{Amount: excess, Event: &ev.ID, Invoice: ev.InvoiceID, Key: "overpay:" + ev.ID.Hex(), Kind: "EARNED", Note: "Overpayment carried forward", At: at})
@@ -155,6 +166,28 @@ func (e *Engine) SetConcessionCredit(ctx context.Context, hostel, resident, invo
 	key := kind + ":" + invoice.Hex()
 	if _, err := e.DB.Collection("creditbalances").UpdateOne(ctx, balanceFilter(hostel, resident), bson.D{{Key: "$pull", Value: bson.D{{Key: "entries", Value: bson.D{{Key: "idempotencyKey", Value: key}}}}}}); err != nil {
 		return 0, err
+	}
+	// Callers pass everything paid beyond the bill. What this bill already credited
+	// another way (an overpayment, an earlier correction) is not credited twice.
+	var row struct {
+		Entries []struct {
+			Amount  int64          `bson:"amount"`
+			Invoice *bson.ObjectID `bson:"invoiceId"`
+			Kind    string         `bson:"kind"`
+		} `bson:"entries"`
+	}
+	if err := e.DB.Collection("creditbalances").FindOne(ctx, balanceFilter(hostel, resident)).Decode(&row); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		return 0, err
+	}
+	for _, en := range row.Entries {
+		if en.Invoice == nil || *en.Invoice != invoice || en.Kind == "APPLIED" {
+			continue
+		}
+		if en.Kind == "EARNED" {
+			amount -= en.Amount
+		} else {
+			amount += en.Amount
+		}
 	}
 	if amount > 0 {
 		if _, _, err := e.appendCredit(ctx, hostel, resident, creditEntry{Amount: amount, Invoice: &invoice, Key: key, Kind: "EARNED", Note: note}); err != nil {
