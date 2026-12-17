@@ -1,8 +1,10 @@
 "use client";
 
 import { CheckCircle2 } from "@/components/icons";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 
+import { refreshSession } from "@/lib/auth-refresh";
 import { browserApi } from "@/lib/browser-api";
 import { branchRequestSchema } from "@/lib/hostels/hostel-branch.validation";
 import { toast } from "@/stores/toast-store";
@@ -38,6 +40,7 @@ export function BranchForm({
 }) {
   const [name, setName] = useState(main.name);
   const [branchLabel, setBranchLabel] = useState("");
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -60,6 +63,10 @@ export function BranchForm({
         method: "POST",
         body: JSON.stringify(parsed.data),
       });
+      // The sign-in token lists the hostels this account opens: renew it now so the
+      // branch switcher shows the new branch at once, not at the next token refresh.
+      await refreshSession().catch(() => false);
+      router.refresh();
       toast.success({
         title: `${parsed.data.branchLabel} added`,
         description: "Switch to it and complete its KYC to open every feature.",
