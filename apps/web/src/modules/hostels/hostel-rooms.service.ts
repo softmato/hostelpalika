@@ -350,7 +350,8 @@ export async function addRooms(
 
   await assertRoomType(id, input.roomType);
 
-  const taken = await HostelRoomModel.find({ hostelId: id, isDeleted: false, number: { $in: numbers } })
+  // One room may be split into kinds (101 A-type, 101 B-type): a number is taken per room type.
+  const taken = await HostelRoomModel.find({ hostelId: id, isDeleted: false, number: { $in: numbers }, roomType: input.roomType })
     .select("number")
     .lean<{ number: string }[]>();
 
@@ -412,10 +413,11 @@ export async function updateRoom(
     if (refusal) throw new RoomError(refusal, "ROOM_TOO_SMALL", 409);
   }
 
-  if (input.number && input.number !== room.number) {
-    const clash = await HostelRoomModel.exists({ _id: { $ne: room._id }, hostelId: id, isDeleted: false, number: input.number });
+  if ((input.number && input.number !== room.number) || (input.roomType && input.roomType !== room.roomType)) {
+    const number = input.number ?? room.number;
+    const clash = await HostelRoomModel.exists({ _id: { $ne: room._id }, hostelId: id, isDeleted: false, number, roomType: input.roomType ?? room.roomType });
 
-    if (clash) throw new RoomError(`Room ${input.number} already exists.`, "ROOM_NUMBER_TAKEN", 409);
+    if (clash) throw new RoomError(`Room ${number} of that type already exists.`, "ROOM_NUMBER_TAKEN", 409);
   }
 
   const changes = { beds, floor: input.floor, number: input.number, roomType: input.roomType };

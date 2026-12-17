@@ -27,10 +27,10 @@ const hostelRoomSchema = new Schema(
   { timestamps: true },
 );
 
-// One "204" per hostel. Deleted rooms free their number.
+// One "204" per room type: a big room split into kinds (101 A-type, 101 B-type) keeps one number. Deleted rooms free theirs.
 hostelRoomSchema.index(
-  { hostelId: 1, number: 1 },
-  { name: "hostelId_1_number_1_live", partialFilterExpression: { isDeleted: false }, unique: true },
+  { hostelId: 1, number: 1, roomType: 1 },
+  { name: "hostelId_1_number_1_roomType_1_live", partialFilterExpression: { isDeleted: false }, unique: true },
 );
 hostelRoomSchema.index({ hostelId: 1, floor: 1 });
 

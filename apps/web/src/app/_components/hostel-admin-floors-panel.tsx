@@ -75,9 +75,19 @@ function place(value: Place) {
 const byNumber = (a: Room, b: Room) => a.number.localeCompare(b.number, undefined, { numeric: true });
 
 /** The next free room numbers on a floor: 001… on the ground, 101… on the 1st, B101… below. */
-export function nextRoomNumbers(floor: number, taken: string[], count: number) {
+export function nextRoomNumbers(floor: number, taken: string[], count: number, onFloor: string[] = []) {
   const used = new Set(taken);
   const numbers: string[] = [];
+  // In sequence: after the floor's last numbered room (…102 → 103), keeping its width.
+  const last = [...onFloor].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).at(-1)?.match(/^(.*?)(\d+)$/);
+
+  if (last) {
+    for (let n = Number(last[2]) + 1; numbers.length < count && n < Number(last[2]) + 1000; n += 1) {
+      const label = `${last[1]}${String(n).padStart(last[2].length, "0")}`;
+      if (!used.has(label)) numbers.push(label);
+    }
+    return numbers;
+  }
 
   for (let n = 1; numbers.length < count && n < 1000; n += 1) {
     const label = floor < 0 ? `B${-floor}${String(n).padStart(2, "0")}` : String(floor * 100 + n).padStart(3, "0");
@@ -522,7 +532,7 @@ export function FloorsPanel() {
       if (target > onFloor.length) {
         const roomType = typeFor(onFloor);
         await browserApi(BASE, {
-          body: JSON.stringify({ beds: bedsForRoomType(roomType), floor, numbers: nextRoomNumbers(floor, taken, target - onFloor.length), roomType }),
+          body: JSON.stringify({ beds: bedsForRoomType(roomType), floor, numbers: nextRoomNumbers(floor, taken, target - onFloor.length, onFloor.map((room) => room.number)), roomType }),
           method: "POST",
         });
         return;
@@ -775,7 +785,7 @@ export function FloorsPanel() {
                   .filter((room) => room.roomType === person.roomType && room.free > 0)
                   .map((room) => (
                     <option key={room.id} value={room.id}>
-                      {`Room ${room.number} · ${floorName(room.floor)} (${room.free} free)`}
+                      {`Room ${room.number} · ${roomTypeLabel(room.roomType)} · ${floorName(room.floor)} (${room.free} free)`}
                     </option>
                   ))}
               </select>
@@ -975,7 +985,7 @@ export function FloorsPanel() {
                               fresh.includes(room.number) && "room-fresh",
                             )}
                             draggable
-                            key={room.number}
+                            key={room.id}
                             style={{ cursor: hand(dragId !== null) }}
                             onDragEnd={() => {
                               setDragId(null);
@@ -1008,6 +1018,10 @@ export function FloorsPanel() {
                             type="button"
                           >
                             <span className="font-heading text-[15px] font-bold leading-tight text-foreground">{room.number}</span>
+                            {/* A split room (101 of two kinds) names its kind under the shared number. */}
+                            {rooms.some((other) => other.id !== room.id && other.number === room.number) && (
+                              <span className="max-w-full truncate px-1 text-[10px] font-semibold text-brand-teal">{roomTypeLabel(room.roomType)}</span>
+                            )}
                             <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                               <Glyph className={cn("size-3.5", on && "text-brand-teal")} name="bed" />
                               {room.beds}

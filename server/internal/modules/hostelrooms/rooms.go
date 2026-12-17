@@ -434,7 +434,7 @@ func (s *Service) Add(ctx context.Context, hostel bson.ObjectID, in AddIn, by bs
 		return nil, err
 	}
 	coll := s.DB.Collection("hostelrooms")
-	cur, err := coll.Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}, {Key: "number", Value: bson.D{{Key: "$in", Value: numbers}}}}, options.Find().SetProjection(bson.D{{Key: "number", Value: 1}}))
+	cur, err := coll.Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}, {Key: "number", Value: bson.D{{Key: "$in", Value: numbers}}}, {Key: "roomType", Value: in.RoomType}}, options.Find().SetProjection(bson.D{{Key: "number", Value: 1}}))
 	if err != nil {
 		return nil, err
 	}
@@ -556,13 +556,21 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 			return nil, roomErr(msg, "ROOM_TOO_SMALL", http.StatusConflict)
 		}
 	}
-	if in.Number != nil && *in.Number != room.Number {
-		n, err := s.DB.Collection("hostelrooms").CountDocuments(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$ne", Value: room.ID}}}, {Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}, {Key: "number", Value: *in.Number}}, options.Count().SetLimit(1))
+	// One room may be split into kinds (101 A-type, 101 B-type): a number is taken per room type.
+	if (in.Number != nil && *in.Number != room.Number) || (in.RoomType != nil && *in.RoomType != room.RoomType) {
+		number, roomType := room.Number, room.RoomType
+		if in.Number != nil {
+			number = *in.Number
+		}
+		if in.RoomType != nil {
+			roomType = *in.RoomType
+		}
+		n, err := s.DB.Collection("hostelrooms").CountDocuments(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$ne", Value: room.ID}}}, {Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}, {Key: "number", Value: number}, {Key: "roomType", Value: roomType}}, options.Count().SetLimit(1))
 		if err != nil {
 			return nil, err
 		}
 		if n > 0 {
-			return nil, roomErr("Room "+*in.Number+" already exists.", "ROOM_NUMBER_TAKEN", http.StatusConflict)
+			return nil, roomErr("Room "+number+" of that type already exists.", "ROOM_NUMBER_TAKEN", http.StatusConflict)
 		}
 	}
 	now := time.Now().UTC()
@@ -582,7 +590,7 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 	set = append(set, bson.E{Key: "updatedBy", Value: by}, bson.E{Key: "updatedAt", Value: now})
 	if _, err := s.DB.Collection("hostelrooms").UpdateOne(ctx, bson.D{{Key: "_id", Value: room.ID}}, bson.D{{Key: "$set", Value: set}}); err != nil {
 		if mongo.IsDuplicateKeyError(err) {
-			return nil, roomErr("Room "+*in.Number+" already exists.", "ROOM_NUMBER_TAKEN", http.StatusConflict)
+			return nil, roomErr("That room number already exists for this room type.", "ROOM_NUMBER_TAKEN", http.StatusConflict)
 		}
 		return nil, err
 	}
