@@ -22,7 +22,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list resident",
@@ -50,7 +50,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list warden no grant",
@@ -78,7 +78,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list bad hostel",
@@ -106,7 +106,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list outsider hostel",
@@ -134,7 +134,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list empty",
@@ -162,8 +162,8 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -340,7 +340,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "template",
@@ -363,7 +363,7 @@
       "status": 200,
       "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "template signed out",
@@ -388,7 +388,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "put signed out",
@@ -416,7 +416,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "put no rows",
@@ -459,7 +459,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "put rows not array",
@@ -504,7 +504,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "put bad row",
@@ -601,7 +601,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "put too many",
@@ -1148,7 +1148,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "put rows",
@@ -1242,7 +1242,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "problems": [],
                 "rent": 7000
               },
@@ -1254,7 +1254,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "problems": [
                   {
                     "field": "fullName",
@@ -1271,7 +1271,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "problems": [
                   {
                     "field": "phone",
@@ -1287,7 +1287,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "problems": [
                   {
                     "field": "roomType",
@@ -1345,7 +1345,7 @@
                   "partPaid": 0,
                   "total": 56000
                 },
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "problems": [],
                 "rent": 7000
               }
@@ -1363,13 +1363,13 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6b2359fbaacaf99c4cd88b1f",
+            "id": "6b2415c2de10d37169cf0deb",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "ex1@contract.test",
                 "fullName": "Ex Person1 Last",
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1384,7 +1384,7 @@
                 "depositPaid": 500,
                 "email": "ex2@contract.test",
                 "fullName": "Single",
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1399,7 +1399,7 @@
                 "depositPaid": 500,
                 "email": "bad",
                 "fullName": "Ex Person3 Last",
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1414,7 +1414,7 @@
                 "depositPaid": 500,
                 "email": "ex4@contract.test",
                 "fullName": "Ex Person4 Last",
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1429,7 +1429,7 @@
                 "depositPaid": 500,
                 "email": "ex5@contract.test",
                 "fullName": "Ex Person5 Last",
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "joinedDate": "2026-04-14T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1441,7 +1441,7 @@
                 "roomType": "Single"
               }
             ],
-            "updatedAt": "2026-12-17T03:41:47.935Z"
+            "updatedAt": "2026-12-17T17:02:58.947Z"
           },
           "numberedRooms": [
             {
@@ -1612,7 +1612,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -1658,7 +1658,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "problems": [],
                 "rent": 7000
               },
@@ -1670,7 +1670,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "problems": [
                   {
                     "field": "fullName",
@@ -1687,7 +1687,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "problems": [
                   {
                     "field": "phone",
@@ -1703,7 +1703,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "problems": [
                   {
                     "field": "roomType",
@@ -1761,7 +1761,7 @@
                   "partPaid": 0,
                   "total": 56000
                 },
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "problems": [],
                 "rent": 7000
               }
@@ -1779,13 +1779,13 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6b2359fbaacaf99c4cd88b1f",
+            "id": "6b2415c2de10d37169cf0deb",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "ex1@contract.test",
                 "fullName": "Ex Person1 Last",
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1800,7 +1800,7 @@
                 "depositPaid": 500,
                 "email": "ex2@contract.test",
                 "fullName": "Single",
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1815,7 +1815,7 @@
                 "depositPaid": 500,
                 "email": "bad",
                 "fullName": "Ex Person3 Last",
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1830,7 +1830,7 @@
                 "depositPaid": 500,
                 "email": "ex4@contract.test",
                 "fullName": "Ex Person4 Last",
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1845,7 +1845,7 @@
                 "depositPaid": 500,
                 "email": "ex5@contract.test",
                 "fullName": "Ex Person5 Last",
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "joinedDate": "2026-04-14T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -1857,7 +1857,7 @@
                 "roomType": "Single"
               }
             ],
-            "updatedAt": "2026-12-17T03:41:47.935Z"
+            "updatedAt": "2026-12-17T17:02:58.947Z"
           },
           "numberedRooms": [
             {
@@ -2028,7 +2028,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -2076,7 +2076,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "problems": [],
                 "rent": 7000
               },
@@ -2088,7 +2088,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "problems": [
                   {
                     "field": "fullName",
@@ -2105,7 +2105,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "problems": [
                   {
                     "field": "phone",
@@ -2121,7 +2121,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "problems": [
                   {
                     "field": "roomType",
@@ -2179,7 +2179,7 @@
                   "partPaid": 0,
                   "total": 56000
                 },
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "problems": [],
                 "rent": 7000
               }
@@ -2190,7 +2190,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -2236,7 +2236,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "file bad",
@@ -2279,7 +2279,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "file not a sheet",
@@ -2310,7 +2310,7 @@
         "errorCode": "EXISTING_RESIDENTS_FILE_UNREADABLE"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "file no columns",
@@ -2341,7 +2341,7 @@
         "errorCode": "EXISTING_RESIDENTS_FILE_UNREADABLE"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "file no phone",
@@ -2392,7 +2392,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1a",
+                  "id": "6b2415c2de10d37169cf0dec",
                   "problems": [],
                   "rent": 7000
                 },
@@ -2404,7 +2404,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1b",
+                  "id": "6b2415c2de10d37169cf0ded",
                   "problems": [
                     {
                       "field": "fullName",
@@ -2421,7 +2421,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1c",
+                  "id": "6b2415c2de10d37169cf0dee",
                   "problems": [
                     {
                       "field": "phone",
@@ -2437,7 +2437,7 @@
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6b2359fbaacaf99c4cd88b1d",
+                  "id": "6b2415c2de10d37169cf0def",
                   "problems": [
                     {
                       "field": "roomType",
@@ -2495,14 +2495,14 @@
                     "partPaid": 0,
                     "total": 56000
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1e",
+                  "id": "6b2415c2de10d37169cf0df0",
                   "problems": [],
                   "rent": 7000
                 },
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6b2359fcaacaf99c4cd88b20",
+                  "id": "6b2415c5de10d37169cf0df6",
                   "problems": [
                     {
                       "field": "roomType",
@@ -2533,13 +2533,13 @@
             },
             "lastAdded": null,
             "list": {
-              "id": "6b2359fbaacaf99c4cd88b1f",
+              "id": "6b2415c2de10d37169cf0deb",
               "rows": [
                 {
                   "depositPaid": 500,
                   "email": "ex1@contract.test",
                   "fullName": "Ex Person1 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1a",
+                  "id": "6b2415c2de10d37169cf0dec",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -2554,7 +2554,7 @@
                   "depositPaid": 500,
                   "email": "ex2@contract.test",
                   "fullName": "Single",
-                  "id": "6b2359fbaacaf99c4cd88b1b",
+                  "id": "6b2415c2de10d37169cf0ded",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -2569,7 +2569,7 @@
                   "depositPaid": 500,
                   "email": "bad",
                   "fullName": "Ex Person3 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1c",
+                  "id": "6b2415c2de10d37169cf0dee",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -2584,7 +2584,7 @@
                   "depositPaid": 500,
                   "email": "ex4@contract.test",
                   "fullName": "Ex Person4 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1d",
+                  "id": "6b2415c2de10d37169cf0def",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -2599,7 +2599,7 @@
                   "depositPaid": 500,
                   "email": "ex5@contract.test",
                   "fullName": "Ex Person5 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1e",
+                  "id": "6b2415c2de10d37169cf0df0",
                   "joinedDate": "2026-04-14T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -2614,7 +2614,7 @@
                   "depositPaid": 0,
                   "email": "",
                   "fullName": "No Rent Header",
-                  "id": "6b2359fcaacaf99c4cd88b20",
+                  "id": "6b2415c5de10d37169cf0df6",
                   "joinedDate": null,
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -2626,7 +2626,7 @@
                   "roomType": ""
                 }
               ],
-              "updatedAt": "2026-12-17T03:41:48.048Z"
+              "updatedAt": "2026-12-17T17:03:01.335Z"
             },
             "numberedRooms": [
               {
@@ -2798,7 +2798,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -2851,7 +2851,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1a",
+                  "id": "6b2415c2de10d37169cf0dec",
                   "problems": [],
                   "rent": 7000
                 },
@@ -2863,7 +2863,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1b",
+                  "id": "6b2415c2de10d37169cf0ded",
                   "problems": [
                     {
                       "field": "fullName",
@@ -2880,7 +2880,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1c",
+                  "id": "6b2415c2de10d37169cf0dee",
                   "problems": [
                     {
                       "field": "phone",
@@ -2896,7 +2896,7 @@
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6b2359fbaacaf99c4cd88b1d",
+                  "id": "6b2415c2de10d37169cf0def",
                   "problems": [
                     {
                       "field": "roomType",
@@ -2954,14 +2954,14 @@
                     "partPaid": 0,
                     "total": 56000
                   },
-                  "id": "6b2359fbaacaf99c4cd88b1e",
+                  "id": "6b2415c2de10d37169cf0df0",
                   "problems": [],
                   "rent": 7000
                 },
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6b2359fcaacaf99c4cd88b20",
+                  "id": "6b2415c5de10d37169cf0df6",
                   "problems": [
                     {
                       "field": "roomType",
@@ -2986,7 +2986,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fcaacaf99c4cd88b21",
+                  "id": "6b2415c5de10d37169cf0dfd",
                   "problems": [
                     {
                       "field": "roomNumber",
@@ -3003,7 +3003,7 @@
                     "partPaid": 0,
                     "total": 0
                   },
-                  "id": "6b2359fcaacaf99c4cd88b22",
+                  "id": "6b2415c5de10d37169cf0dfe",
                   "problems": [
                     {
                       "field": "roomNumber",
@@ -3026,13 +3026,13 @@
             },
             "lastAdded": null,
             "list": {
-              "id": "6b2359fbaacaf99c4cd88b1f",
+              "id": "6b2415c2de10d37169cf0deb",
               "rows": [
                 {
                   "depositPaid": 500,
                   "email": "ex1@contract.test",
                   "fullName": "Ex Person1 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1a",
+                  "id": "6b2415c2de10d37169cf0dec",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3047,7 +3047,7 @@
                   "depositPaid": 500,
                   "email": "ex2@contract.test",
                   "fullName": "Single",
-                  "id": "6b2359fbaacaf99c4cd88b1b",
+                  "id": "6b2415c2de10d37169cf0ded",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3062,7 +3062,7 @@
                   "depositPaid": 500,
                   "email": "bad",
                   "fullName": "Ex Person3 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1c",
+                  "id": "6b2415c2de10d37169cf0dee",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3077,7 +3077,7 @@
                   "depositPaid": 500,
                   "email": "ex4@contract.test",
                   "fullName": "Ex Person4 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1d",
+                  "id": "6b2415c2de10d37169cf0def",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3092,7 +3092,7 @@
                   "depositPaid": 500,
                   "email": "ex5@contract.test",
                   "fullName": "Ex Person5 Last",
-                  "id": "6b2359fbaacaf99c4cd88b1e",
+                  "id": "6b2415c2de10d37169cf0df0",
                   "joinedDate": "2026-04-14T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3107,7 +3107,7 @@
                   "depositPaid": 0,
                   "email": "",
                   "fullName": "No Rent Header",
-                  "id": "6b2359fcaacaf99c4cd88b20",
+                  "id": "6b2415c5de10d37169cf0df6",
                   "joinedDate": null,
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3122,7 +3122,7 @@
                   "depositPaid": 300,
                   "email": "",
                   "fullName": "Csv One Person",
-                  "id": "6b2359fcaacaf99c4cd88b21",
+                  "id": "6b2415c5de10d37169cf0dfd",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3137,7 +3137,7 @@
                   "depositPaid": 0,
                   "email": "",
                   "fullName": "Csv Two Person",
-                  "id": "6b2359fcaacaf99c4cd88b22",
+                  "id": "6b2415c5de10d37169cf0dfe",
                   "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
@@ -3149,7 +3149,7 @@
                   "roomType": "Single"
                 }
               ],
-              "updatedAt": "2026-12-17T03:41:48.077Z"
+              "updatedAt": "2026-12-17T17:03:01.462Z"
             },
             "numberedRooms": [
               {
@@ -3321,7 +3321,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -3367,7 +3367,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "problems": [],
                 "rent": 7000
               },
@@ -3379,7 +3379,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "problems": [
                   {
                     "field": "fullName",
@@ -3396,7 +3396,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "problems": [
                   {
                     "field": "phone",
@@ -3412,7 +3412,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "problems": [
                   {
                     "field": "roomType",
@@ -3470,14 +3470,14 @@
                   "partPaid": 0,
                   "total": 56000
                 },
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "problems": [],
                 "rent": 7000
               },
               {
                 "added": false,
                 "bills": null,
-                "id": "6b2359fcaacaf99c4cd88b20",
+                "id": "6b2415c5de10d37169cf0df6",
                 "problems": [
                   {
                     "field": "roomType",
@@ -3502,7 +3502,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fcaacaf99c4cd88b21",
+                "id": "6b2415c5de10d37169cf0dfd",
                 "problems": [
                   {
                     "field": "roomNumber",
@@ -3519,7 +3519,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b2359fcaacaf99c4cd88b22",
+                "id": "6b2415c5de10d37169cf0dfe",
                 "problems": [
                   {
                     "field": "roomNumber",
@@ -3542,13 +3542,13 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6b2359fbaacaf99c4cd88b1f",
+            "id": "6b2415c2de10d37169cf0deb",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "ex1@contract.test",
                 "fullName": "Ex Person1 Last",
-                "id": "6b2359fbaacaf99c4cd88b1a",
+                "id": "6b2415c2de10d37169cf0dec",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3563,7 +3563,7 @@
                 "depositPaid": 500,
                 "email": "ex2@contract.test",
                 "fullName": "Single",
-                "id": "6b2359fbaacaf99c4cd88b1b",
+                "id": "6b2415c2de10d37169cf0ded",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3578,7 +3578,7 @@
                 "depositPaid": 500,
                 "email": "bad",
                 "fullName": "Ex Person3 Last",
-                "id": "6b2359fbaacaf99c4cd88b1c",
+                "id": "6b2415c2de10d37169cf0dee",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3593,7 +3593,7 @@
                 "depositPaid": 500,
                 "email": "ex4@contract.test",
                 "fullName": "Ex Person4 Last",
-                "id": "6b2359fbaacaf99c4cd88b1d",
+                "id": "6b2415c2de10d37169cf0def",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3608,7 +3608,7 @@
                 "depositPaid": 500,
                 "email": "ex5@contract.test",
                 "fullName": "Ex Person5 Last",
-                "id": "6b2359fbaacaf99c4cd88b1e",
+                "id": "6b2415c2de10d37169cf0df0",
                 "joinedDate": "2026-04-14T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3623,7 +3623,7 @@
                 "depositPaid": 0,
                 "email": "",
                 "fullName": "No Rent Header",
-                "id": "6b2359fcaacaf99c4cd88b20",
+                "id": "6b2415c5de10d37169cf0df6",
                 "joinedDate": null,
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3638,7 +3638,7 @@
                 "depositPaid": 300,
                 "email": "",
                 "fullName": "Csv One Person",
-                "id": "6b2359fcaacaf99c4cd88b21",
+                "id": "6b2415c5de10d37169cf0dfd",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3653,7 +3653,7 @@
                 "depositPaid": 0,
                 "email": "",
                 "fullName": "Csv Two Person",
-                "id": "6b2359fcaacaf99c4cd88b22",
+                "id": "6b2415c5de10d37169cf0dfe",
                 "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
@@ -3665,7 +3665,7 @@
                 "roomType": "Single"
               }
             ],
-            "updatedAt": "2026-12-17T03:41:48.077Z"
+            "updatedAt": "2026-12-17T17:03:01.462Z"
           },
           "numberedRooms": [
             {
@@ -3836,7 +3836,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -3916,7 +3916,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b1edcdbc3db93091309ae73",
+                "id": "6b2415c5de10d37169cf0dff",
                 "problems": [],
                 "rent": 7000
               },
@@ -3928,7 +3928,7 @@
                   "partPaid": 0,
                   "total": 700
                 },
-                "id": "6b1edcdbc3db93091309ae74",
+                "id": "6b2415c5de10d37169cf0e00",
                 "problems": [],
                 "rent": 7000
               },
@@ -3940,7 +3940,7 @@
                   "partPaid": 0,
                   "total": 0
                 },
-                "id": "6b1edcdbc3db93091309ae75",
+                "id": "6b2415c5de10d37169cf0e01",
                 "problems": [],
                 "rent": 7000
               }
@@ -3949,8 +3949,8 @@
             "withProblems": 0
           },
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -3958,14 +3958,14 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6b1edcdbc3db93091309ae5f",
+            "id": "6b2415c2de10d37169cf0deb",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "ex1@contract.test",
                 "fullName": "Ex Person1 Last",
-                "id": "6b1edcdbc3db93091309ae73",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b2415c5de10d37169cf0dff",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -3979,7 +3979,7 @@
                 "depositPaid": 500,
                 "email": "ex2@contract.test",
                 "fullName": "Ex Person2 Last",
-                "id": "6b1edcdbc3db93091309ae74",
+                "id": "6b2415c5de10d37169cf0e00",
                 "joinedDate": "2026-10-01T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 700,
@@ -3994,8 +3994,8 @@
                 "depositPaid": 500,
                 "email": "ex6@contract.test",
                 "fullName": "Ex Person6 Last",
-                "id": "6b1edcdbc3db93091309ae75",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b2415c5de10d37169cf0e01",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -4006,7 +4006,7 @@
                 "roomType": "Single"
               }
             ],
-            "updatedAt": "2026-12-13T17:58:51.946Z"
+            "updatedAt": "2026-12-17T17:03:01.705Z"
           },
           "numberedRooms": [
             {
@@ -4177,7 +4177,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "add ready",
@@ -4212,15 +4212,15 @@
           "view": {
             "check": null,
             "currentMonth": {
-              "label": "Mangsir 2083",
-              "period": "2083-08"
+              "label": "Poush 2083",
+              "period": "2083-09"
             },
             "hostel": {
               "id": "6c00000000000000000000a1",
               "name": "Contract Hostel"
             },
             "lastAdded": {
-              "addedAt": "2026-12-13T17:58:52.320Z",
+              "addedAt": "2026-12-17T17:03:02.158Z",
               "added": 3,
               "billsRaised": 1,
               "problems": []
@@ -4396,7 +4396,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list after add",
@@ -4424,15 +4424,15 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
             "name": "Contract Hostel"
           },
           "lastAdded": {
-            "addedAt": "2026-12-13T17:58:52.320Z",
+            "addedAt": "2026-12-17T17:03:02.158Z",
             "added": 3,
             "billsRaised": 1,
             "problems": []
@@ -4607,7 +4607,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "add again",
@@ -4636,7 +4636,7 @@
         "errorCode": "EXISTING_RESIDENTS_EMPTY"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "residents after",
@@ -4677,29 +4677,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:52.224Z",
+              "createdAt": "2026-12-17T17:03:02.060Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex6@contract.test",
               "firstName": "Ex Person6",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdcc3db93091309ae80",
+              "id": "6b2415c6de10d37169cf0e0c",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d010000000000000000006a",
               "roomNumber": "S6",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600006",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:52.224Z",
+              "updatedAt": "2026-12-17T17:03:02.060Z",
               "account": null
             },
             {
@@ -4709,16 +4710,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:52.190Z",
+              "createdAt": "2026-12-17T17:03:02.018Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex2@contract.test",
               "firstName": "Ex Person2",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdcc3db93091309ae7c",
+              "id": "6b2415c6de10d37169cf0e08",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d0100000000000000000066",
@@ -4731,7 +4733,7 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:52.190Z",
+              "updatedAt": "2026-12-17T17:03:02.018Z",
               "account": null
             },
             {
@@ -4741,29 +4743,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:52.129Z",
+              "createdAt": "2026-12-17T17:03:01.960Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex1@contract.test",
               "firstName": "Ex Person1",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdcc3db93091309ae78",
+              "id": "6b2415c5de10d37169cf0e04",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d0100000000000000000065",
               "roomNumber": "S1",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600001",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:52.129Z",
+              "updatedAt": "2026-12-17T17:03:01.960Z",
               "account": null
             },
             {
@@ -4773,7 +4776,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -4783,19 +4786,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:02:48.339Z",
               "phone": "9800000070",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "account": null
             },
             {
@@ -4805,7 +4809,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "jay@contract.test",
@@ -4815,19 +4819,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:02:48.339Z",
               "phone": "9800099991",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "MOVED_OUT",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "userId": "6d010000000000000000003d",
               "account": {
                 "email": "jay@contract.test",
@@ -4843,7 +4848,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -4853,19 +4858,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:02:48.339Z",
               "phone": "9800000090",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "account": null
             },
             {
@@ -4875,7 +4881,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "hari@contract.test",
@@ -4885,19 +4891,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-12-13T00:00:00.000Z",
+              "moveInDate": "2026-12-17T00:00:00.000Z",
               "phone": "9800000080",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "account": null
             },
             {
@@ -4907,7 +4914,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:47.560Z",
+              "createdAt": "2026-12-17T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -4917,6 +4924,7 @@
               "isDemoData": false,
               "lastName": "Owl",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -4944,7 +4952,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:47.560Z",
+              "createdAt": "2026-12-17T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "invitee@contract.test",
@@ -4954,6 +4962,7 @@
               "isDemoData": false,
               "lastName": "Vitee",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -4975,7 +4984,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:47.560Z",
+              "createdAt": "2026-12-17T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -4985,6 +4994,7 @@
               "isDemoData": false,
               "lastName": "Holder",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -5006,7 +5016,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-12T17:58:47.560Z",
+              "createdAt": "2026-12-16T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 500000,
               "email": "resident@contract.test",
@@ -5016,6 +5026,7 @@
               "isDemoData": false,
               "lastName": "Ident",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -5053,6 +5064,7 @@
               "isDemoData": false,
               "lastName": "Gone",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -5085,6 +5097,7 @@
               "isDemoData": false,
               "lastName": "Moved",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -5117,6 +5130,7 @@
               "isDemoData": false,
               "lastName": "Lama",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 2,
               "roomId": "6d0100000000000000000020",
@@ -5149,6 +5163,7 @@
               "isDemoData": false,
               "lastName": "Karki",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 2,
               "roomId": "6d0100000000000000000020",
@@ -5181,6 +5196,7 @@
               "isDemoData": false,
               "lastName": "Gurung",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -5213,6 +5229,7 @@
               "isDemoData": false,
               "lastName": "Thapa",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 1,
               "roomId": "6d010000000000000000001e",
@@ -5245,6 +5262,7 @@
               "isDemoData": false,
               "lastName": "Rai",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 1,
               "roomId": "6d010000000000000000001f",
@@ -5264,7 +5282,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "P11-19"
   },
   {
@@ -5363,7 +5381,7 @@
                 "fullName": "Clash Status",
                 "id": "6d0100000000000000000039",
                 "image": null,
-                "moveInDate": "2026-11-27T03:41:47.686Z",
+                "moveInDate": "2026-11-27T17:02:48.339Z",
                 "phone": "9800000070",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -5418,7 +5436,7 @@
               "payment": null,
               "resident": {
                 "fullName": "Ex Person1 Last",
-                "id": "6b2359fcaacaf99c4cd88b26",
+                "id": "6b2415c5de10d37169cf0e04",
                 "image": null,
                 "moveInDate": "2026-12-16T00:00:00.000Z",
                 "phone": "9866600001",
@@ -5437,7 +5455,7 @@
                 {
                   "dueAmount": 700,
                   "dueDate": "2027-01-14T00:00:00.000Z",
-                  "id": "6b2359fcaacaf99c4cd88b2c",
+                  "id": "6b2415c6de10d37169cf0e0e",
                   "month": null,
                   "paidAmount": 0,
                   "status": "UNPAID",
@@ -5453,7 +5471,7 @@
               "payment": null,
               "resident": {
                 "fullName": "Ex Person2 Last",
-                "id": "6b2359fcaacaf99c4cd88b28",
+                "id": "6b2415c6de10d37169cf0e08",
                 "image": null,
                 "moveInDate": "2026-10-01T00:00:00.000Z",
                 "phone": "9866600002",
@@ -5472,7 +5490,7 @@
               "payment": null,
               "resident": {
                 "fullName": "Ex Person6 Last",
-                "id": "6b2359fcaacaf99c4cd88b2a",
+                "id": "6b2415c6de10d37169cf0e0c",
                 "image": null,
                 "moveInDate": "2026-12-16T00:00:00.000Z",
                 "phone": "9866600006",
@@ -5528,7 +5546,7 @@
               "oneOffs": [
                 {
                   "dueAmount": 100000,
-                  "dueDate": "2026-12-19T03:41:46.004Z",
+                  "dueDate": "2026-12-19T17:02:45.959Z",
                   "id": "6c0000000000000000000013",
                   "month": null,
                   "paidAmount": 0,
@@ -5560,7 +5578,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -5589,15 +5607,15 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
             "name": "Contract Hostel"
           },
           "lastAdded": {
-            "addedAt": "2026-12-13T17:58:52.320Z",
+            "addedAt": "2026-12-17T17:03:02.158Z",
             "added": 3,
             "billsRaised": 1,
             "problems": []
@@ -5772,7 +5790,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "clear again",
@@ -5800,15 +5818,15 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
             "name": "Contract Hostel"
           },
           "lastAdded": {
-            "addedAt": "2026-12-13T17:58:52.320Z",
+            "addedAt": "2026-12-17T17:03:02.158Z",
             "added": 3,
             "billsRaised": 1,
             "problems": []
@@ -5983,7 +6001,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one signed out",
@@ -6017,7 +6035,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one bad",
@@ -6106,7 +6124,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one hand typed",
@@ -6141,7 +6159,7 @@
         "success": true,
         "message": "Resident added",
         "data": {
-          "residentId": "6b1edcddc3db93091309ae91",
+          "residentId": "6b2415c9de10d37169cf0e1d",
           "result": {
             "added": 1,
             "billsRaised": 0,
@@ -6150,7 +6168,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one duplicate phone",
@@ -6187,7 +6205,7 @@
         "errorCode": "EXISTING_RESIDENT_NOT_READY"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one single name",
@@ -6224,7 +6242,7 @@
         "errorCode": "EXISTING_RESIDENT_NOT_READY"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one unknown room type",
@@ -6261,7 +6279,7 @@
         "errorCode": "EXISTING_RESIDENT_NOT_READY"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one scanned card",
@@ -6297,7 +6315,7 @@
         "success": true,
         "message": "Resident added",
         "data": {
-          "residentId": "6b1edcddc3db93091309aea3",
+          "residentId": "6b2415cade10d37169cf0e2f",
           "result": {
             "added": 1,
             "billsRaised": 0,
@@ -6306,7 +6324,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one scanned again",
@@ -6344,7 +6362,7 @@
         "errorCode": "RESIDENT_ALREADY_HERE"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one with details",
@@ -6383,7 +6401,7 @@
         "success": true,
         "message": "Resident added",
         "data": {
-          "residentId": "6b1edcdec3db93091309aeb0",
+          "residentId": "6b2415cade10d37169cf0e3c",
           "result": {
             "added": 1,
             "billsRaised": 0,
@@ -6392,7 +6410,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "one existing account",
@@ -6427,7 +6445,7 @@
         "success": true,
         "message": "Resident added",
         "data": {
-          "residentId": "6b1edcdec3db93091309aebc",
+          "residentId": "6b2415cbde10d37169cf0e48",
           "result": {
             "added": 1,
             "billsRaised": 0,
@@ -6436,7 +6454,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list after one",
@@ -6464,15 +6482,15 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
             "name": "Contract Hostel"
           },
           "lastAdded": {
-            "addedAt": "2026-12-13T17:58:54.537Z",
+            "addedAt": "2026-12-17T17:03:07.057Z",
             "added": 1,
             "billsRaised": 0,
             "problems": []
@@ -6647,7 +6665,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link signed out",
@@ -6672,7 +6690,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link warden no grant",
@@ -6700,7 +6718,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link get",
@@ -6728,14 +6746,14 @@
         "data": {
           "cap": 11,
           "enabled": true,
-          "qrDataUrl": "data:image/png;base64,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",
-          "url": "https://hostelpalika.com/join/gEOAIPw6lb55",
+          "qrDataUrl": "data:image/png;base64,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",
+          "url": "https://hostelpalika.com/join/LniWyYsPp6ub",
           "used": 0,
           "waiting": 2
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link patch bad",
@@ -6796,7 +6814,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link patch cap high",
@@ -6841,7 +6859,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link patch",
@@ -6873,14 +6891,14 @@
         "data": {
           "cap": 15,
           "enabled": false,
-          "qrDataUrl": "data:image/png;base64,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",
-          "url": "https://hostelpalika.com/join/gEOAIPw6lb55",
+          "qrDataUrl": "data:image/png;base64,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",
+          "url": "https://hostelpalika.com/join/LniWyYsPp6ub",
           "used": 0,
           "waiting": 2
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link patch renew",
@@ -6912,14 +6930,14 @@
         "data": {
           "cap": 15,
           "enabled": true,
-          "qrDataUrl": "data:image/png;base64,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",
-          "url": "https://hostelpalika.com/join/cDMYn2y--s1c",
+          "qrDataUrl": "data:image/png;base64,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",
+          "url": "https://hostelpalika.com/join/osjTOkJxDjU2",
           "used": 0,
           "waiting": 2
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "link get after",
@@ -6947,14 +6965,14 @@
         "data": {
           "cap": 15,
           "enabled": true,
-          "qrDataUrl": "data:image/png;base64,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",
-          "url": "https://hostelpalika.com/join/cDMYn2y--s1c",
+          "qrDataUrl": "data:image/png;base64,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",
+          "url": "https://hostelpalika.com/join/osjTOkJxDjU2",
           "used": 0,
           "waiting": 2
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "requests signed out",
@@ -6979,7 +6997,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "requests warden no grant",
@@ -7007,7 +7025,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "requests list",
@@ -7034,8 +7052,8 @@
         "message": "Requests loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "requests": [
             {
@@ -7063,7 +7081,7 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "PENDING"
             },
             {
@@ -7093,13 +7111,13 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "PENDING"
             },
             {
               "bills": null,
               "cardId": "HH-SCAN-0003",
-              "decidedAt": "2026-12-13T16:58:49.645Z",
+              "decidedAt": "2026-12-17T16:02:48.339Z",
               "depositPaid": 1000,
               "email": "Scan@contract.test",
               "fullName": "Scan Three",
@@ -7116,13 +7134,13 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "REJECTED"
             },
             {
               "bills": null,
               "cardId": "HH-SCAN-0004",
-              "decidedAt": "2026-12-13T16:58:49.645Z",
+              "decidedAt": "2026-12-17T16:02:48.339Z",
               "depositPaid": 1000,
               "email": "Scan@contract.test",
               "fullName": "Scan Four",
@@ -7139,7 +7157,7 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "ADDED"
             }
           ],
@@ -7147,7 +7165,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide signed out",
@@ -7176,7 +7194,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide bad id",
@@ -7208,7 +7226,7 @@
         "errorCode": "JOIN_REQUEST_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide unknown",
@@ -7240,7 +7258,7 @@
         "errorCode": "JOIN_REQUEST_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide outsiders",
@@ -7272,7 +7290,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide no action",
@@ -7315,7 +7333,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide bad action",
@@ -7360,7 +7378,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide reject short",
@@ -7406,7 +7424,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide add problems",
@@ -7437,7 +7455,7 @@
         "errorCode": "EXISTING_RESIDENT_NOT_READY"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide reject",
@@ -7471,7 +7489,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide reject again",
@@ -7503,7 +7521,7 @@
         "errorCode": "JOIN_REQUEST_ANSWERED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide add added",
@@ -7534,7 +7552,7 @@
         "errorCode": "JOIN_REQUEST_ANSWERED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide add",
@@ -7564,7 +7582,7 @@
         "success": true,
         "message": "Resident added",
         "data": {
-          "residentId": "6b1edce8c3db93091309aecd",
+          "residentId": "6b2415d2de10d37169cf0e59",
           "result": {
             "added": 1,
             "billsRaised": 0,
@@ -7573,7 +7591,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "decide add twice",
@@ -7604,7 +7622,7 @@
         "errorCode": "JOIN_REQUEST_ANSWERED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "requests after",
@@ -7631,14 +7649,14 @@
         "message": "Requests loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "requests": [
             {
               "bills": null,
               "cardId": "HH-SCAN-0001",
-              "decidedAt": "2026-12-13T17:59:04.622Z",
+              "decidedAt": "2026-12-17T17:03:15.120Z",
               "depositPaid": 1000,
               "email": "Scan@contract.test",
               "fullName": "Scan One",
@@ -7652,16 +7670,16 @@
               "rejectReason": "",
               "rent": null,
               "rentLabel": "Paid till Aswin 2084 BS",
-              "residentId": "6b1edce8c3db93091309aecd",
+              "residentId": "6b2415d2de10d37169cf0e59",
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "ADDED"
             },
             {
               "bills": null,
               "cardId": "HH-SCAN-0002",
-              "decidedAt": "2026-12-13T17:59:04.194Z",
+              "decidedAt": "2026-12-17T17:03:14.670Z",
               "depositPaid": 1000,
               "email": "Scan@contract.test",
               "fullName": "Scan Two",
@@ -7678,13 +7696,13 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "REJECTED"
             },
             {
               "bills": null,
               "cardId": "HH-SCAN-0003",
-              "decidedAt": "2026-12-13T16:58:49.645Z",
+              "decidedAt": "2026-12-17T16:02:48.339Z",
               "depositPaid": 1000,
               "email": "Scan@contract.test",
               "fullName": "Scan Three",
@@ -7701,13 +7719,13 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "REJECTED"
             },
             {
               "bills": null,
               "cardId": "HH-SCAN-0004",
-              "decidedAt": "2026-12-13T16:58:49.645Z",
+              "decidedAt": "2026-12-17T16:02:48.339Z",
               "depositPaid": 1000,
               "email": "Scan@contract.test",
               "fullName": "Scan Four",
@@ -7724,7 +7742,7 @@
               "residentId": null,
               "roomType": "Single",
               "sends": 1,
-              "sentAt": "2026-12-13T14:58:49.645Z",
+              "sentAt": "2026-12-17T14:02:48.339Z",
               "status": "ADDED"
             }
           ],
@@ -7732,7 +7750,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "residents last",
@@ -7773,29 +7791,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:59:04.457Z",
+              "createdAt": "2026-12-17T17:03:14.981Z",
               "demoDataLabel": "",
               "depositAmount": 1000,
               "email": "scan@contract.test",
               "firstName": "Scan",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edce8c3db93091309aecd",
+              "id": "6b2415d2de10d37169cf0e59",
               "isDemoData": false,
               "lastName": "One",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 0,
               "roomId": "6d0100000000000000000021",
               "roomNumber": "G1",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9855500001",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:59:04.578Z",
+              "updatedAt": "2026-12-17T17:03:15.079Z",
               "userId": "6d0100000000000000000040",
               "account": {
                 "email": "scan1@contract.test",
@@ -7811,29 +7830,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:54.507Z",
+              "createdAt": "2026-12-17T17:03:07.032Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "newbie@contract.test",
               "firstName": "Ex Person28",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdec3db93091309aebc",
+              "id": "6b2415cbde10d37169cf0e48",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d0100000000000000000070",
               "roomNumber": "S12",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600028",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:54.628Z",
+              "updatedAt": "2026-12-17T17:03:07.123Z",
               "userId": "6d010000000000000000003e",
               "account": {
                 "email": "newbie@contract.test",
@@ -7849,29 +7869,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:54.224Z",
+              "createdAt": "2026-12-17T17:03:06.759Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex27@contract.test",
               "firstName": "Ex Person27",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdec3db93091309aeb0",
+              "id": "6b2415cade10d37169cf0e3c",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d010000000000000000006f",
               "roomNumber": "S11",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600027",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:54.315Z",
+              "updatedAt": "2026-12-17T17:03:06.845Z",
               "account": null
             },
             {
@@ -7881,29 +7902,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:53.838Z",
+              "createdAt": "2026-12-17T17:03:06.436Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "",
               "firstName": "Ex Person25",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcddc3db93091309aea3",
+              "id": "6b2415cade10d37169cf0e2f",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d010000000000000000006e",
               "roomNumber": "S10",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600025",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:53.939Z",
+              "updatedAt": "2026-12-17T17:03:06.521Z",
               "userId": "6d0100000000000000000043",
               "account": {
                 "email": "scan4@contract.test",
@@ -7919,29 +7941,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:53.156Z",
+              "createdAt": "2026-12-17T17:03:05.747Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex21@contract.test",
               "firstName": "Ex Person21",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcddc3db93091309ae91",
+              "id": "6b2415c9de10d37169cf0e1d",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d010000000000000000006d",
               "roomNumber": "S9",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600021",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:53.156Z",
+              "updatedAt": "2026-12-17T17:03:05.747Z",
               "account": null
             },
             {
@@ -7951,29 +7974,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:52.224Z",
+              "createdAt": "2026-12-17T17:03:02.060Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex6@contract.test",
               "firstName": "Ex Person6",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdcc3db93091309ae80",
+              "id": "6b2415c6de10d37169cf0e0c",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d010000000000000000006a",
               "roomNumber": "S6",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600006",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:52.224Z",
+              "updatedAt": "2026-12-17T17:03:02.060Z",
               "account": null
             },
             {
@@ -7983,16 +8007,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:52.190Z",
+              "createdAt": "2026-12-17T17:03:02.018Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex2@contract.test",
               "firstName": "Ex Person2",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdcc3db93091309ae7c",
+              "id": "6b2415c6de10d37169cf0e08",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d0100000000000000000066",
@@ -8005,7 +8030,7 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:52.190Z",
+              "updatedAt": "2026-12-17T17:03:02.018Z",
               "account": null
             },
             {
@@ -8015,29 +8040,30 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:52.129Z",
+              "createdAt": "2026-12-17T17:03:01.960Z",
               "demoDataLabel": "",
               "depositAmount": 500,
               "email": "ex1@contract.test",
               "firstName": "Ex Person1",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6b1edcdcc3db93091309ae78",
+              "id": "6b2415c5de10d37169cf0e04",
               "isDemoData": false,
               "lastName": "Last",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 3,
               "roomId": "6d0100000000000000000065",
               "roomNumber": "S1",
               "moveOutDate": null,
-              "moveInDate": "2026-11-17T00:00:00.000Z",
+              "moveInDate": "2026-12-16T00:00:00.000Z",
               "phone": "9866600001",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:52.129Z",
+              "updatedAt": "2026-12-17T17:03:01.960Z",
               "account": null
             },
             {
@@ -8047,7 +8073,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -8057,19 +8083,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:02:48.339Z",
               "phone": "9800000070",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "account": null
             },
             {
@@ -8079,7 +8106,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "jay@contract.test",
@@ -8089,19 +8116,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:02:48.339Z",
               "phone": "9800099991",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "MOVED_OUT",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "userId": "6d010000000000000000003d",
               "account": {
                 "email": "jay@contract.test",
@@ -8117,7 +8145,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -8127,19 +8155,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:02:48.339Z",
               "phone": "9800000090",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "account": null
             },
             {
@@ -8149,7 +8178,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:49.645Z",
+              "createdAt": "2026-12-17T17:02:48.339Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "hari@contract.test",
@@ -8159,19 +8188,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-12-13T00:00:00.000Z",
+              "moveInDate": "2026-12-17T00:00:00.000Z",
               "phone": "9800000080",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-12-13T17:58:49.645Z",
+              "updatedAt": "2026-12-17T17:02:48.339Z",
               "account": null
             },
             {
@@ -8181,7 +8211,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:47.560Z",
+              "createdAt": "2026-12-17T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -8191,6 +8221,7 @@
               "isDemoData": false,
               "lastName": "Owl",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -8218,7 +8249,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:47.560Z",
+              "createdAt": "2026-12-17T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "invitee@contract.test",
@@ -8228,6 +8259,7 @@
               "isDemoData": false,
               "lastName": "Vitee",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -8249,7 +8281,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-13T17:58:47.560Z",
+              "createdAt": "2026-12-17T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -8259,6 +8291,7 @@
               "isDemoData": false,
               "lastName": "Holder",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -8280,7 +8313,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-12-12T17:58:47.560Z",
+              "createdAt": "2026-12-16T17:02:45.959Z",
               "demoDataLabel": "",
               "depositAmount": 500000,
               "email": "resident@contract.test",
@@ -8290,6 +8323,7 @@
               "isDemoData": false,
               "lastName": "Ident",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -8327,6 +8361,7 @@
               "isDemoData": false,
               "lastName": "Gone",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -8359,6 +8394,7 @@
               "isDemoData": false,
               "lastName": "Moved",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -8391,6 +8427,7 @@
               "isDemoData": false,
               "lastName": "Lama",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 2,
               "roomId": "6d0100000000000000000020",
@@ -8423,6 +8460,7 @@
               "isDemoData": false,
               "lastName": "Karki",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 2,
               "roomId": "6d0100000000000000000020",
@@ -8442,7 +8480,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "P11-19"
   },
   {
@@ -8480,10 +8518,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edce8c3db93091309aecd",
+                  "id": "6b2415d2de10d37169cf0e59",
                   "name": "Scan One",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8582,10 +8620,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edcdcc3db93091309ae78",
+                  "id": "6b2415c5de10d37169cf0e04",
                   "name": "Ex Person1 Last",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8599,7 +8637,7 @@
               "residents": [
                 {
                   "due": 700,
-                  "id": "6b1edcdcc3db93091309ae7c",
+                  "id": "6b2415c6de10d37169cf0e08",
                   "name": "Ex Person2 Last",
                   "photo": null,
                   "since": "2026-10-01T00:00:00.000Z"
@@ -8643,10 +8681,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edcdcc3db93091309ae80",
+                  "id": "6b2415c6de10d37169cf0e0c",
                   "name": "Ex Person6 Last",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8678,10 +8716,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edcddc3db93091309ae91",
+                  "id": "6b2415c9de10d37169cf0e1d",
                   "name": "Ex Person21 Last",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8695,10 +8733,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edcddc3db93091309aea3",
+                  "id": "6b2415cade10d37169cf0e2f",
                   "name": "Ex Person25 Last",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8712,10 +8750,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edcdec3db93091309aeb0",
+                  "id": "6b2415cade10d37169cf0e3c",
                   "name": "Ex Person27 Last",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8729,10 +8767,10 @@
               "residents": [
                 {
                   "due": 0,
-                  "id": "6b1edcdec3db93091309aebc",
+                  "id": "6b2415cbde10d37169cf0e48",
                   "name": "Ex Person28 Last",
                   "photo": null,
-                  "since": "2026-11-17T00:00:00.000Z"
+                  "since": "2026-12-16T00:00:00.000Z"
                 }
               ],
               "roomType": "Single"
@@ -8793,6 +8831,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   }
 ]

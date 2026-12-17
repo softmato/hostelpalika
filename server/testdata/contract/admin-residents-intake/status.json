@@ -20,7 +20,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "resident",
@@ -46,7 +46,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "warden no grant",
@@ -72,7 +72,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bad id",
@@ -98,7 +98,7 @@
         "errorCode": "INVALID_OBJECT_ID"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bad status",
@@ -138,7 +138,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "no status",
@@ -176,7 +176,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bad hostel",
@@ -217,7 +217,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "unknown",
@@ -243,7 +243,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "outsiders",
@@ -269,7 +269,7 @@
         "errorCode": "RESIDENT_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "outsider hostel",
@@ -296,7 +296,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "suspend",
@@ -342,6 +342,7 @@
             "isDemoData": false,
             "lastName": "Thapa",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": 1,
             "roomId": "6d010000000000000000001e",
@@ -354,12 +355,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "SUSPENDED",
-            "updatedAt": "2026-12-13T17:59:11.802Z"
+            "updatedAt": "2026-12-17T17:04:03.564Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "suspend again",
@@ -405,6 +406,7 @@
             "isDemoData": false,
             "lastName": "Thapa",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": 1,
             "roomId": "6d010000000000000000001e",
@@ -417,12 +419,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "SUSPENDED",
-            "updatedAt": "2026-12-13T17:59:11.878Z"
+            "updatedAt": "2026-12-17T17:04:03.695Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "reactivate",
@@ -469,6 +471,7 @@
             "isDemoData": false,
             "lastName": "Thapa",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": 1,
             "roomId": "6d010000000000000000001e",
@@ -481,12 +484,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T17:59:11.930Z"
+            "updatedAt": "2026-12-17T17:04:03.771Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "pending",
@@ -532,6 +535,7 @@
             "isDemoData": false,
             "lastName": "Thapa",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": 1,
             "roomId": "6d010000000000000000001e",
@@ -544,12 +548,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "PENDING",
-            "updatedAt": "2026-12-13T17:59:11.979Z"
+            "updatedAt": "2026-12-17T17:04:03.843Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "admit with account",
@@ -588,7 +592,7 @@
           "firstMonth": {
             "amount": 6767,
             "dueDate": "2027-01-14T00:00:00.000Z",
-            "invoiceId": "6b235a06aacaf99c4cd88c39",
+            "invoiceId": "6b241604de10d37169cf0ef8",
             "period": "2083-09",
             "raised": true,
             "referenceCode": "CON-001D-POU83"
@@ -600,7 +604,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-17T03:41:58.235Z",
+            "createdAt": "2026-12-17T17:03:56.380Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "hari@contract.test",
@@ -610,6 +614,7 @@
             "isDemoData": false,
             "lastName": "Status",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -622,13 +627,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-17T03:41:58.525Z",
+            "updatedAt": "2026-12-17T17:04:04.091Z",
             "userId": "6d010000000000000000003c"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -657,7 +662,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T17:59:07.877Z",
+            "createdAt": "2026-12-17T17:03:56.380Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "hari@contract.test",
@@ -667,19 +672,20 @@
             "isDemoData": false,
             "lastName": "Status",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
             "roomNumber": null,
             "moveOutDate": null,
-            "moveInDate": "2026-12-13T00:00:00.000Z",
+            "moveInDate": "2026-12-17T00:00:00.000Z",
             "phone": "9800000080",
             "photo": null,
             "referralCode": "",
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T17:59:12.183Z",
+            "updatedAt": "2026-12-17T17:04:04.091Z",
             "userId": "6d010000000000000000003c",
             "details": null,
             "documents": [],
@@ -693,7 +699,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "admit no email",
@@ -730,7 +736,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T17:59:07.877Z",
+            "createdAt": "2026-12-17T17:03:56.380Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "",
@@ -740,24 +746,25 @@
             "isDemoData": false,
             "lastName": "Status",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
             "roomNumber": null,
             "moveOutDate": null,
-            "moveInDate": "2026-11-16T00:00:00.000Z",
+            "moveInDate": "2026-11-27T17:03:56.380Z",
             "phone": "9800000090",
             "photo": null,
             "referralCode": "",
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T17:59:15.908Z"
+            "updatedAt": "2026-12-17T17:04:04.395Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "checked out clash",
@@ -783,7 +790,7 @@
         "errorCode": "RESIDENT_ALREADY_HERE"
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "return linked",
@@ -825,7 +832,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T17:59:07.877Z",
+            "createdAt": "2026-12-17T17:03:56.380Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "jay@contract.test",
@@ -835,25 +842,26 @@
             "isDemoData": false,
             "lastName": "Status",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
             "roomNumber": null,
             "moveOutDate": null,
-            "moveInDate": "2026-11-16T00:00:00.000Z",
+            "moveInDate": "2026-11-27T17:03:56.380Z",
             "phone": "9800099991",
             "photo": null,
             "referralCode": "",
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T17:59:16.011Z",
+            "updatedAt": "2026-12-17T17:04:04.517Z",
             "userId": "6d010000000000000000003d"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "check out",
@@ -899,6 +907,7 @@
             "isDemoData": false,
             "lastName": "Gurung",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -911,12 +920,12 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T17:59:16.164Z"
+            "updatedAt": "2026-12-17T17:04:04.709Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "check out again",
@@ -962,11 +971,12 @@
             "isDemoData": false,
             "lastName": "Gurung",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
             "roomNumber": null,
-            "moveOutDate": "2026-12-13T00:00:00.000Z",
+            "moveOutDate": "2026-12-17T00:00:00.000Z",
             "moveInDate": "2026-09-30T06:00:00.000Z",
             "phone": "9800000020",
             "photo": null,
@@ -974,12 +984,12 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "MOVED_OUT",
-            "updatedAt": "2026-12-13T17:59:16.414Z"
+            "updatedAt": "2026-12-17T17:04:05.168Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "invoices of 42",
@@ -1034,7 +1044,7 @@
               "payment": {
                 "dueAmount": 22,
                 "dueDate": "2027-01-14T00:00:00.000Z",
-                "id": "6b235a06aacaf99c4cd88c44",
+                "id": "6b241604de10d37169cf0f05",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -1075,7 +1085,7 @@
                 "fullName": "Clash Status",
                 "id": "6d0100000000000000000039",
                 "image": null,
-                "moveInDate": "2026-11-27T03:41:58.235Z",
+                "moveInDate": "2026-11-27T17:03:56.380Z",
                 "phone": "9800000070",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1127,7 +1137,7 @@
               "payment": {
                 "dueAmount": 6767,
                 "dueDate": "2027-01-14T00:00:00.000Z",
-                "id": "6b235a06aacaf99c4cd88c39",
+                "id": "6b241604de10d37169cf0ef8",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -1182,7 +1192,7 @@
                 "fullName": "Indu Status",
                 "id": "6d0100000000000000000031",
                 "image": null,
-                "moveInDate": "2026-11-27T03:41:58.235Z",
+                "moveInDate": "2026-11-27T17:03:56.380Z",
                 "phone": "9800000090",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1201,7 +1211,7 @@
                 "fullName": "Jay Status",
                 "id": "6d0100000000000000000033",
                 "image": null,
-                "moveInDate": "2026-11-27T03:41:58.235Z",
+                "moveInDate": "2026-11-27T17:03:56.380Z",
                 "phone": "9800099991",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1236,7 +1246,7 @@
               "oneOffs": [
                 {
                   "dueAmount": 100000,
-                  "dueDate": "2026-12-19T03:41:56.582Z",
+                  "dueDate": "2026-12-19T17:03:53.225Z",
                   "id": "6c0000000000000000000013",
                   "month": null,
                   "paidAmount": 0,
@@ -1268,7 +1278,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
@@ -1442,6 +1452,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   }
 ]

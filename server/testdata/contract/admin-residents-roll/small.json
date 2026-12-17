@@ -17,7 +17,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "leaving warden no grant",
@@ -40,7 +40,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "leaving",
@@ -65,7 +65,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "leaving outsider hostel",
@@ -88,7 +88,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "leaving bad hostel",
@@ -111,7 +111,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees resident",
@@ -137,7 +137,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees warden no grant",
@@ -163,7 +163,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees empty",
@@ -201,7 +201,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees negative",
@@ -241,7 +241,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees fractional",
@@ -281,7 +281,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees bad ids",
@@ -324,7 +324,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees outsider hostel",
@@ -351,7 +351,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees some",
@@ -387,7 +387,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees get 40",
@@ -425,6 +425,7 @@
             "isDemoData": false,
             "lastName": "Rai",
             "monthlyFee": 4000,
+            "monthlyRent": 4000,
             "specialFee": {
               "amount": 4000,
               "reason": "Short stay"
@@ -440,7 +441,7 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-02T14:52:11.604Z",
+            "updatedAt": "2026-12-17T17:04:41.243Z",
             "details": null,
             "documents": [],
             "account": null
@@ -448,7 +449,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees get 46",
@@ -486,6 +487,7 @@
             "isDemoData": false,
             "lastName": "Moved",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -506,7 +508,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees none (empty ids)",
@@ -536,7 +538,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees get 42 untouched",
@@ -574,6 +576,7 @@
             "isDemoData": false,
             "lastName": "Gurung",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -594,7 +597,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees all no reason",
@@ -623,7 +626,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees get 42 free",
@@ -661,6 +664,7 @@
             "isDemoData": false,
             "lastName": "Gurung",
             "monthlyFee": 0,
+            "monthlyRent": 0,
             "specialFee": {
               "amount": 0,
               "reason": "set by hostel admin"
@@ -676,7 +680,7 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-02T14:52:12.236Z",
+            "updatedAt": "2026-12-17T17:04:41.590Z",
             "details": null,
             "documents": [],
             "account": null
@@ -684,7 +688,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees clear one",
@@ -716,7 +720,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fees get 40 cleared",
@@ -754,6 +758,7 @@
             "isDemoData": false,
             "lastName": "Rai",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": 1,
             "roomId": "6d010000000000000000001f",
@@ -766,7 +771,7 @@
             "residentType": "STUDENT",
             "roomType": "Double Sharing",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-02T14:52:12.388Z",
+            "updatedAt": "2026-12-17T17:04:41.695Z",
             "details": null,
             "documents": [],
             "account": null
@@ -774,6 +779,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 ce59b13c"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   }
 ]

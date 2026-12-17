@@ -25,7 +25,7 @@
         "errorCode": "UNAUTHENTICATED"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "resident",
@@ -56,7 +56,7 @@
         "errorCode": "FORBIDDEN"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "warden no grant",
@@ -87,7 +87,7 @@
         "errorCode": "CAPABILITY_DENIED"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "empty",
@@ -153,7 +153,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bad fields",
@@ -282,7 +282,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "fee without reason",
@@ -328,7 +328,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "no email",
@@ -372,6 +372,7 @@
         }
       }
     },
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "EM-1"
   },
   {
@@ -419,7 +420,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bad details",
@@ -475,7 +476,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bad photo",
@@ -529,7 +530,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "too many documents",
@@ -601,7 +602,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "unclaimable photo",
@@ -636,7 +637,7 @@
         "errorCode": "APPLICANT_PHOTO_INVALID"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "outsider hostel",
@@ -668,7 +669,7 @@
         "errorCode": "NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "duplicate phone",
@@ -699,7 +700,7 @@
         "errorCode": "RESIDENT_PHONE_TAKEN"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "duplicate email",
@@ -730,7 +731,7 @@
         "errorCode": "RESIDENT_EMAIL_TAKEN"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "unknown referral",
@@ -762,7 +763,7 @@
         "errorCode": "REFERRAL_CODE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "unknown room",
@@ -794,7 +795,7 @@
         "errorCode": "ROOM_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "room full",
@@ -826,7 +827,7 @@
         "errorCode": "ROOM_FULL"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "room type mismatch",
@@ -858,7 +859,7 @@
         "errorCode": "ROOM_TYPE_MISMATCH"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "unknown room type",
@@ -889,7 +890,7 @@
         "errorCode": "ROOM_TYPE_NOT_FOUND"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "minimal",
@@ -926,7 +927,7 @@
             },
             "emailed": false,
             "linked": true,
-            "userId": "6afaefc9c89316897afd0add"
+            "userId": "6b2415ecde10d37169cf0e84"
           },
           "admission": {
             "raised": false,
@@ -935,7 +936,7 @@
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6afaefc9c89316897afd0adb",
+            "invoiceId": "6b2415ebde10d37169cf0e82",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-001D-KAR83"
@@ -1019,16 +1020,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-16T11:58:00.887Z",
+            "createdAt": "2026-12-17T17:03:39.882Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "minimal@contract.test",
             "firstName": "New19",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afaefc8c89316897afd0ad9",
+            "id": "6b2415ebde10d37169cf0e80",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -1041,13 +1043,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-16T11:58:01.094Z",
-            "userId": "6afaefc9c89316897afd0add"
+            "updatedAt": "2026-12-17T17:03:40.061Z",
+            "userId": "6b2415ecde10d37169cf0e84"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "EM-1"
   },
   {
@@ -1086,7 +1088,7 @@
             },
             "emailed": false,
             "linked": true,
-            "userId": "6afaefc9c89316897afd0ae7"
+            "userId": "6b2415ecde10d37169cf0e90"
           },
           "admission": {
             "raised": false,
@@ -1176,16 +1178,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-16T11:58:01.269Z",
+            "createdAt": "2026-12-17T17:03:40.227Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "minimal-pending@contract.test",
             "firstName": "New20",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afaefc9c89316897afd0ae4",
+            "id": "6b2415ecde10d37169cf0e8d",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -1198,13 +1201,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "PENDING",
-            "updatedAt": "2026-11-16T11:58:01.371Z",
-            "userId": "6afaefc9c89316897afd0ae7"
+            "updatedAt": "2026-12-17T17:03:40.338Z",
+            "userId": "6b2415ecde10d37169cf0e90"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "EM-1"
   },
   {
@@ -1251,7 +1254,7 @@
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6af46acba9d7d42d0f0fc464",
+            "invoiceId": "6b2415ecde10d37169cf0e9b",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-002K-KAR83"
@@ -1335,16 +1338,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-11T13:16:59.893Z",
+            "createdAt": "2026-12-17T17:03:40.497Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "newbie@contract.test",
             "firstName": "New21",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6af46acba9d7d42d0f0fc462",
+            "id": "6b2415ecde10d37169cf0e99",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -1357,13 +1361,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-11T13:17:00.022Z",
+            "updatedAt": "2026-12-17T17:03:40.595Z",
             "userId": "6d010000000000000000003e"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "new login",
@@ -1400,7 +1404,7 @@
             },
             "emailed": false,
             "linked": true,
-            "userId": "6af46acca9d7d42d0f0fc472"
+            "userId": "6b2415ecde10d37169cf0ea9"
           },
           "admission": {
             "raised": false,
@@ -1409,7 +1413,7 @@
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6af46acca9d7d42d0f0fc470",
+            "invoiceId": "6b2415ecde10d37169cf0ea7",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-003S-KAR83"
@@ -1493,16 +1497,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-11T13:17:00.214Z",
+            "createdAt": "2026-12-17T17:03:40.782Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "fresh@contract.test",
             "firstName": "New22",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6af46acca9d7d42d0f0fc46e",
+            "id": "6b2415ecde10d37169cf0ea5",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -1515,13 +1520,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-11T13:17:00.348Z",
-            "userId": "6af46acca9d7d42d0f0fc472"
+            "updatedAt": "2026-12-17T17:03:40.904Z",
+            "userId": "6b2415ecde10d37169cf0ea9"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "lives elsewhere",
@@ -1552,7 +1557,7 @@
         "errorCode": "RESIDENT_EMAIL_TAKEN"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "referral",
@@ -1594,18 +1599,18 @@
             },
             "emailed": false,
             "linked": true,
-            "userId": "6afaefcfc89316897afd0b0d"
+            "userId": "6b2415edde10d37169cf0ebc"
           },
           "admission": {
             "amount": 2600,
-            "invoiceId": "6afaefcfc89316897afd0b0a",
+            "invoiceId": "6b2415edde10d37169cf0eb9",
             "raised": true,
             "referenceCode": "CON-0001-E"
           },
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6afaefcfc89316897afd0b0b",
+            "invoiceId": "6b2415edde10d37169cf0eba",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-0040-KAR83"
@@ -1683,7 +1688,7 @@
           },
           "referral": {
             "code": "REFASHA1",
-            "referralId": "6afaefcec89316897afd0b08",
+            "referralId": "6b2415edde10d37169cf0eb7",
             "referrerResidentId": "6d0100000000000000000028"
           },
           "resident": {
@@ -1693,16 +1698,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-16T11:58:06.905Z",
+            "createdAt": "2026-12-17T17:03:41.192Z",
             "demoDataLabel": "",
             "depositAmount": 2000,
             "email": "referral@contract.test",
             "firstName": "New24",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afaefcec89316897afd0b03",
+            "id": "6b2415edde10d37169cf0eb2",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -1715,13 +1721,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-16T11:58:07.115Z",
-            "userId": "6afaefcfc89316897afd0b0d"
+            "updatedAt": "2026-12-17T17:03:41.895Z",
+            "userId": "6b2415edde10d37169cf0ebc"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "EM-1"
   },
   {
@@ -1764,7 +1770,7 @@
             },
             "emailed": false,
             "linked": true,
-            "userId": "6afaefcfc89316897afd0b19"
+            "userId": "6b2415eede10d37169cf0eca"
           },
           "admission": {
             "raised": false,
@@ -1773,7 +1779,7 @@
           "firstMonth": {
             "amount": 4000,
             "dueDate": "2026-11-18T00:00:00.000Z",
-            "invoiceId": "6afaefcfc89316897afd0b17",
+            "invoiceId": "6b2415eede10d37169cf0ec8",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-0056-KAR83"
@@ -1857,16 +1863,17 @@
             "billsOn": "Bills on the 3rd",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-16T11:58:07.242Z",
+            "createdAt": "2026-12-17T17:03:42.477Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "special-fee@contract.test",
             "firstName": "New25",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6afaefcfc89316897afd0b14",
+            "id": "6b2415eede10d37169cf0ec5",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 4000,
+            "monthlyRent": 4000,
             "specialFee": {
               "amount": 4000,
               "reason": "Relative"
@@ -1882,13 +1889,13 @@
             "residentType": "OTHER",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-16T11:58:07.573Z",
-            "userId": "6afaefcfc89316897afd0b19"
+            "updatedAt": "2026-12-17T17:03:42.704Z",
+            "userId": "6b2415eede10d37169cf0eca"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "EM-1"
   },
   {
@@ -1931,7 +1938,7 @@
             },
             "emailed": false,
             "linked": true,
-            "userId": "6af46acda9d7d42d0f0fc498"
+            "userId": "6b2415efde10d37169cf0ed7"
           },
           "admission": {
             "raised": false,
@@ -1940,7 +1947,7 @@
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6af46acda9d7d42d0f0fc496",
+            "invoiceId": "6b2415efde10d37169cf0ed5",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-006C-KAR83"
@@ -2024,16 +2031,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-11T13:17:01.206Z",
+            "createdAt": "2026-12-17T17:03:42.987Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "detailed@contract.test",
             "firstName": "New26",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6af46acda9d7d42d0f0fc494",
+            "id": "6b2415eede10d37169cf0ed3",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -2046,13 +2054,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-11T13:17:01.330Z",
-            "userId": "6af46acda9d7d42d0f0fc498"
+            "updatedAt": "2026-12-17T17:03:43.163Z",
+            "userId": "6b2415efde10d37169cf0ed7"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "scanned card held booking",
@@ -2098,7 +2106,7 @@
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6af46acda9d7d42d0f0fc4a2",
+            "invoiceId": "6b2415efde10d37169cf0ee1",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-007J-KAR83"
@@ -2182,16 +2190,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-11T13:17:01.518Z",
+            "createdAt": "2026-12-17T17:03:43.425Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "",
             "firstName": "New27",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6af46acda9d7d42d0f0fc49f",
+            "id": "6b2415efde10d37169cf0ede",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -2204,13 +2213,13 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-11T13:17:01.677Z",
+            "updatedAt": "2026-12-17T17:03:43.621Z",
             "userId": "6b00000000000000000000d5"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "scanned card unknown",
@@ -2251,7 +2260,7 @@
           "firstMonth": {
             "amount": 6533,
             "dueDate": "2026-11-16T00:00:00.000Z",
-            "invoiceId": "6af46acda9d7d42d0f0fc4ae",
+            "invoiceId": "6b2415f0de10d37169cf0eed",
             "period": "2083-07",
             "raised": true,
             "referenceCode": "CON-008R-KAR83"
@@ -2335,16 +2344,17 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-11-11T13:17:01.834Z",
+            "createdAt": "2026-12-17T17:03:43.907Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "",
             "firstName": "New28",
             "hostelId": "6c00000000000000000000a1",
-            "id": "6af46acda9d7d42d0f0fc4ac",
+            "id": "6b2415efde10d37169cf0eeb",
             "isDemoData": false,
             "lastName": "Person",
             "monthlyFee": 0,
+            "monthlyRent": null,
             "specialFee": null,
             "floor": null,
             "roomId": null,
@@ -2357,12 +2367,12 @@
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-11-11T13:17:01.834Z"
+            "updatedAt": "2026-12-17T17:03:43.907Z"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "list after",
@@ -2398,16 +2408,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:08.555Z",
+              "createdAt": "2026-12-17T17:03:43.907Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
               "firstName": "New28",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefd0c89316897afd0b35",
+              "id": "6b2415efde10d37169cf0eeb",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2420,7 +2431,7 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:08.555Z",
+              "updatedAt": "2026-12-17T17:03:44.040Z",
               "account": null
             },
             {
@@ -2430,16 +2441,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:08.104Z",
+              "createdAt": "2026-12-17T17:03:43.425Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
               "firstName": "New27",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefd0c89316897afd0b29",
+              "id": "6b2415efde10d37169cf0ede",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2452,7 +2464,7 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:08.352Z",
+              "updatedAt": "2026-12-17T17:03:43.621Z",
               "userId": "6b00000000000000000000d5",
               "account": {
                 "email": "rolld5@contract.test",
@@ -2468,16 +2480,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:07.749Z",
+              "createdAt": "2026-12-17T17:03:42.987Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "detailed@contract.test",
               "firstName": "New26",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefcfc89316897afd0b1f",
+              "id": "6b2415eede10d37169cf0ed3",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2490,8 +2503,8 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:07.931Z",
-              "userId": "6afaefcfc89316897afd0b24",
+              "updatedAt": "2026-12-17T17:03:43.163Z",
+              "userId": "6b2415efde10d37169cf0ed7",
               "account": {
                 "email": "detailed@contract.test",
                 "image": null,
@@ -2506,16 +2519,17 @@
               "billsOn": "Bills on the 3rd",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:07.242Z",
+              "createdAt": "2026-12-17T17:03:42.477Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "special-fee@contract.test",
               "firstName": "New25",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefcfc89316897afd0b14",
+              "id": "6b2415eede10d37169cf0ec5",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 4000,
+              "monthlyRent": 4000,
               "specialFee": {
                 "amount": 4000,
                 "reason": "Relative"
@@ -2531,8 +2545,8 @@
               "residentType": "OTHER",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:07.573Z",
-              "userId": "6afaefcfc89316897afd0b19",
+              "updatedAt": "2026-12-17T17:03:42.704Z",
+              "userId": "6b2415eede10d37169cf0eca",
               "account": {
                 "email": "special-fee@contract.test",
                 "image": null,
@@ -2547,16 +2561,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:06.905Z",
+              "createdAt": "2026-12-17T17:03:41.192Z",
               "demoDataLabel": "",
               "depositAmount": 2000,
               "email": "referral@contract.test",
               "firstName": "New24",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefcec89316897afd0b03",
+              "id": "6b2415edde10d37169cf0eb2",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2569,8 +2584,8 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:07.115Z",
-              "userId": "6afaefcfc89316897afd0b0d",
+              "updatedAt": "2026-12-17T17:03:41.895Z",
+              "userId": "6b2415edde10d37169cf0ebc",
               "account": {
                 "email": "referral@contract.test",
                 "image": null,
@@ -2585,16 +2600,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:06.370Z",
+              "createdAt": "2026-12-17T17:03:40.782Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "fresh@contract.test",
               "firstName": "New22",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefcec89316897afd0af6",
+              "id": "6b2415ecde10d37169cf0ea5",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2607,8 +2623,8 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:06.596Z",
-              "userId": "6afaefcec89316897afd0afc",
+              "updatedAt": "2026-12-17T17:03:40.904Z",
+              "userId": "6b2415ecde10d37169cf0ea9",
               "account": {
                 "email": "fresh@contract.test",
                 "image": null,
@@ -2623,16 +2639,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:05.906Z",
+              "createdAt": "2026-12-17T17:03:40.497Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "newbie@contract.test",
               "firstName": "New21",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefcdc89316897afd0aee",
+              "id": "6b2415ecde10d37169cf0e99",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2645,7 +2662,7 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:06.128Z",
+              "updatedAt": "2026-12-17T17:03:40.595Z",
               "userId": "6d010000000000000000003e",
               "account": {
                 "email": "newbie@contract.test",
@@ -2661,16 +2678,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:01.269Z",
+              "createdAt": "2026-12-17T17:03:40.227Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "minimal-pending@contract.test",
               "firstName": "New20",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefc9c89316897afd0ae4",
+              "id": "6b2415ecde10d37169cf0e8d",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2683,8 +2701,8 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-11-16T11:58:01.371Z",
-              "userId": "6afaefc9c89316897afd0ae7",
+              "updatedAt": "2026-12-17T17:03:40.338Z",
+              "userId": "6b2415ecde10d37169cf0e90",
               "account": {
                 "email": "minimal-pending@contract.test",
                 "image": null,
@@ -2699,16 +2717,17 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:00.887Z",
+              "createdAt": "2026-12-17T17:03:39.882Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "minimal@contract.test",
               "firstName": "New19",
               "hostelId": "6c00000000000000000000a1",
-              "id": "6afaefc8c89316897afd0ad9",
+              "id": "6b2415ebde10d37169cf0e80",
               "isDemoData": false,
               "lastName": "Person",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2721,8 +2740,8 @@
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:01.094Z",
-              "userId": "6afaefc9c89316897afd0add",
+              "updatedAt": "2026-12-17T17:03:40.061Z",
+              "userId": "6b2415ecde10d37169cf0e84",
               "account": {
                 "email": "minimal@contract.test",
                 "image": null,
@@ -2737,7 +2756,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:00.011Z",
+              "createdAt": "2026-12-17T17:03:38.757Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -2747,19 +2766,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-10-17T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:03:38.757Z",
               "phone": "9800000070",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "ACTIVE",
-              "updatedAt": "2026-11-16T11:58:00.011Z",
+              "updatedAt": "2026-12-17T17:03:38.757Z",
               "account": null
             },
             {
@@ -2769,7 +2789,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:00.011Z",
+              "createdAt": "2026-12-17T17:03:38.757Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "jay@contract.test",
@@ -2779,19 +2799,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-10-17T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:03:38.757Z",
               "phone": "9800099991",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "MOVED_OUT",
-              "updatedAt": "2026-11-16T11:58:00.011Z",
+              "updatedAt": "2026-12-17T17:03:38.757Z",
               "userId": "6d010000000000000000003d",
               "account": {
                 "email": "jay@contract.test",
@@ -2807,7 +2828,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:00.011Z",
+              "createdAt": "2026-12-17T17:03:38.757Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -2817,19 +2838,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-10-17T00:00:00.000Z",
+              "moveInDate": "2026-11-27T17:03:38.757Z",
               "phone": "9800000090",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-11-16T11:58:00.011Z",
+              "updatedAt": "2026-12-17T17:03:38.757Z",
               "account": null
             },
             {
@@ -2839,7 +2861,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:58:00.011Z",
+              "createdAt": "2026-12-17T17:03:38.757Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "hari@contract.test",
@@ -2849,19 +2871,20 @@
               "isDemoData": false,
               "lastName": "Status",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
               "roomNumber": null,
               "moveOutDate": null,
-              "moveInDate": "2026-11-16T00:00:00.000Z",
+              "moveInDate": "2026-12-17T00:00:00.000Z",
               "phone": "9800000080",
               "photo": null,
               "referralCode": "",
               "residentType": "STUDENT",
               "roomType": "Single",
               "status": "PENDING",
-              "updatedAt": "2026-11-16T11:58:00.011Z",
+              "updatedAt": "2026-12-17T17:03:38.757Z",
               "account": null
             },
             {
@@ -2871,7 +2894,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:57:56.916Z",
+              "createdAt": "2026-12-17T17:03:36.920Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -2881,6 +2904,7 @@
               "isDemoData": false,
               "lastName": "Owl",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2908,7 +2932,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:57:56.916Z",
+              "createdAt": "2026-12-17T17:03:36.920Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "invitee@contract.test",
@@ -2918,6 +2942,7 @@
               "isDemoData": false,
               "lastName": "Vitee",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2939,7 +2964,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-16T11:57:56.916Z",
+              "createdAt": "2026-12-17T17:03:36.920Z",
               "demoDataLabel": "",
               "depositAmount": 0,
               "email": "",
@@ -2949,6 +2974,7 @@
               "isDemoData": false,
               "lastName": "Holder",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -2970,7 +2996,7 @@
               "billsOn": "Bills on the 1st",
               "leavingOn": null,
               "leavingReason": null,
-              "createdAt": "2026-11-15T11:57:56.916Z",
+              "createdAt": "2026-12-16T17:03:36.920Z",
               "demoDataLabel": "",
               "depositAmount": 500000,
               "email": "resident@contract.test",
@@ -2980,6 +3006,7 @@
               "isDemoData": false,
               "lastName": "Ident",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -3017,6 +3044,7 @@
               "isDemoData": false,
               "lastName": "Gone",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -3049,6 +3077,7 @@
               "isDemoData": false,
               "lastName": "Moved",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": null,
               "roomId": null,
@@ -3081,6 +3110,7 @@
               "isDemoData": false,
               "lastName": "Lama",
               "monthlyFee": 0,
+              "monthlyRent": null,
               "specialFee": null,
               "floor": 2,
               "roomId": "6d0100000000000000000020",
@@ -3100,7 +3130,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22",
+    "recorded": "http://localhost:3100 1ce3e6f3",
     "corrected": "EM-1"
   },
   {
@@ -3133,7 +3163,7 @@
               "residents": [
                 {
                   "due": 4000,
-                  "id": "6af46acca9d7d42d0f0fc48a",
+                  "id": "6b2415eede10d37169cf0ec5",
                   "name": "New25 Person",
                   "photo": null,
                   "since": "2026-10-20T00:00:00.000Z"
@@ -3279,42 +3309,42 @@
               "roomType": "Single"
             },
             {
-              "id": "6af46acba9d7d42d0f0fc451",
+              "id": "6b2415ebde10d37169cf0e80",
               "name": "New19 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acba9d7d42d0f0fc45a",
+              "id": "6b2415ecde10d37169cf0e8d",
               "name": "New20 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acba9d7d42d0f0fc462",
+              "id": "6b2415ecde10d37169cf0e99",
               "name": "New21 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acca9d7d42d0f0fc46e",
+              "id": "6b2415ecde10d37169cf0ea5",
               "name": "New22 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acca9d7d42d0f0fc47b",
+              "id": "6b2415edde10d37169cf0eb2",
               "name": "New24 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acda9d7d42d0f0fc494",
+              "id": "6b2415eede10d37169cf0ed3",
               "name": "New26 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acda9d7d42d0f0fc49f",
+              "id": "6b2415efde10d37169cf0ede",
               "name": "New27 Person",
               "roomType": "Single"
             },
             {
-              "id": "6af46acda9d7d42d0f0fc4ac",
+              "id": "6b2415efde10d37169cf0eeb",
               "name": "New28 Person",
               "roomType": "Single"
             }
@@ -3322,7 +3352,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   },
   {
     "name": "bookings after",
@@ -3345,18 +3375,18 @@
         "data": {
           "bookings": [
             {
-              "checkedInAt": "2026-11-11T13:17:01.533Z",
+              "checkedInAt": "2026-12-17T17:03:43.447Z",
               "code": "BK-d5TEST",
-              "confirmedAt": "2026-11-11T12:16:58.224Z",
-              "createdAt": "2026-11-09T13:16:58.224Z",
+              "confirmedAt": "2026-12-17T16:03:38.757Z",
+              "createdAt": "2026-12-15T17:03:38.757Z",
               "endReason": null,
-              "endedAt": "2026-11-11T13:17:01.533Z",
+              "endedAt": "2026-12-17T17:03:43.447Z",
               "guest": {
                 "email": "guestd5@contract.test",
                 "name": "Guest d5",
                 "phone": "9800000000"
               },
-              "holdEndsAt": "2026-11-15T17:16:58.224Z",
+              "holdEndsAt": "2026-12-21T21:03:38.757Z",
               "hostelAnswerBy": null,
               "hostelShareIfKept": 750,
               "id": "6b00000000000000000000d5",
@@ -3382,10 +3412,10 @@
             {
               "checkedInAt": null,
               "code": "BK-d7TEST",
-              "confirmedAt": "2026-11-10T17:16:58.224Z",
-              "createdAt": "2026-11-09T13:16:58.224Z",
+              "confirmedAt": "2026-12-16T21:03:38.757Z",
+              "createdAt": "2026-12-15T17:03:38.757Z",
               "endReason": null,
-              "endedAt": "2026-11-11T03:16:58.224Z",
+              "endedAt": "2026-12-17T07:03:38.757Z",
               "guest": {
                 "email": "guestd7@contract.test",
                 "name": "Guest d7",
@@ -3400,7 +3430,7 @@
               "payout": {
                 "amount": 188,
                 "documentNumber": "HH-BPO-2083-84-00000007",
-                "sentAt": "2026-11-11T11:16:58.224Z",
+                "sentAt": "2026-12-17T15:03:38.757Z",
                 "status": "SENT",
                 "transactionId": "TX-777"
               },
@@ -3430,6 +3460,6 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 1ce3e6f3"
   }
 ]
