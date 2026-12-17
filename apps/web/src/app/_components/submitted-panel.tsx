@@ -264,7 +264,8 @@ function CheckDialog({ item, onClose }: { item: Submitted; onClose: () => void }
           billDeposit,
           feeReason: reason.trim() || undefined,
           paidThrough: isoDay(paidThrough),
-          rentOverride: amount(rent) ?? null,
+          // Only a rent that differs from the rate card is an override (and needs a reason).
+          rentOverride: amount(rent) !== quote.standard?.monthlyRent ? amount(rent) ?? null : null,
         }
       : null;
 

@@ -25,8 +25,8 @@ type Line = { amount: number; basis?: string; feeScheduleId?: unknown } & Record
  * takes its place, pointing back at it. A line set to 0 leaves the bill; every
  * line at 0 just voids it. `amounts` is one figure per line, in line order.
  *
- * Only a bill with no month (joining charges) is edited (owner, 2026-12-16):
- * rent follows the resident's rate and is voided, not edited. The resident's
+ * A month's rent is edited too (owner, 2026-12-17): a resident who joined on
+ * Poush 10 is billed Poush 10 to 30, and later months follow the rate. The resident's
  * deposit follows its line; `depositCollected` takes the deposit off the bill
  * and keeps that amount on the resident as collected before HostelPalika.
  * Mirrors the Go `AmendInvoice`.
@@ -69,13 +69,6 @@ export async function amendInvoice(
 
   if (invoice.status === "VOID") {
     throw new FinanceServiceError("This bill is already cancelled.", "INVOICE_NOT_OPEN");
-  }
-
-  if (invoice.period) {
-    throw new FinanceServiceError(
-      "A month's rent is not edited. Change the resident's rent, or void the bill.",
-      "AMOUNT_OUT_OF_BOUNDS",
-    );
   }
 
   if (options.amounts.length !== invoice.lines.length) {

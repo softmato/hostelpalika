@@ -204,7 +204,8 @@ function CheckForm({
           billDeposit,
           feeReason: reason.trim() || undefined,
           paidThrough: isoDay(day),
-          rentOverride: rupees(rent) ?? null,
+          // Only a rent that differs from the rate card is an override (and needs a reason).
+          rentOverride: rupees(rent) !== quote.standard?.monthlyRent ? rupees(rent) ?? null : null,
         }
       : null;
 

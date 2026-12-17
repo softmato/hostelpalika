@@ -31,7 +31,7 @@ export type SheetGridColumn = {
   key: string;
   label: string;
   /** Dropdown choices for the cell's current value. A text box when absent. */
-  options?: (value: string) => { disabled?: boolean; label: string; value: string }[];
+  options?: (value: string, cells: Record<string, string>) => { disabled?: boolean; label: string; value: string }[];
   /** Shown in the first line's empty box, as an example. */
   placeholder?: string;
   /** Filled in by the system — shown, never typed in. */
@@ -188,7 +188,7 @@ const Line = memo(function Line({
       </td>
       {columns.map((column, columnIndex) => {
         const value = row.cells[column.key] ?? "";
-        const choices = column.options?.(value);
+        const choices = column.options?.(value, row.cells);
         const cellProps = {
           "aria-label": `${column.label}, line ${number}`,
           "data-cell": `${rowIndex}:${columnIndex}`,

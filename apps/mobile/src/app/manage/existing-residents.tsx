@@ -587,7 +587,7 @@ export default function ExistingResidentsScreen() {
               hint={`Is ${view.currentMonth.label} paid? If not, how many months are due?`}
               label="Rent"
               onChange={(paidTill) => setDraft({ ...draft, paidTill })}
-              options={rentStatusOptions(view.currentMonth.period, draft.paidTill)}
+              options={rentStatusOptions(view.currentMonth.period, draft.paidTill, draft.paidDay)}
               placeholder="Paid or months due"
               sheetTitle="Rent"
               value={draft.paidTill}

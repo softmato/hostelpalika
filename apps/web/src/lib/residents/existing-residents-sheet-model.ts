@@ -514,7 +514,7 @@ export function pasteIntoSheet(
 }
 
 /** "Is this month paid, or how many months are due?" — stored as the month rent is paid till. */
-export function rentStatusOptions(currentPeriod: string, value: string | null) {
+export function rentStatusOptions(currentPeriod: string, value: string | null, paidDay?: string) {
   const name = (period: string) => BS_MONTHS[Number(period.slice(5)) - 1] ?? period;
   const options = [{ label: "Paid this month", value: currentPeriod }];
 
@@ -540,16 +540,33 @@ export function rentStatusOptions(currentPeriod: string, value: string | null) {
     options.push({ label: `Paid till ${formatBsPeriod(value) || value}`, value });
   }
 
-  return options;
+  // With a "Paid to day" the month in each choice is paid only to that day: say what that bills.
+  const day = Number(paidDay);
+
+  if (!Number.isInteger(day) || day < 1 || day > 31) return options;
+
+  return options.map((option) => {
+    const month = name(option.value);
+    const rest = `${month} ${day + 1}`;
+
+    return {
+      ...option,
+      label:
+        option.value > currentPeriod
+          ? `Paid ahead to ${month} ${day}`
+          : option.value === currentPeriod
+            ? `Paid to ${month} ${day} · ${rest} to month end due`
+            : `Paid to ${month} ${day} · ${rest} to ${name(currentPeriod)} due`,
+    };
+  });
 }
 
 export function rentStatusLabel(currentPeriod: string, value: string | null) {
   if (!value) return null;
 
   const month = value.slice(0, 7);
-  const label = rentStatusOptions(currentPeriod, month).find((option) => option.value === month)?.label ?? null;
 
-  return label && value.length > 7 ? `${label} · paid to day ${Number(value.slice(8))}` : label;
+  return rentStatusOptions(currentPeriod, month, value.slice(8)).find((option) => option.value === month)?.label ?? null;
 }
 
 /** Which sheet column a checked problem belongs to — the names are the same. */

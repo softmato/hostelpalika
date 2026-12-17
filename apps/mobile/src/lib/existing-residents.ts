@@ -29,7 +29,7 @@ function nameOnly(period: string) {
  * due" — with the month the rent is paid till as the value the server stores.
  * Twelve months back at most (older money is Old dues), two ahead for advance.
  */
-export function rentStatusOptions(currentPeriod: string, value?: string | null) {
+export function rentStatusOptions(currentPeriod: string, value?: string | null, paidDay?: string) {
   const options: { description?: string; label: string; value: string }[] = [
     { description: "Nothing is billed now", label: "Paid this month", value: currentPeriod },
   ];
@@ -61,7 +61,26 @@ export function rentStatusOptions(currentPeriod: string, value?: string | null) 
     options.push({ label: `Paid till ${monthName(value)}`, value });
   }
 
-  return options;
+  // With a "Paid to day" the month in each choice is paid only to that day: say what that bills.
+  const day = Number(paidDay);
+
+  if (!Number.isInteger(day) || day < 1 || day > 31) return options;
+
+  return options.map((option) => {
+    const month = nameOnly(option.value);
+    const rest = `${month} ${day + 1}`;
+
+    return option.value > currentPeriod
+      ? { ...option, description: `${rest} to month end is billed in ${month}`, label: `Paid ahead to ${month} ${day}` }
+      : {
+          ...option,
+          description:
+            option.value === currentPeriod
+              ? `${rest} to month end is billed now`
+              : `${rest} to ${nameOnly(currentPeriod)} is billed now`,
+          label: `Paid to ${month} ${day}`,
+        };
+  });
 }
 
 /** `Paid this month`, `2 months due`, `Paid ahead till Kartik`. */

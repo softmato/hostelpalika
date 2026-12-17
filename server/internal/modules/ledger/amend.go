@@ -86,9 +86,6 @@ func (e *Engine) AmendInvoice(ctx context.Context, rawID string, p *authz.Princi
 	if inv.Status == "VOID" {
 		return nil, finance.Err("INVOICE_NOT_OPEN", "This bill is already cancelled.")
 	}
-	if inv.Period != nil && *inv.Period != "" {
-		return nil, finance.Err("AMOUNT_OUT_OF_BOUNDS", "A month's rent is not edited. Change the resident's rent, or void the bill.")
-	}
 	if len(amounts) != len(inv.Lines) {
 		return nil, finance.Err("AMOUNT_OUT_OF_BOUNDS", "Send one amount for every line on the bill.")
 	}

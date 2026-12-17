@@ -189,7 +189,7 @@ export function ExistingResidentsSheet({
                 }),
               ]
             : column.key === "paidTill"
-              ? (value) => rentStatusOptions(currentPeriod, value || null)
+              ? (value, cells) => rentStatusOptions(currentPeriod, value || null, cells.paidDay)
               : choices
                 ? () => [EMPTY, ...choices.map(([value, label]) => ({ label, value }))]
                 : undefined;

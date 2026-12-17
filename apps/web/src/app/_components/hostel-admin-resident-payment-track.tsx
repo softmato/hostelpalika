@@ -1,5 +1,6 @@
 "use client";
 
+import { bsDaysInMonth } from "@hostel/shared/calendar/bs";
 import { billTitle } from "@hostel/shared/constants/bill-title";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { CalendarDays, ReceiptText } from "@/components/icons";
@@ -257,8 +258,13 @@ export function useEditBill(onChanged: () => void) {
   const [amounts, setAmounts] = useState<string[]>([]);
   const [collected, setCollected] = useState(false);
   const [reason, setReason] = useState("");
+  const [fromDay, setFromDay] = useState(1);
   const [saving, setSaving] = useState(false);
   const lines = bill?.lines ?? [];
+  // A month's rent can start part-way through: "billed from day 10" prorates the first editable line.
+  const [bsYear, bsMonth] = (bill?.period ?? "").split("-").map(Number);
+  const monthDays = bill?.period && bsYear && bsMonth ? bsDaysInMonth(bsYear, bsMonth) : 0;
+  const rentAt = bill?.period ? lines.findIndex((line) => !LOCKED.has(line.basis) && line.amount > 0) : -1;
   const deposit = lines.findIndex((line) => line.description === DEPOSIT_LINE);
   const editable = (line: BillLine) => !LOCKED.has(line.basis) && line.amount >= 0;
   const typed = lines.map((line, index) => (editable(line) ? Number(amounts[index]) || 0 : line.amount));
@@ -270,8 +276,16 @@ export function useEditBill(onChanged: () => void) {
     setAmounts((target.lines ?? []).map((line) => String(line.amount)));
     setCollected(false);
     setReason("");
+    setFromDay(1);
     setBill(target);
   }, []);
+
+  function billFrom(day: number) {
+    setFromDay(day);
+    const full = lines[rentAt]?.amount ?? 0;
+    const prorated = Math.round((full * (monthDays - day + 1)) / monthDays);
+    setAmounts((current) => current.map((value, at) => (at === rentAt ? String(prorated) : value)));
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -306,6 +320,22 @@ export function useEditBill(onChanged: () => void) {
           <DialogDescription>{bill ? `${billTitle(bill, monthLabel)} · ${currency(bill.dueAmount)}` : ""}</DialogDescription>
         </DialogHeader>
         <form className="grid gap-3" onSubmit={save}>
+          {rentAt >= 0 && monthDays > 0 ? (
+            <label className="grid gap-1 text-sm font-semibold text-foreground">
+              Billed from
+              <select
+                className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-normal"
+                onChange={(event) => billFrom(Number(event.target.value))}
+                value={fromDay}
+              >
+                {Array.from({ length: monthDays }, (_, at) => (
+                  <option key={at} value={at + 1}>
+                    {at === 0 ? "The 1st (whole month)" : `Day ${at + 1} to ${monthDays}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {lines.map((line, index) =>
             editable(line) ? (
               <div className="grid gap-1.5" key={index}>
@@ -472,8 +502,8 @@ function BillRow({
         </dl>
       ) : null}
 
-      {/* Joining charges only, and only while nothing is paid on them: rent follows the resident's rate. */}
-      {billed && !month.period && month.paidAmount === 0 && month.payments.length === 0 && month.status !== "VOID" ? (
+      {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
+      {billed && month.paidAmount === 0 && month.payments.length === 0 && month.status !== "VOID" ? (
         <Button className="mt-2 h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
           Edit bill
         </Button>
