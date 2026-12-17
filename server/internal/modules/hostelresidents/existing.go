@@ -652,11 +652,30 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 	}()
 	res = AddResult{Problems: []addedProblem{}}
 	var rows []residents.ListRow
+	billFromByRow := map[string]time.Time{}
 	for _, r := range list.Rows {
 		if onlyRow == "" || r.ID.Hex() == onlyRow {
 			row := r.listRow()
 			if onlyRow != "" && terms != nil && terms.RentOverride != nil {
 				row.RentOverride = terms.RentOverride
+			}
+			// The sheet's "Paid to day" rides on the month (2083-09-10): read it as the
+			// check screen does — the month paid in full, and the first day still owed.
+			if len(row.PaidTill) > 7 {
+				var y, m, d int
+				if _, e := fmt.Sscanf(row.PaidTill, "%d-%d-%d", &y, &m, &d); e == nil {
+					if at, e := bs.FromBs(bs.Date{Year: y, Month: m, Day: d}); e == nil {
+						if paid, from, e := PaidThroughTerms(at); e == nil {
+							row.PaidTill = paid
+							if from != nil {
+								billFromByRow[row.ID] = *from
+							}
+						}
+					}
+				}
+				if len(row.PaidTill) > 7 {
+					row.PaidTill = row.PaidTill[:7]
+				}
 			}
 			rows = append(rows, row)
 		}
@@ -749,6 +768,8 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		}
 		if terms != nil && terms.billFrom != nil {
 			doc = append(doc, bson.E{Key: "billFrom", Value: *terms.billFrom})
+		} else if from, ok := billFromByRow[row.ID]; ok {
+			doc = append(doc, bson.E{Key: "billFrom", Value: from})
 		}
 		if mi := residents.MoveInDateFor(row); mi != nil {
 			doc = append(doc, bson.E{Key: "moveInDate", Value: *mi})

@@ -228,6 +228,17 @@ function CheckDialog({ item, onClose }: { item: Submitted; onClose: () => void }
           ...(quote.firstMonth ? [[`Rent · ${quote.firstMonth.dayRange ?? "first month"}`, quote.firstMonth.amount] as [string, number]] : []),
         ]
     : [];
+  // Fill what the rate card already knows, once per room type; staff can still edit it.
+  const standard = quote?.standard;
+  useEffect(() => {
+    if (!standard) return;
+    if (standard.monthlyRent != null) setRent((value) => value || String(standard.monthlyRent));
+    setDeposit((value) => value || String(standard.depositAmount));
+    if (!existing) setAdmission((value) => value || String(standard.admissionFee));
+  }, [standard, existing]);
+  // A different room type has its own rate: let the card fill it again.
+  useEffect(() => setRent(""), [roomType]);
+
   const shown = lines.filter(([, value]) => value > 0);
   const total = shown.reduce((sum, [, value]) => sum + value, 0);
   const changed =
@@ -358,7 +369,7 @@ function CheckDialog({ item, onClose }: { item: Submitted; onClose: () => void }
 
   return (
     <Dialog onOpenChange={(next) => (next ? null : onClose())} open>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         {confirmDialog}
         <DialogHeader>
           <div className="flex items-center gap-3">
@@ -421,7 +432,7 @@ function CheckDialog({ item, onClose }: { item: Submitted; onClose: () => void }
             {existing ? <BsDayPicker onChange={setPaidThrough} value={paidThrough} /> : <BsDayPicker onChange={setMoveIn} value={moveIn} />}
             {existing ? (
               <p className="text-xs text-muted-foreground">
-                Billed from the next day to this month&apos;s end, then every month. Paid to the 15th → only the 16th–end is billed now.
+                The rest of the month after this day is billed now, then rent every month on your bill day. Paid to the 15th → the 16th to month end is on the first bill below.
               </p>
             ) : null}
           </div>

@@ -268,7 +268,7 @@
               "collected": 0,
               "coverUrl": "https://cdn.contract.test/main-hostel.jpg",
               "due": 0,
-              "id": "\u003cmasked\u003e",
+              "id": "6d1100000000000000000002",
               "isBranch": false,
               "name": "Main Hostel",
               "occupancyPercent": null,
@@ -279,11 +279,12 @@
               "totalDue": 0
             }
           ],
-          "period": "2083-08"
+          "period": "2083-09"
         }
       }
     },
-    "recorded": "http://localhost:3100 b5f874ec+wt"
+    "recorded": "http://localhost:3100 b5f874ec+wt",
+    "corrected": "Kitchen stock switches off by default, branch summary field added (2026-12-17)"
   },
   {
     "name": "details",

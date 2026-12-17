@@ -88,7 +88,7 @@ export function moveInDateFor(row: Pick<ListRow, "joinedDate" | "paidTill">): Da
     return new Date(row.joinedDate);
   }
 
-  return row.paidTill ? bsPeriodBounds(row.paidTill).start : null;
+  return row.paidTill ? bsPeriodBounds(row.paidTill.slice(0, 7)).start : null;
 }
 
 /** Every month after `paidTill` up to and including `currentPeriod`. */
@@ -208,14 +208,17 @@ export function checkExistingResidents(rows: ListRow[], context: CheckContext): 
       }
     }
 
-    if (!row.paidTill) {
+    // A sheet row may carry a day (`2083-09-10`); the month is what these checks read.
+    const paidMonth = row.paidTill ? row.paidTill.slice(0, 7) : null;
+
+    if (!paidMonth) {
       add("paidTill", "Choose if this month's rent is paid, or how many months are due.");
-    } else if (row.paidTill < oldest) {
+    } else if (paidMonth < oldest) {
       add(
         "paidTill",
         `More than ${MAX_MONTHS_BACK} months due. Put the older money in Old dues.`,
       );
-    } else if (row.paidTill > newest) {
+    } else if (paidMonth > newest) {
       add("paidTill", `Paid more than ${MAX_MONTHS_AHEAD} months ahead. Check the month.`);
     }
 
@@ -236,9 +239,9 @@ export function checkExistingResidents(rows: ListRow[], context: CheckContext): 
 
     let bills: BillPreview | null = null;
 
-    if (rent !== null && row.paidTill && !problems.some((problem) => problem.field === "paidTill")) {
+    if (rent !== null && paidMonth && !problems.some((problem) => problem.field === "paidTill")) {
       const moveInDate = moveInDateFor(row);
-      const months = unpaidMonths(row.paidTill, context.currentPeriod)
+      const months = unpaidMonths(paidMonth, context.currentPeriod)
         .map((period) => ({
           amount: computeInvoiceAmount(rent, moveInDate, null, period).amount,
           label: monthLabel(period),

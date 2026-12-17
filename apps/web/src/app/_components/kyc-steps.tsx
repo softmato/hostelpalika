@@ -2,7 +2,7 @@
 
 import { apiUrl } from "@/lib/api-url";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
-import { Check, FileText, Loader2, Plus, Trash2 } from "@/components/icons";
+import { Check, Copy, FileText, Loader2, Plus, Trash2 } from "@/components/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
@@ -16,6 +16,7 @@ import { API_WRITE_EVENT, browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import type { HostelPhoto } from "@/lib/hostel-photos";
 import { usePortalResource } from "@/lib/portal-query";
+import { useSiblingHostels } from "@/lib/use-sibling-hostels";
 import { uploadRegistrationDocument } from "@/lib/uploads/registration-document";
 import { uploadFiles } from "@/lib/uploads/uploader";
 import { cn } from "@/lib/utils";
@@ -491,6 +492,27 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const { confirm, confirmDialog } = useConfirm();
+  // On a branch, the main hostel's papers can be attached instead of uploaded again.
+  const main = useSiblingHostels().find((hostel) => !hostel.isBranch);
+
+  async function copyFromMain(type: string) {
+    if (!main) return;
+
+    setBusy(`copy:${type}`);
+    setError("");
+
+    try {
+      await browserApi(`${KYC_ENDPOINT}/copy-documents`, {
+        body: JSON.stringify({ fromHostelId: main.id, kind: /pan|vat/i.test(type) ? "PAN_VAT" : "OWNER_ID" }),
+        method: "POST",
+      });
+      onChange();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not copy it.");
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function remove(row: Kyc["documents"][number]) {
     const ok = await confirm({
@@ -625,6 +647,17 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
                 {busy === doc.type ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
                 {busy === doc.type ? "Uploading…" : rows.length ? "Add another" : "Upload photo or PDF"}
               </button>
+              {main ? (
+                <button
+                  className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border px-2 text-center text-xs font-semibold text-muted-foreground transition hover:border-brand-teal hover:text-brand-teal disabled:opacity-60"
+                  disabled={Boolean(busy)}
+                  onClick={() => void copyFromMain(doc.type)}
+                  type="button"
+                >
+                  {busy === `copy:${doc.type}` ? <Loader2 className="size-5 animate-spin" /> : <Copy className="size-5" />}
+                  {busy === `copy:${doc.type}` ? "Copying…" : "Copy from main branch"}
+                </button>
+              ) : null}
             </div>
           </div>
         );

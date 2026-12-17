@@ -75,6 +75,7 @@ function floorName(floor: number) {
 }
 
 const INPUT_MODES: Partial<Record<SheetColumn, SheetGridColumn["inputMode"]>> = {
+  paidDay: "numeric",
   dateOfBirth: "numeric",
   depositPaid: "numeric",
   email: "email",
@@ -90,6 +91,7 @@ const INPUT_MODES: Partial<Record<SheetColumn, SheetGridColumn["inputMode"]>> = 
 };
 
 const PLACEHOLDERS: Partial<Record<SheetColumn, string>> = {
+  paidDay: "Whole month",
   dateOfBirth: "2061-04-15",
   joinedDate: "2082-04-15",
 };

@@ -35,6 +35,8 @@ export const SHEET_COLUMNS = [
   { key: "monthlyRent", label: "Monthly rent (Rs)", width: 140 },
   { key: "depositPaid", label: "Deposit paid (Rs)", width: 140 },
   { key: "paidTill", label: "Rent", required: true, width: 230 },
+  // Blank = the whole month is paid. A day (e.g. 10) bills the 11th to month end.
+  { key: "paidDay", label: "Paid to day", width: 110 },
   { key: "oldDues", label: "Old dues (Rs)", width: 120 },
   { key: "joinedDate", label: "Joined date (Nepali)", width: 160 },
   { key: "email", label: "Email (their login)", width: 230 },
@@ -279,7 +281,8 @@ export function sheetRowFrom(row: ListRow, context: SheetContext): SheetRow {
     joinedDate: joinedDateText(row.joinedDate),
     monthlyRent: "",
     oldDues: String(row.oldDues ?? 0),
-    paidTill: row.paidTill ?? "",
+    paidDay: row.paidTill && row.paidTill.length > 7 ? String(Number(row.paidTill.slice(8))) : "",
+    paidTill: row.paidTill ? row.paidTill.slice(0, 7) : "",
     phone: row.phone,
     photo: row.photo ? FILE_KEPT : "",
     residentType: row.residentType ?? "",
@@ -369,6 +372,11 @@ export function readSheet(rows: SheetRow[]): { errors: CellError[]; keys: string
 
     if (paidTill && !isBsPeriod(paidTill)) fail("paidTill", "Choose from the list.");
 
+    const paidDayText = cells.paidDay.trim();
+    const paidDay = paidDayText ? Number(paidDayText) : null;
+
+    if (paidDay !== null && !(Number.isInteger(paidDay) && paidDay >= 1 && paidDay <= 32)) fail("paidTill", "Paid to day is 1 to 32.");
+
     const born = readBirthDate(cells.dateOfBirth);
 
     if (born === undefined) fail("dateOfBirth", "Write the birth date like 2061-04-15 (Nepali) or 2004-07-30 (English).");
@@ -402,7 +410,8 @@ export function readSheet(rows: SheetRow[]): { errors: CellError[]; keys: string
       // The rate card's, read by the server — the box only shows it.
       monthlyRent: null,
       oldDues: amount("oldDues") ?? 0,
-      paidTill: paidTill || null,
+      // A day rides on the month (`2083-09-10`); the server turns it into the month paid and the first day owed.
+      paidTill: paidTill ? (paidDay ? `${paidTill}-${String(paidDay).padStart(2, "0")}` : paidTill) : null,
       // No column for it: part paid is taken at the scan desk and on join requests.
       partPaid: 0,
       phone: cells.phone.trim(),
@@ -472,7 +481,8 @@ export function pasteIntoSheet(
 ): SheetRow[] {
   const columns = sheetColumns(Boolean(context.numberedRooms))
     .slice(at.column)
-    .filter((column) => !FILE_COLUMNS.includes(column.key));
+    // Nor does the Excel file have "Paid to day": a paste steps over it too.
+    .filter((column) => !FILE_COLUMNS.includes(column.key) && column.key !== "paidDay");
   let lines = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n");
 
   if (/name/i.test(lines[0] ?? "") && /phone/i.test(lines[0] ?? "")) {
@@ -536,7 +546,10 @@ export function rentStatusOptions(currentPeriod: string, value: string | null) {
 export function rentStatusLabel(currentPeriod: string, value: string | null) {
   if (!value) return null;
 
-  return rentStatusOptions(currentPeriod, value).find((option) => option.value === value)?.label ?? null;
+  const month = value.slice(0, 7);
+  const label = rentStatusOptions(currentPeriod, month).find((option) => option.value === month)?.label ?? null;
+
+  return label && value.length > 7 ? `${label} · paid to day ${Number(value.slice(8))}` : label;
 }
 
 /** Which sheet column a checked problem belongs to — the names are the same. */

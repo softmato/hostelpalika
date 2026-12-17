@@ -20,7 +20,7 @@ import (
 
 const xlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-var monthKey = regexp.MustCompile(`^\d{4}-\d{2}$`)
+var monthKey = regexp.MustCompile(`^\d{4}-\d{2}(-\d{2})?$`)
 
 func (h *Handler) registerExisting(a *gin.RouterGroup, reg gin.HandlerFunc) {
 	a.GET("/existing", reg, h.existingGet)
@@ -89,7 +89,7 @@ func parseRow(f *valid.Form, withID bool) RowIn {
 		r.PartPaid = *n
 	}
 	if v, present := f.M["paidTill"]; present && v != nil {
-		if s, ok := f.Str("paidTill", valid.S{Re: monthKey, ReMsg: "Choose a month.", ReSrc: `/^\d{4}-\d{2}$/`}); ok {
+		if s, ok := f.Str("paidTill", valid.S{Re: monthKey, ReMsg: "Choose a month.", ReSrc: `/^\d{4}-\d{2}(-\d{2})?$/`}); ok {
 			r.PaidTill = &s
 		}
 	}

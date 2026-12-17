@@ -38,7 +38,7 @@ export const existingResidentRowSchema = z.object({
   partPaid: rupees.default(0),
   paidTill: z
     .string()
-    .regex(/^\d{4}-\d{2}$/, "Choose a month.")
+    .regex(/^\d{4}-\d{2}(-\d{2})?$/, "Choose a month.")
     .nullable()
     .default(null),
   phone: z.string().trim().max(24).default(""),

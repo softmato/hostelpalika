@@ -120,7 +120,7 @@ describe("the residents sheet", () => {
   it("pastes the form's columns past the two file boxes, reading each choice", () => {
     const [row] = pasteIntoSheet(
       sheetFrom([], context, 1),
-      { column: 8, row: 0 },
+      { column: 9, row: 0 },
       "ram@example.com\t2061-04-15\tmale\tstudent\tHari Thapa",
       context,
     );

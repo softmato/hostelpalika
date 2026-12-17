@@ -178,7 +178,7 @@ func Reset(ctx context.Context, db *mongo.Database) error {
 				{Key: "suspension", Value: bson.D{{Key: "graceEndsAt", Value: now.Add(-day)}, {Key: "reason", Value: "PLAN_PAYMENT"}, {Key: "startedAt", Value: now.Add(-5 * day)}}}},
 		},
 		"hostelsubscriptions": {bson.D{{Key: "_id", Value: oid("b1")}, {Key: "hostelId", Value: HostelKyc}, {Key: "trialDays", Value: 3}, {Key: "trialEndsAt", Value: now.Add(10 * day)}}},
-		"hostelsettings": {bson.D{{Key: "_id", Value: oid("b2")}, {Key: "hostelId", Value: HostelKyc}, {Key: "cookFingerprintLock", Value: true}, {Key: "cookCanRecordExpenses", Value: true},
+		"hostelsettings": {bson.D{{Key: "_id", Value: oid("b2")}, {Key: "hostelId", Value: HostelKyc}, {Key: "cookFingerprintLock", Value: true}, {Key: "cookCanUseStock", Value: true}, {Key: "cookCanRecordExpenses", Value: true},
 			{Key: "khataItems", Value: bson.A{bson.D{{Key: "_id", Value: oid("f1")}, {Key: "name", Value: "Noodles"}, {Key: "price", Value: 40}, {Key: "active", Value: true}, {Key: "imageAssetId", Value: nil}}, bson.D{{Key: "_id", Value: oid("f2")}, {Key: "name", Value: "Off"}, {Key: "price", Value: 10}, {Key: "active", Value: false}}}}}},
 		"users": {
 			user(UserPublic, "public@contract.test", "PUBLIC", "ACTIVE", true, none),

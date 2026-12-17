@@ -47,7 +47,8 @@ import { openDetails, sealDetails } from "@/modules/residents/resident-details";
 import { detailsContacts } from "@/lib/residents/resident-details-form";
 import { getRoomLayout } from "@/modules/hostels/hostel-rooms.service";
 import { getIntakeQuote } from "@/modules/residents/resident-intake.service";
-import type { FormTerms } from "@/modules/residents/form-terms";
+import { type FormTerms, paidThroughTerms } from "@/modules/residents/form-terms";
+import { fromBs } from "@hostel/shared/calendar/bs";
 import {
   auditResidentAction,
   findAccountForIntake,
@@ -658,12 +659,27 @@ export async function addExistingResidents(
   }
 
   const result: AddResult = { added: 0, billsRaised: 0, problems: [] };
+  const billFromByRow = new Map<string, Date>();
 
   try {
     const rows = list.rows
       .map(toListRow)
       .filter((row) => !onlyRowId || row.id === onlyRowId)
-      .map((row) => (onlyRowId && terms?.rentOverride != null ? { ...row, rentOverride: terms.rentOverride } : row));
+      .map((row) => (onlyRowId && terms?.rentOverride != null ? { ...row, rentOverride: terms.rentOverride } : row))
+      .map((row) => {
+        // The sheet's "Paid to day" rides on the month (`2083-09-10`): read it as the
+        // check screen does — the month paid in full, and the first day still owed.
+        if (!row.paidTill || row.paidTill.length <= 7) return row;
+        const [year, month, day] = row.paidTill.split("-").map(Number);
+        const fallback = { ...row, paidTill: row.paidTill.slice(0, 7) };
+        try {
+          const { billFrom, paidTill } = paidThroughTerms(fromBs({ day, month, year }));
+          if (billFrom) billFromByRow.set(row.id, billFrom);
+          return { ...row, paidTill };
+        } catch {
+          return fallback;
+        }
+      });
     const [roomTypes, numberedRooms] = await Promise.all([
       roomTypesFor(hostelId, hostel.roomConfigurations ?? []),
       numberedRoomsFor(hostelId),
@@ -733,7 +749,11 @@ export async function addExistingResidents(
                 monthlyFee: terms.rentOverride,
               }
             : { monthlyFee: null }),
-          ...(onlyRowId && terms?.billFrom ? { billFrom: terms.billFrom } : {}),
+          ...(onlyRowId && terms?.billFrom
+            ? { billFrom: terms.billFrom }
+            : billFromByRow.has(row.id)
+              ? { billFrom: billFromByRow.get(row.id) }
+              : {}),
           moveInDate: moveInDateFor(row),
           paidTill: row.paidTill,
           phone: row.phone,

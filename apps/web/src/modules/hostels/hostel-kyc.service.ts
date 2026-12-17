@@ -323,6 +323,62 @@ export async function addHostelKycDocuments(
   return getHostelKyc(id, userId);
 }
 
+/**
+ * "Copy from the main hostel": the owner's ID or the PAN / VAT of another hostel
+ * they hold, attached here as new PENDING rows on the same private files — the
+ * platform still checks them for this hostel. `pan` picks the slot; a file
+ * already attached here is skipped, so tapping twice adds nothing.
+ */
+export async function copyHostelKycDocuments(
+  hostelId: string | Types.ObjectId,
+  fromHostelId: string,
+  pan: boolean,
+  principal: { allHostelIds?: string[]; hostelIds: string[]; userId: string },
+) {
+  await connectToDatabase();
+
+  const id = new Types.ObjectId(String(hostelId));
+
+  if (!Types.ObjectId.isValid(fromHostelId) || fromHostelId === id.toString() || !(principal.allHostelIds ?? principal.hostelIds).includes(fromHostelId)) {
+    throw new HostelServiceError("Choose one of your own hostels to copy from.", "FORBIDDEN", 403);
+  }
+
+  const hostel = await HostelModel.findById(id).select("ownerId").lean<{ ownerId: Types.ObjectId } | null>();
+
+  if (!hostel) throw new HostelServiceError("Hostel was not found.", "HOSTEL_NOT_FOUND", 404);
+
+  const [source, have] = await Promise.all([
+    HostelDocumentModel.find({ fileAssetId: { $exists: true, $ne: null }, hostelId: new Types.ObjectId(fromHostelId), isDeleted: false, status: { $ne: "REJECTED" } })
+      .select("documentType fileAssetId")
+      .lean<{ documentType: string; fileAssetId: Types.ObjectId }[]>(),
+    HostelDocumentModel.find({ hostelId: id, isDeleted: false }).select("fileAssetId").lean<{ fileAssetId?: Types.ObjectId }[]>(),
+  ]);
+  const held = new Set(have.map((doc) => String(doc.fileAssetId)));
+  const fresh = source.filter((doc) => /pan|vat/i.test(doc.documentType) === pan && !held.has(String(doc.fileAssetId)));
+
+  if (source.every((doc) => /pan|vat/i.test(doc.documentType) !== pan)) {
+    throw new HostelServiceError(`That hostel has no ${pan ? "PAN / VAT" : "owner ID"} document to copy.`, "DOCUMENT_NOT_FOUND", 404);
+  }
+
+  const actor = new Types.ObjectId(principal.userId);
+
+  if (fresh.length > 0) {
+    await HostelDocumentModel.insertMany(
+      fresh.map((doc) => ({
+        createdBy: actor,
+        documentType: doc.documentType,
+        fileAssetId: doc.fileAssetId,
+        hostelId: id,
+        ownerId: hostel.ownerId,
+        status: "PENDING",
+        updatedBy: actor,
+      })),
+    );
+  }
+
+  return getHostelKyc(id, principal.userId);
+}
+
 /** The uploader takes back their own file; an approved one stays as evidence. */
 export async function removeHostelKycDocument(
   hostelId: string | Types.ObjectId,

@@ -206,6 +206,9 @@ func CheckExistingResidents(rows []ListRow, ctx CheckContext) CheckResult {
 	checked := make([]CheckedRow, 0, len(rows))
 	for index, row := range rows {
 		line := index + 1
+		if len(row.PaidTill) > 7 { // a sheet "Paid to day": the checks read the month
+			row.PaidTill = row.PaidTill[:7]
+		}
 		if row.ResidentID != "" {
 			checked = append(checked, CheckedRow{Added: true, ID: row.ID})
 			continue

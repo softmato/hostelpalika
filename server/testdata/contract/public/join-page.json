@@ -52,8 +52,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -72,11 +72,13 @@
             }
           ],
           "token": "joinopen0001",
-          "viewer": null
+          "viewer": null,
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "padded token",
@@ -103,8 +105,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -123,11 +125,13 @@
             }
           ],
           "token": "joinopen0001",
-          "viewer": null
+          "viewer": null,
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "card ready",
@@ -155,8 +159,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -184,11 +188,13 @@
             "livesAt": null,
             "phone": "9811111111",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "no card",
@@ -216,8 +222,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -245,11 +251,13 @@
             "livesAt": null,
             "phone": "",
             "photoUpdatedAt": null
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "private card",
@@ -277,8 +285,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -306,11 +314,13 @@
             "livesAt": null,
             "phone": "9811111112",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "lives elsewhere",
@@ -338,8 +348,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -370,11 +380,13 @@
             },
             "phone": "9811111113",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "lives here",
@@ -402,8 +414,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -434,11 +446,13 @@
             },
             "phone": "9811111114",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "sent back",
@@ -466,8 +480,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -511,11 +525,16 @@
                   "amount": 15000,
                   "label": "Mangsir 2083",
                   "period": "2083-08"
+                },
+                {
+                  "amount": 15000,
+                  "label": "Poush 2083",
+                  "period": "2083-09"
                 }
               ],
               "oldDues": 0,
               "partPaid": 0,
-              "total": 105000
+              "total": 120000
             },
             "cardId": "HPR-CARD",
             "decidedAt": "2026-10-01T04:15:00.000Z",
@@ -531,7 +550,7 @@
             "problems": [],
             "rejectReason": "Photo is blurry",
             "rent": 15000,
-            "rentLabel": "7 months due (Jestha to Mangsir)",
+            "rentLabel": "8 months due (Jestha to Poush)",
             "residentId": null,
             "roomType": "Single",
             "sends": 1,
@@ -558,11 +577,13 @@
             "livesAt": null,
             "phone": "9811111116",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "being added",
@@ -590,8 +611,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -635,14 +656,19 @@
                   "amount": 15000,
                   "label": "Mangsir 2083",
                   "period": "2083-08"
+                },
+                {
+                  "amount": 15000,
+                  "label": "Poush 2083",
+                  "period": "2083-09"
                 }
               ],
               "oldDues": 0,
               "partPaid": 0,
-              "total": 105000
+              "total": 120000
             },
             "cardId": "HPR-CARD",
-            "decidedAt": "2026-11-18T12:19:50.781Z",
+            "decidedAt": "2026-12-17T02:46:01.028Z",
             "depositPaid": 0,
             "email": "person@contract.test",
             "fullName": "Some Person",
@@ -655,7 +681,7 @@
             "problems": [],
             "rejectReason": "",
             "rent": 15000,
-            "rentLabel": "7 months due (Jestha to Mangsir)",
+            "rentLabel": "8 months due (Jestha to Poush)",
             "residentId": null,
             "roomType": "Single",
             "sends": 1,
@@ -682,11 +708,13 @@
             "livesAt": null,
             "phone": "9811111117",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "formtoken01"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "paused link",
@@ -713,8 +741,8 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
@@ -729,11 +757,13 @@
             }
           ],
           "token": "joinoff00001",
-          "viewer": null
+          "viewer": null,
+          "formToken": "zmwjpj4omZAs"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "full link, no rooms",
@@ -761,14 +791,14 @@
         "message": "Join link loaded",
         "data": {
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "city": "Kathmandu",
             "name": "Join Full Hostel"
           },
-          "link": "FULL",
+          "link": "OPEN",
           "request": null,
           "roomTypes": [
             {
@@ -786,11 +816,13 @@
             "livesAt": null,
             "phone": "9811111111",
             "photoUpdatedAt": "2026-10-01T04:15:00.000Z"
-          }
+          },
+          "formToken": "LdA15b1MvYuY"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "hostel gone",

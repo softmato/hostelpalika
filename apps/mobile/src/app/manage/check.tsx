@@ -176,6 +176,13 @@ function CheckForm({
   const shown = lines.filter(([, value]) => value > 0);
   const total = shown.reduce((sum, [, value]) => sum + value, 0);
   const standard = quote?.standard;
+  // Fill what the rate card already knows; staff can still edit it.
+  useEffect(() => {
+    if (!standard) return;
+    if (standard.monthlyRent != null) setRent((value) => value || String(standard.monthlyRent));
+    setDeposit((value) => value || String(standard.depositAmount));
+    if (!existing) setAdmission((value) => value || String(standard.admissionFee));
+  }, [standard, existing]);
   const changed = Boolean(
     standard &&
       ((rupees(rent) !== undefined && rupees(rent) !== standard.monthlyRent) ||
@@ -315,6 +322,7 @@ function CheckForm({
               label="Room type"
               onChange={(value) => {
                 setRoomType(value);
+                setRent("");
                 setRoomId(null);
               }}
               options={roomTypes.map((config) => ({
@@ -333,7 +341,7 @@ function CheckForm({
             <BsDayPicker onChange={setDay} value={day} />
             {existing ? (
               <Text className="mt-2" variant="caption">
-                Billed from the next day to this month&apos;s end, then every month. Paid to the 15th → only the 16th–end is billed now.
+                The rest of the month after this day is billed now, then rent every month on your bill day. Paid to the 15th → the 16th to month end is on the first bill below.
               </Text>
             ) : null}
           </Card>

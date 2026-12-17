@@ -17,6 +17,8 @@ import { browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { cn } from "@/lib/utils";
 
+import { CopyMenuFromBranch } from "./copy-menu-from-branch";
+
 export type FoodRoutineView = {
   meals: { dayOfWeek: RoutineDay; items: string[]; mealType: MealType; note?: string | null }[];
   monthEndSpecial: { items: string[]; note: string } | null;
@@ -172,6 +174,17 @@ export function FoodWeekEditor({
           <Sparkles className="size-3.5" />
           Fill with sample
         </Button>
+        <CopyMenuFromBranch
+          onCopied={async (copied) => {
+            const next: Record<string, string> = {};
+
+            for (const meal of copied.meals) next[key(meal.dayOfWeek, meal.mealType)] = meal.items.join(", ");
+            setCells(next);
+            setTimings({ ...MEAL_TIMING_DEFAULTS, ...Object.fromEntries(Object.entries(copied.timings ?? {}).filter(([, value]) => value)) });
+            setNote("Menu copied and saved. Change anything, then save again.");
+            await onSaved?.();
+          }}
+        />
         <Button onClick={() => setCopying((value) => !value)} size="sm" type="button" variant="outline">
           <Copy className="size-3.5" />
           Copy {DAY_SHORT[day]} to…

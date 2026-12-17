@@ -507,13 +507,15 @@
         "data": {
           "cooks": [],
           "expensesEnabled": false,
-          "stockEnabled": true,
+          "stockEnabled": false,
+          "stockActions": [],
           "fingerprintLock": false,
           "portalEnabled": false
         }
       }
     },
-    "recorded": "http://localhost:3100 b97bf609"
+    "recorded": "http://localhost:3100 b97bf609",
+    "corrected": "Kitchen stock switches off by default, branch summary field added (2026-12-17)"
   },
   {
     "name": "cooks foreign",
@@ -802,22 +804,22 @@
         "data": {
           "cooks": [
             {
-              "addedAt": "2026-11-02T03:43:25.729Z",
-              "credentialIssuedAt": "2026-11-02T03:43:25.308Z",
-              "id": "6ae806dd5e205a5564095ca0",
+              "addedAt": "2026-12-17T03:05:31.872Z",
+              "credentialIssuedAt": "2026-12-17T03:05:31.872Z",
+              "id": "6b23517b081769dbbf65f223",
               "initialPasswordPending": true,
               "invitationPending": false,
               "kind": "CREDENTIAL",
               "loginEmail": "opsh@cook.local",
               "name": "Ram Cook",
               "status": "ACTIVE",
-              "userId": "6ae806dd5e205a5564095c9f"
+              "userId": "6b23517b081769dbbf65f222"
             },
             {
-              "addedAt": "2026-11-02T03:43:25.859Z",
-              "id": "6ae806dd5e205a5564095cac",
+              "addedAt": "2026-12-17T03:05:31.911Z",
+              "id": "6b23517b081769dbbf65f225",
               "initialPasswordPending": false,
-              "invitationExpiresAt": "2026-11-09T03:43:25.858Z",
+              "invitationExpiresAt": "2026-12-24T03:05:31.911Z",
               "invitationPending": true,
               "kind": "INVITE",
               "loginEmail": "sita@contract.test",
@@ -826,13 +828,15 @@
             }
           ],
           "expensesEnabled": false,
-          "stockEnabled": true,
+          "stockEnabled": false,
+          "stockActions": [],
           "fingerprintLock": false,
           "portalEnabled": true
         }
       }
     },
-    "recorded": "http://localhost:3100 b97bf609"
+    "recorded": "http://localhost:3100 b97bf609",
+    "corrected": "Kitchen stock switches off by default, branch summary field added (2026-12-17)"
   },
   {
     "name": "update invalid",
@@ -1387,41 +1391,43 @@
         "data": {
           "cooks": [
             {
-              "addedAt": "2026-11-02T03:43:25.859Z",
+              "addedAt": "2026-12-17T03:05:31.911Z",
               "historicalName": "Previous Ops cook",
-              "id": "6ae806dd5e205a5564095cac",
+              "id": "6b23517b081769dbbf65f225",
               "initialPasswordPending": false,
-              "invitationExpiresAt": "2026-11-09T03:43:25.858Z",
+              "invitationExpiresAt": "2026-12-24T03:05:31.911Z",
               "invitationPending": false,
               "kind": "INVITE",
               "loginEmail": "sita@contract.test",
               "name": "Sita",
-              "removedAt": "2026-11-02T03:43:33.675Z",
+              "removedAt": "2026-12-17T03:05:32.298Z",
               "status": "REMOVED"
             },
             {
-              "addedAt": "2026-11-02T03:43:25.729Z",
-              "credentialIssuedAt": "2026-11-02T03:43:31.233Z",
+              "addedAt": "2026-12-17T03:05:31.872Z",
+              "credentialIssuedAt": "2026-12-17T03:05:31.969Z",
               "historicalName": "Previous Ops cook",
-              "id": "6ae806dd5e205a5564095ca0",
+              "id": "6b23517b081769dbbf65f223",
               "initialPasswordPending": false,
               "invitationPending": false,
               "kind": "CREDENTIAL",
               "loginEmail": "opsh@cook.local",
               "name": "Ram Again",
-              "removedAt": "2026-11-02T03:43:33.766Z",
+              "removedAt": "2026-12-17T03:05:32.316Z",
               "status": "REMOVED",
-              "userId": "6ae806dd5e205a5564095c9f"
+              "userId": "6b23517b081769dbbf65f222"
             }
           ],
           "expensesEnabled": false,
-          "stockEnabled": true,
+          "stockEnabled": false,
+          "stockActions": [],
           "fingerprintLock": true,
           "portalEnabled": false
         }
       }
     },
-    "recorded": "http://localhost:3100 b97bf609"
+    "recorded": "http://localhost:3100 b97bf609",
+    "corrected": "Kitchen stock switches off by default, branch summary field added (2026-12-17)"
   },
   {
     "name": "update removed",

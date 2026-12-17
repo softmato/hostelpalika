@@ -34,6 +34,7 @@ import {
 import { MEAL_TIMING_DEFAULTS } from "@hostel/shared/food/meal-window";
 import { sampleWeekCells } from "@hostel/shared/food/sample-week";
 import { useConfirm } from "@/app/_components/confirm-dialog";
+import { CopyMenuFromBranch } from "@/components/food/copy-menu-from-branch";
 import { browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
@@ -246,6 +247,15 @@ export const HostelAdminFoodPage = memo(function HostelAdminFoodPage() {
     [draft, invalidate],
   );
 
+  const copyFromBranch = (
+    <CopyMenuFromBranch
+      onCopied={() => {
+        setActionMessage("Menu copied and saved.");
+        invalidate(hostelAdminEndpoints.foodRoutine);
+      }}
+    />
+  );
+
   function renderRoutineCard() {
     if (state === "loading") {
       return (
@@ -276,10 +286,13 @@ export const HostelAdminFoodPage = memo(function HostelAdminFoodPage() {
             <p className="max-w-md text-[13.5px] text-muted-foreground">
               Set it once — it repeats every week until you change it.
             </p>
-            <Button className="mt-1" onClick={openEditor} type="button">
-              <Sparkles className="size-4" />
-              Start with a sample menu
-            </Button>
+            <div className="mt-1 flex flex-wrap justify-center gap-2">
+              <Button onClick={openEditor} type="button">
+                <Sparkles className="size-4" />
+                Start with a sample menu
+              </Button>
+              {copyFromBranch}
+            </div>
           </div>
         </Panel>
       );
@@ -647,14 +660,17 @@ export const HostelAdminFoodPage = memo(function HostelAdminFoodPage() {
       <PageHeader
         action={
           state === "ready" ? (
-            <Button
-              className="h-9 gap-2 rounded-xl bg-brand-teal px-3.5 text-white hover:bg-brand-teal/90"
-              onClick={openEditor}
-              type="button"
-            >
-              {hasRoutine ? <Pencil className="size-4" /> : <Plus className="size-4" />}
-              {hasRoutine ? "Edit routine" : "Set routine"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {copyFromBranch}
+              <Button
+                className="h-9 gap-2 rounded-xl bg-brand-teal px-3.5 text-white hover:bg-brand-teal/90"
+                onClick={openEditor}
+                type="button"
+              >
+                {hasRoutine ? <Pencil className="size-4" /> : <Plus className="size-4" />}
+                {hasRoutine ? "Edit routine" : "Set routine"}
+              </Button>
+            </div>
           ) : undefined
         }
         description="The weekly menu residents see."

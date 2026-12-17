@@ -70,6 +70,7 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.PATCH("/branches/:branchId", admin, a.branchLabelPatch)
 	g.GET("/kyc", admin, httpx.ETag(), a.kycGet)
 	g.POST("/kyc", admin, a.kycAddDocuments)
+	g.POST("/kyc/copy-documents", admin, a.kycCopyDocuments)
 	g.DELETE("/kyc", admin, a.kycRemoveDocument)
 	g.POST("/kyc/submit", admin, a.kycSubmit)
 	g.GET("/kyc/agreement", admin, a.agreementGet)

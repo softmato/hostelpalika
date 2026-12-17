@@ -558,3 +558,126 @@ func (a *Admin) submitKyc(ctx context.Context, id bson.ObjectID, userID string) 
 	(&Registration{DB: a.DB, Mail: a.Mail, Notify: a.Notify, RT: a.RT, Cache: a.Cache, Outbound: a.Outbound}).notifyPlatform(ctx, id, h.Name, h.Location.City, Applicant{Email: &owner.Email, Name: owner.Name})
 	return a.kycOf(ctx, id, userID)
 }
+
+// kycCopyDocuments is POST /hostel-admin/kyc/copy-documents: the Owner ID or the
+// PAN / VAT of another hostel the owner holds, attached here as new PENDING rows
+// on the same private files (the platform still checks them for this hostel). A
+// file already attached here is skipped, so a second tap adds nothing.
+func (a *Admin) kycCopyDocuments(c *gin.Context) {
+	p := authz.From(c)
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	from, _ := f.Str("fromHostelId", valid.S{Trim: true, Min: 1})
+	kind, _ := f.Enum("kind", false, nil, "OWNER_ID", "PAN_VAT")
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	id, err := AdminHostel(p, "")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	reach := p.AllHostelIDs
+	if reach == nil {
+		reach = p.HostelIDs
+	}
+	fromID, idErr := bson.ObjectIDFromHex(from)
+	held := false
+	for _, h := range reach {
+		held = held || h == from
+	}
+	if idErr != nil || from == id.Hex() || !held {
+		httpx.Fail(c, httpx.NewError(403, "FORBIDDEN", "Choose one of your own hostels to copy from.", nil))
+		return
+	}
+	var h struct {
+		OwnerID *bson.ObjectID `bson:"ownerId"`
+	}
+	if err := a.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: id}}, options.FindOne().SetProjection(bson.D{{Key: "ownerId", Value: 1}})).Decode(&h); err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			err = httpx.NewError(404, "HOSTEL_NOT_FOUND", "Hostel was not found.", nil)
+		}
+		httpx.Fail(c, err)
+		return
+	}
+	type docRow struct {
+		DocumentType string        `bson:"documentType"`
+		FileAssetID  bson.ObjectID `bson:"fileAssetId"`
+	}
+	docs := a.DB.Collection("hosteldocuments")
+	cur, err := docs.Find(c, bson.D{{Key: "hostelId", Value: fromID}, {Key: "isDeleted", Value: false}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "REJECTED"}}},
+		{Key: "fileAssetId", Value: bson.D{{Key: "$exists", Value: true}, {Key: "$ne", Value: nil}}}}, options.Find().SetProjection(bson.D{{Key: "documentType", Value: 1}, {Key: "fileAssetId", Value: 1}}))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	var source []docRow
+	if err := cur.All(c, &source); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	pan := kind == "PAN_VAT"
+	mine, err := docs.Find(c, bson.D{{Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}}, options.Find().SetProjection(bson.D{{Key: "fileAssetId", Value: 1}}))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	var have []struct {
+		FileAssetID *bson.ObjectID `bson:"fileAssetId"`
+	}
+	if err := mine.All(c, &have); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	attached := map[bson.ObjectID]bool{}
+	for _, d := range have {
+		if d.FileAssetID != nil {
+			attached[*d.FileAssetID] = true
+		}
+	}
+	actor, err := httpx.OID(p.UserID, "user id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	matched := false
+	rows := []any{}
+	for _, d := range source {
+		if panVat.MatchString(d.DocumentType) != pan {
+			continue
+		}
+		matched = true
+		if attached[d.FileAssetID] {
+			continue
+		}
+		rows = append(rows, bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "hostelId", Value: id}, {Key: "ownerId", Value: h.OwnerID}, {Key: "documentType", Value: d.DocumentType},
+			{Key: "fileAssetId", Value: d.FileAssetID}, {Key: "status", Value: "PENDING"}, {Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor},
+			{Key: "isDeleted", Value: false}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
+	}
+	if !matched {
+		what := "owner ID"
+		if pan {
+			what = "PAN / VAT"
+		}
+		httpx.Fail(c, httpx.NewError(404, "DOCUMENT_NOT_FOUND", "That hostel has no "+what+" document to copy.", nil))
+		return
+	}
+	if len(rows) > 0 {
+		if _, err := docs.InsertMany(c, rows); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
+	kyc, err := a.kycOf(c, id, p.UserID)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, kycWrap{kyc}, "Document copied")
+}

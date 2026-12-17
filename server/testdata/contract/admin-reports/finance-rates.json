@@ -223,12 +223,12 @@
         "message": "Month discount saved",
         "data": {
           "concession": {
-            "_id": "6afd9766c39dfc05d44ac5b1",
+            "_id": "6b234ce778f6d7a0aff34c21",
             "label": "Mangsir 2083 BS",
             "percentOff": 50,
             "period": "2083-08",
             "reason": null,
-            "standing": "current",
+            "standing": "past",
             "applied": {
               "discounted": 500,
               "invoicesChanged": 1,
@@ -239,7 +239,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "concession rerun",
@@ -350,12 +351,12 @@
         "data": {
           "concessions": [
             {
-              "_id": "6afd9766c39dfc05d44ac5b1",
+              "_id": "6b234ce778f6d7a0aff34c21",
               "label": "Mangsir 2083 BS",
               "percentOff": 50,
               "period": "2083-08",
               "reason": null,
-              "standing": "current"
+              "standing": "past"
             },
             {
               "_id": "6d09000000000000000000a0",
@@ -366,7 +367,7 @@
               "standing": "past"
             },
             {
-              "_id": "6afd9766c39dfc05d44ac5af",
+              "_id": "6b234ce778f6d7a0aff34c0d",
               "label": "Aswin 2083 BS",
               "percentOff": 30,
               "period": "2083-06",
@@ -377,7 +378,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "concession delete tihar",
@@ -548,7 +550,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
       },
       "body": {
-        "effectiveFrom": "2026-12-20",
+        "effectiveFrom": "2030-01-20",
         "rates": []
       }
     },
@@ -657,7 +659,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
       },
       "body": {
-        "effectiveFrom": "2026-12-20",
+        "effectiveFrom": "2030-01-20",
         "rates": [
           {
             "roomType": "single",
@@ -707,7 +709,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
       },
       "body": {
-        "effectiveFrom": "2026-12-20",
+        "effectiveFrom": "2030-01-20",
         "admissionFee": 100,
         "referralAdmissionDiscount": 200,
         "rates": [
@@ -787,7 +789,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
       },
       "body": {
-        "effectiveFrom": "2026-12-20",
+        "effectiveFrom": "2030-01-20",
         "admissionFee": 2000,
         "rates": [
           {
@@ -812,9 +814,10 @@
         "success": true,
         "message": "Rate card updated",
         "data": {
+          "bills": [],
           "schedule": {
             "hostelId": "6d0900000000000000000002",
-            "effectiveFrom": "2026-12-16T00:00:00.000Z",
+            "effectiveFrom": "2030-01-15T00:00:00.000Z",
             "effectiveTo": null,
             "rates": [
               {
@@ -832,15 +835,16 @@
             "admissionFee": 2000,
             "formFee": 0,
             "createdBy": "6c0000000000000000000005",
-            "_id": "6afd97727cae8e2a7798c9bc",
-            "createdAt": "2026-11-18T12:17:54.945Z",
-            "updatedAt": "2026-11-18T12:17:54.945Z",
+            "_id": "6b234ce819090e3992712fb8",
+            "createdAt": "2026-12-17T02:46:00.040Z",
+            "updatedAt": "2026-12-17T02:46:00.040Z",
             "__v": 0
           }
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "schedule replace",
@@ -851,7 +855,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
       },
       "body": {
-        "effectiveFrom": "2026-12-25",
+        "effectiveFrom": "2030-01-25",
         "rates": [
           {
             "roomType": "Single",
@@ -873,9 +877,10 @@
         "success": true,
         "message": "Rate card updated",
         "data": {
+          "bills": [],
           "schedule": {
             "hostelId": "6d0900000000000000000002",
-            "effectiveFrom": "2026-12-16T00:00:00.000Z",
+            "effectiveFrom": "2030-01-15T00:00:00.000Z",
             "effectiveTo": null,
             "rates": [
               {
@@ -887,15 +892,16 @@
             ],
             "formFee": 0,
             "createdBy": "6c0000000000000000000005",
-            "_id": "6afd97737cae8e2a7798c9c0",
-            "createdAt": "2026-11-18T12:17:55.129Z",
-            "updatedAt": "2026-11-18T12:17:55.129Z",
+            "_id": "6b234ce819090e3992712fba",
+            "createdAt": "2026-12-17T02:46:00.079Z",
+            "updatedAt": "2026-12-17T02:46:00.079Z",
             "__v": 0
           }
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "Join link cap removed, formToken and rate-card bills added, month rolled over (2026-12-17)"
   },
   {
     "name": "schedule earlier",
@@ -962,7 +968,7 @@
             {
               "_id": "6afd97737cae8e2a7798c9c0",
               "hostelId": "6d0900000000000000000002",
-              "effectiveFrom": "2026-12-16T00:00:00.000Z",
+              "effectiveFrom": "2030-01-15T00:00:00.000Z",
               "effectiveTo": null,
               "rates": [
                 {
@@ -986,7 +992,7 @@
               "updatedAt": "2026-11-18T12:17:54.929Z",
               "__v": 0,
               "effectiveFrom": "2026-07-17T00:00:00.000Z",
-              "effectiveTo": "2026-12-15T00:00:00.000Z",
+              "effectiveTo": "2030-01-14T00:00:00.000Z",
               "rates": [
                 {
                   "roomType": "Single",

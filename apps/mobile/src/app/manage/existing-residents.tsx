@@ -88,6 +88,7 @@ type Draft = {
   id?: string;
   joined: string;
   oldDues: string;
+  paidDay: string;
   paidTill: string | null;
   phone: string;
   roomNumber: string;
@@ -102,7 +103,9 @@ function draftFrom(input: ReturnType<typeof blankRow>): Draft {
     id: input.id,
     joined: toDayInput(input.joinedDate),
     oldDues: input.oldDues ? String(input.oldDues) : "",
-    paidTill: input.paidTill,
+    // A "Paid to day" rides on the month (`2083-09-10`).
+    paidDay: input.paidTill && input.paidTill.length > 7 ? String(Number(input.paidTill.slice(8))) : "",
+    paidTill: input.paidTill ? input.paidTill.slice(0, 7) : null,
     phone: input.phone,
     roomNumber: input.roomNumber ?? "",
     roomType: input.roomType,
@@ -171,7 +174,10 @@ export default function ExistingResidentsScreen() {
       // The rate card's rent, read by the server.
       monthlyRent: null,
       oldDues: rupeesFrom(draft.oldDues) ?? 0,
-      paidTill: draft.paidTill,
+      paidTill:
+        draft.paidTill && Number(draft.paidDay) >= 1 && Number(draft.paidDay) <= 32
+          ? `${draft.paidTill}-${String(Number(draft.paidDay)).padStart(2, "0")}`
+          : draft.paidTill,
       phone: draft.phone.trim(),
       roomNumber: draft.roomNumber,
       roomType: draft.roomType,
@@ -585,6 +591,14 @@ export default function ExistingResidentsScreen() {
               placeholder="Paid or months due"
               sheetTitle="Rent"
               value={draft.paidTill}
+            />
+            <Input
+              hint="Blank = whole month paid. 10 = the 11th to month end is billed now."
+              keyboardType="number-pad"
+              label="Paid to day"
+              onChangeText={(value) => setDraft({ ...draft, paidDay: value.replace(/\D/g, "").slice(0, 2) })}
+              placeholder="Whole month"
+              value={draft.paidDay}
             />
             <View className="flex-row gap-3">
               <View className="flex-1">
