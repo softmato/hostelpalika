@@ -586,12 +586,12 @@
             "userId": "6d010000000000000000003c"
           },
           "firstMonth": {
-            "amount": 724,
-            "dueDate": "2026-12-15T00:00:00.000Z",
-            "invoiceId": "6b1edcf0c3db93091309aed9",
-            "period": "2083-08",
+            "amount": 6767,
+            "dueDate": "2027-01-14T00:00:00.000Z",
+            "invoiceId": "6b235a06aacaf99c4cd88c39",
+            "period": "2083-09",
             "raised": true,
-            "referenceCode": "CON-001D-MAN83"
+            "referenceCode": "CON-001D-POU83"
           },
           "resident": {
             "admissionFee": null,
@@ -600,7 +600,7 @@
             "billsOn": "Bills on the 1st",
             "leavingOn": null,
             "leavingReason": null,
-            "createdAt": "2026-12-13T17:59:07.877Z",
+            "createdAt": "2026-12-17T03:41:58.235Z",
             "demoDataLabel": "",
             "depositAmount": 0,
             "email": "hari@contract.test",
@@ -615,20 +615,21 @@
             "roomId": null,
             "roomNumber": null,
             "moveOutDate": null,
-            "moveInDate": "2026-12-13T00:00:00.000Z",
+            "moveInDate": "2026-12-17T00:00:00.000Z",
             "phone": "9800000080",
             "photo": null,
             "referralCode": "",
             "residentType": "STUDENT",
             "roomType": "Single",
             "status": "ACTIVE",
-            "updatedAt": "2026-12-13T17:59:12.183Z",
+            "updatedAt": "2026-12-17T03:41:58.525Z",
             "userId": "6d010000000000000000003c"
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "hari after",
@@ -1004,7 +1005,7 @@
         "success": true,
         "message": "Invoices",
         "data": {
-          "month": "2083-08",
+          "month": "2083-09",
           "rows": [
             {
               "displayStatus": "UNPAID",
@@ -1031,23 +1032,23 @@
               "notBilled": null,
               "oneOffs": [],
               "payment": {
-                "dueAmount": 4334,
-                "dueDate": "2026-12-15T00:00:00.000Z",
-                "id": "6b1edcf4c3db93091309aee6",
-                "month": "2083-08",
+                "dueAmount": 22,
+                "dueDate": "2027-01-14T00:00:00.000Z",
+                "id": "6b235a06aacaf99c4cd88c44",
+                "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
                 "fineWaived": false,
                 "lines": [
                   {
-                    "amount": 4655,
+                    "amount": 333,
                     "basis": "MANUAL",
-                    "description": "Monthly rent — Mangsir 2083 BS"
+                    "description": "Monthly rent — Poush 2083 BS"
                   },
                   {
-                    "amount": -321,
+                    "amount": -311,
                     "basis": "CREDIT",
-                    "description": "Checked out Mangsir 27, 2083 BS — 2 days not charged"
+                    "description": "Checked out Poush 2, 2083 BS — 28 days not charged"
                   }
                 ]
               },
@@ -1074,7 +1075,7 @@
                 "fullName": "Clash Status",
                 "id": "6d0100000000000000000039",
                 "image": null,
-                "moveInDate": "2026-11-16T00:00:00.000Z",
+                "moveInDate": "2026-11-27T03:41:58.235Z",
                 "phone": "9800000070",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1124,18 +1125,18 @@
               "notBilled": null,
               "oneOffs": [],
               "payment": {
-                "dueAmount": 724,
-                "dueDate": "2026-12-15T00:00:00.000Z",
-                "id": "6b1edcf0c3db93091309aed9",
-                "month": "2083-08",
+                "dueAmount": 6767,
+                "dueDate": "2027-01-14T00:00:00.000Z",
+                "id": "6b235a06aacaf99c4cd88c39",
+                "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
                 "fineWaived": false,
                 "lines": [
                   {
-                    "amount": 724,
+                    "amount": 6767,
                     "basis": "MANUAL",
-                    "description": "Monthly rent — Mangsir 2083 BS"
+                    "description": "Monthly rent — Poush 2083 BS"
                   }
                 ]
               },
@@ -1143,7 +1144,7 @@
                 "fullName": "Hari Status",
                 "id": "6d0100000000000000000030",
                 "image": null,
-                "moveInDate": "2026-12-13T00:00:00.000Z",
+                "moveInDate": "2026-12-17T00:00:00.000Z",
                 "phone": "9800000080",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1181,7 +1182,7 @@
                 "fullName": "Indu Status",
                 "id": "6d0100000000000000000031",
                 "image": null,
-                "moveInDate": "2026-11-16T00:00:00.000Z",
+                "moveInDate": "2026-11-27T03:41:58.235Z",
                 "phone": "9800000090",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1200,7 +1201,7 @@
                 "fullName": "Jay Status",
                 "id": "6d0100000000000000000033",
                 "image": null,
-                "moveInDate": "2026-11-16T00:00:00.000Z",
+                "moveInDate": "2026-11-27T03:41:58.235Z",
                 "phone": "9800099991",
                 "roomNumber": null,
                 "roomType": "Single"
@@ -1235,7 +1236,7 @@
               "oneOffs": [
                 {
                   "dueAmount": 100000,
-                  "dueDate": "2026-12-15T17:59:05.671Z",
+                  "dueDate": "2026-12-19T03:41:56.582Z",
                   "id": "6c0000000000000000000013",
                   "month": null,
                   "paidAmount": 0,
@@ -1257,7 +1258,7 @@
           ],
           "totals": {
             "collected": 0,
-            "due": 105058,
+            "due": 106789,
             "notBilled": 7,
             "overdue": 0,
             "paid": 0,
@@ -1267,7 +1268,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "rooms after",

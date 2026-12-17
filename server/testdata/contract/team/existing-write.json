@@ -423,7 +423,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd97fe7cae8e2a7798ca88",
+                "id": "6b235b99aacaf99c4cd894ec",
                 "problems": [
                   {
                     "field": "roomType",
@@ -439,7 +439,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd97fe7cae8e2a7798ca89",
+                "id": "6b235b99aacaf99c4cd894ed",
                 "problems": [
                   {
                     "field": "fullName",
@@ -459,7 +459,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd97fe7cae8e2a7798ca8a",
+                "id": "6b235b99aacaf99c4cd894ee",
                 "problems": [
                   {
                     "field": "roomType",
@@ -477,8 +477,8 @@
             "withProblems": 3
           },
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -486,14 +486,14 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6afd97fe7cae8e2a7798ca87",
+            "id": "6b235b99aacaf99c4cd894ef",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "team1@contract.test",
                 "fullName": "Team Person1 Last",
-                "id": "6afd97fe7cae8e2a7798ca88",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b99aacaf99c4cd894ec",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -507,8 +507,8 @@
                 "depositPaid": 500,
                 "email": "team2@contract.test",
                 "fullName": "Mononym",
-                "id": "6afd97fe7cae8e2a7798ca89",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b99aacaf99c4cd894ed",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -522,8 +522,8 @@
                 "depositPaid": 500,
                 "email": "team3@contract.test",
                 "fullName": "Team Person3 Last",
-                "id": "6afd97fe7cae8e2a7798ca8a",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b99aacaf99c4cd894ee",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -534,7 +534,7 @@
                 "roomType": "Palace"
               }
             ],
-            "updatedAt": "2026-11-18T12:20:14.634Z"
+            "updatedAt": "2026-12-17T03:48:41.992Z"
           },
           "numberedRooms": [
             {
@@ -566,7 +566,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "list after put",
@@ -597,7 +598,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd97fe7cae8e2a7798ca88",
+                "id": "6b235b99aacaf99c4cd894ec",
                 "problems": [
                   {
                     "field": "roomType",
@@ -613,7 +614,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd97fe7cae8e2a7798ca89",
+                "id": "6b235b99aacaf99c4cd894ed",
                 "problems": [
                   {
                     "field": "fullName",
@@ -633,7 +634,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd97fe7cae8e2a7798ca8a",
+                "id": "6b235b99aacaf99c4cd894ee",
                 "problems": [
                   {
                     "field": "roomType",
@@ -651,8 +652,8 @@
             "withProblems": 3
           },
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -660,14 +661,14 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6afd97fe7cae8e2a7798ca87",
+            "id": "6b235b99aacaf99c4cd894ef",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "team1@contract.test",
                 "fullName": "Team Person1 Last",
-                "id": "6afd97fe7cae8e2a7798ca88",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b99aacaf99c4cd894ec",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -681,8 +682,8 @@
                 "depositPaid": 500,
                 "email": "team2@contract.test",
                 "fullName": "Mononym",
-                "id": "6afd97fe7cae8e2a7798ca89",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b99aacaf99c4cd894ed",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -696,8 +697,8 @@
                 "depositPaid": 500,
                 "email": "team3@contract.test",
                 "fullName": "Team Person3 Last",
-                "id": "6afd97fe7cae8e2a7798ca8a",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b99aacaf99c4cd894ee",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -708,7 +709,7 @@
                 "roomType": "Palace"
               }
             ],
-            "updatedAt": "2026-11-18T12:20:14.634Z"
+            "updatedAt": "2026-12-17T03:48:41.992Z"
           },
           "numberedRooms": [
             {
@@ -740,7 +741,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "add with problems",
@@ -933,7 +935,7 @@
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6afd97fe7cae8e2a7798ca88",
+                  "id": "6b235b99aacaf99c4cd894ec",
                   "problems": [
                     {
                       "field": "roomType",
@@ -949,7 +951,7 @@
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6afd97fe7cae8e2a7798ca89",
+                  "id": "6b235b99aacaf99c4cd894ed",
                   "problems": [
                     {
                       "field": "fullName",
@@ -969,7 +971,7 @@
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6afd97fe7cae8e2a7798ca8a",
+                  "id": "6b235b99aacaf99c4cd894ee",
                   "problems": [
                     {
                       "field": "roomType",
@@ -985,7 +987,7 @@
                 {
                   "added": false,
                   "bills": null,
-                  "id": "6afd98087cae8e2a7798ca8e",
+                  "id": "6b235b9aaacaf99c4cd894f0",
                   "problems": [
                     {
                       "field": "roomType",
@@ -994,10 +996,6 @@
                     {
                       "field": "roomNumber",
                       "message": "Pick their room."
-                    },
-                    {
-                      "field": "paidTill",
-                      "message": "Paid more than 12 months ahead. Check the month."
                     }
                   ],
                   "rent": null
@@ -1007,8 +1005,8 @@
               "withProblems": 4
             },
             "currentMonth": {
-              "label": "Mangsir 2083",
-              "period": "2083-08"
+              "label": "Poush 2083",
+              "period": "2083-09"
             },
             "hostel": {
               "id": "6c00000000000000000000a1",
@@ -1016,14 +1014,14 @@
             },
             "lastAdded": null,
             "list": {
-              "id": "6afd97fe7cae8e2a7798ca87",
+              "id": "6b235b99aacaf99c4cd894ef",
               "rows": [
                 {
                   "depositPaid": 500,
                   "email": "team1@contract.test",
                   "fullName": "Team Person1 Last",
-                  "id": "6afd97fe7cae8e2a7798ca88",
-                  "joinedDate": "2026-11-17T00:00:00.000Z",
+                  "id": "6b235b99aacaf99c4cd894ec",
+                  "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
                   "paidTill": "2084-06",
@@ -1037,8 +1035,8 @@
                   "depositPaid": 500,
                   "email": "team2@contract.test",
                   "fullName": "Mononym",
-                  "id": "6afd97fe7cae8e2a7798ca89",
-                  "joinedDate": "2026-11-17T00:00:00.000Z",
+                  "id": "6b235b99aacaf99c4cd894ed",
+                  "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
                   "paidTill": "2084-06",
@@ -1052,8 +1050,8 @@
                   "depositPaid": 500,
                   "email": "team3@contract.test",
                   "fullName": "Team Person3 Last",
-                  "id": "6afd97fe7cae8e2a7798ca8a",
-                  "joinedDate": "2026-11-17T00:00:00.000Z",
+                  "id": "6b235b99aacaf99c4cd894ee",
+                  "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
                   "paidTill": "2084-06",
@@ -1067,8 +1065,8 @@
                   "depositPaid": 300,
                   "email": "",
                   "fullName": "Csv Team Person",
-                  "id": "6afd98087cae8e2a7798ca8e",
-                  "joinedDate": "2026-11-17T00:00:00.000Z",
+                  "id": "6b235b9aaacaf99c4cd894f0",
+                  "joinedDate": "2026-12-16T00:00:00.000Z",
                   "monthlyRent": null,
                   "oldDues": 0,
                   "paidTill": "2084-09",
@@ -1079,7 +1077,7 @@
                   "roomType": "Single"
                 }
               ],
-              "updatedAt": "2026-11-18T12:20:24.484Z"
+              "updatedAt": "2026-12-17T03:48:42.134Z"
             },
             "numberedRooms": [
               {
@@ -1112,7 +1110,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "file not filed",
@@ -1192,7 +1191,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd98087cae8e2a7798ca8f",
+                "id": "6b235b9aaacaf99c4cd894f1",
                 "problems": [
                   {
                     "field": "roomType",
@@ -1208,7 +1207,7 @@
               {
                 "added": false,
                 "bills": null,
-                "id": "6afd98087cae8e2a7798ca90",
+                "id": "6b235b9aaacaf99c4cd894f2",
                 "problems": [
                   {
                     "field": "roomType",
@@ -1226,8 +1225,8 @@
             "withProblems": 2
           },
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -1235,14 +1234,14 @@
           },
           "lastAdded": null,
           "list": {
-            "id": "6afd97fe7cae8e2a7798ca87",
+            "id": "6b235b99aacaf99c4cd894ef",
             "rows": [
               {
                 "depositPaid": 500,
                 "email": "team1@contract.test",
                 "fullName": "Team Person1 Last",
-                "id": "6afd98087cae8e2a7798ca8f",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b9aaacaf99c4cd894f1",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -1256,8 +1255,8 @@
                 "depositPaid": 500,
                 "email": "team2@contract.test",
                 "fullName": "Team Person2 Last",
-                "id": "6afd98087cae8e2a7798ca90",
-                "joinedDate": "2026-11-17T00:00:00.000Z",
+                "id": "6b235b9aaacaf99c4cd894f2",
+                "joinedDate": "2026-12-16T00:00:00.000Z",
                 "monthlyRent": null,
                 "oldDues": 0,
                 "paidTill": "2084-06",
@@ -1268,7 +1267,7 @@
                 "roomType": "Single"
               }
             ],
-            "updatedAt": "2026-11-18T12:20:24.634Z"
+            "updatedAt": "2026-12-17T03:48:42.164Z"
           },
           "numberedRooms": [
             {
@@ -1300,7 +1299,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "add superadmin",
@@ -1553,8 +1553,8 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -1592,7 +1592,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "clear again",
@@ -1615,8 +1616,8 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -1654,7 +1655,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "list after clear",
@@ -1677,8 +1679,8 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -1716,6 +1718,7 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   }
 ]

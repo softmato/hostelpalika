@@ -348,6 +348,17 @@
                   "lines": [],
                   "paidAmount": 0,
                   "payments": [],
+                  "period": "2083-09",
+                  "referenceCode": null,
+                  "status": "NOT_BILLED"
+                },
+                {
+                  "dueAmount": 0,
+                  "dueDate": null,
+                  "invoiceId": null,
+                  "lines": [],
+                  "paidAmount": 0,
+                  "payments": [],
                   "period": "2083-08",
                   "referenceCode": null,
                   "status": "NOT_BILLED"
@@ -441,11 +452,12 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0001",
-          "scannedAt": "2026-12-13T11:00:56.911Z"
+          "scannedAt": "2026-12-17T03:41:56.200Z"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "scan ready again",
@@ -497,6 +509,17 @@
                   "lines": [],
                   "paidAmount": 0,
                   "payments": [],
+                  "period": "2083-09",
+                  "referenceCode": null,
+                  "status": "NOT_BILLED"
+                },
+                {
+                  "dueAmount": 0,
+                  "dueDate": null,
+                  "invoiceId": null,
+                  "lines": [],
+                  "paidAmount": 0,
+                  "payments": [],
                   "period": "2083-08",
                   "referenceCode": null,
                   "status": "NOT_BILLED"
@@ -590,11 +613,12 @@
           },
           "profileNotice": null,
           "residentId": "HH-SCAN-0001",
-          "scannedAt": "2026-12-13T11:00:57.016Z"
+          "scannedAt": "2026-12-17T03:41:56.231Z"
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "scan warden with grant",

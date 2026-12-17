@@ -523,13 +523,23 @@
           "rows": [
             {
               "displayStatus": "PARTIAL",
-              "earlierDue": 2450,
+              "earlierDue": 1750,
               "notBilled": null,
-              "oneOffs": [],
+              "oneOffs": [
+                {
+                  "dueAmount": 200,
+                  "dueDate": "2026-09-02T18:00:00.000Z",
+                  "id": "6d0900000000000000000018",
+                  "month": null,
+                  "paidAmount": 0,
+                  "status": "UNPAID",
+                  "lines": []
+                }
+              ],
               "payment": {
                 "dueAmount": 9000,
                 "dueDate": "2027-01-14T00:00:00.000Z",
-                "id": "6b1edccfc3db93091309ae59",
+                "id": "6b2359e0aacaf99c4cd88a7b",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -560,7 +570,7 @@
               "payment": {
                 "dueAmount": 9000,
                 "dueDate": "2027-01-14T00:00:00.000Z",
-                "id": "6b1edccfc3db93091309ae5a",
+                "id": "6b2359e0aacaf99c4cd88a7c",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -591,7 +601,7 @@
               "payment": {
                 "dueAmount": 9000,
                 "dueDate": "2027-01-10T00:00:00.000Z",
-                "id": "6b1edccec3db93091309ae57",
+                "id": "6b2359e0aacaf99c4cd88a79",
                 "month": "2083-09",
                 "paidAmount": 0,
                 "status": "UNPAID",
@@ -652,7 +662,7 @@
           ],
           "totals": {
             "collected": 0,
-            "due": 27000,
+            "due": 27200,
             "notBilled": 1,
             "overdue": 0,
             "paid": 0,
@@ -662,7 +672,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "ledger after run",
@@ -685,32 +696,32 @@
         "data": {
           "months": [
             {
-              "dueAmount": 9000,
-              "dueDate": "2027-01-14T00:00:00.000Z",
-              "invoiceId": "6b1edccfc3db93091309ae59",
-              "lines": [
-                {
-                  "amount": 9000,
-                  "basis": "SCHEDULE",
-                  "description": "Monthly rent — Poush 2083 BS"
-                }
-              ],
-              "paidAmount": 0,
-              "payments": [],
-              "period": "2083-09",
-              "referenceCode": "REP-0041-POU83",
-              "status": "UNPAID"
-            },
-            {
               "dueAmount": 700,
               "dueDate": "2026-09-02T18:00:00.000Z",
               "invoiceId": "6d0900000000000000000019",
               "lines": [],
               "paidAmount": 0,
               "payments": [],
-              "period": "2083-08",
+              "period": "2083-09",
               "referenceCode": null,
               "status": "UNPAID"
+            },
+            {
+              "dueAmount": 1000,
+              "dueDate": "2026-09-11T06:00:00.000Z",
+              "invoiceId": "6d09000000000000000000a2",
+              "lines": [
+                {
+                  "amount": 1000,
+                  "basis": "SCHEDULE",
+                  "description": "Monthly rent"
+                }
+              ],
+              "paidAmount": 1000,
+              "payments": [],
+              "period": "2083-08",
+              "referenceCode": null,
+              "status": "PAID"
             },
             {
               "dueAmount": 0,
@@ -803,13 +814,14 @@
           },
           "totals": {
             "monthsBilled": 5,
-            "monthsPaid": 1,
-            "outstanding": 11650,
-            "paid": 1050
+            "monthsPaid": 2,
+            "outstanding": 2650,
+            "paid": 2050
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   }
 ]

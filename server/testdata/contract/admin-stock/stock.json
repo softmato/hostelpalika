@@ -36,11 +36,12 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "This role is not allowed to perform this action.",
-        "errorCode": "FORBIDDEN"
+        "message": "The owner has not turned this on for the kitchen.",
+        "errorCode": "STOCK_OFF_FOR_COOK"
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "resident refused",
@@ -126,9 +127,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -159,7 +161,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -210,7 +212,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -251,7 +253,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -292,7 +294,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -333,7 +335,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -374,7 +376,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -425,7 +427,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -466,7 +468,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -667,7 +669,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -720,7 +722,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -751,8 +753,8 @@
                 "supplierId": "6d0300000000000000000028"
               }
             ],
-            "costPerResidentDay": 12,
-            "days": 16,
+            "costPerResidentDay": 98,
+            "days": 2,
             "dueTotal": 1500,
             "low": 1,
             "missingValue": 0,
@@ -769,7 +771,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -818,7 +820,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -835,7 +837,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "warden with money",
@@ -875,9 +878,10 @@
         "data": {
           "canApprove": false,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": true,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -908,7 +912,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -959,7 +963,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -1000,7 +1004,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1041,7 +1045,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -1082,7 +1086,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1123,7 +1127,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1174,7 +1178,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1215,7 +1219,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1416,7 +1420,7 @@
             }
           ],
           "owner": false,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -1469,7 +1473,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1500,8 +1504,8 @@
                 "supplierId": "6d0300000000000000000028"
               }
             ],
-            "costPerResidentDay": 12,
-            "days": 16,
+            "costPerResidentDay": 98,
+            "days": 2,
             "dueTotal": 1500,
             "low": 1,
             "missingValue": 0,
@@ -1518,7 +1522,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -1542,7 +1546,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "warden without money",
@@ -1582,9 +1587,10 @@
         "data": {
           "canApprove": false,
           "canSpend": false,
+          "cookActions": null,
           "money": false,
           "proofRequired": true,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -1615,7 +1621,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -1666,7 +1672,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -1707,7 +1713,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1748,7 +1754,7 @@
               ],
               "mine": true,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -1789,7 +1795,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1830,7 +1836,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1881,7 +1887,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -1922,7 +1928,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2123,7 +2129,7 @@
             }
           ],
           "owner": false,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -2176,7 +2182,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2194,7 +2200,7 @@
             "byCategory": [],
             "bySupplier": [],
             "costPerResidentDay": null,
-            "days": 16,
+            "days": 2,
             "dueTotal": null,
             "low": 1,
             "missingValue": null,
@@ -2211,7 +2217,7 @@
               "billed": null,
               "due": null,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": null,
@@ -2235,7 +2241,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "approver warden",
@@ -2275,9 +2282,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": true,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -2308,7 +2316,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -2359,7 +2367,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -2400,7 +2408,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2441,7 +2449,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -2482,7 +2490,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2523,7 +2531,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2574,7 +2582,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2615,7 +2623,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2816,7 +2824,7 @@
             }
           ],
           "owner": false,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -2869,7 +2877,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -2900,8 +2908,8 @@
                 "supplierId": "6d0300000000000000000028"
               }
             ],
-            "costPerResidentDay": 12,
-            "days": 16,
+            "costPerResidentDay": 98,
+            "days": 2,
             "dueTotal": 1500,
             "low": 1,
             "missingValue": 0,
@@ -2918,7 +2926,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -2967,7 +2975,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -2984,7 +2992,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "overall",
@@ -3024,9 +3033,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -3057,7 +3067,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -3108,7 +3118,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -3149,7 +3159,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3190,7 +3200,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -3231,7 +3241,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3272,7 +3282,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3323,7 +3333,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3364,7 +3374,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3670,7 +3680,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -3723,7 +3733,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3754,8 +3764,8 @@
                 "supplierId": "6d0300000000000000000028"
               }
             ],
-            "costPerResidentDay": 12,
-            "days": 16,
+            "costPerResidentDay": 98,
+            "days": 2,
             "dueTotal": 1500,
             "low": 2,
             "missingValue": 0,
@@ -3772,7 +3782,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -3822,7 +3832,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -3838,7 +3848,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "overall is the owner only",
@@ -3878,9 +3889,10 @@
         "data": {
           "canApprove": false,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": true,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -3911,7 +3923,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -3962,7 +3974,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -4003,7 +4015,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4044,7 +4056,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -4085,7 +4097,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4126,7 +4138,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4177,7 +4189,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4218,7 +4230,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4419,7 +4431,7 @@
             }
           ],
           "owner": false,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -4472,7 +4484,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4503,8 +4515,8 @@
                 "supplierId": "6d0300000000000000000028"
               }
             ],
-            "costPerResidentDay": 12,
-            "days": 16,
+            "costPerResidentDay": 98,
+            "days": 2,
             "dueTotal": 1500,
             "low": 1,
             "missingValue": 0,
@@ -4521,7 +4533,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -4545,7 +4557,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "branch building",
@@ -4586,9 +4599,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -4619,7 +4633,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4820,7 +4834,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -4846,7 +4860,7 @@
             "byCategory": [],
             "bySupplier": [],
             "costPerResidentDay": null,
-            "days": 16,
+            "days": 2,
             "dueTotal": 1500,
             "low": 2,
             "missingValue": 0,
@@ -4863,7 +4877,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -4913,7 +4927,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -4929,7 +4943,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "future period falls back",
@@ -4969,9 +4984,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -5002,7 +5018,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -5053,7 +5069,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -5094,7 +5110,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -5135,7 +5151,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -5176,7 +5192,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -5217,7 +5233,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -5268,7 +5284,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -5309,7 +5325,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -5510,7 +5526,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -5563,7 +5579,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -5594,8 +5610,8 @@
                 "supplierId": "6d0300000000000000000028"
               }
             ],
-            "costPerResidentDay": 12,
-            "days": 16,
+            "costPerResidentDay": 98,
+            "days": 2,
             "dueTotal": 1500,
             "low": 1,
             "missingValue": 0,
@@ -5612,7 +5628,7 @@
               "billed": 2000,
               "due": 1500,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -5661,7 +5677,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -5678,7 +5694,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "bad period",
@@ -7570,9 +7587,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -7582,10 +7600,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.823Z",
+              "createdAt": "2026-12-17T03:42:59.239Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d77",
+              "id": "6b235a43aacaf99c4cd88dba",
               "kind": "SEND",
               "lines": [
                 {
@@ -7603,7 +7621,7 @@
               ],
               "mine": true,
               "note": "For the week",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -7633,10 +7651,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.693Z",
+              "createdAt": "2026-12-17T03:42:59.207Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d76",
+              "id": "6b235a43aacaf99c4cd88db9",
               "kind": "BUY",
               "lines": [
                 {
@@ -7654,7 +7672,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -7684,10 +7702,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.599Z",
+              "createdAt": "2026-12-17T03:42:59.179Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d73",
+              "id": "6b235a43aacaf99c4cd88db6",
               "kind": "BUY",
               "lines": [
                 {
@@ -7717,7 +7735,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -7747,10 +7765,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.412Z",
+              "createdAt": "2026-12-17T03:42:59.129Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d70",
+              "id": "6b235a43aacaf99c4cd88db3",
               "kind": "BUY",
               "lines": [
                 {
@@ -7768,7 +7786,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -7798,10 +7816,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.035Z",
+              "createdAt": "2026-12-17T03:42:59.009Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d6c",
+              "id": "6b235a43aacaf99c4cd88daf",
               "kind": "BUY",
               "lines": [
                 {
@@ -7819,7 +7837,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -7839,10 +7857,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.967Z",
+              "createdAt": "2026-12-17T03:42:58.988Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d6b",
+              "id": "6b235a42aacaf99c4cd88dae",
               "kind": "WASTE",
               "lines": [
                 {
@@ -7860,7 +7878,7 @@
               ],
               "mine": false,
               "note": "Wet",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w13",
@@ -7880,10 +7898,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.858Z",
+              "createdAt": "2026-12-17T03:42:58.951Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d66",
+              "id": "6b235a42aacaf99c4cd88da9",
               "kind": "USE",
               "lines": [
                 {
@@ -7901,7 +7919,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -7921,10 +7939,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.797Z",
+              "createdAt": "2026-12-17T03:42:58.929Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d65",
+              "id": "6b235a42aacaf99c4cd88da8",
               "kind": "USE",
               "lines": [
                 {
@@ -7942,7 +7960,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -7962,10 +7980,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.713Z",
+              "createdAt": "2026-12-17T03:42:58.902Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d64",
+              "id": "6b235a42aacaf99c4cd88da7",
               "kind": "USE",
               "lines": [
                 {
@@ -7983,7 +8001,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8003,10 +8021,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.635Z",
+              "createdAt": "2026-12-17T03:42:58.871Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d61",
+              "id": "6b235a42aacaf99c4cd88da4",
               "kind": "COUNT",
               "lines": [
                 {
@@ -8024,7 +8042,7 @@
               ],
               "mine": false,
               "note": "Counted twice",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -8044,10 +8062,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.530Z",
+              "createdAt": "2026-12-17T03:42:58.839Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d60",
+              "id": "6b235a42aacaf99c4cd88da3",
               "kind": "COUNT",
               "lines": [
                 {
@@ -8065,7 +8083,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8106,7 +8124,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -8157,7 +8175,7 @@
               ],
               "mine": false,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -8198,7 +8216,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8239,7 +8257,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -8280,7 +8298,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8321,7 +8339,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8372,7 +8390,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8413,7 +8431,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8548,7 +8566,7 @@
                   "boughtValue": 0,
                   "closing": 11,
                   "counted": 82,
-                  "countedAt": "2026-11-02T04:24:08.530Z",
+                  "countedAt": "2026-12-17T03:42:58.839Z",
                   "in": 100,
                   "left": 11,
                   "onWay": 0,
@@ -8614,7 +8632,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -8648,10 +8666,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.823Z",
+              "createdAt": "2026-12-17T03:42:59.239Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d77",
+              "id": "6b235a43aacaf99c4cd88dba",
               "kind": "SEND",
               "lines": [
                 {
@@ -8669,7 +8687,7 @@
               ],
               "mine": true,
               "note": "For the week",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8710,7 +8728,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8755,8 +8773,8 @@
                 "supplierId": null
               }
             ],
-            "costPerResidentDay": 78,
-            "days": 16,
+            "costPerResidentDay": 620,
+            "days": 2,
             "dueTotal": 2039,
             "low": 1,
             "missingValue": 0,
@@ -8773,7 +8791,7 @@
               "billed": 2739,
               "due": 2039,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -8822,7 +8840,7 @@
               ],
               "mine": false,
               "note": "Spilled",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w11",
@@ -8842,10 +8860,10 @@
               "canCancel": true,
               "canReceive": false,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:08.635Z",
+              "createdAt": "2026-12-17T03:42:58.871Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810685e205a5564095d61",
+              "id": "6b235a42aacaf99c4cd88da4",
               "kind": "COUNT",
               "lines": [
                 {
@@ -8863,7 +8881,7 @@
               ],
               "mine": false,
               "note": "Counted twice",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Warden w10",
@@ -8880,7 +8898,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "branch sees what is on its way",
@@ -8924,9 +8943,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -8936,10 +8956,10 @@
               "canCancel": true,
               "canReceive": true,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.823Z",
+              "createdAt": "2026-12-17T03:42:59.239Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d77",
+              "id": "6b235a43aacaf99c4cd88dba",
               "kind": "SEND",
               "lines": [
                 {
@@ -8957,7 +8977,7 @@
               ],
               "mine": true,
               "note": "For the week",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -8998,7 +9018,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -9199,7 +9219,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -9225,7 +9245,7 @@
             "byCategory": [],
             "bySupplier": [],
             "costPerResidentDay": null,
-            "days": 16,
+            "days": 2,
             "dueTotal": 2039,
             "low": 2,
             "missingValue": 0,
@@ -9242,7 +9262,7 @@
               "billed": 2739,
               "due": 2039,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -9271,10 +9291,10 @@
               "canCancel": true,
               "canReceive": true,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.823Z",
+              "createdAt": "2026-12-17T03:42:59.239Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d77",
+              "id": "6b235a43aacaf99c4cd88dba",
               "kind": "SEND",
               "lines": [
                 {
@@ -9292,7 +9312,7 @@
               ],
               "mine": true,
               "note": "For the week",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -9333,7 +9353,7 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -9349,7 +9369,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "receive: wrong building",
@@ -9593,9 +9614,10 @@
         "data": {
           "canApprove": true,
           "canSpend": true,
+          "cookActions": null,
           "money": true,
           "proofRequired": false,
-          "currentPeriod": "2083-07",
+          "currentPeriod": "2083-09",
           "entries": [
             {
               "amount": null,
@@ -9605,10 +9627,10 @@
               "canCancel": true,
               "canReceive": true,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.823Z",
+              "createdAt": "2026-12-17T03:42:59.239Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d77",
+              "id": "6b235a43aacaf99c4cd88dba",
               "kind": "SEND",
               "lines": [
                 {
@@ -9626,7 +9648,7 @@
               ],
               "mine": true,
               "note": "For the week",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -9667,8 +9689,8 @@
               ],
               "mine": true,
               "note": "",
-              "on": "2026-11-02",
-              "receivedAt": "2026-11-02T04:24:13.087Z",
+              "on": "2026-12-17",
+              "receivedAt": "2026-12-17T03:42:59.317Z",
               "receivedByName": "Contract admin",
               "recordedByName": "Contract admin",
               "recordedRole": "OWNER",
@@ -9868,7 +9890,7 @@
             }
           ],
           "owner": true,
-          "period": "2083-07",
+          "period": "2083-09",
           "places": [
             {
               "id": "6d0300000000000000000002",
@@ -9900,7 +9922,7 @@
             ],
             "bySupplier": [],
             "costPerResidentDay": null,
-            "days": 16,
+            "days": 2,
             "dueTotal": 2039,
             "low": 2,
             "missingValue": 0,
@@ -9917,7 +9939,7 @@
               "billed": 2739,
               "due": 2039,
               "id": "6d0300000000000000000028",
-              "lastBillOn": "2026-11-02",
+              "lastBillOn": "2026-12-17",
               "name": "Local Store",
               "note": "",
               "openingDue": 1000,
@@ -9946,10 +9968,10 @@
               "canCancel": true,
               "canReceive": true,
               "cancelReason": null,
-              "createdAt": "2026-11-02T04:24:09.823Z",
+              "createdAt": "2026-12-17T03:42:59.239Z",
               "hostelId": "6d0300000000000000000002",
               "hostelName": "Stock Hostel",
-              "id": "6ae810695e205a5564095d77",
+              "id": "6b235a43aacaf99c4cd88dba",
               "kind": "SEND",
               "lines": [
                 {
@@ -9967,7 +9989,7 @@
               ],
               "mine": true,
               "note": "For the week",
-              "on": "2026-11-02",
+              "on": "2026-12-17",
               "receivedAt": null,
               "receivedByName": null,
               "recordedByName": "Contract admin",
@@ -9983,7 +10005,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "approve: own count",
@@ -11975,11 +11998,13 @@
         "success": true,
         "message": "The kitchen can no longer enter stock",
         "data": {
+          "stockActions": [],
           "stockEnabled": false
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "cook switch on",
@@ -12001,13 +12026,17 @@
       "contentType": "application/json",
       "body": {
         "success": true,
-        "message": "The kitchen can enter stock used",
+        "message": "Kitchen stock access saved",
         "data": {
+          "stockActions": [
+            "USE"
+          ],
           "stockEnabled": true
         }
       }
     },
-    "recorded": "http://localhost:3100 0a96a5ef"
+    "recorded": "http://localhost:3100 0a96a5ef",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "usage today",

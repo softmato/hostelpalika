@@ -799,7 +799,7 @@
               "name": "Pest control"
             }
           ],
-          "currentPeriod": "2083-08",
+          "currentPeriod": "2083-09",
           "expenses": [],
           "mine": {
             "count": 0,
@@ -830,7 +830,7 @@
                 "role": "HOSTEL_ADMIN"
               },
               "salaryFor": null,
-              "spentOn": "2026-11-18",
+              "spentOn": "2026-12-17",
               "status": "RECORDED",
               "voidReason": null,
               "voidedAt": null,
@@ -904,7 +904,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100 e63b19c4",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "period future",

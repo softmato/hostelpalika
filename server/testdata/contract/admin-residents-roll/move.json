@@ -1701,7 +1701,7 @@
         "success": true,
         "message": "Invoices",
         "data": {
-          "month": "2083-08",
+          "month": "2083-09",
           "rows": [
             {
               "displayStatus": "NOT_BILLED",
@@ -1808,7 +1808,7 @@
               "oneOffs": [
                 {
                   "dueAmount": 100000,
-                  "dueDate": "2026-12-15T17:59:17.095Z",
+                  "dueDate": "2026-12-19T03:42:09.471Z",
                   "id": "6c0000000000000000000013",
                   "month": null,
                   "paidAmount": 0,
@@ -1840,7 +1840,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "writeoff signed out",

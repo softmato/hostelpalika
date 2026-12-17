@@ -986,7 +986,7 @@
               "averageRating": 3.5,
               "feedbackCount": 2
             },
-            "generatedAt": "2026-11-18T13:23:31.368Z",
+            "generatedAt": "2026-12-17T03:41:39.106Z",
             "inquiries": {
               "byStatus": {
                 "CONVERTED": 1,
@@ -1162,7 +1162,7 @@
                   "dueDate": "2026-09-02T18:00:00.000Z",
                   "id": "6d0900000000000000000019",
                   "method": "",
-                  "month": "2083-08",
+                  "month": "2083-09",
                   "paidAmount": 0,
                   "paidDate": null,
                   "residentName": "Asha Report",
@@ -1223,7 +1223,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100 e63b19c4",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "overview unreadable month",
@@ -1267,7 +1268,7 @@
               "averageRating": 3.5,
               "feedbackCount": 2
             },
-            "generatedAt": "2026-11-18T13:23:31.615Z",
+            "generatedAt": "2026-12-17T03:41:39.121Z",
             "inquiries": {
               "byStatus": {
                 "CONVERTED": 1,
@@ -1291,12 +1292,12 @@
               "total": 2
             },
             "months": [
-              "2083-03",
               "2083-04",
               "2083-05",
               "2083-06",
               "2083-07",
-              "2083-08"
+              "2083-08",
+              "2083-09"
             ],
             "nightStatus": {
               "INSIDE_HOSTEL": 1
@@ -1326,14 +1327,6 @@
               },
               "collectionRate": 37.3,
               "monthly": [
-                {
-                  "collectionRate": 0,
-                  "due": 0,
-                  "month": "2083-03",
-                  "outstanding": 0,
-                  "paid": 0,
-                  "residents": 0
-                },
                 {
                   "collectionRate": 100,
                   "due": 800,
@@ -1367,11 +1360,19 @@
                   "residents": 0
                 },
                 {
-                  "collectionRate": 58.8,
-                  "due": 1700,
+                  "collectionRate": 100,
+                  "due": 1000,
                   "month": "2083-08",
-                  "outstanding": 700,
+                  "outstanding": 0,
                   "paid": 1000,
+                  "residents": 1
+                },
+                {
+                  "collectionRate": 0,
+                  "due": 700,
+                  "month": "2083-09",
+                  "outstanding": 700,
+                  "paid": 0,
                   "residents": 1
                 }
               ],
@@ -1443,7 +1444,7 @@
                   "dueDate": "2026-09-02T18:00:00.000Z",
                   "id": "6d0900000000000000000019",
                   "method": "",
-                  "month": "2083-08",
+                  "month": "2083-09",
                   "paidAmount": 0,
                   "paidDate": null,
                   "residentName": "Asha Report",
@@ -1476,11 +1477,11 @@
                 }
               ],
               "selectedMonth": {
-                "collectionRate": 58.8,
-                "month": "2083-08",
+                "collectionRate": 0,
+                "month": "2083-09",
                 "outstanding": 700,
-                "totalDue": 1700,
-                "totalPaid": 1000
+                "totalDue": 700,
+                "totalPaid": 0
               },
               "totalDue": 5500,
               "totalPaid": 2050
@@ -1504,7 +1505,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100 e63b19c4",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "overview gregorian",
@@ -1545,7 +1547,7 @@
               "averageRating": 3.5,
               "feedbackCount": 2
             },
-            "generatedAt": "2026-11-18T13:23:31.789Z",
+            "generatedAt": "2026-12-17T03:41:39.135Z",
             "inquiries": {
               "byStatus": {
                 "CONVERTED": 1,
@@ -1721,7 +1723,7 @@
                   "dueDate": "2026-09-02T18:00:00.000Z",
                   "id": "6d0900000000000000000019",
                   "method": "",
-                  "month": "2083-08",
+                  "month": "2083-09",
                   "paidAmount": 0,
                   "paidDate": null,
                   "residentName": "Asha Report",
@@ -1782,7 +1784,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100 e63b19c4",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "overview warden",
@@ -1823,7 +1826,7 @@
               "averageRating": 3.5,
               "feedbackCount": 2
             },
-            "generatedAt": "2026-11-18T13:23:31.931Z",
+            "generatedAt": "2026-12-17T03:41:39.148Z",
             "inquiries": {
               "byStatus": {
                 "CONVERTED": 1,
@@ -1999,7 +2002,7 @@
                   "dueDate": "2026-09-02T18:00:00.000Z",
                   "id": "6d0900000000000000000019",
                   "method": "",
-                  "month": "2083-08",
+                  "month": "2083-09",
                   "paidAmount": 0,
                   "paidDate": null,
                   "residentName": "Asha Report",
@@ -2060,7 +2063,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100 e63b19c4",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "payments all",
@@ -2266,14 +2270,8 @@
             "complaints": 2,
             "foodFeedback": 2,
             "maintenanceRequests": 2,
-            "monthlyDues": 1700,
+            "monthlyDues": 700,
             "trend": [
-              {
-                "collected": 0,
-                "label": "Asar",
-                "raised": 0,
-                "views": 0
-              },
               {
                 "collected": 800,
                 "label": "Shrawan",
@@ -2301,11 +2299,17 @@
               {
                 "collected": 1000,
                 "label": "Mangsir",
-                "raised": 1700,
+                "raised": 1000,
+                "views": 0
+              },
+              {
+                "collected": 0,
+                "label": "Poush",
+                "raised": 700,
                 "views": 0
               }
             ],
-            "paidAmount": 1000,
+            "paidAmount": 0,
             "pendingPaymentProofs": 2,
             "publicViewsLast30Days": 0,
             "residents": 8,
@@ -2319,7 +2323,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 e63b19c4"
+    "recorded": "http://localhost:3100 e63b19c4",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "performance month owner",

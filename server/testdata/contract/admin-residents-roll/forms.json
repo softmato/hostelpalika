@@ -395,7 +395,9 @@
               "residentId": null,
               "residentType": "STUDENT",
               "status": "PENDING",
-              "submittedAt": "2026-10-29T11:06:33.056Z"
+              "submittedAt": "2026-12-12T23:42:05.494Z",
+              "livesHere": false,
+              "roomNote": ""
             },
             {
               "details": null,
@@ -409,14 +411,17 @@
               "residentId": null,
               "residentType": "STUDENT",
               "status": "PENDING",
-              "submittedAt": "2026-10-29T10:06:33.056Z"
+              "submittedAt": "2026-12-12T22:42:05.494Z",
+              "livesHere": false,
+              "roomNote": ""
             }
           ],
           "waiting": 2
         }
       }
     },
-    "recorded": "http://localhost:3100 x"
+    "recorded": "http://localhost:3100 x",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "forms outsider hostel",
@@ -481,11 +486,14 @@
           "residentId": null,
           "residentType": "STUDENT",
           "status": "PENDING",
-          "submittedAt": "2026-10-29T11:06:33.056Z"
+          "submittedAt": "2026-12-12T23:42:05.494Z",
+          "livesHere": false,
+          "roomNote": ""
         }
       }
     },
-    "recorded": "http://localhost:3100 x"
+    "recorded": "http://localhost:3100 x",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "form plain",
@@ -519,11 +527,14 @@
           "residentId": null,
           "residentType": "STUDENT",
           "status": "PENDING",
-          "submittedAt": "2026-10-29T10:06:33.056Z"
+          "submittedAt": "2026-12-12T22:42:05.494Z",
+          "livesHere": false,
+          "roomNote": ""
         }
       }
     },
-    "recorded": "http://localhost:3100 x"
+    "recorded": "http://localhost:3100 x",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "form declined",
@@ -557,11 +568,14 @@
           "residentId": null,
           "residentType": "STUDENT",
           "status": "DECLINED",
-          "submittedAt": "2026-10-29T09:06:33.056Z"
+          "submittedAt": "2026-12-12T21:42:05.494Z",
+          "livesHere": false,
+          "roomNote": ""
         }
       }
     },
-    "recorded": "http://localhost:3100 x"
+    "recorded": "http://localhost:3100 x",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "form outsiders",
@@ -882,14 +896,17 @@
               "residentId": null,
               "residentType": "STUDENT",
               "status": "PENDING",
-              "submittedAt": "2026-10-29T11:06:33.056Z"
+              "submittedAt": "2026-12-12T23:42:05.494Z",
+              "livesHere": false,
+              "roomNote": ""
             }
           ],
           "waiting": 1
         }
       }
     },
-    "recorded": "http://localhost:3100 x"
+    "recorded": "http://localhost:3100 x",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "form after",
@@ -923,10 +940,13 @@
           "residentId": null,
           "residentType": "STUDENT",
           "status": "DECLINED",
-          "submittedAt": "2026-10-29T10:06:33.056Z"
+          "submittedAt": "2026-12-12T22:42:05.494Z",
+          "livesHere": false,
+          "roomNote": ""
         }
       }
     },
-    "recorded": "http://localhost:3100 x"
+    "recorded": "http://localhost:3100 x",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   }
 ]

@@ -59,7 +59,7 @@
         "data": {
           "today": {
             "announced": [],
-            "date": "2026-11-01",
+            "date": "2026-12-17",
             "hostel": {
               "id": "6c00000000000000000000a1",
               "name": "Contract Hostel",
@@ -67,7 +67,7 @@
             },
             "meals": [
               {
-                "dayOfWeek": "SUNDAY",
+                "dayOfWeek": "THURSDAY",
                 "items": [
                   "Tea"
                 ],
@@ -76,7 +76,7 @@
                 "timing": "07:00"
               },
               {
-                "dayOfWeek": "SUNDAY",
+                "dayOfWeek": "THURSDAY",
                 "items": [
                   "Rice",
                   "Dal"
@@ -226,16 +226,20 @@
               "timings": {
                 "BREAKFAST": "07:00"
               },
-              "updatedAt": "2026-11-01T11:14:13.741Z"
+              "updatedAt": "2026-12-17T03:44:05.634Z"
             },
             "residentCount": 4,
             "expensesEnabled": true,
-            "stockEnabled": true
+            "stockEnabled": true,
+            "stockActions": [
+              "USE"
+            ]
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 8e965ad8",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "today admin",
@@ -260,7 +264,7 @@
         "data": {
           "today": {
             "announced": [],
-            "date": "2026-11-01",
+            "date": "2026-12-17",
             "hostel": {
               "id": "6c00000000000000000000a1",
               "name": "Contract Hostel",
@@ -268,7 +272,7 @@
             },
             "meals": [
               {
-                "dayOfWeek": "SUNDAY",
+                "dayOfWeek": "THURSDAY",
                 "items": [
                   "Tea"
                 ],
@@ -277,7 +281,7 @@
                 "timing": "07:00"
               },
               {
-                "dayOfWeek": "SUNDAY",
+                "dayOfWeek": "THURSDAY",
                 "items": [
                   "Rice",
                   "Dal"
@@ -427,16 +431,20 @@
               "timings": {
                 "BREAKFAST": "07:00"
               },
-              "updatedAt": "2026-11-01T11:14:13.741Z"
+              "updatedAt": "2026-12-17T03:44:05.634Z"
             },
             "residentCount": 4,
             "expensesEnabled": true,
-            "stockEnabled": true
+            "stockEnabled": true,
+            "stockActions": [
+              "USE"
+            ]
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 8e965ad8"
+    "recorded": "http://localhost:3100 8e965ad8",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "today foreign hostel",

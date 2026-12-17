@@ -395,17 +395,7 @@
               "displayStatus": "PARTIAL",
               "earlierDue": 1750,
               "notBilled": null,
-              "oneOffs": [
-                {
-                  "dueAmount": 200,
-                  "dueDate": "2026-09-02T18:00:00.000Z",
-                  "id": "6d0900000000000000000018",
-                  "month": null,
-                  "paidAmount": 0,
-                  "status": "UNPAID",
-                  "lines": []
-                }
-              ],
+              "oneOffs": [],
               "payment": {
                 "dueAmount": 1000,
                 "dueDate": "2026-09-11T06:00:00.000Z",
@@ -508,7 +498,7 @@
           ],
           "totals": {
             "collected": 1000,
-            "due": 1200,
+            "due": 1000,
             "notBilled": 4,
             "overdue": 0,
             "paid": 0,
@@ -518,7 +508,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "invoices current",
@@ -539,7 +530,7 @@
         "success": true,
         "message": "Invoices",
         "data": {
-          "month": "2083-08",
+          "month": "2083-09",
           "rows": [
             {
               "displayStatus": "PARTIAL",
@@ -557,20 +548,14 @@
                 }
               ],
               "payment": {
-                "dueAmount": 1000,
-                "dueDate": "2026-09-11T06:00:00.000Z",
-                "id": "6d09000000000000000000a2",
-                "month": "2083-08",
-                "paidAmount": 1000,
-                "status": "PAID",
+                "dueAmount": 700,
+                "dueDate": "2026-09-02T18:00:00.000Z",
+                "id": "6d0900000000000000000019",
+                "month": "2083-09",
+                "paidAmount": 0,
+                "status": "UNPAID",
                 "fineWaived": false,
-                "lines": [
-                  {
-                    "amount": 1000,
-                    "basis": "SCHEDULE",
-                    "description": "Monthly rent"
-                  }
-                ]
+                "lines": []
               },
               "resident": {
                 "fullName": "Asha Report",
@@ -642,7 +627,7 @@
               "earlierDue": 0,
               "notBilled": {
                 "amount": 7000,
-                "reason": "NOT_YET_RUN"
+                "reason": "NOT_YET_DUE"
               },
               "oneOffs": [],
               "payment": null,
@@ -657,8 +642,8 @@
             }
           ],
           "totals": {
-            "collected": 1000,
-            "due": 1200,
+            "collected": 0,
+            "due": 900,
             "notBilled": 4,
             "overdue": 0,
             "paid": 0,
@@ -668,7 +653,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "ledger resident",
@@ -783,7 +769,7 @@
               "dueAmount": 700,
               "dueDate": "2026-09-02T18:00:00.000Z",
               "id": "6d0900000000000000000019",
-              "month": "2083-08",
+              "month": "2083-09",
               "paidAmount": 0,
               "status": "UNPAID",
               "createdAt": "2026-09-01T06:00:00.000Z",
@@ -823,7 +809,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "periods",
@@ -847,10 +834,18 @@
           "earliestPeriod": "2083-04",
           "months": [
             {
-              "collected": 1000,
-              "due": 1900,
+              "collected": 0,
+              "due": 900,
               "needsAttention": 1,
               "paid": 0,
+              "period": "2083-09",
+              "total": 1
+            },
+            {
+              "collected": 1000,
+              "due": 1000,
+              "needsAttention": 0,
+              "paid": 1,
               "period": "2083-08",
               "total": 1
             },
@@ -900,7 +895,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "resident ledger",
@@ -929,9 +925,26 @@
               "lines": [],
               "paidAmount": 0,
               "payments": [],
-              "period": "2083-08",
+              "period": "2083-09",
               "referenceCode": null,
               "status": "UNPAID"
+            },
+            {
+              "dueAmount": 1000,
+              "dueDate": "2026-09-11T06:00:00.000Z",
+              "invoiceId": "6d09000000000000000000a2",
+              "lines": [
+                {
+                  "amount": 1000,
+                  "basis": "SCHEDULE",
+                  "description": "Monthly rent"
+                }
+              ],
+              "paidAmount": 1000,
+              "payments": [],
+              "period": "2083-08",
+              "referenceCode": null,
+              "status": "PAID"
             },
             {
               "dueAmount": 0,
@@ -1023,15 +1036,16 @@
             "roomType": "Single"
           },
           "totals": {
-            "monthsBilled": 4,
-            "monthsPaid": 1,
+            "monthsBilled": 5,
+            "monthsPaid": 2,
             "outstanding": 2650,
-            "paid": 1050
+            "paid": 2050
           }
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "resident ledger own fee",
@@ -1053,6 +1067,17 @@
         "message": "Resident payment history",
         "data": {
           "months": [
+            {
+              "dueAmount": 0,
+              "dueDate": null,
+              "invoiceId": null,
+              "lines": [],
+              "paidAmount": 0,
+              "payments": [],
+              "period": "2083-09",
+              "referenceCode": null,
+              "status": "NOT_BILLED"
+            },
             {
               "dueAmount": 0,
               "dueDate": null,
@@ -1115,7 +1140,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 827ef45b"
+    "recorded": "http://localhost:3100 827ef45b",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "resident ledger bad id",

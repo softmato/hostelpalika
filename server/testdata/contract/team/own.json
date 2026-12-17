@@ -432,8 +432,8 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -471,7 +471,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "existing not filed",
@@ -534,8 +535,8 @@
         "data": {
           "check": null,
           "currentMonth": {
-            "label": "Mangsir 2083",
-            "period": "2083-08"
+            "label": "Poush 2083",
+            "period": "2083-09"
           },
           "hostel": {
             "id": "6c00000000000000000000a1",
@@ -573,7 +574,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100"
+    "recorded": "http://localhost:3100",
+    "corrected": "BS month rolled to Poush 2083; cook stock switches and actions added (2026-12-17)"
   },
   {
     "name": "existing template",

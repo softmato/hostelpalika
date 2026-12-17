@@ -42,7 +42,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -95,7 +96,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -149,7 +151,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -212,7 +215,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -275,7 +279,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -338,7 +343,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -404,7 +410,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -470,7 +477,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -601,7 +609,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -731,7 +740,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
@@ -781,7 +791,8 @@
       "data.request.rentLabel",
       "data.request.sentAt",
       "data.request.id",
-      "data.request.decidedAt"
+      "data.request.decidedAt",
+      "data.formToken"
     ],
     "response": {
       "status": 200,
