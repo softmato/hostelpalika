@@ -37,10 +37,10 @@ type CreateIn struct {
 	BillingCycle                                     *string
 	// A per-day stay (stayType DAILY): CheckOutDate is its check-out day,
 	// DailyRate the desk's own night rate (nil = Room types' daily rate).
-	Daily        bool
-	CheckOutDate *time.Time
-	DailyRate    *float64
-	UserResidentID, AdmissionFormID                  string
+	Daily                           bool
+	CheckOutDate                    *time.Time
+	DailyRate                       *float64
+	UserResidentID, AdmissionFormID string
 	// KeepDepositOffBill records the deposit as collected without billing it
 	// (`billDeposit: false`): it was paid before the hostel joined HostelPalika.
 	KeepDepositOffBill bool

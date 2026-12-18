@@ -32,7 +32,7 @@ type Quote struct {
 	StdRent                                                *float64
 	StandardRent                                           *float64 // standardRent: only when a special fee is set
 	FirstMonth                                             *FirstMonth
-	Stay                                                   *StayQuote // a per-day stay's quote (stayType DAILY)
+	Stay                                                   *StayQuote     // a per-day stay's quote (stayType DAILY)
 	RentDue                                                []RentDueMonth // only for a PaidThrough quote
 	rentDueAsked                                           bool
 }

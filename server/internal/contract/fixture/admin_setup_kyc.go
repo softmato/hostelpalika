@@ -12,13 +12,13 @@ import (
 // Quick sign-ups for the KYC cases: 40 owner, 41 a draft with nothing, 42 owner, 43 a
 // draft with every required step done, 44-49 that one's rows.
 var (
-	KycOwner    = gid(4, 40)
-	KycEmpty    = gid(4, 41)
-	KycOwner2   = gid(4, 42)
+	KycOwner  = gid(4, 40)
+	KycEmpty  = gid(4, 41)
+	KycOwner2 = gid(4, 42)
 	// UndoOwner took the owner's form by mistake: UndoDraft is an empty draft, so
 	// its sign-up can be undone (POST /hostel-admin/leave/undo-signup).
-	UndoOwner = gid(4, 131)
-	UndoDraft = gid(4, 132)
+	UndoOwner   = gid(4, 131)
+	UndoDraft   = gid(4, 132)
 	KycComplete = gid(4, 43)
 )
 

@@ -114,15 +114,6 @@ func runs(s string) []run {
 	return out
 }
 
-func hasDeva(s string) bool {
-	for _, r := range s {
-		if isDeva(r) {
-			return true
-		}
-	}
-	return false
-}
-
 func shapeDeva(text string, bold bool, size float64) (shaping.Output, *gofont.Face) {
 	face := mukta(bold)
 	rs := []rune(text)

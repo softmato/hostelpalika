@@ -78,40 +78,40 @@ func now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
 
 // Resident is the ResidentRecord this module reads.
 type Resident struct {
-	ID                   bson.ObjectID  `bson:"_id"`
-	AdmissionFee         *float64       `bson:"admissionFee"`
-	AdmissionFeeDiscount *float64       `bson:"admissionFeeDiscount"`
-	BillingCycle         *string        `bson:"billingCycle"`
-	BillFrom             *time.Time     `bson:"billFrom"`
-	CreatedAt            *time.Time     `bson:"createdAt"`
+	ID                   bson.ObjectID `bson:"_id"`
+	AdmissionFee         *float64      `bson:"admissionFee"`
+	AdmissionFeeDiscount *float64      `bson:"admissionFeeDiscount"`
+	BillingCycle         *string       `bson:"billingCycle"`
+	BillFrom             *time.Time    `bson:"billFrom"`
+	CreatedAt            *time.Time    `bson:"createdAt"`
 	// DailyRate is a per-day stay's rupees a night (Phase F); its check-out is LeavingOn.
-	DailyRate *float64 `bson:"dailyRate"`
-	DemoDataLabel        string         `bson:"demoDataLabel"`
-	DepositAmount        float64        `bson:"depositAmount"`
-	DetailsData          *string        `bson:"detailsData"`
-	Email                string         `bson:"email"`
-	FeeOverrideReason    string         `bson:"feeOverrideReason"`
-	FirstName            string         `bson:"firstName"`
-	Floor                *float64       `bson:"floor"`
-	HostelID             bson.ObjectID  `bson:"hostelId"`
-	IsDemoData           bool           `bson:"isDemoData"`
-	LastMonthCharge      *string        `bson:"lastMonthCharge"`
-	LastName             string         `bson:"lastName"`
-	LeavingOn            *time.Time     `bson:"leavingOn"`
-	LeavingReason        *string        `bson:"leavingReason"`
-	MonthlyFee           *float64       `bson:"monthlyFee"`
-	MoveInDate           time.Time      `bson:"moveInDate"`
-	MoveOutDate          *time.Time     `bson:"moveOutDate"`
-	Phone                string         `bson:"phone"`
-	PhotoAssetID         *bson.ObjectID `bson:"photoAssetId"`
-	ReferralCode         string         `bson:"referralCode"`
-	ResidentType         *string        `bson:"residentType"`
-	RoomID               *bson.ObjectID `bson:"roomId"`
-	RoomNumber           *string        `bson:"roomNumber"`
-	RoomType             string         `bson:"roomType"`
-	Status               string         `bson:"status"`
-	UpdatedAt            *time.Time     `bson:"updatedAt"`
-	UserID               *bson.ObjectID `bson:"userId"`
+	DailyRate         *float64       `bson:"dailyRate"`
+	DemoDataLabel     string         `bson:"demoDataLabel"`
+	DepositAmount     float64        `bson:"depositAmount"`
+	DetailsData       *string        `bson:"detailsData"`
+	Email             string         `bson:"email"`
+	FeeOverrideReason string         `bson:"feeOverrideReason"`
+	FirstName         string         `bson:"firstName"`
+	Floor             *float64       `bson:"floor"`
+	HostelID          bson.ObjectID  `bson:"hostelId"`
+	IsDemoData        bool           `bson:"isDemoData"`
+	LastMonthCharge   *string        `bson:"lastMonthCharge"`
+	LastName          string         `bson:"lastName"`
+	LeavingOn         *time.Time     `bson:"leavingOn"`
+	LeavingReason     *string        `bson:"leavingReason"`
+	MonthlyFee        *float64       `bson:"monthlyFee"`
+	MoveInDate        time.Time      `bson:"moveInDate"`
+	MoveOutDate       *time.Time     `bson:"moveOutDate"`
+	Phone             string         `bson:"phone"`
+	PhotoAssetID      *bson.ObjectID `bson:"photoAssetId"`
+	ReferralCode      string         `bson:"referralCode"`
+	ResidentType      *string        `bson:"residentType"`
+	RoomID            *bson.ObjectID `bson:"roomId"`
+	RoomNumber        *string        `bson:"roomNumber"`
+	RoomType          string         `bson:"roomType"`
+	Status            string         `bson:"status"`
+	UpdatedAt         *time.Time     `bson:"updatedAt"`
+	UserID            *bson.ObjectID `bson:"userId"`
 }
 
 func (r *Resident) name() string { return strings.TrimSpace(r.FirstName + " " + r.LastName) }
