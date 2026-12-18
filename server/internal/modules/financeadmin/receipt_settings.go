@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
 	"github.com/softmato/hostelpalika/server/internal/modules/opsscope"
@@ -36,7 +37,36 @@ func (h *Handler) readReceiptSettings(c *gin.Context, hostel bson.ObjectID) (ord
 	if err != nil {
 		return nil, err
 	}
-	return ordered.Map{{Key: "branch", Value: v.Branch}, {Key: "inherited", Value: v.Inherited}, {Key: "settings", Value: signerMap(v.Effective)}}, nil
+	branches := 0
+	if !v.Branch {
+		ids, err := h.branchIDs(c, hostel)
+		if err != nil {
+			return nil, err
+		}
+		branches = len(ids)
+	}
+	return ordered.Map{{Key: "branch", Value: v.Branch}, {Key: "branches", Value: branches}, {Key: "default", Value: v.Default}, {Key: "inherited", Value: v.Inherited},
+		{Key: "settings", Value: signerMap(v.Effective)}}, nil
+}
+
+// branchIDs are the main hostel's live branches.
+func (h *Handler) branchIDs(c *gin.Context, main bson.ObjectID) ([]bson.ObjectID, error) {
+	cur, err := h.DB.Collection("hostels").Find(c, bson.D{{Key: "parentHostelId", Value: main}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}},
+		options.Find().SetProjection(bson.D{{Key: "_id", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		ID bson.ObjectID `bson:"_id"`
+	}
+	if err := cur.All(c, &rows); err != nil {
+		return nil, err
+	}
+	ids := make([]bson.ObjectID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	return ids, nil
 }
 
 func (h *Handler) receiptScope(c *gin.Context, capability authz.Capability, requested string) (bson.ObjectID, bson.ObjectID, bool) {
@@ -87,6 +117,9 @@ func (h *Handler) putReceiptSettings(c *gin.Context) {
 	f := valid.NewForm(body)
 	requested, _ := f.Str("hostelId", valid.S{Opt: true})
 	inherit, _ := f.Bool("inherit", true, nil)
+	// On the main hostel: ALL puts it on every branch (they drop their own),
+	// THIS keeps every branch's receipt as it prints today.
+	scope, _ := f.Enum("scope", true, nil, "ALL", "THIS")
 	var name, title string
 	if !inherit {
 		name, _ = f.Str("signerName", valid.S{Trim: true, Max: 60})
@@ -100,10 +133,40 @@ func (h *Handler) putReceiptSettings(c *gin.Context) {
 	if !ok {
 		return
 	}
+	signerDoc := func(sg finance.Signer) bson.D {
+		return bson.D{{Key: "receipt", Value: bson.D{{Key: "signerName", Value: sg.Name}, {Key: "signerTitle", Value: sg.Title}}}}
+	}
 	if inherit {
 		err = h.upsertSettings(c, hostel, actor, bson.D{}, bson.D{{Key: "receipt", Value: ""}})
 	} else {
-		err = h.upsertSettings(c, hostel, actor, bson.D{{Key: "receipt", Value: bson.D{{Key: "signerName", Value: name}, {Key: "signerTitle", Value: title}}}}, nil)
+		var branches []bson.ObjectID
+		if v, verr := finance.ReceiptSignerFor(c, h.DB, hostel); verr != nil {
+			err = verr
+		} else if !v.Branch {
+			branches, err = h.branchIDs(c, hostel)
+		}
+		if err == nil && scope != "ALL" {
+			// THIS: a branch following the main hostel keeps what it prints now, as its own.
+			for _, b := range branches {
+				bv, berr := finance.ReceiptSignerFor(c, h.DB, b)
+				if berr != nil {
+					err = berr
+					break
+				}
+				if bv.Own == (finance.Signer{}) {
+					if err = h.upsertSettings(c, b, actor, signerDoc(bv.Effective), nil); err != nil {
+						break
+					}
+				}
+			}
+		}
+		if err == nil && scope == "ALL" && len(branches) > 0 {
+			_, err = h.DB.Collection("hostelsettings").UpdateMany(c, bson.D{{Key: "hostelId", Value: bson.D{{Key: "$in", Value: branches}}}},
+				bson.D{{Key: "$unset", Value: bson.D{{Key: "receipt", Value: ""}}}})
+		}
+		if err == nil {
+			err = h.upsertSettings(c, hostel, actor, signerDoc(finance.Signer{Name: name, Title: title}), nil)
+		}
 	}
 	if err != nil {
 		httpx.Fail(c, err)

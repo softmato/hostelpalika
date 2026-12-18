@@ -32,7 +32,15 @@ export async function saveMoneyRules(
 /** Bills & receipts: printed under the receipt's signature line. Empty = the staff member and "Received by". */
 export type ReceiptSettings = { signerName: string; signerTitle: string };
 /** A branch with none of its own shows (and prints) its main hostel's: `inherited`. */
-export type ReceiptSettingsView = { branch: boolean; inherited: boolean; settings: ReceiptSettings };
+export type ReceiptSettingsView = {
+  branch: boolean;
+  /** The main hostel's branches (0 on a branch): saving there asks "all branches?". */
+  branches: number;
+  /** Nothing saved: the main hostel's name over "Account Department". */
+  default: boolean;
+  inherited: boolean;
+  settings: ReceiptSettings;
+};
 
 const RECEIPT = "/hostel-admin/finance/receipt-settings";
 
@@ -40,7 +48,7 @@ export async function getReceiptSettings() {
   return unwrap(await api.get<ApiEnvelope<ReceiptSettingsView>>(RECEIPT));
 }
 
-export async function saveReceiptSettings(input: ReceiptSettings | { inherit: true }) {
+export async function saveReceiptSettings(input: (ReceiptSettings & { scope?: "ALL" | "THIS" }) | { inherit: true }) {
   return unwrap(await api.put<ApiEnvelope<ReceiptSettingsView>>(RECEIPT, input));
 }
 

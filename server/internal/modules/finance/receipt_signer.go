@@ -31,13 +31,19 @@ func storedSigner(ctx context.Context, db *mongo.Database, hostel bson.ObjectID)
 	return Signer{Name: s.Receipt.SignerName, Title: s.Receipt.SignerTitle}, nil
 }
 
+// DefaultSignerTitle sits under the hostel's name until the hostel writes its own.
+const DefaultSignerTitle = "Account Department"
+
 // SignerView is receiptSignerFor: the hostel's own signer, else (a branch that
-// set none) its main hostel's — the main hostel's style is every branch's default.
+// set none) its main hostel's, else the main hostel's name over "Account
+// Department" — so every receipt carries the hostel, and the form opens filled.
 type SignerView struct {
 	Effective Signer
 	Own       Signer
-	Branch    bool // the hostel is a branch
-	Inherited bool // a branch showing its main hostel's signer
+	Main      bson.ObjectID // the main hostel (itself when not a branch)
+	Branch    bool          // the hostel is a branch
+	Inherited bool          // a branch showing its main hostel's saved signer
+	Default   bool          // nothing saved: the hostel's own data
 }
 
 func ReceiptSignerFor(ctx context.Context, db *mongo.Database, hostel bson.ObjectID) (SignerView, error) {
@@ -46,19 +52,33 @@ func ReceiptSignerFor(ctx context.Context, db *mongo.Database, hostel bson.Objec
 		return SignerView{}, err
 	}
 	var h struct {
+		Name   string         `bson:"name"`
 		Parent *bson.ObjectID `bson:"parentHostelId"`
 	}
 	if err := db.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: hostel}},
-		options.FindOne().SetProjection(bson.D{{Key: "parentHostelId", Value: 1}})).Decode(&h); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "parentHostelId", Value: 1}})).Decode(&h); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return SignerView{}, err
 	}
-	v := SignerView{Effective: own, Own: own, Branch: h.Parent != nil}
-	if v.Branch && !own.set() {
-		main, err := storedSigner(ctx, db, *h.Parent)
-		if err != nil {
-			return SignerView{}, err
+	v := SignerView{Effective: own, Own: own, Main: hostel, Branch: h.Parent != nil}
+	mainName := h.Name
+	if v.Branch {
+		v.Main = *h.Parent
+		if !own.set() {
+			main, err := storedSigner(ctx, db, *h.Parent)
+			if err != nil {
+				return SignerView{}, err
+			}
+			v.Effective, v.Inherited = main, main.set()
 		}
-		v.Effective, v.Inherited = main, main.set()
+		var m struct {
+			Name string `bson:"name"`
+		}
+		if db.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: *h.Parent}}, options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}})).Decode(&m) == nil && m.Name != "" {
+			mainName = m.Name
+		}
+	}
+	if !v.Effective.set() {
+		v.Effective, v.Default = Signer{Name: mainName, Title: DefaultSignerTitle}, true
 	}
 	return v, nil
 }

@@ -314,7 +314,7 @@ function DaysAway({ onSaved, rules }: SectionProps) {
 
 const RECEIPT_ENDPOINT = "/api/v1/hostel-admin/finance/receipt-settings";
 type ReceiptSettings = { signerName: string; signerTitle: string };
-type ReceiptSettingsView = { branch: boolean; inherited: boolean; settings: ReceiptSettings };
+type ReceiptSettingsView = { branch: boolean; branches: number; default: boolean; inherited: boolean; settings: ReceiptSettings };
 
 /** The sample receipt as the server draws it, for the signer being typed. */
 function useReceiptPreview(value: ReceiptSettings) {
@@ -356,8 +356,10 @@ function ReceiptSigner() {
   const [draft, setDraft] = useState<ReceiptSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [asking, setAsking] = useState(false);
   const value = draft ?? view?.settings ?? { signerName: "", signerTitle: "" };
   const preview = useReceiptPreview(value);
+  const askBranches = Boolean(view && !view.branch && view.branches > 0);
 
   const send = async (body: Record<string, unknown>, done: string) => {
     setBusy(true);
@@ -366,6 +368,7 @@ function ReceiptSigner() {
       await browserApi(RECEIPT_ENDPOINT, { body: JSON.stringify(body), method: "PUT" });
       await resource.refreshAsync();
       setDraft(null);
+      setAsking(false);
       setMessage(done);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Not saved.");
@@ -377,17 +380,15 @@ function ReceiptSigner() {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div>
-        {view?.branch ? (
-          <p className="mb-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            {view.inherited
-              ? "This branch uses the main hostel's receipt. Save here to give it its own."
-              : "Set on the main hostel, it reaches every branch that has none of its own."}
-          </p>
-        ) : (
-          <p className="mb-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            Every branch uses this unless it sets its own.
-          </p>
-        )}
+        <p className="mb-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+          {view?.default
+            ? "Filled from your hostel. Change it and save to make it yours."
+            : view?.branch
+              ? view.inherited
+                ? "This branch uses the main hostel's receipt. Save here to give it its own."
+                : "This branch has its own receipt."
+              : "Every branch uses this unless it sets its own."}
+        </p>
         <SettingRow note="Under the signature line. Empty: the staff member who took the money." title="Name">
           <input
             aria-label="Name under the signature"
@@ -409,12 +410,31 @@ function ReceiptSigner() {
           />
         </SettingRow>
         <div className="flex flex-wrap gap-2 pt-4">
-          <Button disabled={busy || !draft} onClick={() => void send(value, "Receipt saved.")} size="sm">
-            Save receipt
-          </Button>
-          {view?.branch && !view.inherited && (view.settings.signerName || view.settings.signerTitle) ? (
+          {asking ? (
+            <>
+              <span className="w-full text-sm font-medium">Save this for all {view?.branches} branches too?</span>
+              <Button disabled={busy} onClick={() => void send({ ...value, scope: "ALL" }, "Saved for the main hostel and every branch.")} size="sm">
+                All branches
+              </Button>
+              <Button disabled={busy} onClick={() => void send({ ...value, scope: "THIS" }, "Saved for the main hostel only.")} size="sm" variant="outline">
+                Only main hostel
+              </Button>
+              <Button disabled={busy} onClick={() => setAsking(false)} size="sm" variant="ghost">
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              disabled={busy || !(draft || view?.default)}
+              onClick={() => (askBranches ? setAsking(true) : void send(value, "Receipt saved."))}
+              size="sm"
+            >
+              Save receipt
+            </Button>
+          )}
+          {view?.branch && !view.inherited && !view.default ? (
             <Button disabled={busy} onClick={() => void send({ inherit: true }, "Using the main hostel's receipt.")} size="sm" variant="outline">
-              Use main hostel&apos;s
+              Use main hostel&apos;s details
             </Button>
           ) : null}
         </div>

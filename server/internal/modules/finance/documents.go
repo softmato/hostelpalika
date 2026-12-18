@@ -215,6 +215,8 @@ type BillInput struct {
 	Older        int64 // left on earlier bills
 	OlderLabel   string
 	Status       string
+	// Signer is Bills & receipts' signer (the hostel's name and "Account Department" by default).
+	Signer Signer
 }
 
 // RenderBillDoc is the bill: what is owed, by when, and what it is for.
@@ -309,6 +311,15 @@ func RenderBillDoc(in BillInput, h *pdf.Letterhead) ([]byte, error) {
 	ww := d.Width(word, pdf.SansHeavy, 11) + 20
 	d.RoundRect(right-ww, y-6, ww, 20, 6, &color, 1.6, nil)
 	d.Text(right-ww+10, y, word, pdf.SansHeavy, 11, color)
+
+	// The hostel's signature line, as on its receipts — clear of the How to pay box.
+	if sy := y - 58; in.Signer.Name != "" && sy > 140 {
+		d.Line(right-170, sy+12, right, sy+12, 0.7, pdf.Faint)
+		d.Text(right-d.Width(in.Signer.Name, pdf.SansSemi, 9), sy, in.Signer.Name, pdf.SansSemi, 9, pdf.Body)
+		if in.Signer.Title != "" {
+			d.Text(right-d.Width(in.Signer.Title, pdf.Sans, 7.6), sy-11, in.Signer.Title, pdf.Sans, 7.6, pdf.Muted)
+		}
+	}
 
 	// How to pay.
 	if due > 0 {
@@ -424,6 +435,9 @@ func renderBill(ctx context.Context, db *mongo.Database, filter bson.D) ([]byte,
 	name := "bill-" + inv.ID.Hex()
 	if in.Number != "" {
 		name = "bill-" + in.Number
+	}
+	if v, err := ReceiptSignerFor(ctx, db, inv.HostelID); err == nil {
+		in.Signer = v.Effective
 	}
 	out, err := RenderBillDoc(in, h)
 	return out, name, err

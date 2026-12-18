@@ -53,7 +53,7 @@ func TestDocumentSamples(t *testing.T) {
 		},
 		"bill.pdf": func() ([]byte, error) {
 			return RenderBillDoc(BillInput{Number: "RUP-482K-9", IssuedAt: at, DueDate: &due, ResidentName: "Umang Khadka", Room: "Room 105, Triple Sharing", CoversFrom: &from, CoversTo: &to,
-				Lines: []LedgerLine{{Amount: 16000, Description: "Rent — Poush 2083"}, {Amount: 3000, Description: "Mess"}}, Total: 19000, Older: 4345, OlderLabel: "Mangsir 2083"}, branded)
+				Lines: []LedgerLine{{Amount: 16000, Description: "Rent — Poush 2083"}, {Amount: 3000, Description: "Mess"}}, Total: 19000, Older: 4345, OlderLabel: "Mangsir 2083", Signer: Signer{Name: "WOW GROUP", Title: "Account Department"}}, branded)
 		},
 		"statement.pdf": func() ([]byte, error) {
 			p1, p2, p3 := "2083-09", "2083-08", "2083-07"

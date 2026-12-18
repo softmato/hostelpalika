@@ -430,7 +430,9 @@ function ReceiptSigner() {
   const saved = useResource(query.load, { cacheKey: query.key, topics: query.topics });
   const [draft, setDraft] = useState<{ signerName: string; signerTitle: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const view = saved.data;
+  const askBranches = Boolean(view && !view.branch && view.branches > 0);
   const value = draft ?? view?.settings ?? { signerName: "", signerTitle: "" };
   // The preview follows the typing, a moment behind it.
   const [shown, setShown] = useState(value);
@@ -446,6 +448,7 @@ function ReceiptSigner() {
         toastSuccess(done);
         await saved.refresh();
         setDraft(null);
+        setAsking(false);
       })
       .catch((error) => toastError("Not saved", readApiError(error)))
       .finally(() => setBusy(false));
@@ -456,11 +459,13 @@ function ReceiptSigner() {
       <SectionHeader subtitle="Printed under the signature" title="Receipts" />
       <Card className="gap-3">
         <Text variant="caption">
-          {view?.branch
-            ? view.inherited
-              ? "This branch uses the main hostel's receipt. Save here to give it its own."
-              : "Set on the main hostel, it reaches every branch that has none of its own."
-            : "Every branch uses this unless it sets its own."}
+          {view?.default
+            ? "Filled from your hostel. Change it and save to make it yours."
+            : view?.branch
+              ? view.inherited
+                ? "This branch uses the main hostel's receipt. Save here to give it its own."
+                : "This branch has its own receipt."
+              : "Every branch uses this unless it sets its own."}
         </Text>
         <Input
           hint="Empty: the staff member who took the money."
@@ -483,15 +488,35 @@ function ReceiptSigner() {
           label="Sample receipt"
           read={() => receiptPreviewBase64({ signerName: shown.signerName.trim(), signerTitle: shown.signerTitle.trim() })}
         />
-        <Button
-          disabled={!draft}
-          label="Save"
-          loading={busy}
-          onPress={() => send({ signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Receipt saved")}
-          variant="secondary"
-        />
-        {view?.branch && !view.inherited && (view.settings.signerName || view.settings.signerTitle) ? (
-          <Button disabled={busy} label="Use main hostel's" onPress={() => send({ inherit: true }, "Using the main hostel's receipt")} variant="outline" />
+        {asking ? (
+          <>
+            <Text className="font-semibold">Save this for all {view?.branches} branches too?</Text>
+            <Button
+              label="All branches"
+              loading={busy}
+              onPress={() => send({ scope: "ALL", signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Saved for every branch")}
+            />
+            <Button
+              disabled={busy}
+              label="Only main hostel"
+              onPress={() => send({ scope: "THIS", signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Saved for the main hostel")}
+              variant="outline"
+            />
+            <Button disabled={busy} label="Cancel" onPress={() => setAsking(false)} variant="ghost" />
+          </>
+        ) : (
+          <Button
+            disabled={!(draft || view?.default)}
+            label="Save"
+            loading={busy}
+            onPress={() =>
+              askBranches ? setAsking(true) : send({ signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Receipt saved")
+            }
+            variant="secondary"
+          />
+        )}
+        {view?.branch && !view.inherited && !view.default ? (
+          <Button disabled={busy} label="Use main hostel's details" onPress={() => send({ inherit: true }, "Using the main hostel's receipt")} variant="outline" />
         ) : null}
       </Card>
     </View>
