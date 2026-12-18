@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"context"
+	_ "embed"
 	"strings"
 	"unicode"
 
@@ -146,6 +147,9 @@ func (d *Doc) DrawHead(h *Letterhead, left, right, top, logo float64, nameSize f
 	return rule
 }
 
+//go:embed brand/hp-mark.png
+var hpMark []byte
+
 // DrawFoot is the line along the bottom: note at the left (one or two lines),
 // the page label, and the HostelPalika mark at the right.
 func (d *Doc) DrawFoot(left, right, y float64, note []string, page string) {
@@ -153,14 +157,14 @@ func (d *Doc) DrawFoot(left, right, y float64, note []string, page string) {
 	for i, l := range note {
 		d.Text(left, y+4-float64(i)*10.5, d.Fit(l, right-left-150, Sans, 7.2), Sans, 7.2, Faint)
 	}
-	mw := d.Width("Hostel", SansBold, 7.6) + d.Width("Palika", SansBold, 7.6) + 14
+	// The real HP mark (apps/web/public/brand/hostelpalika-mark.png, 180 px wide), 10 pt tall.
+	const markW, markH = 15.6, 10.0
+	mw := d.Width("Hostel", SansBold, 7.6) + d.Width("Palika", SansBold, 7.6) + markW + 4
 	mx := right - mw
-	d.RoundRect(mx, y+1.5, 10, 10, 2.2, nil, 0, &Green)
-	d.Line(mx+3, y+3.8, mx+3, y+9.2, 1.2, White)
-	d.Line(mx+7, y+3.8, mx+7, y+9.2, 1.2, White)
-	d.Line(mx+3, y+6.5, mx+7, y+6.5, 1.2, White)
-	d.Text(mx+14, y+4, "Hostel", SansBold, 7.6, Muted)
-	d.Text(mx+14+d.Width("Hostel", SansBold, 7.6), y+4, "Palika", SansBold, 7.6, Green)
+	_ = d.PNG(hpMark, mx, y+1.5, markW, markH)
+	tx := mx + markW + 4
+	d.Text(tx, y+4, "Hostel", SansBold, 7.6, Muted)
+	d.Text(tx+d.Width("Hostel", SansBold, 7.6), y+4, "Palika", SansBold, 7.6, Green)
 	if page != "" {
 		d.Text(mx-18-d.Width(page, SansSemi, 7.5), y+4, page, SansSemi, 7.5, Muted)
 	}

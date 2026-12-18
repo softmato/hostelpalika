@@ -31,16 +31,32 @@ export async function saveMoneyRules(
 
 /** Bills & receipts: printed under the receipt's signature line. Empty = the staff member and "Received by". */
 export type ReceiptSettings = { signerName: string; signerTitle: string };
+/** A branch with none of its own shows (and prints) its main hostel's: `inherited`. */
+export type ReceiptSettingsView = { branch: boolean; inherited: boolean; settings: ReceiptSettings };
+
+const RECEIPT = "/hostel-admin/finance/receipt-settings";
 
 export async function getReceiptSettings() {
-  return unwrap(await api.get<ApiEnvelope<{ settings: ReceiptSettings }>>("/hostel-admin/finance/receipt-settings")).settings;
+  return unwrap(await api.get<ApiEnvelope<ReceiptSettingsView>>(RECEIPT));
 }
 
-export async function saveReceiptSettings(input: ReceiptSettings) {
-  return unwrap(await api.put<ApiEnvelope<{ settings: ReceiptSettings }>>("/hostel-admin/finance/receipt-settings", input)).settings;
+export async function saveReceiptSettings(input: ReceiptSettings | { inherit: true }) {
+  return unwrap(await api.put<ApiEnvelope<ReceiptSettingsView>>(RECEIPT, input));
 }
 
-export const receiptSettingsQuery = (): Query<ReceiptSettings> =>
+/** The sample receipt the server draws for this signer, as base64 for `PdfPreview`. */
+export async function receiptPreviewBase64(signer: ReceiptSettings): Promise<string | null> {
+  const blob = (await api.get<Blob>(`${RECEIPT}/preview`, { params: signer, responseType: "blob" })).data;
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? null);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+export const receiptSettingsQuery = (): Query<ReceiptSettingsView> =>
   defineQuery("admin:receipt-settings", [REALTIME_TOPIC.PAYMENTS], getReceiptSettings);
 
 export const moneyRulesQuery = (): Query<MoneyRules> =>

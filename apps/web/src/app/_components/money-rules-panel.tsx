@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 
@@ -18,7 +18,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
-import { browserApi } from "@/lib/browser-api";
+import { apiUrl } from "@/lib/api-url";
+import { browserApi, workspaceSlug } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
 import { cn } from "@/lib/utils";
 import {
@@ -313,24 +314,59 @@ function DaysAway({ onSaved, rules }: SectionProps) {
 
 const RECEIPT_ENDPOINT = "/api/v1/hostel-admin/finance/receipt-settings";
 type ReceiptSettings = { signerName: string; signerTitle: string };
+type ReceiptSettingsView = { branch: boolean; inherited: boolean; settings: ReceiptSettings };
 
-/** What a resident's receipt prints under its signature line. Empty = the staff member and "Received by". */
+/** The sample receipt as the server draws it, for the signer being typed. */
+function useReceiptPreview(value: ReceiptSettings) {
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let url: string | null = null;
+    let live = true;
+    const timer = window.setTimeout(async () => {
+      const query = new URLSearchParams({ signerName: value.signerName, signerTitle: value.signerTitle });
+      const slug = workspaceSlug();
+      const response = await fetch(apiUrl(`${RECEIPT_ENDPOINT}/preview?${query}`), {
+        credentials: "include",
+        headers: slug ? { "x-hostel-id": decodeURIComponent(slug) } : undefined,
+      }).catch(() => null);
+      if (!live || !response?.ok) return;
+      url = URL.createObjectURL(await response.blob());
+      if (live) setSrc(url);
+    }, 450);
+
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [value.signerName, value.signerTitle]);
+
+  return src;
+}
+
+/**
+ * What a resident's receipt prints under its signature line. A branch with
+ * none of its own follows its main hostel, so setting it once on the main
+ * hostel sets every branch.
+ */
 function ReceiptSigner() {
-  const resource = usePortalResource<{ settings: ReceiptSettings }>(RECEIPT_ENDPOINT);
-  const saved = resource.data?.settings;
+  const resource = usePortalResource<ReceiptSettingsView>(RECEIPT_ENDPOINT);
+  const view = resource.data;
   const [draft, setDraft] = useState<ReceiptSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const value = draft ?? saved ?? { signerName: "", signerTitle: "" };
+  const value = draft ?? view?.settings ?? { signerName: "", signerTitle: "" };
+  const preview = useReceiptPreview(value);
 
-  const save = async () => {
+  const send = async (body: Record<string, unknown>, done: string) => {
     setBusy(true);
     setMessage("");
     try {
-      await browserApi(RECEIPT_ENDPOINT, { body: JSON.stringify(value), method: "PUT" });
+      await browserApi(RECEIPT_ENDPOINT, { body: JSON.stringify(body), method: "PUT" });
       await resource.refreshAsync();
       setDraft(null);
-      setMessage("Receipt saved.");
+      setMessage(done);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Not saved.");
     } finally {
@@ -339,41 +375,62 @@ function ReceiptSigner() {
   };
 
   return (
-    <>
-      <SettingRow note="Under the signature line. Empty: the staff member who took the money." title="Name">
-        <input
-          aria-label="Name under the signature"
-          className={cn(INPUT, "w-64")}
-          maxLength={60}
-          onChange={(event) => setDraft({ ...value, signerName: event.target.value })}
-          placeholder="e.g. WOW GROUP"
-          value={value.signerName}
-        />
-      </SettingRow>
-      <SettingRow note='Under the name. Empty: "Received by".' title="Title">
-        <input
-          aria-label="Title under the name"
-          className={cn(INPUT, "w-64")}
-          maxLength={40}
-          onChange={(event) => setDraft({ ...value, signerTitle: event.target.value })}
-          placeholder="e.g. Account Department"
-          value={value.signerTitle}
-        />
-      </SettingRow>
-      <figure className="mt-5 flex max-w-lg justify-end rounded-xl border border-border bg-card px-5 py-6">
-        <div className="w-48 text-right">
-          <div className="mb-1.5 h-px bg-border" />
-          <p className="text-sm font-semibold">{value.signerName || "Staff member's name"}</p>
-          <p className="text-xs text-muted-foreground">{value.signerTitle || "Received by"}</p>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div>
+        {view?.branch ? (
+          <p className="mb-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            {view.inherited
+              ? "This branch uses the main hostel's receipt. Save here to give it its own."
+              : "Set on the main hostel, it reaches every branch that has none of its own."}
+          </p>
+        ) : (
+          <p className="mb-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+            Every branch uses this unless it sets its own.
+          </p>
+        )}
+        <SettingRow note="Under the signature line. Empty: the staff member who took the money." title="Name">
+          <input
+            aria-label="Name under the signature"
+            className={cn(INPUT, "w-64")}
+            maxLength={60}
+            onChange={(event) => setDraft({ ...value, signerName: event.target.value })}
+            placeholder="e.g. WOW GROUP"
+            value={value.signerName}
+          />
+        </SettingRow>
+        <SettingRow note='Under the name. Empty: "Received by".' title="Title">
+          <input
+            aria-label="Title under the name"
+            className={cn(INPUT, "w-64")}
+            maxLength={40}
+            onChange={(event) => setDraft({ ...value, signerTitle: event.target.value })}
+            placeholder="e.g. Account Department"
+            value={value.signerTitle}
+          />
+        </SettingRow>
+        <div className="flex flex-wrap gap-2 pt-4">
+          <Button disabled={busy || !draft} onClick={() => void send(value, "Receipt saved.")} size="sm">
+            Save receipt
+          </Button>
+          {view?.branch && !view.inherited && (view.settings.signerName || view.settings.signerTitle) ? (
+            <Button disabled={busy} onClick={() => void send({ inherit: true }, "Using the main hostel's receipt.")} size="sm" variant="outline">
+              Use main hostel&apos;s
+            </Button>
+          ) : null}
         </div>
-      </figure>
-      <div className="pt-4">
-        <Button disabled={busy || !draft} onClick={() => void save()} size="sm">
-          Save receipt
-        </Button>
+        {message ? <p className="pt-3 text-xs text-muted-foreground">{message}</p> : null}
       </div>
-      {message ? <p className="pt-3 text-xs text-muted-foreground">{message}</p> : null}
-    </>
+      <figure className="overflow-hidden rounded-xl border border-border bg-white">
+        <figcaption className="border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Sample receipt
+        </figcaption>
+        {preview ? (
+          <iframe className="aspect-[1.414] w-full" src={`${preview}#toolbar=0&navpanes=0&view=FitH`} title="Sample receipt" />
+        ) : (
+          <div className="aspect-[1.414] w-full animate-pulse bg-muted/40" />
+        )}
+      </figure>
+    </div>
   );
 }
 

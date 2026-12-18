@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { OpeningBalanceForm } from "@/components/manage/kyc-setup-steps";
+import { PdfPreview } from "@/components/receipt-preview";
 import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
@@ -29,6 +30,7 @@ import {
   type LeaveRule,
   type MoneyRules,
   moneyRulesQuery,
+  receiptPreviewBase64,
   receiptSettingsQuery,
   saveMoneyRules,
   saveReceiptSettings,
@@ -418,18 +420,48 @@ function DaysAway({ onSaved, saved }: { onSaved: () => Promise<void> | void; sav
   );
 }
 
-/** What a resident's receipt prints under its signature line ("WOW GROUP" / "Account Department"). */
+/**
+ * What a resident's receipt prints under its signature line ("WOW GROUP" /
+ * "Account Department"), with the sample receipt the server draws for it. A
+ * branch with none of its own follows its main hostel.
+ */
 function ReceiptSigner() {
   const query = receiptSettingsQuery();
   const saved = useResource(query.load, { cacheKey: query.key, topics: query.topics });
   const [draft, setDraft] = useState<{ signerName: string; signerTitle: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const value = draft ?? saved.data ?? { signerName: "", signerTitle: "" };
+  const view = saved.data;
+  const value = draft ?? view?.settings ?? { signerName: "", signerTitle: "" };
+  // The preview follows the typing, a moment behind it.
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(value), 600);
+    return () => clearTimeout(timer);
+  }, [value.signerName, value.signerTitle]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = (input: Parameters<typeof saveReceiptSettings>[0], done: string) => {
+    setBusy(true);
+    void saveReceiptSettings(input)
+      .then(async () => {
+        toastSuccess(done);
+        await saved.refresh();
+        setDraft(null);
+      })
+      .catch((error) => toastError("Not saved", readApiError(error)))
+      .finally(() => setBusy(false));
+  };
 
   return (
     <View>
       <SectionHeader subtitle="Printed under the signature" title="Receipts" />
       <Card className="gap-3">
+        <Text variant="caption">
+          {view?.branch
+            ? view.inherited
+              ? "This branch uses the main hostel's receipt. Save here to give it its own."
+              : "Set on the main hostel, it reaches every branch that has none of its own."
+            : "Every branch uses this unless it sets its own."}
+        </Text>
         <Input
           hint="Empty: the staff member who took the money."
           label="Name"
@@ -446,23 +478,21 @@ function ReceiptSigner() {
           placeholder="e.g. Account Department"
           value={value.signerTitle}
         />
+        <PdfPreview
+          key={`${shown.signerName}|${shown.signerTitle}`}
+          label="Sample receipt"
+          read={() => receiptPreviewBase64({ signerName: shown.signerName.trim(), signerTitle: shown.signerTitle.trim() })}
+        />
         <Button
           disabled={!draft}
           label="Save"
           loading={busy}
-          onPress={() => {
-            setBusy(true);
-            void saveReceiptSettings({ signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() })
-              .then(async () => {
-                toastSuccess("Receipt saved");
-                await saved.refresh();
-                setDraft(null);
-              })
-              .catch((error) => toastError("Not saved", readApiError(error)))
-              .finally(() => setBusy(false));
-          }}
+          onPress={() => send({ signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Receipt saved")}
           variant="secondary"
         />
+        {view?.branch && !view.inherited && (view.settings.signerName || view.settings.signerTitle) ? (
+          <Button disabled={busy} label="Use main hostel's" onPress={() => send({ inherit: true }, "Using the main hostel's receipt")} variant="outline" />
+        ) : null}
       </Card>
     </View>
   );
