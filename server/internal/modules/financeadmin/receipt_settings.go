@@ -74,6 +74,11 @@ func (h *Handler) getReceiptSettings(c *gin.Context) {
 // putReceiptSettings saves this hostel's signer; `inherit: true` drops a
 // branch's own so it follows its main hostel again.
 func (h *Handler) putReceiptSettings(c *gin.Context) {
+	// Who first: an anonymous write is a 401, never a 422 about its body.
+	if _, err := h.Guards.RequireHostelCapability(c, "manageFeeSchedule"); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	body, err := valid.Body(c)
 	if err != nil {
 		httpx.Fail(c, err)
