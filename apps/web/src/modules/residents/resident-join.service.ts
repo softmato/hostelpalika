@@ -666,6 +666,9 @@ export async function addJoinRequest(
     const added = await addScannedExistingResident(
       hostelId,
       {
+        // Joining money is the Check screen's terms, billed by the caller.
+        admissionDue: 0,
+        depositDue: 0,
         depositPaid,
         email: request.email,
         fullName: request.fullName,

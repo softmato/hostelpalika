@@ -20,6 +20,8 @@ const noticeSchema = new Schema(
       enum: ["ALL", "RESIDENTS", "GUARDIANS"],
       type: String,
     },
+    /** Only residents on these floors see it (`Resident.floor`); empty = every floor. */
+    floors: { default: [], type: [Number] },
     publishedAt: { default: Date.now, type: Date },
     expiresAt: Date,
     createdBy: { ref: "User", type: Schema.Types.ObjectId },

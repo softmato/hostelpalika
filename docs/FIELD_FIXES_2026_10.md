@@ -72,6 +72,19 @@ recorded a date and the leaving month was never worked out.
     room first). The resident's own request never asks — the hostel decides the room.
   - App "Add as existing resident" toggle: room sent with the add, checked before anyone is
     added (was set afterwards).
+- ☑ **3.11** (2026-12-18) **Floor names everywhere**: a floor's title is renamed in place
+  (web: click the name; app: Rename sheet). `HostelSettings.floorNames`; rooms page, room
+  pickers, the resident's My room, room-change notices all show it. Raw exports keep the number.
+- ☑ **3.12** **Floor order**: drag a floor by its grip (web: every card folds to its header
+  while one is held, green bar marks the drop; arrow keys on the grip move it), app: Floor
+  order sheet (hold-drag a row, or its up/down buttons). `HostelSettings.floorOrder`,
+  `PUT /hostel-admin/rooms/floor-order {floors}`; layout sends `floorOrder` once set.
+- ☑ **3.13** **Rooms not for residents**: `HostelRoom.usedAs` (Office room, Staff room,
+  Canteen, Kitchen, Store room, or the owner's words). Set from the room's dialog/sheet
+  ("Used for"); refused while anyone lives there. Its beds are never free: excluded from
+  type counts (listing vacancy, capacity), totals, every room picker (Register, Check, scan
+  desk, join requests, existing-residents sheet and file), and `resolveRoom` refuses it
+  (`ROOM_NOT_FOR_RESIDENTS`) — TS and Go.
 
 ## 4. Opening balance (item 2)
 

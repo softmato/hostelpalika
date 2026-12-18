@@ -18,11 +18,18 @@ export type Room = {
   /** `due`, `photo` and `since` come with the staff layout; absent before that deploy. */
   residents: { due?: number; id: string; name: string; photo?: string | null; since?: string | null }[];
   roomType: string;
+  /** Set = not for residents: what the room is used as (Office room, Kitchen…). Never offered to a resident. */
+  usedAs?: string;
 };
+
+/** Floor names and the owner's floor order, as the layout carries them. */
+export type FloorPlanNames = { floorNames?: Record<string, string>; floorOrder?: number[] };
 
 export type RoomLayout = {
   /** Owner-chosen floor names by floor number; absent until one is named. */
   floorNames?: Record<string, string>;
+  /** The floors top to bottom as the owner dragged them; absent = number order. */
+  floorOrder?: number[];
   pendingRequests: number;
   rooms: Room[];
   roomTypes: string[];
@@ -45,6 +52,8 @@ export type RoomRequest = {
 
 export type MyRoom = {
   current: { floor: number | null; number: string | null; roomType: string } | null;
+  /** The owner's floor names, only when there are any. */
+  floorNames?: Record<string, string>;
   freeRooms: Omit<Room, "residents">[];
   request: {
     createdAt: string;
@@ -68,22 +77,32 @@ export function floorLabel(floor: number) {
   return `${floor}${suffix} floor`;
 }
 
+/** The owner's name for a floor, else its ordinal. */
+export function floorTitle(floor: number, names?: Record<string, string> | null) {
+  return names?.[String(floor)] || floorLabel(floor);
+}
+
 /** "Room 204 · 2nd floor", or null when they have no room. */
-export function roomLine(room: { floor?: number | null; number?: string | null } | null | undefined) {
+export function roomLine(room: { floor?: number | null; number?: string | null } | null | undefined, names?: Record<string, string> | null) {
   if (!room?.number) return null;
 
   return room.floor === null || room.floor === undefined
     ? `Room ${room.number}`
-    : `Room ${room.number} · ${floorLabel(room.floor)}`;
+    : `Room ${room.number} · ${floorTitle(room.floor, names)}`;
 }
 
-/** Rooms grouped by floor, lowest first. */
-export function byFloor<T extends { floor: number }>(rooms: T[]): { floor: number; rooms: T[] }[] {
+/** Rooms grouped by floor: the owner's dragged order first, any floor not in it after, lowest first. */
+export function byFloor<T extends { floor: number }>(rooms: T[], order?: number[] | null): { floor: number; rooms: T[] }[] {
   const floors = new Map<number, T[]>();
 
   for (const room of rooms) floors.set(room.floor, [...(floors.get(room.floor) ?? []), room]);
 
-  return [...floors.entries()].sort(([a], [b]) => a - b).map(([floor, list]) => ({ floor, rooms: list }));
+  const rank = (floor: number) => {
+    const at = order?.indexOf(floor) ?? -1;
+    return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+  };
+
+  return [...floors.entries()].sort(([a], [b]) => rank(a) - rank(b) || a - b).map(([floor, list]) => ({ floor, rooms: list }));
 }
 
 /**
@@ -113,7 +132,8 @@ export async function addRooms(input: { beds: number; floor: number; numbers: st
 
 export async function updateRoom(
   id: string,
-  input: { beds?: number; floor?: number; number?: string; roomType?: string },
+  /** `usedAs`: what the room is used as instead of residents; "" gives it back to residents. */
+  input: { beds?: number; floor?: number; number?: string; roomType?: string; usedAs?: string },
 ) {
   return unwrap(await api.patch<ApiEnvelope<RoomLayout>>(`/hostel-admin/rooms/${id}`, input));
 }
@@ -141,6 +161,11 @@ export async function deleteRooms(ids: string[]) {
   const failed = settled.find((result) => result.status === "rejected");
   if (failed) throw (failed as PromiseRejectedResult).reason;
   return layout;
+}
+
+/** Saves the floors top to bottom as the owner dragged them; the web reads the same order. */
+export async function setFloorOrder(floors: number[]) {
+  return unwrap(await api.put<ApiEnvelope<RoomLayout>>("/hostel-admin/rooms/floor-order", { floors }));
 }
 
 /** Name a floor; an empty name puts its ordinal back. */

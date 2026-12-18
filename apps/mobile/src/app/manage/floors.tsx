@@ -137,7 +137,7 @@ export default function FloorsScreen() {
                   {index > 0 ? <RowDivider /> : null}
                   <Text variant="label">{request.resident.name}</Text>
                   <Text variant="caption">
-                    {`${roomLine(request.from) ?? "No room"}  →  ${roomLine(request.to) ?? "a room no longer here"}`}
+                    {`${roomLine(request.from, data.floorNames) ?? "No room"}  →  ${roomLine(request.to, data.floorNames) ?? "a room no longer here"}`}
                     {request.note ? `\n“${request.note}”` : ""}
                   </Text>
                   <View className="flex-row gap-2">
@@ -192,6 +192,7 @@ export default function FloorsScreen() {
         {assign ? (
           <RoomPicker
             onChange={(room) => place(assign, room)}
+            plan={data}
             roomType={assign.roomType}
             rooms={data.rooms}
             value={null}

@@ -1,10 +1,9 @@
 "use client";
 
-import { AlertTriangle, Bell, Megaphone, Send } from "@/components/icons";
-import { memo, useCallback, useMemo, useState, type FormEvent } from "react";
+import { AlertTriangle, Megaphone, Send } from "@/components/icons";
+import { memo, useMemo, useState } from "react";
 
-import { EmptyState, Input, Select, TextArea } from "@/app/_components/shared-ui";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState } from "@/app/_components/shared-ui";
 import {
   EmptyInline,
   PortalPageHeader,
@@ -13,29 +12,18 @@ import {
   SoftBadge,
 } from "@/app/_components/portal-dashboard-ui";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
-import { browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
-import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
+import { usePortalResource } from "@/lib/portal-query";
 
-import { field, optionalField, type Notice } from "./hostel-admin-shared";
+import { type Notice } from "./hostel-admin-shared";
 import { HostelAdminNoticePushes } from "./hostel-admin-notice-pushes";
 import { HostelAdminNotificationsPageContent } from "./hostel-admin-notifications-page";
 
-const CATEGORIES = [
-  "GENERAL",
-  "URGENT",
-  "EVENT",
-  "RULE",
-  "MAINTENANCE",
-  "PAYMENT",
-  "FOOD",
-];
-
 export const HostelAdminNoticesPage = memo(function HostelAdminNoticesPage() {
-  const [actionMessage, setActionMessage] = useState("");
-  const [creating, setCreating] = useState(false);
+  // Bumped by the header buttons; each section opens its own composer.
+  const [newNotice, setNewNotice] = useState(0);
+  const [newMessage, setNewMessage] = useState(0);
   const workspaceHref = useWorkspaceHref();
-  const invalidate = useInvalidateResources();
   const noticesResource = usePortalResource<{ notices: Notice[] }>(
     hostelAdminEndpoints.notices,
     { errorMessage: "Could not load notices." },
@@ -46,49 +34,25 @@ export const HostelAdminNoticesPage = memo(function HostelAdminNoticesPage() {
     [noticesResource.data],
   );
   const state = noticesResource.state;
-  const message = actionMessage || noticesResource.message;
-
-  const handleCreateNotice = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      const formElement = event.currentTarget;
-      const form = new FormData(formElement);
-
-      try {
-        await browserApi(hostelAdminEndpoints.notices, {
-          body: JSON.stringify({
-            category: field(form, "category"),
-            content: field(form, "content"),
-            expiresAt: optionalField(form, "expiresAt"),
-            isUrgent: form.get("isUrgent") === "on",
-            title: field(form, "title"),
-          }),
-          method: "POST",
-        });
-        formElement.reset();
-        setCreating(false);
-        setActionMessage("Notice published — residents notified.");
-        invalidate(hostelAdminEndpoints.notices);
-      } catch (error) {
-        setActionMessage(
-          error instanceof Error ? error.message : "Could not publish notice.",
-        );
-      }
-    },
-    [invalidate],
-  );
+  const message = noticesResource.message;
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-5">
       <PortalPageHeader
         actions={
-          <RoleButton className="h-9 rounded-xl" onClick={() => setCreating(true)} tone="admin" type="button">
-            <Megaphone className="size-4" />
-            New notice
-          </RoleButton>
+          <>
+            <RoleButton className="h-9 rounded-xl" onClick={() => setNewMessage((n) => n + 1)} tone="admin" type="button" variant="outline">
+              <Send className="size-4" />
+              Message
+            </RoleButton>
+            <RoleButton className="h-9 rounded-xl" onClick={() => setNewNotice((n) => n + 1)} tone="admin" type="button">
+              <Megaphone className="size-4" />
+              New notice
+            </RoleButton>
+          </>
         }
         breadcrumb={[{ href: workspaceHref("/hostel-admin"), label: "Home" }, "Notices"]}
-        description="Announcements residents get by email and in the app."
+        description="On the board and residents' phones — now, later, or by day and floor."
         title="Notices"
       />
       {message ? (
@@ -97,11 +61,11 @@ export const HostelAdminNoticesPage = memo(function HostelAdminNoticesPage() {
         </div>
       ) : null}
 
-      <HostelAdminNoticePushes />
-      <HostelAdminNotificationsPageContent />
+      <HostelAdminNoticePushes composeKey={newNotice} />
+      <HostelAdminNotificationsPageContent composeKey={newMessage} />
 
       <div>
-        <SectionCard title={`Published · ${notices.length}`}>
+        <SectionCard title={`On the board · ${notices.length}`}>
           {state === "loading" ? (
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, index) => (
@@ -154,38 +118,6 @@ export const HostelAdminNoticesPage = memo(function HostelAdminNoticesPage() {
 
       </div>
 
-      <Dialog onOpenChange={setCreating} open={creating}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>New notice</DialogTitle>
-            <DialogDescription>Every resident is emailed and notified in the app.</DialogDescription>
-          </DialogHeader>
-          <form className="grid gap-3" onSubmit={handleCreateNotice}>
-            <Input label="Title" name="title" required />
-            <Select label="Category" name="category" required>
-              {CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </Select>
-            <TextArea label="Content" name="content" />
-            <Input label="Expires at" name="expiresAt" type="date" />
-            <label className="flex items-center gap-2 text-[13px] font-medium text-foreground">
-              <input className="accent-brand-teal" name="isUrgent" type="checkbox" />
-              <span className="inline-flex items-center gap-1">
-                <Bell className="size-3.5 text-amber-500" /> Mark as urgent
-              </span>
-            </label>
-            <DialogFooter>
-              <RoleButton tone="admin" type="submit">
-                <Send className="size-3.5" />
-                Publish notice
-              </RoleButton>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 });

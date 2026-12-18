@@ -24,6 +24,8 @@ const noticePushSchema = new Schema(
     time: { type: String },
     /** Nepal weekdays, 0 = Sunday. WEEKLY only. */
     weekdays: { default: [], type: [Number] },
+    /** Floors it goes to (`Resident.floor`, 0 = ground); empty = every floor. */
+    floors: { default: [], type: [Number] },
     nextRunAt: { default: null, type: Date },
     status: {
       default: "ACTIVE",

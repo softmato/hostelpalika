@@ -18,6 +18,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/hostelrooms"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/offerprogram"
 	"github.com/softmato/hostelpalika/server/internal/modules/residents"
@@ -981,6 +982,7 @@ type roomRow struct {
 	Number   string        `bson:"number"`
 	Position *int          `bson:"position"`
 	RoomType string        `bson:"roomType"`
+	UsedAs   string        `bson:"usedAs"`
 }
 
 // naturalLess is localeCompare(…, {numeric: true}) for room numbers.
@@ -1060,6 +1062,10 @@ func (h *Handler) roomsWithFree(ctx context.Context, hostelID bson.ObjectID) ([]
 	free := map[string]int{}
 	for _, r := range rooms {
 		free[r.ID.Hex()] = max(r.Beds-used[r.ID.Hex()], 0)
+		// A room used as an office or kitchen has no bed for a resident.
+		if r.UsedAs != "" {
+			free[r.ID.Hex()] = 0
+		}
 	}
 	return rooms, free, nil
 }
@@ -1095,6 +1101,10 @@ func (h *Handler) roomOptions(ctx context.Context, me *roomMe) (ordered.Map, err
 		}
 		current = ordered.Map{{Key: "floor", Value: floor}, {Key: "number", Value: number}, {Key: "roomType", Value: me.RoomType}}
 	}
+	names, _, err := hostelrooms.FloorSettings(ctx, h.DB, me.HostelID)
+	if err != nil {
+		return nil, err
+	}
 	freeRooms := []ordered.Map{}
 	for _, r := range rooms {
 		if free[r.ID.Hex()] > 0 && (me.RoomID == nil || *me.RoomID != r.ID) {
@@ -1115,7 +1125,12 @@ func (h *Handler) roomOptions(ctx context.Context, me *roomMe) (ordered.Map, err
 		}
 		request = ordered.Map{{Key: "createdAt", Value: httpx.ISO(req.CreatedAt)}, {Key: "declineReason", Value: reason}, {Key: "id", Value: req.ID.Hex()}, {Key: "status", Value: req.Status}, {Key: "to", Value: to}}
 	}
-	return ordered.Map{{Key: "current", Value: current}, {Key: "freeRooms", Value: freeRooms}, {Key: "request", Value: request}, {Key: "tracking", Value: tracking}}, nil
+	out := ordered.Map{{Key: "current", Value: current}}
+	// The owner's floor names, only when there are any.
+	if len(names) > 0 {
+		out = append(out, ordered.Pair{Key: "floorNames", Value: names})
+	}
+	return append(out, ordered.Map{{Key: "freeRooms", Value: freeRooms}, {Key: "request", Value: request}, {Key: "tracking", Value: tracking}}...), nil
 }
 
 func (h *Handler) roomGet(c *gin.Context) {
@@ -1132,29 +1147,6 @@ func (h *Handler) roomGet(c *gin.Context) {
 	httpx.OK(c, out, "My room")
 }
 
-func floorLabel(floor int) string {
-	if floor == 0 {
-		return "Ground floor"
-	}
-	if floor < 0 {
-		if floor == -1 {
-			return "Basement"
-		}
-		return "Basement " + strconv.Itoa(-floor)
-	}
-	suffix := "th"
-	if tens := floor % 100; tens < 11 || tens > 13 {
-		switch floor % 10 {
-		case 1:
-			suffix = "st"
-		case 2:
-			suffix = "nd"
-		case 3:
-			suffix = "rd"
-		}
-	}
-	return strconv.Itoa(floor) + suffix + " floor"
-}
 
 func (h *Handler) cancelOpenRequests(ctx context.Context, residentID bson.ObjectID) error {
 	_, err := h.DB.Collection("roomchangerequests").UpdateMany(ctx, bson.D{{Key: "residentId", Value: residentID}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"PENDING", "DECLINED"}}}}},
@@ -1221,6 +1213,10 @@ func (h *Handler) roomAsk(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	if room.UsedAs != "" {
+		httpx.Fail(c, httpx.NewError(409, "ROOM_NOT_FOR_RESIDENTS", "Room "+room.Number+" is not for residents ("+room.UsedAs+").", nil))
+		return
+	}
 	if int(living) >= room.Beds {
 		httpx.Fail(c, httpx.NewError(409, "ROOM_FULL", "Room "+room.Number+" is full.", nil))
 		return
@@ -1248,7 +1244,12 @@ func (h *Handler) roomAsk(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	text := strings.TrimSpace(me.FirstName+" "+me.LastName) + " asks to move to Room " + room.Number + " (" + residents.RoomTypeLabel(room.RoomType) + ", " + floorLabel(room.Floor) + ")."
+	names, _, err := hostelrooms.FloorSettings(c, h.DB, me.HostelID)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	text := strings.TrimSpace(me.FirstName+" "+me.LastName) + " asks to move to Room " + room.Number + " (" + residents.RoomTypeLabel(room.RoomType) + ", " + hostelrooms.FloorTitle(room.Floor, names) + ")."
 	if note != "" {
 		text += " “" + note + "”"
 	}

@@ -4,7 +4,7 @@ import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
 import { Check, Send } from "@/components/icons";
-import { memo, useCallback, useMemo, useState, type FormEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import {
   EmptyState,
@@ -16,7 +16,6 @@ import {
   TextArea,
 } from "@/app/_components/shared-ui";
 import { Chip, ShareBar } from "@/app/_components/hostel-admin-page-ui";
-import { RoleButton } from "@/app/_components/portal-dashboard-ui";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
 import { cn } from "@/lib/utils";
@@ -55,15 +54,23 @@ function shortDateTime(value?: string) {
     : "—";
 }
 
-/** Compose + sent/scheduled campaigns; mounted on the Notices page beside push notices. */
+/**
+ * A message to all residents, their guardians or chosen residents, and what was
+ * sent; mounted on the Notices page. `composeKey` going up opens the composer:
+ * the page header owns the button.
+ */
 export const HostelAdminNotificationsPageContent = memo(
-  function HostelAdminNotificationsPageContent() {
+  function HostelAdminNotificationsPageContent({ composeKey = 0 }: { composeKey?: number }) {
     const [actionMessage, setActionMessage] = useState("");
     const [busy, setBusy] = useState(false);
     const [audience, setAudience] = useState("ALL");
     const [selectedResidents, setSelectedResidents] = useState<string[]>([]);
     const [composing, setComposing] = useState(false);
     const invalidate = useInvalidateResources();
+
+    useEffect(() => {
+      if (composeKey > 0) setComposing(true);
+    }, [composeKey]);
 
     const campaignsResource = usePortalResource<{ campaigns: Campaign[] }>(
       CAMPAIGNS_ENDPOINT,
@@ -138,8 +145,8 @@ export const HostelAdminNotificationsPageContent = memo(
         <Dialog onOpenChange={setComposing} open={composing}>
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Compose</DialogTitle>
-              <DialogDescription>Send now, or pick a time to schedule it.</DialogDescription>
+              <DialogTitle>Message</DialogTitle>
+              <DialogDescription>To all residents, their guardians, or chosen residents. Send now, or pick a time.</DialogDescription>
             </DialogHeader>
             <Message value={actionMessage} />
           <form className="grid gap-4" onSubmit={handleSubmit}>
@@ -235,21 +242,12 @@ export const HostelAdminNotificationsPageContent = memo(
           </DialogContent>
         </Dialog>
 
-        <Panel
-          action={
-            <RoleButton className="h-9 rounded-xl" onClick={() => setComposing(true)} tone="admin" type="button">
-              <Send className="size-4" />
-              Send notification
-            </RoleButton>
-          }
-          title="Sent & scheduled notifications"
-        >
+        {/* Nothing sent yet: no empty panel, the header's Message button is the way in. */}
+        {campaignsResource.state === "ready" && campaigns.length === 0 ? null : (
+        <Panel title="Messages sent">
           {campaignsResource.state === "loading" ? <LoadingRows /> : null}
           {campaignsResource.state === "error" ? (
             <EmptyState label="Campaigns could not be loaded." />
-          ) : null}
-          {campaignsResource.state !== "loading" && campaigns.length === 0 ? (
-            <EmptyState label="Nothing sent yet. Use “Send notification” to send your first one." />
           ) : null}
 
           <div className="grid gap-3 lg:grid-cols-2">
@@ -283,6 +281,7 @@ export const HostelAdminNotificationsPageContent = memo(
             ))}
           </div>
         </Panel>
+        )}
       </div>
     );
   },

@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Text } from "@/components/ui/text";
-import { byFloor, floorLabel } from "@/lib/rooms-api";
+import { byFloor, type FloorPlanNames, floorTitle } from "@/lib/rooms-api";
 
 type PickableRoom = {
   beds: number;
@@ -13,6 +13,7 @@ type PickableRoom = {
   id: string;
   number: string;
   roomType: string;
+  usedAs?: string;
 };
 
 /**
@@ -23,12 +24,15 @@ type PickableRoom = {
  */
 export function RoomPicker({
   onChange,
+  plan,
   roomType,
   rooms,
   showType = false,
   value,
 }: {
   onChange: (room: PickableRoom) => void;
+  /** The owner's floor names and order (the room layout). */
+  plan?: FloorPlanNames | null;
   roomType?: string | null;
   rooms: PickableRoom[];
   /** Print each room's type — when the rooms on offer are of mixed types. */
@@ -36,10 +40,11 @@ export function RoomPicker({
   value: string | null;
 }) {
   const shown = useMemo(
-    () => (roomType ? rooms.filter((room) => room.roomType === roomType) : rooms),
+    // An office, kitchen or other room not for residents is never offered.
+    () => rooms.filter((room) => !room.usedAs && (!roomType || room.roomType === roomType)),
     [roomType, rooms],
   );
-  const floors = useMemo(() => byFloor(shown), [shown]);
+  const floors = useMemo(() => byFloor(shown, plan?.floorOrder), [shown, plan?.floorOrder]);
   const selectedFloor = shown.find((room) => room.id === value)?.floor;
   const [picked, setFloor] = useState<number | null>(null);
   // The floor tapped, else the picked room's, else the first with a free bed.
@@ -66,7 +71,7 @@ export function RoomPicker({
       {floors.length > 1 ? (
         <ChoiceChips
           onToggle={(next) => setFloor(Number(next))}
-          options={floors.map((entry) => ({ label: floorLabel(entry.floor), value: String(entry.floor) }))}
+          options={floors.map((entry) => ({ label: floorTitle(entry.floor, plan?.floorNames), value: String(entry.floor) }))}
           value={floor === null ? null : String(floor)}
         />
       ) : null}

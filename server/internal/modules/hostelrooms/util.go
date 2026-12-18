@@ -61,6 +61,14 @@ func Floor(floor int) string {
 	return strconv.Itoa(floor) + suffix + " floor"
 }
 
+// FloorTitle is floorTitle: the owner's name for a floor, else its ordinal.
+func FloorTitle(floor int, names map[string]string) string {
+	if n := names[strconv.Itoa(floor)]; n != "" {
+		return n
+	}
+	return Floor(floor)
+}
+
 // jsLess is `a.localeCompare(b, undefined, {numeric: true}) < 0`: digit runs
 // compare as numbers, letters ignore case first. ponytail: not full ICU
 // collation; ties on case fall back to lowercase-first, punctuation sorts by

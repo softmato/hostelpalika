@@ -28,6 +28,8 @@ const rupees = z.coerce
 export const existingResidentRowSchema = z.object({
   /** The row's id when it already exists on the list; absent for a new row. */
   id: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+  admissionDue: rupees.default(0),
+  depositDue: rupees.default(0),
   depositPaid: rupees.default(0),
   email: z.string().trim().max(160).default(""),
   fullName: z.string().trim().max(120).default(""),

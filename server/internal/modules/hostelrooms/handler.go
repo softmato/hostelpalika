@@ -30,6 +30,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	a.POST("/rooms", Cap(h.Guards, "manageRooms"), h.add)
 	a.PUT("/rooms/order", admin, h.order)
 	a.PUT("/rooms/floor-names", admin, h.floorName)
+	a.PUT("/rooms/floor-order", admin, h.floorOrder)
 	a.PUT("/rooms/tracking", admin, h.tracking)
 	a.GET("/rooms/requests", staff, httpx.ETag(), h.requests)
 	a.POST("/rooms/requests/:requestId", Cap(h.Guards, "registerResidents"), h.answer)
@@ -140,6 +141,11 @@ func (h *Handler) update(c *gin.Context) {
 	if s, ok := f.Str("roomType", valid.S{Opt: true, Trim: true, Min: 1, Max: 80}); ok {
 		in.RoomType = &s
 	}
+	if f.Present("usedAs") {
+		if s, ok := f.Str("usedAs", valid.S{Opt: true, Trim: true, Max: 40}); ok {
+			in.UsedAs = &s
+		}
+	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return
@@ -221,6 +227,38 @@ func (h *Handler) floorName(c *gin.Context) {
 		return
 	}
 	l, err := h.Rooms.SetFloorName(c, hostel, floor, name, UserID(authz.From(c)))
+	h.send(c, l, err, "Saved", 200)
+}
+
+// floorOrder is floorOrderSchema: every floor, top of the list first.
+func (h *Handler) floorOrder(c *gin.Context) {
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	var floors []int
+	if arr, ok := f.Array("floors", false, false); ok {
+		for i, v := range arr {
+			sub := valid.NewForm(map[string]any{"v": v})
+			if n, ok := intOf(sub, "v", -5, 200, false); ok {
+				floors = append(floors, n)
+			}
+			f.JoinScalar("floors."+numStr(int64(i)), sub)
+		}
+		f.Size("floors", len(arr), 1, 206, "", false)
+	}
+	hid := OptionalID(f, "hostelId", "Invalid id.")
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	hostel, ok := HostelOf(c, hid)
+	if !ok {
+		return
+	}
+	l, err := h.Rooms.SetFloorOrder(c, hostel, floors, UserID(authz.From(c)))
 	h.send(c, l, err, "Saved", 200)
 }
 

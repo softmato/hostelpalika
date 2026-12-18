@@ -132,7 +132,7 @@ function CheckForm({
   };
 
   const rooms = useMemo(
-    () => (layout?.tracking ? layout.rooms.filter((room) => room.roomType === roomType) : []),
+    () => (layout?.tracking ? layout.rooms.filter((room) => room.roomType === roomType && !room.usedAs) : []),
     [layout, roomType],
   );
   const room = rooms.find((entry) => entry.id === roomId) ?? null;
@@ -332,7 +332,7 @@ function CheckForm({
               }))}
               value={roomType || null}
             />
-            {rooms.length ? <RoomPicker onChange={(picked) => setRoomId(picked.id)} roomType={roomType} rooms={rooms} value={roomId} /> : null}
+            {rooms.length ? <RoomPicker onChange={(picked) => setRoomId(picked.id)} plan={layout} roomType={roomType} rooms={rooms} value={roomId} /> : null}
           </Card>
         </View>
 

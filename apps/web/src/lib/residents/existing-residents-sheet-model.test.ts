@@ -53,6 +53,8 @@ describe("the residents sheet", () => {
       keys: ["row-1"],
       rows: [
         {
+          admissionDue: 0,
+          depositDue: 0,
           depositPaid: 10000,
           details: null,
           email: "ram@example.com",
@@ -120,7 +122,7 @@ describe("the residents sheet", () => {
   it("pastes the form's columns past the two file boxes, reading each choice", () => {
     const [row] = pasteIntoSheet(
       sheetFrom([], context, 1),
-      { column: 9, row: 0 },
+      { column: 11, row: 0 },
       "ram@example.com\t2061-04-15\tmale\tstudent\tHari Thapa",
       context,
     );
@@ -161,9 +163,9 @@ describe("the residents sheet", () => {
       blankSheetRow(),
     ];
     const pasted = [
-      "Full name\tPhone\tRoom type\tMonthly rent (Rs)\tDeposit paid (Rs)\tMonths due",
-      "Sita KC\t9801234567\tdouble\t11,000\t\t2",
-      "Hari Rai\t9811111111\tSingle\t\t5000\t0",
+      "Full name\tPhone\tRoom type\tMonthly rent (Rs)\tDeposit paid (Rs)\tDeposit due (Rs)\tAdmission fee due (Rs)\tMonths due",
+      "Sita KC\t9801234567\tdouble\t11,000\t\t\t\t2",
+      "Hari Rai\t9811111111\tSingle\t\t5000\t\t\t0",
     ].join("\r\n");
 
     const next = pasteIntoSheet(sheet, { column: 0, row: 0 }, `${pasted}\r\n`, context);

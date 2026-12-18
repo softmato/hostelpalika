@@ -39,19 +39,21 @@ func existingErr(msg, code string, status int) *httpx.Error {
 }
 
 type storedRow struct {
-	ID          bson.ObjectID  `bson:"_id"`
-	DepositPaid float64        `bson:"depositPaid"`
-	Email       string         `bson:"email"`
-	FullName    string         `bson:"fullName"`
-	JoinedDate  *time.Time     `bson:"joinedDate"`
-	MonthlyRent *float64       `bson:"monthlyRent"`
-	OldDues     float64        `bson:"oldDues"`
-	PaidTill    *string        `bson:"paidTill"`
-	PartPaid    float64        `bson:"partPaid"`
-	Phone       string         `bson:"phone"`
-	ResidentID  *bson.ObjectID `bson:"residentId"`
-	RoomNumber  string         `bson:"roomNumber"`
-	RoomType    string         `bson:"roomType"`
+	ID           bson.ObjectID  `bson:"_id"`
+	DepositPaid  float64        `bson:"depositPaid"`
+	DepositDue   float64        `bson:"depositDue"`
+	AdmissionDue float64        `bson:"admissionDue"`
+	Email        string         `bson:"email"`
+	FullName     string         `bson:"fullName"`
+	JoinedDate   *time.Time     `bson:"joinedDate"`
+	MonthlyRent  *float64       `bson:"monthlyRent"`
+	OldDues      float64        `bson:"oldDues"`
+	PaidTill     *string        `bson:"paidTill"`
+	PartPaid     float64        `bson:"partPaid"`
+	Phone        string         `bson:"phone"`
+	ResidentID   *bson.ObjectID `bson:"residentId"`
+	RoomNumber   string         `bson:"roomNumber"`
+	RoomType     string         `bson:"roomType"`
 
 	// What the hostel already filled of the admission form; each is kept only when there is one.
 	DetailsData       *string        `bson:"detailsData,omitempty"`
@@ -171,7 +173,7 @@ func (a AddResult) JSON() ordered.Map {
 func (s *Service) pub() *residents.Public { return &residents.Public{DB: s.DB} }
 
 func (r storedRow) listRow() residents.ListRow {
-	row := residents.ListRow{DepositPaid: int64(r.DepositPaid), Email: r.Email, FullName: r.FullName, ID: r.ID.Hex(), OldDues: int64(r.OldDues), PartPaid: int64(r.PartPaid), Phone: r.Phone,
+	row := residents.ListRow{AdmissionDue: int64(r.AdmissionDue), DepositDue: int64(r.DepositDue), DepositPaid: int64(r.DepositPaid), Email: r.Email, FullName: r.FullName, ID: r.ID.Hex(), OldDues: int64(r.OldDues), PartPaid: int64(r.PartPaid), Phone: r.Phone,
 		RoomNumber: r.RoomNumber, RoomType: r.RoomType}
 	if r.MonthlyRent != nil {
 		v := int64(*r.MonthlyRent)
@@ -195,12 +197,15 @@ func (s *Service) numberedRooms(ctx context.Context, hostel bson.ObjectID) ([]re
 	if err != nil {
 		return nil, err
 	}
-	if !layout.Tracking || len(layout.Rooms) == 0 {
-		return nil, nil
+	// A room used as an office or kitchen is never offered or accepted for a resident.
+	var out []residents.NumberedRoom
+	for _, r := range layout.Rooms {
+		if r.UsedAs == "" {
+			out = append(out, residents.NumberedRoom{Beds: r.Beds, Floor: r.Floor, Free: r.Free, ID: r.ID, Number: r.Number, RoomType: r.RoomType})
+		}
 	}
-	out := make([]residents.NumberedRoom, len(layout.Rooms))
-	for i, r := range layout.Rooms {
-		out[i] = residents.NumberedRoom{Beds: r.Beds, Floor: r.Floor, Free: r.Free, ID: r.ID, Number: r.Number, RoomType: r.RoomType}
+	if !layout.Tracking || len(out) == 0 {
+		return nil, nil
 	}
 	return out, nil
 }
@@ -230,7 +235,47 @@ func (s *Service) openList(ctx context.Context, hostel bson.ObjectID) (*storedLi
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}
-	return &l, err
+	if err != nil {
+		return nil, err
+	}
+	return &l, s.dropDeletedRows(ctx, &l)
+}
+
+// dropDeletedRows takes off the list every line whose resident was deleted since
+// it was added: the sheet shows only people who still live here (or left).
+func (s *Service) dropDeletedRows(ctx context.Context, l *storedList) error {
+	ids := bson.A{}
+	for _, r := range l.Rows {
+		if r.ResidentID != nil {
+			ids = append(ids, *r.ResidentID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	var kept []bson.ObjectID
+	if err := s.DB.Collection("residents").Distinct(ctx, "_id", bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}}).Decode(&kept); err != nil {
+		return err
+	}
+	live := map[bson.ObjectID]bool{}
+	for _, id := range kept {
+		live[id] = true
+	}
+	rows, gone := l.Rows[:0], bson.A{}
+	for _, r := range l.Rows {
+		if r.ResidentID != nil && !live[*r.ResidentID] {
+			gone = append(gone, *r.ResidentID)
+			continue
+		}
+		rows = append(rows, r)
+	}
+	if len(gone) == 0 {
+		return nil
+	}
+	l.Rows = rows
+	_, err := s.DB.Collection("existingresidentlists").UpdateOne(ctx, bson.D{{Key: "_id", Value: l.ID}},
+		bson.D{{Key: "$pull", Value: bson.D{{Key: "rows", Value: bson.D{{Key: "residentId", Value: bson.D{{Key: "$in", Value: gone}}}}}}}})
+	return err
 }
 
 func currentPeriod() string { p, _ := bs.PeriodOf(time.Now()); return p }
@@ -325,6 +370,7 @@ func (s *Service) ExistingView(ctx context.Context, hostel bson.ObjectID) (order
 type RowIn struct {
 	ID                              string
 	DepositPaid, OldDues, PartPaid  int64
+	DepositDue, AdmissionDue        int64
 	Email, FullName, Phone          string
 	JoinedDate                      *time.Time
 	MonthlyRent                     *int64
@@ -360,7 +406,8 @@ func storedFromInput(r RowIn) bson.D {
 	}
 	return bson.D{{Key: "_id", Value: id}, {Key: "fullName", Value: strings.Join(strings.Fields(r.FullName), " ")}, {Key: "phone", Value: r.Phone}, {Key: "email", Value: strings.ToLower(r.Email)},
 		{Key: "roomNumber", Value: r.RoomNumber}, {Key: "roomType", Value: r.RoomType}, {Key: "monthlyRent", Value: nil}, {Key: "depositPaid", Value: r.DepositPaid}, {Key: "paidTill", Value: paid},
-		{Key: "oldDues", Value: r.OldDues}, {Key: "partPaid", Value: r.PartPaid}, {Key: "joinedDate", Value: joined}, {Key: "residentId", Value: nil}}
+		{Key: "oldDues", Value: r.OldDues}, {Key: "partPaid", Value: r.PartPaid}, {Key: "joinedDate", Value: joined}, {Key: "residentId", Value: nil},
+		{Key: "depositDue", Value: r.DepositDue}, {Key: "admissionDue", Value: r.AdmissionDue}}
 }
 
 func (s *Service) assertNotAdding(l *storedList) error {
@@ -421,7 +468,7 @@ func rowDoc(r storedRow) bson.D {
 	}
 	return append(bson.D{{Key: "_id", Value: r.ID}, {Key: "fullName", Value: r.FullName}, {Key: "phone", Value: r.Phone}, {Key: "email", Value: r.Email}, {Key: "roomNumber", Value: r.RoomNumber}, {Key: "roomType", Value: r.RoomType},
 		{Key: "monthlyRent", Value: rent}, {Key: "depositPaid", Value: r.DepositPaid}, {Key: "paidTill", Value: paid}, {Key: "oldDues", Value: r.OldDues}, {Key: "partPaid", Value: r.PartPaid},
-		{Key: "joinedDate", Value: joined}, {Key: "residentId", Value: resident}}, r.form()...)
+		{Key: "joinedDate", Value: joined}, {Key: "residentId", Value: resident}, {Key: "depositDue", Value: r.DepositDue}, {Key: "admissionDue", Value: r.AdmissionDue}}, r.form()...)
 }
 
 // SaveRows is saveExistingResidentRows.
@@ -537,7 +584,7 @@ func (s *Service) AddFile(ctx context.Context, hostel bson.ObjectID, content []b
 				v := r.PaidTill
 				pt = &v
 			}
-			out = append(out, append(storedFromInput(RowIn{DepositPaid: r.DepositPaid, Email: r.Email, FullName: r.FullName, JoinedDate: r.JoinedDate, OldDues: r.OldDues, PaidTill: pt, Phone: r.Phone, RoomNumber: r.RoomNumber, RoomType: r.RoomType}),
+			out = append(out, append(storedFromInput(RowIn{AdmissionDue: r.AdmissionDue, DepositDue: r.DepositDue, DepositPaid: r.DepositPaid, Email: r.Email, FullName: r.FullName, JoinedDate: r.JoinedDate, OldDues: r.OldDues, PaidTill: pt, Phone: r.Phone, RoomNumber: r.RoomNumber, RoomType: r.RoomType}),
 				mergeForm(nil, forms[i])...))
 		}
 		return out
@@ -754,7 +801,8 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		}
 		id := bson.NewObjectID()
 		doc := bson.D{{Key: "_id", Value: id}, {Key: "admissionFee", Value: nil}, {Key: "bedType", Value: nilIfEmpty(finance.NormalizeBedType(room.RoomType))}, {Key: "createdBy", Value: bsonUser(p)},
-			{Key: "depositAmount", Value: float64(row.DepositPaid)}}
+			// The whole deposit agreed: what is still due is billed below.
+			{Key: "depositAmount", Value: float64(row.DepositPaid + row.DepositDue)}}
 		if e := strings.ToLower(strings.TrimSpace(row.Email)); e != "" {
 			doc = append(doc, bson.E{Key: "email", Value: e})
 		}
@@ -917,6 +965,21 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		}
 		if err2 != nil {
 			res.Problems = append(res.Problems, addedProblem{Message: "Part paid was not taken off: " + err2.Error(), Name: r.FullName})
+		}
+	}
+	// Deposit and admission still owed: one joining bill, as the Register form
+	// makes. A one-row add with terms bills its own (AddOne), so it is left alone.
+	if terms == nil {
+		for _, r := range addedRows {
+			if r.DepositDue <= 0 && r.AdmissionDue <= 0 {
+				continue
+			}
+			j := s.joiningAdmission(ctx, hostel, residentIDs[r.ID].Hex(), r.DepositDue, &FormTerms{AdmissionFee: r.AdmissionDue, BillDeposit: true}, p)
+			if j.Raised {
+				res.BillsRaised++
+			} else {
+				res.Problems = append(res.Problems, addedProblem{Message: "Deposit and admission were not billed: " + j.Reason, Name: r.FullName})
+			}
 		}
 	}
 	remaining := 0

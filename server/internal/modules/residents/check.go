@@ -23,12 +23,14 @@ const isoMilli = "2006-01-02T15:04:05.000Z"
 
 // ListRow is one line of the list.
 type ListRow struct {
-	DepositPaid int64
-	Email       string
-	FullName    string
-	ID          string
-	JoinedDate  *string // ISO
-	MonthlyRent *int64
+	// DepositDue and AdmissionDue are still owed: one joining bill when added.
+	AdmissionDue, DepositDue int64
+	DepositPaid              int64
+	Email                    string
+	FullName                 string
+	ID                       string
+	JoinedDate               *string // ISO
+	MonthlyRent              *int64
 	// RentOverride is the rent staff set on the Check screen for this one person.
 	// The sheet's MonthlyRent is never used: only this, or the rate card.
 	RentOverride *int64

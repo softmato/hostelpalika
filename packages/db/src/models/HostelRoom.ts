@@ -20,6 +20,12 @@ const hostelRoomSchema = new Schema(
     number: { maxlength: 20, required: true, trim: true, type: String },
     roomType: { required: true, trim: true, type: String },
     beds: { max: 40, min: 1, required: true, type: Number },
+    /**
+     * Set when the room is not for residents: what it is used as instead
+     * ("Office room", "Kitchen", or the owner's own words). Its beds are never
+     * free and nobody is ever placed in it. Absent = a residents' room.
+     */
+    usedAs: { maxlength: 40, trim: true, type: String },
     isDeleted: { default: false, type: Boolean },
     createdBy: { ref: "User", type: Schema.Types.ObjectId },
     updatedBy: { ref: "User", type: Schema.Types.ObjectId },

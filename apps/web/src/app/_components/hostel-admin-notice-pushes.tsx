@@ -2,8 +2,8 @@
 
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
-import { BellRing, CalendarDays, Clock3, Repeat, Send, Trash2, Zap } from "@/components/icons";
-import { memo, useCallback, useMemo, useState } from "react";
+import { CalendarDays, Clock3, Repeat, Send, Trash2, Zap } from "@/components/icons";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import {
@@ -12,6 +12,7 @@ import {
   SectionCard,
   ToggleSwitch,
 } from "@/app/_components/portal-dashboard-ui";
+import { floorName } from "@/app/_components/hostel-admin-floors-panel";
 import { Input } from "@/app/_components/shared-ui";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
@@ -22,6 +23,8 @@ type PushRepeat = "NOW" | "LATER" | "DAILY" | "WEEKLY";
 
 type NoticePush = {
   body: string;
+  /** Empty = every floor. */
+  floors: number[];
   id: string;
   isUrgent: boolean;
   lastRunAt: string | null;
@@ -40,6 +43,7 @@ type Draft = {
   body: string;
   date: string;
   delay: string;
+  floors: number[];
   isUrgent: boolean;
   repeat: PushRepeat;
   time: string;
@@ -104,12 +108,17 @@ function schedule(push: NoticePush) {
   }
 }
 
+function floorsText(floors: number[], names?: Record<string, string>) {
+  return floors.length === 0 ? "All floors" : floors.map((floor) => floorName(floor, names)).join(", ");
+}
+
 function blankDraft(): Draft {
   return {
     active: true,
     body: "",
     date: nepalToday(),
     delay: "60",
+    floors: [],
     isUrgent: false,
     repeat: "NOW",
     time: "18:00",
@@ -124,6 +133,7 @@ function draftFrom(push: NoticePush): Draft {
     body: push.body,
     date: push.startsOn ?? nepalToday(),
     delay: push.repeat === "LATER" ? "custom" : "60",
+    floors: push.floors ?? [],
     isUrgent: push.isUrgent,
     repeat: push.repeat,
     time: push.time ?? "18:00",
@@ -140,6 +150,7 @@ function timingKey(draft: Draft) {
 function payloadOf(draft: Draft, existing: NoticePush | null) {
   const input: Record<string, unknown> = {
     body: draft.body.trim(),
+    floors: draft.floors,
     isUrgent: draft.isUrgent,
     title: draft.title.trim(),
   };
@@ -170,7 +181,8 @@ function payloadOf(draft: Draft, existing: NoticePush | null) {
 
 const STATUS_LABEL = { ACTIVE: "Running", DONE: "Finished", PAUSED: "Paused" } as const;
 
-export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes() {
+/** `composeKey` going up opens a blank notice: the page header owns the one "New notice" button. */
+export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes({ composeKey = 0 }: { composeKey?: number }) {
   const invalidate = useInvalidateResources();
   const { confirm, confirmDialog } = useConfirm();
   const resource = usePortalResource<{ pushes: NoticePush[] }>(hostelAdminEndpoints.noticePushes, {
@@ -190,6 +202,19 @@ export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const existing = pushes.find((push) => push.id === selected) ?? null;
+  const layout = usePortalResource<{ floorNames?: Record<string, string>; rooms: { floor: number }[]; tracking: boolean }>("/api/v1/hostel-admin/rooms");
+  const floors = useMemo(
+    () => (layout.data?.tracking ? [...new Set(layout.data.rooms.map((room) => room.floor))].sort((a, b) => a - b) : []),
+    [layout.data],
+  );
+
+  useEffect(() => {
+    if (composeKey > 0) {
+      setSelected("new");
+      setDraft(blankDraft());
+      setMessage("");
+    }
+  }, [composeKey]);
 
   const open = (push: NoticePush | null) => {
     setSelected(push ? push.id : "new");
@@ -280,15 +305,7 @@ export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes() {
     (draft.repeat === "LATER" && draft.delay === "custom");
 
   return (
-    <SectionCard
-      actions={
-        <RoleButton onClick={() => open(null)} size="sm" tone="admin" type="button">
-          <BellRing className="size-3.5" />
-          New push notice
-        </RoleButton>
-      }
-      title="Push notices"
-    >
+    <SectionCard title="Scheduled & repeating">
       {confirmDialog}
       {message ? (
         <div className="mb-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[12.5px] text-foreground">
@@ -336,7 +353,7 @@ export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes() {
                       {push.title}
                     </span>
                     <span className="block truncate text-[12px] text-muted-foreground">
-                      {schedule(push)}
+                      {schedule(push)} · {floorsText(push.floors ?? [], layout.data?.floorNames)}
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-[11.5px] text-muted-foreground">
@@ -354,8 +371,8 @@ export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes() {
         <Dialog onOpenChange={(next) => (next ? null : setSelected(null))} open={selected !== null}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>{existing ? existing.title : "New push notice"}</DialogTitle>
-              <DialogDescription>Pushed to residents&apos; phones, now or on a schedule.</DialogDescription>
+              <DialogTitle>{existing ? existing.title : "New notice"}</DialogTitle>
+              <DialogDescription>On the board and residents&apos; phones — now, later, or on chosen days and floors.</DialogDescription>
             </DialogHeader>
           <div className="space-y-3">
             <Input
@@ -436,6 +453,34 @@ export const HostelAdminNoticePushes = memo(function HostelAdminNoticePushes() {
                     </button>
                   );
                 })}
+              </div>
+            ) : null}
+
+            {floors.length > 1 ? (
+              <div className="grid gap-1.5">
+                <span className="text-[12.5px] font-semibold text-foreground">Floors</span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button aria-pressed={draft.floors.length === 0} className={pill(draft.floors.length === 0)} onClick={() => patch({ floors: [] })} type="button">
+                    All floors
+                  </button>
+                  {floors.map((floor) => {
+                    const on = draft.floors.includes(floor);
+
+                    return (
+                      <button
+                        aria-pressed={on}
+                        className={pill(on)}
+                        key={floor}
+                        onClick={() =>
+                          patch({ floors: on ? draft.floors.filter((value) => value !== floor) : [...draft.floors, floor] })
+                        }
+                        type="button"
+                      >
+                        {floorName(floor, layout.data?.floorNames)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ) : null}
 

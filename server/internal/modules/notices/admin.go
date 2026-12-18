@@ -217,6 +217,11 @@ func (a *Admin) create(c *gin.Context) {
 func (a *Admin) insert(ctx context.Context, row *Row, by bson.ObjectID) error {
 	doc := bson.D{{Key: "_id", Value: row.ID}, {Key: "hostelId", Value: row.HostelID}, {Key: "title", Value: row.Title}, {Key: "content", Value: row.Content},
 		{Key: "category", Value: row.Category}, {Key: "isUrgent", Value: row.IsUrgent}, {Key: "targetAudience", Value: row.TargetAudience}, {Key: "publishedAt", Value: *row.PublishedAt}}
+	floors := row.Floors
+	if floors == nil {
+		floors = []int{}
+	}
+	doc = append(doc, bson.E{Key: "floors", Value: floors})
 	if row.ExpiresAt != nil {
 		doc = append(doc, bson.E{Key: "expiresAt", Value: *row.ExpiresAt})
 	}
@@ -227,9 +232,9 @@ func (a *Admin) insert(ctx context.Context, row *Row, by bson.ObjectID) error {
 
 // Publish is publishPushNotice: a residents' notice carrying a push notice's own
 // words, no email.
-func (a *Admin) Publish(ctx context.Context, actor, hostelID bson.ObjectID, title, body string, urgent bool, expiresAt *time.Time) (bson.ObjectID, Delivery, error) {
+func (a *Admin) Publish(ctx context.Context, actor, hostelID bson.ObjectID, title, body string, urgent bool, expiresAt *time.Time, floors []int) (bson.ObjectID, Delivery, error) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
-	row := Row{ID: bson.NewObjectID(), Category: "GENERAL", Content: body, CreatedAt: &now, ExpiresAt: expiresAt, HostelID: hostelID, IsUrgent: urgent, PublishedAt: &now,
+	row := Row{ID: bson.NewObjectID(), Category: "GENERAL", Content: body, CreatedAt: &now, ExpiresAt: expiresAt, Floors: floors, HostelID: hostelID, IsUrgent: urgent, PublishedAt: &now,
 		TargetAudience: "RESIDENTS", Title: title, UpdatedAt: &now}
 	if err := a.insert(ctx, &row, actor); err != nil {
 		return bson.ObjectID{}, Delivery{}, err
@@ -271,7 +276,7 @@ func (a *Admin) deliver(ctx context.Context, n *Row, o Options) (Delivery, error
 	if err := a.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: n.HostelID}}, options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}})).Decode(&h); err == nil && h.Name != "" {
 		hostelName = h.Name
 	}
-	recipients, err := opsscope.ActiveResidents(ctx, a.DB, n.HostelID)
+	recipients, err := opsscope.ActiveResidents(ctx, a.DB, n.HostelID, n.Floors...)
 	if err != nil {
 		return Delivery{}, err
 	}

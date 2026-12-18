@@ -61,9 +61,17 @@ func (r ListRow) JSON() ordered.Map {
 	if r.MonthlyRent != nil {
 		rent = *r.MonthlyRent
 	}
-	return ordered.Map{{Key: "depositPaid", Value: r.DepositPaid}, {Key: "email", Value: r.Email}, {Key: "fullName", Value: r.FullName}, {Key: "id", Value: r.ID}, {Key: "joinedDate", Value: joined},
+	out := ordered.Map{{Key: "depositPaid", Value: r.DepositPaid}, {Key: "email", Value: r.Email}, {Key: "fullName", Value: r.FullName}, {Key: "id", Value: r.ID}, {Key: "joinedDate", Value: joined},
 		{Key: "monthlyRent", Value: rent}, {Key: "oldDues", Value: r.OldDues}, {Key: "paidTill", Value: paid}, {Key: "partPaid", Value: r.PartPaid}, {Key: "phone", Value: r.Phone},
 		{Key: "residentId", Value: resident}, {Key: "roomNumber", Value: r.RoomNumber}, {Key: "roomType", Value: r.RoomType}}
+	// Only when owed: most lines have none.
+	if r.AdmissionDue > 0 {
+		out = append(out, ordered.Pair{Key: "admissionDue", Value: r.AdmissionDue})
+	}
+	if r.DepositDue > 0 {
+		out = append(out, ordered.Pair{Key: "depositDue", Value: r.DepositDue})
+	}
+	return out
 }
 
 // JSON is CheckResult as the list shows it.

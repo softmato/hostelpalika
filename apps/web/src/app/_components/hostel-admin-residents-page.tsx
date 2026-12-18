@@ -46,6 +46,7 @@ import {
   LoadingRows,
   Select as FormSelect,
 } from "@/app/_components/shared-ui";
+import { floorName } from "@/app/_components/hostel-admin-floors-panel";
 import { ResidentRoomDialog } from "@/app/_components/resident-room-dialog";
 import { suggestEmail } from "@hostel/constants/email-typos";
 import { Glyph } from "@/components/glyph";
@@ -653,14 +654,6 @@ function ContactCard({ rows, title }: { rows: [string, string][]; title: string 
 }
 
 
-/** "Ground floor", "1st floor", "Basement". */
-function floorName(floor: number) {
-  if (floor === 0) return "Ground floor";
-  if (floor < 0) return floor === -1 ? "Basement" : `Basement ${-floor}`;
-  const tens = floor % 100;
-  const suffix = tens >= 11 && tens <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[floor % 10] ?? "th";
-  return `${floor}${suffix} floor`;
-}
 
 export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage() {
   const residentsQuery = useResidents();
@@ -710,6 +703,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
   const terms = useIntakeTerms();
   /** Floors and numbered rooms, when the hostel keeps them (§3). */
   const roomLayout = usePortalResource<{
+    floorNames?: Record<string, string>;
     rooms: { beds: number; floor: number; free: number; id: string; number: string; roomType: string }[];
     tracking: boolean;
     unassigned: { id: string }[];
@@ -1269,6 +1263,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
             roomId: selectedResident.roomId,
             roomType: selectedResident.roomType,
           }}
+          names={roomLayout.data.floorNames}
           rooms={roomLayout.data.rooms}
         />
       ) : null}
@@ -2000,7 +1995,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                                 </span>
                                 <div className="min-w-0 flex-1 leading-tight">
                                   <p className={cn("truncate text-sm font-semibold", room ? "text-foreground" : "text-warning")}>{room ? `Room ${room.number}` : "No room yet"}</p>
-                                  <p className="truncate text-xs text-muted-foreground">{room ? floorName(room.floor) : "Give them a bed"}</p>
+                                  <p className="truncate text-xs text-muted-foreground">{room ? floorName(room.floor, roomLayout.data?.floorNames) : "Give them a bed"}</p>
                                 </div>
                                 <Button disabled={roomBusy} onClick={() => setRoomDialog(true)} size="sm" type="button" variant="outline">
                                   {room ? "Change" : "Pick room"}

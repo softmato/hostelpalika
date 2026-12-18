@@ -223,7 +223,7 @@ func (h *Handler) loadDashboard(c *gin.Context, p *authz.Principal) (dashboardOu
 		return
 	})
 	g.Go(func() error {
-		cur, err := h.DB.Collection("notices").Find(ctx, notices.ResidentFilter(r.HostelID), options.Find().SetSort(bson.D{{Key: "isUrgent", Value: -1}, {Key: "publishedAt", Value: -1}}).SetLimit(5))
+		cur, err := h.DB.Collection("notices").Find(ctx, notices.ResidentFilter(r.HostelID, r.Floor), options.Find().SetSort(bson.D{{Key: "isUrgent", Value: -1}, {Key: "publishedAt", Value: -1}}).SetLimit(5))
 		if err != nil {
 			return err
 		}

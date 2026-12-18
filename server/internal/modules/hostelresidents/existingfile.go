@@ -229,15 +229,17 @@ func readPhone(text string) string {
 // File reading and the blank template: existing-residents-file.ts.
 
 type fileRow struct {
-	DepositPaid int64
-	Email       string
-	FullName    string
-	JoinedDate  *time.Time
-	OldDues     int64
-	PaidTill    string
-	Phone       string
-	RoomNumber  string
-	RoomType    string
+	AdmissionDue int64
+	DepositDue   int64
+	DepositPaid  int64
+	Email        string
+	FullName     string
+	JoinedDate   *time.Time
+	OldDues      int64
+	PaidTill     string
+	Phone        string
+	RoomNumber   string
+	RoomType     string
 
 	Details      ordered.Map // nil when the file has none of the form
 	ResidentType string
@@ -247,7 +249,7 @@ type fileColumn struct{ key, label string }
 
 var existingColumns = []fileColumn{
 	{"fullName", "Full name *"}, {"phone", "Phone *"}, {"roomType", "Room type *"}, {"monthlyRent", "Monthly rent (Rs)"}, {"depositPaid", "Deposit paid (Rs)"},
-	{"monthsDue", "Months due *"}, {"oldDues", "Old dues (Rs)"}, {"joinedDate", "Joined date"}, {"email", "Email"},
+	{"depositDue", "Deposit due (Rs)"}, {"admissionDue", "Admission fee due (Rs)"}, {"monthsDue", "Months due *"}, {"oldDues", "Old dues (Rs)"}, {"joinedDate", "Joined date"}, {"email", "Email"},
 }
 
 var roomNumberColumn = fileColumn{"roomNumber", "Room no. *"}
@@ -274,6 +276,8 @@ var headerAliases = map[string][]string{
 	"citizenshipIssuedOn": {"citizenshipissuedate", "issuedate"},
 	"citizenshipNo":       {"idno", "citizenshipno", "citizenshipnumber", "nidnumber", "nidno"},
 	"dateOfBirth":         {"dob", "birthdate", "birthday"},
+	"admissionDue":        {"admissionfee", "admission", "admissionfeedue"},
+	"depositDue":          {"depositdue", "depositnotpaid", "depositowed"},
 	"depositPaid":         {"deposit", "securitydeposit", "depositamount"},
 	"email":               {"emailaddress", "mail"},
 	"fatherName":          {"father", "fathername"},
@@ -438,6 +442,14 @@ func readExistingFile(b []byte, currentPeriod string) (rows []fileRow, notes []s
 			notes = append(notes, fmt.Sprintf(`Line %d: could not read %s "%s".`, line, label, text))
 		}
 		deposit, depOK := readRupees(value("depositPaid"))
+		depositDue, depDueOK := readRupees(value("depositDue"))
+		admissionDue, admDueOK := readRupees(value("admissionDue"))
+		if !depDueOK {
+			cannot("Deposit due", value("depositDue"))
+		}
+		if !admDueOK {
+			cannot("Admission fee due", value("admissionDue"))
+		}
 		dues, duesOK := readRupees(value("oldDues"))
 		monthsDue, monthsOK := readMonthsDue(value("monthsDue"))
 		paidTillText, paidOK := readBsMonth(value("paidTill"))
@@ -470,6 +482,12 @@ func readExistingFile(b []byte, currentPeriod string) (rows []fileRow, notes []s
 		}
 		if deposit != nil {
 			row.DepositPaid = *deposit
+		}
+		if depositDue != nil {
+			row.DepositDue = *depositDue
+		}
+		if admissionDue != nil {
+			row.AdmissionDue = *admissionDue
 		}
 		if dues != nil {
 			row.OldDues = *dues
@@ -683,6 +701,8 @@ func buildTemplate(currentMonth, hostelName string, roomNumbers []string, roomTy
 		{"Room type", "One of the room types below, written the same way", "Yes"},
 		{"Monthly rent (Rs)", "Fills itself from the room type, from the rate card. Do not type in it", "Auto"},
 		{"Deposit paid (Rs)", "Security deposit you are holding for them", "No"},
+		{"Deposit due (Rs)", "Deposit they have not paid yet. Put on one bill with the admission fee", "No"},
+		{"Admission fee due (Rs)", "Admission fee they have not paid yet. Put on the same bill", "No"},
 		{"Months due", fmt.Sprintf("Months of rent not paid. 0 = %[1]s is paid. 1 = only %[1]s is not paid. 2 = this month and last month are not paid.", currentMonth), "Yes"},
 		{"Old dues (Rs)", "Any other money they still owe you from before", "No"},
 		{"Joined date", "Date they joined, like 2082-04-15 (Nepali date). Empty = the 1st of the month their rent is paid till", "No"},

@@ -34,6 +34,9 @@ export const SHEET_COLUMNS = [
   { key: "roomType", label: "Room type", required: true, width: 200 },
   { key: "monthlyRent", label: "Monthly rent (Rs)", width: 140 },
   { key: "depositPaid", label: "Deposit paid (Rs)", width: 140 },
+  // Still owed, like the Register form's "Put the deposit on the bill": one joining bill.
+  { key: "depositDue", label: "Deposit due (Rs)", width: 140 },
+  { key: "admissionDue", label: "Admission fee due (Rs)", width: 170 },
   { key: "paidTill", label: "Rent", required: true, width: 230 },
   // Blank = the whole month is paid. A day (e.g. 10) bills the 11th to month end.
   { key: "paidDay", label: "Paid to day", width: 110 },
@@ -116,6 +119,9 @@ export type SheetContext = {
   numberedRooms?: { number: string; roomType: string }[] | null;
   rooms: { monthlyRent: number | null; roomType: string }[];
 };
+
+/** Rupee columns that start at 0. */
+const MONEY_COLUMNS: readonly SheetColumn[] = ["admissionDue", "depositDue", "depositPaid", "oldDues"];
 
 /** Filled by the system, never typed or pasted into. */
 export const AUTO_COLUMNS: readonly SheetColumn[] = ["monthlyRent"];
@@ -230,6 +236,8 @@ export function cleanCell(column: SheetColumn, value: string) {
   const digits = westernDigits(value);
 
   switch (column) {
+    case "admissionDue":
+    case "depositDue":
     case "depositPaid":
     case "monthlyRent":
     case "oldDues":
@@ -260,7 +268,7 @@ export function joinedDateText(iso: string | null) {
 }
 
 const BLANK_CELLS = Object.fromEntries(
-  SHEET_COLUMNS.map(({ key }) => [key, key === "depositPaid" || key === "oldDues" ? "0" : ""]),
+  SHEET_COLUMNS.map(({ key }) => [key, MONEY_COLUMNS.includes(key) ? "0" : ""]),
 ) as SheetRow["cells"];
 
 export function blankSheetRow(): SheetRow {
@@ -274,6 +282,8 @@ export function sheetRowFrom(row: ListRow, context: SheetContext): SheetRow {
     ...Object.fromEntries(Object.entries(answers).filter(([key]) => key in BLANK_CELLS)),
     // Shown the way it was written — a Nepali date stays one.
     dateOfBirth: row.details?.dateOfBirthAsEntered ?? row.details?.dateOfBirth ?? "",
+    admissionDue: String(row.admissionDue ?? 0),
+    depositDue: String(row.depositDue ?? 0),
     depositPaid: String(row.depositPaid ?? 0),
     email: row.email,
     fullName: row.fullName,
@@ -311,7 +321,7 @@ export function isBlankSheetRow(row: SheetRow) {
       ([column, value]) =>
         !value.trim() ||
         AUTO_COLUMNS.includes(column as SheetColumn) ||
-        ((column === "depositPaid" || column === "oldDues") && value.trim() === "0"),
+        (MONEY_COLUMNS.includes(column as SheetColumn) && value.trim() === "0"),
     )
   );
 }
@@ -356,7 +366,7 @@ export function readSheet(rows: SheetRow[]): { errors: CellError[]; keys: string
     // A line already added is the server's copy; nothing on it is read back.
     const fail = (column: SheetColumn, message: string) =>
       row.residentId ? 0 : errors.push({ column, key: row.key, message });
-    const amount = (column: "depositPaid" | "oldDues") => {
+    const amount = (column: "admissionDue" | "depositDue" | "depositPaid" | "oldDues") => {
       const value = readRupees(cells[column]);
 
       if (value === undefined) fail(column, "Write only the amount, like 12000.");
@@ -400,6 +410,8 @@ export function readSheet(rows: SheetRow[]): { errors: CellError[]; keys: string
 
     keys.push(row.key);
     out.push({
+      admissionDue: amount("admissionDue") ?? 0,
+      depositDue: amount("depositDue") ?? 0,
       depositPaid: amount("depositPaid") ?? 0,
       details: rowDetails(cells, born),
       email: cells.email.trim(),

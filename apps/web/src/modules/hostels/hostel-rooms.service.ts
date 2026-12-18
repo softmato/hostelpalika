@@ -65,6 +65,8 @@ export const updateRoomSchema = z.object({
   hostelId: objectId.optional(),
   number: z.string().trim().min(1).max(20).optional(),
   roomType: z.string().trim().min(1).max(80).optional(),
+  /** What the room is used as instead of residents ("Office room", "Kitchen"…); empty makes it a residents' room again. */
+  usedAs: z.string().trim().max(40).optional(),
 });
 
 export const roomTrackingSchema = z.object({
@@ -77,6 +79,12 @@ export const floorNameSchema = z.object({
   hostelId: objectId.optional(),
   /** Empty clears the name and the floor reads as its ordinal again. */
   name: z.string().trim().max(30),
+});
+
+export const floorOrderSchema = z.object({
+  /** Every floor, top of the list first, as the owner dragged them. */
+  floors: z.array(z.coerce.number().int().min(-5).max(200)).min(1).max(206),
+  hostelId: objectId.optional(),
 });
 
 export const roomChangeAskSchema = z.object({
@@ -96,6 +104,8 @@ type RoomRow = {
   floor: number;
   number: string;
   roomType: string;
+  /** Set = not for residents (an office, a kitchen…): no free beds, nobody placed there. */
+  usedAs?: string | null;
 };
 
 type LiveResident = {
@@ -118,6 +128,8 @@ export type RoomView = {
   /** Who sleeps there: their face, since when, and what they still owe (field review B5). */
   residents: { due: number; id: string; name: string; photo: string | null; since: string | null }[];
   roomType: string;
+  /** Only on a room that is not for residents: what it is used as. */
+  usedAs?: string;
 };
 
 /** Faces and dues for the room sheet; only the staff layout loads them. */
@@ -133,6 +145,14 @@ export function floorLabel(floor: number) {
 
   return `${floor}${suffix} floor`;
 }
+
+/** The owner's name for a floor, else its ordinal. */
+export function floorTitle(floor: number, names?: Record<string, string> | null) {
+  return names?.[String(floor)] || floorLabel(floor);
+}
+
+/** The rooms residents can live in: a room used as an office, kitchen… holds no resident beds. */
+export const residentRooms = <T extends { usedAs?: string | null }>(rooms: T[]) => rooms.filter((room) => !room.usedAs);
 
 // A malformed id names no row: the lookups below answer "not found", not a 500.
 const oid = (value: Types.ObjectId | string) =>
@@ -155,7 +175,7 @@ export async function isRoomTracking(hostelId: Types.ObjectId | string) {
 
 async function loadRooms(hostelId: Types.ObjectId) {
   const rows = await HostelRoomModel.find({ hostelId, isDeleted: false })
-    .select("beds floor number position roomType")
+    .select("beds floor number position roomType usedAs")
     .lean<(RoomRow & { position?: number })[]>();
 
   return rows.sort(
@@ -209,7 +229,7 @@ function viewRooms(rooms: RoomRow[], residents: LiveResident[], extras?: RoomExt
     return {
       beds: room.beds,
       floor: room.floor,
-      free: Math.max(room.beds - inRoom.length, 0),
+      free: room.usedAs ? 0 : Math.max(room.beds - inRoom.length, 0),
       id: room._id.toString(),
       number: room.number,
       residents: inRoom.map((resident) => ({
@@ -223,6 +243,7 @@ function viewRooms(rooms: RoomRow[], residents: LiveResident[], extras?: RoomExt
         since: resident.moveInDate ? new Date(resident.moveInDate).toISOString() : null,
       })),
       roomType: room.roomType,
+      ...(room.usedAs ? { usedAs: room.usedAs } : {}),
     };
   });
 }
@@ -236,11 +257,14 @@ function viewRooms(rooms: RoomRow[], residents: LiveResident[], extras?: RoomExt
  */
 export function deriveTypeCounts(
   configurations: RoomConfiguration[],
-  rooms: Pick<RoomRow, "beds" | "roomType">[],
+  rooms: Pick<RoomRow, "beds" | "roomType" | "usedAs">[],
   residents: Pick<LiveResident, "roomType">[],
 ): RoomConfiguration[] {
+  // A room used as an office or kitchen is no bed of its type: not counted, never vacant.
+  const usable = residentRooms(rooms);
+
   return configurations.map((config) => {
-    const ofType = rooms.filter((room) => room.roomType === config.roomType);
+    const ofType = usable.filter((room) => room.roomType === config.roomType);
     const beds = ofType.reduce((sum, room) => sum + room.beds, 0);
     const living = residents.filter((resident) => resident.roomType === config.roomType).length;
 
@@ -261,11 +285,11 @@ export async function getRoomLayout(hostelId: Types.ObjectId | string) {
   await connectToDatabase();
 
   const id = oid(hostelId);
-  const [rooms, residents, tracking, floorNames, hostel, pending] = await Promise.all([
+  const [rooms, residents, tracking, { floorNames, floorOrder }, hostel, pending] = await Promise.all([
     loadRooms(id),
     loadLiveResidents(id),
     isRoomTracking(id),
-    loadFloorNames(id),
+    loadFloorSettings(id),
     HostelModel.findById(id).select("roomConfigurations").lean<{ roomConfigurations?: RoomConfiguration[] } | null>(),
     RoomChangeRequestModel.countDocuments({ hostelId: id, status: "PENDING" }),
   ]);
@@ -291,12 +315,19 @@ export async function getRoomLayout(hostelId: Types.ObjectId | string) {
   return {
     // Only when the owner named a floor, so a hostel that never did sees the layout it always had.
     ...(Object.keys(floorNames).length ? { floorNames } : {}),
+    // Only once the owner dragged the floors; absent = number order.
+    ...(floorOrder.length ? { floorOrder } : {}),
     pendingRequests: pending,
     rooms: viewRooms(rooms, residents, { dues, images }),
     roomTypes: configurations.map((config) => config.roomType),
     // One set of totals for both views (field review A1).
+    // Offices, kitchens and other rooms not for residents are not resident beds.
     totals: tracking
-      ? { beds: rooms.reduce((sum, room) => sum + room.beds, 0), free: planned ? summary.vacantBeds : 0, rooms: rooms.length }
+      ? {
+          beds: residentRooms(rooms).reduce((sum, room) => sum + room.beds, 0),
+          free: planned ? summary.vacantBeds : 0,
+          rooms: residentRooms(rooms).length,
+        }
       : { beds: summary.totalBeds, free: summary.vacantBeds, rooms: summary.totalRooms },
     tracking,
     // A room that was deleted under them counts as no room.
@@ -406,6 +437,10 @@ export async function updateRoom(
 
   const living = await residentsIn(room._id);
 
+  if (input.usedAs && living > 0) {
+    throw new RoomError(`${living} ${living === 1 ? "person lives" : "people live"} in Room ${room.number}. Move them to another room first.`, "ROOM_OCCUPIED", 409);
+  }
+
   if (input.beds !== undefined && input.beds < living) {
     throw new RoomError(`${living} people live in Room ${room.number}. It needs at least ${living} beds.`, "ROOM_TOO_SMALL", 409);
   }
@@ -437,11 +472,15 @@ export async function updateRoom(
     if (clash) throw new RoomError(`Room ${number} of that type already exists.`, "ROOM_NUMBER_TAKEN", 409);
   }
 
-  const changes = { beds, floor: input.floor, number: input.number, roomType: input.roomType };
+  const changes = { beds, floor: input.floor, number: input.number, roomType: input.roomType, usedAs: input.usedAs || undefined };
 
   await HostelRoomModel.updateOne(
     { _id: room._id },
-    { $set: { ...Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)), updatedBy: principal.userId } },
+    {
+      $set: { ...Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)), updatedBy: principal.userId },
+      // An empty "used as" gives the room back to residents.
+      ...(input.usedAs === "" ? { $unset: { usedAs: "" } } : {}),
+    },
   );
 
   // The number and floor are copied onto residents so lists need no join.
@@ -495,12 +534,25 @@ export async function deleteRoom(hostelId: Types.ObjectId | string, roomId: stri
   return getRoomLayout(id);
 }
 
-async function loadFloorNames(hostelId: Types.ObjectId): Promise<Record<string, string>> {
+async function loadFloorSettings(hostelId: Types.ObjectId): Promise<{ floorNames: Record<string, string>; floorOrder: number[] }> {
   const settings = await HostelSettingsModel.findOne({ hostelId })
-    .select("floorNames")
-    .lean<{ floorNames?: Record<string, string> | null } | null>();
+    .select("floorNames floorOrder")
+    .lean<{ floorNames?: Record<string, string> | null; floorOrder?: number[] | null } | null>();
 
-  return settings?.floorNames ?? {};
+  return { floorNames: settings?.floorNames ?? {}, floorOrder: settings?.floorOrder ?? [] };
+}
+
+/** Saves the floors in the order the owner dragged them. */
+export async function setFloorOrder(hostelId: Types.ObjectId | string, floors: number[], principal: ApiPrincipal) {
+  await connectToDatabase();
+
+  await HostelSettingsModel.updateOne(
+    { hostelId: oid(hostelId) },
+    { $set: { floorOrder: [...new Set(floors)], updatedBy: principal.userId }, $setOnInsert: { createdBy: principal.userId } },
+    { upsert: true },
+  );
+
+  return getRoomLayout(hostelId);
 }
 
 export async function setFloorName(hostelId: Types.ObjectId | string, floor: number, name: string, principal: ApiPrincipal) {
@@ -546,10 +598,14 @@ export async function resolveRoom(
   if (!roomId) return null;
 
   const room = await HostelRoomModel.findOne({ _id: oid(roomId), hostelId: oid(hostelId), isDeleted: false })
-    .select("beds floor number roomType")
+    .select("beds floor number roomType usedAs")
     .lean<RoomRow | null>();
 
   if (!room) throw new RoomError("That room is not in this hostel.", "ROOM_NOT_FOUND", 404);
+
+  if (room.usedAs) {
+    throw new RoomError(`Room ${room.number} is not for residents (${room.usedAs}).`, "ROOM_NOT_FOR_RESIDENTS", 409);
+  }
 
   const living = await ResidentModel.countDocuments({
     ...(ignoreResidentId ? { _id: { $ne: oid(ignoreResidentId) } } : {}),
@@ -646,13 +702,14 @@ export async function getMyRoomOptions(principal: ApiPrincipal) {
   await connectToDatabase();
 
   const me = await ownResident(principal);
-  const [rooms, residents, request, tracking] = await Promise.all([
+  const [rooms, residents, request, tracking, { floorNames }] = await Promise.all([
     loadRooms(me.hostelId),
     loadLiveResidents(me.hostelId),
     RoomChangeRequestModel.findOne({ residentId: me._id, status: { $in: ["PENDING", "DECLINED"] } })
       .sort({ createdAt: -1 })
       .lean<{ _id: Types.ObjectId; createdAt: Date; declineReason?: string; status: string; toRoomId: Types.ObjectId } | null>(),
     isRoomTracking(me.hostelId),
+    loadFloorSettings(me.hostelId),
   ]);
   const views = viewRooms(rooms, residents);
   const target = request ? views.find((room) => room.id === request.toRoomId.toString()) : null;
@@ -661,6 +718,8 @@ export async function getMyRoomOptions(principal: ApiPrincipal) {
     current: me.roomId
       ? { floor: me.floor ?? null, number: me.roomNumber ?? null, roomType: me.roomType }
       : null,
+    // The owner's floor names, only when there are any.
+    ...(Object.keys(floorNames).length ? { floorNames } : {}),
     // Other residents' names are not the asker's business: only counts go out.
     freeRooms: views
       .filter((room) => room.free > 0 && room.id !== me.roomId?.toString())
@@ -708,13 +767,13 @@ export async function askRoomChange(principal: ApiPrincipal, input: z.infer<type
   });
 
   const name = `${me.firstName} ${me.lastName}`.trim();
-  const staff = await resolveHostelStaffUserIds(me.hostelId);
+  const [staff, { floorNames }] = await Promise.all([resolveHostelStaffUserIds(me.hostelId), loadFloorSettings(me.hostelId)]);
 
   await Promise.all(
     staff.map((userId) =>
       createInAppNotification({
         actionUrl: "/hostel-admin/rooms",
-        body: `${name} asks to move to Room ${room.number} (${roomTypeLabel(room.roomType)}, ${floorLabel(room.floor)}).${input.note ? ` “${input.note}”` : ""}`,
+        body: `${name} asks to move to Room ${room.number} (${roomTypeLabel(room.roomType)}, ${floorTitle(room.floor, floorNames)}).${input.note ? ` “${input.note}”` : ""}`,
         category: "ROOM",
         data: { residentId: me._id.toString(), type: "ROOM_CHANGE_REQUEST" },
         hostelId: me.hostelId.toString(),
@@ -817,7 +876,7 @@ export async function answerRoomChange(
   if (resident?.userId) {
     await createInAppNotification({
       body: room
-        ? `You are now in Room ${room.number}, ${floorLabel(room.floor)}.`
+        ? `You are now in Room ${room.number}, ${floorTitle(room.floor, (await loadFloorSettings(id)).floorNames)}.`
         : `Your room change was not approved.${input.reason ? ` ${input.reason}` : ""}`,
       category: "ROOM",
       data: { type: "ROOM_CHANGE_ANSWERED" },

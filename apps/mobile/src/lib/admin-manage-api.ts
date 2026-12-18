@@ -317,6 +317,8 @@ export type NoticePushStatus = "ACTIVE" | "PAUSED" | "DONE";
 export type NoticePush = {
   body: string;
   createdAt: string | null;
+  /** Floors it goes to; empty = every floor. */
+  floors?: number[];
   id: string;
   /** Created by the platform (the clothes washing reminder). */
   isDefault: boolean;
@@ -338,6 +340,7 @@ export type NoticePushInput = {
   body?: string;
   date?: string;
   delayMinutes?: number;
+  floors?: number[];
   isUrgent?: boolean;
   repeat?: NoticePushRepeat;
   time?: string;

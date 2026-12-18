@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"sort"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -47,6 +48,7 @@ type Row struct {
 	CreatedAt    *time.Time     `bson:"createdAt"`
 	CreatedBy    bson.ObjectID  `bson:"createdBy"`
 	HostelID     bson.ObjectID  `bson:"hostelId"`
+	Floors       []int          `bson:"floors"`
 	IsUrgent     bool           `bson:"isUrgent"`
 	LastNoticeID *bson.ObjectID `bson:"lastNoticeId"`
 	LastRunAt    *time.Time     `bson:"lastRunAt"`
@@ -89,6 +91,7 @@ func strOrNull(s *string) any {
 type pushOut struct {
 	Body      string `json:"body"`
 	CreatedAt any    `json:"createdAt"`
+	Floors    []int  `json:"floors"`
 	HostelID  string `json:"hostelId"`
 	ID        string `json:"id"`
 	IsDefault bool   `json:"isDefault"`
@@ -109,7 +112,11 @@ func serialize(r *Row) pushOut {
 	if days == nil {
 		days = []int{}
 	}
-	return pushOut{r.Body, isoOrNull(r.CreatedAt), r.HostelID.Hex(), r.ID.Hex(), r.SeedKey != "", r.IsUrgent, isoOrNull(r.LastRunAt), isoOrNull(r.NextRunAt), r.Repeat,
+	floors := r.Floors
+	if floors == nil {
+		floors = []int{}
+	}
+	return pushOut{r.Body, isoOrNull(r.CreatedAt), floors, r.HostelID.Hex(), r.ID.Hex(), r.SeedKey != "", r.IsUrgent, isoOrNull(r.LastRunAt), isoOrNull(r.NextRunAt), r.Repeat,
 		r.RunCount, strOrNull(r.StartsOn), r.Status, strOrNull(r.Time), r.Title, days}
 }
 
@@ -126,6 +133,7 @@ type input struct {
 	Body         string
 	Date         string
 	DelayMinutes int
+	Floors       []int
 	HostelID     string
 	IsUrgent     *bool
 	Repeat       string
@@ -146,6 +154,20 @@ func parse(body any, update bool) (input, error) {
 	}
 	if v, ok := f.Num("delayMinutes", valid.N{Opt: true, Int: true, Min: valid.P(1), Max: valid.P(60 * 24 * 60)}); ok {
 		in.DelayMinutes, in.has["delayMinutes"] = int(v), true
+	}
+	if list, ok := f.Array("floors", true, false); ok {
+		seen, floors := map[int]bool{}, []int{}
+		for i, raw := range list {
+			sub := &valid.Form{M: map[string]any{"v": raw}}
+			if n, ok := sub.Num("v", valid.N{Int: true, Min: valid.P(-5), Max: valid.P(200)}); ok && !seen[int(n)] {
+				seen[int(n)] = true
+				floors = append(floors, int(n))
+			}
+			f.JoinScalar("floors."+itoa(i), sub)
+		}
+		f.Size("floors", len(list), 0, 60, "", false)
+		sort.Ints(floors)
+		in.Floors, in.has["floors"] = floors, true
 	}
 	if raw, present := f.M["hostelId"]; present {
 		in.HostelID, _ = valid.ObjectID(raw, "hostelId", "", &f.Is, false)
@@ -335,7 +357,7 @@ func (s *Service) emit(ctx context.Context, push *Row, actor bson.ObjectID, now 
 			return notices.Delivery{}, nil, err
 		}
 	}
-	noticeID, delivery, err := s.Notices.Publish(ctx, actor, push.HostelID, push.Title, push.Body, push.IsUrgent, Expiry(push.timing(), now))
+	noticeID, delivery, err := s.Notices.Publish(ctx, actor, push.HostelID, push.Title, push.Body, push.IsUrgent, Expiry(push.timing(), now), push.Floors)
 	if err != nil {
 		return notices.Delivery{}, nil, err
 	}
@@ -449,7 +471,10 @@ func (s *Service) create(c *gin.Context) {
 	}
 	urgent := in.IsUrgent != nil && *in.IsUrgent
 	row := Row{ID: bson.NewObjectID(), Body: in.Body, CreatedAt: &now, CreatedBy: uid, HostelID: hostelID, IsUrgent: urgent, NextRunAt: next, Repeat: timing.Repeat,
-		Status: status, Title: in.Title, Weekdays: timing.Weekdays}
+		Status: status, Title: in.Title, Weekdays: timing.Weekdays, Floors: in.Floors}
+	if row.Floors == nil {
+		row.Floors = []int{}
+	}
 	var startsOn, clock any
 	if !timing.Null {
 		row.StartsOn, row.Time = &timing.StartsOn, &timing.Time
@@ -461,7 +486,7 @@ func (s *Service) create(c *gin.Context) {
 	}
 	_, err = s.DB.Collection("noticepushes").InsertOne(c, bson.D{{Key: "_id", Value: row.ID}, {Key: "hostelId", Value: hostelID}, {Key: "title", Value: in.Title}, {Key: "body", Value: in.Body},
 		{Key: "isUrgent", Value: urgent}, {Key: "repeat", Value: timing.Repeat}, {Key: "startsOn", Value: startsOn}, {Key: "time", Value: clock}, {Key: "weekdays", Value: timing.Weekdays},
-		{Key: "nextRunAt", Value: nextV}, {Key: "status", Value: status}, {Key: "runCount", Value: 0}, {Key: "createdBy", Value: uid}, {Key: "updatedBy", Value: uid},
+		{Key: "floors", Value: row.Floors}, {Key: "nextRunAt", Value: nextV}, {Key: "status", Value: status}, {Key: "runCount", Value: 0}, {Key: "createdBy", Value: uid}, {Key: "updatedBy", Value: uid},
 		{Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if err != nil {
 		httpx.Fail(c, err)
@@ -553,6 +578,9 @@ func (s *Service) update(c *gin.Context) {
 	}
 	if in.IsUrgent != nil {
 		set = append(set, bson.E{Key: "isUrgent", Value: *in.IsUrgent})
+	}
+	if in.has["floors"] {
+		set = append(set, bson.E{Key: "floors", Value: in.Floors})
 	}
 	set = append(set, bson.E{Key: "updatedAt", Value: now})
 	var row Row

@@ -16,6 +16,9 @@ export const ROOM_TYPE_OPTIONS = [
  * Whole units let to one resident — a studio, a flat (docs/PLANS_BRANCHES_SHORT_STAYS.md
  * Phase F). One place a room whatever the name says, and often billed by the night.
  */
+/** What a room not for residents is used as; "Other" lets the owner type their own (HostelRoom.usedAs). */
+export const ROOM_USES = ["Office room", "Staff room", "Canteen", "Kitchen", "Store room"];
+
 export const UNIT_TYPE_OPTIONS = ["Studio Apartment", "1 BHK", "2 BHK", "3 BHK", "Apartment"];
 
 export const BEDS_BY_ROOM_TYPE: Record<string, number> = Object.fromEntries(

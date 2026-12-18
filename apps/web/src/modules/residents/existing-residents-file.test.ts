@@ -109,8 +109,8 @@ describe("reading a filled file", () => {
     XLSX.utils.sheet_add_aoa(
       sheet,
       [
-        ["Ram Thapa", "9841234567", "Double", "12000", "10000", "1", "2500", "2082-04-15", "RAM@example.com"],
-        ["Sita KC", "9801234567", "Double", "11000", "", "0", "", "", ""],
+        ["Ram Thapa", "9841234567", "Double", "12000", "10000", "2000", "1500", "1", "2500", "2082-04-15", "RAM@example.com"],
+        ["Sita KC", "9801234567", "Double", "11000", "", "", "", "0", "", "", ""],
       ],
       { origin: "A2" },
     );
@@ -124,6 +124,8 @@ describe("reading a filled file", () => {
     expect(result.notes).toEqual([]);
     expect(result.rows).toEqual([
       {
+        admissionDue: 1500,
+        depositDue: 2000,
         depositPaid: 10000,
         details: null,
         email: "ram@example.com",
@@ -137,6 +139,8 @@ describe("reading a filled file", () => {
         roomType: "Double",
       },
       {
+        admissionDue: 0,
+        depositDue: 0,
         depositPaid: 0,
         details: null,
         email: "",

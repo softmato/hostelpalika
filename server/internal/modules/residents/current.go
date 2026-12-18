@@ -23,6 +23,7 @@ type Record struct {
 	DepositAmount *float64       `bson:"depositAmount"`
 	Email         string         `bson:"email"`
 	FirstName     string         `bson:"firstName"`
+	Floor         *int           `bson:"floor"`
 	HostelID      bson.ObjectID  `bson:"hostelId"`
 	LastName      string         `bson:"lastName"`
 	MoveInDate    *time.Time     `bson:"moveInDate"`

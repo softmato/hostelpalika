@@ -45,6 +45,7 @@ type NoticeRecord = {
   content: string;
   createdAt?: Date;
   expiresAt?: Date;
+  floors?: number[];
   hostelId: Types.ObjectId;
   isUrgent: boolean;
   publishedAt?: Date;
@@ -180,6 +181,8 @@ export async function publishPushNotice(input: {
   actorId: string;
   body: string;
   expiresAt?: Date;
+  /** Only residents on these floors; empty = every floor. */
+  floors?: number[];
   hostelId: Types.ObjectId;
   isUrgent: boolean;
   title: string;
@@ -191,6 +194,7 @@ export async function publishPushNotice(input: {
     content: input.body,
     createdBy: input.actorId,
     expiresAt: input.expiresAt,
+    floors: input.floors ?? [],
     hostelId: input.hostelId,
     isUrgent: input.isUrgent,
     publishedAt: new Date(),
@@ -246,7 +250,7 @@ async function deliverNoticeBroadcast(notice: NoticeRecord, options: BroadcastOp
   const config = await getOperationsConfig();
   const [hostelName, recipients] = await Promise.all([
     getHostelName(notice.hostelId),
-    resolveActiveResidentRecipients(notice.hostelId),
+    resolveActiveResidentRecipients(notice.hostelId, notice.floors),
   ]);
   const email = residentNewNoticeEmail({
     body: notice.content,
@@ -377,12 +381,16 @@ export async function updateNotice(
 }
 
 /** What a resident's board shows: published, for residents, not expired. */
-function residentNoticeFilter(hostelId: Types.ObjectId) {
+export function residentNoticeFilter(hostelId: Types.ObjectId, floor?: number | null) {
   return {
     hostelId,
     publishedAt: { $lte: new Date() },
     targetAudience: { $in: ["ALL", "RESIDENTS"] },
-    $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+    $and: [
+      { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }] },
+      // A floor notice reaches only that floor; one with no floors reaches all.
+      { $or: [{ floors: { $exists: false } }, { floors: { $size: 0 } }, ...(floor == null ? [] : [{ floors: floor }])] },
+    ],
   };
 }
 
@@ -393,7 +401,7 @@ export async function listNoticesForResident(
   await connectToDatabase();
 
   const resident = await findCurrentResident(principal);
-  const filter = residentNoticeFilter(resident.hostelId);
+  const filter = residentNoticeFilter(resident.hostelId, resident.floor);
   const { limit, skip } = paginationRange(query);
 
   const [notices, total] = await Promise.all([
@@ -467,7 +475,7 @@ export async function markAllNoticesAsRead(principal: ApiPrincipal) {
   const userId = normalizeObjectId(principal.userId, "user id");
   const ids = (await NoticeModel.distinct(
     "_id",
-    residentNoticeFilter(resident.hostelId),
+    residentNoticeFilter(resident.hostelId, resident.floor),
   )) as Types.ObjectId[];
   const read = new Set(
     ((await NoticeReadStatusModel.distinct("noticeId", {

@@ -47,7 +47,7 @@ import { openDetails, sealDetails } from "@/modules/residents/resident-details";
 import { detailsContacts } from "@/lib/residents/resident-details-form";
 import { getRoomLayout } from "@/modules/hostels/hostel-rooms.service";
 import { getIntakeQuote } from "@/modules/residents/resident-intake.service";
-import { type FormTerms, paidThroughTerms } from "@/modules/residents/form-terms";
+import { type FormTerms, joiningForExisting, paidThroughTerms } from "@/modules/residents/form-terms";
 import { fromBs } from "@hostel/shared/calendar/bs";
 import {
   auditResidentAction,
@@ -130,6 +130,8 @@ export const PART_PAID_LINE = `Already paid at the hostel (before ${PLATFORM_NAM
 
 type StoredRow = {
   _id: Types.ObjectId;
+  admissionDue?: number;
+  depositDue?: number;
   depositPaid?: number;
   detailsData?: string | null;
   email?: string;
@@ -182,6 +184,8 @@ function toListRow(row: StoredRow): ListRow {
     roomNumber: row.roomNumber ?? "",
     roomType: row.roomType ?? "",
     // Only when filled in: most lines have none of it.
+    ...(row.admissionDue ? { admissionDue: row.admissionDue } : {}),
+    ...(row.depositDue ? { depositDue: row.depositDue } : {}),
     ...(details ? { details } : {}),
     ...(row.idDocumentAssetId ? { idDocument: true } : {}),
     ...(row.photoAssetId ? { photo: true } : {}),
@@ -197,8 +201,11 @@ function toListRow(row: StoredRow): ListRow {
 export async function numberedRoomsFor(hostelId: Types.ObjectId): Promise<NumberedRoom[] | null> {
   const layout = await getRoomLayout(hostelId);
 
-  return layout.tracking && layout.rooms.length
-    ? layout.rooms.map(({ beds, floor, free, id, number, roomType }) => ({ beds, floor, free, id, number, roomType }))
+  // A room used as an office or kitchen is never offered or accepted for a resident.
+  const rooms = layout.rooms.filter((room) => !room.usedAs);
+
+  return layout.tracking && rooms.length
+    ? rooms.map(({ beds, floor, free, id, number, roomType }) => ({ beds, floor, free, id, number, roomType }))
     : null;
 }
 
@@ -325,7 +332,20 @@ export async function contextFor(
 }
 
 async function findOpenList(hostelId: Types.ObjectId) {
-  return ExistingResidentListModel.findOne({ hostelId, status: "OPEN" }).lean<StoredList | null>();
+  const list = await ExistingResidentListModel.findOne({ hostelId, status: "OPEN" }).lean<StoredList | null>();
+  const ids = list?.rows.flatMap((row) => (row.residentId ? [row.residentId] : [])) ?? [];
+
+  if (!list || ids.length === 0) return list;
+
+  // A line whose resident was deleted after it was added leaves the sheet.
+  const live = new Set(
+    (await ResidentModel.find({ _id: { $in: ids }, isDeleted: { $ne: true } }).select("_id").lean()).map((r) => String(r._id)),
+  );
+  const gone = ids.filter((id) => !live.has(String(id)));
+
+  if (gone.length === 0) return list;
+  await ExistingResidentListModel.updateOne({ _id: list._id }, { $pull: { rows: { residentId: { $in: gone } } } });
+  return { ...list, rows: list.rows.filter((row) => !row.residentId || live.has(String(row.residentId))) };
 }
 
 export async function getExistingResidents(
@@ -380,6 +400,8 @@ export async function getExistingResidents(
 function storedFromInput(row: ExistingResidentRowInput) {
   return {
     ...(row.id ? { _id: new Types.ObjectId(row.id) } : {}),
+    admissionDue: row.admissionDue,
+    depositDue: row.depositDue,
     depositPaid: row.depositPaid,
     email: row.email.toLowerCase(),
     fullName: row.fullName.replace(/\s+/g, " "),
@@ -733,7 +755,8 @@ export async function addExistingResidents(
           admissionFee: null,
           bedType: normalizeBedType(room.roomType),
           createdBy: principal.userId,
-          depositAmount: row.depositPaid,
+          // The whole deposit agreed: what is still due is billed below.
+          depositAmount: row.depositPaid + (row.depositDue ?? 0),
           ...(line.detailsData ? { detailsData: line.detailsData } : {}),
           email: row.email.trim().toLowerCase() || undefined,
           existingListId: list._id,
@@ -974,6 +997,26 @@ export async function addExistingResidents(
           message: `Part paid was not taken off: ${error instanceof Error ? error.message : "failed"}`,
           name: row.fullName,
         });
+      }
+    }
+
+    /*
+     * Deposit and admission fee still owed: one joining bill, as the Register
+     * form makes for someone already living here. A one-row add with `terms`
+     * bills its own (the routes call joiningForExisting), so it is left alone.
+     */
+    if (!terms) {
+      for (const row of addedRows.filter((candidate) => (candidate.depositDue ?? 0) > 0 || (candidate.admissionDue ?? 0) > 0)) {
+        const joining = await joiningForExisting(
+          hostelId,
+          residentIds.get(row.id)!.toString(),
+          row.depositDue ?? 0,
+          { admissionFee: row.admissionDue ?? 0, billDeposit: true },
+          principal,
+        ).catch((error: unknown) => ({ raised: false as const, reason: error instanceof Error ? error.message : "failed" }));
+
+        if (joining.raised) result.billsRaised += 1;
+        else result.problems.push({ message: `Deposit and admission were not billed: ${joining.reason}`, name: row.fullName });
       }
     }
 

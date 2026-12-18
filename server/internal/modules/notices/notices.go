@@ -38,6 +38,7 @@ type Row struct {
 	Content        string        `bson:"content"`
 	CreatedAt      *time.Time    `bson:"createdAt"`
 	ExpiresAt      *time.Time    `bson:"expiresAt"`
+	Floors         []int         `bson:"floors"`
 	HostelID       bson.ObjectID `bson:"hostelId"`
 	IsUrgent       bool          `bson:"isUrgent"`
 	PublishedAt    *time.Time    `bson:"publishedAt"`
@@ -63,12 +64,20 @@ func serialize(n *Row, readAt *time.Time) ordered.Map {
 		{Key: "publishedAt", Value: iso(n.PublishedAt)}, {Key: "readAt", Value: iso(readAt)}, {Key: "targetAudience", Value: audience}, {Key: "title", Value: n.Title}, {Key: "updatedAt", Value: iso(n.UpdatedAt)}}
 }
 
-// ResidentFilter is residentNoticeFilter: published, for residents, not expired.
-func ResidentFilter(hostelID bson.ObjectID) bson.D {
+// ResidentFilter is residentNoticeFilter: published, for residents, not expired,
+// and for the resident's floor (a notice with no floors is for every floor).
+func ResidentFilter(hostelID bson.ObjectID, floor *int) bson.D {
 	now := time.Now()
+	floors := bson.A{bson.D{{Key: "floors", Value: bson.D{{Key: "$exists", Value: false}}}}, bson.D{{Key: "floors", Value: bson.D{{Key: "$size", Value: 0}}}}}
+	if floor != nil {
+		floors = append(floors, bson.D{{Key: "floors", Value: *floor}})
+	}
 	return bson.D{{Key: "hostelId", Value: hostelID}, {Key: "publishedAt", Value: bson.D{{Key: "$lte", Value: now}}},
 		{Key: "targetAudience", Value: bson.D{{Key: "$in", Value: bson.A{"ALL", "RESIDENTS"}}}},
-		{Key: "$or", Value: bson.A{bson.D{{Key: "expiresAt", Value: bson.D{{Key: "$exists", Value: false}}}}, bson.D{{Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: now}}}}}}}
+		{Key: "$and", Value: bson.A{
+			bson.D{{Key: "$or", Value: bson.A{bson.D{{Key: "expiresAt", Value: bson.D{{Key: "$exists", Value: false}}}}, bson.D{{Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: now}}}}}}},
+			bson.D{{Key: "$or", Value: floors}},
+		}}}
 }
 
 type listOut struct {
@@ -115,7 +124,7 @@ func (h *Handler) list(c *gin.Context) {
 		size := pagination.MaxPageSize
 		q := pagination.Query{PageSize: &size}
 		rng := pagination.RangeOf(q)
-		filter := ResidentFilter(r.HostelID)
+		filter := ResidentFilter(r.HostelID, r.Floor)
 		coll := h.DB.Collection("notices")
 		cur, err := coll.Find(c, filter, options.Find().SetSort(bson.D{{Key: "isUrgent", Value: -1}, {Key: "publishedAt", Value: -1}}).SetSkip(int64(rng.Skip)).SetLimit(int64(rng.Limit)))
 		if err != nil {
@@ -221,7 +230,7 @@ func (h *Handler) readAll(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	cur, err := h.DB.Collection("notices").Find(c, ResidentFilter(r.HostelID), options.Find().SetProjection(bson.D{{Key: "_id", Value: 1}}))
+	cur, err := h.DB.Collection("notices").Find(c, ResidentFilter(r.HostelID, r.Floor), options.Find().SetProjection(bson.D{{Key: "_id", Value: 1}}))
 	if err != nil {
 		httpx.Fail(c, err)
 		return

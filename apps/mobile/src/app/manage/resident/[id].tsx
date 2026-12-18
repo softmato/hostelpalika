@@ -375,7 +375,7 @@ export default function ManageResidentScreen() {
             ) : null}
             <Chip icon="bed" label={roomTypeLabel(resident.roomType)} />
             {resident.roomNumber ? (
-              <Chip icon="business" label={roomLine({ floor: resident.floor, number: resident.roomNumber }) ?? ""} tone="brand" />
+              <Chip icon="business" label={roomLine({ floor: resident.floor, number: resident.roomNumber }, layout.data?.floorNames) ?? ""} tone="brand" />
             ) : null}
             <Chip icon="person" label={humanizeEnum(resident.residentType)} />
             <Chip
@@ -555,7 +555,7 @@ export default function ManageResidentScreen() {
                 <ListRow
                   icon="business"
                   onPress={() => setPanel("room")}
-                  subtitle={roomLine({ floor: resident.floor, number: resident.roomNumber }) ?? "No room yet — pick one"}
+                  subtitle={roomLine({ floor: resident.floor, number: resident.roomNumber }, layout.data?.floorNames) ?? "No room yet — pick one"}
                   title="Floor & room"
                 />
                 <RowDivider inset />
@@ -1041,6 +1041,7 @@ export default function ManageResidentScreen() {
           <View className="gap-3 pb-2">
             <Text variant="caption">{"Any room with a free bed."}</Text>
             <RoomPicker
+              plan={layout.data}
               onChange={(room) => {
                 // Field review B8: shut and show the new room now; only a refusal rereads.
                 setPanel(null);

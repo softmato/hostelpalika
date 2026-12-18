@@ -12,7 +12,7 @@ import { RoomPicker } from "@/components/manage/room-picker";
 import { type Charges, ChargesSheet } from "@/components/manage/charges-sheet";
 import { Glyph } from "@/components/ui/glyph";
 import { Lottie } from "@/components/ui/lottie";
-import { type Room, type RoomLayout, roomsQuery } from "@/lib/rooms-api";
+import { type FloorPlanNames, type Room, type RoomLayout, roomsQuery } from "@/lib/rooms-api";
 import { AppBar } from "@/components/ui/app-bar";
 import { Avatar, PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -319,7 +319,7 @@ export default function NewResidentScreen() {
   });
   /** Floor & room is on and this type has numbered rooms: a room must be picked. */
   const numberedRooms = useMemo(
-    () => (layout.data?.tracking ? layout.data.rooms.filter((room) => room.roomType === roomType) : []),
+    () => (layout.data?.tracking ? layout.data.rooms.filter((room) => room.roomType === roomType && !room.usedAs) : []),
     [layout.data, roomType],
   );
 
@@ -914,6 +914,7 @@ export default function NewResidentScreen() {
           onChangeBillingCycle={setBillingCycle}
           onChangeMoveInDate={setMoveInDate}
           onChangeReferralCode={setReferralCode}
+          floorPlan={layout.data}
           numberedRooms={numberedRooms}
           onPickNumberedRoom={setRoomId}
           onPickRoom={setRoomType}
@@ -1311,6 +1312,7 @@ function TermsStep({
   existing,
   loginEmail,
   moveInDate,
+  floorPlan,
   numberedRooms,
   onChangeBillingCycle,
   onChangeMoveInDate,
@@ -1331,6 +1333,8 @@ function TermsStep({
   /** The address their login opens on — said back big so a typo is caught before saving. Null on a scanned card. */
   loginEmail: string | null;
   moveInDate: string;
+  /** The owner's floor names and order. */
+  floorPlan?: FloorPlanNames | null;
   numberedRooms: Room[];
   onChangeBillingCycle: (value: BillingCycle) => void;
   onChangeMoveInDate: (value: string) => void;
@@ -1425,6 +1429,7 @@ function TermsStep({
               <Text variant="label">Which room</Text>
               <RoomPicker
                 onChange={(room) => onPickNumberedRoom(room.id)}
+                plan={floorPlan}
                 roomType={roomType}
                 rooms={numberedRooms}
                 value={roomId}

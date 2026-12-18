@@ -26,6 +26,7 @@ import {
   updateNoticePush,
 } from "@/lib/admin-manage-api";
 import { adminQuery } from "@/lib/admin-queries";
+import { floorLabel, roomsQuery, type RoomLayout } from "@/lib/rooms-api";
 import { readApiError } from "@/lib/api-contract";
 import { openConfirm } from "@/lib/confirm";
 import { dayInputFromNow } from "@/lib/manage-dates";
@@ -65,6 +66,7 @@ type Draft = {
   date: string;
   /** Minutes from now, as a string, or `custom` for a date and time. */
   delay: string;
+  floors: number[];
   isUrgent: boolean;
   repeat: NoticePushRepeat;
   time: string;
@@ -78,6 +80,7 @@ function blankDraft(): Draft {
     body: "",
     date: dayInputFromNow(0),
     delay: "60",
+    floors: [],
     isUrgent: false,
     repeat: "NOW",
     time: "18:00",
@@ -92,6 +95,7 @@ function draftFrom(push: NoticePush): Draft {
     body: push.body,
     date: push.startsOn ?? dayInputFromNow(0),
     delay: push.repeat === "LATER" ? "custom" : "60",
+    floors: push.floors ?? [],
     isUrgent: push.isUrgent,
     repeat: push.repeat,
     time: push.time ?? "18:00",
@@ -192,6 +196,16 @@ export default function PushNoticeScreen() {
     topics: query.topics,
   });
   const existing = isNew ? null : (pushes.data?.find((push) => push.id === id) ?? null);
+  const layoutQuery = roomsQuery.layout();
+  const layout = useResource<RoomLayout>(layoutQuery.load, { cacheKey: layoutQuery.key, topics: layoutQuery.topics });
+  const floorNames = (layout.data as { floorNames?: Record<string, string> } | null)?.floorNames;
+  const floorOptions = useMemo(() => {
+    const floors = layout.data?.tracking ? [...new Set(layout.data.rooms.map((room) => room.floor))].sort((a, b) => a - b) : [];
+
+    return floors.length > 1
+      ? [{ label: "All floors", value: "all" }, ...floors.map((floor) => ({ label: floorNames?.[String(floor)] || floorLabel(floor), value: String(floor) }))]
+      : [];
+  }, [floorNames, layout.data]);
   const [blank] = useState(blankDraft);
   // What the push is on the server; edits sit on top until saved.
   const initial = useMemo(
@@ -248,7 +262,7 @@ export default function PushNoticeScreen() {
       return;
     }
 
-    const input: NoticePushInput = { body, isUrgent: draft.isUrgent, title };
+    const input: NoticePushInput = { body, floors: draft.floors, isUrgent: draft.isUrgent, title };
 
     // Unchanged timing is left out, so editing the words of a finished push
     // does not re-ask the server to schedule it.
@@ -471,6 +485,24 @@ export default function PushNoticeScreen() {
 
               {draft.repeat === "DAILY" || draft.repeat === "WEEKLY" ? (
                 <TimeField onChange={(time) => patch({ time })} value={draft.time} />
+              ) : null}
+
+              {floorOptions.length > 0 ? (
+                <ChoiceChips
+                  label="Floors"
+                  onToggle={(value) =>
+                    patch({
+                      floors:
+                        value === "all"
+                          ? []
+                          : draft.floors.includes(Number(value))
+                            ? draft.floors.filter((floor) => floor !== Number(value))
+                            : [...draft.floors, Number(value)],
+                    })
+                  }
+                  options={floorOptions}
+                  value={draft.floors.length === 0 ? ["all"] : draft.floors.map(String)}
+                />
               ) : null}
             </Card>
           ) : null}

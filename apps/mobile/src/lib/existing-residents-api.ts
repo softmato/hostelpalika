@@ -11,6 +11,9 @@ import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
 const BASE = "/hostel-admin/residents/existing";
 
 export type ExistingRow = {
+  /** Still owed: one joining bill when the list is added. Left out when 0. */
+  admissionDue?: number;
+  depositDue?: number;
   depositPaid: number;
   email: string;
   fullName: string;

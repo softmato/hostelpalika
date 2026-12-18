@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { summarizeConfigurations } from "@/modules/hostels/hostel-capacity.service";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { orderFloors } from "@/app/_components/hostel-admin-floors-panel";
 import { deriveTypeCounts, typeChangeRefusal } from "@/modules/hostels/hostel-rooms.service";
 
 describe("deriveTypeCounts", () => {
@@ -24,6 +25,24 @@ describe("deriveTypeCounts", () => {
     expect(summary.totalRooms).toBe(3);
     expect(summary.vacantBeds).toBe(5);
     expect(deriveTypeCounts(typed, rooms, residents)[1]).toMatchObject({ rooms: 0, vacantBeds: 0 });
+  });
+
+  it("never counts a room used as an office or kitchen as a bed", () => {
+    const typed = [{ bedsPerRoom: 2, rooms: 3, roomType: "Double", vacantBeds: 6 }];
+    const rooms = [
+      { beds: 2, roomType: "Double" },
+      { beds: 2, roomType: "Double", usedAs: "Office room" },
+      { beds: 2, roomType: "Double", usedAs: "Kitchen" },
+    ];
+
+    expect(deriveTypeCounts(typed, rooms, [])[0]).toMatchObject({ rooms: 1, vacantBeds: 2 });
+  });
+});
+
+describe("orderFloors", () => {
+  it("puts the dragged order first and any other floor after, by number", () => {
+    expect(orderFloors([0, 1, 2, 3], [2, 0])).toEqual([2, 0, 1, 3]);
+    expect(orderFloors([1, 0, -1], undefined)).toEqual([-1, 0, 1]);
   });
 });
 

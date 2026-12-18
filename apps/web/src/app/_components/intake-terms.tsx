@@ -36,7 +36,7 @@ type Quote = {
 };
 
 type RoomLayout = {
-  rooms: { beds: number; floor: number; free: number; id: string; number: string; roomType: string }[];
+  rooms: { beds: number; floor: number; free: number; id: string; number: string; roomType: string; usedAs?: string }[];
   tracking: boolean;
 };
 
@@ -122,7 +122,8 @@ export function useIntakeTerms({ deposit: initialDeposit = "", existing: initial
 
   const daily = perDay && !existing;
   const rooms = (layout.data?.tracking ? layout.data.rooms : [])
-    .filter((room) => room.roomType === roomType)
+    // An office, kitchen or other room not for residents is never offered.
+    .filter((room) => room.roomType === roomType && !room.usedAs)
     .sort((left, right) => left.floor - right.floor || left.number.localeCompare(right.number));
   const query = useDebounced(
     roomType

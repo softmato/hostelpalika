@@ -104,6 +104,8 @@ export function rupeesFrom(text: string): number | null {
 
 export function inputFromRow(row: ExistingRow): ExistingRowInput {
   return {
+    admissionDue: row.admissionDue ?? 0,
+    depositDue: row.depositDue ?? 0,
     depositPaid: row.depositPaid,
     email: row.email,
     fullName: row.fullName,
@@ -120,6 +122,8 @@ export function inputFromRow(row: ExistingRow): ExistingRowInput {
 
 export function blankRow(): ExistingRowInput {
   return {
+    admissionDue: 0,
+    depositDue: 0,
     depositPaid: 0,
     email: "",
     fullName: "",

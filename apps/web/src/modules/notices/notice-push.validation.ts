@@ -9,6 +9,8 @@ const noticePushFields = {
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.").optional(),
   /** LATER as "in N minutes"; wins over `date` + `time`. */
   delayMinutes: z.number().int().min(1).max(60 * 24 * 60).optional(),
+  /** Floors it goes to; empty = every floor. */
+  floors: z.array(z.number().int().min(-5).max(200)).max(60).optional(),
   hostelId: objectIdSchema.optional(),
   isUrgent: z.boolean().optional(),
   repeat: z.enum(["NOW", "LATER", "DAILY", "WEEKLY"]),

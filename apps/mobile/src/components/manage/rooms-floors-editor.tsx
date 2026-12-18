@@ -1,4 +1,4 @@
-import { bedsForRoomType, roomTypeLabel } from "@hostel/constants/room-types";
+import { bedsForRoomType, ROOM_USES, roomTypeLabel } from "@hostel/constants/room-types";
 import { router } from "expo-router";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -44,11 +44,13 @@ import {
   deleteRooms,
   renameFloor,
   floorLabel,
+  floorTitle,
   getRoomLayout,
   orderRooms,
   type Room,
   type RoomLayout,
   roomsQuery,
+  setFloorOrder,
   setResidentRoom,
   setRoomTracking,
   updateRoom,
@@ -218,6 +220,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
         <FloorPlan
           busy={busy}
           floorNames={data.floorNames}
+          floorOrder={data.floorOrder}
           fresh={fresh}
           onAdd={addOne}
           onRemove={removeOne}
@@ -236,11 +239,10 @@ type Run = (work: () => Promise<RoomLayout | void>) => Promise<boolean>;
 
 /** "Ground", "1st", "Basement" — a floor tile's first line. */
 const shortFloor = (floor: number) => floorLabel(floor).replace(/ floor$/, "");
-/** The owner's name for a floor, else the ordinal. */
-const floorTitle = (floor: number, names?: Record<string, string>) => names?.[String(floor)] || floorLabel(floor);
 const shortTitle = (floor: number, names?: Record<string, string>) => names?.[String(floor)] || shortFloor(floor);
-const beds = (rooms: Room[]) => sum(rooms, (room) => room.beds);
-const filled = (rooms: Room[]) => sum(rooms, (room) => room.beds - room.free);
+// An office, kitchen or other room not for residents holds no resident beds.
+const beds = (rooms: Room[]) => sum(rooms, (room) => (room.usedAs ? 0 : room.beds));
+const filled = (rooms: Room[]) => sum(rooms, (room) => (room.usedAs ? 0 : room.beds - room.free));
 const share = (rooms: Room[]) => (beds(rooms) ? Math.round((filled(rooms) / beds(rooms)) * 100) : 0);
 /** A floor (or any rooms) somebody lives on: it cannot be removed without moving them. */
 const lived = (rooms: Room[]) => rooms.some((room) => room.residents.length > 0);
@@ -289,6 +291,7 @@ const FloorPill = memo(function FloorPill({ filledBeds, floor, hasPeople, on, on
 function FloorPlan({
   busy,
   floorNames,
+  floorOrder,
   fresh,
   onAdd,
   onRemove,
@@ -298,6 +301,7 @@ function FloorPlan({
 }: {
   busy: boolean;
   floorNames?: Record<string, string>;
+  floorOrder?: number[];
   fresh: string[];
   onAdd: (floor: number, roomType: string) => void;
   onRemove: (floor: number, roomType: string) => void;
@@ -306,13 +310,15 @@ function FloorPlan({
   types: string[];
 }) {
   const { colors } = useAppTheme();
-  const floors = byFloor(rooms);
+  // A dragged order shows at once, before the save returns.
+  const [pendingFloors, setPendingFloors] = useState<number[] | null>(null);
+  const floors = byFloor(rooms, pendingFloors ?? floorOrder);
   const [floorPick, setFloorPick] = useState<number | null>(null);
   /** Floors ticked for removal together; null when not picking. */
   const [floorPicks, setFloorPicks] = useState<number[] | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [openNumber, setOpenNumber] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"name" | "type" | "renumber" | "rooms" | null>(null);
+  const [sheet, setSheet] = useState<"name" | "order" | "type" | "renumber" | "rooms" | null>(null);
   const [leavingFloor, setLeavingFloor] = useState<number | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -326,13 +332,15 @@ function FloorPlan({
   const pickedFloor = floorPick ?? floors[0]?.floor;
   const open = rooms.find((room) => room.number === openNumber) ?? null;
 
-  const topFloor = floors.at(-1);
+  // The highest floor by number, wherever the owner dragged it.
+  const byLevel = [...floors].sort((a, b) => a.floor - b.floor);
+  const topFloor = byLevel.at(-1);
   const nextFloor = topFloor ? topFloor.floor + 1 : 0;
 
   const addFloor = (floor: number) => {
     if (busy) return;
     // A new floor copies its neighbour (the one above for a late ground floor); the first starts with one room.
-    const beside = floors.find((entry) => entry.floor > floor) ?? topFloor;
+    const beside = byLevel.find((entry) => entry.floor > floor) ?? topFloor;
     const plan = beside ? [...beside.rooms].sort(byNumber).map((room) => room.roomType) : [types[0]];
     void run(async () => {
       const numbers = nextRoomNumbers(floor, taken, plan.length);
@@ -518,6 +526,7 @@ function FloorPlan({
           {selected.length ? null : (
             <>
               <IconButton label={`Rename ${floorTitle(current.floor, floorNames)}`} name="create" onPress={() => setSheet("name")} />
+              {floors.length > 1 ? <IconButton label="Floor order" name="swap-vertical" onPress={() => setSheet("order")} /> : null}
               <IconButton label={`Add or remove rooms on ${floorTitle(current.floor, floorNames)}`} name="add" onPress={() => setSheet("rooms")} />
               <IconButton label={`Remove ${floorTitle(current.floor, floorNames)}`} name="trash" onPress={() => !busy && removeFloors([current.floor])} />
             </>
@@ -596,7 +605,19 @@ function FloorPlan({
         </GestureHandlerRootView>
       </Card>
 
-      <RoomSheet busy={busy} onClose={() => setOpenNumber(null)} room={open} run={run} types={types} />
+      <RoomSheet busy={busy} floorNames={floorNames} onClose={() => setOpenNumber(null)} room={open} run={run} types={types} />
+
+      <FloorOrderSheet
+        busy={busy}
+        floors={floors}
+        names={floorNames}
+        onClose={() => setSheet(null)}
+        onSave={(order) => {
+          setPendingFloors(order);
+          void run(() => setFloorOrder(order)).then(() => setPendingFloors(null));
+        }}
+        open={sheet === "order"}
+      />
 
       {/* One row per type: − count +. The type is named here once, not on the card. */}
       <Sheet onClose={() => setSheet(null)} open={sheet === "rooms"} title={`Rooms on ${floorTitle(current.floor, floorNames)}`}>
@@ -639,7 +660,7 @@ function FloorPlan({
               }
             },
             pin: true,
-            title: `Remove ${floorLabel(leavingFloor).toLowerCase()}?`,
+            title: `Remove ${floorTitle(leavingFloor, floorNames)}?`,
           })}
           rooms={rooms.filter((room) => !room.id.startsWith("new:"))}
         />
@@ -846,20 +867,26 @@ function DragTile({
 /** A room: its number over a dot per bed, filled for each bed taken. One added this pass has a dashed brand edge. */
 function RoomTile({ fresh, onPress, room, selected }: { fresh: boolean; onPress: () => void; room: Room; selected: boolean }) {
   const { colors } = useAppTheme();
-  const taken = room.beds - room.free;
+  const taken = room.usedAs ? 0 : room.beds - room.free;
 
   return (
     <Pressable
-      accessibilityLabel={`Room ${room.number}, ${roomTypeLabel(room.roomType)}, ${room.free} of ${room.beds} free${fresh ? ", just added" : ""}`}
+      accessibilityLabel={`Room ${room.number}, ${roomTypeLabel(room.roomType)}, ${room.usedAs ? `${room.usedAs}, not for residents` : `${room.free} of ${room.beds} free`}${fresh ? ", just added" : ""}`}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       className={`h-16 w-full items-center justify-center gap-1.5 rounded-xl border active:opacity-70 ${
-        selected ? "border-primary bg-brand-soft" : fresh ? "border-dashed border-primary bg-brand-soft" : taken > 0 ? "border-border bg-muted" : "border-border"
+        selected ? "border-primary bg-brand-soft" : fresh ? "border-dashed border-primary bg-brand-soft" : room.usedAs ? "border-dashed border-border bg-muted" : taken > 0 ? "border-border bg-muted" : "border-border"
       }`}
       onPress={onPress}
     >
-      <Text className="text-base font-bold text-foreground" variant={null}>{room.number}</Text>
-      {room.beds > 6 ? (
+      <Text className={`text-base font-bold ${room.usedAs ? "text-muted-foreground" : "text-foreground"}`} variant={null}>{room.number}</Text>
+      {room.usedAs ? (
+        // Not for residents: what it is used as, in place of its beds.
+        <View className="max-w-full flex-row items-center gap-1 px-1">
+          <Glyph color={colors.mutedForeground} name="ban" size={11} />
+          <Text className="shrink text-[10px] font-semibold text-muted-foreground" numberOfLines={1} variant={null}>{room.usedAs}</Text>
+        </View>
+      ) : room.beds > 6 ? (
         <Text className="text-xs text-muted-foreground" variant={null}>{taken}/{room.beds}</Text>
       ) : (
         <View className="flex-row gap-1">
@@ -914,6 +941,82 @@ function FloorNameSheet({ busy, floor, name, onApply, onClose, open }: { busy: b
   );
 }
 
+/** A row's height plus the gap below it: how far a held floor travels to pass one. */
+const ORDER_ROW = 64;
+
+/**
+ * The floors as header rows only, so the whole building fits: hold a row and
+ * drag it, or use its up and down arrows. Each move saves at once.
+ */
+function FloorOrderSheet({
+  busy,
+  floors,
+  names,
+  onClose,
+  onSave,
+  open,
+}: {
+  busy: boolean;
+  floors: { floor: number; rooms: Room[] }[];
+  names?: Record<string, string>;
+  onClose: () => void;
+  onSave: (order: number[]) => void;
+  open: boolean;
+}) {
+  const { colors } = useAppTheme();
+  const [held, setHeld] = useState<{ from: number; to: number } | null>(null);
+  const list = floors.map((entry) => entry.floor);
+  const clamp = (at: number) => Math.min(Math.max(at, 0), list.length - 1);
+  const move = (from: number, to: number) => {
+    if (busy || from === to || to < 0 || to >= list.length) return;
+    const next = [...list];
+    const [floor] = next.splice(from, 1);
+    next.splice(to, 0, floor);
+    onSave(next);
+  };
+
+  return (
+    <Sheet onClose={onClose} open={open} title="Floor order">
+      <GestureHandlerRootView style={{ gap: 8, paddingBottom: 8 }}>
+        {floors.map((entry, at) => {
+          const title = floorTitle(entry.floor, names);
+          const target = held !== null && held.from !== held.to && held.to === at;
+          return (
+            <View key={entry.floor}>
+              {/* Where the held floor lands: a green bar on the side it will take. */}
+              {target ? <View className="absolute inset-x-2 h-1 rounded-full bg-primary" style={held.to < held.from ? { top: -6 } : { bottom: -6 }} /> : null}
+              <DragTile
+                enabled={!busy}
+                id={String(at)}
+                onDrag={(id, _dx, dy) => {
+                  const to = clamp(Number(id) + Math.round(dy / ORDER_ROW));
+                  setHeld((was) => (was?.to === to ? was : { from: Number(id), to }));
+                }}
+                onDrop={(id, _dx, dy, moved) => {
+                  setHeld(null);
+                  if (moved) move(Number(id), clamp(Number(id) + Math.round(dy / ORDER_ROW)));
+                }}
+                onLift={(id) => setHeld({ from: Number(id), to: Number(id) })}
+                over={false}
+              >
+                <View className="h-14 flex-row items-center gap-3 rounded-xl border border-border bg-card pl-3">
+                  <Glyph color={colors.mutedForeground} name="grip" size={18} />
+                  <View className="flex-1">
+                    <Text numberOfLines={1} variant="label">{title}</Text>
+                    <Text variant="caption">{plural(entry.rooms.length, "room")}</Text>
+                  </View>
+                  {at > 0 ? <IconButton label={`Move ${title} up`} name="chevron-up" onPress={() => move(at, at - 1)} size="sm" /> : null}
+                  {at < floors.length - 1 ? <IconButton label={`Move ${title} down`} name="chevron-down" onPress={() => move(at, at + 1)} size="sm" /> : null}
+                </View>
+              </DragTile>
+            </View>
+          );
+        })}
+      </GestureHandlerRootView>
+    </Sheet>
+  );
+}
+
 function RenumberSheet({ busy, onApply, onClose, open, start }: { busy: boolean; onApply: (first: string) => void; onClose: () => void; open: boolean; start: string }) {
   const [first, setFirst] = useState(start);
   const [seeded, setSeeded] = useState(false);
@@ -936,21 +1039,28 @@ function RenumberSheet({ busy, onApply, onClose, open, start }: { busy: boolean;
  * occupied room takes only a type with a bed for everyone in it — the server
  * holds the same line (B6).
  */
-function RoomSheet({ busy, onClose, room, run, types }: { busy: boolean; onClose: () => void; room: Room | null; run: Run; types: string[] }) {
+function RoomSheet({ busy, floorNames, onClose, room, run, types }: { busy: boolean; floorNames?: Record<string, string>; onClose: () => void; room: Room | null; run: Run; types: string[] }) {
   const { colors } = useAppTheme();
   const dates = useDates();
   const [number, setNumber] = useState("");
   const [roomType, setRoomType] = useState("");
+  /** "" = for residents; "Other" takes `otherUse`. */
+  const [use, setUse] = useState("");
+  const [otherUse, setOtherUse] = useState("");
   const [forId, setForId] = useState<string | null>(null);
 
   if (room && forId !== room.id) {
     setForId(room.id);
     setNumber(room.number);
     setRoomType(room.roomType);
+    const preset = !room.usedAs || ROOM_USES.includes(room.usedAs);
+    setUse(preset ? (room.usedAs ?? "") : "Other");
+    setOtherUse(preset ? "" : (room.usedAs ?? ""));
   }
 
   const living = room?.residents.length ?? 0;
-  const changed = room && (number.trim() !== room.number || roomType !== room.roomType);
+  const usedAs = use === "Other" ? otherUse.trim() : use;
+  const changed = room && (number.trim() !== room.number || roomType !== room.roomType || usedAs !== (room.usedAs ?? ""));
 
   return (
     <Sheet
@@ -977,12 +1087,14 @@ function RoomSheet({ busy, onClose, room, run, types }: { busy: boolean; onClose
           {changed ? (
             <View className="flex-1">
               <Button
+                disabled={use === "Other" && !usedAs}
                 label="Save"
                 loading={busy}
                 onPress={async () => {
                   const ok = await run(() => updateRoom(room.id, {
                     ...(number.trim() !== room.number ? { number: number.trim() } : {}),
                     ...(roomType !== room.roomType ? { beds: bedsForRoomType(roomType), roomType } : {}),
+                    ...(usedAs !== (room.usedAs ?? "") ? { usedAs } : {}),
                   }));
                   if (ok) onClose();
                 }}
@@ -1000,14 +1112,17 @@ function RoomSheet({ busy, onClose, room, run, types }: { busy: boolean; onClose
           <View className="gap-2">
             {/* A mark per bed: taken ones filled, free ones in the brand colour. */}
             <View className="flex-row flex-wrap gap-2">
-              {Array.from({ length: room.beds }, (_, at) => (
-                <View className={`h-11 w-11 items-center justify-center rounded-xl ${at < living ? "bg-muted" : "bg-brand-soft"}`} key={at}>
-                  <Glyph color={at < living ? colors.mutedForeground : colors.primary} name="bed" size={20} variant={at < living ? "solid" : "line"} />
-                </View>
-              ))}
+              {Array.from({ length: room.beds }, (_, at) => {
+                const off = at < living || Boolean(room.usedAs);
+                return (
+                  <View className={`h-11 w-11 items-center justify-center rounded-xl ${off ? "bg-muted" : "bg-brand-soft"}`} key={at}>
+                    <Glyph color={off ? colors.mutedForeground : colors.primary} name="bed" size={20} variant={at < living ? "solid" : "line"} />
+                  </View>
+                );
+              })}
             </View>
             <Text variant="caption">
-              {room.free > 0 ? `${room.free} of ${plural(room.beds, "bed")} free` : "Full"} · {roomTypeLabel(room.roomType)} · {floorLabel(room.floor)}
+              {room.usedAs ? `Not for residents · ${room.usedAs}` : room.free > 0 ? `${room.free} of ${plural(room.beds, "bed")} free` : "Full"} · {roomTypeLabel(room.roomType)} · {floorTitle(room.floor, floorNames)}
             </Text>
           </View>
 
@@ -1061,6 +1176,33 @@ function RoomSheet({ busy, onClose, room, run, types }: { busy: boolean; onClose
               })}
             </View>
             {living > 0 && roomType !== room.roomType ? <Text variant="caption">Rent follows the new type from the next bill.</Text> : null}
+          </View>
+
+          {/* A room the hostel keeps for itself: its beds are never free and nobody is placed in it. */}
+          <View className="gap-2">
+            <Text variant="label">Used for</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {["", ...ROOM_USES, "Other"].map((option) => {
+                const on = option === use;
+                const locked = living > 0 && option !== "";
+                return (
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on, disabled: locked }}
+                    className={`min-h-11 justify-center rounded-xl border px-3 ${on ? "border-primary bg-brand-soft" : "border-border"} ${locked ? "opacity-40" : ""}`}
+                    disabled={locked}
+                    key={option || "residents"}
+                    onPress={() => setUse(option)}
+                  >
+                    <Text variant="label">{option || "Residents"}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {use === "Other" ? <Input label="What is it used for?" maxLength={40} onChangeText={setOtherUse} placeholder="Laundry, prayer room…" value={otherUse} /> : null}
+            <Text variant="caption">
+              {living > 0 ? "To use it for something else, move its residents to another room first." : use ? "Not for residents: its beds are never free and nobody is placed here." : "Residents can be placed here."}
+            </Text>
           </View>
         </View>
       ) : null}

@@ -26,6 +26,10 @@ const existingResidentRowSchema = new Schema(
     /** Null means "the hostel's normal rate for this room type". */
     monthlyRent: { default: null, min: 0, type: Number },
     depositPaid: { default: 0, min: 0, type: Number },
+    /** Deposit still owed: billed on the joining bill when the list is added. */
+    depositDue: { default: 0, min: 0, type: Number },
+    /** Admission fee still owed: billed on the same joining bill. */
+    admissionDue: { default: 0, min: 0, type: Number },
     /** BS month key, `2083-05`. Null until somebody fills it in. */
     paidTill: { default: null, trim: true, type: String },
     oldDues: { default: 0, min: 0, type: Number },

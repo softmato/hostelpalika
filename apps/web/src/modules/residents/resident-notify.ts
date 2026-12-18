@@ -267,11 +267,14 @@ export async function resolveHostelAdminContacts(
 /** Active residents of a hostel that can actually be reached by email. */
 export async function resolveActiveResidentRecipients(
   hostelId: Types.ObjectId | string,
+  /** Only these floors (`Resident.floor`); empty or left out = everyone. */
+  floors?: number[],
 ): Promise<ResidentRecipient[]> {
   const residents = await ResidentModel.find({
     hostelId,
     isDeleted: false,
     status: "ACTIVE",
+    ...(floors?.length ? { floor: { $in: floors } } : {}),
   }).lean<
     {
       _id: Types.ObjectId;

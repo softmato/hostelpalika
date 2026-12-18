@@ -239,6 +239,8 @@ const hostelSettingsSchema = new Schema(
     roomTracking: { default: true, type: Boolean },
     /** Owner-chosen floor names keyed by floor number ("0", "-1", "3"); a floor with no entry reads as its ordinal. */
     floorNames: { of: String, type: Map },
+    /** The floors top to bottom as the owner dragged them; a floor not listed follows in number order. Absent = number order. */
+    floorOrder: { default: undefined, type: [Number] },
     /** How a leaving month is charged unless the move-out sheet says otherwise. */
     moveOutCharge: { default: "TILL_DAY", enum: ["FULL_MONTH", "TILL_DAY"], type: String },
     /** A resident's leaving date must be at least this many days ahead (field review E5). */

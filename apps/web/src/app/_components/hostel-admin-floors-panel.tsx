@@ -1,6 +1,6 @@
 "use client";
 
-import { bedsForRoomType, roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { bedsForRoomType, ROOM_USES, roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { Building2, Loader2, Plus, Trash2 } from "@/components/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -43,9 +43,14 @@ type Room = {
   number: string;
   residents: { due?: number; id: string; name: string; photo?: string | null; since?: string | null }[];
   roomType: string;
+  /** Set = not for residents: what the room is used as (Office room, Kitchen…). */
+  usedAs?: string;
 };
 
 type Layout = {
+  floorNames?: Record<string, string>;
+  /** The floors top to bottom as the owner dragged them; absent = number order. */
+  floorOrder?: number[];
   pendingRequests: number;
   rooms: Room[];
   roomTypes: string[];
@@ -60,7 +65,9 @@ type Request = { from: Place; id: string; note: string | null; resident: { id: s
 const FRESH_MS = 3400;
 const BASE = "/api/v1/hostel-admin/rooms";
 
-export function floorName(floor: number) {
+/** The owner's name for a floor, else "Ground floor", "1st floor", "Basement". */
+export function floorName(floor: number, names?: Record<string, string> | null) {
+  if (names?.[String(floor)]) return names[String(floor)];
   if (floor === 0) return "Ground floor";
   if (floor < 0) return floor === -1 ? "Basement" : `Basement ${-floor}`;
   const tens = floor % 100;
@@ -68,8 +75,17 @@ export function floorName(floor: number) {
   return `${floor}${suffix} floor`;
 }
 
-function place(value: Place) {
-  return value ? `Room ${value.number} · ${floorName(value.floor)}` : "No room";
+function place(value: Place, names?: Record<string, string>) {
+  return value ? `Room ${value.number} · ${floorName(value.floor, names)}` : "No room";
+}
+
+/** Floors top to bottom: the owner's dragged order first, any floor not in it after, by number. */
+export function orderFloors(floors: number[], order?: number[] | null) {
+  const rank = (floor: number) => {
+    const at = order?.indexOf(floor) ?? -1;
+    return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+  };
+  return [...floors].sort((a, b) => rank(a) - rank(b) || a - b);
 }
 
 const byNumber = (a: Room, b: Room) => a.number.localeCompare(b.number, undefined, { numeric: true });
@@ -148,7 +164,7 @@ function BedMarks({ room }: { room: Room }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {Array.from({ length: room.beds }, (_, at) => (
-        <span className={cn("flex size-8 items-center justify-center rounded-lg", at < taken ? "bg-muted text-muted-foreground" : "bg-brand-teal/10 text-brand-teal")} key={at}>
+        <span className={cn("flex size-8 items-center justify-center rounded-lg", at < taken || room.usedAs ? "bg-muted text-muted-foreground" : "bg-brand-teal/10 text-brand-teal")} key={at}>
           <Glyph className="size-4" name="bed" variant={at < taken ? "solid" : "line"} />
         </span>
       ))}
@@ -157,11 +173,11 @@ function BedMarks({ room }: { room: Room }) {
 }
 
 /** Minimal read-only peek at a room, shown beside its tile after the pointer rests on it. */
-function RoomTip({ open, rect, room }: { open: boolean; rect: DOMRect; room: Room }) {
+function RoomTip({ names, open, rect, room }: { names?: Record<string, string>; open: boolean; rect: DOMRect; room: Room }) {
   const right = rect.right + 10 + TIP_WIDTH <= window.innerWidth;
   const left = right ? rect.right + 10 : Math.max(8, rect.left - 10 - TIP_WIDTH);
   const top = Math.min(Math.max(8, rect.top + rect.height / 2 - 80), window.innerHeight - 300);
-  const free = room.free > 0 ? `${room.free} of ${room.beds} free` : "Full";
+  const free = room.usedAs ? `Not for residents · ${room.usedAs}` : room.free > 0 ? `${room.free} of ${room.beds} free` : "Full";
   return createPortal(
     <div
       className={cn(
@@ -175,11 +191,11 @@ function RoomTip({ open, rect, room }: { open: boolean; rect: DOMRect; room: Roo
           <p className="font-heading text-[15px] font-bold leading-tight">Room {room.number}</p>
           <p className="truncate text-[12px] text-muted-foreground">{roomTypeLabel(room.roomType)}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-semibold text-muted-foreground">{floorName(room.floor)}</span>
+        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-semibold text-muted-foreground">{floorName(room.floor, names)}</span>
       </div>
       <div className="grid gap-1.5 border-t border-border pt-2.5">
         <BedMarks room={room} />
-        <p className={cn("text-[12px] font-semibold", room.free > 0 ? "text-brand-teal" : "text-destructive")}>{free}</p>
+        <p className={cn("text-[12px] font-semibold", room.usedAs ? "text-muted-foreground" : room.free > 0 ? "text-brand-teal" : "text-destructive")}>{free}</p>
       </div>
       {room.residents.length ? (
         <ul className="grid gap-1.5 border-t border-border pt-2.5">
@@ -307,12 +323,14 @@ function useSettled<K extends string | number>(
 function RemoveFloorDialog({
   busy,
   floor,
+  names,
   onClose,
   onConfirm,
   rooms,
 }: {
   busy: boolean;
   floor: number;
+  names?: Record<string, string>;
   onClose: () => void;
   onConfirm: (moves: { residentId: string; roomId: string }[]) => void;
   rooms: Room[];
@@ -340,7 +358,7 @@ function RemoveFloorDialog({
     <Dialog onOpenChange={(open) => (open || busy ? null : onClose())} open>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Move residents off {floorName(floor)}</DialogTitle>
+          <DialogTitle>Move residents off {floorName(floor, names)}</DialogTitle>
           <DialogDescription>
             {leaving.length} {leaving.length === 1 ? "person lives" : "people live"} in the {floorRooms.length} {floorRooms.length === 1 ? "room" : "rooms"} here. Each needs a bed of the same room type on another floor. Once they are moved, the floor and its rooms are removed.
           </DialogDescription>
@@ -385,7 +403,7 @@ function RemoveFloorDialog({
                             type="button"
                           >
                             <span className="font-heading text-[15px] font-bold leading-tight text-foreground">Room {item.number}</span>
-                            <span className="text-[11.5px] text-muted-foreground">{floorName(item.floor)}</span>
+                            <span className="text-[11.5px] text-muted-foreground">{floorName(item.floor, names)}</span>
                             <span className="flex items-center gap-1">
                               {Array.from({ length: item.beds }, (_, at) => (
                                 <Glyph className={cn("size-3.5", at < item.beds - left ? "text-muted-foreground/50" : "text-brand-teal")} key={at} name="bed" variant={at < item.beds - left ? "solid" : "line"} />
@@ -449,6 +467,12 @@ export function FloorsPanel() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [pendingOrder, setPendingOrder] = useState<{ floor: number; ids: string[] } | null>(null);
+  // Dragging a whole floor: every card folds to its header while it is held, so the drop target is short.
+  const [floorDrag, setFloorDrag] = useState<number | null>(null);
+  const [floorOver, setFloorOver] = useState<{ before: boolean; floor: number } | null>(null);
+  const [pendingFloors, setPendingFloors] = useState<number[] | null>(null);
+  const [renaming, setRenaming] = useState<number | null>(null);
+  const [usedAs, setUsedAs] = useState("");
   const tipTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Room numbers that just appeared: their tile plays a green fade-in for FRESH_MS, then looks like any other.
   const [fresh, setFresh] = useState<string[]>([]);
@@ -567,10 +591,14 @@ export function FloorsPanel() {
     );
   }
 
-  const floors = [...new Set(rooms.map((room) => room.floor))].sort((a, b) => a - b);
+  const floors = orderFloors([...new Set(rooms.map((room) => room.floor))], pendingFloors ?? data.floorOrder);
+  const names = data.floorNames;
+  const nameOf = (floor: number) => floorName(floor, names);
   const pending = requests.data?.requests ?? [];
+  // An office, kitchen or other room not for residents is no resident bed.
+  const residentRooms = rooms.filter((room) => !room.usedAs);
   const totals = data.tracking
-    ? { beds: rooms.reduce((sum, room) => sum + room.beds, 0), free: rooms.reduce((sum, room) => sum + room.free, 0), rooms: rooms.length }
+    ? { beds: residentRooms.reduce((sum, room) => sum + room.beds, 0), free: residentRooms.reduce((sum, room) => sum + room.free, 0), rooms: residentRooms.length }
     : {
         beds: configs.reduce((sum, config) => sum + config.rooms * (config.unit ? 1 : bedsForRoomType(config.roomType)), 0),
         free: configs.reduce((sum, config) => sum + config.vacantBeds, 0),
@@ -581,12 +609,12 @@ export function FloorsPanel() {
   const setMode = (floorWise: boolean) =>
     floorWise !== data.tracking && void run(() => browserApi(`${BASE}/tracking`, { body: JSON.stringify({ enabled: floorWise }), method: "PUT" }));
 
-  const topFloor = floors.at(-1);
+  const topFloor = floors.length ? Math.max(...floors) : undefined;
   const nextFloor = topFloor === undefined ? 0 : topFloor + 1;
 
   const addFloor = (floor: number) => {
     // A new floor copies its neighbour (the one above for a late ground floor); the first starts with one room.
-    const beside = floors.find((value) => value > floor) ?? topFloor;
+    const beside = [...floors].sort((a, b) => a - b).find((value) => value > floor) ?? topFloor;
     const plan = beside === undefined ? [paint ?? types[0]] : rooms.filter((room) => room.floor === beside).sort(byNumber).map((room) => room.roomType);
     const numbers = nextRoomNumbers(floor, taken, plan.length);
     void run(async () => {
@@ -596,7 +624,7 @@ export function FloorsPanel() {
           method: "POST",
         });
       }
-    }, `${floorName(floor)} added.`);
+    }, `${nameOf(floor)} added.`);
   };
 
   /** An empty floor goes after one confirm; a lived-in one opens the move dialog first. */
@@ -611,11 +639,11 @@ export function FloorsPanel() {
     const ok = await confirm({
       actionLabel: "Remove floor",
       description: `Its ${onFloor.length} empty ${onFloor.length === 1 ? "room is" : "rooms are"} removed with it.`,
-      title: `Remove ${floorName(floor)}?`,
+      title: `Remove ${nameOf(floor)}?`,
       tone: "destructive",
     });
 
-    if (ok) await run(() => Promise.all(onFloor.map((room) => browserApi(`${BASE}/${room.id}`, { method: "DELETE" }))), `${floorName(floor)} removed.`);
+    if (ok) await run(() => Promise.all(onFloor.map((room) => browserApi(`${BASE}/${room.id}`, { method: "DELETE" }))), `${nameOf(floor)} removed.`);
   };
 
   const moveAndRemoveFloor = async (floor: number, moves: { residentId: string; roomId: string }[]) => {
@@ -625,9 +653,43 @@ export function FloorsPanel() {
         await browserApi(`/api/v1/hostel-admin/residents/${move.residentId}/room`, { body: JSON.stringify({ roomId: move.roomId }), method: "PUT" });
       }
       await Promise.all(rooms.filter((room) => room.floor === floor).map((room) => browserApi(`${BASE}/${room.id}`, { method: "DELETE" })));
-    }, `${floorName(floor)} removed.`);
+    }, `${nameOf(floor)} removed.`);
 
     if (done) setLeavingFloor(null);
+  };
+
+  /** Saves the floors in a new order; the list shows it at once, before the save returns. */
+  const saveFloorOrder = (order: number[]) => {
+    setPendingFloors(order);
+    void run(() => browserApi(`${BASE}/floor-order`, { body: JSON.stringify({ floors: order }), method: "PUT" })).then(() => setPendingFloors(null));
+  };
+
+  const dropFloor = (target: number, before: boolean) => {
+    const from = floorDrag;
+    setFloorDrag(null);
+    setFloorOver(null);
+    if (from === null || from === target) return;
+    const order = floors.filter((floor) => floor !== from);
+    order.splice(order.indexOf(target) + (before ? 0 : 1), 0, from);
+    if (order.join() !== floors.join()) saveFloorOrder(order);
+  };
+
+  /** The keyboard's way to reorder: arrow up / down on a floor's handle. */
+  const nudgeFloor = (floor: number, step: -1 | 1) => {
+    const at = floors.indexOf(floor);
+    const to = at + step;
+    if (to < 0 || to >= floors.length) return;
+    const order = [...floors];
+    [order[at], order[to]] = [order[to], order[at]];
+    saveFloorOrder(order);
+  };
+
+  /** An empty name, or the ordinal itself, gives the floor its ordinal back. */
+  const renameFloor = (floor: number, value: string) => {
+    setRenaming(null);
+    const name = value.trim() === floorName(floor) ? "" : value.trim();
+    if (name === (names?.[String(floor)] ?? "")) return;
+    void run(() => browserApi(`${BASE}/floor-names`, { body: JSON.stringify({ floor, name }), method: "PUT" }), name ? `Renamed to ${name}.` : `${floorName(floor)} again.`);
   };
 
   const retype = (list: Room[], roomType: string) =>
@@ -643,6 +705,7 @@ export function FloorsPanel() {
     } else if (paint) {
       void retype([room], paint);
     } else {
+      setUsedAs(room.usedAs ? (ROOM_USES.includes(room.usedAs) ? room.usedAs : "Other") : "");
       setEditing(room);
     }
   };
@@ -722,7 +785,7 @@ export function FloorsPanel() {
               <div className="mr-auto min-w-0">
                 <p className="font-semibold text-foreground">{request.resident.name}</p>
                 <p className="truncate text-[12.5px] text-muted-foreground">
-                  {place(request.from)} → {place(request.to)}
+                  {place(request.from, data.floorNames)} → {place(request.to, data.floorNames)}
                   {request.note ? ` · “${request.note}”` : ""}
                 </p>
               </div>
@@ -785,7 +848,7 @@ export function FloorsPanel() {
                   .filter((room) => room.roomType === person.roomType && room.free > 0)
                   .map((room) => (
                     <option key={room.id} value={room.id}>
-                      {`Room ${room.number} · ${roomTypeLabel(room.roomType)} · ${floorName(room.floor)} (${room.free} free)`}
+                      {`Room ${room.number} · ${roomTypeLabel(room.roomType)} · ${nameOf(room.floor)} (${room.free} free)`}
                     </option>
                   ))}
               </select>
@@ -921,29 +984,112 @@ export function FloorsPanel() {
               // The API sends each floor in the owner's dragged order; a drop shows at once, before the save returns.
               const saved = rooms.filter((room) => room.floor === floor);
               const onFloor = pendingOrder?.floor === floor ? [...saved].sort((a, b) => pendingOrder.ids.indexOf(a.id) - pendingOrder.ids.indexOf(b.id)) : saved;
-              const shut = collapsed.includes(floor);
+              // While a floor is held every card folds to its header, so the list is short to drop into.
+              const shut = collapsed.includes(floor) || floorDrag !== null;
+              const title = nameOf(floor);
               // The stepper's number is the truth the owner just asked for: show it now, before the save returns.
               const goal = floorTargets[floor];
               const shown = goal !== undefined && goal < onFloor.length ? onFloor.slice(0, goal) : onFloor;
               const ghostNumbers = goal !== undefined && goal > onFloor.length ? nextRoomNumbers(floor, taken, Math.min(goal - onFloor.length, 40)) : [];
               const ghostBeds = bedsForRoomType(typeFor(onFloor));
               return (
-                <div className="rounded-2xl border border-border/70 bg-card p-3.5" key={floor}>
+                <div
+                  className={cn("relative rounded-2xl border border-border/70 bg-card p-3.5 transition-opacity", floorDrag === floor && "opacity-40")}
+                  data-floor-card
+                  key={floor}
+                  onDragOver={(event) => {
+                    if (floorDrag === null) return;
+                    event.preventDefault();
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const before = event.clientY < rect.top + rect.height / 2;
+                    if (floorOver?.floor !== floor || floorOver.before !== before) setFloorOver({ before, floor });
+                  }}
+                  onDrop={(event) => {
+                    if (floorDrag === null) return;
+                    event.preventDefault();
+                    dropFloor(floor, floorOver?.floor === floor ? floorOver.before : true);
+                  }}
+                >
+                  {/* Where the held floor lands: a green bar in the gap above or below this card. */}
+                  {floorDrag !== null && floorDrag !== floor && floorOver?.floor === floor ? (
+                    <span aria-hidden className={cn("pointer-events-none absolute inset-x-2 h-1 rounded-full bg-brand-teal", floorOver.before ? "-top-[10px]" : "-bottom-[10px]")} />
+                  ) : null}
                   <div className="flex items-center gap-2">
+                    {floors.length > 1 ? (
+                      <button
+                        aria-label={`Move ${title}: drag, or use the up and down arrow keys`}
+                        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        disabled={busy}
+                        draggable
+                        onDragEnd={() => {
+                          setFloorDrag(null);
+                          setFloorOver(null);
+                        }}
+                        onDragStart={(event) => {
+                          unpeek();
+                          const card = event.currentTarget.closest("[data-floor-card]");
+                          if (card instanceof HTMLElement) event.dataTransfer.setDragImage(card, 24, 24);
+                          event.dataTransfer.effectAllowed = "move";
+                          event.dataTransfer.setData("text/plain", `floor:${floor}`);
+                          // Folding the cards inside dragstart itself would cancel the drag in Chrome.
+                          requestAnimationFrame(() => setFloorDrag(floor));
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                          event.preventDefault();
+                          nudgeFloor(floor, event.key === "ArrowUp" ? -1 : 1);
+                        }}
+                        style={{ cursor: hand(floorDrag !== null) }}
+                        title="Drag to move this floor"
+                        type="button"
+                      >
+                        <Glyph className="size-4" name="grip" />
+                      </button>
+                    ) : null}
                     <button
                       aria-expanded={!shut}
-                      className="mr-auto flex items-center gap-2 text-left"
-                      onClick={() => setCollapsed((current) => (shut ? current.filter((value) => value !== floor) : [...current, floor]))}
+                      aria-label={shut ? `Open ${title}` : `Fold ${title}`}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground transition hover:bg-muted"
+                      onClick={() => setCollapsed((current) => (collapsed.includes(floor) ? current.filter((value) => value !== floor) : [...current, floor]))}
                       type="button"
                     >
                       <Glyph className={cn("size-4 transition-transform duration-300 ease-out", shut && "-rotate-90")} name="chevron-down" />
-                      <span>
-                        <span className="block font-heading text-[14px] font-semibold text-foreground">{floorName(floor)}</span>
-                        <span className="block text-[12px] text-muted-foreground">{shown.length + ghostNumbers.length} rooms</span>
-                      </span>
                     </button>
+                    <span className="mr-auto min-w-0">
+                      {renaming === floor ? (
+                        <input
+                          aria-label={`Name for ${floorName(floor)}`}
+                          autoFocus
+                          className="h-7 w-48 max-w-full rounded-lg border border-brand-teal bg-background px-2 font-heading text-[14px] font-semibold outline-none"
+                          defaultValue={title}
+                          maxLength={30}
+                          onBlur={(event) => renameFloor(floor, event.currentTarget.value)}
+                          onFocus={(event) => event.currentTarget.select()}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") event.currentTarget.blur();
+                            if (event.key === "Escape") setRenaming(null);
+                          }}
+                          placeholder={floorName(floor)}
+                        />
+                      ) : (
+                        <button
+                          className="group flex max-w-full items-center gap-1.5 rounded-md text-left"
+                          disabled={busy}
+                          onClick={() => setRenaming(floor)}
+                          title="Rename this floor"
+                          type="button"
+                        >
+                          <span className="truncate font-heading text-[14px] font-semibold text-foreground">{title}</span>
+                          <Glyph className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" name="pencil" />
+                        </button>
+                      )}
+                      <span className="block text-[12px] text-muted-foreground">
+                        {shown.length + ghostNumbers.length} rooms
+                        {names?.[String(floor)] ? ` · ${floorName(floor)}` : ""}
+                      </span>
+                    </span>
                     <Stepper
-                      label={`rooms on ${floorName(floor)}`}
+                      label={`rooms on ${title}`}
                       onChange={(next) => {
                         markFresh(next > onFloor.length ? nextRoomNumbers(floor, taken, Math.min(next - onFloor.length, 40)) : []);
                         setFloorTarget(floor, next);
@@ -951,12 +1097,12 @@ export function FloorsPanel() {
                       value={goal ?? onFloor.length}
                     />
                     <Button
-                      aria-label={`Remove ${floorName(floor)}`}
+                      aria-label={`Remove ${nameOf(floor)}`}
                       className="size-9 rounded-xl text-destructive"
                       disabled={busy}
                       onClick={() => void removeFloor(floor)}
                       size="icon"
-                      title={`Remove ${floorName(floor)}`}
+                      title={`Remove ${nameOf(floor)}`}
                       type="button"
                       variant="outline"
                     >
@@ -972,14 +1118,14 @@ export function FloorsPanel() {
                     <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6 xl:grid-cols-8">
                       {shown.map((room) => {
                         const on = selected.includes(room.id);
-                        const used = room.beds - room.free;
+                        const used = room.usedAs ? 0 : room.beds - room.free;
                         const full = room.free <= 0 && used > 0;
                         return (
                           <button
                             aria-pressed={on}
                             className={cn(
                               "relative flex flex-col items-center gap-1 rounded-xl border-2 py-2.5 transition hover:border-brand-teal",
-                              on ? "border-brand-teal bg-brand-teal/10" : full ? "border-destructive/40" : "border-border",
+                              on ? "border-brand-teal bg-brand-teal/10" : full ? "border-destructive/40" : room.usedAs ? "border-dashed border-border bg-muted/60" : "border-border",
                               dragId === room.id && "opacity-40",
                               overId === room.id && dragId !== room.id && "scale-[1.04] border-brand-teal ring-2 ring-brand-teal/30",
                               fresh.includes(room.number) && "room-fresh",
@@ -1022,10 +1168,18 @@ export function FloorsPanel() {
                             {rooms.some((other) => other.id !== room.id && other.number === room.number) && (
                               <span className="max-w-full truncate px-1 text-[10px] font-semibold text-brand-teal">{roomTypeLabel(room.roomType)}</span>
                             )}
-                            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <Glyph className={cn("size-3.5", on && "text-brand-teal")} name="bed" />
-                              {room.beds}
-                            </span>
+                            {room.usedAs ? (
+                              // Not for residents: what it is used as, in place of its beds.
+                              <span className="flex max-w-full items-center gap-1 px-1 text-[10.5px] font-semibold text-muted-foreground">
+                                <Glyph className="size-3 shrink-0" name="ban" />
+                                <span className="truncate">{room.usedAs}</span>
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                                <Glyph className={cn("size-3.5", on && "text-brand-teal")} name="bed" />
+                                {room.beds}
+                              </span>
+                            )}
                             {used > 0 ? (
                               <span className="h-1 w-3/4 overflow-hidden rounded-full bg-muted">
                                 <span className={cn("block h-full rounded-full", full ? "bg-destructive" : "bg-brand-teal")} style={{ width: `${(used / room.beds) * 100}%` }} />
@@ -1065,19 +1219,20 @@ export function FloorsPanel() {
                 type="button"
               >
                 <Plus className="size-4" />
-                Add {floorName(nextFloor).toLowerCase()}
+                Add {nameOf(nextFloor).toLowerCase()}
               </button>
             ) : null}
           </div>
         </div>
       )}
 
-      {tip && rooms.find((room) => room.id === tip.roomId) ? <RoomTip open={tip.open} rect={tip.rect} room={rooms.find((room) => room.id === tip.roomId) as Room} /> : null}
+      {tip && rooms.find((room) => room.id === tip.roomId) ? <RoomTip names={names} open={tip.open} rect={tip.rect} room={rooms.find((room) => room.id === tip.roomId) as Room} /> : null}
 
       {leavingFloor !== null ? (
         <RemoveFloorDialog
           busy={busy}
           floor={leavingFloor}
+          names={names}
           onClose={() => setLeavingFloor(null)}
           onConfirm={(moves) => void moveAndRemoveFloor(leavingFloor, moves)}
           rooms={rooms}
@@ -1095,6 +1250,8 @@ export function FloorsPanel() {
                 const form = new FormData(event.currentTarget);
                 const number = String(form.get("number") ?? "").trim();
                 const roomType = String(form.get("roomType") ?? editing.roomType);
+                // "" = for residents; "Other" takes the typed words.
+                const use = usedAs === "Other" ? String(form.get("usedAsOther") ?? "").trim() : usedAs;
 
                 void run(
                   () =>
@@ -1102,6 +1259,7 @@ export function FloorsPanel() {
                       body: JSON.stringify({
                         ...(number !== editing.number ? { number } : {}),
                         ...(roomType !== editing.roomType ? { beds: bedsForRoomType(roomType), roomType } : {}),
+                        ...(use !== (editing.usedAs ?? "") ? { usedAs: use } : {}),
                       }),
                       method: "PATCH",
                     }),
@@ -1112,7 +1270,7 @@ export function FloorsPanel() {
               <DialogHeader>
                 <DialogTitle>Room {editing.number}</DialogTitle>
                 <DialogDescription>
-                  {floorName(editing.floor)} · {editing.beds - editing.free} / {editing.beds} taken
+                  {nameOf(editing.floor)} · {editing.usedAs ? `Not for residents · ${editing.usedAs}` : `${editing.beds - editing.free} / ${editing.beds} taken`}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-2 gap-3">
@@ -1130,9 +1288,40 @@ export function FloorsPanel() {
                 </label>
               </div>
               <div className="grid gap-2">
+                <label className={LABEL}>
+                  Used for
+                  <select
+                    className={INPUT}
+                    disabled={editing.residents.length > 0}
+                    onChange={(event) => setUsedAs(event.target.value)}
+                    title={editing.residents.length > 0 ? "Move its residents to another room first" : undefined}
+                    value={usedAs}
+                  >
+                    <option value="">Residents</option>
+                    {ROOM_USES.map((use) => (
+                      <option key={use} value={use}>{`${use} · not for residents`}</option>
+                    ))}
+                    <option value="Other">Other · not for residents</option>
+                  </select>
+                </label>
+                {usedAs === "Other" ? (
+                  <input
+                    aria-label="What the room is used for"
+                    autoFocus
+                    className={INPUT}
+                    defaultValue={editing.usedAs && !ROOM_USES.includes(editing.usedAs) ? editing.usedAs : ""}
+                    maxLength={40}
+                    name="usedAsOther"
+                    placeholder="Laundry, prayer room…"
+                    required
+                  />
+                ) : null}
+                {editing.residents.length > 0 ? <p className="text-[11.5px] text-muted-foreground">To use it for something else, move its residents to another room first.</p> : null}
+              </div>
+              <div className="grid gap-2">
                 <BedMarks room={editing} />
                 <p className="text-[12px] text-muted-foreground">
-                  {editing.free > 0 ? `${editing.free} of ${editing.beds} ${editing.beds === 1 ? "bed" : "beds"} free` : "Full"} · {roomTypeLabel(editing.roomType)} · {floorName(editing.floor)}
+                  {editing.usedAs ? "No resident beds" : editing.free > 0 ? `${editing.free} of ${editing.beds} ${editing.beds === 1 ? "bed" : "beds"} free` : "Full"} · {roomTypeLabel(editing.roomType)} · {nameOf(editing.floor)}
                 </p>
               </div>
               <div className="grid gap-1">

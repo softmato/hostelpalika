@@ -12,6 +12,8 @@ export type ResidentRecord = {
   depositAmount: number;
   email?: string;
   firstName: string;
+  /** 0 = ground floor; null when the hostel keeps no floor plan. */
+  floor?: number | null;
   hostelId: Types.ObjectId;
   lastName: string;
   moveInDate: Date;

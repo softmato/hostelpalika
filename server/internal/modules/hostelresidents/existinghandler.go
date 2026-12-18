@@ -69,6 +69,12 @@ func parseRow(f *valid.Form, withID bool) RowIn {
 		v := f.M["id"]
 		r.ID, _ = valid.ObjectID(v, "id", "Invalid string: must match pattern /^[a-f\\d]{24}$/i", &f.Is, false)
 	}
+	if n := rupees(f, "admissionDue", false); n != nil {
+		r.AdmissionDue = *n
+	}
+	if n := rupees(f, "depositDue", false); n != nil {
+		r.DepositDue = *n
+	}
 	if n := rupees(f, "depositPaid", false); n != nil {
 		r.DepositPaid = *n
 	}

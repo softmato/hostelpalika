@@ -22,8 +22,13 @@ type Recipient struct {
 // hostel's active residents who can be reached, the resident's own address
 // first and the linked account's second. One users read for the lot, not one
 // per resident.
-func ActiveResidents(ctx context.Context, db *mongo.Database, hostelID bson.ObjectID) ([]Recipient, error) {
-	cur, err := db.Collection("residents").Find(ctx, bson.D{{Key: "hostelId", Value: hostelID}, {Key: "isDeleted", Value: false}, {Key: "status", Value: "ACTIVE"}},
+// floors, when given, keeps only residents on those floors (Resident.floor).
+func ActiveResidents(ctx context.Context, db *mongo.Database, hostelID bson.ObjectID, floors ...int) ([]Recipient, error) {
+	filter := bson.D{{Key: "hostelId", Value: hostelID}, {Key: "isDeleted", Value: false}, {Key: "status", Value: "ACTIVE"}}
+	if len(floors) > 0 {
+		filter = append(filter, bson.E{Key: "floor", Value: bson.D{{Key: "$in", Value: floors}}})
+	}
+	cur, err := db.Collection("residents").Find(ctx, filter,
 		options.Find().SetProjection(bson.D{{Key: "email", Value: 1}, {Key: "firstName", Value: 1}, {Key: "lastName", Value: 1}, {Key: "userId", Value: 1}}))
 	if err != nil {
 		return nil, err

@@ -82,6 +82,8 @@ function loadDocumentPicker(): DocumentPickerModule | null {
 }
 
 type Draft = {
+  admissionDue: string;
+  depositDue: string;
   depositPaid: string;
   email: string;
   fullName: string;
@@ -97,6 +99,8 @@ type Draft = {
 
 function draftFrom(input: ReturnType<typeof blankRow>): Draft {
   return {
+    admissionDue: input.admissionDue ? String(input.admissionDue) : "",
+    depositDue: input.depositDue ? String(input.depositDue) : "",
     depositPaid: input.depositPaid ? String(input.depositPaid) : "",
     email: input.email,
     fullName: input.fullName,
@@ -166,6 +170,8 @@ export default function ExistingResidentsScreen() {
     }
 
     const input = {
+      admissionDue: rupeesFrom(draft.admissionDue) ?? 0,
+      depositDue: rupeesFrom(draft.depositDue) ?? 0,
       depositPaid: rupeesFrom(draft.depositPaid) ?? 0,
       email: draft.email.trim(),
       fullName: draft.fullName.trim(),
@@ -615,6 +621,25 @@ export default function ExistingResidentsScreen() {
                   label="Old dues (Rs)"
                   onChangeText={(oldDues) => setDraft({ ...draft, oldDues })}
                   value={draft.oldDues}
+                />
+              </View>
+            </View>
+            {/* Still owed, like the Register form's "Put the deposit on the bill": one joining bill. */}
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <Input
+                  keyboardType="number-pad"
+                  label="Deposit due (Rs)"
+                  onChangeText={(depositDue) => setDraft({ ...draft, depositDue })}
+                  value={draft.depositDue}
+                />
+              </View>
+              <View className="flex-1">
+                <Input
+                  keyboardType="number-pad"
+                  label="Admission fee due (Rs)"
+                  onChangeText={(admissionDue) => setDraft({ ...draft, admissionDue })}
+                  value={draft.admissionDue}
                 />
               </View>
             </View>

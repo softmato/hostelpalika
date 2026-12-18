@@ -38,6 +38,19 @@ type roomRow struct {
 	Number   string        `bson:"number"`
 	Position *float64      `bson:"position"`
 	RoomType string        `bson:"roomType"`
+	// UsedAs is set on a room not for residents (an office, a kitchen…): no free beds, nobody placed there.
+	UsedAs string `bson:"usedAs"`
+}
+
+// residentRooms is residentRooms: the rooms residents can live in.
+func residentRooms(rooms []roomRow) []roomRow {
+	out := make([]roomRow, 0, len(rooms))
+	for _, r := range rooms {
+		if r.UsedAs == "" {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 type liveResident struct {
@@ -80,7 +93,7 @@ const roomsCap = 5000
 
 func (s *Service) loadRooms(ctx context.Context, hostel bson.ObjectID) ([]roomRow, error) {
 	cur, err := s.DB.Collection("hostelrooms").Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}},
-		options.Find().SetProjection(bson.D{{Key: "beds", Value: 1}, {Key: "floor", Value: 1}, {Key: "number", Value: 1}, {Key: "position", Value: 1}, {Key: "roomType", Value: 1}}).SetLimit(roomsCap))
+		options.Find().SetProjection(bson.D{{Key: "beds", Value: 1}, {Key: "floor", Value: 1}, {Key: "number", Value: 1}, {Key: "position", Value: 1}, {Key: "roomType", Value: 1}, {Key: "usedAs", Value: 1}}).SetLimit(roomsCap))
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +148,7 @@ type roomOut struct {
 	Number    string        `json:"number"`
 	Residents []residentOut `json:"residents"`
 	RoomType  string        `json:"roomType"`
+	UsedAs    string        `json:"usedAs,omitempty"`
 }
 
 type extras struct {
@@ -152,7 +166,11 @@ func viewRooms(rooms []roomRow, residents []liveResident, x *extras) []roomOut {
 	out := make([]roomOut, len(rooms))
 	for i, room := range rooms {
 		in := byRoom[room.ID]
-		o := roomOut{Beds: room.Beds, Floor: room.Floor, Free: max(room.Beds-len(in), 0), ID: room.ID.Hex(), Number: room.Number, Residents: make([]residentOut, len(in)), RoomType: room.RoomType}
+		free := max(room.Beds-len(in), 0)
+		if room.UsedAs != "" {
+			free = 0
+		}
+		o := roomOut{Beds: room.Beds, Floor: room.Floor, Free: free, ID: room.ID.Hex(), Number: room.Number, Residents: make([]residentOut, len(in)), RoomType: room.RoomType, UsedAs: room.UsedAs}
 		for k, r := range in {
 			ro := residentOut{ID: r.ID.Hex(), Name: r.name()}
 			if x != nil {
@@ -181,6 +199,8 @@ func viewRooms(rooms []roomRow, residents []liveResident, x *extras) []roomOut {
 // DeriveCounts is deriveTypeCounts: once any room is laid out the plan is the
 // only truth, and free beds are counted per type.
 func DeriveCounts(cs []Config, rooms []roomRow, residents []liveResident) []Config {
+	// A room used as an office or kitchen is no bed of its type: not counted, never vacant.
+	rooms = residentRooms(rooms)
 	out := make([]Config, len(cs))
 	for i, c := range cs {
 		var n, beds float64
@@ -231,7 +251,9 @@ type unassignedOut struct {
 // Layout is the answer of getRoomLayout and of every room write.
 type Layout struct {
 	// FloorNames is only there once the owner named a floor, so a hostel that never did keeps the layout it had.
-	FloorNames      map[string]string `json:"floorNames,omitempty"`
+	FloorNames map[string]string `json:"floorNames,omitempty"`
+	// FloorOrder is only there once the owner dragged the floors; absent = number order.
+	FloorOrder      []int           `json:"floorOrder,omitempty"`
 	PendingRequests int64             `json:"pendingRequests"`
 	Rooms           []roomOut         `json:"rooms"`
 	RoomTypes       []string          `json:"roomTypes"`
@@ -281,7 +303,7 @@ func (s *Service) Layout(ctx context.Context, hostel bson.ObjectID) (*Layout, er
 	if err != nil {
 		return nil, err
 	}
-	floorNames, err := s.floorNames(ctx, hostel)
+	floorNames, floorOrder, err := s.floorSettings(ctx, hostel)
 	if err != nil {
 		return nil, err
 	}
@@ -347,16 +369,18 @@ func (s *Service) Layout(ctx context.Context, hostel bson.ObjectID) (*Layout, er
 			}
 		}
 	}
-	out := &Layout{FloorNames: floorNames, PendingRequests: pending, Rooms: viewRooms(rooms, residents, x), RoomTypes: make([]string, len(configs)), Tracking: tracking, Unassigned: []unassignedOut{}}
+	out := &Layout{FloorNames: floorNames, FloorOrder: floorOrder, PendingRequests: pending, Rooms: viewRooms(rooms, residents, x), RoomTypes: make([]string, len(configs)), Tracking: tracking, Unassigned: []unassignedOut{}}
 	for i, c := range configs {
 		out.RoomTypes[i] = c.RoomType()
 	}
 	if tracking {
+		// Offices, kitchens and other rooms not for residents are not resident beds.
+		usable := residentRooms(rooms)
 		var beds float64
-		for _, r := range rooms {
+		for _, r := range usable {
 			beds += float64(r.Beds)
 		}
-		out.Totals = totalsOut{Beds: beds, Rooms: float64(len(rooms))}
+		out.Totals = totalsOut{Beds: beds, Rooms: float64(len(usable))}
 		if planned {
 			out.Totals.Free = summary.VacantBeds
 		}
@@ -527,6 +551,8 @@ func numStr(n int64) string {
 type UpdateIn struct {
 	Beds, Floor      *int
 	Number, RoomType *string
+	// UsedAs: "" gives the room back to residents.
+	UsedAs *string
 }
 
 // Update is updateRoom.
@@ -538,6 +564,13 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 	living, err := s.residentsIn(ctx, room.ID)
 	if err != nil {
 		return nil, err
+	}
+	if in.UsedAs != nil && *in.UsedAs != "" && living > 0 {
+		who := " people live"
+		if living == 1 {
+			who = " person lives"
+		}
+		return nil, roomErr(numStr(living)+who+" in Room "+room.Number+". Move them to another room first.", "ROOM_OCCUPIED", http.StatusConflict)
 	}
 	if in.Beds != nil && int64(*in.Beds) < living {
 		return nil, roomErr(numStr(living)+" people live in Room "+room.Number+". It needs at least "+numStr(living)+" beds.", "ROOM_TOO_SMALL", http.StatusConflict)
@@ -604,8 +637,16 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 	if in.RoomType != nil {
 		set = append(set, bson.E{Key: "roomType", Value: *in.RoomType})
 	}
+	if in.UsedAs != nil && *in.UsedAs != "" {
+		set = append(set, bson.E{Key: "usedAs", Value: *in.UsedAs})
+	}
 	set = append(set, bson.E{Key: "updatedBy", Value: by}, bson.E{Key: "updatedAt", Value: now})
-	if _, err := s.DB.Collection("hostelrooms").UpdateOne(ctx, bson.D{{Key: "_id", Value: room.ID}}, bson.D{{Key: "$set", Value: set}}); err != nil {
+	update := bson.D{{Key: "$set", Value: set}}
+	// An empty "used as" gives the room back to residents.
+	if in.UsedAs != nil && *in.UsedAs == "" {
+		update = append(update, bson.E{Key: "$unset", Value: bson.D{{Key: "usedAs", Value: ""}}})
+	}
+	if _, err := s.DB.Collection("hostelrooms").UpdateOne(ctx, bson.D{{Key: "_id", Value: room.ID}}, update); err != nil {
 		if mongo.IsDuplicateKeyError(err) {
 			return nil, roomErr("That room number already exists for this room type.", "ROOM_NUMBER_TAKEN", http.StatusConflict)
 		}
@@ -667,19 +708,47 @@ func (s *Service) Delete(ctx context.Context, hostel, roomID, by bson.ObjectID) 
 	return s.Layout(ctx, hostel)
 }
 
-// floorNames is loadFloorNames: the owner's floor names by floor number, nil when there are none.
-func (s *Service) floorNames(ctx context.Context, hostel bson.ObjectID) (map[string]string, error) {
+// FloorSettings is loadFloorSettings: the owner's floor names by floor number
+// and the dragged floor order, each nil when there is none.
+func FloorSettings(ctx context.Context, db *mongo.Database, hostel bson.ObjectID) (map[string]string, []int, error) {
 	var row struct {
 		Names map[string]string `bson:"floorNames"`
+		Order []int             `bson:"floorOrder"`
 	}
-	err := s.DB.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}}, options.FindOne().SetProjection(bson.D{{Key: "floorNames", Value: 1}})).Decode(&row)
+	err := db.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}}, options.FindOne().SetProjection(bson.D{{Key: "floorNames", Value: 1}, {Key: "floorOrder", Value: 1}})).Decode(&row)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(row.Names) == 0 {
-		return nil, nil
+		row.Names = nil
 	}
-	return row.Names, nil
+	if len(row.Order) == 0 {
+		row.Order = nil
+	}
+	return row.Names, row.Order, nil
+}
+
+func (s *Service) floorSettings(ctx context.Context, hostel bson.ObjectID) (map[string]string, []int, error) {
+	return FloorSettings(ctx, s.DB, hostel)
+}
+
+// SetFloorOrder is setFloorOrder: the floors in the order the owner dragged them.
+func (s *Service) SetFloorOrder(ctx context.Context, hostel bson.ObjectID, floors []int, by bson.ObjectID) (*Layout, error) {
+	seen, order := map[int]bool{}, bson.A{}
+	for _, f := range floors {
+		if !seen[f] {
+			seen[f] = true
+			order = append(order, int32(f))
+		}
+	}
+	now := time.Now().UTC()
+	_, err := s.DB.Collection("hostelsettings").UpdateOne(ctx, bson.D{{Key: "hostelId", Value: hostel}}, bson.D{
+		{Key: "$set", Value: bson.D{{Key: "floorOrder", Value: order}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: now}}},
+		{Key: "$setOnInsert", Value: bson.D{{Key: "createdBy", Value: by}, {Key: "createdAt", Value: now}, {Key: "hostelId", Value: hostel}, {Key: "__v", Value: int32(0)}}}}, options.UpdateOne().SetUpsert(true))
+	if err != nil {
+		return nil, err
+	}
+	return s.Layout(ctx, hostel)
 }
 
 // SetFloorName is setFloorName: an empty name puts the floor's ordinal back.
@@ -734,12 +803,15 @@ func (s *Service) Order(ctx context.Context, hostel bson.ObjectID, floor int, id
 func (s *Service) Resolve(ctx context.Context, hostel bson.ObjectID, roomID bson.ObjectID, ignore *bson.ObjectID) (*roomRow, error) {
 	var room roomRow
 	err := s.DB.Collection("hostelrooms").FindOne(ctx, bson.D{{Key: "_id", Value: roomID}, {Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}},
-		options.FindOne().SetProjection(bson.D{{Key: "beds", Value: 1}, {Key: "floor", Value: 1}, {Key: "number", Value: 1}, {Key: "roomType", Value: 1}})).Decode(&room)
+		options.FindOne().SetProjection(bson.D{{Key: "beds", Value: 1}, {Key: "floor", Value: 1}, {Key: "number", Value: 1}, {Key: "roomType", Value: 1}, {Key: "usedAs", Value: 1}})).Decode(&room)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, roomErr("That room is not in this hostel.", "ROOM_NOT_FOUND", http.StatusNotFound)
 	}
 	if err != nil {
 		return nil, err
+	}
+	if room.UsedAs != "" {
+		return nil, roomErr("Room "+room.Number+" is not for residents ("+room.UsedAs+").", "ROOM_NOT_FOR_RESIDENTS", http.StatusConflict)
 	}
 	q := bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "roomId", Value: room.ID}, {Key: "status", Value: bson.D{{Key: "$in", Value: live}}}}
 	if ignore != nil {
@@ -944,7 +1016,11 @@ func (s *Service) Answer(ctx context.Context, hostel, requestID bson.ObjectID, a
 	if res.UserID != nil {
 		in := notifications.Input{Category: "ROOM", Data: ordered.Map{}.Set("type", "ROOM_CHANGE_ANSWERED"), HostelID: hostel.Hex(), UserID: res.UserID.Hex()}
 		if room != nil {
-			in.Body, in.Title = "You are now in Room "+room.Number+", "+Floor(room.Floor)+".", "Room change confirmed"
+			names, _, err := s.floorSettings(ctx, hostel)
+			if err != nil {
+				return nil, err
+			}
+			in.Body, in.Title = "You are now in Room "+room.Number+", "+FloorTitle(room.Floor, names)+".", "Room change confirmed"
 		} else {
 			in.Body, in.Title = "Your room change was not approved."+reasonTail(reason), "Room change declined"
 		}

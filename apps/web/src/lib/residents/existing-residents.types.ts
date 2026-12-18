@@ -1,6 +1,10 @@
 import type { ResidentDetails } from "@/lib/residents/resident-details.validation";
 
 export type ListRow = {
+  /** Admission fee still owed, billed on the joining bill when added. */
+  admissionDue?: number;
+  /** Deposit still owed, billed on the joining bill when added. */
+  depositDue?: number;
   depositPaid: number;
   /** What the admission form asks, as far as the hostel filled it; the resident completes the rest. */
   details?: ResidentDetails | null;

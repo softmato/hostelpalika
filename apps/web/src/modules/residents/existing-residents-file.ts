@@ -37,6 +37,8 @@ import type { ResidentDetails } from "@/lib/residents/resident-details.validatio
  */
 
 export type ExistingResidentFileRow = {
+  admissionDue: number;
+  depositDue: number;
   depositPaid: number;
   details: ResidentDetails | null;
   email: string;
@@ -80,6 +82,8 @@ export const EXISTING_RESIDENT_COLUMNS: Column[] = [
   // Filled by a formula from the room type; read back, never used — rent is the rate card's.
   { key: "monthlyRent", label: "Monthly rent (Rs)" },
   { key: "depositPaid", label: "Deposit paid (Rs)" },
+  { key: "depositDue", label: "Deposit due (Rs)" },
+  { key: "admissionDue", label: "Admission fee due (Rs)" },
   { key: "monthsDue", label: "Months due *" },
   { key: "oldDues", label: "Old dues (Rs)" },
   { key: "joinedDate", label: "Joined date" },
@@ -107,6 +111,8 @@ const HEADER_ALIASES: Partial<Record<ColumnKey, string[]>> = {
   citizenshipIssuedOn: ["citizenshipissuedate", "issuedate"],
   citizenshipNo: ["idno", "citizenshipno", "citizenshipnumber", "nidnumber", "nidno"],
   dateOfBirth: ["dob", "birthdate", "birthday"],
+  admissionDue: ["admissionfee", "admission", "admissionfeedue"],
+  depositDue: ["depositdue", "depositnotpaid", "depositowed"],
   depositPaid: ["deposit", "securitydeposit", "depositamount"],
   email: ["emailaddress", "mail"],
   fatherName: ["father", "fathername"],
@@ -298,6 +304,8 @@ export function readExistingResidentsFile(
       notes.push(`Line ${lineNumber}: could not read ${label} "${text}".`);
 
     const deposit = readRupees(value("depositPaid"));
+    const depositDue = readRupees(value("depositDue"));
+    const admissionDue = readRupees(value("admissionDue"));
     const dues = readRupees(value("oldDues"));
     const monthsDue = readMonthsDue(value("monthsDue"));
     const paidTillText = readBsMonth(value("paidTill"));
@@ -306,6 +314,8 @@ export function readExistingResidentsFile(
     const joined = readJoinedDate(value("joinedDate"));
 
     if (deposit === undefined) cannotRead("Deposit paid", value("depositPaid"));
+    if (depositDue === undefined) cannotRead("Deposit due", value("depositDue"));
+    if (admissionDue === undefined) cannotRead("Admission fee due", value("admissionDue"));
     if (dues === undefined) cannotRead("Old dues", value("oldDues"));
     if (monthsDue === undefined) cannotRead("Months due", value("monthsDue"));
     if (monthsDue === null && paidTillText === undefined) {
@@ -338,6 +348,8 @@ export function readExistingResidentsFile(
     }
 
     rows.push({
+      admissionDue: admissionDue ?? 0,
+      depositDue: depositDue ?? 0,
       depositPaid: deposit ?? 0,
       details: rowDetails(form, born),
       email: value("email").toLowerCase(),
@@ -389,6 +401,8 @@ export function buildExistingResidentsTemplate(input: {
     ["Room type", "One of the room types below, written the same way", "Yes"],
     ["Monthly rent (Rs)", "Fills itself from the room type, from the rate card. Do not type in it", "Auto"],
     ["Deposit paid (Rs)", "Security deposit you are holding for them", "No"],
+    ["Deposit due (Rs)", "Deposit they have not paid yet. Put on one bill with the admission fee", "No"],
+    ["Admission fee due (Rs)", "Admission fee they have not paid yet. Put on the same bill", "No"],
     [
       "Months due",
       `Months of rent not paid. 0 = ${input.currentMonth} is paid. 1 = only ${input.currentMonth} is not paid. 2 = this month and last month are not paid.`,

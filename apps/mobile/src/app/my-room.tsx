@@ -18,7 +18,7 @@ import { readApiError } from "@/lib/api-contract";
 import {
   askRoomChange,
   cancelRoomChange,
-  floorLabel,
+  floorTitle,
   type MyRoom,
   roomLine,
   roomsQuery,
@@ -74,7 +74,7 @@ export default function MyRoomScreen() {
     );
   }
 
-  const { current, freeRooms, request, tracking } = mine.data;
+  const { current, floorNames, freeRooms, request, tracking } = mine.data;
   const waiting = request?.status === "PENDING";
 
   return (
@@ -85,7 +85,7 @@ export default function MyRoomScreen() {
           {current?.floor !== null && current?.floor !== undefined ? (
             <>
               <RowDivider />
-              <FactRow label="Floor" value={floorLabel(current.floor)} />
+              <FactRow label="Floor" value={floorTitle(current.floor, floorNames)} />
             </>
           ) : null}
           <RowDivider />
@@ -98,7 +98,7 @@ export default function MyRoomScreen() {
           <View>
             <SectionHeader title="Waiting for the warden" />
             <Card className="gap-3">
-              <Text>{`You asked for ${roomLine(request.to) ?? "a room"}${request.to ? ` (${roomTypeLabel(request.to.roomType)})` : ""}.`}</Text>
+              <Text>{`You asked for ${roomLine(request.to, floorNames) ?? "a room"}${request.to ? ` (${roomTypeLabel(request.to.roomType)})` : ""}.`}</Text>
               <Button label="Cancel request" loading={busy} onPress={() => void run(cancelRoomChange, "Request cancelled")} variant="outline" />
             </Card>
           </View>
@@ -121,7 +121,7 @@ export default function MyRoomScreen() {
             ) : (
               <View className="gap-4">
                 <SectionHeader subtitle="Your rent follows the room's type" title="Pick a free bed" />
-                <RoomPicker onChange={(room) => setTarget(room.id)} rooms={freeRooms} showType value={target} />
+                <RoomPicker onChange={(room) => setTarget(room.id)} plan={mine.data} rooms={freeRooms} showType value={target} />
                 <Input label="Why (optional)" onChangeText={setNote} placeholder="Closer to my friend, quieter floor" value={note} />
                 <Button
                   disabled={!target}

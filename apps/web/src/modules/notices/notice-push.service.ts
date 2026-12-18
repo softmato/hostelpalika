@@ -36,6 +36,7 @@ type NoticePushRecord = {
   body: string;
   createdAt?: Date;
   createdBy: Types.ObjectId;
+  floors?: number[];
   hostelId: Types.ObjectId;
   isUrgent: boolean;
   lastNoticeId?: Types.ObjectId;
@@ -72,10 +73,13 @@ const DEFAULT_PUSHES = [
   },
 ];
 
+const uniqueFloors = (floors: number[] = []) => [...new Set(floors)].sort((a, b) => a - b);
+
 function serializeNoticePush(push: NoticePushRecord) {
   return {
     body: push.body,
     createdAt: push.createdAt ? new Date(push.createdAt).toISOString() : null,
+    floors: push.floors ?? [],
     hostelId: push.hostelId.toString(),
     id: push._id.toString(),
     isDefault: Boolean(push.seedKey),
@@ -219,6 +223,7 @@ async function emitNoticePush(push: NoticePushRecord, actorId: string, now = new
     actorId,
     body: push.body,
     expiresAt: noticePushExpiry(push, now),
+    floors: push.floors ?? [],
     hostelId: push.hostelId,
     isUrgent: push.isUrgent,
     title: push.title,
@@ -268,6 +273,7 @@ export async function createNoticePush(input: CreateInput, principal: ApiPrincip
     ...timing,
     body: input.body,
     createdBy: principal.userId,
+    floors: uniqueFloors(input.floors),
     hostelId,
     isUrgent: input.isUrgent ?? false,
     nextRunAt,
@@ -329,6 +335,8 @@ export async function updateNoticePush(id: string, input: UpdateInput, principal
       set[key] = input[key];
     }
   }
+
+  if (input.floors !== undefined) set.floors = uniqueFloors(input.floors);
 
   const push = await NoticePushModel.findByIdAndUpdate(
     existing._id,

@@ -6,6 +6,7 @@ import { EmergencyContactModel } from "@hostel/db/models/EmergencyContact";
 import { GuardianModel } from "@hostel/db/models/Guardian";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { NoticeModel } from "@hostel/db/models/Notice";
+import { residentNoticeFilter } from "@/modules/notices/notice.service";
 import { NoticeReadStatusModel } from "@hostel/db/models/NoticeReadStatus";
 import { summarizeResidentComplaints } from "@/modules/complaints/complaint.service";
 import {
@@ -158,12 +159,7 @@ async function loadResidentBase(resident: ResidentRecord) {
      * scheduled or staff-only notice showed here but never on the board, so the
      * resident could not open it and its unread badge never cleared.
      */
-    NoticeModel.find({
-      hostelId: resident.hostelId,
-      publishedAt: { $lte: new Date() },
-      targetAudience: { $in: ["ALL", "RESIDENTS"] },
-      $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
-    })
+    NoticeModel.find(residentNoticeFilter(resident.hostelId, resident.floor))
       .sort({ isUrgent: -1, publishedAt: -1 })
       .limit(5)
       .lean<NoticeRecord[]>(),

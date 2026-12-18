@@ -18,12 +18,15 @@ export type PickableRoom = { beds: number; floor: number; free: number; id: stri
  */
 export function ResidentRoomDialog({
   busy,
+  names,
   onClose,
   onMove,
   resident,
   rooms,
 }: {
   busy: boolean;
+  /** The owner's floor names. */
+  names?: Record<string, string>;
   onClose: () => void;
   onMove: (roomId: string) => void;
   resident: { name: string; roomId?: string | null; roomType: string };
@@ -53,7 +56,7 @@ export function ResidentRoomDialog({
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-muted-foreground">Now</p>
             <p className="truncate text-[14px] font-semibold text-foreground">
-              {current ? `Room ${current.number} · ${floorName(current.floor)}` : "No room yet"}
+              {current ? `Room ${current.number} · ${floorName(current.floor, names)}` : "No room yet"}
             </p>
             <p className="truncate text-[12px] text-muted-foreground">{roomTypeLabel(resident.roomType)}</p>
           </div>
@@ -87,7 +90,7 @@ export function ResidentRoomDialog({
                         type="button"
                       >
                         <span className="font-heading text-[15px] font-bold leading-tight text-foreground">Room {room.number}</span>
-                        <span className="text-[11.5px] text-muted-foreground">{floorName(room.floor)}</span>
+                        <span className="text-[11.5px] text-muted-foreground">{floorName(room.floor, names)}</span>
                         <span className="flex items-center gap-1">
                           {Array.from({ length: room.beds }, (_, at) => (
                             <Glyph

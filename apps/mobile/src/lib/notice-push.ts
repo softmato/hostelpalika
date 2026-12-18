@@ -1,6 +1,7 @@
 import type { GlyphName } from "@hostel/constants/glyphs";
 
 import type { NoticePush, NoticePushRepeat } from "@/lib/admin-manage-api";
+import { floorLabel } from "@/lib/rooms-api";
 
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -42,7 +43,14 @@ export const TIME_PRESETS = ["07:00", "09:00", "12:00", "18:00", "20:00"].map((v
 }));
 
 /** One line: when it goes out. */
-export function pushSchedule(push: Pick<NoticePush, "repeat" | "startsOn" | "time" | "weekdays">) {
+/** When it goes, and to which floors when it is not every floor. */
+export function pushSchedule(push: Pick<NoticePush, "floors" | "repeat" | "startsOn" | "time" | "weekdays">) {
+  const when = pushTiming(push);
+
+  return push.floors?.length ? `${when} · ${push.floors.map((floor) => floorLabel(floor)).join(", ")}` : when;
+}
+
+function pushTiming(push: Pick<NoticePush, "repeat" | "startsOn" | "time" | "weekdays">) {
   switch (push.repeat) {
     case "NOW":
       return "Sent once";

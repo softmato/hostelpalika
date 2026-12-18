@@ -119,9 +119,17 @@ func (s *Service) rentDue(ctx context.Context, hostel bson.ObjectID, rent int64,
 // the admission fee and/or the deposit, as one joining invoice. A deposit left off
 // the bill stays on the resident as collected, and the history says who chose that.
 func (s *Service) joiningForExisting(ctx context.Context, hostel bson.ObjectID, residentID string, deposit int64, terms *FormTerms, p *authz.Principal) ordered.Map {
+	if _, err := bson.ObjectIDFromHex(residentID); err != nil {
+		return nil
+	}
+	return s.joiningAdmission(ctx, hostel, residentID, deposit, terms, p).JSON()
+}
+
+// joiningAdmission is joiningForExisting before it is written out.
+func (s *Service) joiningAdmission(ctx context.Context, hostel bson.ObjectID, residentID string, deposit int64, terms *FormTerms, p *authz.Principal) Admission {
 	rid, err := bson.ObjectIDFromHex(residentID)
 	if err != nil {
-		return nil
+		return Admission{Reason: err.Error()}
 	}
 	q := &Quote{Currency: "NPR"}
 	if terms.AdmissionFee > 0 {
@@ -133,7 +141,7 @@ func (s *Service) joiningForExisting(ctx context.Context, hostel bson.ObjectID, 
 		s.financeAudit(ctx, p, hostel, rid, "RESIDENT_DEPOSIT_RECORDED", float64(deposit), 0, "Collected before HostelPalika — not billed")
 	}
 	if q.Payable() <= 0 {
-		return Admission{Reason: "NO_ADMISSION_FEE"}.JSON()
+		return Admission{Reason: "NO_ADMISSION_FEE"}
 	}
-	return s.RaiseAdmission(ctx, hostel, rid, bs.Today(now()), q, terms.FeeReason, p).JSON()
+	return s.RaiseAdmission(ctx, hostel, rid, bs.Today(now()), q, terms.FeeReason, p)
 }

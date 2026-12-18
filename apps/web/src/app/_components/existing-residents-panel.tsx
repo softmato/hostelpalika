@@ -541,6 +541,11 @@ export function ExistingResidentsPanel({ apiBase, tone }: Props) {
                             {checked.bills.oldDues > 0 ? (
                               <span className="block whitespace-nowrap">Old dues {currency(checked.bills.oldDues)}</span>
                             ) : null}
+                            {(row.depositDue ?? 0) + (row.admissionDue ?? 0) > 0 ? (
+                              <span className="block whitespace-nowrap">
+                                Joining {currency((row.depositDue ?? 0) + (row.admissionDue ?? 0))}
+                              </span>
+                            ) : null}
                           </>
                         )}
                       </td>
