@@ -655,12 +655,17 @@ func (h *Handler) receiptPDF(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	id, err := bson.ObjectIDFromHex(c.Param("id"))
-	if err != nil { // TS: mongoose's CastError through handleRouteError
+	var b []byte
+	var number string
+	if id, idErr := bson.ObjectIDFromHex(c.Param("id")); idErr == nil {
+		b, number, err = finance.RenderReceiptForHostels(c, h.DB, id, scopeOf(p))
+	} else if finance.LooksLikeReceiptNumber(c.Param("id")) {
+		// A payment row knows its receipt by number (RCP-WOW-2083-09-00042): the Receipt button.
+		b, number, err = finance.RenderReceiptByNumberForHostels(c, h.DB, c.Param("id"), scopeOf(p))
+	} else { // TS: mongoose's CastError through handleRouteError
 		httpx.Fail(c, httpx.NewError(http.StatusNotFound, "NOT_FOUND", "Not found", nil))
 		return
 	}
-	b, number, err := finance.RenderReceiptForHostels(c, h.DB, id, scopeOf(p))
 	if err != nil {
 		httpx.Fail(c, err)
 		return

@@ -71,6 +71,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	a.GET("/leaving-today", reg, h.leavingToday)
 	a.PATCH("/fees", hostelrooms.Cap(h.Guards, "manageFeeSchedule"), h.fees)
 	a.GET("/intake-quote", reg, httpx.ETag(), h.intakeQuote)
+	a.GET("/email-check", reg, h.intakeEmailCheck)
 	a.POST("/:id/guardians", reg, h.guardian)
 	a.POST("/:id/emergency-contacts", reg, h.emergency)
 }

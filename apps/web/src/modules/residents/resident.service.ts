@@ -2380,3 +2380,31 @@ export async function addResidentDocuments(
 
   return getResidentById(residentId, {}, principal);
 }
+
+/** Why this email can't register a resident here, or null: the register form's live check. */
+export async function emailInUse(hostelId: Types.ObjectId | string, raw: string): Promise<string | null> {
+  const email = raw.trim().toLowerCase();
+
+  if (!email.includes("@") || email.length > 254) return null;
+
+  await connectToDatabase();
+  const hostel = new Types.ObjectId(String(hostelId));
+  const dup = await ResidentModel.findOne({
+    email,
+    hostelId: hostel,
+    isDeleted: { $ne: true },
+    status: { $ne: "MOVED_OUT" },
+  })
+    .select("firstName lastName")
+    .lean<{ firstName?: string; lastName?: string } | null>();
+
+  if (dup) return `This email is already used by ${`${dup.firstName ?? ""} ${dup.lastName ?? ""}`.trim()} in your hostel.`;
+
+  const live = await findLiveResidency({ emails: [email], userIds: [] }, hostel);
+
+  if (!live) return null;
+
+  return live.sameHostel
+    ? "This email is already used by a resident of your hostel."
+    : `This email is already used by someone living at ${live.hostelName}.`;
+}

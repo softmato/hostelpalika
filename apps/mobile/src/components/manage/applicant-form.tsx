@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { suggestEmail } from "@hostel/constants/email-typos";
@@ -11,6 +11,8 @@ import { BirthDateField } from "@/components/ui/birth-date-field";
 import { Input } from "@/components/ui/input";
 import { Chip } from "@/components/ui/layout";
 import { Text } from "@/components/ui/text";
+import { api } from "@/lib/api";
+import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
 import {
   type ApplicantDocuments,
   type ApplicantDraft,
@@ -144,6 +146,7 @@ export function ApplicantForm({
             placeholder: own ? "Gmail you will log in with" : "name@gmail.com",
           })}
           <EmailSuggestion onPick={(value) => onChange("email", value)} value={draft.email} />
+          {own ? null : <EmailInUse value={draft.email} />}
           <BirthDateField
             label={`Date of birth${star}`}
             onChange={(picked) => {
@@ -283,6 +286,31 @@ export function ApplicantForm({
       </View>
     </View>
   );
+}
+
+/** Staff only: the refusal register would give for this email (used here, or living elsewhere), as they type. */
+function EmailInUse({ value }: { value: string }) {
+  const email = value.trim().toLowerCase();
+  const [checked, setChecked] = useState<{ email: string; message: string | null }>({ email: "", message: null });
+
+  useEffect(() => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return;
+    const timer = setTimeout(() => {
+      api
+        .get<ApiEnvelope<{ message: string | null }>>("/hostel-admin/residents/email-check", { params: { email } })
+        .then((response) => setChecked({ email, message: unwrap(response).message }))
+        .catch(() => undefined);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [email]);
+
+  const taken = checked.email === email ? checked.message : null;
+
+  return taken ? (
+    <Text accessibilityRole="alert" className="font-semibold text-destructive" variant="caption">
+      {taken}
+    </Text>
+  ) : null;
 }
 
 /** "Did you mean ram@gmail.com?" — one tap swaps the address in. Exported for the change-email sheet. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { openDocument } from "@/components/document-viewer";
 import {
   Check,
   CircleAlert,
@@ -622,15 +623,22 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
                         paid in two goes has two receipts, and the amount is
                         what tells them apart. */}
                     {receipts.map((receipt) => (
-                      <a
+                      <button
                         className="inline-flex items-center gap-1 rounded-full bg-role-team-soft px-2 py-0.5 text-[10.5px] font-semibold text-role-team transition hover:bg-role-team/15"
-                        href={residentEndpoints.receiptPdf(receipt.id)}
                         key={receipt.id}
+                        onClick={() =>
+                          openDocument({
+                            fileName: `${receipt.number}.pdf`,
+                            title: `Receipt · ${receipt.number}`,
+                            url: residentEndpoints.receiptPdf(receipt.id),
+                          })
+                        }
                         title={receipt.number}
+                        type="button"
                       >
-                        <Download className="size-3" />
-                        {currency(receipt.amount)}
-                      </a>
+                        <ReceiptText className="size-3" />
+                        Receipt {currency(receipt.amount)}
+                      </button>
                     ))}
                     {/* A part-paid month keeps both: its receipts and the way
                         to settle the rest. */}

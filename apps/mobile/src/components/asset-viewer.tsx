@@ -38,7 +38,7 @@ import {
   viewerFileName,
   viewerSourceFor,
 } from "@/lib/asset-viewer";
-import { downloadAndShareImage } from "@/lib/documents";
+import { downloadAndShareImage, downloadToDevice } from "@/lib/documents";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
@@ -275,6 +275,19 @@ function ViewerBody({
     setSaving(true);
 
     try {
+      if (isPdfReceipt(current.mimeType)) {
+        // A bill or receipt: saved as the document it is, to Downloads.
+        await downloadToDevice({
+          authenticated: Boolean(source.headers),
+          extension: "pdf",
+          fileName: viewerFileName(current, index).replace(/\.pdf$/i, ""),
+          label: current.title ?? "Document",
+          mimeType: "application/pdf",
+          url: source.uri,
+        });
+        return;
+      }
+
       await downloadAndShareImage({
         // Only our own authorising route gets the token; a public URL that
         // receives one is rejected by R2 outright.

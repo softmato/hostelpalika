@@ -13,6 +13,7 @@ import { QueryProvider } from "@/components/query-provider";
 import { SiteConfigProvider } from "@/components/site-config-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ResidencyInvitePrompt } from "@/components/residency-invite-prompt";
+import { DocumentViewer } from "@/components/document-viewer";
 import { Toaster } from "@/components/toaster";
 import { SEO_LOCALE } from "@/lib/seo";
 import { loadSeo, resolveSeoPage } from "@/lib/seo-config";
@@ -150,6 +151,7 @@ export default async function RootLayout({
           </QueryProvider>
           {/* Global feedback surface: live upload progress + one-shot toasts. */}
           <Toaster />
+          <DocumentViewer />
           {/* Plays our tone for a push when a tab is open to play it. */}
           <NotificationSoundListener />
           {/* "Your hostel added you as a resident" — asked once, on any page. */}

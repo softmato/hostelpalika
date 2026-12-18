@@ -2101,11 +2101,32 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
 function LoginEmailInput({ defaultValue, required }: { defaultValue?: string; required: boolean }) {
   const [value, setValue] = useState(defaultValue ?? "");
   const fix = suggestEmail(value);
+  // Checked as they type: the refusal submit would give, before they fill the rest.
+  const [checked, setChecked] = useState<{ email: string; message: string | null }>({ email: "", message: null });
+  const email = value.trim().toLowerCase();
+
+  useEffect(() => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return;
+    const timer = window.setTimeout(() => {
+      void browserApi<{ message: string | null }>(
+        `/api/v1/hostel-admin/residents/email-check?email=${encodeURIComponent(email)}`,
+      )
+        .then((result) => setChecked({ email, message: result.message }))
+        .catch(() => undefined);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [email]);
+
+  const taken = checked.email === email ? checked.message : null;
 
   return (
     <FormInput
       hint={
-        fix ? (
+        taken ? (
+          <span className="font-semibold text-danger" role="alert">
+            {taken}
+          </span>
+        ) : fix ? (
           <button className="text-left" onClick={() => setValue(fix)} type="button">
             Did you mean <strong className="text-primary">{fix}</strong>?
           </button>

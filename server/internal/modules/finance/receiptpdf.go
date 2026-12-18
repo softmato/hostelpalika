@@ -332,6 +332,17 @@ func RenderReceiptForHostels(ctx context.Context, db *mongo.Database, id bson.Ob
 	return renderReceipt(ctx, db, bson.D{{Key: "_id", Value: id}, {Key: "hostelId", Value: bson.D{{Key: "$in", Value: hostels}}}})
 }
 
+// receiptNumberExact is RECEIPT_NUMBER_PATTERN's canonical form.
+var receiptNumberExact = regexp.MustCompile(`^RCP-[A-Z]{3}-\d{4}-\d{2}-\d{5}$`)
+
+// LooksLikeReceiptNumber: a receipt asked for by its number rather than its id.
+func LooksLikeReceiptNumber(s string) bool { return receiptNumberExact.MatchString(s) }
+
+// RenderReceiptByNumberForHostels is RenderReceiptForHostels by receipt number.
+func RenderReceiptByNumberForHostels(ctx context.Context, db *mongo.Database, number string, hostels bson.A) ([]byte, string, error) {
+	return renderReceipt(ctx, db, bson.D{{Key: "receiptNumber", Value: number}, {Key: "hostelId", Value: bson.D{{Key: "$in", Value: hostels}}}})
+}
+
 // RenderReceiptForMail renders a receipt the server itself is sending.
 func RenderReceiptForMail(ctx context.Context, db *mongo.Database, id bson.ObjectID) ([]byte, string, error) {
 	return renderReceipt(ctx, db, bson.D{{Key: "_id", Value: id}})

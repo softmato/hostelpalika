@@ -250,7 +250,9 @@ export async function renderReceiptById(
 ): Promise<{ bytes: Uint8Array; receiptNumber: string }> {
   await connectToDatabase();
 
-  const filter: Record<string, unknown> = { _id: receiptId };
+  // A payment row knows its receipt by number (RCP-WOW-2083-09-00042): the Receipt button.
+  const byNumber = typeof receiptId === "string" && /^RCP-[A-Z]{3}-\d{4}-\d{2}-\d{5}$/.test(receiptId);
+  const filter: Record<string, unknown> = byNumber ? { receiptNumber: receiptId } : { _id: receiptId };
 
   if (scope.residentId) {
     filter.residentId = scope.residentId;

@@ -127,7 +127,7 @@ async function readLocalPdf(uri: string) {
  * authorising route as JSON and is fetched with no token: R2 reads any
  * `Authorization` header as a signature and refuses it (see `viewerSourceFor`).
  */
-export async function readRemotePdf(item: { assetId?: string; url?: string }): Promise<string | null> {
+export async function readRemotePdf(item: { assetId?: string; authenticated?: boolean; url?: string }): Promise<string | null> {
   const address = item.assetId
     ? unwrap(
         await api.get<ApiEnvelope<{ url: string }>>(`/files/${item.assetId}/url`, {
@@ -138,11 +138,17 @@ export async function readRemotePdf(item: { assetId?: string; url?: string }): P
 
   if (!address) return null;
 
-  const response = await fetch(address);
+  let blob: Blob;
 
-  if (!response.ok) return null;
+  if (item.authenticated) {
+    blob = (await api.get<Blob>(address, { responseType: "blob" })).data;
+  } else {
+    const response = await fetch(address);
 
-  const blob = await response.blob();
+    if (!response.ok) return null;
+
+    blob = await response.blob();
+  }
 
   if (blob.size > INLINE_PDF_LIMIT) return null;
 

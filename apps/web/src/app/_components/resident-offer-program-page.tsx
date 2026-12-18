@@ -1,5 +1,6 @@
 "use client";
 
+import { openDocument } from "@/components/document-viewer";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -317,13 +318,16 @@ export const ResidentOfferProgramPageContent = React.memo(
                         Certified
                       </span>
                     ) : null}
-                    <a
-                      aria-label={`Download receipt ${receipt.number}`}
+                    <button
+                      aria-label={`View receipt ${receipt.number}`}
                       className="flex size-9 items-center justify-center rounded-xl border border-border text-foreground transition hover:bg-muted"
-                      href={residentEndpoints.receiptPdf(receipt.id)}
+                      onClick={() =>
+                        openDocument({ fileName: `${receipt.number}.pdf`, title: `Receipt · ${receipt.number}`, url: residentEndpoints.receiptPdf(receipt.id) })
+                      }
+                      type="button"
                     >
                       <Download className="size-4" />
-                    </a>
+                    </button>
                   </div>
                 ))}
                 {/* A receipt is not proof of a payment: that is the bank's own confirmation. */}

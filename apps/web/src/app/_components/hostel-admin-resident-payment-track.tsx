@@ -26,7 +26,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { browserApi } from "@/lib/browser-api";
-import { downloadFile } from "@/lib/downloads/downloader";
+import { openDocument } from "@/components/document-viewer";
 import {
   dayMonthYear,
   dayMonthYearBoth,
@@ -396,13 +396,21 @@ export function useEditBill(onChanged: () => void) {
   return { editBill, editDialog };
 }
 
-/** The bill as the hostel prints it (`GET /finance/invoices/:id/pdf`), through the portal's downloader. */
+/** The bill as the hostel prints it (`GET /finance/invoices/:id/pdf`), in the document viewer; Download is inside. */
 export function downloadBill(invoiceId: string, title: string) {
-  void downloadFile({
+  openDocument({
     fileName: `bill-${title.replace(/[^\w-]+/g, "-")}.pdf`,
-    label: `Bill · ${title}`,
-    mimeType: "application/pdf",
+    title: `Bill · ${title}`,
     url: `/api/v1/hostel-admin/finance/invoices/${invoiceId}/pdf`,
+  });
+}
+
+/** A payment's receipt, by its number, in the document viewer. */
+function openReceipt(receiptNumber: string) {
+  openDocument({
+    fileName: `${receiptNumber}.pdf`,
+    title: `Receipt · ${receiptNumber}`,
+    url: `/api/v1/hostel-admin/finance/receipts/${encodeURIComponent(receiptNumber)}/pdf`,
   });
 }
 
@@ -516,8 +524,23 @@ function BillRow({
       {billed && month.status !== "VOID" ? (
         <div className="mt-2 flex flex-wrap gap-2">
           <Button className="h-7 px-2.5 text-xs" onClick={() => downloadBill(month.invoiceId!, billTitle(month, monthLabel))} size="sm" type="button" variant="outline">
-            Download bill
+            Bill
           </Button>
+          {/* Paid (in part or whole): each payment's receipt. */}
+          {month.payments
+            .filter((payment) => payment.receiptNumber)
+            .map((payment) => (
+              <Button
+                className="h-7 px-2.5 text-xs"
+                key={payment.receiptNumber}
+                onClick={() => openReceipt(payment.receiptNumber!)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Receipt{month.payments.length > 1 ? ` · ${currency(payment.amount)}` : ""}
+              </Button>
+            ))}
           {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
           {month.paidAmount === 0 && month.payments.length === 0 ? (
             <Button className="h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">

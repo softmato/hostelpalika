@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { View } from "react-native";
 
 import {
@@ -23,8 +23,7 @@ import { WalletMark, walletLabel } from "@/components/ui/wallet-mark";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { fineDetail } from "@/lib/admin-money";
-import { readApiError } from "@/lib/api-contract";
-import { downloadToDevice } from "@/lib/documents";
+import { openAssetViewer } from "@/lib/asset-viewer";
 import {
   receiptPdfUrl,
   type ResidentClaim,
@@ -34,7 +33,6 @@ import {
 import { formatMoney, humanizeEnum } from "@/lib/format";
 import { invoiceLedger, oneOffLabel, outstanding } from "@/lib/invoice-ledger";
 import { residentQuery } from "@/lib/resident-queries";
-import { toastError } from "@/lib/toast";
 
 /**
  * One invoice, as a statement.
@@ -509,24 +507,11 @@ function ClaimsCard({ claims }: { claims: ResidentClaim[] }) {
 function ReceiptsCard({ invoice }: { invoice: ResidentInvoice }) {
   const dates = useDates();
 
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  const save = useCallback(async (receipt: ResidentInvoice["receipts"][number]) => {
-    setBusyId(receipt.id);
-
-    try {
-      await downloadToDevice({
-        extension: "pdf",
-        fileName: `receipt-${receipt.number}`,
-        label: `Receipt ${receipt.number}`,
-        mimeType: "application/pdf",
-        url: receiptPdfUrl(receipt.id),
-      });
-    } catch (caught) {
-      toastError("Could not open the receipt", readApiError(caught));
-    } finally {
-      setBusyId(null);
-    }
+  // Opens in the global viewer; Save inside it puts the PDF in Downloads.
+  const open = useCallback((receipt: ResidentInvoice["receipts"][number]) => {
+    openAssetViewer([
+      { authenticated: true, mimeType: "application/pdf", title: `Receipt ${receipt.number}`, url: receiptPdfUrl(receipt.id) },
+    ]);
   }, []);
 
   return (
@@ -547,9 +532,8 @@ function ReceiptsCard({ invoice }: { invoice: ResidentInvoice }) {
             <View key={receipt.id}>
               {index > 0 ? <RowDivider /> : null}
               <ListRow
-                busy={busyId === receipt.id}
-                icon="download"
-                onPress={() => void save(receipt)}
+                icon="receipt"
+                onPress={() => open(receipt)}
                 subtitle={
                   [
                     formatMoney(receipt.amount),

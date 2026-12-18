@@ -39,6 +39,8 @@ export type ViewerItem = {
    * asset that also has a URL means somebody handed us the redirect target.
    */
   assetId?: string;
+  /** `url` is one of our own routes (a receipt, a bill): fetched with the session's token. */
+  authenticated?: boolean;
   /** Shown under the image. The "what am I looking at" line. */
   caption?: string;
   /** Decides preview vs. hand-off. Absent is treated as an image. */
@@ -123,6 +125,10 @@ export function viewerSourceFor(
   }
 
   const resolved = absoluteMediaUrl(item.url, baseUrl);
+
+  if (resolved && item.authenticated) {
+    return { headers: token ? { Authorization: `Bearer ${token}` } : undefined, uri: resolved };
+  }
 
   /*
    * Deliberately **no** Authorization header on this branch. A public URL is

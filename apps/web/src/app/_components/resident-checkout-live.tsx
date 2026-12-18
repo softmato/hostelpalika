@@ -1,5 +1,6 @@
 "use client";
 
+import { openDocument } from "@/components/document-viewer";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { currency } from "@/app/_components/shared-ui";
@@ -168,15 +169,16 @@ export function ResidentCheckoutLive({
         </div>
         <div className="flex w-full flex-col gap-2">
           {status.receiptId ? (
-            <a
+            <button
               className="flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-teal px-4 text-[14px] font-semibold text-white transition hover:bg-brand-teal/90"
-              href={residentEndpoints.receiptPdf(status.receiptId)}
-              rel="noreferrer"
-              target="_blank"
+              onClick={() =>
+                openDocument({ fileName: "receipt.pdf", title: "Receipt", url: residentEndpoints.receiptPdf(status.receiptId!) })
+              }
+              type="button"
             >
               <Receipt aria-hidden className="size-4" />
               View receipt
-            </a>
+            </button>
           ) : null}
           {closed ? (
             <Button className="h-11 rounded-lg" onClick={onRetry} type="button">Make a new QR</Button>
