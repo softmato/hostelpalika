@@ -687,9 +687,14 @@ func (h *Handler) qcStatus(c *gin.Context) {
 
 type noticeResident struct {
 	residents.Record `bson:",inline"`
-	LeavingOn        *time.Time `bson:"leavingOn"`
-	LeavingReason    *string    `bson:"leavingReason"`
+	// DailyRate marks a per-day stay (Phase F): its check-out day is the desk's, not the guest's.
+	DailyRate     *float64   `bson:"dailyRate"`
+	LeavingOn     *time.Time `bson:"leavingOn"`
+	LeavingReason *string    `bson:"leavingReason"`
 }
+
+// stayCheckoutByDesk is the refusal a per-day guest gets for moving their own check-out.
+var stayCheckoutByDesk = httpx.NewError(400, "STAY_CHECKOUT_BY_DESK", "Your check-out day is set by the hostel. Ask at the desk to change it.", nil)
 
 func (h *Handler) noticeResident(c *gin.Context) (*noticeResident, error) {
 	p, err := h.Guards.RequireResident(c)
@@ -839,6 +844,10 @@ func (h *Handler) leavingPut(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	if r.DailyRate != nil {
+		httpx.Fail(c, stayCheckoutByDesk)
+		return
+	}
 	rule, err := h.notice(c, r.HostelID)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -894,6 +903,10 @@ func (h *Handler) leavingDelete(c *gin.Context) {
 	}
 	if r.LeavingOn == nil {
 		replyLeaving(c, nil, r.LeavingReason, rule, "Notice cancelled")
+		return
+	}
+	if r.DailyRate != nil {
+		httpx.Fail(c, stayCheckoutByDesk)
 		return
 	}
 	if _, err := h.DB.Collection("residents").UpdateOne(c, bson.D{{Key: "_id", Value: r.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "lastMonthCharge", Value: nil}, {Key: "leavingOn", Value: nil}, {Key: "leavingReason", Value: nil},

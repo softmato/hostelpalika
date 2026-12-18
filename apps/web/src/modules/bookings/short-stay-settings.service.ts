@@ -119,15 +119,8 @@ export function checkShortStays(
       throw new BookingError(`This hostel has no "${rate.roomType}" room type.`, "ROOM_NOT_FOUND", 422);
     }
 
-    if (!room.floor) {
-      throw new BookingError(
-        `Set a monthly rent for ${roomTypeLabel(room.roomType)} on the rate card first. The daily rate is checked against it.`,
-        "SHORT_STAY_ROOM_NOT_PRICED",
-        422,
-      );
-    }
-
-    if (rate.dailyRate < room.floor) {
+    // No monthly rent (a unit let only by the day, Phase F): no floor to keep it above.
+    if (room.floor && rate.dailyRate < room.floor) {
       throw new BookingError(
         `${roomTypeLabel(room.roomType)} must be at least Rs ${room.floor.toLocaleString("en-IN")} a night.`,
         "SHORT_STAY_RATE_TOO_LOW",

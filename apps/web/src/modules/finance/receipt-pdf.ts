@@ -500,3 +500,44 @@ export async function renderStatementPdf(
 
   return pdf.save();
 }
+
+export type BillPdfInput = {
+  dueDate: Date | null;
+  hostelName: string;
+  issuedAt: Date;
+  lines: { amount: number; description: string }[];
+  /** Left on the resident's earlier bills, and which months. */
+  older: number;
+  olderLabel: string;
+  paid: number;
+  referenceCode: string | null;
+  residentName: string;
+  room: string;
+  total: number;
+};
+
+/**
+ * The bill: what is owed, by when, and for what. Go draws the branded A5 layout
+ * (finance/documents.go); this standby keeps the same facts in the shared form.
+ */
+export async function renderBillPdf(input: BillPdfInput): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([595.28, 841.89]);
+  const form = new Form(pdf, page, await loadInk(pdf), 56, "Bill", sanitize(input.hostelName));
+  const due = Math.max(input.total - input.paid, 0) + input.older;
+
+  form.fields(false, { label: "Bill No.", value: sanitize(input.referenceCode ?? "-") }, { label: "Billed on", value: formatLongDate(input.issuedAt) });
+  form.fields(false, { label: "Billed to", value: sanitize(input.residentName) }, { label: "Pay by", value: input.dueDate ? formatLongDate(input.dueDate) : "-" });
+  if (input.room) form.fields(true, { label: "Room", value: sanitize(input.room) });
+  const table = form.openTable({ label: "Item", weight: 5 }, { label: "Amount", right: true, weight: 2 });
+  for (const line of input.lines) table.row(sanitize(line.description), formatNPR(line.amount));
+  if (input.older > 0) table.row(sanitize(`Left from older months (${input.olderLabel})`), formatNPR(input.older));
+  table.total("Total due", formatNPR(due));
+  form.fields(false, { label: "Paid so far", value: formatNPR(input.paid) }, { label: "Status", value: due === 0 ? "PAID" : input.paid > 0 ? "PART PAID" : "UNPAID" });
+  form.finish("Computer-generated bill. Not a proof-of-payment upload.", sanitize(`Issued by ${PLATFORM_NAME} on behalf of ${input.hostelName}.`));
+
+  // Refused as evidence the way a statement is: it shows what is owed, not a payment.
+  stampSystemDocument(pdf, "STATEMENT");
+
+  return pdf.save();
+}

@@ -450,6 +450,9 @@ func (s *Service) SaveIdentity(ctx context.Context, user bson.ObjectID, in Ident
 	if _, err := profiles(s).UpdateOne(ctx, bson.D{{Key: "userId", Value: u.ID}}, update, options.UpdateOne().SetUpsert(true)); err != nil {
 		return nil, err
 	}
+	if !firstCard {
+		s.trackCard(ctx, u.ID, s.snapshotCard(existing))
+	}
 	if photo != nil {
 		if err := s.syncAvatar(ctx, u.ID, &at); err != nil {
 			return nil, err
@@ -492,6 +495,10 @@ func (s *Service) SetPhoto(ctx context.Context, user bson.ObjectID, assetID stri
 	if err != nil {
 		return nil, err
 	}
+	before, err := s.profileOf(ctx, user)
+	if err != nil {
+		return nil, err
+	}
 	at := now()
 	res, err := profiles(s).UpdateOne(ctx, bson.D{liveUser, {Key: "userId", Value: user}}, bson.D{{Key: "$set", Value: bson.D{{Key: "photoAssetId", Value: a.ID}, {Key: "photoUpdatedAt", Value: at}, {Key: "updatedAt", Value: at}}}})
 	if err != nil {
@@ -500,6 +507,7 @@ func (s *Service) SetPhoto(ctx context.Context, user bson.ObjectID, assetID stri
 	if res.MatchedCount == 0 {
 		return nil, missingProfile("Save your resident details first, then add a photo.")
 	}
+	s.trackCard(ctx, user, s.snapshotCard(before))
 	if err := s.syncAvatar(ctx, user, &at); err != nil {
 		return nil, err
 	}
@@ -508,6 +516,10 @@ func (s *Service) SetPhoto(ctx context.Context, user bson.ObjectID, assetID stri
 
 // ClearPhoto is clearResidentIdentityPhoto.
 func (s *Service) ClearPhoto(ctx context.Context, user bson.ObjectID) (ordered.Map, error) {
+	before, err := s.profileOf(ctx, user)
+	if err != nil {
+		return nil, err
+	}
 	res, err := profiles(s).UpdateOne(ctx, bson.D{liveUser, {Key: "userId", Value: user}},
 		bson.D{{Key: "$unset", Value: bson.D{{Key: "photoAssetId", Value: ""}, {Key: "photoUpdatedAt", Value: ""}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: now()}}}})
 	if err != nil {
@@ -516,6 +528,7 @@ func (s *Service) ClearPhoto(ctx context.Context, user bson.ObjectID) (ordered.M
 	if res.MatchedCount == 0 {
 		return nil, missingProfile("You have not saved a resident profile yet.")
 	}
+	s.trackCard(ctx, user, s.snapshotCard(before))
 	if err := s.syncAvatar(ctx, user, nil); err != nil {
 		return nil, err
 	}

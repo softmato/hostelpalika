@@ -7,6 +7,10 @@ import { residentDetailsSchema } from "@/modules/residents/resident-details";
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid object id.");
 
+/** The longest per-day stay the desk can enter; anyone staying longer is a monthly resident. */
+export const MAX_STAY_NIGHTS = 365;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
  * A move-in or move-out as the calendar date it is, not the instant it arrived
  * as.
@@ -90,6 +94,14 @@ export const residentCreateSchema = z.object({
   /** How rent is cut into bills — chosen on the last step (field review E2). */
   billingCycle: z.enum(["CALENDAR_MONTH", "SAME_DAY"]).optional(),
   /**
+   * `DAILY`: a per-day stay (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F) — billed
+   * the nights to `checkOutDate` at `dailyRate`, or the room type's daily rate
+   * when that is absent. `dailyRate` is an override and needs `feeReason`.
+   */
+  stayType: z.enum(["MONTHLY", "DAILY"]).optional(),
+  checkOutDate: calendarDateSchema.optional(),
+  dailyRate: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  /**
    * Registering somebody admits them, unless the caller says otherwise.
    *
    * This defaulted to `PENDING`, and a `PENDING` resident is not billed —
@@ -132,9 +144,18 @@ export const residentCreateSchema = z.object({
   documents: z.array(admissionDocumentSchema).max(4).optional(),
 }).refine(
   (input) =>
-    [input.monthlyFee, input.admissionFee, input.formFee, input.depositAmount].every((value) => value === undefined) ||
+    [input.monthlyFee, input.admissionFee, input.formFee, input.depositAmount, input.dailyRate].every((value) => value === undefined) ||
     Boolean(input.feeReason),
   { message: "Say why this resident pays a different fee.", path: ["feeReason"] },
+).refine((input) => input.stayType !== "DAILY" || Boolean(input.checkOutDate), {
+  message: "Pick the check-out day.",
+  path: ["checkOutDate"],
+}).refine((input) => !input.checkOutDate || input.checkOutDate >= input.moveInDate, {
+  message: "Check-out can't be before check-in.",
+  path: ["checkOutDate"],
+}).refine(
+  (input) => !input.checkOutDate || input.checkOutDate.getTime() - input.moveInDate.getTime() <= MAX_STAY_NIGHTS * DAY_MS,
+  { message: `A per-day stay can be at most ${MAX_STAY_NIGHTS} nights. Longer is monthly.`, path: ["checkOutDate"] },
 ).refine(
   // The email becomes their login; only a scanned card brings its own account.
   (input) => Boolean(input.userResidentId) || Boolean(input.email),

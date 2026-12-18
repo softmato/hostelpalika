@@ -77,6 +77,8 @@ function Choices<T extends string>({
 }
 
 type MoveOutResident = {
+  /** A per-day stay is billed by the night to this day: no full-month choice. */
+  dailyRate?: number | null;
   depositAmount: number;
   firstName: string;
   id: string;
@@ -206,16 +208,22 @@ function MoveOutForm({
             <legend className="mb-2 text-sm font-semibold text-foreground">
               {preview ? `Last month · ${preview.periodLabel}` : "Last month"}
             </legend>
-            <Choices
-              onChange={setCharge}
-              options={[
-                { label: "Full month", value: "FULL_MONTH" },
-                { label: "Till the day", value: "TILL_DAY" },
-              ]}
-              value={chosen}
-            />
+            {resident.dailyRate != null ? null : (
+              <Choices
+                onChange={setCharge}
+                options={[
+                  { label: "Full month", value: "FULL_MONTH" },
+                  { label: "Till the day", value: "TILL_DAY" },
+                ]}
+                value={chosen}
+              />
+            )}
             <p className="text-xs text-muted-foreground">
-              {preview?.lastMonth
+              {resident.dailyRate != null
+                ? preview?.lastMonth
+                  ? `${currency(preview.lastMonth.TILL_DAY)} — the nights to this day at ${currency(resident.dailyRate)} a night.`
+                  : "Billed by the night to this day."
+                : preview?.lastMonth
                 ? chosen === "FULL_MONTH"
                   ? `${currency(preview.lastMonth.FULL_MONTH)} for the whole month.`
                   : `${currency(preview.lastMonth.TILL_DAY)} for ${preview.stayed} of ${preview.billedDays} days.`

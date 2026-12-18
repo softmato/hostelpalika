@@ -357,6 +357,10 @@ func applicantDoc(a Applicant) bson.D {
 }
 
 func roomDoc(rc RoomCfg, deposit *float64, withDefault bool) bson.D {
+	unit := rc.Unit != nil && *rc.Unit
+	if unit {
+		rc.Beds = 1
+	}
 	d := bson.D{{Key: "bedsPerRoom", Value: rc.Beds}, {Key: "mealInclusion", Value: rc.Meal}}
 	if rc.MonthlyRent != nil {
 		d = append(d, bson.E{Key: "monthlyRent", Value: *rc.MonthlyRent})
@@ -368,7 +372,7 @@ func roomDoc(rc RoomCfg, deposit *float64, withDefault bool) bson.D {
 	if dep != nil {
 		d = append(d, bson.E{Key: "securityDeposit", Value: *dep})
 	}
-	return append(d, bson.E{Key: "rooms", Value: rc.Rooms}, bson.E{Key: "roomType", Value: rc.RoomType}, bson.E{Key: "vacantBeds", Value: rc.Vacant})
+	return append(d, bson.E{Key: "rooms", Value: rc.Rooms}, bson.E{Key: "roomType", Value: rc.RoomType}, bson.E{Key: "vacantBeds", Value: rc.Vacant}, bson.E{Key: "unit", Value: unit})
 }
 
 func roomSnapshot(rooms []RoomCfg) bson.A {

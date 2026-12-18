@@ -15,8 +15,11 @@ import {
   discountRent,
   type FeeScheduleRecord,
   getEffectiveSchedule,
+  periodBounds,
   rateForRoomType,
   residentPeriodBounds,
+  sameRoomType,
+  stayNights,
 } from "@/modules/finance/fee-schedule.service";
 import { getRentConcession } from "@/modules/finance/rent-concession.service";
 import { allocateReferenceCode } from "@/modules/finance/reference-sequence.service";
@@ -138,9 +141,39 @@ export type IntakeQuote = {
    * What the rate card asks, before anything typed at the desk replaced it —
    * so a screen can show the normal figure and send only what actually changed.
    */
-  standard?: { admissionFee: number; depositAmount: number; formFee: number; monthlyRent: number | null };
+  standard?: {
+    admissionFee: number;
+    /** A per-day stay's: the room type's daily rate. Absent on a monthly quote. */
+    dailyRate?: number | null;
+    depositAmount: number;
+    formFee: number;
+    monthlyRent: number | null;
+  };
   /** The room type's normal rent, when a special fee replaced it. Null otherwise. */
   standardRent?: number | null;
+  /** A per-day stay's nights and price (`stayType: DAILY`); null for a monthly resident. */
+  stay?: StayQuote | null;
+};
+
+/**
+ * A per-day stay at the door (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F). The
+ * nights are `stayNights`, the billing run's own count, so the figure read out
+ * at the desk is the figure on the bill.
+ */
+export type StayQuote = {
+  /** Every night × the rate. Null when nothing prices a night yet. */
+  amount: number | null;
+  checkIn: string;
+  checkOut: string;
+  /** What a night is charged: the desk's figure, else the room type's daily rate. */
+  dailyRate: number | null;
+  /** `Poush 2-4` — the nights, not the check-out day. */
+  dayRange: string | null;
+  /** What is billed now: the nights inside the check-in month (all of them, mostly). */
+  firstBill: { amount: number; dayRange: string | null; nights: number; period: string } | null;
+  nights: number;
+  /** The room type's daily rate (Room types / Bookings → Short stays). */
+  standardDailyRate: number | null;
 };
 
 /**
@@ -155,11 +188,18 @@ export type ChargeOverrides = {
   monthlyFee?: number | null;
 };
 
-export type QuoteInput = ChargeOverrides & {
+export type QuoteInput = ChargeOverrides & StayInput & {
   billingCycle?: BillingCycle | null;
   moveInDate?: Date | null;
   referralCode?: string | null;
   roomType: string;
+};
+
+/** A per-day stay asked for at the desk. `dailyRate` is the desk's own figure. */
+export type StayInput = {
+  checkOutDate?: Date | null;
+  dailyRate?: number | null;
+  stayType?: "DAILY" | "MONTHLY" | null;
 };
 
 type RoomConfiguration = { monthlyRent?: number; roomType: string };
@@ -168,6 +208,7 @@ type HostelPricing = {
   pricing?: { formFee?: number; admissionFee?: number; currency?: string };
   referencePrefix?: string;
   roomConfigurations?: RoomConfiguration[];
+  shortStays?: { rates?: { dailyRate: number; roomType: string }[] } | null;
 };
 
 /**
@@ -208,7 +249,11 @@ export function quoteIntake(input: {
   referralCodeActive: boolean;
   roomType: string;
   schedule: FeeScheduleRecord | null;
-} & ChargeOverrides): IntakeQuote {
+} & ChargeOverrides & StayInput): IntakeQuote {
+  if (input.stayType === "DAILY") {
+    return quoteStayIntake(input);
+  }
+
   const bedType = normalizeBedType(input.roomType);
   // The billing run's own lookup, not a second one. Room type first, bed type
   // only for cards written before rates were re-keyed — see `rateForRoomType`.
@@ -300,6 +345,61 @@ export function quoteIntake(input: {
       monthlyRent: standard.monthlyRent,
     },
     standardRent: special ? standard.monthlyRent : null,
+  };
+}
+
+/**
+ * A per-day stay's quote. No month's rent and no first month: the nights × the
+ * night's rate instead. Joining charges are the monthly residents' — a guest
+ * starts with none, and the desk can still type one (with the reason).
+ */
+function quoteStayIntake(input: Parameters<typeof quoteIntake>[0]): IntakeQuote {
+  const standardDailyRate =
+    input.hostel?.shortStays?.rates?.find((rate) => sameRoomType(rate.roomType, input.roomType))?.dailyRate ?? null;
+  const special = input.dailyRate !== null && input.dailyRate !== undefined;
+  const dailyRate = special ? (input.dailyRate as number) : standardDailyRate;
+  const checkIn = input.moveInDate ? hostelCalendarDay(input.moveInDate) : hostelToday();
+  const checkOut = input.checkOutDate ? hostelCalendarDay(input.checkOutDate) : checkIn;
+  const guest = { moveInDate: checkIn, moveOutDate: checkOut };
+  const whole = stayNights(guest, { lastDay: checkOut, start: checkIn });
+  const period = periodOfDate(checkIn);
+  const first = stayNights(guest, periodBounds(period));
+  const night = dailyRate;
+  const firstAmount = night === null || !first ? null : night * first.nights;
+
+  return {
+    admissionFee: input.admissionFee ?? 0,
+    admissionPayable: input.admissionFee ?? 0,
+    formFee: input.formFee ?? 0,
+    bedType: normalizeBedType(input.roomType),
+    currency: input.hostel?.pricing?.currency ?? "NPR",
+    depositAmount: input.depositAmount ?? 0,
+    feeScheduleId: null,
+    firstMonth: null,
+    monthlyRent: null,
+    referral: { applied: false, code: input.referralCode?.trim().toUpperCase() || null, discount: 0, reason: null },
+    rentBasis: dailyRate === null ? "UNPRICED" : special ? "OVERRIDE" : "ROOM_CONFIGURATION",
+    roomType: input.roomType,
+    standard: { admissionFee: 0, dailyRate: standardDailyRate, depositAmount: 0, formFee: 0, monthlyRent: null },
+    standardRent: null,
+    stay: {
+      amount: night === null || !whole ? null : night * whole.nights,
+      checkIn: checkIn.toISOString().slice(0, 10),
+      checkOut: checkOut.toISOString().slice(0, 10),
+      dailyRate,
+      dayRange: whole ? formatBsDayRange(whole.from, whole.to) || null : null,
+      firstBill:
+        firstAmount === null || !first
+          ? null
+          : {
+              amount: input.concessionPercent ? discountRent(firstAmount, input.concessionPercent) : firstAmount,
+              dayRange: formatBsDayRange(first.from, first.to) || null,
+              nights: first.nights,
+              period,
+            },
+      nights: whole?.nights ?? 0,
+      standardDailyRate,
+    },
   };
 }
 
@@ -401,7 +501,7 @@ export async function getIntakeQuote(
 
   const [hostel, schedule, concession, referralCodeActive] = await Promise.all([
     HostelModel.findById(hostelId)
-      .select("pricing roomConfigurations")
+      .select("pricing roomConfigurations shortStays.rates")
       .lean<HostelPricing | null>(),
     getEffectiveSchedule(hostelId, periodOfDate(moveInDate)),
     getRentConcession(hostelId, periodOfDate(moveInDate)),
@@ -423,6 +523,9 @@ export async function getIntakeQuote(
     referralCodeActive,
     roomType: input.roomType,
     schedule: schedule ?? null,
+    checkOutDate: input.checkOutDate,
+    dailyRate: input.dailyRate,
+    stayType: input.stayType,
   });
 }
 

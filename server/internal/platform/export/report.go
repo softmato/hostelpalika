@@ -1,11 +1,14 @@
 package export
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
@@ -17,6 +20,8 @@ type Report struct {
 	Rows           []map[string]any
 	FilenamePrefix string
 	Period         string
+	// Head is the hostel's letterhead (pdf.HeadFor); nil keeps the platform look.
+	Head *pdf.Letterhead
 }
 
 const (
@@ -54,22 +59,28 @@ func reportTitle(prefix string) string {
 // RenderPDF is renderReportPdf: the receipt's layout, landscape past six columns.
 func RenderPDF(r Report, scopeName string, at time.Time) ([]byte, error) {
 	d, margin := pdf.New(), 56.0
-	if len(r.Columns) > 6 {
+	clean := Sanitize
+	if r.Head != nil {
+		// The hostel's report: landscape, Inter, Unicode kept (approved 2026-12-18).
+		d, margin = pdf.NewSized(portraitH, portraitW), 40
+		d.SetHead(r.Head)
+		clean = func(s string) string { return s }
+	} else if len(r.Columns) > 6 {
 		d, margin = pdf.NewSized(portraitH, portraitW), 40
 	}
-	title := Sanitize(reportTitle(r.FilenamePrefix))
+	title := clean(reportTitle(r.FilenamePrefix))
 	d.SetMeta(title, "HostelPalika", "HostelPalika")
 	rows := make([][]string, len(r.Rows))
 	for i, row := range r.Rows {
 		cells := make([]string, len(r.Columns))
 		for j, col := range r.Columns {
-			cells[j] = Sanitize(CellText(row[col.Key]))
+			cells[j] = clean(CellText(row[col.Key]))
 		}
 		rows[i] = cells
 	}
 	cols := make([]pdf.Column, len(r.Columns))
 	for j, col := range r.Columns {
-		label := Sanitize(col.Label)
+		label := clean(col.Label)
 		filled, allNumbers := 0, true
 		widest := d.Width(label, pdf.Bold, bodySize)
 		for i, row := range rows {
@@ -83,12 +94,30 @@ func RenderPDF(r Report, scopeName string, at time.Time) ([]byte, error) {
 		}
 		cols[j] = pdf.Column{Label: label, Weight: min(max(widest+12, 44), 220), Right: filled > 0 && allNumbers}
 	}
-	f := pdf.NewForm(d, margin, title, Sanitize(scopeName))
-	f.Section("Report details")
 	noun := "rows"
 	if len(rows) == 1 {
 		noun = "row"
 	}
+	if r.Head != nil {
+		heading := title
+		if r.Period != "" {
+			heading += " — " + r.Period
+		}
+		f := pdf.NewForm(d, margin, "Report", heading)
+		f.Note("Made " + bs.FormatHostelDateTime(at, "") + " · " + strconv.Itoa(len(rows)) + " " + noun)
+		f.Gap(6)
+		t := f.Table(cols...)
+		if len(rows) == 0 {
+			f.Note("Nothing to report for this period.")
+		}
+		for _, row := range rows {
+			t.Row(row...)
+		}
+		f.Finish("Snapshot of " + r.Head.Name + "'s figures at the time it was made. Issued by HostelPalika on behalf of " + r.Head.Name + ".")
+		return d.Bytes()
+	}
+	f := pdf.NewForm(d, margin, title, Sanitize(scopeName))
+	f.Section("Report details")
 	f.Fields(false, pdf.Field{Label: "Generated on", Value: Sanitize(bs.FormatHostelDateTime(at, ""))}, pdf.Field{Label: "Period", Value: Sanitize(r.Period)})
 	f.Fields(false, pdf.Field{Label: "Rows", Value: strconv.Itoa(len(rows)) + " " + noun})
 	f.Section(title)
@@ -119,4 +148,14 @@ func WriteReport(w http.ResponseWriter, r Report, format, scopeName string, at t
 	w.WriteHeader(http.StatusOK)
 	_, err = w.Write(body)
 	return err
+}
+
+// HeadFor is the letterhead of the first id that is a hostel id; nil when none is.
+func HeadFor(ctx context.Context, ids ...string) *pdf.Letterhead {
+	for _, id := range ids {
+		if oid, err := bson.ObjectIDFromHex(id); err == nil {
+			return pdf.HeadFor(ctx, oid)
+		}
+	}
+	return nil
 }

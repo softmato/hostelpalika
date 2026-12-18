@@ -42,6 +42,8 @@ const DUES_OPTIONS = [
 ] as const;
 
 type Resident = {
+  /** A per-day stay: billed by the night to the day, no full-month choice, and the day can't be cleared. */
+  dailyRate?: number | null;
   /** Their notice day (E5), which the sheet starts on. */
   leavingOn?: string | null;
   depositAmount: number;
@@ -265,26 +267,30 @@ export function MoveOutSheet({
           />
         )}
 
-        {!gone && notice ? (
+        {!gone && notice && resident.dailyRate == null ? (
           <Button label="Clear leaving day · they are staying" onPress={clearDay} size="sm" variant="outline" />
         ) : null}
 
         {gone || scheduling ? null : (
           <View className="gap-2">
             <Text variant="label">{preview ? `Last month · ${preview.periodLabel}` : "Last month"}</Text>
-            <Segmented
-              onChange={setCharge}
-              options={[
-                { label: "Full month", value: "FULL_MONTH" },
-                { label: "Till the day", value: "TILL_DAY" },
-              ]}
-              value={chosen}
-            />
+            {resident.dailyRate != null ? null : (
+              <Segmented
+                onChange={setCharge}
+                options={[
+                  { label: "Full month", value: "FULL_MONTH" },
+                  { label: "Till the day", value: "TILL_DAY" },
+                ]}
+                value={chosen}
+              />
+            )}
             {loading && !preview ? (
               <Skeleton height={44} radius={14} />
             ) : preview?.lastMonth ? (
               <Text variant="caption">
-                {chosen === "FULL_MONTH"
+                {resident.dailyRate != null
+                  ? `${formatMoney(preview.lastMonth.TILL_DAY)} — the nights to this day at ${formatMoney(resident.dailyRate)} a night.`
+                  : chosen === "FULL_MONTH"
                   ? `${formatMoney(preview.lastMonth.FULL_MONTH)} for the whole month.`
                   : `${formatMoney(preview.lastMonth.TILL_DAY)} for ${preview.stayed} of ${preview.billedDays} days.`}
               </Text>

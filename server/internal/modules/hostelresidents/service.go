@@ -82,7 +82,10 @@ type Resident struct {
 	AdmissionFee         *float64       `bson:"admissionFee"`
 	AdmissionFeeDiscount *float64       `bson:"admissionFeeDiscount"`
 	BillingCycle         *string        `bson:"billingCycle"`
+	BillFrom             *time.Time     `bson:"billFrom"`
 	CreatedAt            *time.Time     `bson:"createdAt"`
+	// DailyRate is a per-day stay's rupees a night (Phase F); its check-out is LeavingOn.
+	DailyRate *float64 `bson:"dailyRate"`
 	DemoDataLabel        string         `bson:"demoDataLabel"`
 	DepositAmount        float64        `bson:"depositAmount"`
 	DetailsData          *string        `bson:"detailsData"`
@@ -114,7 +117,8 @@ type Resident struct {
 func (r *Resident) name() string { return strings.TrimSpace(r.FirstName + " " + r.LastName) }
 
 func (r *Resident) billable() *finance.Billable {
-	return &finance.Billable{ID: r.ID, BillingCycle: r.BillingCycle, MonthlyFee: r.MonthlyFee, MoveInDate: &r.MoveInDate, MoveOutDate: r.MoveOutDate, RoomType: &r.RoomType}
+	return &finance.Billable{ID: r.ID, BillingCycle: r.BillingCycle, BillFrom: r.BillFrom, DailyRate: r.DailyRate, MonthlyFee: r.MonthlyFee, MoveInDate: &r.MoveInDate,
+		MoveOutDate: r.MoveOutDate, RoomType: &r.RoomType}
 }
 
 // PhotoPath is residentPhotoPath.
@@ -166,6 +170,9 @@ func (s *Service) rentReader(ctx context.Context, rows ...*Resident) (func(*Resi
 		schedules[r.HostelID] = sched
 	}
 	return func(r *Resident) any {
+		if r.DailyRate != nil {
+			return nil // A per-day stay has no month's rent.
+		}
 		if r.MonthlyFee != nil {
 			return *r.MonthlyFee
 		}
@@ -209,6 +216,7 @@ func Serialize(r *Resident, monthlyRent any) ordered.Map {
 		{Key: "lastName", Value: r.LastName},
 		{Key: "monthlyFee", Value: zeroIfNil(r.MonthlyFee)},
 		{Key: "monthlyRent", Value: monthlyRent},
+		{Key: "dailyRate", Value: nullable(r.DailyRate)},
 	}
 	if r.MonthlyFee == nil {
 		out = append(out, ordered.Pair{Key: "specialFee", Value: nil})

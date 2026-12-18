@@ -59,6 +59,7 @@ type profileRow struct {
 	Rooms []struct {
 		RoomType    string   `bson:"roomType"`
 		MonthlyRent *float64 `bson:"monthlyRent"`
+		Unit        bool     `bson:"unit"`
 	} `bson:"roomConfigurations"`
 }
 
@@ -261,6 +262,9 @@ func parseProfile(body any) (*profileInput, error) {
 			r.RoomType, _ = s.Str("roomType", valid.S{Trim: true, Min: 1, Max: 80})
 			zero := 0.0
 			r.Vacant, _ = s.Num("vacantBeds", valid.N{Coerce: true, Int: true, Min: nonneg(), Default: &zero})
+			if u, ok := s.Bool("unit", true, nil); ok && s.Present("unit") {
+				r.Unit = &u
+			}
 			in.rooms = append(in.rooms, r)
 		})
 		f.Size("roomConfigurations", len(items), 0, 30, "", false)
@@ -300,9 +304,9 @@ func sameFloat(a, b *float64) bool {
 
 // profileRooms applies a new room list to set and update and returns the types dropped.
 func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileInput, row *profileRow, priced bool, set *bson.D, update *bson.D) (bson.A, error) {
-	rents := map[string]*float64{}
+	rents, units := map[string]*float64{}, map[string]bool{}
 	for _, r := range row.Rooms {
-		rents[r.RoomType] = r.MonthlyRent
+		rents[r.RoomType], units[r.RoomType] = r.MonthlyRent, r.Unit
 	}
 	docs, kept := bson.A{}, bson.A{}
 	keptSet := map[string]bool{}
@@ -311,6 +315,15 @@ func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileI
 		// A room type invented here has no rate yet: its figure stands until the next card.
 		if rent, ok := rents[r.RoomType]; priced && ok && rent != nil {
 			r.MonthlyRent = rent
+		}
+		// A whole unit stays one when the form does not say: an app from before
+		// units would otherwise turn it back into beds. A unit has one place per room.
+		if r.Unit == nil {
+			unit := units[r.RoomType]
+			r.Unit = &unit
+		}
+		if *r.Unit {
+			r.Beds = 1
 		}
 		docs = append(docs, append(bson.D{{Key: "_id", Value: bson.NewObjectID()}}, roomDoc(r, nil, false)...))
 		beds += r.Beds * r.Rooms

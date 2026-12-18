@@ -89,8 +89,9 @@ const invoiceLineSchema = new Schema(
      * A taking-off line written after issue, by kind (`invoice-adjust.ts`):
      * the unused days of a leaving month, an unpaid balance written off at
      * move-out, or days away. One line per kind per bill, recomputed whole.
+     * `STAY` is the one that can add: a per-day stay's nights moved (stay-bills.ts).
      */
-    adjust: { type: String, enum: ["MOVE_OUT", "WRITE_OFF", "LEAVE", "RENT_CHANGE"] },
+    adjust: { type: String, enum: ["MOVE_OUT", "WRITE_OFF", "LEAVE", "RENT_CHANGE", "STAY"] },
   },
   { _id: false },
 );

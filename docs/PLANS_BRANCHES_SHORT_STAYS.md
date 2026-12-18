@@ -359,3 +359,44 @@ Commission with the field focused. `portal-nav.ts` is the nav and search source 
     *Done 2026-09-27, without current-value matching:* it is dropped until someone asks for it.
     Hits are grouped by page under a page heading, and each row shows its tab › section path.
     ⌘K and the arrow keys work as before.
+
+## Phase F — Whole units and per-day stays at the desk
+
+Asked 2026-12-17: some hostels have floors of whole units — studio, 1 BHK, 2 BHK, apartments —
+each with its own number, some charged by the day. And a warden must be able to admit anyone as a
+short stay (one night, a few days) with a check-in and a check-out, not only through a booking.
+
+**Design (2026-12-17):**
+- **A whole unit is a room type flag**, `roomConfigurations[].unit`. A unit is let to one
+  resident as a whole, so it has one place per room (`bedsPerRoom` 1, rooms added with 1 bed),
+  and screens say "unit" instead of "bed". Everything else (numbers, floors, rate card, photos)
+  is the room-type machinery as it is.
+- **The daily rate per room type stays on `Hostel.shortStays.rates`** (one store, already read by
+  bookings). It is now settable without a monthly rent: a per-day-only unit has no monthly floor
+  to check against. `shortStays.enabled` still only decides whether the public can book online.
+- **A per-day resident is `Resident.dailyRate`** (rupees a night, frozen at intake like a booking
+  freezes its rate). Their check-out is the existing **leaving day** (`leavingOn` + planned
+  `moveOutDate`, `lastMonthCharge: TILL_DAY`), so the warden's Home "Leaving today", the
+  day-before / on-the-day pushes and Check out all work for guests unchanged. Nobody is moved out
+  automatically: the warden checks them out, as with any resident.
+- **Billing is the one billing run.** A per-day resident's bill for a BS month is the nights inside
+  it: check-in to the night before check-out (a same-day check-out is one night), × the daily
+  rate, basis `OVERRIDE` so a rate-card change never re-prices a stay. It is raised at
+  registration like a first month; a stay running into the next month gets that month's nights on
+  the 1st. It falls due on its last night (or the late-fine day), the same rule as rent.
+- **Changing the stay restates the bills.** Moving the check-out day (staff leaving day) or
+  checking out early puts one `STAY` line on each stay bill — plus or minus, replaced on every
+  change — so the bill always equals nights × rate. Money paid above a new total becomes credit,
+  as with every other adjustment. A guest cannot move their own check-out day.
+- Booking guests (`stayEndsAt`, paid through us) are unchanged and still never billed by the hostel.
+
+22. ☑ *(Done 2026-12-18. Models, profile/rooms/registration carry `unit` and give unit rooms 1 bed (web, Go). Branch copies not changed: a branch sets its own room types.)* **Data.** `Resident.dailyRate`, `roomConfigurations[].unit`, `STAY` adjust line; profile,
+    registration and branch copies carry `unit` (web, Go).
+23. ☑ *(Done 2026-12-18. Billing run per-day branch + `restateStayBills` / `ledger.RestateStay`; `stay-nights.test.ts` and `finance/stay_test.go` pass, Go finance/ledger/hostels/hostelresidents/bookings/residentportal tests pass.)* **Billing.** Per-day branch in the billing run and the restate (web, Go), with tests.
+24. ☑ *(Done 2026-12-18. Quote + create (web, Go); Per-day stay switch with check-out day, rate a night, reason when it differs, nights and first bill on web Register and the Check dialog.)* **Intake.** Monthly / Per day on Register: check-in, check-out, nights, daily rate (the room
+    type's, or a special one with a reason), quote and first bill (web, Go).
+25. ☑ *(Done 2026-12-18. Leaving day and Check out restate; guest's own notice refused (`STAY_CHECKOUT_BY_DESK`), staff can't clear it (`STAY_NEEDS_CHECKOUT`); move-out sheet drops the full-month choice for a guest (web, app).)* **Check-out.** Staff leaving day and Check out restate a stay; the resident's own notice is
+    refused for a guest (web, Go).
+26. ☑ *(Done 2026-12-18. Web + app: Studio Apartment / 1–3 BHK / Apartment presets, Whole unit switch, rate a night (the short-stay rates, now allowed without a monthly rent); floors count a unit as 1 place. Typecheck + lint.)* **Room types.** Whole-unit switch with Studio / BHK / Apartment presets and a per-day rate on
+    the room types screen; unit rooms on floors read "unit" (web, app).
+27. ◐ *(Built 2026-12-18: Register per-day stay, resident page rate a night + Checks out, room types, move-out sheet. Typecheck + lint pass; not yet seen on a device. The submitted-form Check screen (`manage/check.tsx`) stays monthly.)* **App.** Register, resident page and room types in the app follow the web.

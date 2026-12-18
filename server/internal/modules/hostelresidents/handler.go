@@ -44,6 +44,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	a.POST("", reg, h.create)
 	a.GET("/:id", staff, httpx.ETag(), h.get)
 	a.PATCH("/:id", reg, h.update)
+	a.GET("/:id/history", staff, httpx.ETag(), h.history)
 	a.PATCH("/:id/status", reg, h.status)
 	a.DELETE("/:id", reg, h.remove)
 	a.GET("/:id/contacts", reg, httpx.ETag(), h.contactsOf)
@@ -355,6 +356,14 @@ func (h *Handler) intakeQuote(c *gin.Context) {
 	}
 	var in QuoteIn
 	in.AdmissionFee = num("admissionFee")
+	if raw, ok := q["checkOutDate"]; ok {
+		if t, ok := valid.CoerceDate(raw); ok {
+			in.CheckOutDate = &t
+		} else {
+			is.Add("checkOutDate", "Invalid input: expected date, received Date")
+		}
+	}
+	in.DailyRate = num("dailyRate")
 	if s := valid.QueryEnum(q, "billingCycle", &is, "CALENDAR_MONTH", "SAME_DAY"); s != nil {
 		in.BillingCycle = s
 	}
@@ -382,6 +391,9 @@ func (h *Handler) intakeQuote(c *gin.Context) {
 		is.Add("roomType", valid.Type("string", valid.Received(nil, true)))
 	} else if in.RoomType = valid.Trim(raw); in.RoomType == "" {
 		is.Add("roomType", "Pick a room type.")
+	}
+	if s := valid.QueryEnum(q, "stayType", &is, "MONTHLY", "DAILY"); s != nil {
+		in.Daily = *s == "DAILY"
 	}
 	if fail(c, is.Err()) {
 		return
@@ -749,6 +761,9 @@ func upload(f *valid.Form, withKind bool) Upload {
 	return u
 }
 
+// maxStayNights is MAX_STAY_NIGHTS: longer than this is a monthly resident.
+const maxStayNights = 365
+
 func (h *Handler) create(c *gin.Context) {
 	body, err := valid.Body(c)
 	if fail(c, err) {
@@ -785,6 +800,13 @@ func (h *Handler) create(c *gin.Context) {
 	if s, ok := f.Enum("billingCycle", true, nil, "CALENDAR_MONTH", "SAME_DAY"); ok && s != "" {
 		in.BillingCycle = &s
 	}
+	if s, ok := f.Enum("stayType", true, nil, "MONTHLY", "DAILY"); ok {
+		in.Daily = s == "DAILY"
+	}
+	if t, ok := calendarDate(f, "checkOutDate", true); ok {
+		in.CheckOutDate = &t
+	}
+	in.DailyRate = num("dailyRate")
 	in.Status, _ = f.Enum("status", true, &active, statuses...)
 	in.UserResidentID, _ = f.Str("userResidentId", valid.S{Opt: true, Trim: true, Min: 1, Max: 200})
 	if f.Present("details") {
@@ -813,9 +835,20 @@ func (h *Handler) create(c *gin.Context) {
 	}
 	// zod runs the .refine()s below only once every field parsed.
 	clean := f.Err() == nil
-	anyFee := in.MonthlyFee != nil || in.AdmissionFee != nil || in.FormFee != nil || in.DepositAmount != nil
+	anyFee := in.MonthlyFee != nil || in.AdmissionFee != nil || in.FormFee != nil || in.DepositAmount != nil || in.DailyRate != nil
 	if anyFee && in.FeeReason == "" {
 		f.Is.Add("feeReason", "Say why this resident pays a different fee.")
+	}
+	if in.Daily && in.CheckOutDate == nil {
+		f.Is.Add("checkOutDate", "Pick the check-out day.")
+	}
+	if out := in.CheckOutDate; out != nil {
+		if out.Before(in.MoveInDate) {
+			f.Is.Add("checkOutDate", "Check-out can't be before check-in.")
+		}
+		if out.Sub(in.MoveInDate) > maxStayNights*24*time.Hour {
+			f.Is.Add("checkOutDate", "A per-day stay can be at most "+strconv.Itoa(maxStayNights)+" nights. Longer is monthly.")
+		}
 	}
 	// The email becomes their login; only a scanned card brings its own account.
 	if clean && in.UserResidentID == "" && (!f.Present("email") || f.Blank("email")) {
@@ -868,4 +901,16 @@ func (h *Handler) addDocuments(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, out, "Document saved")
+}
+
+// history is GET /hostel-admin/residents/:id/history (history.go).
+func (h *Handler) history(c *gin.Context) {
+	hid, ok := hostelQuery(c)
+	if !ok {
+		return
+	}
+	out, err := h.History(c, c.Param("id"), hid, authz.From(c))
+	if !fail(c, err) {
+		httpx.OK(c, out, "Resident history")
+	}
 }

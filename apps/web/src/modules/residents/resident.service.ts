@@ -1,4 +1,5 @@
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { recordResidentHistory, staffChanges } from "@/modules/residents/resident-history";
 import { assertPlanRoom } from "@/modules/billing/plan-limits";
 import { Types } from "mongoose";
 import type { z } from "zod";
@@ -72,7 +73,7 @@ import { billDayOf, getEffectiveSchedule, rateForRoomType } from "@/modules/fina
 import { currentBsPeriod } from "@hostel/shared/calendar/bs";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { resolveRoom } from "@/modules/hostels/hostel-rooms.service";
-import { hostelToday } from "@/lib/hostel-day";
+import { hostelCalendarDay, hostelToday } from "@/lib/hostel-day";
 import {
   defaultLastMonthCharge,
   settleLeavingMonth,
@@ -129,6 +130,7 @@ export type ResidentRecord = {
   lastMonthCharge?: "FULL_MONTH" | "TILL_DAY" | null;
   billingCycle?: "CALENDAR_MONTH" | "SAME_DAY" | null;
   leavingOn?: Date | null;
+  dailyRate?: number | null;
   leavingReason?: string | null;
   monthlyFee?: number | null;
   moveInDate: Date;
@@ -251,7 +253,9 @@ async function rentReader(residents: ResidentRecord[]) {
   );
 
   return (resident: ResidentRecord): number | null =>
-    resident.monthlyFee ?? rateForRoomType(schedules.get(resident.hostelId.toString()), resident.roomType)?.monthlyAmount ?? null;
+    typeof resident.dailyRate === "number"
+      ? null // A per-day stay has no month's rent.
+      : resident.monthlyFee ?? rateForRoomType(schedules.get(resident.hostelId.toString()), resident.roomType)?.monthlyAmount ?? null;
 }
 
 async function serializeOne(resident: ResidentRecord) {
@@ -281,6 +285,8 @@ function serializeResident(resident: ResidentRecord, monthlyRent: number | null)
     monthlyFee: resident.monthlyFee ?? 0,
     /** The rent they are billed a month — special fee or rate card; null when neither prices it. */
     monthlyRent,
+    /** A per-day stay's rupees a night (their check-out is `leavingOn`); null for a monthly resident. */
+    dailyRate: resident.dailyRate ?? null,
     /** A special fee replaces the room type's rate, with the reason it was given. */
     specialFee:
       resident.monthlyFee === null || resident.monthlyFee === undefined
@@ -350,7 +356,7 @@ export async function auditResidentAction(
   });
 }
 
-async function findResidentForPrincipal(
+export async function findResidentForPrincipal(
   residentId: string,
   principal: ApiPrincipal,
   requestedHostelId?: string,
@@ -1154,7 +1160,28 @@ export async function createResident(
     moveInDate: input.moveInDate,
     referralCode: input.referralCode,
     roomType: input.roomType,
+    checkOutDate: input.checkOutDate,
+    dailyRate: input.dailyRate,
+    stayType: input.stayType,
   });
+
+  /*
+   * A per-day stay at the desk (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F): the
+   * night's rate is frozen on the resident and their check-out is the leaving
+   * day, so Home's "Leaving today" and Check out handle them like anyone else.
+   * Refused before a bed is spent when nothing prices a night.
+   */
+  const perDay = input.stayType === "DAILY" ? quote.stay : null;
+
+  if (perDay && perDay.dailyRate === null) {
+    throw new ResidentServiceError(
+      `${roomTypeLabel(input.roomType)} has no per-day rate. Set one under Room types, or type the rate for this stay.`,
+      "STAY_RATE_MISSING",
+      422,
+    );
+  }
+
+  const checkOutDay = perDay && input.checkOutDate ? hostelCalendarDay(input.checkOutDate) : null;
 
   /*
    * A card whose account holds a confirmed booking here already has a bed: it
@@ -1212,11 +1239,14 @@ export async function createResident(
         "admissionFormId",
         "photo",
         "documents",
+        "stayType",
+        "checkOutDate",
+        "dailyRate",
       ]),
       ...(photoAssetId ? { photoAssetId } : {}),
       detailsData: sealDetails(input.details),
       ...(input.admissionFormId ? { admissionFormId: new Types.ObjectId(input.admissionFormId) } : {}),
-      ...(input.monthlyFee !== undefined
+      ...(input.monthlyFee !== undefined && !perDay
         ? {
             feeOverrideReason: input.feeReason,
             feeOverrideSetAt: new Date(),
@@ -1237,6 +1267,16 @@ export async function createResident(
       isDeleted: false,
       referralCode: quote.referral.code ?? undefined,
       ...(shortStay ? { admissionFee: null, depositAmount: 0, stayEndsAt: stayEndsAt(shortStay) } : {}),
+      ...(perDay && checkOutDay
+        ? {
+            billingCycle: "CALENDAR_MONTH",
+            dailyRate: perDay.dailyRate,
+            lastMonthCharge: "TILL_DAY",
+            leavingNoticeAt: new Date(),
+            leavingOn: checkOutDay,
+            moveOutDate: checkOutDay,
+          }
+        : {}),
       ...(input.status === "ACTIVE" && arrivesLater(input.moveInDate) ? { status: "PENDING" } : {}),
       updatedBy: principal.userId,
     });
@@ -1285,7 +1325,22 @@ export async function createResident(
   );
 
   // A special fee is money: on the finance trail, with who set it and why.
-  if (input.monthlyFee !== undefined) {
+  if (perDay && input.dailyRate !== undefined) {
+    await nonFatal(() =>
+      auditFinanceAction(principal, {
+        action: "RESIDENT_DAILY_RATE_SET",
+        amountAfter: input.dailyRate ?? 0,
+        amountBefore: perDay.standardDailyRate ?? 0,
+        entityId: resident._id,
+        entityType: "Resident",
+        hostelId,
+        reason: input.feeReason,
+        source: "RESIDENT_INTAKE",
+      }),
+    );
+  }
+
+  if (input.monthlyFee !== undefined && !perDay) {
     await nonFatal(() =>
       auditFinanceAction(principal, {
         action: "RESIDENT_MONTHLY_FEE_SET",
@@ -1843,6 +1898,13 @@ export async function updateResident(
     resident.hostelId,
     resident._id,
     "RESIDENT_UPDATED",
+  );
+  await recordResidentHistory(
+    resident.hostelId,
+    resident._id,
+    "STAFF",
+    principal.userId,
+    staffChanges(resident, updatedResident),
   );
 
   if (moveLogin) {

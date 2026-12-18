@@ -50,6 +50,16 @@ type Form struct {
 // document's name flush right, one line under it, and a strong rule.
 func NewForm(d *Doc, margin float64, title, subtitle string) *Form {
 	f := &Form{D: d, Left: margin, Right: d.w - margin, title: strings.ToUpper(title), first: d.Page()}
+	if h := d.head; h != nil {
+		y := d.DrawHead(h, f.Left, f.Right, d.h-margin+6, 44, 19, f.title)
+		if subtitle != "" && !strings.HasPrefix(subtitle, "Issued on behalf of") {
+			y -= 26
+			d.Text(f.Left, y, d.Fit(subtitle, f.Width(), SansHeavy, 13), SansHeavy, 13, Body)
+		}
+		f.Y = y - 30
+		f.bodyTop = f.Y
+		return f
+	}
 	top := d.h - formTop
 	d.Text(f.Left, top, "Hostel", Bold, 20, Ink)
 	d.Text(f.Left+d.Width("Hostel", Bold, 20), top, "Palika", Bold, 20, Brand)
@@ -93,6 +103,12 @@ func (f *Form) Need(h float64) {
 func RunningHead(d *Doc, left, right float64, title string) float64 {
 	title = strings.ToUpper(title)
 	top := d.h - formTop + 6
+	if h := d.head; h != nil {
+		d.Text(left, top, d.Fit(h.Name, (right-left)*0.6, SansBold, 10.5), SansBold, 10.5, h.Deep)
+		d.Text(right-d.Width(title, SansBold, 7.5), top, title, SansBold, 7.5, Muted)
+		d.Line(left, top-10, right, top-10, 1, h.Accent)
+		return top - 34
+	}
 	d.Text(left, top, "Hostel", Bold, 11, Ink)
 	d.Text(left+d.Width("Hostel", Bold, 11), top, "Palika", Bold, 11, Brand)
 	d.Text(right-d.Width(title, Bold, 8), top, title, Bold, 8, Ink)
@@ -102,6 +118,15 @@ func RunningHead(d *Doc, left, right float64, title string) float64 {
 
 // Band is Section's shaded band at baseline y, with an optional note flush right.
 func Band(d *Doc, left, right, y float64, title, note string) {
+	if h := d.head; h != nil {
+		d.RoundRect(left, y-6, right-left, 20, 5, nil, 0, &h.Soft)
+		d.Text(left+9, y, strings.ToUpper(title), SansBold, 8, h.Deep)
+		if note != "" {
+			note = d.Fit(note, (right-left)/2, Sans, 7.5)
+			d.Text(right-9-d.Width(note, Sans, 7.5), y, note, Sans, 7.5, Muted)
+		}
+		return
+	}
 	d.Rect(left, y-6, right-left, 20, nil, 0, &BandFill)
 	d.Text(left+8, y, strings.ToUpper(title), Bold, 10, Ink)
 	if note != "" {
@@ -271,6 +296,18 @@ func (t *Table) Total(cells ...string) {
 func (f *Form) Finish(lines ...string) {
 	last := f.D.Page()
 	count := last - f.first + 1
+	if f.D.head != nil {
+		for n := f.first; n <= last; n++ {
+			f.D.GoToPage(n)
+			label := ""
+			if count > 1 {
+				label = "Page " + strconv.Itoa(n-f.first+1) + " of " + strconv.Itoa(count)
+			}
+			f.D.DrawFoot(f.Left, f.Right, 34, lines, label)
+		}
+		f.D.GoToPage(last)
+		return
+	}
 	for n := f.first; n <= last; n++ {
 		f.D.GoToPage(n)
 		for i, line := range lines {

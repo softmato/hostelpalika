@@ -10,6 +10,7 @@ import { logger } from "@/lib/logger";
 import { REALTIME_TOPIC } from "@/lib/realtime/channels";
 import { publishResourceChange } from "@/lib/realtime/server";
 import { outboundUrl } from "@/lib/site";
+import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
 import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { ADMISSION_FORM_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
 import {
@@ -207,15 +208,23 @@ export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: 
 
   const link = await ensureFormLink(hostelId, principal.userId);
   const url = admissionFormUrl(link.token);
-  const [hostel, qrDataUrl] = await Promise.all([
-    HostelModel.findById(hostelId).select("name").lean<{ name?: string } | null>(),
+  const [hostel, qrDataUrl, branding] = await Promise.all([
+    HostelModel.findById(hostelId)
+      .select("name location.address location.area location.city contact.phone")
+      .lean<{ contact?: { phone?: string }; location?: { address?: string; area?: string; city?: string }; name?: string } | null>(),
     renderQr(url),
+    brandingForHostel(hostelId).catch(() => null),
   ]);
+  const where = hostel?.location;
 
   return {
+    // The printed card: the hostel's own logo only when it has one (Custom Branding).
+    address: where?.address || [where?.area, where?.city].filter(Boolean).join(", "),
     enabled: link.enabled,
     guardianDocRequired: Boolean(link.guardianDocRequired),
     hostelName: hostel?.name ?? "",
+    logoUrl: branding?.logoUrl ?? null,
+    phone: hostel?.contact?.phone ?? "",
     qrDataUrl,
     url,
   };

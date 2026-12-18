@@ -34,10 +34,14 @@ export type AdmissionForm = {
 export type AdmissionForms = { forms: AdmissionForm[]; waiting: number };
 
 export type AdmissionFormLink = {
+  address?: string;
   enabled: boolean;
   /** Settings → Form details: the guardian's ID document is required. Off = optional. */
   guardianDocRequired?: boolean;
   hostelName: string;
+  /** Only when the hostel has its own logo (Custom Branding); never a stand-in. */
+  logoUrl?: string | null;
+  phone?: string;
   qrDataUrl: string | null;
   url: string;
 };

@@ -10,6 +10,7 @@ import { isValidDocumentClaimToken } from "@/lib/registration-documents";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { MaintenanceRequestModel } from "@hostel/db/models/MaintenanceRequest";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { ResidentHistoryModel } from "@hostel/db/models/ResidentHistory";
 import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile";
 import { ServiceProviderModel } from "@hostel/db/models/ServiceProvider";
 
@@ -276,7 +277,10 @@ async function isResidentCardFile(
     userId: fileAsset.ownerId,
   });
 
-  if (!onCard) return false;
+  // A file they have since replaced stays open to a hostel whose history holds it.
+  if (!onCard) {
+    return Boolean(await ResidentHistoryModel.exists({ assetIds: fileAsset._id, hostelId: { $in: hostelIds } }));
+  }
 
   return Boolean(
     await ResidentModel.exists({ hostelId: { $in: hostelIds }, isDeleted: { $ne: true }, userId: fileAsset.ownerId }),

@@ -23,6 +23,7 @@ import type { PlatformIdCardType } from "@/lib/platform-id-card";
 import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile";
 import { findLiveResidency } from "@/modules/residents/live-residency";
 import { detailsFromCard } from "@/modules/residents/resident-details";
+import { snapshotCard, trackCardChange } from "@/modules/residents/resident-history";
 import {
   type ResidentProfileData,
   type residentIdentitySaveSchema,
@@ -565,6 +566,7 @@ export async function saveResidentIdentity(
 
   const residentId = user.userResidentId || (await mintResidentId(userId));
   const photoUpdatedAt = new Date();
+  const cardBefore = isFirstCard ? null : await snapshotCard(user._id);
 
   await UserResidentProfileModel.findOneAndUpdate(
     { userId: user._id },
@@ -598,6 +600,8 @@ export async function saveResidentIdentity(
     },
     { new: true, upsert: true },
   );
+
+  if (cardBefore) await trackCardChange(user._id, cardBefore);
 
   if (photo) {
     await syncAvatarWithCardPhoto(user._id, { version: photoUpdatedAt });
@@ -802,6 +806,7 @@ export async function setResidentIdentityPhoto(userId: string, photoAssetId: str
   const owner = normalizeUserId(userId);
   const asset = await loadOwnedImageAsset(owner, photoAssetId, "photo");
   const photoUpdatedAt = new Date();
+  const cardBefore = await snapshotCard(owner);
   const updated = await UserResidentProfileModel.findOneAndUpdate(
     { isDeleted: { $ne: true }, userId: owner },
     { $set: { photoAssetId: asset._id, photoUpdatedAt } },
@@ -829,6 +834,7 @@ export async function setResidentIdentityPhoto(userId: string, photoAssetId: str
     );
   }
 
+  await trackCardChange(owner, cardBefore);
   await syncAvatarWithCardPhoto(owner, { version: photoUpdatedAt });
 
   return getResidentIdentity(userId);
@@ -838,6 +844,7 @@ export async function clearResidentIdentityPhoto(userId: string) {
   await connectToDatabase();
 
   const owner = normalizeUserId(userId);
+  const cardBefore = await snapshotCard(owner);
   const updated = await UserResidentProfileModel.findOneAndUpdate(
     { isDeleted: { $ne: true }, userId: owner },
     { $unset: { photoAssetId: "", photoUpdatedAt: "" } },
@@ -846,6 +853,7 @@ export async function clearResidentIdentityPhoto(userId: string) {
 
   if (updated) {
     await syncAvatarWithCardPhoto(owner, null);
+    await trackCardChange(owner, cardBefore);
   }
 
   if (!updated) {

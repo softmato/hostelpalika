@@ -24,6 +24,8 @@ type Billable struct {
 	// BillFrom is the first day rent is owed when it differs from the move-in day:
 	// someone already living here who paid the hostel up to the middle of a month.
 	BillFrom *time.Time `bson:"billFrom"`
+	// DailyRate is a per-day stay's rupees a night (Phase F); nil for a monthly resident.
+	DailyRate *float64 `bson:"dailyRate"`
 }
 
 // BillStart is the day billing counts from: the later of moving in and BillFrom.
@@ -230,6 +232,53 @@ func ComputeInvoiceAmount(monthly int64, moveIn, moveOut *time.Time, b bs.Bounds
 		fraction = span + " · " + fraction
 	}
 	return InvoiceAmount{Amount: amount, Days: days, Proration: &fraction}, nil
+}
+
+// Stay is StayNights: a per-day resident's nights inside a bill span, both Nepal days.
+type Stay struct {
+	From, To time.Time
+	Nights   int
+}
+
+// StayNights is stayNights (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F): check-in
+// to the night before check-out; a same-day check-out is one night; with no
+// check-out the span runs to its end. ok is false when no night falls inside.
+func StayNights(r *Billable, start, lastDay time.Time) (Stay, bool) {
+	in := r.BillStart()
+	if in == nil {
+		return Stay{}, false
+	}
+	first := bs.CalendarDay(*in)
+	last := lastDay
+	if r.MoveOutDate != nil {
+		last = bs.CalendarDay(*r.MoveOutDate).Add(-24 * time.Hour)
+		if last.Before(first) {
+			last = first
+		}
+	}
+	from, to := start, lastDay
+	if first.After(from) {
+		from = first
+	}
+	if last.Before(to) {
+		to = last
+	}
+	if to.Before(from) {
+		return Stay{}, false
+	}
+	return Stay{From: from, To: to, Nights: int(to.Sub(from).Hours()/24) + 1}, true
+}
+
+// StayBasis is stayBasis: "Poush 2-4 · 3 nights".
+func StayBasis(s Stay) string {
+	count := strconv.Itoa(s.Nights) + " nights"
+	if s.Nights == 1 {
+		count = "1 night"
+	}
+	if span, err := bs.FormatDayRange(s.From, s.To); err == nil && span != "" {
+		return span + " · " + count
+	}
+	return count
 }
 
 // PaidBeforeJoining is paidBeforeJoining: a month the resident settled before the

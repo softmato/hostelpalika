@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -257,7 +258,8 @@ func lineAmount(l bson.D) int64 {
 }
 
 // SetAdjustment is setAdjustment: one taking-off line per kind (LEAVE, MOVE_OUT,
-// WRITE_OFF) on a bill, replaced on re-run; paid money above the new total becomes credit.
+// WRITE_OFF, STAY) on a bill, replaced on re-run; paid money above the new total
+// becomes credit. A STAY line alone may be negative takeOff, i.e. add.
 func (e *Engine) SetAdjustment(ctx context.Context, invoiceID bson.ObjectID, kind, description string, takeOff int64, p *authz.Principal) (after, before, taken int64, ok bool, err error) {
 	var inv struct {
 		HostelID   bson.ObjectID `bson:"hostelId"`
@@ -283,9 +285,16 @@ func (e *Engine) SetAdjustment(ctx context.Context, invoiceID bson.ObjectID, kin
 		lines = append(lines, l)
 		rest += lineAmount(l)
 	}
-	taken = max(0, min(takeOff, rest))
-	if taken > 0 {
-		lines = append(lines, bson.D{{Key: "description", Value: description}, {Key: "bedType", Value: nil}, {Key: "amount", Value: JSInt(-taken)}, {Key: "basis", Value: "CREDIT"}, {Key: "adjust", Value: kind}})
+	// Only a STAY line may add: a per-day stay's nights moved later (RestateStay).
+	adds := kind == "STAY" && takeOff < 0
+	basis := "CREDIT"
+	if adds {
+		taken, basis = takeOff, "OVERRIDE"
+	} else {
+		taken = max(0, min(takeOff, rest))
+	}
+	if taken != 0 {
+		lines = append(lines, bson.D{{Key: "description", Value: description}, {Key: "bedType", Value: nil}, {Key: "amount", Value: JSInt(-taken)}, {Key: "basis", Value: basis}, {Key: "adjust", Value: kind}})
 	}
 	after = rest - taken
 	if after == before {
@@ -547,6 +556,59 @@ type billingPlan struct {
 	scheduleID           *bson.ObjectID
 	proration            *string
 	resident             *billableRow
+	// description replaces "Monthly rent — …" on the rent line: a per-day stay's.
+	description string
+}
+
+// planStay is planStay (Phase F): a per-day resident's nights inside the month ×
+// their frozen rate, OVERRIDE so a rate-card change never re-prices it. The plan's
+// bounds are the nights, so the bill covers and falls due on them.
+func planStay(r *billableRow, period string, percentOff int64, reason string) (*billingPlan, *BillingSkip, error) {
+	id := r.ID.Hex()
+	b, err := bs.PeriodBounds(period)
+	if err != nil {
+		return nil, nil, finance.Err("FEE_SCHEDULE_MISSING", err.Error())
+	}
+	stay, ok := finance.StayNights(&r.Billable, b.Start, b.LastDay)
+	if !ok {
+		why := "NO_BILLABLE_DAYS"
+		if in := r.BillStart(); in != nil && in.After(b.LastDay) {
+			why = "NOT_YET_RESIDENT"
+		} else if r.MoveOutDate != nil {
+			why = "ALREADY_MOVED_OUT"
+		}
+		return nil, &BillingSkip{Reason: why, ResidentID: id}, nil
+	}
+	rate := *r.DailyRate
+	if rate != math.Trunc(rate) {
+		return nil, nil, finance.Err("NOT_WHOLE_RUPEES", "daily rate must be a whole number of rupees.")
+	}
+	full := int64(rate) * int64(stay.Nights)
+	if full <= 0 {
+		return nil, &BillingSkip{Reason: "ZERO_CHARGE", ResidentID: id}, nil
+	}
+	var discount, concession int64
+	note := ""
+	if percentOff > 0 {
+		if discount = full - DiscountRent(full, percentOff); discount > 0 {
+			concession = percentOff
+			note = strconv.FormatInt(percentOff, 10) + "% off"
+			if reason != "" {
+				note = reason + " · " + note
+			}
+		}
+	}
+	bed := ""
+	if r.BedType != nil {
+		bed = *r.BedType
+	}
+	if bed == "" && r.RoomType != nil {
+		bed = finance.NormalizeBedType(*r.RoomType)
+	}
+	basis := finance.StayBasis(stay)
+	b.Start, b.LastDay = stay.From, stay.To
+	return &billingPlan{amount: full, bedType: bed, basis: "OVERRIDE", bounds: b, concessionNote: note, concession: concession, discount: discount,
+		proration: &basis, resident: r, description: "Stay — Rs " + money.GroupUS(int64(rate)) + " a night"}, nil, nil
 }
 
 func planBilling(rows []billableRow, s *finance.Schedule, period string, listed map[string]float64, percentOff int64, reason string, today time.Time) ([]billingPlan, []BillingSkip, []BillingFailure, error) {
@@ -559,6 +621,9 @@ func planBilling(rows []billableRow, s *finance.Schedule, period string, listed 
 			continue
 		}
 		plan, skip, err := func() (*billingPlan, *BillingSkip, error) {
+			if r.DailyRate != nil {
+				return planStay(r, period, percentOff, reason)
+			}
 			b, err := finance.ResidentBounds(&r.Billable, period)
 			if err != nil {
 				return nil, nil, err
@@ -822,6 +887,9 @@ func (e *Engine) RunBillingCycle(ctx context.Context, in BillingInput, p *authz.
 			covers = span + " · bills on the " + ordinalDay(day)
 		}
 		desc := "Monthly rent — " + covers
+		if pl.description != "" {
+			desc = pl.description
+		}
 		var bed, schedID any
 		if pl.bedType != "" {
 			bed = pl.bedType

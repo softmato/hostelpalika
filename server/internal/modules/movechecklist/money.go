@@ -29,13 +29,16 @@ type Money struct {
 // Resident is the part of a resident the money rules read.
 type Resident struct {
 	ID           bson.ObjectID `bson:"_id"`
+	BillFrom     *time.Time    `bson:"billFrom"`
 	BillingCycle *string       `bson:"billingCycle"`
-	HostelID     bson.ObjectID `bson:"hostelId"`
-	MoveInDate   *time.Time    `bson:"moveInDate"`
+	// DailyRate is a per-day stay's rate (Phase F): its bills are restated, not cut by days.
+	DailyRate  *float64      `bson:"dailyRate"`
+	HostelID   bson.ObjectID `bson:"hostelId"`
+	MoveInDate *time.Time    `bson:"moveInDate"`
 }
 
 func (r Resident) billable() *finance.Billable {
-	return &finance.Billable{ID: r.ID, BillingCycle: r.BillingCycle, MoveInDate: r.MoveInDate}
+	return &finance.Billable{ID: r.ID, BillFrom: r.BillFrom, BillingCycle: r.BillingCycle, DailyRate: r.DailyRate, MoveInDate: r.MoveInDate}
 }
 
 const dayMs = int64(24 * 60 * 60 * 1000)
@@ -236,12 +239,35 @@ func (m *Money) Preview(ctx context.Context, r Resident, owedNow float64, dateIn
 		}
 		leavingSettled = settled[leaving.ID]
 	}
+	// A per-day stay has no "whole month": its bill becomes the nights to the night before.
+	var stayTotal, stayOwed *float64
+	if r.DailyRate != nil && leaving != nil {
+		b := r.billable()
+		b.MoveOutDate = &moveOut
+		bounds, err := bs.PeriodBounds(period)
+		if err != nil {
+			return nil, err
+		}
+		owed := 0.0
+		if stay, ok := finance.StayNights(b, bounds.Start, bounds.LastDay); ok {
+			owed = *r.DailyRate * float64(stay.Nights)
+		}
+		total := -rent + owed
+		for _, l := range leaving.Lines {
+			if l.Adjust != "MOVE_OUT" && l.Adjust != "STAY" {
+				total += l.Amount
+			}
+		}
+		stayTotal, stayOwed = &total, &owed
+	}
 	after := func(tillDay bool) (owed, paidBack float64) {
 		if leaving == nil {
 			return owedNow - laterOwed, laterPaid
 		}
 		total := leavingFull
-		if tillDay {
+		if stayTotal != nil {
+			total = *stayTotal
+		} else if tillDay {
 			total = leavingFull - cut
 		}
 		owedHere := math.Max(total-leavingSettled, 0)
@@ -256,6 +282,9 @@ func (m *Money) Preview(ctx context.Context, r Resident, owedNow float64, dateIn
 	var last any
 	if leaving != nil {
 		last = Pair{rent, rent - cut}
+		if stayOwed != nil {
+			last = Pair{*stayOwed, *stayOwed}
+		}
 	}
 	label := bs.FormatPeriod(period)
 	if label == "" {
@@ -311,6 +340,12 @@ func (m *Money) clearBill(ctx context.Context, b bill, hostel bson.ObjectID, kin
 // SettleLeavingMonth is settleLeavingMonth: the leaving month cut to the days
 // stayed, every later bill cleared.
 func (m *Money) SettleLeavingMonth(ctx context.Context, r Resident, moveOut time.Time, charge string, p *authz.Principal) error {
+	// A per-day stay owes the nights to the night before they left, nothing more.
+	if r.DailyRate != nil {
+		b := r.billable()
+		b.MoveOutDate = &moveOut
+		return m.Ledger.RestateStay(ctx, *b, r.HostelID, p)
+	}
 	period, err := finance.ResidentPeriodOf(r.billable(), moveOut)
 	if err != nil {
 		return err

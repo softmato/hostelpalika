@@ -327,14 +327,23 @@ async function syncTypeCounts(hostelId: Types.ObjectId) {
   await writeConfigurations(hostelId, deriveTypeCounts(hostel.roomConfigurations ?? [], rooms, residents));
 }
 
-async function assertRoomType(hostelId: Types.ObjectId, roomType: string) {
+async function roomTypeConfig(hostelId: Types.ObjectId, roomType: string) {
   const hostel = await HostelModel.findById(hostelId)
-    .select("roomConfigurations.roomType")
-    .lean<{ roomConfigurations?: { roomType: string }[] } | null>();
+    .select("roomConfigurations.roomType roomConfigurations.unit")
+    .lean<{ roomConfigurations?: { roomType: string; unit?: boolean }[] } | null>();
 
-  if (!hostel?.roomConfigurations?.some((config) => config.roomType === roomType)) {
+  return hostel?.roomConfigurations?.find((entry) => entry.roomType === roomType);
+}
+
+/** The hostel's own room type, or a 422 naming it. A whole unit has one place a room (Phase F). */
+async function assertRoomType(hostelId: Types.ObjectId, roomType: string) {
+  const config = await roomTypeConfig(hostelId, roomType);
+
+  if (!config) {
     throw new RoomError(`"${roomType}" is not one of this hostel's room types. Add it under room types first.`, "ROOM_TYPE_UNKNOWN", 422);
   }
+
+  return { unit: Boolean(config.unit) };
 }
 
 /** A floor's rooms in one go: "101–105, Double, 2 beds". */
@@ -348,7 +357,7 @@ export async function addRooms(
   const id = oid(hostelId);
   const numbers = [...new Set(input.numbers.map((number) => number.trim()))];
 
-  await assertRoomType(id, input.roomType);
+  const { unit } = await assertRoomType(id, input.roomType);
 
   // One room may be split into kinds (101 A-type, 101 B-type): a number is taken per room type.
   const taken = await HostelRoomModel.find({ hostelId: id, isDeleted: false, number: { $in: numbers }, roomType: input.roomType })
@@ -365,7 +374,7 @@ export async function addRooms(
 
   await HostelRoomModel.insertMany(
     numbers.map((number) => ({
-      beds: input.beds,
+      beds: unit ? 1 : input.beds,
       createdBy: principal.userId,
       floor: input.floor,
       hostelId: id,
@@ -402,12 +411,20 @@ export async function updateRoom(
   }
 
   const retyped = Boolean(input.roomType && input.roomType !== room.roomType);
-  // A new type brings its own bed count unless the owner set one.
-  const beds = retyped && input.roomType ? (input.beds ?? bedsForRoomType(input.roomType)) : input.beds;
+  // A new type brings its own bed count unless the owner set one; a whole unit is always one place.
+  const unit =
+    retyped && input.roomType
+      ? (await assertRoomType(id, input.roomType)).unit
+      : Boolean((await roomTypeConfig(id, room.roomType))?.unit);
+  const beds = unit
+    ? input.beds !== undefined || retyped
+      ? 1
+      : undefined
+    : retyped && input.roomType
+      ? (input.beds ?? bedsForRoomType(input.roomType))
+      : input.beds;
 
   if (retyped && input.roomType) {
-    await assertRoomType(id, input.roomType);
-
     const refusal = typeChangeRefusal(room.number, living, input.roomType, beds ?? room.beds);
 
     if (refusal) throw new RoomError(refusal, "ROOM_TOO_SMALL", 409);

@@ -7,6 +7,7 @@ import { connectToDatabase } from "@/lib/db";
 import { addBsMonths, bsCycleBounds, bsDayOfMonth, bsPeriodOf, formatBsDate, hostelCalendarDay, hostelToday } from "@/lib/hostel-day";
 import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
 import { getMoneyRules } from "@/modules/finance/money-rules.service";
+import { restateStayBills, type StayResident } from "@/modules/finance/stay-bills";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { findCurrentResident } from "@/modules/residents/resident-access";
 import { resolveHostelStaffUserIds } from "@/modules/residents/resident-notify";
@@ -45,6 +46,8 @@ export function earliestLeavingDay(today: Date, noticeDays: number, noticeMonths
 
 type NoticeResident = {
   _id: Types.ObjectId;
+  /** A per-day stay's rate (Phase F): its check-out day is the desk's, not the guest's. */
+  dailyRate?: number | null;
   firstName: string;
   hostelId: Types.ObjectId;
   lastName: string;
@@ -102,6 +105,11 @@ export async function giveLeavingNotice(
   await connectToDatabase();
 
   const resident = (await findCurrentResident(principal)) as unknown as NoticeResident;
+
+  if (typeof resident.dailyRate === "number") {
+    throw new LeavingNoticeError("Your check-out day is set by the hostel. Ask at the desk to change it.", "STAY_CHECKOUT_BY_DESK");
+  }
+
   const day = new Date(`${input.date}T00:00:00.000Z`);
   const { moveOutNoticeDays, moveOutNoticeMonths = 0 } = await getMoneyRules(resident.hostelId);
   const earliest = earliestLeavingDay(hostelToday(), moveOutNoticeDays, moveOutNoticeMonths);
@@ -146,6 +154,11 @@ export async function cancelLeavingNotice(principal: ApiPrincipal) {
   const resident = (await findCurrentResident(principal)) as unknown as NoticeResident;
 
   if (!resident.leavingOn) return snapshot(resident);
+
+  if (typeof resident.dailyRate === "number") {
+    throw new LeavingNoticeError("Your check-out day is set by the hostel. Ask at the desk to change it.", "STAY_CHECKOUT_BY_DESK");
+  }
+
 
   await ResidentModel.updateOne(
     { _id: resident._id },
@@ -249,8 +262,20 @@ export async function setResidentLeavingDay(
     hostelId: resolveAdminHostelId(principal, requestedHostelId),
     isDeleted: false,
   })
-    .select("firstName hostelId lastName leavingOn moveInDate status userId")
-    .lean<(NoticeResident & { leavingOn?: Date | null; moveInDate?: Date | null; status: string; userId?: Types.ObjectId | null }) | null>();
+    .select("bedType billFrom dailyRate firstName hostelId lastName leavingOn moveInDate roomType status userId")
+    .lean<
+      | (NoticeResident & {
+          bedType?: StayResident["bedType"];
+          billFrom?: Date | null;
+          dailyRate?: number | null;
+          leavingOn?: Date | null;
+          moveInDate?: Date | null;
+          roomType?: string;
+          status: string;
+          userId?: Types.ObjectId | null;
+        })
+      | null
+    >();
 
   if (!resident) throw new StaffLeavingError("Resident was not found.", "RESIDENT_NOT_FOUND", 404);
   if (resident.status !== "ACTIVE") {
@@ -269,6 +294,13 @@ export async function setResidentLeavingDay(
           userId: resident.userId.toString(),
         }).catch(() => null)
       : null;
+
+  // A per-day stay is billed to its check-out day (Phase F): it can move, never vanish.
+  const perDay = typeof resident.dailyRate === "number";
+
+  if (date === null && perDay) {
+    throw new StaffLeavingError("A per-day stay needs a check-out day. Move it instead.", "STAY_NEEDS_CHECKOUT", 400);
+  }
 
   if (date === null) {
     await ResidentModel.updateOne(
@@ -302,7 +334,12 @@ export async function setResidentLeavingDay(
       },
     },
   );
-  await tell(`Your leaving day is now ${formatBsDate(day)}. Rent stops that day.`);
+  if (perDay) {
+    await restateStayBills({ ...resident, moveOutDate: day } as StayResident, principal);
+    await tell(`Your check-out day is now ${formatBsDate(day)}. Your bill follows the nights.`);
+  } else {
+    await tell(`Your leaving day is now ${formatBsDate(day)}. Rent stops that day.`);
+  }
 
   return { leavingOn: day.toISOString() };
 }
@@ -318,10 +355,12 @@ export class StaffLeavingError extends Error {
 }
 
 export class LeavingNoticeError extends Error {
-  readonly errorCode = "LEAVING_TOO_SOON";
   readonly status = 400;
 
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly errorCode = "LEAVING_TOO_SOON",
+  ) {
     super(message);
   }
 }

@@ -5,6 +5,7 @@ import { Linking, View } from "react-native";
 
 import { DaysAwaySheet } from "@/components/manage/days-away-sheet";
 import { MoveOutSheet } from "@/components/manage/move-out-sheet";
+import { ResidentHistory } from "@/components/manage/resident-history";
 import { PaymentTrail } from "@/components/payment-trail";
 import { EmailSuggestion } from "@/components/manage/applicant-form";
 import { RoomPicker } from "@/components/manage/room-picker";
@@ -391,9 +392,14 @@ export default function ManageResidentScreen() {
 
           <View className="gap-1 border-t border-border pt-3">
             <FactRow
-              label="Monthly fee"
+              label={resident.dailyRate != null ? "Per-day stay" : "Monthly fee"}
               value={
-                resident.specialFee ? (
+                resident.dailyRate != null ? (
+                  <View className="items-end">
+                    <Money value={resident.dailyRate} />
+                    <Text variant="caption">A night</Text>
+                  </View>
+                ) : resident.specialFee ? (
                   <View className="items-end">
                     <Money value={resident.specialFee.amount} />
                     <Text variant="caption">{`Special · ${resident.specialFee.reason || "no reason given"}`}</Text>
@@ -474,7 +480,7 @@ export default function ManageResidentScreen() {
           {resident.billsOn ? <FactRow label="Billing" value={resident.billsOn} /> : null}
           {resident.leavingOn ? (
             <FactRow
-              label="Leaving on"
+              label={resident.dailyRate != null ? "Checks out" : "Leaving on"}
               value={`${dates.date(resident.leavingOn)}${resident.leavingReason ? ` · ${resident.leavingReason}` : ""}`}
             />
           ) : null}
@@ -716,6 +722,8 @@ export default function ManageResidentScreen() {
             )}
           </Card>
         </View>
+
+        <ResidentHistory residentId={resident.id} />
 
         {resident.status !== "MOVED_OUT" ? (
           // Opens the sheet, which holds the destructive step itself: not red here.

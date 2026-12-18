@@ -381,6 +381,9 @@ func (s *Service) Update(ctx context.Context, id, hostelID string, in UpdateIn, 
 	if err := s.auditResident(ctx, p, r.HostelID, r.ID, "RESIDENT_UPDATED", nil); err != nil {
 		return nil, err
 	}
+	if err := s.recordHistory(ctx, r.HostelID, r.ID, HistoryStaff, &by, staffChanges(r, &up)); err != nil {
+		return nil, err
+	}
 	if moveLogin {
 		s.relink(ctx, &up, p, fromLogin)
 		fresh, err := s.reload(ctx, up.ID)

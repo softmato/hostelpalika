@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
 	"github.com/softmato/hostelpalika/server/internal/platform/realtime"
 	"github.com/softmato/hostelpalika/server/internal/platform/storage"
@@ -45,6 +46,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	g.GET("/invoices/:id/pay-instructions", httpx.ETag(), h.payInstructions)
 	g.POST("/invoices/:id/claims", h.claim)
 	g.POST("/evidence/:assetId/read", h.evidenceRead)
+	g.GET("/invoices/:id/pdf", h.billPDF)
 	g.GET("/receipts/:id/pdf", h.receiptPDF)
 	g.GET("/statement/pdf", h.statementPDF)
 }
@@ -494,7 +496,12 @@ func (h *Handler) statementPDF(c *gin.Context) {
 	if name == "" {
 		name = "Resident"
 	}
-	b, err := finance.RenderStatementPDF(time.Now(), hostel, name, lines)
+	var b []byte
+	if head := pdf.HeadFor(c, r.HostelID); head != nil {
+		b, err = finance.RenderStatementDoc(finance.StatementDoc{ResidentName: name, Room: finance.RoomLabel(roomNo(r), r.RoomType), CheckIn: r.MoveInDate, Generated: time.Now(), Bills: rows}, head)
+	} else {
+		b, err = finance.RenderStatementPDF(time.Now(), hostel, name, lines)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -516,4 +523,26 @@ func (h *Handler) HostelPayMethods(ctx context.Context, hostel bson.ObjectID, am
 		name, instructions = nilable(p.DisplayName), nilable(p.Instructions)
 	}
 	return ordered.Map{{Key: "displayName", Value: name}, {Key: "instructions", Value: instructions}, {Key: "methods", Value: methods}, {Key: "tier", Value: p.tier()}, {Key: "usable", Value: p.usable()}}, nil
+}
+
+// billPDF is their own bill (finance/documents.go).
+func (h *Handler) billPDF(c *gin.Context) {
+	_, r, err := h.current(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	b, name, err := finance.RenderBillForResident(c, h.DB, c.Param("id"), r.ID)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	sendPDF(c, name+".pdf", b)
+}
+
+func roomNo(r *residents.Record) string {
+	if r.RoomNumber == nil {
+		return ""
+	}
+	return *r.RoomNumber
 }

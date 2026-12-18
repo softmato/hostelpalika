@@ -48,6 +48,8 @@ const roomConfigurationSchema = z.object({
   securityDeposit: z.coerce.number().int().nonnegative().optional(),
   rooms: z.coerce.number().int().nonnegative(),
   roomType: z.string().trim().min(1).max(80),
+  /** A whole unit — studio, BHK, apartment — let as one (Phase F). Absent keeps what is stored. */
+  unit: z.boolean().optional(),
   vacantBeds: z.coerce.number().int().nonnegative().default(0),
 });
 

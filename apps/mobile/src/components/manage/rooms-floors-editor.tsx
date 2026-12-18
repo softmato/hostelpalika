@@ -1086,7 +1086,7 @@ function TypeCounts({ busy, run, types }: { busy: boolean; run: Run; types: Mana
           roomConfigurations: latest.current.types.map((type) => {
             if (typed[type.roomType] === undefined) return type;
             const rooms = Number(typed[type.roomType]) || 0;
-            const bedsPerRoom = bedsForRoomType(type.roomType);
+            const bedsPerRoom = type.unit ? 1 : bedsForRoomType(type.roomType);
             // Beds already taken stay taken; the rest are free.
             const taken = Math.max(0, type.rooms * type.bedsPerRoom - type.vacantBeds);
             return { ...type, bedsPerRoom, rooms, vacantBeds: Math.max(0, rooms * bedsPerRoom - taken) };

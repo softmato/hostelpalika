@@ -7,7 +7,7 @@ import { setConcessionCredit } from "@/modules/finance/credit-balance.service";
 import { recomputeInvoiceBalance } from "@/modules/finance/payment-event.service";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 
-export type AdjustKind = "LEAVE" | "MOVE_OUT" | "WRITE_OFF";
+export type AdjustKind = "LEAVE" | "MOVE_OUT" | "STAY" | "WRITE_OFF";
 
 type Line = { adjust?: AdjustKind; amount: number; basis: string; description: string };
 
@@ -26,7 +26,10 @@ export async function setAdjustment(input: {
   invoiceId: Types.ObjectId | string;
   kind: AdjustKind;
   principal?: ApiPrincipal;
-  /** Rupees to take off, positive. Clamped to what the bill holds. */
+  /**
+   * Rupees to take off, positive. Clamped to what the bill holds. Only a `STAY`
+   * line may be negative: a per-day stay's added nights (stay-bills.ts).
+   */
   takeOff: number;
 }): Promise<{ after: number; before: number; taken: number } | null> {
   await connectToDatabase();
@@ -49,10 +52,11 @@ export async function setAdjustment(input: {
   const before = doc.totalAmount;
   const lines = doc.lines.filter((line) => line.adjust !== input.kind);
   const rest = lines.reduce((sum, line) => sum + line.amount, 0);
-  const taken = Math.max(0, Math.min(Math.round(input.takeOff), rest));
+  const adds = input.kind === "STAY" && input.takeOff < 0;
+  const taken = adds ? Math.round(input.takeOff) : Math.max(0, Math.min(Math.round(input.takeOff), rest));
 
-  if (taken > 0) {
-    lines.push({ adjust: input.kind, amount: -taken, basis: "CREDIT", description: input.description });
+  if (taken !== 0) {
+    lines.push({ adjust: input.kind, amount: -taken, basis: adds ? "OVERRIDE" : "CREDIT", description: input.description });
   }
 
   const after = rest - taken;

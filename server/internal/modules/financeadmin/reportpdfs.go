@@ -463,6 +463,7 @@ func (h *Handler) statementPDF(c *gin.Context) {
 		return
 	}
 	d := pdf.New()
+	d.SetHead(pdf.HeadFor(c, hostel))
 	name := strings.TrimSpace(export.Sanitize(row.Name))
 	if name == "" {
 		name = "Your hostel"
@@ -634,6 +635,7 @@ func (h *Handler) overallPDF(c *gin.Context) {
 			parts = append(parts, body)
 		} else {
 			d := pdf.New()
+			d.SetHead(export.HeadFor(c, b.ID))
 			drawStatement(d, st, b.Name, now)
 			body, err := d.Bytes()
 			if err != nil {
@@ -646,6 +648,7 @@ func (h *Handler) overallPDF(c *gin.Context) {
 	}
 	headers, rows, total := overallTable(kind, figures)
 	d := pdf.New()
+	d.SetHead(export.HeadFor(c, p.HostelIDs...))
 	drawOverallCover(d, kind, month, headers, rows, total, now)
 	for _, part := range parts {
 		d.AppendPDF(part)

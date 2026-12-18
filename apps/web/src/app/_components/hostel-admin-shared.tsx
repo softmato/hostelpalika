@@ -9,6 +9,8 @@ export type LoadState = "idle" | "loading" | "ready" | "error";
 export type Resident = {
   /** "Bills on the 20th" — from the server (field review E2). */
   billsOn?: string;
+  /** A per-day stay's rate a night (Phase F); null for a monthly resident. */
+  dailyRate?: number | null;
   billingCycle?: "CALENDAR_MONTH" | "SAME_DAY";
   /** Their move-out notice (E5), when they gave one. */
   leavingOn?: string | null;

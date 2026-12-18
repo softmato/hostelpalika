@@ -24,6 +24,7 @@ import { useDates } from "@/hooks/use-dates";
 import { readApiError } from "@/lib/api-contract";
 import {
   amendInvoice,
+  billPdfPath,
   getPaymentProfile,
   getResidentLedger,
   type PaymentProfile,
@@ -37,6 +38,7 @@ import { formatMoney } from "@/lib/format";
 import { waiveLateFine } from "@/lib/khata-api";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { fileAssetUrl } from "@/lib/finance-api";
+import { downloadToDevice } from "@/lib/documents";
 
 /**
  * Collect a payment at the desk (todo E1–E6). Everything still unpaid, one row
@@ -168,6 +170,28 @@ export function CollectPayment({
     <Button icon="time" label="See payment trail" onPress={() => onTrail(true)} variant="secondary" />
   ) : null;
 
+  // The bill as the hostel prints it (GET /finance/invoices/:id/pdf), for the warden to send or print.
+  const billLink = (invoiceId: string, title: string) => (
+    <Pressable
+      accessibilityLabel={`Download bill ${title}`}
+      accessibilityRole="button"
+      className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
+      hitSlop={4}
+      onPress={() =>
+        void downloadToDevice({
+          extension: "pdf",
+          fileName: `bill-${title}`,
+          label: `Bill · ${title}`,
+          mimeType: "application/pdf",
+          url: billPdfPath(invoiceId),
+        }).catch((caught) => toastError("Could not download the bill", readApiError(caught)))
+      }
+    >
+      <Glyph color={colors.primary} name="download" size={16} />
+      <Text className="text-primary" variant="label">Download bill</Text>
+    </Pressable>
+  );
+
   // Under the bill it cancels, named by it: the sheet lists several bills, and a void
   // that hit "the month this sheet opened on" cancelled one nobody was looking at.
   // Nothing paid only — the server refuses a bill with money on it.
@@ -200,6 +224,7 @@ export function CollectPayment({
         onWaiveFine={monthFine > 0 ? () => waive(bill.id, dates.period(period), monthFine) : undefined}
         paidAmount={month.paidAmount}
       />
+      {billLink(bill.id, dates.period(period))}
       {openUnpaid
         ? voidLink(
             bill.id,
@@ -326,7 +351,10 @@ export function CollectPayment({
                       />
                     ) : null}
                     {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
-                    {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount, lines, item.period ?? null)}
+                    <View className="flex-row flex-wrap gap-x-4">
+                      {billLink(id, billTitle({ lines, period: item.period }, dates.period))}
+                      {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount, lines, item.period ?? null)}
+                    </View>
                   </View>
                 </View>
               );

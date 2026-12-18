@@ -109,6 +109,28 @@ export async function updateHostelAdminProfile(
    */
   const openSchedule = await getOpenFeeSchedule(hostel._id);
 
+  /*
+   * A whole unit (Phase F) stays one when the form does not say: an app from
+   * before the flag sends the list without it, and must not turn a 2 BHK back
+   * into beds. A unit has one place per room.
+   */
+  if (Array.isArray(profileUpdate.roomConfigurations)) {
+    const unitByRoomType = new Map(
+      ((hostel.roomConfigurations ?? []) as { roomType: string; unit?: boolean }[]).map((configuration) => [
+        configuration.roomType,
+        Boolean(configuration.unit),
+      ]),
+    );
+
+    profileUpdate.roomConfigurations = (
+      profileUpdate.roomConfigurations as { bedsPerRoom?: number; roomType: string; unit?: boolean }[]
+    ).map((configuration) => {
+      const unit = configuration.unit ?? unitByRoomType.get(configuration.roomType) ?? false;
+
+      return { ...configuration, unit, ...(unit ? { bedsPerRoom: 1 } : {}) };
+    });
+  }
+
   if (openSchedule) {
     delete profileUpdate.pricing;
 

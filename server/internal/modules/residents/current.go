@@ -28,6 +28,7 @@ type Record struct {
 	MoveInDate    *time.Time     `bson:"moveInDate"`
 	Phone         string         `bson:"phone"`
 	ResidentType  string         `bson:"residentType"`
+	RoomNumber    *string        `bson:"roomNumber"`
 	RoomType      string         `bson:"roomType"`
 	Status        string         `bson:"status"`
 	UpdatedAt     *time.Time     `bson:"updatedAt"`

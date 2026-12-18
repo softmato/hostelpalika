@@ -1,5 +1,5 @@
-import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel } from "@hostel/constants/room-types";
-import { useCallback, useMemo, useState } from "react";
+import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
@@ -10,24 +10,28 @@ import { ListRow, RowDivider } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
+import { Toggle } from "@/components/ui/toggle";
 import { EmptyCard } from "@/components/ui/states";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
 import { type ManagedHostel, type RoomConfiguration, updateManagedHostel } from "@/lib/admin-manage-api";
+import { getShortStaySettings, saveShortStaySettings, type ShortStaySettings } from "@/lib/admin-bookings-api";
 import { adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
  * Room types: how many rooms of each type exist, beds per room, vacant beds.
- * Rent is on Finance → Room rates and photos on Hostel & Room Photos.
+ * Rent is on Finance → Room rates and photos on Hostel & Room Photos. A whole
+ * unit (studio, BHK) is one place a room, and its rate a night lives in the
+ * short-stay rates, which price a per-day stay at the desk too.
  *
  * `PATCH /hostel-admin/profile` REPLACES `roomConfigurations` (and deletes ROOM
  * photos of any type no longer present), so every save sends the whole array.
  */
-type Draft = { bedsPerRoom: string; rooms: string; roomType: string; vacantBeds: string };
+type Draft = { bedsPerRoom: string; dailyRate: string; rooms: string; roomType: string; unit: boolean; vacantBeds: string };
 
-const BLANK: Draft = { bedsPerRoom: "1", rooms: "1", roomType: "", vacantBeds: "" };
+const BLANK: Draft = { bedsPerRoom: "1", dailyRate: "", rooms: "1", roomType: "", unit: false, vacantBeds: "" };
 
 const toNumber = (value: string) => {
   const parsed = Number(value.trim());
@@ -50,6 +54,38 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
   const [pending, setPending] = useState<string[]>([]);
 
   const configurations = useMemo(() => hostel.data?.roomConfigurations ?? [], [hostel.data]);
+  // Null for a login that cannot read them: the rate-a-night field just does not show.
+  const [shortStays, setShortStays] = useState<ShortStaySettings | null>(null);
+  useEffect(() => {
+    getShortStaySettings().then(setShortStays, () => setShortStays(null));
+  }, []);
+  const dailyRateOf = (roomType: string) => shortStays?.rooms.find((room) => room.roomType === roomType)?.dailyRate ?? null;
+
+  /** Sets one type's rate a night; the rest of the short-stay settings stay as they are. */
+  const saveDailyRate = useCallback(
+    async (roomType: string, dailyRate: number | null) => {
+      if (!shortStays) return true;
+      try {
+        setShortStays(
+          await saveShortStaySettings({
+            enabled: shortStays.enabled,
+            minNights: shortStays.minNights,
+            rates: [
+              ...shortStays.rooms
+                .filter((room) => room.roomType !== roomType && room.dailyRate)
+                .map((room) => ({ dailyRate: room.dailyRate as number, roomType: room.roomType })),
+              ...(dailyRate ? [{ dailyRate, roomType }] : []),
+            ],
+          }),
+        );
+        return true;
+      } catch (error) {
+        toastError("Rate a night not saved", readApiError(error, "The rate a night did not save."));
+        return false;
+      }
+    },
+    [shortStays],
+  );
   const photos = hostel.data?.photos;
 
   const save = useCallback(
@@ -82,7 +118,10 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
 
     const next = [
       ...configurations,
-      ...names.map((roomType) => ({ bedsPerRoom: bedsForRoomType(roomType), mealInclusion: "Included", rooms: 0, roomType, vacantBeds: 0 }) as RoomConfiguration),
+      ...names.map((roomType) => {
+        const unit = UNIT_TYPE_OPTIONS.includes(roomType) || (roomType === other && draft.unit);
+        return { bedsPerRoom: unit ? 1 : bedsForRoomType(roomType), mealInclusion: "Included", rooms: 0, roomType, unit, vacantBeds: 0 } as RoomConfiguration;
+      }),
     ];
 
     setEditing(null);
@@ -90,14 +129,15 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     await save(next, names.length === 1 ? `Added ${roomTypeLabel(names[0])}.` : `Added ${names.length} room types.`);
     // Saved or not (save toasts the failure), the list is the truth again.
     setPending([]);
-  }, [configurations, draft.roomType, picked, save]);
+  }, [configurations, draft.roomType, draft.unit, picked, save]);
 
   const submit = useCallback(async () => {
     const roomType = draft.roomType.trim();
     if (!roomType) return toastError("Name the room type", "For example, “Three Sharing”.");
 
     const rooms = toNumber(draft.rooms);
-    const bedsPerRoom = toNumber(draft.bedsPerRoom);
+    // A whole unit is one place a room, whatever its name says.
+    const bedsPerRoom = draft.unit ? 1 : toNumber(draft.bedsPerRoom);
     const capacity = rooms * bedsPerRoom;
     const vacantBeds = draft.vacantBeds.trim() ? toNumber(draft.vacantBeds) : capacity;
 
@@ -111,7 +151,9 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     }
 
     // Editing spreads the existing row first, so its rent and meals are kept.
-    const row = { bedsPerRoom, rooms, roomType, vacantBeds };
+    const row = { bedsPerRoom, rooms, roomType, unit: draft.unit, vacantBeds };
+    const dailyRate = draft.dailyRate.trim() ? toNumber(draft.dailyRate) || null : null;
+    if (shortStays && dailyRate !== dailyRateOf(roomType) && !(await saveDailyRate(roomType, dailyRate))) return;
     const next = isNew
       ? [...configurations, { ...row, mealInclusion: "Included" } as RoomConfiguration]
       : configurations.map((config) => (config.roomType === editing ? { ...config, ...row } : config));
@@ -119,7 +161,8 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     if (await save(next, isNew ? `Added ${roomTypeLabel(roomType)}.` : `Updated ${roomTypeLabel(roomType)}.`)) {
       setEditing(null);
     }
-  }, [configurations, draft, editing, save]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dailyRateOf reads shortStays, listed
+  }, [configurations, draft, editing, save, saveDailyRate, shortStays]);
 
   const remove = (roomType: string) => {
     const attached = photos?.filter((photo) => photo.kind === "ROOM" && photo.roomType === roomType).length ?? 0;
@@ -178,13 +221,22 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                 onPress={() => {
                   setDraft({
                     bedsPerRoom: String(config.bedsPerRoom ?? 0),
+                    dailyRate: dailyRateOf(config.roomType) ? String(dailyRateOf(config.roomType)) : "",
                     rooms: String(config.rooms ?? 0),
                     roomType: config.roomType,
+                    unit: Boolean(config.unit),
                     vacantBeds: String(config.vacantBeds ?? 0),
                   });
                   setEditing(config.roomType);
                 }}
-                subtitle={`${config.rooms ?? 0} room(s) · ${config.bedsPerRoom ?? 0} bed(s) each · ${config.vacantBeds ?? 0} free`}
+                subtitle={[
+                  config.unit
+                    ? `${config.rooms ?? 0} whole unit(s) · ${config.vacantBeds ?? 0} free`
+                    : `${config.rooms ?? 0} room(s) · ${config.bedsPerRoom ?? 0} bed(s) each · ${config.vacantBeds ?? 0} free`,
+                  dailyRateOf(config.roomType) ? `NPR ${dailyRateOf(config.roomType)?.toLocaleString("en-NP")} a night` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 title={roomTypeLabel(config.roomType)}
               />
             </View>
@@ -226,7 +278,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
           {editing === "" ? (
             <>
               <View className="flex-row flex-wrap gap-2">
-                {ROOM_TYPE_OPTIONS.filter((type) => !configurations.some((config) => config.roomType === type)).map((type) => (
+                {[...ROOM_TYPE_OPTIONS, ...UNIT_TYPE_OPTIONS].filter((type) => !configurations.some((config) => config.roomType === type)).map((type) => (
                   <Chip
                     key={type}
                     label={roomTypeLabel(type)}
@@ -245,29 +297,53 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                 placeholder="6 Sharing"
                 value={draft.roomType}
               />
+              {draft.roomType.trim() ? (
+                <ListRow
+                  right={<Toggle accessibilityLabel="Whole unit" onChange={(unit) => setDraft((prev) => ({ ...prev, unit }))} value={draft.unit} />}
+                  subtitle="Let to one resident — a studio, a flat."
+                  title="Whole unit"
+                />
+              ) : null}
             </>
           ) : null}
 
           {editing === "" ? null : (
           <>
+          <ListRow
+            right={<Toggle accessibilityLabel="Whole unit" onChange={(unit) => setDraft((prev) => ({ ...prev, unit }))} value={draft.unit} />}
+            subtitle="Let to one resident — a studio, a BHK, a flat. One place a room."
+            title="Whole unit"
+          />
           <View className="flex-row gap-3">
             <View className="flex-1">
-              <Input keyboardType="number-pad" label="Rooms" onChangeText={(rooms) => setDraft((prev) => ({ ...prev, rooms }))} value={draft.rooms} />
+              <Input keyboardType="number-pad" label={draft.unit ? "Units" : "Rooms"} onChangeText={(rooms) => setDraft((prev) => ({ ...prev, rooms }))} value={draft.rooms} />
             </View>
-            <View className="flex-1">
-              <Input
-                keyboardType="number-pad"
-                label="Beds per room"
-                onChangeText={(bedsPerRoom) => setDraft((prev) => ({ ...prev, bedsPerRoom }))}
-                value={draft.bedsPerRoom}
-              />
-            </View>
+            {draft.unit ? null : (
+              <View className="flex-1">
+                <Input
+                  keyboardType="number-pad"
+                  label="Beds per room"
+                  onChangeText={(bedsPerRoom) => setDraft((prev) => ({ ...prev, bedsPerRoom }))}
+                  value={draft.bedsPerRoom}
+                />
+              </View>
+            )}
           </View>
 
+          {shortStays ? (
+            <Input
+              hint="For residents added as a per-day stay. Online short stays use it too. Blank = monthly only."
+              keyboardType="number-pad"
+              label="Rate a night (NPR)"
+              onChangeText={(dailyRate) => setDraft((prev) => ({ ...prev, dailyRate: dailyRate.replace(/\D/g, "") }))}
+              value={draft.dailyRate}
+            />
+          ) : null}
+
           <Input
-            hint={`Out of ${toNumber(draft.rooms) * toNumber(draft.bedsPerRoom)} bed(s). Leave blank on a new type to start fully vacant.`}
+            hint={`Out of ${toNumber(draft.rooms) * (draft.unit ? 1 : toNumber(draft.bedsPerRoom))} place(s). Leave blank on a new type to start fully vacant.`}
             keyboardType="number-pad"
-            label="Vacant beds"
+            label={draft.unit ? "Vacant units" : "Vacant beds"}
             onChangeText={(vacantBeds) => setDraft((prev) => ({ ...prev, vacantBeds }))}
             value={draft.vacantBeds}
           />

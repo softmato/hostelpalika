@@ -93,6 +93,13 @@ type ReceiptInput struct {
 	Room                 string // RoomLabel
 	VoidReason           string
 	VoidedAt             *time.Time
+
+	// The hostel's own receipt (documents.go) also prints these.
+	Purpose             string
+	HasBill             bool
+	BillTotal, StillDue int64
+	Way, WayNote        string // CASH | ONLINE | CHEQUE, and "Fonepay · FP123"
+	ReceivedBy          string
 }
 
 // ReceiptLine is one line of the bill printed on a receipt.
@@ -396,6 +403,14 @@ func renderReceipt(ctx context.Context, db *mongo.Database, filter bson.D) ([]by
 		period = deref(inv.Period)
 		in.Lines, in.ReferenceCode = inv.Lines, deref(inv.Reference)
 		in.CoversFrom, in.CoversTo = inv.From, inv.To
+		descs := []string{}
+		for _, l := range inv.Lines {
+			descs = append(descs, l.Description)
+		}
+		in.Purpose = strings.Join(descs, ", ")
+		if led, err := ListLedger(ctx, db, bson.D{{Key: "_id", Value: *rc.InvoiceID}}, bson.D{{Key: "_id", Value: 1}}, 1); err == nil && len(led) == 1 {
+			in.HasBill, in.BillTotal, in.StillDue = true, led[0].DueAmount, max(led[0].DueAmount-led[0].PaidAmount, 0)
+		}
 	}
 	if in.CoversFrom == nil || in.CoversTo == nil {
 		in.CoversFrom, in.CoversTo = periodCoverage(period)
@@ -405,7 +420,11 @@ func renderReceipt(ctx context.Context, db *mongo.Database, filter bson.D) ([]by
 	}
 	if rc.EventID != nil {
 		var ev struct {
-			Source string `bson:"source"`
+			Source     string         `bson:"source"`
+			Provider   string         `bson:"provider"`
+			TxnID      *string        `bson:"providerTxnId"`
+			CreatedBy  *bson.ObjectID `bson:"createdBy"`
+			ReviewedBy *bson.ObjectID `bson:"reviewedBy"`
 		}
 		if err := db.Collection("paymentevents").FindOne(ctx, bson.D{{Key: "_id", Value: *rc.EventID}}).Decode(&ev); err != nil && err != mongo.ErrNoDocuments {
 			return nil, "", err
@@ -413,9 +432,48 @@ func renderReceipt(ctx context.Context, db *mongo.Database, filter bson.D) ([]by
 		if ev.Source == "OFFER_PROGRAM" {
 			in.Method = "Paid by " + email.PlatformName + " - " + offerProgramTitle
 		}
+		in.Way, in.WayNote = receiptWay(ev.Source, ev.Provider, deref(ev.TxnID))
+		staff := ev.ReviewedBy
+		if staff == nil {
+			staff = ev.CreatedBy
+		}
+		if staff != nil && ev.Source != "GATEWAY_WEBHOOK" && ev.Source != "GATEWAY_POLL" {
+			var u struct {
+				Name string `bson:"name"`
+			}
+			if db.Collection("users").FindOne(ctx, bson.D{{Key: "_id", Value: *staff}}).Decode(&u) == nil {
+				in.ReceivedBy = u.Name
+			}
+		}
+	}
+	if h := pdf.HeadFor(ctx, rc.HostelID); h != nil {
+		out, err := RenderReceiptDoc(in, h)
+		return out, rc.Number, err
 	}
 	out, err := RenderReceiptPDF(in)
 	return out, rc.Number, err
+}
+
+// receiptWay is which box of the paper book is ticked, and the note beside it.
+func receiptWay(source, provider, txn string) (string, string) {
+	if source == "CASH_ENTRY" || provider == "CASH" {
+		return "CASH", ""
+	}
+	if source == "OFFER_PROGRAM" {
+		return "ONLINE", "Paid by " + email.PlatformName + " - " + offerProgramTitle
+	}
+	names := map[string]string{"FONEPAY": "Fonepay", "ESEWA": "eSewa", "KHALTI": "Khalti", "BANK": "Bank transfer"}
+	note := names[provider]
+	if txn != "" {
+		if note != "" {
+			note += " · "
+		}
+		note += txn
+	}
+	if provider == "" || provider == "NONE" {
+		return "", note
+	}
+	return "ONLINE", note
 }
 
 // RoomLabel is roomLabel: the room as written on the paper form, number first

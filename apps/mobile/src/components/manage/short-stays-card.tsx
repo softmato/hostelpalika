@@ -61,11 +61,10 @@ function ShortStaysForm({ onSaved, settings }: { onSaved: () => void; settings: 
       <Input keyboardType="number-pad" label="Fewest nights" onChangeText={setMinNights} value={minNights} />
       {settings.rooms.map((room) => (
         <Input
-          editable={Boolean(room.floor)}
           hint={
             room.floor && room.monthlyRent
               ? `${formatMoney(room.monthlyRent)} a month · at least ${formatMoney(room.floor)} a night`
-              : "Set a monthly rent on the rate card first"
+              : "No monthly rent · per-day only"
           }
           key={room.roomType}
           keyboardType="number-pad"

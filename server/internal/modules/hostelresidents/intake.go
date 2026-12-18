@@ -32,6 +32,7 @@ type Quote struct {
 	StdRent                                                *float64
 	StandardRent                                           *float64 // standardRent: only when a special fee is set
 	FirstMonth                                             *FirstMonth
+	Stay                                                   *StayQuote // a per-day stay's quote (stayType DAILY)
 	RentDue                                                []RentDueMonth // only for a PaidThrough quote
 	rentDueAsked                                           bool
 }
@@ -46,6 +47,25 @@ type FirstMonth struct {
 	Prorated     bool
 }
 
+// StayQuote is StayQuote: a per-day stay's nights and what they cost.
+type StayQuote struct {
+	Amount            *int64
+	CheckIn, CheckOut time.Time
+	DailyRate         *float64
+	DayRange          string
+	FirstBill         *StayBill
+	Nights            int
+	StandardDailyRate *float64
+}
+
+// StayBill is the check-in month's bill of a per-day stay.
+type StayBill struct {
+	Amount   int64
+	DayRange string
+	Nights   int
+	Period   string
+}
+
 // QuoteIn is QuoteInput; nil overrides mean "the rate card's".
 type QuoteIn struct {
 	AdmissionFee, DepositAmount, FormFee, MonthlyFee *float64
@@ -56,6 +76,11 @@ type QuoteIn struct {
 	// PaidThrough asks for an already-living-here quote: rent owed after this day
 	// up to this month (RentDue) instead of a move-in month.
 	PaidThrough *time.Time
+	// Daily asks for a per-day stay: CheckOutDate is its check-out day and
+	// DailyRate the desk's own rate for it (nil = Room types' daily rate).
+	Daily        bool
+	CheckOutDate *time.Time
+	DailyRate    *float64
 }
 
 // JSON is the quote as TS returns it, key for key.
@@ -79,14 +104,37 @@ func (q *Quote) JSON() ordered.Map {
 	if q.ReferralCode != "" {
 		code = q.ReferralCode
 	}
+	standard := ordered.Map{{Key: "admissionFee", Value: q.StdAdmission}, {Key: "depositAmount", Value: q.StdDeposit}, {Key: "formFee", Value: q.StdForm}, {Key: "monthlyRent", Value: nullable(q.StdRent)}}
+	if q.Stay != nil {
+		standard = ordered.Map{{Key: "admissionFee", Value: q.StdAdmission}, {Key: "dailyRate", Value: nullable(q.Stay.StandardDailyRate)}, {Key: "depositAmount", Value: q.StdDeposit}, {Key: "formFee", Value: q.StdForm}, {Key: "monthlyRent", Value: nullable(q.StdRent)}}
+	}
 	m := ordered.Map{
 		{Key: "admissionFee", Value: q.AdmissionFee}, {Key: "admissionPayable", Value: q.AdmissionPayable}, {Key: "formFee", Value: q.FormFee},
 		{Key: "bedType", Value: bed}, {Key: "currency", Value: q.Currency}, {Key: "depositAmount", Value: q.DepositAmount}, {Key: "feeScheduleId", Value: sched},
 		{Key: "firstMonth", Value: fm}, {Key: "monthlyRent", Value: nullable(q.MonthlyRent)},
 		{Key: "referral", Value: ordered.Map{{Key: "applied", Value: q.ReferralDiscount > 0}, {Key: "code", Value: code}, {Key: "discount", Value: q.ReferralDiscount}, {Key: "reason", Value: nullable(q.ReferralReason)}}},
 		{Key: "rentBasis", Value: q.RentBasis}, {Key: "roomType", Value: q.RoomType},
-		{Key: "standard", Value: ordered.Map{{Key: "admissionFee", Value: q.StdAdmission}, {Key: "depositAmount", Value: q.StdDeposit}, {Key: "formFee", Value: q.StdForm}, {Key: "monthlyRent", Value: nullable(q.StdRent)}}},
+		{Key: "standard", Value: standard},
 		{Key: "standardRent", Value: nullable(q.StandardRent)},
+	}
+	if st := q.Stay; st != nil {
+		var amount, rng, bill any
+		if st.Amount != nil {
+			amount = *st.Amount
+		}
+		if st.DayRange != "" {
+			rng = st.DayRange
+		}
+		if b := st.FirstBill; b != nil {
+			var brng any
+			if b.DayRange != "" {
+				brng = b.DayRange
+			}
+			bill = ordered.Map{{Key: "amount", Value: b.Amount}, {Key: "dayRange", Value: brng}, {Key: "nights", Value: b.Nights}, {Key: "period", Value: b.Period}}
+		}
+		m = m.Set("stay", ordered.Map{{Key: "amount", Value: amount}, {Key: "checkIn", Value: st.CheckIn.Format("2006-01-02")}, {Key: "checkOut", Value: st.CheckOut.Format("2006-01-02")},
+			{Key: "dailyRate", Value: nullable(st.DailyRate)}, {Key: "dayRange", Value: rng}, {Key: "firstBill", Value: bill}, {Key: "nights", Value: st.Nights},
+			{Key: "standardDailyRate", Value: nullable(st.StandardDailyRate)}})
 	}
 	if q.rentDueAsked {
 		m = m.Set("rentDue", rentDueJSON(q.RentDue))
@@ -110,6 +158,12 @@ type hostelPricing struct {
 		RoomType    string   `bson:"roomType"`
 		MonthlyRent *float64 `bson:"monthlyRent"`
 	} `bson:"roomConfigurations"`
+	ShortStays struct {
+		Rates []struct {
+			DailyRate float64 `bson:"dailyRate"`
+			RoomType  string  `bson:"roomType"`
+		} `bson:"rates"`
+	} `bson:"shortStays"`
 }
 
 func firstNonNil(ps ...*float64) float64 {
@@ -133,7 +187,7 @@ func (s *Service) Quote(ctx context.Context, hostel bson.ObjectID, in QuoteIn) (
 	}
 	var h hostelPricing
 	err = s.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: hostel}},
-		options.FindOne().SetProjection(bson.D{{Key: "pricing", Value: 1}, {Key: "roomConfigurations", Value: 1}, {Key: "referencePrefix", Value: 1}})).Decode(&h)
+		options.FindOne().SetProjection(bson.D{{Key: "pricing", Value: 1}, {Key: "roomConfigurations", Value: 1}, {Key: "referencePrefix", Value: 1}, {Key: "shortStays.rates", Value: 1}})).Decode(&h)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, err
 	}
@@ -160,6 +214,9 @@ func (s *Service) Quote(ctx context.Context, hostel bson.ObjectID, in QuoteIn) (
 	q.BedType = finance.NormalizeBedType(in.RoomType)
 	if h.Pricing.Currency != nil {
 		q.Currency = *h.Pricing.Currency
+	}
+	if in.Daily {
+		return stayQuote(q, &h, in, moveIn, period, conc.PercentOff), nil
 	}
 	var std *float64
 	q.RentBasis = "UNPRICED"
@@ -212,6 +269,57 @@ func (s *Service) Quote(ctx context.Context, hostel bson.ObjectID, in QuoteIn) (
 		q.FirstMonth = firstMonthOf(int64(ledger.DiscountRent(int64(*q.MonthlyRent), conc.PercentOff)), moveIn, in.BillingCycle)
 	}
 	return q, nil
+}
+
+// stayQuote is quoteStayIntake: no month's rent and no first month, the nights
+// × the night's rate instead. A guest starts with no joining charges; the desk
+// can still type one (with the reason). The referral code is kept, not applied.
+func stayQuote(q *Quote, h *hostelPricing, in QuoteIn, checkIn time.Time, period string, percentOff int64) *Quote {
+	var std *float64
+	for _, r := range h.ShortStays.Rates {
+		if finance.SameRoomType(r.RoomType, in.RoomType) {
+			rate := r.DailyRate
+			std = &rate
+			break
+		}
+	}
+	rate := std
+	q.RentBasis = "UNPRICED"
+	switch {
+	case in.DailyRate != nil:
+		rate, q.RentBasis = in.DailyRate, "OVERRIDE"
+	case std != nil:
+		q.RentBasis = "ROOM_CONFIGURATION"
+	}
+	q.AdmissionFee, q.FormFee, q.DepositAmount = firstNonNil(in.AdmissionFee), firstNonNil(in.FormFee), firstNonNil(in.DepositAmount)
+	q.AdmissionPayable = q.AdmissionFee
+	checkOut := checkIn
+	if in.CheckOutDate != nil {
+		checkOut = bs.CalendarDay(*in.CheckOutDate)
+	}
+	guest := &finance.Billable{MoveInDate: &checkIn, MoveOutDate: &checkOut}
+	st := &StayQuote{CheckIn: checkIn, CheckOut: checkOut, DailyRate: rate, StandardDailyRate: std}
+	if whole, ok := finance.StayNights(guest, checkIn, checkOut); ok {
+		st.Nights = whole.Nights
+		st.DayRange, _ = bs.FormatDayRange(whole.From, whole.To)
+		if rate != nil {
+			amount := int64(*rate) * int64(whole.Nights)
+			st.Amount = &amount
+		}
+	}
+	if b, err := bs.PeriodBounds(period); err == nil && rate != nil {
+		if first, ok := finance.StayNights(guest, b.Start, b.LastDay); ok {
+			amount := int64(*rate) * int64(first.Nights)
+			if percentOff != 0 {
+				amount = ledger.DiscountRent(amount, percentOff)
+			}
+			bill := &StayBill{Amount: amount, Nights: first.Nights, Period: period}
+			bill.DayRange, _ = bs.FormatDayRange(first.From, first.To)
+			st.FirstBill = bill
+		}
+	}
+	q.Stay = st
+	return q
 }
 
 func referralReason(active bool, admission float64, code string, offered float64) *string {

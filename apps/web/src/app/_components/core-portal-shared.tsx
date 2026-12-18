@@ -142,6 +142,8 @@ export type RoomConfiguration = {
   monthlyRent: number;
   rooms: number;
   roomType: string;
+  /** A whole unit let to one resident (studio, BHK): one place a room. */
+  unit?: boolean;
   vacantBeds: number;
 };
 

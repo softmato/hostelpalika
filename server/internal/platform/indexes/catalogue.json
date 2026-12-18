@@ -4449,6 +4449,38 @@
   "options": {}
  },
  {
+  "collection": "residenthistories",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ],
+   [
+    "residentId",
+    1
+   ],
+   [
+    "createdAt",
+    -1
+   ]
+  ],
+  "options": {}
+ },
+ {
+  "collection": "residenthistories",
+  "keys": [
+   [
+    "assetIds",
+    1
+   ],
+   [
+    "hostelId",
+    1
+   ]
+  ],
+  "options": {}
+ },
+ {
   "collection": "residentjoinlinks",
   "keys": [
    [
@@ -4541,6 +4573,27 @@
      ]
     },
     "email": {
+     "$type": "string"
+    }
+   },
+   "unique": true
+  }
+ },
+ {
+  "collection": "residents",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ],
+   [
+    "paymentCode",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "paymentCode": {
      "$type": "string"
     }
    },

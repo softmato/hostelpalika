@@ -59,6 +59,11 @@ func (s *Service) SetLeaving(ctx context.Context, id, hostelID string, date *str
 	}
 	by := bsonUser(p)
 	at := now()
+	// A per-day stay is billed to its check-out day (Phase F): it can move, never vanish.
+	perDay := r.DailyRate != nil
+	if date == nil && perDay {
+		return nil, rerr("A per-day stay needs a check-out day. Move it instead.", "STAY_NEEDS_CHECKOUT", http.StatusBadRequest)
+	}
 	if date == nil {
 		if _, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "lastMonthCharge", Value: nil},
 			{Key: "leavingOn", Value: nil}, {Key: "leavingReason", Value: nil}, {Key: "moveOutDate", Value: nil}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: at}}}}); err != nil {
@@ -84,7 +89,16 @@ func (s *Service) SetLeaving(ctx context.Context, id, hostelID string, date *str
 	if _, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}}, bson.D{{Key: "$set", Value: set}}); err != nil {
 		return nil, err
 	}
-	s.tellLeaver(ctx, r, "Your leaving day is now "+bs.FormatDate(day)+". Rent stops that day.")
+	if perDay {
+		b := r.billable()
+		b.MoveOutDate = &day
+		if err := s.Ledger.RestateStay(ctx, *b, r.HostelID, p); err != nil {
+			return nil, err
+		}
+		s.tellLeaver(ctx, r, "Your check-out day is now "+bs.FormatDate(day)+". Your bill follows the nights.")
+	} else {
+		s.tellLeaver(ctx, r, "Your leaving day is now "+bs.FormatDate(day)+". Rent stops that day.")
+	}
 	return ordered.Map{{Key: "leavingOn", Value: day.Format("2006-01-02T15:04:05.000Z")}}, nil
 }
 

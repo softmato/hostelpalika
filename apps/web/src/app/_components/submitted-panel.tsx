@@ -175,6 +175,7 @@ function CheckDialog({ item, onClose }: { item: Submitted; onClose: () => void }
             residentType: form.residentType,
             roomId: roomId || undefined,
             roomType,
+            ...t.stayBody,
           }),
           method: "POST",
         });

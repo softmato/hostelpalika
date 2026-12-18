@@ -35,6 +35,11 @@ type CreateIn struct {
 	MoveInDate                                       time.Time
 	ReferralCode, ResidentType, RoomType, Status     string
 	BillingCycle                                     *string
+	// A per-day stay (stayType DAILY): CheckOutDate is its check-out day,
+	// DailyRate the desk's own night rate (nil = Room types' daily rate).
+	Daily        bool
+	CheckOutDate *time.Time
+	DailyRate    *float64
 	UserResidentID, AdmissionFormID                  string
 	// KeepDepositOffBill records the deposit as collected without billing it
 	// (`billDeposit: false`): it was paid before the hostel joined HostelPalika.
@@ -348,9 +353,16 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 		}
 	}
 	quote, err := s.Quote(ctx, hostel, QuoteIn{AdmissionFee: in.AdmissionFee, BillingCycle: in.BillingCycle, DepositAmount: in.DepositAmount, FormFee: in.FormFee, MonthlyFee: in.MonthlyFee,
-		MoveInDate: in.MoveInDate, ReferralCode: in.ReferralCode, RoomType: in.RoomType})
+		MoveInDate: in.MoveInDate, ReferralCode: in.ReferralCode, RoomType: in.RoomType, Daily: in.Daily, CheckOutDate: in.CheckOutDate, DailyRate: in.DailyRate})
 	if err != nil {
 		return nil, err
+	}
+	// A per-day stay at the desk (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F): the
+	// night's rate is frozen on the resident and the check-out is the leaving day.
+	// Refused before a bed is spent when nothing prices a night.
+	perDay := quote.Stay
+	if perDay != nil && perDay.DailyRate == nil {
+		return nil, rerr(hostelrooms.TypeLabel(in.RoomType)+" has no per-day rate. Set one under Room types, or type the rate for this stay.", "STAY_RATE_MISSING", http.StatusUnprocessableEntity)
 	}
 	var held *bookings.Booking
 	if in.UserResidentID != "" && acct.UserID != nil {
@@ -406,7 +418,7 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 	}
 	id := bson.NewObjectID()
 	cycle := "CALENDAR_MONTH"
-	if in.BillingCycle != nil {
+	if in.BillingCycle != nil && perDay == nil {
 		cycle = *in.BillingCycle
 	}
 	admissionFee, deposit, stayEnds := any(nil), any(quote.DepositAmount), any(nil)
@@ -433,7 +445,7 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 	} else {
 		doc = append(doc, bson.E{Key: "admissionFormId", Value: nil})
 	}
-	if in.MonthlyFee != nil {
+	if in.MonthlyFee != nil && perDay == nil {
 		doc = append(doc, bson.E{Key: "feeOverrideReason", Value: in.FeeReason}, bson.E{Key: "feeOverrideSetAt", Value: at}, bson.E{Key: "feeOverrideSetBy", Value: by}, bson.E{Key: "monthlyFee", Value: *in.MonthlyFee})
 	} else {
 		doc = append(doc, bson.E{Key: "monthlyFee", Value: nil})
@@ -448,9 +460,13 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 	if quote.ReferralCode != "" {
 		doc = append(doc, bson.E{Key: "referralCode", Value: strings.ToUpper(quote.ReferralCode)})
 	}
-	doc = append(doc, bson.E{Key: "stayEndsAt", Value: stayEnds}, bson.E{Key: "updatedBy", Value: by}, bson.E{Key: "bedType", Value: nil}, bson.E{Key: "paidTill", Value: nil},
-		bson.E{Key: "accountLinkDeclinedAt", Value: nil}, bson.E{Key: "accountLinkDeclinedBy", Value: nil}, bson.E{Key: "moveOutDate", Value: nil}, bson.E{Key: "lastMonthCharge", Value: nil},
-		bson.E{Key: "leavingOn", Value: nil}, bson.E{Key: "leavingReason", Value: nil}, bson.E{Key: "leavingNoticeAt", Value: nil}, bson.E{Key: "existingListId", Value: nil}, bson.E{Key: "isDemoData", Value: false},
+	dailyRate, checkOut, lastCharge, noticeAt := any(nil), any(nil), any(nil), any(nil)
+	if perDay != nil {
+		dailyRate, checkOut, lastCharge, noticeAt = *perDay.DailyRate, perDay.CheckOut, "TILL_DAY", at
+	}
+	doc = append(doc, bson.E{Key: "stayEndsAt", Value: stayEnds}, bson.E{Key: "dailyRate", Value: dailyRate}, bson.E{Key: "updatedBy", Value: by}, bson.E{Key: "bedType", Value: nil}, bson.E{Key: "paidTill", Value: nil},
+		bson.E{Key: "accountLinkDeclinedAt", Value: nil}, bson.E{Key: "accountLinkDeclinedBy", Value: nil}, bson.E{Key: "moveOutDate", Value: checkOut}, bson.E{Key: "lastMonthCharge", Value: lastCharge},
+		bson.E{Key: "leavingOn", Value: checkOut}, bson.E{Key: "leavingReason", Value: nil}, bson.E{Key: "leavingNoticeAt", Value: noticeAt}, bson.E{Key: "existingListId", Value: nil}, bson.E{Key: "isDemoData", Value: false},
 		bson.E{Key: "createdAt", Value: at}, bson.E{Key: "updatedAt", Value: at}, bson.E{Key: "__v", Value: 0})
 	if _, err := s.DB.Collection("residents").InsertOne(ctx, doc); err != nil {
 		giveBack()
@@ -464,7 +480,10 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 		return nil, err
 	}
 	nonFatal(ctx, s.auditResident(ctx, p, hostel, id, "RESIDENT_CREATED", bson.D{{Key: "roomType", Value: in.RoomType}}))
-	if in.MonthlyFee != nil {
+	if perDay != nil && in.DailyRate != nil {
+		s.financeAudit(ctx, p, hostel, id, "RESIDENT_DAILY_RATE_SET", *in.DailyRate, zeroIfNil(perDay.StandardDailyRate), in.FeeReason)
+	}
+	if in.MonthlyFee != nil && perDay == nil {
 		s.financeAudit(ctx, p, hostel, id, "RESIDENT_MONTHLY_FEE_SET", *in.MonthlyFee, zeroIfNil(quote.StandardRent), in.FeeReason)
 	}
 	for _, c := range []struct {

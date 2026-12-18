@@ -23,13 +23,13 @@ describe("short stays", () => {
     expect(dailyFloor(0, 20)).toBe(1);
   });
 
-  it("refuses a rate under the floor, or on a room with no monthly rent", () => {
+  it("refuses a rate under the floor; a room with no monthly rent has none (a per-day-only unit)", () => {
     expect(() =>
       checkShortStays({ enabled: true, minNights: 1, rates: [{ dailyRate: 359, roomType: "Two Sharing" }] }, rooms, config),
     ).toThrow(/at least Rs 360/);
-    expect(() =>
-      checkShortStays({ enabled: true, minNights: 1, rates: [{ dailyRate: 900, roomType: "Single" }] }, rooms, config),
-    ).toThrow(/monthly rent/);
+    expect(
+      checkShortStays({ enabled: true, minNights: 1, rates: [{ dailyRate: 900, roomType: "Single" }] }, rooms, config).rates,
+    ).toEqual([{ dailyRate: 900, roomType: "Single" }]);
   });
 
   it("spells the room the hostel's way and needs a rate to switch on", () => {

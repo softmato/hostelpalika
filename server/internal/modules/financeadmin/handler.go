@@ -71,6 +71,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/hostel-admin/finance/invoices/:id/void", h.voidInvoice)
 	v1.POST("/hostel-admin/finance/invoices/:id/amend", h.amendInvoice)
 	v1.GET("/hostel-admin/finance/receipts/:id/pdf", h.receiptPDF)
+	v1.GET("/hostel-admin/finance/invoices/:id/pdf", h.billPDF)
 	h.registerRules(v1)
 	h.registerBalance(v1)
 	h.registerConcessions(v1)
@@ -678,3 +679,25 @@ func bulkMessage(approved, skipped int) string {
 }
 
 func nowMS() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
+
+// billPDF is the resident's bill as the hostel prints it (finance/documents.go).
+func (h *Handler) billPDF(c *gin.Context) {
+	p, err := h.Guards.RequireHostelCapability(c, "viewPayments")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	id, err := bson.ObjectIDFromHex(c.Param("id"))
+	if err != nil {
+		httpx.Fail(c, httpx.NewError(http.StatusNotFound, "NOT_FOUND", "Not found", nil))
+		return
+	}
+	b, name, err := finance.RenderBillForHostels(c, h.DB, id, scopeOf(p))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	c.Header("Content-Disposition", `attachment; filename="`+strings.ReplaceAll(name, `"`, "")+`.pdf"`)
+	c.Header("Cache-Control", "private, no-store")
+	c.Data(http.StatusOK, "application/pdf", b)
+}

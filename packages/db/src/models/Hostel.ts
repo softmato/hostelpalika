@@ -91,6 +91,11 @@ const hostelSchema = new Schema(
         bedsPerRoom: { min: 0, type: Number },
         rooms: { min: 0, type: Number },
         vacantBeds: { min: 0, type: Number, default: 0 },
+        /**
+         * A whole unit — studio, 1 BHK, apartment — let to one resident as a
+         * whole: one place per room, so `bedsPerRoom` is 1.
+         */
+        unit: { default: false, type: Boolean },
         mealInclusion: {
           type: String,
           enum: ["Included", "Not Included", "Optional"],

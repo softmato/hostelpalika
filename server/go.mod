@@ -11,6 +11,7 @@ require (
 	github.com/davidbyttow/govips/v2 v2.20.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-pdf/fpdf v0.9.0
+	github.com/go-text/typesetting v0.3.5
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
 	github.com/makiuchi-d/gozxing v0.1.1

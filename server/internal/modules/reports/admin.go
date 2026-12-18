@@ -1485,6 +1485,11 @@ func (a *Admin) export(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	if len(p.HostelIDs) > 0 {
+		out.Head = export.HeadFor(c, hostel, p.HostelIDs[0])
+	} else {
+		out.Head = export.HeadFor(c, hostel)
+	}
 	if err := export.WriteReport(c.Writer, out, format, "", time.Now()); err != nil {
 		httpx.Fail(c, err)
 	}

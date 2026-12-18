@@ -39,6 +39,8 @@
 import type { AxiosError } from "axios";
 
 import { REALTIME_TOPIC } from "@/constants/topics";
+import type { ResidentHistoryEntry } from "@hostel/constants/resident-history";
+import { listResidentHistory } from "@/lib/admin-manage-api";
 import { isOverall } from "@/lib/active-hostel";
 import {
   type AdminAlerts,
@@ -726,6 +728,10 @@ export const adminQuery = {
       [REALTIME_TOPIC.RESIDENTS, REALTIME_TOPIC.PAYMENTS],
       () => loadResident(id),
     ),
+
+  /** The resident's edit history; its own question so the record stays fast. */
+  residentHistory: (id: string): AdminQuery<ResidentHistoryEntry[]> =>
+    define(`admin:resident-history:${id}`, [REALTIME_TOPIC.RESIDENTS], () => listResidentHistory(id)),
 
   residents: (): AdminQuery<AdminResident[]> =>
     define("admin:residents", [REALTIME_TOPIC.RESIDENTS], () =>

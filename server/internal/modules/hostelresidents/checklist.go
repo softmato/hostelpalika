@@ -29,7 +29,7 @@ func (s *Service) money() *movechecklist.Money {
 }
 
 func (r *Resident) mover() movechecklist.Resident {
-	return movechecklist.Resident{ID: r.ID, BillingCycle: r.BillingCycle, HostelID: r.HostelID, MoveInDate: &r.MoveInDate}
+	return movechecklist.Resident{ID: r.ID, BillFrom: r.BillFrom, BillingCycle: r.BillingCycle, DailyRate: r.DailyRate, HostelID: r.HostelID, MoveInDate: &r.MoveInDate}
 }
 
 // summary is serializeResidentSummary.

@@ -6,11 +6,14 @@ import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { runBillingCycle } from "@/modules/finance/billing.service";
 import {
   type BillingCycle,
+  periodBounds,
   residentPeriodBounds,
   residentPeriodOf,
+  stayNights,
 } from "@/modules/finance/fee-schedule.service";
 import { setAdjustment } from "@/modules/finance/invoice-adjust";
 import { releaseKhata } from "@/modules/finance/khata.service";
+import { restateStayBills } from "@/modules/finance/stay-bills";
 import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
 import { InvoiceBalanceModel } from "@hostel/db/models/InvoiceBalance";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
@@ -36,6 +39,9 @@ export type DuesDecision = "KEEP" | "WRITE_OFF";
 type Resident = {
   _id: Types.ObjectId;
   billingCycle?: BillingCycle | null;
+  /** A per-day stay's rate (Phase F): its bills are restated, not cut by days. */
+  dailyRate?: number | null;
+  billFrom?: Date | null;
   hostelId: Types.ObjectId;
   moveInDate?: Date | null;
 };
@@ -173,11 +179,23 @@ export async function previewMoveOut(
     ? leaving.lines.filter((line) => line.adjust !== "MOVE_OUT").reduce((sum, line) => sum + line.amount, 0)
     : 0;
   const leavingSettled = leaving ? (settled.get(leaving._id.toString()) ?? 0) : 0;
+  // A per-day stay has no "whole month": its bill becomes the nights to the night before.
+  const rate = resident.dailyRate;
+  const nights =
+    typeof rate === "number" && leaving ? stayNights({ ...resident, moveOutDate: moveOut }, periodBounds(period)) : null;
+  const stayTotal =
+    typeof rate === "number" && leaving
+      ? leaving.lines
+          .filter((line) => line.adjust !== "STAY" && line.adjust !== "MOVE_OUT")
+          .reduce((sum, line) => sum + line.amount, 0) -
+        rent +
+        rate * (nights?.nights ?? 0)
+      : null;
 
   const after = (choice: LastMonthCharge) => {
     if (!leaving) return { owed: owedNow - laterOwed, paidBack: laterPaid };
 
-    const total = choice === "TILL_DAY" ? leavingFull - cut : leavingFull;
+    const total = stayTotal ?? (choice === "TILL_DAY" ? leavingFull - cut : leavingFull);
     const owedHere = Math.max(total - leavingSettled, 0);
 
     return {
@@ -194,7 +212,11 @@ export async function previewMoveOut(
     date: moveOut.toISOString().slice(0, 10),
     dateLabel: formatBsDate(moveOut),
     defaultCharge: await defaultLastMonthCharge(resident.hostelId),
-    lastMonth: leaving ? { FULL_MONTH: rent, TILL_DAY: rent - cut } : null,
+    lastMonth: !leaving
+      ? null
+      : typeof rate === "number"
+        ? { FULL_MONTH: rate * (nights?.nights ?? 0), TILL_DAY: rate * (nights?.nights ?? 0) }
+        : { FULL_MONTH: rent, TILL_DAY: rent - cut },
     owedAfter: { FULL_MONTH: Math.max(full.owed, 0), TILL_DAY: Math.max(tillDay.owed, 0) },
     paidBack: { FULL_MONTH: full.paidBack, TILL_DAY: tillDay.paidBack },
     periodLabel: formatBsPeriod(period) || period,
@@ -265,6 +287,12 @@ export async function settleLeavingMonth(
   charge: LastMonthCharge,
   principal: ApiPrincipal,
 ) {
+  // A per-day stay owes the nights to the night before they left, nothing more.
+  if (typeof resident.dailyRate === "number") {
+    await restateStayBills({ ...resident, moveOutDate: moveOut }, principal);
+    return;
+  }
+
   const period = residentPeriodOf(resident, moveOut);
   const label = formatBsDate(moveOut) || moveOut.toISOString().slice(0, 10);
   let bills = await loadRentBills(resident);

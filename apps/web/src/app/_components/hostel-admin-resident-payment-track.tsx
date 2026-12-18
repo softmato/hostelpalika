@@ -26,6 +26,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { browserApi } from "@/lib/browser-api";
+import { downloadFile } from "@/lib/downloads/downloader";
 import {
   dayMonthYear,
   dayMonthYearBoth,
@@ -395,6 +396,16 @@ export function useEditBill(onChanged: () => void) {
   return { editBill, editDialog };
 }
 
+/** The bill as the hostel prints it (`GET /finance/invoices/:id/pdf`), through the portal's downloader. */
+export function downloadBill(invoiceId: string, title: string) {
+  void downloadFile({
+    fileName: `bill-${title.replace(/[^\w-]+/g, "-")}.pdf`,
+    label: `Bill · ${title}`,
+    mimeType: "application/pdf",
+    url: `/api/v1/hostel-admin/finance/invoices/${invoiceId}/pdf`,
+  });
+}
+
 function BillRow({
   bill: month,
   onEditBill,
@@ -502,11 +513,18 @@ function BillRow({
         </dl>
       ) : null}
 
-      {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
-      {billed && month.paidAmount === 0 && month.payments.length === 0 && month.status !== "VOID" ? (
-        <Button className="mt-2 h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
-          Edit bill
-        </Button>
+      {billed && month.status !== "VOID" ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button className="h-7 px-2.5 text-xs" onClick={() => downloadBill(month.invoiceId!, billTitle(month, monthLabel))} size="sm" type="button" variant="outline">
+            Download bill
+          </Button>
+          {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
+          {month.paidAmount === 0 && month.payments.length === 0 ? (
+            <Button className="h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
+              Edit bill
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );

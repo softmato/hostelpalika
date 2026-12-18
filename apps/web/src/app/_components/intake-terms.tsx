@@ -23,7 +23,16 @@ type Quote = {
   formFee?: number;
   monthlyRent: number | null;
   rentDue?: { amount: number; dayRange: string | null; label: string; period: string; prorated: boolean }[];
-  standard?: { admissionFee: number; depositAmount: number; formFee: number; monthlyRent: number | null };
+  standard?: { admissionFee: number; dailyRate?: number | null; depositAmount: number; formFee: number; monthlyRent: number | null };
+  /** A per-day stay's nights and what they cost (`stayType=DAILY`). */
+  stay?: {
+    amount: number | null;
+    dailyRate: number | null;
+    dayRange: string | null;
+    firstBill: { amount: number; dayRange: string | null; nights: number; period: string } | null;
+    nights: number;
+    standardDailyRate: number | null;
+  };
 };
 
 type RoomLayout = {
@@ -33,6 +42,8 @@ type RoomLayout = {
 
 export const rs = (value: number) => `Rs ${value.toLocaleString("en-IN")}`;
 export const isoDay = (bs: BsDate) => fromBs(bs).toISOString().slice(0, 10);
+const nightsWord = (count: number) => `${count} ${count === 1 ? "night" : "nights"}`;
+const dayAfter = (bs: BsDate) => toBs(new Date(fromBs(bs).getTime() + 86_400_000));
 const amount = (text: string) => (text.trim() === "" ? undefined : Math.max(0, Math.round(Number(text) || 0)));
 
 /** The quote follows typing, a moment behind it. */
@@ -62,12 +73,28 @@ export function useIntakeTerms({ deposit: initialDeposit = "", existing: initial
   const [deposit, setDeposit] = useState(initialDeposit);
   const [billDeposit, setBillDeposit] = useState(!initialExisting);
   const [admission, setAdmission] = useState(initialExisting ? "0" : "");
+  // A per-day stay (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F): billed by the night to the check-out day.
+  const [perDay, setPerDayState] = useState(false);
+  const [checkOut, setCheckOut] = useState<BsDate>(() => dayAfter(today));
+  const [dailyRate, setDailyRate] = useState("");
 
   function setExisting(next: boolean) {
     setExistingState(next);
     // Someone already living here paid their deposit and admission before: recorded, not billed.
     setBillDeposit(!next);
     setAdmission(next ? "0" : "");
+    if (next) setPerDayState(false);
+  }
+
+  function setPerDay(next: boolean) {
+    setPerDayState(next);
+    // Each kind of stay has its own charges: let the quote fill them again.
+    setRent("");
+    setDeposit("");
+    setAdmission("");
+    setDailyRate("");
+    setFilledFrom(undefined);
+    if (next && fromBs(checkOut) < fromBs(moveIn)) setCheckOut(dayAfter(moveIn));
   }
 
   function setRoomType(next: string) {
@@ -88,8 +115,12 @@ export function useIntakeTerms({ deposit: initialDeposit = "", existing: initial
     setDeposit("");
     setBillDeposit(true);
     setAdmission("");
+    setPerDayState(false);
+    setCheckOut(dayAfter(toBs(new Date())));
+    setDailyRate("");
   }
 
+  const daily = perDay && !existing;
   const rooms = (layout.data?.tracking ? layout.data.rooms : [])
     .filter((room) => room.roomType === roomType)
     .sort((left, right) => left.floor - right.floor || left.number.localeCompare(right.number));
@@ -99,9 +130,10 @@ export function useIntakeTerms({ deposit: initialDeposit = "", existing: initial
           Object.entries({
             admissionFee: amount(admission),
             depositAmount: amount(deposit),
-            monthlyFee: amount(rent),
+            monthlyFee: daily ? undefined : amount(rent),
             roomType,
             ...(existing ? { paidThrough: isoDay(paidThrough) } : { moveInDate: isoDay(moveIn) }),
+            ...(daily ? { checkOutDate: isoDay(checkOut), dailyRate: amount(dailyRate), stayType: "DAILY" } : {}),
           }).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),
         )}`
       : null,
@@ -114,6 +146,7 @@ export function useIntakeTerms({ deposit: initialDeposit = "", existing: initial
   if (standard && standard !== filledFrom) {
     setFilledFrom(standard);
     if (standard.monthlyRent != null) setRent((value) => value || String(standard.monthlyRent));
+    if (standard.dailyRate != null) setDailyRate((value) => value || String(standard.dailyRate));
     setDeposit((value) => value || String(standard.depositAmount));
     if (!existing) setAdmission((value) => value || String(standard.admissionFee));
   }
@@ -130,21 +163,36 @@ export function useIntakeTerms({ deposit: initialDeposit = "", existing: initial
           ["Form fee", quote.formFee ?? 0],
           ...(billDeposit ? [["Security deposit", quote.depositAmount] as [string, number]] : []),
           ...(quote.firstMonth ? [[`Rent · ${quote.firstMonth.dayRange ?? "first month"}`, quote.firstMonth.amount] as [string, number]] : []),
+          ...(quote.stay?.firstBill
+            ? [[`Stay · ${[quote.stay.firstBill.dayRange, nightsWord(quote.stay.firstBill.nights)].filter(Boolean).join(" · ")}`, quote.stay.firstBill.amount] as [string, number]]
+            : []),
         ]
     : [];
   const shown = lines.filter(([, value]) => value > 0);
   const total = shown.reduce((sum, [, value]) => sum + value, 0);
   const changed = Boolean(
     quote?.standard &&
-      ((amount(rent) !== undefined && amount(rent) !== quote.standard.monthlyRent) ||
+      ((!daily && amount(rent) !== undefined && amount(rent) !== quote.standard.monthlyRent) ||
+        (daily && amount(dailyRate) !== undefined && amount(dailyRate) !== quote.standard.dailyRate) ||
         (!existing && amount(admission) !== undefined && amount(admission) !== quote.standard.admissionFee) ||
         (amount(deposit) !== undefined && amount(deposit) !== quote.standard.depositAmount)),
   );
 
+  /** What a per-day stay adds to the register body; nothing for a monthly resident. */
+  const stayBody = daily
+    ? {
+        checkOutDate: isoDay(checkOut),
+        // Only a rate that differs from Room types' is the desk's own (and needs the reason).
+        dailyRate: amount(dailyRate) !== quote?.standard?.dailyRate ? amount(dailyRate) : undefined,
+        stayType: "DAILY" as const,
+      }
+    : {};
+
   return {
-    admission, amount, billDeposit, changed, deposit, existing, moveIn, paidThrough, quote, reason, rent, reset,
-    roomId, roomTypeOptions: roomTypes.data?.roomTypes ?? [], roomType, rooms, setAdmission, setBillDeposit, setDeposit,
-    setExisting, setMoveIn, setPaidThrough, setReason, setRent, setRoomId, setRoomType, shown, total,
+    admission, amount, billDeposit, changed, checkOut, daily, dailyRate, deposit, existing, moveIn, paidThrough, perDay, quote,
+    reason, rent, reset, roomId, roomTypeOptions: roomTypes.data?.roomTypes ?? [], roomType, rooms, setAdmission,
+    setBillDeposit, setCheckOut, setDailyRate, setDeposit, setExisting, setMoveIn, setPaidThrough, setPerDay, setReason,
+    setRent, setRoomId, setRoomType, shown, stayBody, total,
   };
 }
 
@@ -242,6 +290,14 @@ export function IntakeTermsFields({ existingHint, lockExisting, terms: t }: { ex
         lock={lockExisting}
         onChange={t.setExisting}
       />
+      {t.existing ? null : (
+        <SwitchRow
+          checked={t.perDay}
+          hint={t.perDay ? "Billed by the night to the check-out day" : "Monthly rent"}
+          label="Per-day stay"
+          onChange={t.setPerDay}
+        />
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
@@ -274,9 +330,9 @@ export function IntakeTermsFields({ existingHint, lockExisting, terms: t }: { ex
       </div>
 
       <div className="space-y-1">
-        <span className="text-xs font-semibold">{t.existing ? "Rent paid up to" : "Moves in"}</span>
+        <span className="text-xs font-semibold">{t.existing ? "Rent paid up to" : t.daily ? "Checks in" : "Moves in"}</span>
         {t.existing ? <DayInput onChange={t.setPaidThrough} value={t.paidThrough} /> : <DayInput onChange={t.setMoveIn} value={t.moveIn} />}
-        {!t.existing ? (
+        {t.daily ? null : !t.existing ? (
           <p className="text-xs text-muted-foreground">A later day keeps them in To check in; rent starts that day.</p>
         ) : (
           <p className="text-xs text-muted-foreground">
@@ -285,10 +341,24 @@ export function IntakeTermsFields({ existingHint, lockExisting, terms: t }: { ex
         )}
       </div>
 
+      {t.daily ? (
+        <div className="space-y-1">
+          <span className="text-xs font-semibold">Checks out</span>
+          <DayInput onChange={t.setCheckOut} value={t.checkOut} />
+          <p className="text-xs text-muted-foreground">
+            {quote?.stay
+              ? `${nightsWord(quote.stay.nights)}${quote.stay.amount != null ? ` · ${rs(quote.stay.amount)} in all` : ""}. Same-day check-out is one night; a stay into next month is billed then.`
+              : "Same-day check-out is one night."}
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-3">
         {(
           [
-            ["Rent / month", t.rent, t.setRent, quote?.standard?.monthlyRent != null ? String(quote.standard.monthlyRent) : "Rate card"],
+            t.daily
+              ? (["Rate / night", t.dailyRate, t.setDailyRate, quote?.standard?.dailyRate != null ? String(quote.standard.dailyRate) : "Room types"] as const)
+              : (["Rent / month", t.rent, t.setRent, quote?.standard?.monthlyRent != null ? String(quote.standard.monthlyRent) : "Rate card"] as const),
             ["Deposit", t.deposit, t.setDeposit, quote?.standard ? String(quote.standard.depositAmount) : ""],
             ["Admission fee", t.admission, t.setAdmission, quote?.standard ? String(quote.standard.admissionFee) : ""],
           ] as const

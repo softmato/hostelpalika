@@ -2764,6 +2764,7 @@ type Report struct {
 	Bought float64
 	NextV  float64
 	HasTot bool
+	Hostel string // the first building in scope, for the letterhead
 }
 
 // ReportRow is one item's line of the report.
@@ -2901,7 +2902,11 @@ func (a *Admin) buildReport(ctx context.Context, s *storeActor, rng string) (*Re
 			scope = s.nameOf(s.mine[0])
 		}
 	}
-	return &Report{Out: ordered.Map{{Key: "bySupplier", Value: bySupplier}, {Key: "costPerResidentDay", Value: costPer}, {Key: "days", Value: days}, {Key: "from", Value: from}, {Key: "items", Value: itemsOut}, {Key: "label", Value: reportLabels[rng]}, {Key: "money", Value: money}, {Key: "nextPeriod", Value: next},
+	first := ""
+	if len(s.mine) > 0 {
+		first = s.mine[0]
+	}
+	return &Report{Hostel: first, Out: ordered.Map{{Key: "bySupplier", Value: bySupplier}, {Key: "costPerResidentDay", Value: costPer}, {Key: "days", Value: days}, {Key: "from", Value: from}, {Key: "items", Value: itemsOut}, {Key: "label", Value: reportLabels[rng]}, {Key: "money", Value: money}, {Key: "nextPeriod", Value: next},
 		{Key: "range", Value: rng}, {Key: "residents", Value: residentsTotal}, {Key: "scope", Value: scope}, {Key: "to", Value: to}, {Key: "totals", Value: totals}},
 		Rows: out, Label: reportLabels[rng], From: from, To: to, Next: next, Scope: scope, Money: money, Bought: bought, NextV: nextV, HasTot: money}, nil
 }
@@ -2942,6 +2947,7 @@ func (a *Admin) exportReport(c *gin.Context, r *Report, format string) {
 		months = bs.FormatPeriod(r.From) + " – " + bs.FormatPeriod(r.To)
 	}
 	report := export.Report{Columns: cols, Rows: rows, FilenamePrefix: "stock-report", Period: r.Label + " · " + months + " · " + r.Scope}
+	report.Head = export.HeadFor(c, r.Hostel)
 	if err := export.WriteReport(c.Writer, report, format, r.Scope, time.Now()); err != nil {
 		httpx.Fail(c, err)
 	}

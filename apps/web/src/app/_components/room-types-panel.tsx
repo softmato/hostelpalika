@@ -1,6 +1,6 @@
 "use client";
 
-import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/shared/constants/room-types";
 import { ImagePlus, Loader2, Pencil, Plus, Trash2 } from "@/components/icons";
 import { useCallback, useState, type ChangeEvent } from "react";
 
@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
+import type { ShortStaySettingsView } from "@/lib/bookings/booking.types";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { photosOfKind, resolveHostelPhotoUrls, type HostelPhoto } from "@/lib/hostel-photos";
 import { normalizeBedType } from "@/lib/finance/bed-type";
@@ -33,6 +34,8 @@ import type { RoomConfiguration } from "./core-portal-shared";
 /** Mirrors PHOTO_LIMITS.ROOM in hostel-profile.service — counted per room type. */
 const ROOM_PHOTO_LIMIT = 10;
 const ROOMS_URL = "/api/v1/hostel-admin/rooms";
+/** The per-day rates: one store with online short stays, so a unit's night costs the same either way. */
+const SHORT_STAYS_URL = "/api/v1/hostel-admin/bookings/short-stays";
 const INPUT = "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-brand-teal";
 const LABEL = "grid gap-1 text-xs font-semibold text-muted-foreground";
 
@@ -51,6 +54,9 @@ export function RoomTypesPanel() {
     { errorMessage: "Could not load room types." },
   );
   const layout = usePortalResource<{ tracking: boolean }>(ROOMS_URL);
+  // Absent for a login that cannot read it: the per-day rate field just does not show.
+  const shortStays = usePortalResource<ShortStaySettingsView>(SHORT_STAYS_URL);
+  const dailyRateOf = (roomType: string) => shortStays.data?.rooms.find((room) => room.roomType === roomType)?.dailyRate ?? null;
   const tracking = layout.data?.tracking ?? true;
   const configurations = profile.data?.hostel.roomConfigurations ?? [];
   const photos = profile.data?.hostel.photos ?? [];
@@ -77,6 +83,7 @@ export function RoomTypesPanel() {
               monthlyRent: config.monthlyRent,
               rooms: config.rooms,
               roomType: config.roomType,
+              unit: config.unit ?? false,
               vacantBeds: config.vacantBeds,
             })),
           }),
@@ -94,6 +101,33 @@ export function RoomTypesPanel() {
     },
     [layout, profile],
   );
+
+  /** Sets one type's per-day rate; the rest of the short-stay settings stay as they are. */
+  async function saveDailyRate(roomType: string, dailyRate: number | null) {
+    const settings = shortStays.data;
+    if (!settings) return true;
+
+    try {
+      await browserApi(SHORT_STAYS_URL, {
+        body: JSON.stringify({
+          enabled: settings.enabled,
+          minNights: settings.minNights,
+          rates: [
+            ...settings.rooms
+              .filter((room) => room.roomType !== roomType && room.dailyRate)
+              .map((room) => ({ dailyRate: room.dailyRate, roomType: room.roomType })),
+            ...(dailyRate ? [{ dailyRate, roomType }] : []),
+          ],
+        }),
+        method: "PUT",
+      });
+      await shortStays.refreshAsync();
+      return true;
+    } catch (error) {
+      toast.error({ description: error instanceof Error ? error.message : undefined, title: "Per-day rate not saved" });
+      return false;
+    }
+  }
 
   async function remove(config: RoomConfiguration) {
     const ok = await confirm({
@@ -121,7 +155,7 @@ export function RoomTypesPanel() {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="font-heading text-[15px] font-semibold text-foreground">Room types</h2>
-          <p className="text-[12.5px] text-muted-foreground">What a bed is — beds per room, rent and photos.</p>
+          <p className="text-[12.5px] text-muted-foreground">What a bed or a whole unit is — places, rent and photos.</p>
         </div>
         <Button disabled={busy} onClick={() => setAdding(true)} size="sm" type="button" variant="outline">
           <Plus className="size-3.5" />
@@ -147,6 +181,7 @@ export function RoomTypesPanel() {
             const own = photosOfKind(photos, "ROOM", config.roomType);
             const cover = own[0]?.url ?? resolveHostelPhotoUrls(photos, "ROOM", config.roomType)[0];
             const beds = config.rooms * config.bedsPerRoom;
+            const daily = dailyRateOf(config.roomType);
 
             return (
               <article className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-2.5" key={config.roomType}>
@@ -171,11 +206,14 @@ export function RoomTypesPanel() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{roomTypeLabel(config.roomType)}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {config.bedsPerRoom} {config.bedsPerRoom === 1 ? "bed" : "beds"} a room · {config.rooms}{" "}
-                    {config.rooms === 1 ? "room" : "rooms"} · {config.vacantBeds}/{beds} free
+                    {config.unit
+                      ? `Whole unit · ${config.rooms} ${config.rooms === 1 ? "unit" : "units"} · ${config.vacantBeds}/${beds} free`
+                      : `${config.bedsPerRoom} ${config.bedsPerRoom === 1 ? "bed" : "beds"} a room · ${config.rooms} ${config.rooms === 1 ? "room" : "rooms"} · ${config.vacantBeds}/${beds} free`}
                   </p>
-                  <p className={cn("text-xs font-semibold", config.monthlyRent ? "text-foreground" : "text-warning")}>
-                    {config.monthlyRent ? `${currency(config.monthlyRent)}/mo` : "Rent not set"}
+                  <p className={cn("text-xs font-semibold", config.monthlyRent || daily ? "text-foreground" : "text-warning")}>
+                    {[config.monthlyRent ? `${currency(config.monthlyRent)}/mo` : null, daily ? `${currency(daily)}/night` : null]
+                      .filter(Boolean)
+                      .join(" · ") || "Rent not set"}
                   </p>
                 </div>
                 <Button aria-label={`Edit ${roomTypeLabel(config.roomType)}`} onClick={() => setEditing(config)} size="icon" type="button" variant="ghost">
@@ -204,23 +242,24 @@ export function RoomTypesPanel() {
         <AddRoomTypeDialog
           busy={busy}
           existing={configurations.map((config) => config.roomType)}
-          onAdd={async (roomTypes) => {
+          onAdd={async (added) => {
             setAdding(false);
-            setPending(roomTypes);
+            setPending(added.map((item) => item.roomType));
             await save(
               [
                 ...configurations,
                 // Unpriced until the rate card prices it — zero is "not priced".
-                ...roomTypes.map((roomType) => ({
-                  bedsPerRoom: bedsForRoomType(roomType),
+                ...added.map(({ roomType, unit }) => ({
+                  bedsPerRoom: unit ? 1 : bedsForRoomType(roomType),
                   mealInclusion: "Included",
                   monthlyRent: 0,
                   rooms: 0,
                   roomType,
+                  unit,
                   vacantBeds: 0,
                 })),
               ],
-              roomTypes.length === 1 ? `${roomTypeLabel(roomTypes[0])} added.` : `${roomTypes.length} room types added.`,
+              added.length === 1 ? `${roomTypeLabel(added[0].roomType)} added.` : `${added.length} room types added.`,
             );
             // Saved or not (save toasts the failure), the list is the truth again.
             setPending([]);
@@ -239,17 +278,29 @@ export function RoomTypesPanel() {
               onSubmit={(event) => {
                 event.preventDefault();
                 const form = new FormData(event.currentTarget);
-                // Beds follow from the type's name; owners are never asked.
-                const bedsPerRoom = bedsForRoomType(editing.roomType);
+                const unit = form.get("unit") === "on";
+                // Beds follow from the type's name; owners are never asked. A whole unit is one place.
+                const bedsPerRoom = unit ? 1 : bedsForRoomType(editing.roomType);
                 const rooms = tracking ? editing.rooms : Number(form.get("rooms")) || 0;
                 const vacantBeds = tracking ? editing.vacantBeds : Math.min(Number(form.get("vacantBeds")) || 0, rooms * bedsPerRoom);
+                const typedRate = form.get("dailyRate");
+                const dailyRate = typedRate === null ? undefined : Number(typedRate) || null;
 
-                void save(
-                  configurations.map((config) =>
-                    config.roomType === editing.roomType ? { ...config, bedsPerRoom, rooms, vacantBeds } : config,
-                  ),
-                  `${roomTypeLabel(editing.roomType)} saved.`,
-                ).then((ok) => ok && setEditing(null));
+                void (async () => {
+                  if (dailyRate !== undefined && dailyRate !== dailyRateOf(editing.roomType) && !(await saveDailyRate(editing.roomType, dailyRate))) {
+                    return;
+                  }
+                  if (
+                    await save(
+                      configurations.map((config) =>
+                        config.roomType === editing.roomType ? { ...config, bedsPerRoom, rooms, unit, vacantBeds } : config,
+                      ),
+                      `${roomTypeLabel(editing.roomType)} saved.`,
+                    )
+                  ) {
+                    setEditing(null);
+                  }
+                })();
               }}
             >
               <DialogHeader>
@@ -258,6 +309,13 @@ export function RoomTypesPanel() {
                   {tracking ? "Rooms of this type are placed on the floors below." : "How many rooms, and how many beds are free now."}
                 </DialogDescription>
               </DialogHeader>
+              <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
+                <input className="mt-0.5 size-4 accent-primary" defaultChecked={Boolean(editing.unit)} name="unit" type="checkbox" />
+                <span>
+                  <span className="font-semibold text-foreground">Whole unit</span>
+                  <span className="block text-xs text-muted-foreground">Let to one resident — a studio, a BHK, a flat. One place a room.</span>
+                </span>
+              </label>
               <div className="grid grid-cols-2 gap-3">
                 {tracking ? null : (
                   <>
@@ -266,11 +324,26 @@ export function RoomTypesPanel() {
                       <input className={INPUT} defaultValue={editing.rooms} min={0} name="rooms" required type="number" />
                     </label>
                     <label className={LABEL}>
-                      Free beds
+                      Free places
                       <input className={INPUT} defaultValue={editing.vacantBeds} min={0} name="vacantBeds" required type="number" />
                     </label>
                   </>
                 )}
+                {shortStays.data ? (
+                  <label className={cn(LABEL, "col-span-2")}>
+                    Per-day rate (Rs a night)
+                    <input
+                      className={INPUT}
+                      defaultValue={dailyRateOf(editing.roomType) ?? ""}
+                      inputMode="numeric"
+                      min={0}
+                      name="dailyRate"
+                      placeholder="Blank = monthly only"
+                      type="number"
+                    />
+                    <span className="font-normal">For residents added as a per-day stay. Online short stays use it too.</span>
+                  </label>
+                ) : null}
               </div>
               <DialogFooter className="sm:justify-between">
                 <Button
@@ -314,7 +387,7 @@ function AddRoomTypeDialog({
   busy: boolean;
   existing: string[];
   /** Every type picked, in one save. */
-  onAdd: (roomTypes: string[]) => Promise<void>;
+  onAdd: (roomTypes: { roomType: string; unit: boolean }[]) => Promise<void>;
   onClose: () => void;
   tracking: boolean;
 }) {
@@ -334,9 +407,11 @@ function AddRoomTypeDialog({
     });
   };
   const choices = ROOM_TYPE_OPTIONS.filter((option) => !isTaken(option));
+  const unitChoices = UNIT_TYPE_OPTIONS.filter((option) => !isTaken(option));
   // Nothing is picked for the owner; they tap every type the hostel has.
   const [picked, setPicked] = useState<string[]>([]);
   const [custom, setCustom] = useState("");
+  const [customUnit, setCustomUnit] = useState(false);
   const other = custom.trim();
   const otherTaken = Boolean(other) && (isTaken(other) || picked.some((item) => item.toLowerCase() === other.toLowerCase()));
   const names = other && !otherTaken ? [...picked, other] : picked;
@@ -349,18 +424,20 @@ function AddRoomTypeDialog({
         <DialogHeader>
           <DialogTitle>Add room types</DialogTitle>
           <DialogDescription>
-            Pick every type you have. {tracking ? "Then add their rooms on a floor." : "Then set how many rooms each has."} Beds come from the name.
+            Pick every type you have. {tracking ? "Then add their rooms on a floor." : "Then set how many rooms each has."} Beds come from the name; a studio or BHK is one whole unit.
           </DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (names.length) void onAdd(names);
+            if (names.length) {
+              void onAdd(names.map((roomType) => ({ roomType, unit: UNIT_TYPE_OPTIONS.includes(roomType) || (roomType === other && customUnit) })));
+            }
           }}
         >
           <div className="flex flex-wrap gap-1.5">
-            {choices.map((option) => (
+            {[...choices, ...unitChoices].map((option) => (
               <button
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
@@ -382,10 +459,18 @@ function AddRoomTypeDialog({
               <span className={cn("font-normal", otherTaken && "text-destructive")}>
                 {otherTaken
                   ? "You already have this type."
-                  : `${bedsForRoomType(other)} ${bedsForRoomType(other) === 1 ? "bed" : "beds"} a room`}
+                  : customUnit
+                    ? "Whole unit — one place a room"
+                    : `${bedsForRoomType(other)} ${bedsForRoomType(other) === 1 ? "bed" : "beds"} a room`}
               </span>
             ) : null}
           </label>
+          {other ? (
+            <label className="flex items-center gap-2 text-xs font-semibold text-foreground">
+              <input checked={customUnit} className="size-4 accent-primary" onChange={(event) => setCustomUnit(event.target.checked)} type="checkbox" />
+              Whole unit, let to one resident
+            </label>
+          ) : null}
           <DialogFooter>
             <Button disabled={busy || !names.length} type="submit">
               {busy

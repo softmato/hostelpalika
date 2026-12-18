@@ -165,10 +165,8 @@ func (h *Hostel) SaveShortStays(ctx context.Context, hostel bson.ObjectID, in Sh
 		if room == nil {
 			return nil, bookingErr(`This hostel has no "`+rate.RoomType+`" room type.`, "ROOM_NOT_FOUND", http.StatusUnprocessableEntity)
 		}
-		if room.Floor == nil {
-			return nil, bookingErr("Set a monthly rent for "+email.RoomTypeLabel(room.RoomType)+" on the rate card first. The daily rate is checked against it.", "SHORT_STAY_ROOM_NOT_PRICED", http.StatusUnprocessableEntity)
-		}
-		if rate.DailyRate < *room.Floor {
+		// A per-day-only unit has no monthly rent, so no floor to check against.
+		if room.Floor != nil && rate.DailyRate < *room.Floor {
 			return nil, httpx.NewError(http.StatusUnprocessableEntity, "SHORT_STAY_RATE_TOO_LOW", email.RoomTypeLabel(room.RoomType)+" must be at least Rs "+money.GroupIN(*room.Floor)+" a night.",
 				ordered.Map{{Key: "floor", Value: *room.Floor}, {Key: "roomType", Value: room.RoomType}})
 		}

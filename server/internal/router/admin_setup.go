@@ -12,6 +12,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/hostelleave"
 	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/platform/maps"
+	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 )
 
@@ -26,7 +27,8 @@ func mountAdminSetup(v1 *gin.RouterGroup, s *shared) {
 	hostelAdmin := &hostels.Admin{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, Mail: s.Mail, Notify: s.Notify, Cache: s.Cache, Billing: plan, Outbound: s.Outbound,
 		FinanceKey: s.Cfg.Crypto.FinanceMasterKey, FinancePrev: s.Cfg.Crypto.FinanceMasterKeyPrev, PersonalKey: s.Cfg.Crypto.PersonalDataKey, RT: s.RT, Claims: s.Claims, Config: s.Config, R2: s.R2, BG: s.BG, Maps: maps.NewClient(s.Cfg.Google.MapsAPIKey, s.Cfg.AppURL)}
 	hostelAdmin.Register(v1)
-	s.Mail.Branding = hostelAdmin.BrandingFor // resident mail carries the hostel's branding
+	s.Mail.Branding = hostelAdmin.BrandingFor  // resident mail carries the hostel's branding
+	pdf.LetterheadFor = hostelAdmin.Letterhead // hostel documents carry its letterhead
 	(&hostelleave.Owner{Handler: &hostelleave.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, BG: s.BG, Mail: s.Mail, Audit: s.Audit, AppURL: s.AppURL, Public: s.Cache}, Notify: s.Notify, RT: s.RT, Cache: s.Cache,
 		HoldBounds: func(ctx context.Context) (int, int) {
 			ops := s.Config.OperationsTyped(ctx)

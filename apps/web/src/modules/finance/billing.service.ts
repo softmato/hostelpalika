@@ -10,12 +10,16 @@ import {
   billDayOf,
   billStart,
   computeInvoiceAmount,
+  discountRent,
   getEffectiveSchedule,
   listedRoomRates,
   notYetDue,
   periodBounds,
   residentPeriodBounds,
+  resolveBedType,
   resolveMonthlyCharge,
+  stayBasis,
+  stayNights,
 } from "@/modules/finance/fee-schedule.service";
 import type {
   BillableResident,
@@ -30,7 +34,7 @@ import { markKhataBilled, releaseKhata, unbilledKhata } from "@/modules/finance/
 import { fineDueDate, getLateFine } from "@/modules/finance/late-fine.service";
 import { paidBeforeJoining } from "@/modules/finance/paid-till";
 import { applyLeavesAfterBilling } from "@/modules/finance/resident-leave.service";
-import { sumAmounts } from "@/modules/finance/money";
+import { assertWholeRupees, sumAmounts } from "@/modules/finance/money";
 import { allocateMonthCode } from "@/modules/finance/reference-sequence.service";
 import { applyPendingFeeOffsQuietly } from "@/modules/offer-program/offer-program.service";
 import { HostelModel } from "@hostel/db/models/Hostel";
@@ -211,6 +215,8 @@ type BillingPlan = {
    * edit of the discount replaces that line instead of discounting a discounted rent.
    */
   concessionPercent: number;
+  /** The rent line's words when they are not "Monthly rent — …": a per-day stay's. */
+  description?: string;
   discount: number;
   feeScheduleId: Types.ObjectId | null;
   prorationBasis: string | null;
@@ -255,6 +261,14 @@ export function planBillingCycle(
     }
 
     try {
+      if (typeof resident.dailyRate === "number") {
+        const plan = planStay(resident, period, concession);
+
+        if ("reason" in plan) skipped.push(plan);
+        else plans.push(plan);
+        continue;
+      }
+
       const bounds = residentPeriodBounds(resident, period);
 
       if (notYetDue(resident, bounds, today)) {
@@ -324,6 +338,54 @@ export function planBillingCycle(
   }
 
   return { failures, plans, skipped };
+}
+
+/**
+ * A per-day resident's bill for `period` (docs/PLANS_BRANCHES_SHORT_STAYS.md
+ * Phase F): the nights inside the month × their frozen daily rate. `OVERRIDE`,
+ * so a rate-card change (`applyRentChange`) never re-prices a stay. The bill
+ * covers only those nights, so it falls due on the last of them.
+ */
+function planStay(
+  resident: BillableResidentRow,
+  period: string,
+  concession: { percentOff: number; reason: string | null },
+): BillingPlan | BillingSkip {
+  const residentId = resident._id.toString();
+  const bounds = periodBounds(period);
+  const stay = stayNights(resident, bounds);
+
+  if (!stay) {
+    const checkIn = billStart(resident);
+
+    return {
+      reason: checkIn && checkIn > bounds.lastDay ? "NOT_YET_RESIDENT" : resident.moveOutDate ? "ALREADY_MOVED_OUT" : "NO_BILLABLE_DAYS",
+      residentId,
+    };
+  }
+
+  const rate = assertWholeRupees(resident.dailyRate ?? 0, "daily rate");
+  const full = rate * stay.nights;
+
+  if (full <= 0) {
+    return { reason: "ZERO_CHARGE", residentId };
+  }
+
+  const discount = concession.percentOff > 0 ? full - discountRent(full, concession.percentOff) : 0;
+
+  return {
+    amount: full,
+    basis: "OVERRIDE",
+    bedType: resolveBedType(resident),
+    bounds: { ...bounds, lastDay: stay.to, start: stay.from },
+    concessionNote: discount > 0 ? concessionNote(concession.percentOff, concession.reason) : null,
+    concessionPercent: discount > 0 ? concession.percentOff : 0,
+    description: `Stay — Rs ${rate.toLocaleString("en-US")} a night`,
+    discount,
+    feeScheduleId: null,
+    prorationBasis: stayBasis(stay),
+    resident,
+  };
 }
 
 /**
@@ -532,7 +594,7 @@ export async function runBillingCycle(
                * a resident reads on their own bill; the description is snapshotted
                * at issue time precisely so it stays legible without a lookup.
                */
-              description: `Monthly rent — ${covers}`,
+              description: plan.description ?? `Monthly rent — ${covers}`,
               feeScheduleId: plan.feeScheduleId,
               prorationBasis: plan.prorationBasis ?? undefined,
             },

@@ -75,6 +75,8 @@ export type BillableResident = {
   roomType?: string | null;
   /** First day rent is owed when later than moving in (`Resident.billFrom`). */
   billFrom?: Date | null;
+  /** A per-day stay's rupees a night (`Resident.dailyRate`); null for a monthly resident. */
+  dailyRate?: number | null;
 };
 
 /** The day billing counts from: the later of moving in and `billFrom`. */
@@ -521,6 +523,41 @@ export function computeInvoiceAmount(
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export type StayNights = { from: Date; nights: number; to: Date };
+
+/**
+ * A per-day resident's nights inside a bill span (docs/PLANS_BRANCHES_SHORT_STAYS.md
+ * Phase F): from check-in to the night before check-out, both Nepal days. A
+ * same-day check-out is one night. With no check-out yet the span runs to its
+ * end; the restate cuts it when they leave. Null when no night falls inside.
+ *
+ * Go twin: `finance.StayNights`. Both are tested on the same cases.
+ */
+export function stayNights(
+  resident: Pick<BillableResident, "billFrom" | "moveInDate" | "moveOutDate">,
+  span: { lastDay: Date; start: Date },
+): StayNights | null {
+  const checkIn = billStart(resident);
+
+  if (!checkIn) return null;
+
+  const first = hostelCalendarDay(checkIn);
+  const out = resident.moveOutDate ? hostelCalendarDay(resident.moveOutDate) : null;
+  const lastNight = out ? new Date(Math.max(out.getTime() - MS_PER_DAY, first.getTime())) : span.lastDay;
+  const from = first > span.start ? first : span.start;
+  const to = lastNight < span.lastDay ? lastNight : span.lastDay;
+
+  return to < from ? null : { from, nights: countDaysInclusive(from, to), to };
+}
+
+/** `Poush 2-4 · 3 nights` — the stay line's explanation, as a rent line's days are. */
+export function stayBasis(stay: StayNights) {
+  const count = `${stay.nights} ${stay.nights === 1 ? "night" : "nights"}`;
+  const span = formatBsDayRange(stay.from, stay.to);
+
+  return span ? `${span} · ${count}` : count;
+}
 
 /** Calendar days from `from` to `to`, both included. */
 function countDaysInclusive(from: Date, to: Date) {

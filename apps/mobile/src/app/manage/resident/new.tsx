@@ -270,6 +270,11 @@ export default function NewResidentScreen() {
   const [charges, setCharges] = useState<Charges | null>(null);
   const [moveInDate, setMoveInDate] = useState(() => dayInputFromNow(0));
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("CALENDAR_MONTH");
+  // A per-day stay (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F): billed by the night to the check-out day.
+  const [perDay, setPerDay] = useState(false);
+  const [checkOutDate, setCheckOutDate] = useState(() => dayInputFromNow(1));
+  const [dailyRate, setDailyRate] = useState("");
+  const [rateReason, setRateReason] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -294,7 +299,18 @@ export default function NewResidentScreen() {
     [hostel.data],
   );
 
-  const quote = useIntakeQuote({ billingCycle, charges, moveInDate, referralCode, roomType });
+  const daily = perDay && !existing;
+  const quote = useIntakeQuote({
+    billingCycle,
+    charges,
+    moveInDate,
+    referralCode,
+    roomType,
+    stay: daily ? { checkOutDate, dailyRate } : null,
+  });
+  /** The desk's own rate: only when it differs from Room types' (and then it needs a reason). */
+  const typedRate = dailyRate.trim() === "" ? undefined : Math.max(0, Math.round(Number(dailyRate) || 0));
+  const ownRate = daily && typedRate !== undefined && typedRate !== (quote.data?.standard?.dailyRate ?? null) ? typedRate : undefined;
 
   const layoutQuery = roomsQuery.layout();
   const layout = useResource<RoomLayout>(layoutQuery.load, {
@@ -573,7 +589,10 @@ export default function NewResidentScreen() {
 
     try {
       result = await createResident({
-        ...(existing ? {} : { billingCycle }),
+        ...(existing || daily ? {} : { billingCycle }),
+        ...(daily
+          ? { checkOutDate: startOfDayIso(checkOutDate) ?? undefined, dailyRate: ownRate, stayType: "DAILY" as const }
+          : {}),
         email: person.email || undefined,
         firstName: person.firstName,
         lastName: person.lastName,
@@ -584,6 +603,7 @@ export default function NewResidentScreen() {
         roomType,
         ...(roomId ? { roomId } : {}),
         ...(charges ? { ...overridesOf(charges), feeReason: charges.reason } : {}),
+        ...(ownRate !== undefined ? { feeReason: charges?.reason || rateReason.trim() } : {}),
         /*
          * Always active; a check-in date still ahead is saved as "To check in" by the
          * server, which checks them in on the day. The intake screen used to carry a "Living here" toggle
@@ -682,6 +702,10 @@ export default function NewResidentScreen() {
     roomId,
     roomType,
     charges,
+    checkOutDate,
+    daily,
+    ownRate,
+    rateReason,
   ]);
 
   if (opening) {
@@ -875,6 +899,17 @@ export default function NewResidentScreen() {
             setPaidTill,
           }}
           billingCycle={billingCycle}
+          stay={{
+            checkOut: checkOutDate,
+            on: perDay,
+            rate: dailyRate,
+            reason: rateReason,
+            reasonNeeded: ownRate !== undefined && !charges?.reason,
+            setCheckOut: setCheckOutDate,
+            setOn: setPerDay,
+            setRate: setDailyRate,
+            setReason: setRateReason,
+          }}
           moveInDate={moveInDate}
           onChangeBillingCycle={setBillingCycle}
           onChangeMoveInDate={setMoveInDate}
@@ -1256,8 +1291,23 @@ type ExistingForm = {
   setPaidTill: (value: string) => void;
 };
 
+/** A per-day stay's fields on the terms step. */
+type StayForm = {
+  checkOut: string;
+  on: boolean;
+  rate: string;
+  reason: string;
+  /** The typed rate differs from Room types' and no charge reason covers it. */
+  reasonNeeded: boolean;
+  setCheckOut: (value: string) => void;
+  setOn: (value: boolean) => void;
+  setRate: (value: string) => void;
+  setReason: (value: string) => void;
+};
+
 function TermsStep({
   billingCycle,
+  stay,
   existing,
   loginEmail,
   moveInDate,
@@ -1276,6 +1326,7 @@ function TermsStep({
   charges,
 }: {
   billingCycle: BillingCycle;
+  stay: StayForm;
   existing: ExistingForm;
   /** The address their login opens on — said back big so a typo is caught before saving. Null on a scanned card. */
   loginEmail: string | null;
@@ -1295,6 +1346,7 @@ function TermsStep({
   charges: Charges | null;
 }) {
   const [feeOpen, setFeeOpen] = useState(false);
+  const daily = stay.on && !existing.on;
   /*
    * The move-in date said back in Nepali, under the field.
    *
@@ -1337,6 +1389,13 @@ function TermsStep({
           subtitle="Already living here? No joining fee, only what is unpaid."
           title="Add as existing resident"
         />
+        {existing.on ? null : (
+          <ListRow
+            right={<Toggle accessibilityLabel="Per-day stay" onChange={stay.setOn} value={stay.on} />}
+            subtitle="Billed by the night to a check-out day."
+            title="Per-day stay"
+          />
+        )}
       </Card>
 
       <View>
@@ -1384,7 +1443,43 @@ function TermsStep({
             />
           )}
 
-          {existing.on ? null : (
+          {daily ? (
+            <>
+              <Input
+                hint={
+                  quote.data?.stay
+                    ? `${nepaliDayLabel(stay.checkOut)} · ${quote.data.stay.nights} ${quote.data.stay.nights === 1 ? "night" : "nights"}`
+                    : nepaliDayLabel(stay.checkOut)
+                }
+                keyboardType="numbers-and-punctuation"
+                label="Checking out on"
+                onChangeText={stay.setCheckOut}
+                placeholder="YYYY-MM-DD"
+                value={stay.checkOut}
+              />
+              <Input
+                hint="Same-day check-out is one night."
+                keyboardType="number-pad"
+                label="Rate a night (NPR)"
+                onChangeText={(value) => stay.setRate(value.replace(/\D/g, ""))}
+                placeholder={
+                  quote.data?.standard?.dailyRate != null ? String(quote.data.standard.dailyRate) : "Set it under Room types, or type it"
+                }
+                value={stay.rate}
+              />
+              {stay.reasonNeeded ? (
+                <Input
+                  label="Why this rate?"
+                  maxLength={120}
+                  onChangeText={stay.setReason}
+                  placeholder="e.g. Long stay, relative"
+                  value={stay.reason}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {existing.on || daily ? null : (
             <View className="gap-2">
               <Text variant="label">Billing</Text>
               <Segmented
@@ -1625,11 +1720,32 @@ function MoneyCard({
     monthlyRent,
     referral,
     rentBasis,
+    stay,
   } = quote.data;
 
   return (
     <View className="gap-2">
       <Card padding="px-4 py-1">
+        {stay ? (
+          <>
+            <FactRow
+              label="Rate a night"
+              value={
+                stay.dailyRate === null ? (
+                  <Text className="text-right text-sm font-medium text-warning">Not priced yet</Text>
+                ) : (
+                  <Money value={stay.dailyRate} />
+                )
+              }
+            />
+            {stay.firstBill ? (
+              <FactRow
+                label={`This month · ${stay.firstBill.nights} ${stay.firstBill.nights === 1 ? "night" : "nights"}`}
+                value={<Money value={stay.firstBill.amount} />}
+              />
+            ) : null}
+          </>
+        ) : (
         <FactRow
           label="Monthly rent"
           value={
@@ -1642,6 +1758,7 @@ function MoneyCard({
             )
           }
         />
+        )}
         {/*
           The month they are actually walking into, directly under the month
           rate it is derived from.
@@ -1695,7 +1812,13 @@ function MoneyCard({
       </Card>
 
       <Text className="px-1 text-xs text-muted-foreground">
-        {firstMonth ? `${firstMonthNote(firstMonth)} ${rentBasisNote(rentBasis)}` : rentBasisNote(rentBasis)}
+        {stay
+          ? stay.amount !== null
+            ? `${stay.nights} ${stay.nights === 1 ? "night" : "nights"} · NPR ${stay.amount.toLocaleString("en-NP")} in all. A stay into next month is billed then.`
+            : "Set a rate a night under Room types, or type one above."
+          : firstMonth
+            ? `${firstMonthNote(firstMonth)} ${rentBasisNote(rentBasis)}`
+            : rentBasisNote(rentBasis)}
       </Text>
     </View>
   );
@@ -1743,12 +1866,15 @@ function useIntakeQuote({
   moveInDate,
   referralCode,
   roomType,
+  stay,
 }: {
   billingCycle: BillingCycle;
   charges: Charges | null;
   moveInDate: string;
   referralCode: string;
   roomType: string | null;
+  /** A per-day stay's check-out day and typed rate; null for a monthly resident. */
+  stay: { checkOutDate: string; dailyRate: string } | null;
 }) {
   /* `quote: null` is a settled failure, not an absent answer — the difference
      between "the rate card could not be read" and "still reading". */
@@ -1758,7 +1884,7 @@ function useIntakeQuote({
   } | null>(null);
 
   const key = roomType
-    ? [roomType, moveInDate, billingCycle, referralCode.trim().toUpperCase(), JSON.stringify(charges ?? {})].join("|")
+    ? [roomType, moveInDate, billingCycle, referralCode.trim().toUpperCase(), JSON.stringify(charges ?? {}), JSON.stringify(stay)].join("|")
     : null;
 
   useEffect(() => {
@@ -1774,6 +1900,13 @@ function useIntakeQuote({
         moveInDate: startOfDayIso(moveInDate) ?? undefined,
         referralCode: referralCode.trim() || undefined,
         roomType,
+        ...(stay
+          ? {
+              checkOutDate: startOfDayIso(stay.checkOutDate) ?? undefined,
+              dailyRate: stay.dailyRate.trim() ? Number(stay.dailyRate) : undefined,
+              stayType: "DAILY" as const,
+            }
+          : {}),
       })
         .then((quote) => {
           if (live) {
@@ -1793,6 +1926,8 @@ function useIntakeQuote({
       live = false;
       clearTimeout(timer);
     };
+    // `key` carries `stay`; the object itself is new every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [billingCycle, charges, key, moveInDate, referralCode, roomType]);
 
   const settled = answer?.key === key;

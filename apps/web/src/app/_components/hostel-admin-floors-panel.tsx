@@ -548,7 +548,7 @@ export function FloorsPanel() {
         body: JSON.stringify({
           roomConfigurations: configs.map((config) => {
             if (config.roomType !== roomType) return config;
-            const bedsPerRoom = bedsForRoomType(config.roomType);
+            const bedsPerRoom = config.unit ? 1 : bedsForRoomType(config.roomType);
             // Beds already taken stay taken; the rest are free.
             const used = Math.max(0, config.rooms * config.bedsPerRoom - config.vacantBeds);
             return { ...config, bedsPerRoom, rooms: count, vacantBeds: Math.max(0, count * bedsPerRoom - used) };
@@ -572,7 +572,7 @@ export function FloorsPanel() {
   const totals = data.tracking
     ? { beds: rooms.reduce((sum, room) => sum + room.beds, 0), free: rooms.reduce((sum, room) => sum + room.free, 0), rooms: rooms.length }
     : {
-        beds: configs.reduce((sum, config) => sum + config.rooms * bedsForRoomType(config.roomType), 0),
+        beds: configs.reduce((sum, config) => sum + config.rooms * (config.unit ? 1 : bedsForRoomType(config.roomType)), 0),
         free: configs.reduce((sum, config) => sum + config.vacantBeds, 0),
         rooms: configs.reduce((sum, config) => sum + config.rooms, 0),
       };

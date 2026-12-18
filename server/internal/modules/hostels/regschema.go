@@ -71,6 +71,9 @@ type RoomCfg struct {
 	Rooms       float64
 	RoomType    string
 	Vacant      float64
+	// Unit is a whole unit let to one resident (studio, 1 BHK, apartment):
+	// one place per room. nil = the form did not say.
+	Unit *bool
 }
 
 type Applicant struct {
@@ -405,6 +408,9 @@ func parseCreateBase(f *valid.Form, in *Reg, branch, owner bool) {
 			r.RoomType, _ = s.Str("roomType", valid.S{Trim: true, Min: 1, Max: 80})
 			zero := 0.0
 			r.Vacant, _ = s.Num("vacantBeds", valid.N{Coerce: true, Int: true, Min: nonneg(), Default: &zero})
+			if u, ok := s.Bool("unit", true, nil); ok && s.Present("unit") {
+				r.Unit = &u
+			}
 			in.Rooms = append(in.Rooms, r)
 		})
 		f.Size("roomConfigurations", len(items), 0, 30, "", false)

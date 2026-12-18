@@ -149,7 +149,8 @@ export class ApiBreaker {
       cache: "no-store",
       credentials: "omit",
       signal: timeoutSignal(PROBE_TIMEOUT_MS),
-    })
+      // `cache` is browser/RN fetch; Node's RequestInit type lacks it, Node ignores it.
+    } as RequestInit)
       .then((response) => response.ok, () => false)
       .finally(() => {
         this.lastProbe = this.now();

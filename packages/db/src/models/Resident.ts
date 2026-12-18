@@ -141,6 +141,13 @@ const residentSchema = new Schema(
      */
     stayEndsAt: { type: Date, default: null },
     /**
+     * A per-day stay admitted at the desk (docs/PLANS_BRANCHES_SHORT_STAYS.md
+     * Phase F): rupees a night, frozen at intake. Non-null means every bill is
+     * the nights inside it × this rate, never a month's rent. Their check-out is
+     * the leaving day (`leavingOn` / `moveOutDate`). Null for everyone else.
+     */
+    dailyRate: { min: 0, default: null, type: Number },
+    /**
      * The day they left. Billing has always read this (a resident leaving on the
      * 8th owes eight days) but it was never in the schema, so every move-out
      * wrote nothing and the leaving month was never worked out.

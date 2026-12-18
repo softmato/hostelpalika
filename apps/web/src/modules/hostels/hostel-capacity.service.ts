@@ -25,6 +25,8 @@ export type RoomConfiguration = {
   monthlyRent?: number;
   rooms?: number;
   roomType: string;
+  /** A whole unit let as one (Phase F). */
+  unit?: boolean;
   vacantBeds?: number;
 };
 

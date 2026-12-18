@@ -3,6 +3,32 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Resident edit history; hostel documents under the hostel's letterhead] — 2026-12-18
+
+### Added (Go and TS)
+- `GET /hostel-admin/residents/:id/history`: every staff edit of a resident and every change a
+  resident makes to their own ID card (photo, scans, signature, card fields), old → new, sealed with
+  the personal-data key in `residenthistories`. Old card files stay readable to that hostel's staff
+  through the history row. Run `indexes` once for the new collection.
+- `GET /hostel-admin/finance/invoices/:id/pdf` (viewPayments) and `GET /resident/finance/invoices/:id/pdf`:
+  the bill — lines, what is left on earlier months, total due, pay-by day. Web Payments row and
+  track sheet, and the app's collect sheet, have Download bill.
+
+### Changed (Go)
+- Receipt, bill, resident statement, hostel statement / overall PDFs and table reports (payments,
+  residents, occupancy, complaints, inventory) print under the hostel's letterhead: name, address,
+  phone, and with Custom Branding its logo and theme colour (`pdf.Letterhead`,
+  `hostels.Admin.Letterhead`). HostelPalika appears only in the footer ("Issued by HostelPalika on
+  behalf of …"). This reverses the earlier "no hostel logo on PDFs" rule (owner, 2026-12-18). The
+  money receipt follows the hostel's paper receipt book (A5, receipt number 0042 large, ruled lines,
+  bill total / paid now / still due, Cash / Online / Cheque, stamp, received-by). TS keeps the
+  previous layout as the standby.
+- New library: `github.com/go-text/typesetting` (HarfBuzz port) shapes Devanagari so a Nepali name
+  prints correctly; Inter and Mukta fonts are embedded in `platform/pdf/fonts`. fpdf cannot shape
+  Devanagari on its own.
+- `pdf.Doc.RoundRect` draws its own path: fpdf's `RoundedRect` leaves a graphics state open, which
+  tilted everything drawn after a rotated stamp.
+
 ## [A resident who signed up as an owner by mistake] — 2026-12-18
 
 ### Fixed (Go and TS)

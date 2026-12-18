@@ -62,7 +62,7 @@ import {
 import { MonthField, MonthPicker, type PeriodRow } from "./hostel-admin-month-picker";
 import { ProofReviewModal } from "./hostel-admin-proof-review-modal";
 import { HostelAdminReviewQueue } from "./hostel-admin-review-queue";
-import { ResidentPaymentTrackSheet, unpaidFine, useWaiveFine } from "./hostel-admin-resident-payment-track";
+import { downloadBill, ResidentPaymentTrackSheet, unpaidFine, useWaiveFine } from "./hostel-admin-resident-payment-track";
 import {
   DataTable,
   EmptyInline,
@@ -1322,6 +1322,21 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                               variant="outline"
                             >
                               {billingResidentId === row.resident.id ? "Billing…" : "Bill now"}
+                            </Button>
+                          ) : null}
+                          {row.payment?.id ? (
+                            <Button
+                              className="ml-2 h-7 px-2.5 text-xs"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                downloadBill(row.payment!.id, `${name} ${monthLabel(month)}`);
+                              }}
+                              onKeyDown={(event) => event.stopPropagation()}
+                              size="sm"
+                              type="button"
+                              variant="outline"
+                            >
+                              Bill
                             </Button>
                           ) : null}
                           {!row.payment && row.notBilled?.amount ? (

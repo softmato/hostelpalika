@@ -546,20 +546,26 @@ func (a *Assets) residentCardFile(c *gin.Context, row *assetRow, hostels []strin
 	if row.OwnerID == nil || len(hostels) == 0 {
 		return false, nil
 	}
-	err := a.DB.Collection("userresidentprofiles").FindOne(c, bson.D{{Key: "userId", Value: *row.OwnerID}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
-		{Key: "$or", Value: bson.A{bson.D{{Key: "photoAssetId", Value: row.ID}}, bson.D{{Key: "signatureAssetId", Value: row.ID}}, bson.D{{Key: "idDocumentAssetId", Value: row.ID}}}}},
-		options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
-	if err == mongo.ErrNoDocuments {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
 	ids := bson.A{}
 	for _, h := range hostels {
 		if oid, err := bson.ObjectIDFromHex(h); err == nil {
 			ids = append(ids, oid)
 		}
+	}
+	err := a.DB.Collection("userresidentprofiles").FindOne(c, bson.D{{Key: "userId", Value: *row.OwnerID}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
+		{Key: "$or", Value: bson.A{bson.D{{Key: "photoAssetId", Value: row.ID}}, bson.D{{Key: "signatureAssetId", Value: row.ID}}, bson.D{{Key: "idDocumentAssetId", Value: row.ID}}}}},
+		options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+	if err == mongo.ErrNoDocuments {
+		// A file they have since replaced stays open to a hostel whose history holds it.
+		err = a.DB.Collection("residenthistories").FindOne(c, bson.D{{Key: "assetIds", Value: row.ID}, {Key: "hostelId", Value: bson.D{{Key: "$in", Value: ids}}}},
+			options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+		if err == mongo.ErrNoDocuments {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	if err != nil {
+		return false, err
 	}
 	err = a.DB.Collection("residents").FindOne(c, bson.D{{Key: "userId", Value: *row.OwnerID}, {Key: "hostelId", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}},
 		options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()

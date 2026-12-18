@@ -92,6 +92,7 @@ import {
 import { ResidentDaysAway } from "./money-rules-panel";
 import { IntakeTermsFields, isoDay, rs, useIntakeTerms } from "./intake-terms";
 import { ResidentMoveOutDialog } from "./resident-move-out-dialog";
+import { ResidentHistorySection } from "./resident-history-section";
 import { ADMISSION_FORMS_URL, FormQrDialog, type AdmissionForm } from "./admission-forms-panel";
 import { SubmittedPanel } from "./submitted-panel";
 import {
@@ -1101,6 +1102,8 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
               : {}),
             billDeposit: terms.billDeposit,
             billingCycle: optionalField(form, "billingCycle"),
+            // A per-day stay: its check-out day and, when typed, its own rate.
+            ...terms.stayBody,
             email: optionalField(form, "email"),
             firstName: field(form, "firstName"),
             lastName: field(form, "lastName"),
@@ -1544,10 +1547,13 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                 <IntakeTermsFields terms={terms} />
                 {!livesHere ? (
                   <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-                    <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
-                      <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
-                      <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
-                    </FormSelect>
+                    {/* A per-day stay is billed by the night in each month, never on a cycle. */}
+                    {terms.daily ? null : (
+                      <FormSelect defaultValue="CALENDAR_MONTH" label="Billing" name="billingCycle">
+                        <option value="CALENDAR_MONTH">Calendar month — to the month end, then each month</option>
+                        <option value="SAME_DAY">Same day each month — check-in day to that day next month</option>
+                      </FormSelect>
+                    )}
                     {/* Optional: credits the resident whose code brought this person
                         in. A wrong code is rejected before the bed is taken. */}
                     <FormInput label="Referral code" name="referralCode" placeholder="Optional" />
@@ -1940,9 +1946,11 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">Monthly fee</dt>
+                      <dt className="text-muted-foreground">{selectedResident.dailyRate != null ? "Per-day stay" : "Monthly fee"}</dt>
                       <dd className="font-medium text-foreground">
-                        {selectedResident.monthlyRent != null ? (
+                        {selectedResident.dailyRate != null ? (
+                          `${currency(selectedResident.dailyRate)} a night`
+                        ) : selectedResident.monthlyRent != null ? (
                           currency(selectedResident.monthlyRent)
                         ) : (
                           <span className="font-normal text-muted-foreground">No rent set for this room type</span>
@@ -1957,7 +1965,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                     ) : null}
                     {selectedResident.leavingOn ? (
                       <div className="flex justify-between gap-3">
-                        <dt className="text-muted-foreground">Leaving on</dt>
+                        <dt className="text-muted-foreground">{selectedResident.dailyRate != null ? "Checks out" : "Leaving on"}</dt>
                         <dd className="font-medium text-foreground">
                           {formatHostelDate(selectedResident.leavingOn)}
                           {selectedResident.leavingReason ? ` · ${selectedResident.leavingReason}` : ""}
@@ -2055,6 +2063,10 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                   emergencyContacts.length === 0 ? (
                     <EmptyInline label="This resident has not added an emergency contact yet." />
                   ) : null}
+                </PanelSection>
+
+                <PanelSection title="Changes">
+                  <ResidentHistorySection key={selectedResident.id} residentId={selectedResident.id} />
                 </PanelSection>
 
                 <Button

@@ -7,7 +7,7 @@ import { bsPeriodBounds, hostelPeriodOf, isBsPeriod } from "@/lib/hostel-day";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { listResidentInvoices } from "@/modules/finance/ledger-read.service";
-import { renderReceiptPdf, renderStatementPdf, roomLabel } from "@/modules/finance/receipt-pdf";
+import { renderBillPdf, renderReceiptPdf, renderStatementPdf, roomLabel } from "@/modules/finance/receipt-pdf";
 import {
   maskedName,
   newCertificationCode,
@@ -368,6 +368,75 @@ export async function renderStatementForResident(scope: {
       status: invoice.status,
     })),
   });
+}
+
+/**
+ * One invoice as the resident's bill, with what is still open on their earlier
+ * bills (Go: finance.renderBill). Outside the scope reads as missing.
+ */
+export async function renderBillById(
+  invoiceId: string,
+  scope: { hostelIds?: string[]; residentId?: Types.ObjectId | string },
+): Promise<{ bytes: Uint8Array; filename: string }> {
+  await connectToDatabase();
+  const missing = () => new FinanceServiceError("Bill was not found.", "INVOICE_NOT_FOUND");
+  if (!/^[a-f\d]{24}$/i.test(invoiceId)) throw missing();
+
+  const filter: Record<string, unknown> = { _id: invoiceId, status: { $ne: "VOID" } };
+  if (scope.residentId) filter.residentId = scope.residentId;
+  if (scope.hostelIds) filter.hostelId = { $in: scope.hostelIds };
+  const invoice = await InvoiceModel.findOne(filter)
+    .select("createdAt hostelId issuedAt period referenceCode residentId")
+    .lean<{
+      createdAt?: Date;
+      hostelId: Types.ObjectId;
+      issuedAt?: Date;
+      period?: string | null;
+      referenceCode?: string | null;
+      residentId?: Types.ObjectId | null;
+    } | null>();
+  if (!invoice?.residentId) throw missing();
+  const period = invoice.period ?? null;
+
+  const [hostel, resident, bills] = await Promise.all([
+    HostelModel.findOne({ _id: invoice.hostelId }).select("name").lean<{ name?: string } | null>(),
+    ResidentModel.findOne({ _id: invoice.residentId })
+      .select("firstName lastName roomNumber roomType")
+      .lean<{ firstName?: string; lastName?: string; roomNumber?: string | null; roomType?: string } | null>(),
+    listResidentInvoices({ hostelId: invoice.hostelId, residentId: invoice.residentId }),
+  ]);
+  const bill = bills.find((entry) => entry.id === invoiceId);
+  if (!bill) throw missing();
+
+  const older = period
+    ? bills
+        .filter(
+          (entry) =>
+            entry.id !== bill.id &&
+            entry.period !== null &&
+            entry.period < period &&
+            entry.status !== "PAID" &&
+            entry.status !== "WRITTEN_OFF" &&
+            entry.dueAmount > entry.paidAmount,
+        )
+        .sort((a, b) => String(a.period).localeCompare(String(b.period)))
+    : [];
+
+  const bytes = await renderBillPdf({
+    dueDate: bill.dueDate ?? null,
+    hostelName: hostel?.name ?? "Hostel",
+    issuedAt: invoice.issuedAt ?? invoice.createdAt ?? new Date(),
+    lines: (bill.lines ?? []).map(({ amount, description }) => ({ amount, description })),
+    older: older.reduce((sum, entry) => sum + entry.dueAmount - entry.paidAmount, 0),
+    olderLabel: older.map((entry) => monthLabel(String(entry.period)).replace(/ BS$/, "")).join(", "),
+    paid: bill.paidAmount,
+    referenceCode: invoice.referenceCode ?? null,
+    residentName: [resident?.firstName, resident?.lastName].filter(Boolean).join(" ") || "Resident",
+    room: roomLabel(resident?.roomNumber, resident?.roomType),
+    total: bill.dueAmount,
+  });
+
+  return { bytes, filename: invoice.referenceCode ? `bill-${invoice.referenceCode}` : `bill-${invoiceId}` };
 }
 
 /**

@@ -12,7 +12,8 @@ import type { ShortStaySettingsView } from "@/lib/bookings/booking.types";
 /**
  * Short stays on **Bookings → Settings**: on or off, the fewest nights, and a
  * daily rate per room type that may not go below its floor (monthly ÷ 30 plus
- * the platform's markup). The guest pays us upfront; the hostel's share is
+ * the platform's markup); a per-day-only unit has no monthly rent, so no floor.
+ * The same rates price a per-day stay added at the desk. The guest pays us upfront; the hostel's share is
  * paid out at check-in.
  */
 
@@ -63,12 +64,11 @@ function ShortStaysForm({ settings }: { settings: ShortStaySettingsView }) {
               <span className="block text-xs text-muted-foreground">
                 {room.floor && room.monthlyRent
                   ? `${rupees(room.monthlyRent)} a month · at least ${rupees(room.floor)} a night`
-                  : "Set a monthly rent on the rate card first"}
+                  : "No monthly rent · per-day only"}
               </span>
             </span>
             <input
               className={FIELD}
-              disabled={!room.floor}
               inputMode="numeric"
               min={room.floor ?? 1}
               onChange={(event) => setRates((current) => ({ ...current, [room.roomType]: event.target.value }))}

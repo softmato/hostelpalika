@@ -74,8 +74,40 @@ func (s *Service) FormLink(ctx context.Context, hostel bson.ObjectID, p *authz.P
 	if d, err := qr.DataURL(url, qr.Options{Width: 480, Margin: 1, SetMargin: true}); err == nil {
 		qrData = d
 	}
-	return ordered.Map{{Key: "enabled", Value: l.Enabled}, {Key: "guardianDocRequired", Value: l.GuardianDocRequired}, {Key: "hostelName", Value: s.hostelNameOr(ctx, hostel, "")},
-		{Key: "qrDataUrl", Value: qrData}, {Key: "url", Value: url}}, nil
+	var h struct {
+		Name     string `bson:"name"`
+		Contact  struct{ Phone string `bson:"phone"` } `bson:"contact"`
+		Location struct{ Address, Area, City string } `bson:"location"`
+	}
+	_ = s.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: hostel}}, options.FindOne().SetProjection(bson.D{
+		{Key: "name", Value: 1}, {Key: "contact.phone", Value: 1}, {Key: "location.address", Value: 1}, {Key: "location.area", Value: 1}, {Key: "location.city", Value: 1}})).Decode(&h)
+	address := h.Location.Address
+	if address == "" {
+		address = joinNonEmpty(", ", h.Location.Area, h.Location.City)
+	}
+	// The printed card: the hostel's own logo only when it has one (Custom Branding).
+	var logo any
+	if s.Mail != nil && s.Mail.Branding != nil {
+		if b := s.Mail.Branding(ctx, hostel.Hex()); b != nil && b.LogoURL != "" {
+			logo = b.LogoURL
+		}
+	}
+	return ordered.Map{{Key: "address", Value: address}, {Key: "enabled", Value: l.Enabled}, {Key: "guardianDocRequired", Value: l.GuardianDocRequired}, {Key: "hostelName", Value: h.Name},
+		{Key: "logoUrl", Value: logo}, {Key: "phone", Value: h.Contact.Phone}, {Key: "qrDataUrl", Value: qrData}, {Key: "url", Value: url}}, nil
+}
+
+func joinNonEmpty(sep string, parts ...string) string {
+	out := ""
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		if out != "" {
+			out += sep
+		}
+		out += p
+	}
+	return out
 }
 
 func (s *Service) hostelNameOr(ctx context.Context, hostel bson.ObjectID, def string) string {

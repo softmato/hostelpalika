@@ -24,6 +24,7 @@
  *    independently and say "not yours" rather than rendering empty.
  */
 
+import type { ResidentHistoryEntry } from "@hostel/constants/resident-history";
 import { api } from "@/lib/api";
 import type { AdminSubscription } from "@/lib/admin-api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
@@ -43,6 +44,8 @@ export type RoomConfiguration = {
   monthlyRent?: number;
   rooms: number;
   roomType: string;
+  /** A whole unit let to one resident (studio, BHK): one place a room. */
+  unit?: boolean;
   vacantBeds: number;
 };
 
@@ -990,6 +993,11 @@ export async function getPerformanceReport(month?: string) {
   return unwrap(response).report;
 }
 
+/** A resident's bill as the hostel prints it. Relative to `API_BASE_URL`, for `downloadToDevice`. */
+export function billPdfPath(invoiceId: string) {
+  return `/api/v1/hostel-admin/finance/invoices/${invoiceId}/pdf`;
+}
+
 /** Where `downloadToDevice` fetches the PDF from. Relative to `API_BASE_URL`. */
 export function performanceReportPdfPath(month: string) {
   return `/api/v1/hostel-admin/reports/performance/pdf?month=${encodeURIComponent(month)}`;
@@ -1537,9 +1545,9 @@ export type HostelLeaveOverview = {
   blockers: { code: string; message: string }[];
   branches: { id: string; name: string }[];
   canLeave: boolean;
-  hold: { max: number; min: number };
   /** An empty draft: someone took the owner's form by mistake and can take it back. */
   canUndoSignup: boolean;
+  hold: { max: number; min: number };
   hostel: { id: string; isBranch: boolean; name: string };
   request: { holdDays: number; reason: string; requestedAt: string } | null;
 };
@@ -1556,12 +1564,12 @@ export async function cancelHostelLeave() {
   await api.delete("/hostel-admin/leave");
 }
 
-/* -------------------------------------------------------------------------- */
 /** The empty draft goes and the account is a plain one again. */
 export async function undoHostelSignup() {
   await api.post("/hostel-admin/leave/undo-signup");
 }
 
+/* -------------------------------------------------------------------------- */
 /* Residents — intake, the record, and the two ends of a stay                 */
 /* -------------------------------------------------------------------------- */
 
@@ -1633,6 +1641,8 @@ export type ManagedResident = {
   specialFee?: { amount: number; reason: string } | null;
   /** What they are billed a month: special fee, else this month's rate card; null when neither prices it. Absent from older APIs. */
   monthlyRent?: number | null;
+  /** A per-day stay's rate a night (Phase F); null for a monthly resident. Absent from older APIs. */
+  dailyRate?: number | null;
   /** The numbered room, when the hostel keeps floors and rooms. */
   floor?: number | null;
   roomId?: string | null;
@@ -1737,7 +1747,7 @@ export type ResidentIntakeResult = {
  * billed nothing. A negotiated rate is an override, set on the resident's own
  * screen where a reason is recorded with it.
  */
-export async function createResident(input: ChargeOverrides & {
+export async function createResident(input: ChargeOverrides & StayInput & {
   billingCycle?: "CALENDAR_MONTH" | "SAME_DAY";
   /** False records the deposit as collected without billing it. Default true. */
   billDeposit?: boolean;
@@ -1959,9 +1969,29 @@ export type IntakeQuote = {
    */
   rentDue?: { amount: number; dayRange: string | null; label: string; period: string; prorated: boolean }[];
   /** The rate card's own figures, before anything set for this resident. */
-  standard?: { admissionFee: number; depositAmount: number; formFee: number; monthlyRent: number | null };
+  standard?: { admissionFee: number; dailyRate?: number | null; depositAmount: number; formFee: number; monthlyRent: number | null };
   /** The room type's normal rent, when a special fee replaced it. */
   standardRent?: number | null;
+  /** Asked with `stayType: "DAILY"`: the nights to the check-out day and what they cost. */
+  stay?: {
+    amount: number | null;
+    dailyRate: number | null;
+    dayRange: string | null;
+    firstBill: { amount: number; dayRange: string | null; nights: number; period: string } | null;
+    nights: number;
+    standardDailyRate: number | null;
+  };
+};
+
+/**
+ * A per-day stay (docs/PLANS_BRANCHES_SHORT_STAYS.md Phase F): billed by the
+ * night to `checkOutDate` (`YYYY-MM-DD`). `dailyRate` is the desk's own rate —
+ * an override, so it needs `feeReason`; left out, Room types' rate is used.
+ */
+export type StayInput = {
+  checkOutDate?: string;
+  dailyRate?: number;
+  stayType?: "MONTHLY" | "DAILY";
 };
 
 /**
@@ -1976,7 +2006,7 @@ export type ChargeOverrides = {
   monthlyFee?: number;
 };
 
-export async function getIntakeQuote(input: ChargeOverrides & {
+export async function getIntakeQuote(input: ChargeOverrides & StayInput & {
   billingCycle?: "CALENDAR_MONTH" | "SAME_DAY";
   /** ISO. Decides which rate card is in force. */
   moveInDate?: string;
@@ -2071,6 +2101,13 @@ export async function listResidentContacts(id: string) {
   >(`/hostel-admin/residents/${id}/contacts`);
 
   return unwrap(response);
+}
+
+/** Every change to what the hostel holds on them, old value kept (Go history.go). */
+export async function listResidentHistory(id: string) {
+  const response = await api.get<ApiEnvelope<{ history: ResidentHistoryEntry[] }>>(`/hostel-admin/residents/${id}/history`);
+
+  return unwrap(response).history;
 }
 
 export async function addResidentGuardian(

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hostel documents — design for approval</title>
+<style>
+@font-face{font-family:Inter;src:url(../../../server/internal/platform/idcard/fonts/Inter-Medium.ttf);font-weight:400 500}
+@font-face{font-family:Inter;src:url(../../../server/internal/platform/idcard/fonts/Inter-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../server/internal/platform/idcard/fonts/Inter-Bold.ttf);font-weight:700}
+@font-face{font-family:Inter;src:url(../../../server/internal/platform/idcard/fonts/Inter-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:Mukta;src:url(../../../marketing/video/demo-film/assets/fonts/Mukta-Medium.ttf);font-weight:400 500}
+@font-face{font-family:Mukta;src:url(../../../marketing/video/demo-film/assets/fonts/Mukta-Bold.ttf);font-weight:600 800}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#d9dcdf;font-family:Inter,Mukta,sans-serif;color:#15181c;padding:40px 24px 80px}
+h1.lab{font:700 15px Inter;letter-spacing:.06em;text-transform:uppercase;color:#4a5058;margin:48px auto 14px;max-width:1123px}
+h1.lab span{font-weight:500;text-transform:none;letter-spacing:0;color:#6b727b}
+.row{display:flex;gap:32px;flex-wrap:wrap;justify-content:center;max-width:1240px;margin:0 auto}
+.page{flex:none;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);position:relative;display:flex;flex-direction:column;overflow:hidden}
+.a5l{width:794px;height:559px;padding:34px 40px 26px}
+.a5p{width:559px;height:794px;padding:34px 36px 26px}
+.a4p{width:794px;height:1123px;padding:44px 48px 32px}
+.a4l{width:1123px;height:794px;padding:38px 48px 28px}
+/* theme */
+.t-himal{--a:#1d5fd6;--deep:#1748a8;--soft:#e8effc}
+.t-palika{--a:#0a8a4b;--deep:#046b48;--soft:#e7f4ec}
+/* header */
+.hd{display:flex;align-items:center;gap:16px;padding-bottom:16px;border-bottom:2.5px solid var(--a)}
+.logo{width:56px;height:56px;flex:none}
+.mono{width:56px;height:56px;border-radius:12px;background:var(--a);color:#fff;font:800 22px Inter;display:grid;place-items:center;flex:none}
+.hn{flex:1;min-width:0}
+.hn b{display:block;font:800 25px/1.1 Inter;color:var(--deep);letter-spacing:-.01em}
+.hn small{display:block;font:500 11.5px/1.5 Inter;color:#4a5058;margin-top:4px}
+.pill{background:var(--a);color:#fff;font:700 12px Inter;letter-spacing:.14em;padding:8px 16px;border-radius:999px;white-space:nowrap}
+/* receipt body */
+.meta{display:flex;justify-content:space-between;align-items:flex-end;margin:18px 0 10px}
+.no{font:500 11px Inter;color:#6b727b;text-transform:uppercase;letter-spacing:.08em}
+.no b{display:block;font:800 30px/1 Inter;color:var(--a);letter-spacing:.02em;margin-top:4px}
+.no i{display:block;font:500 10.5px Inter;font-style:normal;color:#8a9098;margin-top:4px;letter-spacing:0;text-transform:none}
+.dt{text-align:right;font:500 11px Inter;color:#6b727b;text-transform:uppercase;letter-spacing:.08em}
+.dt b{display:block;font:700 15px Inter;color:#15181c;margin-top:4px;letter-spacing:0;text-transform:none}
+.dt i{font-style:normal;font:500 11px Inter;color:#6b727b;letter-spacing:0;text-transform:none}
+.ln{display:flex;align-items:baseline;gap:10px;padding:9px 0 7px;border-bottom:1px dashed #c5cad0}
+.ln span{font:500 12px Inter;color:#4a5058;white-space:nowrap}
+.ln b{font:700 14.5px Inter;flex:1}
+.ln em{font:500 11.5px Inter;font-style:normal;color:#6b727b}
+.boxes{display:flex;gap:24px;margin-top:16px;align-items:flex-end}
+.amts{display:grid;grid-template-columns:auto 170px;gap:7px 14px;align-items:center}
+.amts span{font:500 12px Inter;color:#4a5058}
+.amts div{border:1.5px solid #c5cad0;border-radius:8px;padding:6px 10px;font:700 14px Inter;text-align:right}
+.amts div.hl{border-color:var(--a);background:var(--soft);color:var(--deep);font-size:16px}
+.side{flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+.ways{display:flex;gap:16px;font:500 12px Inter;color:#4a5058}
+.ways label{display:flex;align-items:center;gap:6px}
+.ck{width:15px;height:15px;border:1.5px solid #9aa1a9;border-radius:3px;display:grid;place-items:center;font:800 11px Inter;color:#fff}
+.ck.on{background:var(--a);border-color:var(--a)}
+.ways em{font-style:normal;color:#8a9098;font-size:11px}
+.stamp{border:2.5px solid var(--a);color:var(--a);border-radius:10px;padding:6px 16px;font:800 22px Inter;letter-spacing:.16em;transform:rotate(-4deg)}
+.sig{text-align:right;font:500 10.5px Inter;color:#6b727b;border-top:1px solid #9aa1a9;padding-top:4px;min-width:200px}
+.sig b{display:block;font:600 11.5px Inter;color:#15181c}
+.ft{margin-top:auto;padding-top:10px;border-top:1px solid #e3e6e9;display:flex;justify-content:space-between;align-items:center;gap:16px;font:500 9.5px/1.45 Inter;color:#8a9098}
+.hp{display:flex;align-items:center;gap:5px;font:700 10px Inter;color:#4a5058;white-space:nowrap}
+.hp i{font-style:normal;color:#0a8a4b}
+.hp svg{width:13px;height:13px}
+/* bill */
+.to{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:16px 0 14px;padding:12px 14px;background:var(--soft);border-radius:10px}
+.to span{font:500 10.5px Inter;color:#4a5058;text-transform:uppercase;letter-spacing:.08em}
+.to b{font:700 15px Inter;color:#15181c}
+.to small{font:500 11.5px Inter;color:#4a5058}
+.to .r{text-align:right}
+table{width:100%;border-collapse:collapse}
+th{font:600 10px Inter;letter-spacing:.08em;text-transform:uppercase;color:#6b727b;text-align:left;padding:7px 8px;border-bottom:1.5px solid #15181c}
+td{font:500 12.5px Inter;padding:9px 8px;border-bottom:1px solid #e3e6e9}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td small{display:block;font:500 10.5px Inter;color:#8a9098;margin-top:2px}
+tr.tot td{font:800 15px Inter;border-bottom:none;border-top:1.5px solid #15181c;color:var(--deep);padding-top:11px}
+.words{font:500 11px Inter;color:#4a5058;margin:4px 8px 0;font-style:italic}
+.pay{display:flex;gap:16px;margin-top:auto;margin-bottom:14px;padding:14px;border:1.5px solid #e3e6e9;border-radius:12px;align-items:center}
+.qr{width:96px;height:96px;flex:none;border-radius:6px;background:
+ repeating-conic-gradient(#15181c 0 25%,#fff 0 50%) 0 0/12px 12px;outline:6px solid #fff;outline-offset:-6px;box-shadow:0 0 0 1px #e3e6e9}
+.pay b{display:block;font:700 13px Inter;margin-bottom:4px}
+.pay p{font:500 11px/1.55 Inter;color:#4a5058}
+.due{display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px}
+.due .stamp{font-size:15px;padding:4px 12px;transform:none;border-color:#c62828;color:#c62828}
+.due span{font:500 11px Inter;color:#4a5058}
+.due span b{color:#15181c;font-weight:700}
+/* statement */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 18px}
+.tile{border:1.5px solid #e3e6e9;border-radius:12px;padding:12px 14px}
+.tile span{font:600 10px Inter;letter-spacing:.08em;text-transform:uppercase;color:#6b727b}
+.tile b{display:block;font:800 21px Inter;margin-top:5px}
+.tile.hl{background:var(--soft);border-color:var(--a)}
+.tile.hl b{color:var(--deep)}
+.chip{display:inline-block;font:700 9.5px Inter;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
+.c-paid{background:#e7f4ec;color:#046b48}.c-due{background:#fdecec;color:#b42318}.c-part{background:#fff4e0;color:#8a5300}
+tbody tr:nth-child(even) td{background:#fafbfc}
+.sub{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}
+.sub h2{font:800 18px Inter;color:#15181c}
+.sub span{font:500 11px Inter;color:#6b727b}
+.note{font:500 10.5px/1.5 Inter;color:#6b727b;margin-top:10px}
+.pg{font:600 10px Inter;color:#4a5058;white-space:nowrap}
+.cap{max-width:1123px;margin:0 auto 6px;font:500 13px/1.5 Inter;color:#4a5058}
+</style>
+</head>
+<body>
+
+<p class="cap">Every hostel document shares one header: the hostel's logo, name and theme colour when Custom Branding is on. HostelPalika is named only in the footer. Font: Inter, with Mukta for Devanagari, so Nepali names print too.</p>
+
+<!-- ============ 1. RECEIPT ============ -->
+<h1 class="lab">1 · Money receipt <span>— A5 landscape, half an A4 sheet like the paper book. Emailed after every payment; staff and resident can download it.</span></h1>
+<div class="row">
+  <!-- branded -->
+  <div class="page a5l t-himal">
+    <div class="hd">
+      <svg class="logo" viewBox="0 0 56 56"><path d="M28 3 53 28 28 53 3 28Z" fill="none" stroke="var(--a)" stroke-width="6"/><path d="M28 17 39 28 28 39 17 28Z" fill="#c62828"/></svg>
+      <div class="hn"><b>Wow Residency</b><small>Thapathali Branch · Thapathali, Kathmandu<br>9851414556 · 01-5445920</small></div>
+      <div class="pill">MONEY RECEIPT</div>
+    </div>
+    <div class="meta">
+      <div class="no">Receipt No.<b>0042</b><i>RCP-WOW-2083-09-00042</i></div>
+      <div class="dt">Date<b>Poush 2, 2083</b><i>17 Dec 2026</i></div>
+    </div>
+    <div class="ln"><span>Received with thanks from</span><b>Umang Khadka</b><em>Room 105 · Triple Sharing</em></div>
+    <div class="ln"><span>The sum of</span><b>Twenty-three thousand three hundred forty-five rupees only</b></div>
+    <div class="ln"><span>For the purpose of</span><b>Rent Poush 2083, Mess, older balance</b></div>
+    <div class="boxes">
+      <div class="amts">
+        <span>Bill total</span><div>NPR 23,345</div>
+        <span>Paid now</span><div class="hl">NPR 23,345</div>
+        <span>Still due</span><div>NPR 0</div>
+      </div>
+      <div class="side">
+        <div class="ways"><label><i class="ck"></i>Cash</label><label><i class="ck on">✓</i>Online <em>Fonepay · FP8823411</em></label><label><i class="ck"></i>Cheque</label></div>
+        <div class="stamp">PAID</div>
+        <div class="sig"><b>Manish Jung Shahi</b>Received by · Hostel Admin</div>
+      </div>
+    </div>
+    <div class="ft">
+      <span>Computer-generated receipt, valid without a signature. Issued by HostelPalika on behalf of Wow Residency.<br>Not a proof-of-payment upload.</span>
+      <span class="hp"><svg viewBox="0 0 13 13"><rect width="13" height="13" rx="3" fill="#0a8a4b"/><path d="M4 3v7M9 3v7M4 6.5h5" stroke="#fff" stroke-width="1.6"/></svg>Hostel<i>Palika</i></span>
+    </div>
+  </div>
+
+  <!-- plain -->
+  <div class="page a5l t-palika">
+    <div class="hd">
+      <div class="mono">ED</div>
+      <div class="hn"><b>Education Light Hostel</b><small>Bagbazar, Kathmandu<br>9800000000</small></div>
+      <div class="pill">MONEY RECEIPT</div>
+    </div>
+    <div class="meta">
+      <div class="no">Receipt No.<b>0007</b><i>RCP-EDL-2083-09-00007</i></div>
+      <div class="dt">Date<b>Poush 2, 2083</b><i>17 Dec 2026</i></div>
+    </div>
+    <div class="ln"><span>Received with thanks from</span><b>राम बहादुर थापा</b><em>Room 204 · Double Sharing</em></div>
+    <div class="ln"><span>The sum of</span><b>Eight thousand rupees only</b></div>
+    <div class="ln"><span>For the purpose of</span><b>Rent Poush 2083 (part)</b></div>
+    <div class="boxes">
+      <div class="amts">
+        <span>Bill total</span><div>NPR 13,500</div>
+        <span>Paid now</span><div class="hl">NPR 8,000</div>
+        <span>Still due</span><div>NPR 5,500</div>
+      </div>
+      <div class="side">
+        <div class="ways"><label><i class="ck on">✓</i>Cash</label><label><i class="ck"></i>Online</label><label><i class="ck"></i>Cheque</label></div>
+        <div class="stamp" style="font-size:16px">PART PAID</div>
+        <div class="sig"><b>Sita Karki</b>Received by · Warden</div>
+      </div>
+    </div>
+    <div class="ft">
+      <span>Computer-generated receipt, valid without a signature. Issued by HostelPalika on behalf of Education Light Hostel.<br>Not a proof-of-payment upload.</span>
+      <span class="hp"><svg viewBox="0 0 13 13"><rect width="13" height="13" rx="3" fill="#0a8a4b"/><path d="M4 3v7M9 3v7M4 6.5h5" stroke="#fff" stroke-width="1.6"/></svg>Hostel<i>Palika</i></span>
+    </div>
+  </div>
+</div>
+<p class="cap" style="max-width:1240px;margin-top:10px">Left: Custom Branding on (logo + Himal Blue theme). Right: Custom Branding off. Hostel initials, default green, and a Nepali name in Devanagari.</p>
+
+<!-- ============ 2. BILL ============ -->
+<h1 class="lab">2 · Bill <span>— new. A5 portrait. "See bill" on every row of Payments (web + app): view, download, share, edit.</span></h1>
+<div class="row">
+  <div class="page a5p t-himal">
+    <div class="hd">
+      <svg class="logo" viewBox="0 0 56 56" style="width:46px;height:46px"><path d="M28 3 53 28 28 53 3 28Z" fill="none" stroke="var(--a)" stroke-width="6"/><path d="M28 17 39 28 28 39 17 28Z" fill="#c62828"/></svg>
+      <div class="hn"><b style="font-size:21px">Wow Residency</b><small>Thapathali, Kathmandu · 9851414556</small></div>
+      <div class="pill">BILL</div>
+    </div>
+    <div class="meta" style="margin-bottom:0">
+      <div class="no">Bill No.<b style="font-size:24px">0118</b><i>INV-WOW-2083-09-00118</i></div>
+      <div class="dt">Billed on<b>Poush 1, 2083</b><i>16 Dec 2026</i></div>
+    </div>
+    <div class="to">
+      <span>Billed to</span><span class="r">Pay by</span>
+      <b>Umang Khadka</b><b class="r">Poush 30, 2083</b>
+      <small>Room 105 · Triple Sharing</small><small class="r">14 Jan 2027</small>
+    </div>
+    <table>
+      <thead><tr><th>Item</th><th class="n">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Rent — Poush 2083<small>Poush 1 – Poush 30</small></td><td class="n">NPR 16,000</td></tr>
+        <tr><td>Mess</td><td class="n">NPR 3,000</td></tr>
+        <tr><td>Left from older months<small>Mangsir 2083</small></td><td class="n">NPR 4,345</td></tr>
+        <tr class="tot"><td>Total due</td><td class="n">NPR 23,345</td></tr>
+      </tbody>
+    </table>
+    <p class="words">Twenty-three thousand three hundred forty-five rupees only</p>
+    <div class="due"><span>Paid so far <b>NPR 0</b></span><div class="stamp">UNPAID</div></div>
+    <div class="pay">
+      <div class="qr"></div>
+      <div><b>Pay by Fonepay</b><p>Scan with any bank or wallet app, then upload the screenshot in HostelPalika. Or pay at the office in cash.</p></div>
+    </div>
+    <div class="ft">
+      <span>Computer-generated bill. Issued by HostelPalika on behalf of Wow Residency.</span>
+      <span class="hp"><svg viewBox="0 0 13 13"><rect width="13" height="13" rx="3" fill="#0a8a4b"/><path d="M4 3v7M9 3v7M4 6.5h5" stroke="#fff" stroke-width="1.6"/></svg>Hostel<i>Palika</i></span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 3. STATEMENT ============ -->
+<h1 class="lab">3 · Resident statement <span>— A4 portrait. A resident's whole account: what was billed, paid and still owed.</span></h1>
+<div class="row">
+  <div class="page a4p t-himal">
+    <div class="hd">
+      <svg class="logo" viewBox="0 0 56 56"><path d="M28 3 53 28 28 53 3 28Z" fill="none" stroke="var(--a)" stroke-width="6"/><path d="M28 17 39 28 28 39 17 28Z" fill="#c62828"/></svg>
+      <div class="hn"><b>Wow Residency</b><small>Thapathali Branch · Thapathali, Kathmandu<br>9851414556 · 01-5445920</small></div>
+      <div class="pill">STATEMENT</div>
+    </div>
+    <div class="to" style="grid-template-columns:1fr auto auto;margin-top:18px">
+      <span>Resident</span><span class="r">Checked in</span><span class="r">Made on</span>
+      <b>Umang Khadka</b><b class="r">Bhadra 3, 2083</b><b class="r">Poush 2, 2083</b>
+      <small>Room 105 · Triple Sharing</small><small class="r">19 Aug 2026</small><small class="r">17 Dec 2026</small>
+    </div>
+    <div class="tiles">
+      <div class="tile"><span>Billed</span><b>NPR 78,345</b></div>
+      <div class="tile"><span>Paid</span><b>NPR 55,000</b></div>
+      <div class="tile hl"><span>Still due</span><b>NPR 23,345</b></div>
+    </div>
+    <table>
+      <thead><tr><th>Month</th><th>Bill No.</th><th class="n">Billed</th><th class="n">Paid</th><th class="n">Left</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Poush 2083</td><td>0118</td><td class="n">19,000</td><td class="n">0</td><td class="n">19,000</td><td><span class="chip c-due">DUE</span></td></tr>
+        <tr><td>Mangsir 2083</td><td>0091</td><td class="n">19,000</td><td class="n">14,655</td><td class="n">4,345</td><td><span class="chip c-part">PART</span></td></tr>
+        <tr><td>Kartik 2083</td><td>0063</td><td class="n">19,000</td><td class="n">19,000</td><td class="n">0</td><td><span class="chip c-paid">PAID</span></td></tr>
+        <tr><td>Ashwin 2083</td><td>0037</td><td class="n">16,000</td><td class="n">16,000</td><td class="n">0</td><td><span class="chip c-paid">PAID</span></td></tr>
+        <tr><td>Bhadra 2083<small>Admission + deposit</small></td><td>0012</td><td class="n">5,345</td><td class="n">5,345</td><td class="n">0</td><td><span class="chip c-paid">PAID</span></td></tr>
+        <tr class="tot"><td colspan="2">Total</td><td class="n">78,345</td><td class="n">55,000</td><td class="n">23,345</td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="sub"><h2>Payments</h2><span>4 receipts</span></div>
+    <table style="margin-top:8px">
+      <thead><tr><th>Date</th><th>Receipt No.</th><th>Method</th><th class="n">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Mangsir 18, 2083</td><td>0071</td><td>Cash</td><td class="n">14,655</td></tr>
+        <tr><td>Kartik 5, 2083</td><td>0049</td><td>Fonepay · FP7712093</td><td class="n">19,000</td></tr>
+        <tr><td>Ashwin 4, 2083</td><td>0026</td><td>Fonepay · FP6650118</td><td class="n">16,000</td></tr>
+        <tr><td>Bhadra 3, 2083</td><td>0009</td><td>Cash</td><td class="n">5,345</td></tr>
+      </tbody>
+    </table>
+    <div class="ft">
+      <span>Computer-generated statement. Issued by HostelPalika on behalf of Wow Residency. Not a proof-of-payment upload.</span>
+      <span class="pg">Page 1 of 1</span>
+      <span class="hp"><svg viewBox="0 0 13 13"><rect width="13" height="13" rx="3" fill="#0a8a4b"/><path d="M4 3v7M9 3v7M4 6.5h5" stroke="#fff" stroke-width="1.6"/></svg>Hostel<i>Palika</i></span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4. REPORT ============ -->
+<h1 class="lab">4 · Reports <span>— A4 landscape, one layout for every table export: payments, residents, occupancy, complaints, inventory, hostel statement, overall, performance.</span></h1>
+<div class="row">
+  <div class="page a4l t-himal">
+    <div class="hd" style="padding-bottom:12px">
+      <svg class="logo" viewBox="0 0 56 56" style="width:44px;height:44px"><path d="M28 3 53 28 28 53 3 28Z" fill="none" stroke="var(--a)" stroke-width="6"/><path d="M28 17 39 28 28 39 17 28Z" fill="#c62828"/></svg>
+      <div class="hn"><b style="font-size:20px">Wow Residency</b><small>Thapathali Branch · Thapathali, Kathmandu</small></div>
+      <div class="pill">REPORT</div>
+    </div>
+    <div class="sub" style="margin-top:16px"><h2>Payments — Poush 2083</h2><span>Made Poush 2, 2083 (17 Dec 2026) by Manish Jung Shahi</span></div>
+    <div class="tiles" style="grid-template-columns:repeat(4,1fr);margin:12px 0 14px">
+      <div class="tile"><span>Residents</span><b>5</b></div>
+      <div class="tile"><span>Billed</span><b>NPR 78,600</b></div>
+      <div class="tile"><span>Paid</span><b>NPR 0</b></div>
+      <div class="tile hl"><span>Total left</span><b>NPR 82,945</b></div>
+    </div>
+    <table>
+      <thead><tr><th>Resident</th><th>Room</th><th class="n">Billed</th><th class="n">Older months</th><th class="n">Paid</th><th class="n">Total left</th><th>Pay by</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Abhishek Rawal</td><td>Four Sharing — Attached Bathroom</td><td class="n">15,500</td><td class="n">0</td><td class="n">0</td><td class="n">15,500</td><td>Poush 30, 2083</td><td><span class="chip c-due">UNPAID</span></td></tr>
+        <tr><td>Apurva Gautam</td><td>Triple Sharing — Attached Bathroom</td><td class="n">12,600</td><td class="n">0</td><td class="n">0</td><td class="n">12,600</td><td>Poush 5, 2083</td><td><span class="chip c-due">UNPAID</span></td></tr>
+        <tr><td>Samidhan Bhusal</td><td>Four Sharing — Attached Bathroom</td><td class="n">15,500</td><td class="n">0</td><td class="n">0</td><td class="n">15,500</td><td>Poush 30, 2083</td><td><span class="chip c-due">UNPAID</span></td></tr>
+        <tr><td>Umang Khadka</td><td>Triple Sharing</td><td class="n">19,000</td><td class="n">4,345</td><td class="n">0</td><td class="n">23,345</td><td>Poush 30, 2083</td><td><span class="chip c-due">UNPAID</span></td></tr>
+        <tr><td>Yogesh Aryal</td><td>Double Sharing</td><td class="n">16,000</td><td class="n">0</td><td class="n">0</td><td class="n">16,000</td><td>Poush 30, 2083</td><td><span class="chip c-due">UNPAID</span></td></tr>
+        <tr class="tot"><td colspan="2">Total</td><td class="n">78,600</td><td class="n">4,345</td><td class="n">0</td><td class="n">82,945</td><td colspan="2"></td></tr>
+      </tbody>
+    </table>
+    <div class="ft">
+      <span>Snapshot of Wow Residency's figures at the time it was made. Issued by HostelPalika on behalf of Wow Residency.</span>
+      <span class="pg">Page 1 of 1</span>
+      <span class="hp"><svg viewBox="0 0 13 13"><rect width="13" height="13" rx="3" fill="#0a8a4b"/><path d="M4 3v7M9 3v7M4 6.5h5" stroke="#fff" stroke-width="1.6"/></svg>Hostel<i>Palika</i></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

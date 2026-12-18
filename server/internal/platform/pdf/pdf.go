@@ -64,6 +64,28 @@ type Doc struct {
 	images int
 	imp    *gofpdi.Importer
 	w, h   float64
+	sans   bool // Inter registered (sans.go)
+	head   *Letterhead
+}
+
+// SetHead puts the hostel's letterhead on this document: Form draws it, and
+// Regular/Bold become Inter (letterhead.go).
+func (d *Doc) SetHead(h *Letterhead) { d.head = h }
+
+// Head is the letterhead, or nil.
+func (d *Doc) Head() *Letterhead { return d.head }
+
+func (d *Doc) face(f Font) Font {
+	if d.head == nil {
+		return f
+	}
+	switch f {
+	case Regular:
+		return Sans
+	case Bold:
+		return SansBold
+	}
+	return f
 }
 
 // New starts a document with one A4 page.
@@ -119,6 +141,10 @@ func (d *Doc) AddPage() { d.f.AddPage() }
 // Width is widthOfTextAtSize: AFM advance widths plus pdf-lib's kerning
 // pairs (it kerns when measuring, not when drawing).
 func (d *Doc) Width(s string, font Font, size float64) float64 {
+	font = d.face(font)
+	if font.sans() {
+		return d.sansWidth(s, font, size)
+	}
 	family, style := font.family()
 	d.f.SetFont(family, style, size)
 	w := d.f.GetStringWidth(d.encode(s))
@@ -147,6 +173,11 @@ var kerning = func() map[Font]map[string]int {
 
 // Text draws s with its baseline at y (from the bottom), as page.drawText.
 func (d *Doc) Text(x, y float64, s string, font Font, size float64, color RGB) {
+	font = d.face(font)
+	if font.sans() {
+		d.sansText(x, y, s, font, size, color)
+		return
+	}
 	family, style := font.family()
 	d.f.SetFont(family, style, size)
 	d.f.SetTextColor(color.ints())

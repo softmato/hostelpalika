@@ -12,6 +12,9 @@ export const runtime = "nodejs";
 
 const intakeQuoteQuerySchema = z.object({
   admissionFee: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  /** A per-day stay's check-out day (`stayType=DAILY`). */
+  checkOutDate: z.coerce.date().optional(),
+  dailyRate: z.coerce.number().int().min(0).max(10_000_000).optional(),
   billingCycle: z.enum(["CALENDAR_MONTH", "SAME_DAY"]).optional(),
   depositAmount: z.coerce.number().int().min(0).max(10_000_000).optional(),
   formFee: z.coerce.number().int().min(0).max(10_000_000).optional(),
@@ -22,6 +25,7 @@ const intakeQuoteQuerySchema = z.object({
   paidThrough: z.coerce.date().optional(),
   referralCode: z.string().trim().max(32).optional(),
   roomType: z.string().trim().min(1, "Pick a room type."),
+  stayType: z.enum(["MONTHLY", "DAILY"]).optional(),
 });
 
 /**
@@ -43,12 +47,15 @@ export async function GET(request: NextRequest) {
     const quote = await getIntakeQuote(hostelId, {
       admissionFee: query.admissionFee,
       billingCycle: query.billingCycle,
+      checkOutDate: query.checkOutDate,
+      dailyRate: query.dailyRate,
       depositAmount: query.depositAmount,
       formFee: query.formFee,
       monthlyFee: query.monthlyFee,
       moveInDate: query.moveInDate,
       referralCode: query.referralCode,
       roomType: query.roomType,
+      stayType: query.stayType,
     });
 
     return withEtag(request, successResponse(
