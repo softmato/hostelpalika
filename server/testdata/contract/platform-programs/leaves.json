@@ -332,8 +332,10 @@
             "id": "6c00000000000000000000a5",
             "isArchived": false,
             "isBranch": false,
+            "residents": 1,
             "since": "2026-10-24T13:31:22.284Z",
-            "slug": "budget-fixture-hostel-kalanki"
+            "slug": "budget-fixture-hostel-kalanki",
+            "status": "PUBLISHED"
           },
           "request": {
             "branchCount": 0,
@@ -357,7 +359,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 618f5b2f"
+    "recorded": "http://localhost:3100 618f5b2f",
+    "corrected": "hostel residents and status added to the review (2026-12-17)"
   },
   {
     "name": "leave missing",

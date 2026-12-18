@@ -22,8 +22,10 @@ import {
   getHostelLeave,
   type HostelLeaveOverview,
   sendHostelLeave,
+  undoHostelSignup,
 } from "@/lib/admin-manage-api";
 import { readApiError } from "@/lib/api-contract";
+import { adoptRoleChange } from "@/lib/auth-session";
 import { openConfirm } from "@/lib/confirm";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { PLATFORM_NAME } from "@hostel/brand/brand";
@@ -113,9 +115,42 @@ function LeaveBody({
     });
   }, [resource]);
 
+  const undoSignup = useCallback(() => {
+    openConfirm({
+      cancelLabel: "Keep it",
+      confirmLabel: "Undo sign-up",
+      destructive: true,
+      message: `${data.hostel.name} is deleted now and your account goes back to a normal one.`,
+      onConfirm: async () => {
+        try {
+          await undoHostelSignup();
+          toastSuccess("Sign-up undone");
+
+          // The plain role's home, where a resident invite can show.
+          if (!(await adoptRoleChange())) {
+            router.replace("/");
+          }
+        } catch (error) {
+          toastError("Could not undo", readApiError(error));
+        }
+      },
+      title: "Undo the sign-up?",
+    });
+  }, [data.hostel.name]);
+
   return (
     <Screen header={header} onRefresh={resource.refresh} refreshing={resource.refreshing} scroll>
       <View className="gap-5 pt-1">
+        {data.canUndoSignup ? (
+          <View>
+            <SectionHeader title="Not a hostel owner?" />
+            <Card className="gap-3">
+              <Text variant="body">Nothing is in this hostel yet, so you can undo the sign-up now.</Text>
+              <Button label="Undo sign-up" onPress={undoSignup} variant="danger" />
+            </Card>
+          </View>
+        ) : null}
+
         {data.request ? (
           <View>
             <SectionHeader title="Request sent" />
@@ -146,7 +181,7 @@ function LeaveBody({
           </View>
         ) : null}
 
-        {data.canLeave ? (
+        {data.canLeave && !data.canUndoSignup ? (
           <>
             <View>
               <SectionHeader title="What happens" />

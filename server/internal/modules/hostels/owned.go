@@ -105,6 +105,36 @@ func NameKey(name string) string {
 	return strings.TrimSpace(spaces.ReplaceAllString(s, " "))
 }
 
+// NameWords is hostelNameWords: the words that tell a hostel apart, "branch" dropped too.
+func NameWords(name string) []string {
+	out := []string{}
+	for _, w := range strings.Fields(NameKey(name)) {
+		if w != "branch" {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// NamesLookAlike is hostelNamesLookAlike: the same words, or one is the start of the
+// other with at least two words of it ("Wow Residency" and "Wow Residency-Thapathali
+// Branch").
+func NamesLookAlike(a, b string) bool {
+	short, long := NameWords(a), NameWords(b)
+	if len(short) > len(long) {
+		short, long = long, short
+	}
+	if len(short) == 0 || (len(short) < 2 && len(short) != len(long)) {
+		return false
+	}
+	for i, w := range short {
+		if long[i] != w {
+			return false
+		}
+	}
+	return true
+}
+
 // PanKey is panKey: nine digits or nothing.
 func PanKey(pan *string) *string {
 	if pan == nil {

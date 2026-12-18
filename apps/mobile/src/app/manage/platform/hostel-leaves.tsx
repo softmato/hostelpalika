@@ -158,6 +158,15 @@ function LeaveSheet({ id, onClose, onDone }: { id: string | null; onClose: () =>
           <View>
             <FactRow label="Owner" value={[request.ownerName, request.ownerEmail].filter(Boolean).join(" · ") || "—"} />
             <FactRow label="Asked" value={dates.date(request.requestedAt)} />
+            {data.hostel?.status ? (
+              // A mistaken sign-up reads as a draft with nobody in it.
+              <FactRow
+                label="Status"
+                value={data.hostel.status === "DRAFT" ? "Draft, not listed" : data.hostel.status === "PUBLISHED" ? "Listed" : data.hostel.status.toLowerCase()}
+              />
+            ) : null}
+            {data.hostel?.status ? <FactRow label="Residents" value={String(data.hostel.residents ?? 0)} /> : null}
+            {data.hostel?.since ? <FactRow label="Joined" value={dates.date(data.hostel.since)} /> : null}
             <FactRow label="Hold" value={`${request.holdDays} days`} />
             {request.holdUntil && request.status === "APPROVED" ? <FactRow label="Erases" value={dates.date(request.holdUntil)} /> : null}
             {data.branches.length ? <FactRow label="Branches" value={data.branches.map((branch) => branch.name).join(", ")} /> : null}

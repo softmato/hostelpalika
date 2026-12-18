@@ -15,6 +15,10 @@ var (
 	KycOwner    = gid(4, 40)
 	KycEmpty    = gid(4, 41)
 	KycOwner2   = gid(4, 42)
+	// UndoOwner took the owner's form by mistake: UndoDraft is an empty draft, so
+	// its sign-up can be undone (POST /hostel-admin/leave/undo-signup).
+	UndoOwner = gid(4, 131)
+	UndoDraft = gid(4, 132)
 	KycComplete = gid(4, 43)
 )
 
@@ -41,9 +45,16 @@ func init() {
 			return append(d, extra...)
 		}
 		photo := func(n string) bson.D { return bson.D{{Key: "url", Value: "https://img.contract.test/" + n + ".jpg"}} }
+		undo := base(UndoDraft, UndoOwner, "Undo Draft", "undo-draft", bson.D{{Key: "city", Value: ""}})
+		for i := range undo {
+			if undo[i].Key == "status" {
+				undo[i].Value = "DRAFT"
+			}
+		}
 		return map[string][]any{
 			"hostels": {
 				base(KycEmpty, KycOwner, "Kyc Empty", "kyc-empty", bson.D{{Key: "city", Value: ""}}),
+				undo,
 				base(KycComplete, KycOwner2, "Kyc Complete", "kyc-complete",
 					bson.D{{Key: "address", Value: "Ward 4"}, {Key: "area", Value: "Baneshwor"}, {Key: "city", Value: "Kathmandu"}, {Key: "lat", Value: 27.7}, {Key: "lng", Value: 85.3}, {Key: "locationSource", Value: "MANUAL"}},
 					bson.E{Key: "photos", Value: bson.A{photo("a"), photo("b"), photo("c")}}, bson.E{Key: "rules", Value: bson.A{"Quiet after ten"}}, bson.E{Key: "facilities", Value: bson.A{"WiFi"}},
@@ -53,10 +64,13 @@ func init() {
 			"users": {
 				setupUser(KycOwner, "kyc.owner@contract.test", "HOSTEL_ADMIN", bson.A{KycEmpty}, now),
 				setupUser(KycOwner2, "kyc.owner2@contract.test", "HOSTEL_ADMIN", bson.A{KycComplete}, now),
+				setupUser(UndoOwner, "undo.owner@contract.test", "HOSTEL_ADMIN", bson.A{UndoDraft}, now),
 			},
 			"hostelmembers": {
 				bson.D{{Key: "_id", Value: gid(4, 44)}, {Key: "hostelId", Value: KycEmpty}, {Key: "userId", Value: KycOwner}, {Key: "role", Value: "HOSTEL_ADMIN"}, {Key: "status", Value: "ACTIVE"}, {Key: "createdAt", Value: fixed}},
 				bson.D{{Key: "_id", Value: gid(4, 45)}, {Key: "hostelId", Value: KycComplete}, {Key: "userId", Value: KycOwner2}, {Key: "role", Value: "HOSTEL_ADMIN"}, {Key: "status", Value: "ACTIVE"}, {Key: "createdAt", Value: fixed}},
+				// The owner's own member row: not staff, so the undo still stands.
+				bson.D{{Key: "_id", Value: gid(4, 133)}, {Key: "hostelId", Value: UndoDraft}, {Key: "userId", Value: UndoOwner}, {Key: "role", Value: "HOSTEL_ADMIN"}, {Key: "status", Value: "ACTIVE"}, {Key: "createdAt", Value: fixed}},
 			},
 			"hosteldocuments": {
 				bson.D{{Key: "_id", Value: gid(4, 46)}, {Key: "hostelId", Value: KycComplete}, {Key: "ownerId", Value: KycOwner2}, {Key: "documentType", Value: "PAN"}, {Key: "status", Value: "PENDING"}, {Key: "createdBy", Value: KycOwner2}, {Key: "isDeleted", Value: false}, {Key: "createdAt", Value: fixed}},

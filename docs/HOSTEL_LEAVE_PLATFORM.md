@@ -140,12 +140,23 @@ flip `☐` to `☑` (`◐` + a note for partial).
   roles, so a public account (an owner who left) is never sent to `/unlock`.
   The app's own per-phone lock is unchanged.
 
+- ☑ **B7 Mistaken sign-ups.** Quick sign-up stops on a name that repeats a listed
+  hostel ("If you live there, this form is not for you"); "I own a different
+  hostel, register it" sends `confirmDifferent`. An empty DRAFT main hostel
+  shows **Undo sign-up** on the Leave screen (`canUndoSignup`): archived at once,
+  no hold, account back to a plain one. The review dialog and the platform's
+  email show Status, Residents and the day the hostel joined.
+
 ## C. App
 
 - ◐ **C1** `manage/leave` screen from admin Settings (owner-only row); push link `/hostel-admin/leave` → it.
 - ◐ **C2** Claim-back card on the Profile tab (`HeldHostelCard`), adopts the role after.
 
-_C1–C2: typechecked + linted; ◐ until the device pass (adb screenshots). OTA-able: no native change._
+- ◐ **C3** Same as B7: "Register it" on the sign-up lookalike refusal, Undo
+  sign-up on `manage/leave`, Status / Residents / Joined on the
+  `manage/platform/hostel-leaves` review sheet.
+
+_C1–C3: typechecked + linted; ◐ until the device pass (adb screenshots). OTA-able: no native change._
 
 ## D. Close-out
 

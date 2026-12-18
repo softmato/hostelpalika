@@ -22,7 +22,8 @@ import { Text } from "@/components/ui/text";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { adminQuery, prefetchAdminPortal } from "@/lib/admin-queries";
-import { readApiError } from "@/lib/api-contract";
+import { readApiError, readApiErrorCode } from "@/lib/api-contract";
+import { openConfirm } from "@/lib/confirm";
 import { revalidateSession } from "@/lib/auth-session";
 import { fetchQuery } from "@/lib/query-cache";
 import { type HostelReferralPreview, previewHostelReferralCode, quickRegisterHostel } from "@/lib/registration-api";
@@ -87,7 +88,7 @@ export default function RegisterHostelScreen() {
     phone: phone.replace(/\D/g, "").length < 7 ? "Enter a phone number." : null,
   };
 
-  const submit = async () => {
+  const submit = async (confirmDifferent = false) => {
     setTried(true);
     if (problems.ownerName || problems.phone || problems.hostelName) return;
 
@@ -112,6 +113,7 @@ export default function RegisterHostelScreen() {
         ownerName: ownerName.trim(),
         phone: phone.trim(),
         ...(typed ? { referralCode: typed } : {}),
+        ...(confirmDifferent ? { confirmDifferent: true } : {}),
       });
 
       setSetup(1);
@@ -133,7 +135,19 @@ export default function RegisterHostelScreen() {
       router.replace("/(admin)");
     } catch (failure) {
       setSetup(null);
-      toastError("Not registered", readApiError(failure));
+
+      // The name repeats a listed hostel: a resident here by mistake, or a different hostel.
+      if (readApiErrorCode(failure) === "HOSTEL_NAME_LISTED") {
+        openConfirm({
+          cancelLabel: "Go back",
+          confirmLabel: "Register it",
+          message: readApiError(failure),
+          onConfirm: () => submit(true),
+          title: "A different hostel?",
+        });
+      } else {
+        toastError("Not registered", readApiError(failure));
+      }
     } finally {
       setSaving(false);
     }

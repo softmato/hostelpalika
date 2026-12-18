@@ -87,6 +87,7 @@
           "blockers": [],
           "branches": [],
           "canLeave": true,
+          "canUndoSignup": false,
           "hold": {
             "max": 15,
             "min": 5
@@ -100,7 +101,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 bd58b61e"
+    "recorded": "http://localhost:3100 bd58b61e",
+    "corrected": "canUndoSignup added to the overview: undo a mistaken sign-up (2026-12-17)"
   },
   {
     "name": "other hostel",
@@ -337,6 +339,7 @@
           "blockers": [],
           "branches": [],
           "canLeave": false,
+          "canUndoSignup": false,
           "hold": {
             "max": 15,
             "min": 5
@@ -368,7 +371,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 bd58b61e"
+    "recorded": "http://localhost:3100 bd58b61e",
+    "corrected": "canUndoSignup added to the overview: undo a mistaken sign-up (2026-12-17)"
   },
   {
     "name": "cancel",
@@ -458,6 +462,7 @@
           "blockers": [],
           "branches": [],
           "canLeave": true,
+          "canUndoSignup": false,
           "hold": {
             "max": 15,
             "min": 5
@@ -471,6 +476,116 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 bd58b61e"
+    "recorded": "http://localhost:3100 bd58b61e",
+    "corrected": "canUndoSignup added to the overview: undo a mistaken sign-up (2026-12-17)"
+  },
+  {
+    "name": "undo signup resident",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/leave/undo-signup",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000007:RESIDENT:6c00000000000000000000a1}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This role is not allowed to perform this action.",
+        "errorCode": "FORBIDDEN"
+      }
+    },
+    "recorded": "hand-written 2026-12-17: undo a mistaken sign-up"
+  },
+  {
+    "name": "undo signup used hostel",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/leave/undo-signup",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000002:HOSTEL_ADMIN:6d0400000000000000000001}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This hostel already has data in it. Send a request to leave instead.",
+        "errorCode": "SIGNUP_NOT_UNDOABLE"
+      }
+    },
+    "recorded": "hand-written 2026-12-17: undo a mistaken sign-up"
+  },
+  {
+    "name": "undo draft overview",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/leave",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000083:HOSTEL_ADMIN:6d0400000000000000000084}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Leave status loaded",
+        "data": {
+          "blockers": [],
+          "branches": [],
+          "canLeave": true,
+          "canUndoSignup": true,
+          "hold": {
+            "max": 15,
+            "min": 5
+          },
+          "hostel": {
+            "id": "6d0400000000000000000084",
+            "isBranch": false,
+            "name": "Undo Draft"
+          },
+          "request": null
+        }
+      }
+    },
+    "recorded": "hand-written 2026-12-17: undo a mistaken sign-up"
+  },
+  {
+    "name": "undo signup",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/leave/undo-signup",
+      "headers": {
+        "authorization": "Bearer {{access:6d0400000000000000000083:HOSTEL_ADMIN:6d0400000000000000000084}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Sign-up undone",
+        "data": {
+          "undone": true
+        }
+      }
+    },
+    "recorded": "hand-written 2026-12-17: undo a mistaken sign-up"
   }
 ]

@@ -55,6 +55,8 @@ var phoneChars = regexp.MustCompile(`^[+\d\s-]+$`)
 
 type quickIn struct {
 	hostelName, ownerName, phone, referralCode string
+	// confirmDifferent: the owner saw the lookalike warning and says it is another hostel.
+	confirmDifferent bool
 }
 
 // parseQuick is quickHostelRegistrationSchema.
@@ -65,6 +67,7 @@ func parseQuick(body any) (quickIn, error) {
 	in.ownerName, _ = f.Str("ownerName", valid.S{Trim: true, Min: 2, MinMsg: "Enter the owner's name.", Max: 80})
 	in.phone, _ = f.Str("phone", valid.S{Trim: true, Min: 7, Max: 20, Re: phoneChars, ReMsg: "Expected a valid phone number."})
 	in.referralCode, _ = f.Str("referralCode", valid.S{Opt: true, Trim: true, Max: 40})
+	in.confirmDifferent, _ = f.Bool("confirmDifferent", true, nil)
 	return in, f.Err()
 }
 
@@ -177,6 +180,11 @@ func (q *Quick) quickRegister(ctx context.Context, in quickIn, userID string) (o
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, err
 	}
+	if !existing && !in.confirmDifferent {
+		if err := q.refuseListedLookalike(ctx, in.hostelName); err != nil {
+			return nil, err
+		}
+	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	if !existing {
 		slug, err := UniqueSlug(ctx, q.DB, in.hostelName, "")
@@ -269,4 +277,32 @@ func (q *Quick) quickRegister(ctx context.Context, in quickIn, userID string) (o
 func (q *Quick) tellOwner(ctx context.Context, userID, hostelID bson.ObjectID, actionURL, body, title, kind string) {
 	_, _ = q.Notify.CreateInApp(ctx, notifications.Input{ActionURL: actionURL, Body: body, Category: "GENERAL",
 		Data: ordered.Map{{Key: "hostelId", Value: hostelID.Hex()}, {Key: "type", Value: kind}}, HostelID: hostelID.Hex(), Priority: "HIGH", Title: title, UserID: userID.Hex()})
+}
+
+// refuseListedLookalike: a resident who takes the owner's form by mistake names the
+// hostel they live in, so the form stops and asks before making them the owner of a
+// copy of it.
+func (q *Quick) refuseListedLookalike(ctx context.Context, name string) error {
+	words := NameWords(name)
+	if len(words) == 0 {
+		return nil
+	}
+	cur, err := q.DB.Collection("hostels").Find(ctx, bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
+		{Key: "name", Value: bson.Regex{Pattern: regexp.QuoteMeta(words[0]), Options: "i"}}, {Key: "status", Value: "PUBLISHED"}},
+		options.Find().SetProjection(bson.D{{Key: "name", Value: 1}}).SetLimit(100))
+	if err != nil {
+		return err
+	}
+	var near []struct {
+		Name string `bson:"name"`
+	}
+	if err := cur.All(ctx, &near); err != nil {
+		return err
+	}
+	for _, h := range near {
+		if NamesLookAlike(name, h.Name) {
+			return hostelErr(http.StatusConflict, "HOSTEL_NAME_LISTED", `"`+h.Name+`" is already on `+email.PlatformName+". If you live there, this form is not for you: ask the hostel to add you as a resident.")
+		}
+	}
+	return nil
 }

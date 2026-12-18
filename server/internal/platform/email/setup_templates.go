@@ -47,13 +47,22 @@ func HostelLeaveRequested(holdDays int, hostelName, ownerName, pageURL string) C
 	})}
 }
 
-// HostelLeavePending is hostelLeavePendingEmail: to platform staff.
-func HostelLeavePending(holdDays int, hostelName, ownerEmail, ownerName, queueURL, reason string) Content {
+// HostelLeavePending is hostelLeavePendingEmail: to platform staff. Status, residents
+// and since tell a mistaken sign-up from a real hostel at a glance; each row shows
+// only when given.
+func HostelLeavePending(holdDays int, hostelName, ownerEmail, ownerName, queueURL, reason, hostelStatus, residents, since string) Content {
+	rows := []DetailRow{{Label: "Hostel", Value: hostelName}}
+	for _, r := range []DetailRow{{Label: "Status", Value: hostelStatus}, {Label: "Residents", Value: residents}, {Label: "On HostelPalika since", Value: since}} {
+		if r.Value != "" {
+			rows = append(rows, r)
+		}
+	}
+	rows = append(rows, DetailRow{Label: "Owner", Value: ownerName}, DetailRow{Label: "Email", Value: ownerEmail}, DetailRow{Label: "Hold data for", Value: strconv.Itoa(holdDays) + " days"}, DetailRow{Label: "Reason", Value: reason})
 	return Content{Category: Info, Subject: "Hostel wants to leave — " + hostelName, HTML: EmailLayout(Layout{
 		Heading: "Hostel wants to leave",
 		BodyHTML: strings.Join([]string{
 			Paragraph("A hostel owner asked to take their hostel off HostelPalika. Their plan bills are cleared."),
-			DetailsTable([]DetailRow{{Label: "Hostel", Value: hostelName}, {Label: "Owner", Value: ownerName}, {Label: "Email", Value: ownerEmail}, {Label: "Hold data for", Value: strconv.Itoa(holdDays) + " days"}, {Label: "Reason", Value: reason}}),
+			DetailsTable(rows),
 			CTAButton(queueURL, "Review request"),
 		}, "\n"),
 	})}

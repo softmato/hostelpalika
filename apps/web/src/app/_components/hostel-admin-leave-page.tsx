@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, Clock, DoorOpen } from "@/components/icons";
+import { CircleAlert, Clock, DoorOpen, Undo2 } from "@/components/icons";
 import { memo, useCallback, useState, type FormEvent } from "react";
 
 import { BusyForm, SubmitButton } from "@/app/_components/busy-form";
@@ -8,6 +8,7 @@ import { PortalPageHeader, SoftBadge } from "@/app/_components/portal-dashboard-
 import { LoadingRows, Panel, Select, TextArea } from "@/app/_components/shared-ui";
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { checkAuthWithRefresh } from "@/lib/auth-check";
 import { browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
@@ -20,6 +21,8 @@ type Overview = {
   blockers: { code: string; message: string }[];
   branches: { id: string; name: string }[];
   canLeave: boolean;
+  /** An empty draft: someone took the owner's form by mistake and can take it back. */
+  canUndoSignup: boolean;
   hold: { max: number; min: number };
   hostel: { id: string; isBranch: boolean; name: string };
   request: {
@@ -84,6 +87,27 @@ export const HostelAdminLeavePageContent = memo(function HostelAdminLeavePageCon
     }
   }, [resource]);
 
+  const undoSignup = useCallback(async () => {
+    const confirmed = await confirm({
+      actionLabel: "Undo sign-up",
+      cancelLabel: "Keep it",
+      description: `${data?.hostel.name ?? "This hostel"} is deleted now and your account goes back to a normal one.`,
+      title: "Undo the sign-up?",
+      tone: "destructive",
+    });
+
+    if (!confirmed) return;
+
+    try {
+      await browserApi(`${ENDPOINT}/undo-signup`, { method: "POST" });
+      // The next token carries the plain role, so the portal is gone and a resident invite can show.
+      await checkAuthWithRefresh();
+      window.location.assign("/");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The sign-up could not be undone.");
+    }
+  }, [confirm, data]);
+
   return (
     <div className="mx-auto max-w-[880px] space-y-5">
       {confirmDialog}
@@ -114,6 +138,18 @@ export const HostelAdminLeavePageContent = memo(function HostelAdminLeavePageCon
         </Panel>
       ) : null}
 
+      {data?.canUndoSignup ? (
+        <Panel title="Not a hostel owner?">
+          <p className="text-[13.5px] text-muted-foreground">Nothing is in this hostel yet, so you can undo the sign-up now.</p>
+          <div className="mt-4 flex justify-end">
+            <Button className="h-10 gap-2 rounded-xl px-5" onClick={() => void undoSignup()} type="button" variant="destructive">
+              <Undo2 className="size-4" />
+              Undo sign-up
+            </Button>
+          </div>
+        </Panel>
+      ) : null}
+
       {data && !data.request && data.blockers.length > 0 ? (
         <Panel title="Clear these first">
           <ul className="space-y-2">
@@ -132,7 +168,7 @@ export const HostelAdminLeavePageContent = memo(function HostelAdminLeavePageCon
         </Panel>
       ) : null}
 
-      {data?.canLeave ? (
+      {data?.canLeave && !data.canUndoSignup ? (
         <>
           <Panel title="What happens">
             <dl className="grid gap-1 text-[13.5px]">

@@ -39,7 +39,7 @@ type LeaveRequest = {
 type LeaveDetail = {
   blockers: { code: string; message: string }[];
   branches: { id: string; name: string }[];
-  hostel: { erased: boolean; isArchived?: boolean; since?: string | null };
+  hostel: { erased: boolean; isArchived?: boolean; residents?: number; since?: string | null; status?: string | null };
   request: LeaveRequest;
 };
 
@@ -260,6 +260,16 @@ function ReviewDialog({
         {data ? (
           <div className="space-y-4">
             <p className="text-[13.5px] text-foreground">“{data.request.reason}”</p>
+
+            {data.hostel.status ? (
+              // A mistaken sign-up reads as a draft with nobody in it.
+              <div className="flex flex-wrap gap-1.5">
+                <FactChip tone={data.hostel.status === "DRAFT" ? "amber" : "neutral"}>
+                  {data.hostel.status === "DRAFT" ? "Draft, not listed" : data.hostel.status === "PUBLISHED" ? "Listed" : data.hostel.status.toLowerCase()}
+                </FactChip>
+                <FactChip>{`${data.hostel.residents ?? 0} resident${data.hostel.residents === 1 ? "" : "s"}`}</FactChip>
+              </div>
+            ) : null}
 
             {data.blockers.length > 0 ? (
               <ul className="space-y-2">

@@ -230,7 +230,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | `files` | 5 |
 | `guardian` | 6 |
 | `health` | 1 |
-| `hostel-admin` | 180 |
+| `hostel-admin` | 181 |
 | `hostel-registration` | 5 |
 | `integrations` | 2 |
 | `mobile` | 1 |
@@ -246,7 +246,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | `usage` | 1 |
 | `users` | 11 |
 | `webhooks` | 2 |
-| **Total** | **515** |
+| **Total** | **516** |
 
 ### `(non-v1)` (5)
 
@@ -511,6 +511,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET POST | `/api/v1/hostel-admin/kyc/agreement` | requireHostelAdminPrincipal |  | hostels, users |
 | ☑ | POST | `/api/v1/hostel-admin/kyc/submit` | requireHostelAdminPrincipal |  | hostels |
 | ☑ | DELETE GET POST | `/api/v1/hostel-admin/leave` | requireHostelAdminPrincipal |  | hostels |
+| ☑ | POST | `/api/v1/hostel-admin/leave/undo-signup` | requireHostelAdminPrincipal |  | hostels, users |
 | ☑ | GET POST | `/api/v1/hostel-admin/maintenance/requests` | cap:manageMaintenance | redis etag | maintenance |
 | ☑ | POST | `/api/v1/hostel-admin/maintenance/requests/:id/comment` | cap:manageMaintenance |  | maintenance |
 | ☑ | PATCH | `/api/v1/hostel-admin/maintenance/requests/:id/provider` | requireHostelStaffPrincipal |  | maintenance |

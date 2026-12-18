@@ -3,6 +3,27 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [A resident who signed up as an owner by mistake] — 2026-12-18
+
+### Fixed (Go and TS)
+- A resident took the owner's sign-up form, named the hostel they live in and became the owner of an
+  empty copy of it; their only way out was a reviewed request to leave. Quick sign-up now refuses a
+  name that repeats a listed hostel (`HOSTEL_NAME_LISTED`, 409): the same words, or one name starts
+  the other with at least two words (`Wow Residency` / `Wow Residency-Thapathali Branch`), "branch"
+  ignored (`hostels/quick.go`, `hostel-name-key.ts`). `confirmDifferent: true` lets a real owner of
+  a different hostel through.
+- `POST /hostel-admin/leave/undo-signup`: a main hostel still in `DRAFT` with nothing put into it
+  (no other hostel or branch on the owner, no resident, room, staff, expense, plan payment or store
+  order) is archived at once with no hold, any waiting leave request is cancelled and the account
+  goes back to `PUBLIC`, so a resident invite can reach it. Anything else answers
+  `SIGNUP_NOT_UNDOABLE` (409). `GET /hostel-admin/leave` carries `canUndoSignup`.
+
+### Changed (Go and TS)
+- The platform's leave email and `GET /platform/hostel-leaves/:id` carry the hostel's status
+  ("Draft, not listed" / "Listed"), live residents and the day it joined; web and app reviews show them.
+- Contract files `admin-setup/leave.json`, `platform-programs/leaves.json`, `public/quick-register.json`
+  and the email vectors re-recorded from TS.
+
 ## [Joining charges in Payments, and a check-in day still to come] — 2026-12-13
 
 ### Fixed (Go and TS)

@@ -13,3 +13,25 @@ export function hostelNameKey(name: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** The words that tell a hostel apart: its key, with "branch" dropped too. */
+export function hostelNameWords(name: string): string[] {
+  return hostelNameKey(name)
+    .split(" ")
+    .filter((word) => word !== "" && word !== "branch");
+}
+
+/**
+ * Do two names point at the same hostel? The same words, or one is the start
+ * of the other with at least two words of it: `Wow Residency` and `Wow
+ * Residency-Thapathali Branch`. **Pure.**
+ */
+export function hostelNamesLookAlike(a: string, b: string): boolean {
+  let short = hostelNameWords(a);
+  let long = hostelNameWords(b);
+
+  if (short.length > long.length) [short, long] = [long, short];
+  if (short.length === 0 || (short.length < 2 && short.length !== long.length)) return false;
+
+  return short.every((word, index) => word === long[index]);
+}

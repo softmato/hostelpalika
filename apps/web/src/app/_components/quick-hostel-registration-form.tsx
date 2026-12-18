@@ -43,6 +43,8 @@ export function QuickHostelRegistrationForm() {
   const [hostelName, setHostelName] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // The name repeats a listed hostel: the owner says it is a different one to go on.
+  const [lookalike, setLookalike] = useState(false);
   const [saving, setSaving] = useState(false);
   /** Index into `SETUP` while the portal is being set up; null on the form. */
   const [setup, setSetup] = useState<number | null>(null);
@@ -82,9 +84,10 @@ export function QuickHostelRegistrationForm() {
     };
   }, [typed]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event: FormEvent<HTMLFormElement> | null, confirmDifferent = false) {
+    event?.preventDefault();
     setError(null);
+    setLookalike(false);
     setSaving(true);
     setSetup(0);
 
@@ -95,6 +98,7 @@ export function QuickHostelRegistrationForm() {
           ownerName: ownerName.trim(),
           phone: phone.trim(),
           ...(code.trim() ? { referralCode: code.trim() } : {}),
+          ...(confirmDifferent ? { confirmDifferent: true } : {}),
         }),
         method: "POST",
       });
@@ -124,6 +128,7 @@ export function QuickHostelRegistrationForm() {
     } catch (caught) {
       setSetup(null);
       setError(caught instanceof ApiRequestError ? caught.message : "Could not register. Please try again.");
+      setLookalike(caught instanceof ApiRequestError && caught.errorCode === "HOSTEL_NAME_LISTED");
       setSaving(false);
     }
   }
@@ -170,7 +175,10 @@ export function QuickHostelRegistrationForm() {
             <Field id="hostel-name" label="Hostel name">
               <Input
                 minLength={2}
-                onChange={(event) => setHostelName(event.target.value)}
+                onChange={(event) => {
+                  setHostelName(event.target.value);
+                  setLookalike(false);
+                }}
                 placeholder="Enter your hostel name"
                 required
                 value={hostelName}
@@ -224,6 +232,18 @@ export function QuickHostelRegistrationForm() {
                 <CircleAlert className="mt-0.5 size-4 shrink-0" />
                 {error}
               </p>
+            ) : null}
+
+            {lookalike ? (
+              <Button
+                className="h-11 w-full text-sm font-semibold"
+                disabled={saving}
+                onClick={() => void submit(null, true)}
+                type="button"
+                variant="outline"
+              >
+                I own a different hostel, register it
+              </Button>
             ) : null}
 
             <Button className="mt-2 h-11 w-full text-sm font-semibold" disabled={saving || Boolean(codeError)} type="submit">

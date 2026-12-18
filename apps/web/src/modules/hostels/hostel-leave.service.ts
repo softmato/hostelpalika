@@ -20,6 +20,7 @@ import type {
   hostelLeaveSubmitSchema,
 } from "@/modules/hostels/hostel-leave.validation";
 import { notifyHostelOwnerOf } from "@/modules/hostels/hostel-notify";
+import { formatEmailDate } from "@/modules/hostels/hostel-registration.events";
 import {
   archivePlatformHostel,
   HostelServiceError,
@@ -31,10 +32,14 @@ import { createInAppNotification } from "@/modules/notifications/notification.se
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
 import { appUrl, sendNotificationEmail } from "@/modules/residents/resident-notify";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
+import { ExpenseModel } from "@hostel/db/models/Expense";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { HostelLeaveRequestModel } from "@hostel/db/models/HostelLeaveRequest";
+import { HostelMemberModel } from "@hostel/db/models/HostelMember";
+import { HostelRoomModel } from "@hostel/db/models/HostelRoom";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
+import { ResidentModel } from "@hostel/db/models/Resident";
 import { StoreOrderModel } from "@hostel/db/models/StoreOrder";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
@@ -120,12 +125,14 @@ type LeaveRequestRow = {
 
 type HostelRow = {
   _id: Types.ObjectId;
+  createdAt?: Date;
   isDeleted?: boolean;
   name?: string;
   ownerId?: Types.ObjectId;
   parentHostelId?: Types.ObjectId | null;
   purgeScheduledAt?: Date;
   slug?: string;
+  status?: string;
 };
 
 /** Plain words for whatever still stands between the hostel and leaving. **Pure.** */
@@ -291,12 +298,90 @@ async function ownedHostelFor(principal: ApiPrincipal, requestedHostelId?: strin
   await resolveOwnedHostel(hostelId.toString(), principal.userId);
 
   const hostel = await HostelModel.findById(hostelId)
-    .select("name slug ownerId parentHostelId")
+    .select("name slug ownerId parentHostelId status createdAt")
     .lean<HostelRow | null>();
 
   if (!hostel) throw new HostelServiceError("Hostel was not found.", "HOSTEL_NOT_FOUND", 404);
 
   return hostel;
+}
+
+/** A hostel's status as the review email reads it. **Pure.** */
+export function leaveStatusWords(status?: string) {
+  if (!status) return "";
+  if (status === "DRAFT") return "Draft, not listed";
+  if (status === "PUBLISHED") return "Listed";
+
+  return status.charAt(0) + status.slice(1).toLowerCase();
+}
+
+function liveResidents(hostelId: Types.ObjectId) {
+  return ResidentModel.countDocuments({ hostelId, isDeleted: { $ne: true } });
+}
+
+/**
+ * A main hostel still in DRAFT that nothing was ever put into, on an owner with
+ * no other hostel: someone took the owner's form by mistake (a resident, most
+ * often). Its sign-up can be undone at once; anything more leaves through the
+ * reviewed request.
+ */
+async function isEmptySignup(hostel: HostelRow) {
+  if (hostel.parentHostelId || hostel.status !== "DRAFT" || !hostel.ownerId) return false;
+
+  const hostelId = hostel._id;
+  const used = await Promise.all([
+    HostelModel.exists({
+      _id: { $ne: hostelId },
+      isDeleted: { $ne: true },
+      $or: [{ ownerId: hostel.ownerId }, { parentHostelId: hostelId }],
+    }),
+    ResidentModel.exists({ hostelId }),
+    HostelRoomModel.exists({ hostelId }),
+    // The owner's own member row is not someone else's.
+    HostelMemberModel.exists({ hostelId, userId: { $ne: hostel.ownerId } }),
+    ExpenseModel.exists({ hostelId }),
+    SubscriptionPaymentModel.exists({ hostelId }),
+    StoreOrderModel.exists({ hostelId }),
+  ]);
+
+  return used.every((row) => !row);
+}
+
+/**
+ * `POST /hostel-admin/leave/undo-signup` — take a mistaken sign-up back. The
+ * empty draft is archived with no hold and the account is a plain one again, so
+ * a resident invite can reach it.
+ */
+export async function undoHostelSignup(principal: ApiPrincipal, requestedHostelId?: string) {
+  await connectToDatabase();
+
+  const hostel = await ownedHostelFor(principal, requestedHostelId);
+
+  if (!(await isEmptySignup(hostel))) {
+    throw new HostelServiceError(
+      "This hostel already has data in it. Send a request to leave instead.",
+      "SIGNUP_NOT_UNDOABLE",
+      409,
+    );
+  }
+
+  // A waiting request to leave goes with it: there is nothing left to review.
+  await HostelLeaveRequestModel.updateMany(
+    { hostelId: hostel._id, reviewedAt: { $exists: false }, status: "PENDING" },
+    { $set: { cancelledAt: new Date(), status: "CANCELLED" } },
+  );
+  await archivePlatformHostel(hostel._id.toString(), { reason: "The owner undid the sign-up" }, principal, {
+    graceDays: 0,
+    keepSignedIn: [new Types.ObjectId(principal.userId), hostel.ownerId!],
+  });
+  await UserModel.updateOne(
+    { _id: hostel.ownerId, hostelIds: { $size: 0 }, role: Role.HOSTEL_ADMIN },
+    { $set: { role: Role.PUBLIC } },
+  );
+  await audit(principal.userId, hostel._id, "HOSTEL_SIGNUP_UNDONE", { hostelName: hostel.name ?? "" });
+  await publishResourceChange({ platform: true, topics: [REALTIME_TOPIC.HOSTELS] }).catch(() => {});
+
+  return { undone: true };
 }
 
 /** `GET /hostel-admin/leave` — can this hostel leave, and is a request already waiting? */
@@ -305,10 +390,11 @@ export async function getLeaveOverview(principal: ApiPrincipal, requestedHostelI
 
   const hostel = await ownedHostelFor(principal, requestedHostelId);
   const branches = await liveBranches(hostel);
-  const [facts, hold, pending] = await Promise.all([
+  const [facts, hold, pending, canUndoSignup] = await Promise.all([
     loadLeaveFacts(hostel._id, [hostel._id, ...branches.map((branch) => branch._id)]),
     leaveHoldBounds(),
     HostelLeaveRequestModel.findOne({ hostelId: hostel._id, status: "PENDING" }).lean<LeaveRequestRow | null>(),
+    isEmptySignup(hostel),
   ]);
   const blockers = leaveBlockers(facts);
 
@@ -316,6 +402,7 @@ export async function getLeaveOverview(principal: ApiPrincipal, requestedHostelI
     blockers,
     branches: branches.map((branch) => ({ id: branch._id.toString(), name: branch.name ?? "" })),
     canLeave: blockers.length === 0 && !pending,
+    canUndoSignup,
     hold,
     hostel: { id: hostel._id.toString(), isBranch: Boolean(hostel.parentHostelId), name: hostel.name ?? "" },
     request: pending ? serializeRequest(pending) : null,
@@ -323,17 +410,23 @@ export async function getLeaveOverview(principal: ApiPrincipal, requestedHostelI
 }
 
 /** Our team, by email and the bell. Approving is a superadmin's call alone. */
-async function notifyPlatformOfLeave(request: LeaveRequestRow) {
+async function notifyPlatformOfLeave(
+  request: LeaveRequestRow,
+  look: { residents: number; since?: Date; status?: string },
+) {
   const staff = await UserModel.find({ isDeleted: { $ne: true }, role: Role.SUPERADMIN, status: "ACTIVE" })
     .select("_id email")
     .lean<Array<{ _id: Types.ObjectId; email?: string }>>();
   const email = hostelLeavePendingEmail({
     holdDays: request.holdDays,
     hostelName: request.hostelName,
+    hostelStatus: leaveStatusWords(look.status),
     ownerEmail: request.ownerEmail,
     ownerName: request.ownerName,
     queueUrl: appUrl(`/platform/hostel-leaves?request=${request._id.toString()}`),
     reason: request.reason,
+    residents: String(look.residents),
+    since: formatEmailDate(look.since) ?? undefined,
   });
 
   await Promise.all(
@@ -382,9 +475,12 @@ export async function submitLeaveRequest(principal: ApiPrincipal, input: SubmitI
     );
   }
 
-  const owner = await UserModel.findById(hostel.ownerId ?? principal.userId)
-    .select("email name")
-    .lean<{ email?: string; name?: string } | null>();
+  const [owner, residents] = await Promise.all([
+    UserModel.findById(hostel.ownerId ?? principal.userId)
+      .select("email name")
+      .lean<{ email?: string; name?: string } | null>(),
+    liveResidents(hostel._id),
+  ]);
 
   let created: LeaveRequestRow;
 
@@ -413,7 +509,7 @@ export async function submitLeaveRequest(principal: ApiPrincipal, input: SubmitI
     requestId: created._id.toString(),
   });
 
-  await notifyPlatformOfLeave(created).catch(() => {});
+  await notifyPlatformOfLeave(created, { residents, since: hostel.createdAt, status: hostel.status }).catch(() => {});
 
   if (owner?.email) {
     const email = hostelLeaveRequestedEmail({
@@ -472,8 +568,9 @@ export async function getHostelLeaveRequest(requestId: string) {
   if (!request) throw new HostelServiceError("Request was not found.", "LEAVE_NOT_FOUND", 404);
 
   const hostel = await HostelModel.findById(request.hostelId)
-    .select("name slug ownerId parentHostelId isDeleted purgeScheduledAt createdAt")
-    .lean<(HostelRow & { createdAt?: Date }) | null>();
+    .select("name slug ownerId parentHostelId isDeleted purgeScheduledAt createdAt status")
+    .lean<HostelRow | null>();
+  const residents = hostel ? await liveResidents(hostel._id) : 0;
   const branches = hostel && request.status === "PENDING" ? await liveBranches(hostel) : [];
   const blockers =
     hostel && request.status === "PENDING"
@@ -489,8 +586,10 @@ export async function getHostelLeaveRequest(requestId: string) {
           id: hostel._id.toString(),
           isArchived: Boolean(hostel.isDeleted),
           isBranch: Boolean(hostel.parentHostelId),
+          residents,
           since: hostel.createdAt?.toISOString() ?? null,
           slug: hostel.slug ?? null,
+          status: hostel.status ?? null,
         }
       : { erased: true },
     request: serializeRequest(request),

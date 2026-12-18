@@ -1538,6 +1538,8 @@ export type HostelLeaveOverview = {
   branches: { id: string; name: string }[];
   canLeave: boolean;
   hold: { max: number; min: number };
+  /** An empty draft: someone took the owner's form by mistake and can take it back. */
+  canUndoSignup: boolean;
   hostel: { id: string; isBranch: boolean; name: string };
   request: { holdDays: number; reason: string; requestedAt: string } | null;
 };
@@ -1555,6 +1557,11 @@ export async function cancelHostelLeave() {
 }
 
 /* -------------------------------------------------------------------------- */
+/** The empty draft goes and the account is a plain one again. */
+export async function undoHostelSignup() {
+  await api.post("/hostel-admin/leave/undo-signup");
+}
+
 /* Residents — intake, the record, and the two ends of a stay                 */
 /* -------------------------------------------------------------------------- */
 

@@ -519,6 +519,7 @@ export type HostelLeave = {
 export type HostelLeaveDetail = {
   blockers: { code: string; message: string }[];
   branches: { id: string; name: string }[];
+  hostel?: { erased: boolean; isArchived?: boolean; residents?: number; since?: string | null; status?: string | null };
   request: HostelLeave;
 };
 

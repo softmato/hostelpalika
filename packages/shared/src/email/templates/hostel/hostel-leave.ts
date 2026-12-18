@@ -43,15 +43,30 @@ export function hostelLeaveRequestedEmail(input: {
   };
 }
 
-/** To platform staff: a hostel wants to leave. */
+/**
+ * To platform staff: a hostel wants to leave. Status, residents and since tell a
+ * mistaken sign-up from a real hostel at a glance; each row shows only when given.
+ */
 export function hostelLeavePendingEmail(input: {
   holdDays: number;
   hostelName: string;
+  /** "Draft, not listed", "Listed"… */
+  hostelStatus?: string;
   ownerEmail?: string;
   ownerName?: string;
   queueUrl: string;
   reason: string;
+  /** Live residents, as a number. */
+  residents?: string;
+  /** When the hostel joined, as an email date. */
+  since?: string;
 }): EmailContent {
+  const facts = [
+    { label: "Status", value: input.hostelStatus ?? "" },
+    { label: "Residents", value: input.residents ?? "" },
+    { label: "On HostelPalika since", value: input.since ?? "" },
+  ].filter((row) => row.value !== "");
+
   return {
     category: "info",
     subject: `Hostel wants to leave — ${input.hostelName}`,
@@ -61,6 +76,7 @@ export function hostelLeavePendingEmail(input: {
         paragraph("A hostel owner asked to take their hostel off HostelPalika. Their plan bills are cleared."),
         detailsTable([
           { label: "Hostel", value: input.hostelName },
+          ...facts,
           { label: "Owner", value: input.ownerName ?? "" },
           { label: "Email", value: input.ownerEmail ?? "" },
           { label: "Hold data for", value: `${input.holdDays} days` },

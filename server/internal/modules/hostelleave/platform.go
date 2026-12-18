@@ -79,8 +79,7 @@ func (r *Review) list(c *gin.Context) {
 }
 
 type leavingHostel struct {
-	Owned     ownedHostel `bson:",inline"` // named: an unexported embedded inline struct is skipped
-	CreatedAt *time.Time  `bson:"createdAt"`
+	Owned     ownedHostel `bson:",inline"` // named: an unexported embedded inline struct is skipped; it carries createdAt and status
 	IsDeleted bool        `bson:"isDeleted"`
 	Slug      *string     `bson:"slug"`
 }
@@ -126,8 +125,17 @@ func (r *Review) get(c *gin.Context) {
 	}
 	hostel := ordered.Map{{Key: "erased", Value: true}}
 	if found {
+		look, err := glanceAt(c, r.DB, &h.Owned)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		var status any
+		if h.Owned.Status != "" {
+			status = h.Owned.Status
+		}
 		hostel = ordered.Map{{Key: "erased", Value: false}, {Key: "id", Value: h.Owned.ID.Hex()}, {Key: "isArchived", Value: h.IsDeleted}, {Key: "isBranch", Value: h.Owned.ParentID != nil},
-			{Key: "since", Value: isoOf(h.CreatedAt)}, {Key: "slug", Value: strOf(h.Slug)}}
+			{Key: "residents", Value: look.residents}, {Key: "since", Value: isoOf(h.Owned.CreatedAt)}, {Key: "slug", Value: strOf(h.Slug)}, {Key: "status", Value: status}}
 	}
 	httpx.OK(c, ordered.Map{{Key: "blockers", Value: blockers}, {Key: "branches", Value: branchesOut}, {Key: "hostel", Value: hostel}, {Key: "request", Value: req.serialized()}}, "Leave request loaded")
 }

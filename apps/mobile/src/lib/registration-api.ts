@@ -123,6 +123,8 @@ export async function quickRegisterHostel(payload: {
   ownerName: string;
   phone: string;
   referralCode?: string;
+  /** The owner saw the lookalike warning and says it is a different hostel. */
+  confirmDifferent?: boolean;
 }) {
   const response = await api.post<
     ApiEnvelope<{ hostelId: string; name: string; slug: string; trialDays: number; trialEndsAt: string | null }>

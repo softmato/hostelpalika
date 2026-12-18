@@ -553,5 +553,72 @@
       "contentType": ""
     },
     "recorded": "http://localhost:3100 8bea0625"
+  },
+  {
+    "name": "listed lookalike",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/hostels/quick-register",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000055:PUBLIC}}",
+        "user-agent": "qr-16"
+      },
+      "body": {
+        "hostelName": "Budget Fixture",
+        "ownerName": "Sita Rai",
+        "phone": "9811122233"
+      }
+    },
+    "masks": [
+      "data.hostelId",
+      "data.trialEndsAt"
+    ],
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "\"Budget Fixture Hostel\" is already on HostelPalika. If you live there, this form is not for you: ask the hostel to add you as a resident.",
+        "errorCode": "HOSTEL_NAME_LISTED"
+      }
+    },
+    "recorded": "hand-written 2026-12-17: a name that repeats a listed hostel asks first"
+  },
+  {
+    "name": "listed lookalike, a different hostel",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/public/hostels/quick-register",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000055:PUBLIC}}",
+        "user-agent": "qr-17"
+      },
+      "body": {
+        "hostelName": "Budget Fixture",
+        "ownerName": "Sita Rai",
+        "phone": "9811122233",
+        "confirmDifferent": true
+      }
+    },
+    "masks": [
+      "data.hostelId",
+      "data.trialEndsAt"
+    ],
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Your hostel portal is open",
+        "data": {
+          "hostelId": "x",
+          "name": "Budget Fixture",
+          "slug": "budget-fixture",
+          "trialDays": 3,
+          "trialEndsAt": "x"
+        }
+      }
+    },
+    "recorded": "hand-written 2026-12-17: a name that repeats a listed hostel asks first"
   }
 ]

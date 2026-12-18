@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -33,6 +34,8 @@ type Owner struct {
 	Cache  realtime.Bumper
 	// HoldBounds is the operations config's leaveHoldMinDays and leaveHoldMaxDays.
 	HoldBounds func(context.Context) (min, max int)
+	// Archive is hostels.Platform.Archive: an undone sign-up is archived with no hold.
+	Archive func(ctx context.Context, id bson.ObjectID, reason string, actor bson.ObjectID, graceDays int, keep []bson.ObjectID) (bson.Raw, int64, error)
 }
 
 func (o *Owner) Register(v1 *gin.RouterGroup) {
@@ -40,6 +43,7 @@ func (o *Owner) Register(v1 *gin.RouterGroup) {
 	g.GET("", o.overview)
 	g.POST("", o.submit)
 	g.DELETE("", o.cancel)
+	g.POST("/undo-signup", o.undoSignup)
 }
 
 type blocker struct {
@@ -179,10 +183,12 @@ func (o *Owner) facts(ctx context.Context, hostelID bson.ObjectID, buildings bso
 }
 
 type ownedHostel struct {
-	ID       bson.ObjectID  `bson:"_id"`
-	Name     string         `bson:"name"`
-	OwnerID  *bson.ObjectID `bson:"ownerId"`
-	ParentID *bson.ObjectID `bson:"parentHostelId"`
+	ID        bson.ObjectID  `bson:"_id"`
+	Name      string         `bson:"name"`
+	OwnerID   *bson.ObjectID `bson:"ownerId"`
+	ParentID  *bson.ObjectID `bson:"parentHostelId"`
+	Status    string         `bson:"status"`
+	CreatedAt *time.Time     `bson:"createdAt"`
 }
 
 // ownedHostel: only the owner. A warden runs the hostel, it is not theirs to take away.
@@ -195,7 +201,7 @@ func (o *Owner) ownedHostel(ctx context.Context, p *authz.Principal, requested s
 		return nil, err
 	}
 	var h ownedHostel
-	err = o.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: id}}, options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "ownerId", Value: 1}, {Key: "parentHostelId", Value: 1}})).Decode(&h)
+	err = o.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: id}}, options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "ownerId", Value: 1}, {Key: "parentHostelId", Value: 1}, {Key: "status", Value: 1}, {Key: "createdAt", Value: 1}})).Decode(&h)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, fail(404, "HOSTEL_NOT_FOUND", "Hostel was not found.")
 	}
@@ -234,10 +240,11 @@ type branchOut struct {
 }
 
 type overviewOut struct {
-	Blockers []blocker   `json:"blockers"`
-	Branches []branchOut `json:"branches"`
-	CanLeave bool        `json:"canLeave"`
-	Hold     struct {
+	Blockers      []blocker   `json:"blockers"`
+	Branches      []branchOut `json:"branches"`
+	CanLeave      bool        `json:"canLeave"`
+	CanUndoSignup bool        `json:"canUndoSignup"`
+	Hold          struct {
 		Max int `json:"max"`
 		Min int `json:"min"`
 	} `json:"hold"`
@@ -281,6 +288,10 @@ func (o *Owner) overview(c *gin.Context) {
 		out.Branches = append(out.Branches, branchOut{b.ID.Hex(), b.Name})
 	}
 	out.CanLeave = len(out.Blockers) == 0 && out.Request == nil
+	if out.CanUndoSignup, err = o.emptySignup(c, h); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	out.Hold.Min, out.Hold.Max = o.HoldBounds(c)
 	out.Hostel.ID, out.Hostel.IsBranch, out.Hostel.Name = h.ID.Hex(), h.ParentID != nil, h.Name
 	httpx.OK(c, out, "Leave status loaded")
@@ -327,6 +338,11 @@ func (o *Owner) submit(c *gin.Context) {
 		httpx.Fail(c, fail(409, blockers[0].Code, blockers[0].Message))
 		return
 	}
+	look, err := glanceAt(c, o.DB, h)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	lo, hi := o.HoldBounds(c)
 	if int(holdDays) < lo || int(holdDays) > hi {
 		httpx.Fail(c, fail(422, "LEAVE_HOLD_OUT_OF_RANGE", "Choose between "+strconv.Itoa(lo)+" and "+strconv.Itoa(hi)+" days."))
@@ -368,7 +384,7 @@ func (o *Owner) submit(c *gin.Context) {
 		return
 	}
 	o.audited(c, actor, h.ID, "HOSTEL_LEAVE_REQUESTED", bson.D{{Key: "holdDays", Value: created.HoldDays}, {Key: "requestId", Value: created.ID.Hex()}})
-	o.notifyPlatform(c, &created)
+	o.notifyPlatform(c, &created, look)
 	if owner.Email != "" {
 		name := ""
 		if owner.Name != nil {
@@ -381,7 +397,7 @@ func (o *Owner) submit(c *gin.Context) {
 }
 
 // notifyPlatform is notifyPlatformOfLeave: approving is a superadmin's call alone.
-func (o *Owner) notifyPlatform(ctx context.Context, r *request) {
+func (o *Owner) notifyPlatform(ctx context.Context, r *request, look glance) {
 	cur, err := o.DB.Collection("users").Find(ctx, bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "role", Value: "SUPERADMIN"}, {Key: "status", Value: "ACTIVE"}},
 		options.Find().SetProjection(bson.D{{Key: "email", Value: 1}}).SetLimit(100))
 	if err != nil {
@@ -399,7 +415,11 @@ func (o *Owner) notifyPlatform(ctx context.Context, r *request) {
 	if r.OwnerName != nil {
 		name = *r.OwnerName
 	}
-	m := email.HostelLeavePending(r.HoldDays, r.HostelName, r.OwnerEmail, name, o.AppURL(path), r.Reason)
+	since := ""
+	if look.since != nil {
+		since = email.EmailDate(*look.since)
+	}
+	m := email.HostelLeavePending(r.HoldDays, r.HostelName, r.OwnerEmail, name, o.AppURL(path), r.Reason, statusWords(look.status), strconv.FormatInt(look.residents, 10), since)
 	for _, s := range staff {
 		if s.Email != "" {
 			o.Mail.Notify(ctx, email.Notification{Action: "platform_hostel_leave", To: s.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
@@ -441,4 +461,105 @@ func (o *Owner) cancel(c *gin.Context) {
 	o.audited(c, actor, h.ID, "HOSTEL_LEAVE_CANCELLED", bson.D{{Key: "requestId", Value: row.ID.Hex()}})
 	realtime.PublishResourceChange(c, o.RT, o.Cache, realtime.Change{Platform: true, Topics: []realtime.Topic{realtime.Hostels}})
 	httpx.OK(c, requestWrap{row.serialized()}, "Request cancelled")
+}
+
+// glance is what the review needs to tell a mistaken sign-up from a real hostel:
+// whether it was ever listed, who lives there, and since when.
+type glance struct {
+	status    string
+	residents int64
+	since     *time.Time
+}
+
+func glanceAt(ctx context.Context, db *mongo.Database, h *ownedHostel) (glance, error) {
+	n, err := db.Collection("residents").CountDocuments(ctx, bson.D{{Key: "hostelId", Value: h.ID}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}})
+	return glance{status: h.Status, residents: n, since: h.CreatedAt}, err
+}
+
+// statusWords is leaveStatusWords: a hostel's status as the review email reads it.
+func statusWords(status string) string {
+	switch status {
+	case "DRAFT":
+		return "Draft, not listed"
+	case "PUBLISHED":
+		return "Listed"
+	case "":
+		return ""
+	}
+	return strings.ToUpper(status[:1]) + strings.ToLower(status[1:])
+}
+
+// signupCollections: anything in one of these means the hostel was used, and it
+// leaves through the reviewed request instead. Staff are counted apart: the owner's
+// own member row is not someone else's.
+var signupCollections = []string{"residents", "hostelrooms", "expenses", "subscriptionpayments", "storeorders"}
+
+// emptySignup is isEmptySignup: a main hostel still in DRAFT that nothing was ever
+// put into, on an owner with no other hostel. Its sign-up can be undone at once.
+func (o *Owner) emptySignup(ctx context.Context, h *ownedHostel) (bool, error) {
+	if h.ParentID != nil || h.Status != "DRAFT" || h.OwnerID == nil {
+		return false, nil
+	}
+	one := options.Count().SetLimit(1)
+	others, err := o.DB.Collection("hostels").CountDocuments(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$ne", Value: h.ID}}}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}},
+		{Key: "$or", Value: bson.A{bson.D{{Key: "ownerId", Value: *h.OwnerID}}, bson.D{{Key: "parentHostelId", Value: h.ID}}}}}, one)
+	if err != nil || others > 0 {
+		return false, err
+	}
+	staff, err := o.DB.Collection("hostelmembers").CountDocuments(ctx, bson.D{{Key: "hostelId", Value: h.ID}, {Key: "userId", Value: bson.D{{Key: "$ne", Value: *h.OwnerID}}}}, one)
+	if err != nil || staff > 0 {
+		return false, err
+	}
+	for _, coll := range signupCollections {
+		n, err := o.DB.Collection(coll).CountDocuments(ctx, bson.D{{Key: "hostelId", Value: h.ID}}, one)
+		if err != nil || n > 0 {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// undoSignup is undoHostelSignup: someone who took the owner's form by mistake (a
+// resident, most often) takes it back. The empty draft is archived with no hold and
+// the account is a plain one again, so a resident invite can reach it.
+func (o *Owner) undoSignup(c *gin.Context) {
+	p := authz.From(c)
+	h, err := o.ownedHostel(c, p, c.Query("hostelId"))
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	empty, err := o.emptySignup(c, h)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if !empty {
+		httpx.Fail(c, fail(409, "SIGNUP_NOT_UNDOABLE", "This hostel already has data in it. Send a request to leave instead."))
+		return
+	}
+	actor, err := httpx.OID(p.UserID, "user id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	// A waiting request to leave goes with it: there is nothing left to review.
+	if _, err := o.DB.Collection("hostelleaverequests").UpdateMany(c, bson.D{{Key: "hostelId", Value: h.ID}, {Key: "reviewedAt", Value: bson.D{{Key: "$exists", Value: false}}}, {Key: "status", Value: "PENDING"}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "cancelledAt", Value: now}, {Key: "status", Value: "CANCELLED"}, {Key: "updatedAt", Value: now}}}}); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if _, _, err := o.Archive(c, h.ID, "The owner undid the sign-up", actor, 0, []bson.ObjectID{actor, *h.OwnerID}); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if _, err := o.DB.Collection("users").UpdateOne(c, bson.D{{Key: "_id", Value: *h.OwnerID}, {Key: "hostelIds", Value: bson.D{{Key: "$size", Value: 0}}}, {Key: "role", Value: "HOSTEL_ADMIN"}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "role", Value: "PUBLIC"}, {Key: "updatedAt", Value: now}}}}); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	o.audited(c, actor, h.ID, "HOSTEL_SIGNUP_UNDONE", bson.D{{Key: "hostelName", Value: h.Name}})
+	realtime.PublishResourceChange(c, o.RT, o.Cache, realtime.Change{Platform: true, Topics: []realtime.Topic{realtime.Hostels}})
+	httpx.OK(c, ordered.Map{{Key: "undone", Value: true}}, "Sign-up undone")
 }

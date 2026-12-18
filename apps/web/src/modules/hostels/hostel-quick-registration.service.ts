@@ -4,13 +4,14 @@ import { z } from "zod";
 import { connectToDatabase } from "@/lib/db";
 import { Role } from "@/lib/roles";
 import { siteUrl } from "@/lib/site";
-import { phoneSchema } from "@/lib/validators";
+import { escapeRegex, phoneSchema } from "@/lib/validators";
 import { trialWindow } from "@/modules/billing/subscription-payment.service";
 import { getOrCreateSubscription } from "@/modules/billing/subscription.service";
 import {
   recordHostelReferral,
   resolveHostelReferralCode,
 } from "@/modules/hostel-referrals/hostel-referral.service";
+import { hostelNamesLookAlike, hostelNameWords } from "@/modules/hostels/hostel-name-key";
 import { notifyHostelOwnerOf } from "@/modules/hostels/hostel-notify";
 import { formatEmailDate } from "@/modules/hostels/hostel-registration.events";
 import { HostelServiceError, uniqueSlug } from "@/modules/hostels/hostel.service";
@@ -49,7 +50,38 @@ export const quickHostelRegistrationSchema = z.object({
   ownerName: z.string().trim().min(2, "Enter the owner's name.").max(80),
   phone: phoneSchema,
   referralCode: z.string().trim().max(40).optional(),
+  /** The owner saw the lookalike warning and says it is a different hostel. */
+  confirmDifferent: z.boolean().optional(),
 });
+
+/**
+ * A listed hostel this name repeats. A resident who takes the owner's form by
+ * mistake names the hostel they live in, so the form stops and asks before
+ * making them the owner of a copy of it.
+ */
+async function refuseListedLookalike(name: string) {
+  const first = hostelNameWords(name)[0];
+
+  if (!first) return;
+
+  const near = await HostelModel.find({
+    isDeleted: { $ne: true },
+    name: { $options: "i", $regex: escapeRegex(first) },
+    status: "PUBLISHED",
+  })
+    .select("name")
+    .limit(100)
+    .lean<Array<{ name?: string }>>();
+  const match = near.find((hostel) => hostelNamesLookAlike(name, hostel.name ?? ""));
+
+  if (match) {
+    throw new HostelServiceError(
+      `"${match.name}" is already on ${PLATFORM_NAME}. If you live there, this form is not for you: ask the hostel to add you as a resident.`,
+      "HOSTEL_NAME_LISTED",
+      409,
+    );
+  }
+}
 
 export type QuickHostelRegistrationInput = z.infer<typeof quickHostelRegistrationSchema>;
 
@@ -132,6 +164,8 @@ export async function quickRegisterHostel(input: QuickHostelRegistrationInput, u
   })
     .select("_id name slug")
     .lean<{ _id: Types.ObjectId; name: string; slug: string } | null>();
+
+  if (!existing && !input.confirmDifferent) await refuseListedLookalike(input.hostelName);
 
   const hostel =
     existing ??
