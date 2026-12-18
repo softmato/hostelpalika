@@ -372,7 +372,12 @@ func roomDoc(rc RoomCfg, deposit *float64, withDefault bool) bson.D {
 	if dep != nil {
 		d = append(d, bson.E{Key: "securityDeposit", Value: *dep})
 	}
-	return append(d, bson.E{Key: "rooms", Value: rc.Rooms}, bson.E{Key: "roomType", Value: rc.RoomType}, bson.E{Key: "vacantBeds", Value: rc.Vacant}, bson.E{Key: "unit", Value: unit})
+	d = append(d, bson.E{Key: "rooms", Value: rc.Rooms}, bson.E{Key: "roomType", Value: rc.RoomType}, bson.E{Key: "vacantBeds", Value: rc.Vacant})
+	// The hostel gets Mongoose's default false; the application snapshot keeps the input as sent (TS zod: optional).
+	if withDefault || rc.Unit != nil {
+		d = append(d, bson.E{Key: "unit", Value: unit})
+	}
+	return d
 }
 
 func roomSnapshot(rooms []RoomCfg) bson.A {

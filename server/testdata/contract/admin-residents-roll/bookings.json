@@ -1178,8 +1178,8 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "Set a monthly rent for Single Sitter Room on the rate card first. The daily rate is checked against it.",
-        "errorCode": "SHORT_STAY_ROOM_NOT_PRICED"
+        "message": "This hostel has no \"Double\" room type.",
+        "errorCode": "ROOM_NOT_FOUND"
       }
     },
     "recorded": "http://localhost:3100 x"
