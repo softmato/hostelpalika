@@ -166,6 +166,14 @@ const hostelSettingsSchema = new Schema(
       /** Accent theme id from `@hostel/shared/brand/themes`; "palika" is the platform green. */
       theme: { default: "palika", maxlength: 20, trim: true, type: String },
     },
+    /**
+     * Bills & receipts: what the receipt prints under its signature line. Empty
+     * keeps the staff member who took the money and "Received by".
+     */
+    receipt: {
+      signerName: { default: "", maxlength: 60, trim: true, type: String },
+      signerTitle: { default: "", maxlength: 40, trim: true, type: String },
+    },
     /** A page of the hostel's own that links to its HostelPalika page. See `hostel-backlink.service`. */
     backlink: {
       checkedAt: { default: null, type: Date },

@@ -172,7 +172,10 @@ func RenderReceiptDoc(in ReceiptInput, h *pdf.Letterhead) ([]byte, error) {
 		d.Text(right-d.Width(in.ReceivedBy, pdf.SansSemi, 9), sy, in.ReceivedBy, pdf.SansSemi, 9, pdf.Body)
 	}
 	role := "Received by"
-	if in.ReceivedBy == "" {
+	switch {
+	case in.SignerTitle != "":
+		role = in.SignerTitle
+	case in.ReceivedBy == "":
 		role = "Recorded automatically"
 	}
 	d.Text(right-d.Width(role, pdf.Sans, 7.6), sy-11, role, pdf.Sans, 7.6, pdf.Muted)

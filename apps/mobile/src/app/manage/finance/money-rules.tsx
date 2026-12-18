@@ -29,7 +29,9 @@ import {
   type LeaveRule,
   type MoneyRules,
   moneyRulesQuery,
+  receiptSettingsQuery,
   saveMoneyRules,
+  saveReceiptSettings,
 } from "@/lib/money-rules-api";
 import { formatMoney } from "@/lib/format";
 import { toastError, toastSuccess } from "@/lib/toast";
@@ -129,6 +131,8 @@ export default function MoneyRulesScreen() {
         <NoticeDays days={data.moveOutNoticeDays ?? 0} months={data.moveOutNoticeMonths ?? 0} onSaved={() => rules.refresh()} />
 
         <DaysAway onSaved={() => rules.refresh()} saved={data.leave} />
+
+        <ReceiptSigner />
         </>
         )}
       </View>
@@ -409,6 +413,56 @@ function DaysAway({ onSaved, saved }: { onSaved: () => Promise<void> | void; sav
         ) : null}
 
         <Button disabled={!dirty} label="Save" loading={busy} onPress={() => void save()} />
+      </Card>
+    </View>
+  );
+}
+
+/** What a resident's receipt prints under its signature line ("WOW GROUP" / "Account Department"). */
+function ReceiptSigner() {
+  const query = receiptSettingsQuery();
+  const saved = useResource(query.load, { cacheKey: query.key, topics: query.topics });
+  const [draft, setDraft] = useState<{ signerName: string; signerTitle: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const value = draft ?? saved.data ?? { signerName: "", signerTitle: "" };
+
+  return (
+    <View>
+      <SectionHeader subtitle="Printed under the signature" title="Receipts" />
+      <Card className="gap-3">
+        <Input
+          hint="Empty: the staff member who took the money."
+          label="Name"
+          maxLength={60}
+          onChangeText={(signerName) => setDraft({ ...value, signerName })}
+          placeholder="e.g. WOW GROUP"
+          value={value.signerName}
+        />
+        <Input
+          hint='Empty: "Received by".'
+          label="Title"
+          maxLength={40}
+          onChangeText={(signerTitle) => setDraft({ ...value, signerTitle })}
+          placeholder="e.g. Account Department"
+          value={value.signerTitle}
+        />
+        <Button
+          disabled={!draft}
+          label="Save"
+          loading={busy}
+          onPress={() => {
+            setBusy(true);
+            void saveReceiptSettings({ signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() })
+              .then(async () => {
+                toastSuccess("Receipt saved");
+                await saved.refresh();
+                setDraft(null);
+              })
+              .catch((error) => toastError("Not saved", readApiError(error)))
+              .finally(() => setBusy(false));
+          }}
+          variant="secondary"
+        />
       </Card>
     </View>
   );

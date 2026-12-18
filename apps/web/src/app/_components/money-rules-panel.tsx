@@ -311,6 +311,72 @@ function DaysAway({ onSaved, rules }: SectionProps) {
   );
 }
 
+const RECEIPT_ENDPOINT = "/api/v1/hostel-admin/finance/receipt-settings";
+type ReceiptSettings = { signerName: string; signerTitle: string };
+
+/** What a resident's receipt prints under its signature line. Empty = the staff member and "Received by". */
+function ReceiptSigner() {
+  const resource = usePortalResource<{ settings: ReceiptSettings }>(RECEIPT_ENDPOINT);
+  const saved = resource.data?.settings;
+  const [draft, setDraft] = useState<ReceiptSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const value = draft ?? saved ?? { signerName: "", signerTitle: "" };
+
+  const save = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      await browserApi(RECEIPT_ENDPOINT, { body: JSON.stringify(value), method: "PUT" });
+      await resource.refreshAsync();
+      setDraft(null);
+      setMessage("Receipt saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Not saved.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <SettingRow note="Under the signature line. Empty: the staff member who took the money." title="Name">
+        <input
+          aria-label="Name under the signature"
+          className={cn(INPUT, "w-64")}
+          maxLength={60}
+          onChange={(event) => setDraft({ ...value, signerName: event.target.value })}
+          placeholder="e.g. WOW GROUP"
+          value={value.signerName}
+        />
+      </SettingRow>
+      <SettingRow note='Under the name. Empty: "Received by".' title="Title">
+        <input
+          aria-label="Title under the name"
+          className={cn(INPUT, "w-64")}
+          maxLength={40}
+          onChange={(event) => setDraft({ ...value, signerTitle: event.target.value })}
+          placeholder="e.g. Account Department"
+          value={value.signerTitle}
+        />
+      </SettingRow>
+      <figure className="mt-5 flex max-w-lg justify-end rounded-xl border border-border bg-card px-5 py-6">
+        <div className="w-48 text-right">
+          <div className="mb-1.5 h-px bg-border" />
+          <p className="text-sm font-semibold">{value.signerName || "Staff member's name"}</p>
+          <p className="text-xs text-muted-foreground">{value.signerTitle || "Received by"}</p>
+        </div>
+      </figure>
+      <div className="pt-4">
+        <Button disabled={busy || !draft} onClick={() => void save()} size="sm">
+          Save receipt
+        </Button>
+      </div>
+      {message ? <p className="pt-3 text-xs text-muted-foreground">{message}</p> : null}
+    </>
+  );
+}
+
 const BILL_FACTS = [
   ["First bill", "At registration: to the month end, or a whole month on Same day."],
   ["Then", "One bill a month: on the 1st, or on their own day."],
@@ -353,6 +419,14 @@ export function MoneyRulesPanel() {
           id: "away",
           keywords: "holiday leave food discount",
           label: "Days away",
+        },
+        {
+          content: <ReceiptSigner />,
+          glyph: "document-text",
+          group: 1,
+          id: "receipts",
+          keywords: "receipt signature name received by account department signer bill",
+          label: "Receipts",
         },
         {
           content: BILL_FACTS.map(([title, note]) => <SettingRow key={title} note={note} title={title} />),

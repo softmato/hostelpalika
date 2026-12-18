@@ -31,6 +31,7 @@ func (h *Handler) registerRules(v1 *gin.RouterGroup) {
 	v1.GET("/hostel-admin/finance/money-rules", h.getMoneyRules)
 	v1.PUT("/hostel-admin/finance/money-rules", h.putMoneyRules)
 	v1.POST("/hostel-admin/finance/invoices/:id/waive-fine", h.waiveFine)
+	h.registerReceiptSettings(v1)
 }
 
 type lateFine struct {

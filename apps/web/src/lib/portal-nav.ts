@@ -802,9 +802,9 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
             label: "Late fine",
           },
           {
-            description: "How bills are cut, due and reminded, and what leaving costs.",
+            description: "How bills are cut, due and reminded, what leaving costs, and who signs receipts.",
             href: "/hostel-admin/money-rules",
-            keywords: ["billing day", "due", "reminder", "rules", "same day", "check out", "notice", "days away"],
+            keywords: ["billing day", "due", "reminder", "rules", "same day", "check out", "notice", "days away", "receipt", "signature", "received by"],
             label: "Money rules",
           },
           {

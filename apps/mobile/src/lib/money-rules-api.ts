@@ -29,6 +29,20 @@ export async function saveMoneyRules(
   return unwrap(await api.put<ApiEnvelope<{ rules: MoneyRules }>>("/hostel-admin/finance/money-rules", input)).rules;
 }
 
+/** Bills & receipts: printed under the receipt's signature line. Empty = the staff member and "Received by". */
+export type ReceiptSettings = { signerName: string; signerTitle: string };
+
+export async function getReceiptSettings() {
+  return unwrap(await api.get<ApiEnvelope<{ settings: ReceiptSettings }>>("/hostel-admin/finance/receipt-settings")).settings;
+}
+
+export async function saveReceiptSettings(input: ReceiptSettings) {
+  return unwrap(await api.put<ApiEnvelope<{ settings: ReceiptSettings }>>("/hostel-admin/finance/receipt-settings", input)).settings;
+}
+
+export const receiptSettingsQuery = (): Query<ReceiptSettings> =>
+  defineQuery("admin:receipt-settings", [REALTIME_TOPIC.PAYMENTS], getReceiptSettings);
+
 export const moneyRulesQuery = (): Query<MoneyRules> =>
   defineQuery("admin:money-rules", [REALTIME_TOPIC.PAYMENTS], getMoneyRules);
 

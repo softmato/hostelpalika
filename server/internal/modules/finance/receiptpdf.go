@@ -11,6 +11,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
@@ -100,6 +101,8 @@ type ReceiptInput struct {
 	BillTotal, StillDue int64
 	Way, WayNote        string // CASH | ONLINE | CHEQUE, and "Fonepay · FP123"
 	ReceivedBy          string
+	// SignerTitle is Bills & receipts' line under the signature ("Account Department"); "" = "Received by".
+	SignerTitle string
 }
 
 // ReceiptLine is one line of the bill printed on a receipt.
@@ -445,6 +448,19 @@ func renderReceipt(ctx context.Context, db *mongo.Database, filter bson.D) ([]by
 				in.ReceivedBy = u.Name
 			}
 		}
+	}
+	// Bills & receipts: the hostel's own signer ("WOW GROUP") and title replace the staff name.
+	var rs struct {
+		Receipt struct {
+			SignerName  string `bson:"signerName"`
+			SignerTitle string `bson:"signerTitle"`
+		} `bson:"receipt"`
+	}
+	if db.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: rc.HostelID}}, options.FindOne().SetProjection(bson.D{{Key: "receipt", Value: 1}})).Decode(&rs) == nil {
+		if rs.Receipt.SignerName != "" {
+			in.ReceivedBy = rs.Receipt.SignerName
+		}
+		in.SignerTitle = rs.Receipt.SignerTitle
 	}
 	if h := pdf.HeadFor(ctx, rc.HostelID); h != nil {
 		out, err := RenderReceiptDoc(in, h)
