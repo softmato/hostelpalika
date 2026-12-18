@@ -6,7 +6,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -75,8 +77,10 @@ func (s *Service) FormLink(ctx context.Context, hostel bson.ObjectID, p *authz.P
 		qrData = d
 	}
 	var h struct {
-		Name     string `bson:"name"`
-		Contact  struct{ Phone string `bson:"phone"` } `bson:"contact"`
+		Name    string `bson:"name"`
+		Contact struct {
+			Phone string `bson:"phone"`
+		} `bson:"contact"`
 		Location struct{ Address, Area, City string } `bson:"location"`
 	}
 	_ = s.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: hostel}}, options.FindOne().SetProjection(bson.D{
@@ -86,14 +90,44 @@ func (s *Service) FormLink(ctx context.Context, hostel bson.ObjectID, p *authz.P
 		address = joinNonEmpty(", ", h.Location.Area, h.Location.City)
 	}
 	// The printed card: the hostel's own logo only when it has one (Custom Branding).
-	var logo any
+	var logo, logoData any
 	if s.Mail != nil && s.Mail.Branding != nil {
 		if b := s.Mail.Branding(ctx, hostel.Hex()); b != nil && b.LogoURL != "" {
 			logo = b.LogoURL
+			if d := inlineImage(ctx, b.LogoURL); d != "" {
+				logoData = d
+			}
 		}
 	}
 	return ordered.Map{{Key: "address", Value: address}, {Key: "enabled", Value: l.Enabled}, {Key: "guardianDocRequired", Value: l.GuardianDocRequired}, {Key: "hostelName", Value: h.Name},
-		{Key: "logoUrl", Value: logo}, {Key: "phone", Value: h.Contact.Phone}, {Key: "qrDataUrl", Value: qrData}, {Key: "url", Value: url}}, nil
+		{Key: "logoDataUrl", Value: logoData}, {Key: "logoUrl", Value: logo}, {Key: "phone", Value: h.Contact.Phone}, {Key: "qrDataUrl", Value: qrData}, {Key: "url", Value: url}}, nil
+}
+
+const logoMaxBytes = 2 << 20
+
+// inlineImage is the logo's bytes as a data: URL, so Download draws it without
+// asking the storage host for leave; "" when it fails, is not an image or is too big.
+func inlineImage(ctx context.Context, url string) string {
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return ""
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	kind := res.Header.Get("Content-Type")
+	if res.StatusCode != http.StatusOK || !strings.HasPrefix(kind, "image/") {
+		return ""
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, logoMaxBytes+1))
+	if err != nil || len(body) > logoMaxBytes {
+		return ""
+	}
+	return "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(body)
 }
 
 func joinNonEmpty(sep string, parts ...string) string {

@@ -203,6 +203,21 @@ export async function formTokenFor(hostelId: Types.ObjectId): Promise<string> {
   return (await ensureFormLink(hostelId)).token;
 }
 
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
+/** An image URL as a data: URL, or null when it fails, is not an image or is too big. */
+async function inlineImage(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !type.startsWith("image/")) return null;
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return bytes.length > LOGO_MAX_BYTES ? null : `data:${type};base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: ApiPrincipal) {
   await connectToDatabase();
 
@@ -216,6 +231,7 @@ export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: 
     brandingForHostel(hostelId).catch(() => null),
   ]);
   const where = hostel?.location;
+  const logoUrl = branding?.logoUrl ?? null;
 
   return {
     // The printed card: the hostel's own logo only when it has one (Custom Branding).
@@ -223,7 +239,9 @@ export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: 
     enabled: link.enabled,
     guardianDocRequired: Boolean(link.guardianDocRequired),
     hostelName: hostel?.name ?? "",
-    logoUrl: branding?.logoUrl ?? null,
+    /** The logo's bytes, so Download draws it without asking the storage host for leave. */
+    logoDataUrl: logoUrl ? await inlineImage(logoUrl) : null,
+    logoUrl,
     phone: hostel?.contact?.phone ?? "",
     qrDataUrl,
     url,

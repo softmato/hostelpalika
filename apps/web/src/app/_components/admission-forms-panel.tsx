@@ -43,6 +43,8 @@ type FormLink = {
   address: string;
   enabled: boolean;
   hostelName: string;
+  /** The same logo as a data: URL, for Download (no cross-site fetch). */
+  logoDataUrl?: string | null;
   /** Only when the hostel has its own logo (Custom Branding); never a stand-in. */
   logoUrl: string | null;
   phone: string;
@@ -101,7 +103,7 @@ async function cardPng(data: FormLink): Promise<Blob | null> {
   const [qr, wordmark, logo] = await Promise.all([
     data.qrDataUrl ? loadImage(data.qrDataUrl, false) : null,
     loadImage(WORDMARK, false),
-    data.logoUrl ? loadImage(data.logoUrl, true) : null,
+    data.logoDataUrl ? loadImage(data.logoDataUrl, false) : data.logoUrl ? loadImage(data.logoUrl, true) : null,
   ]);
   const W = 1080;
   const canvas = document.createElement("canvas");
