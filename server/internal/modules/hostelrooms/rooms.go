@@ -254,12 +254,12 @@ type Layout struct {
 	FloorNames map[string]string `json:"floorNames,omitempty"`
 	// FloorOrder is only there once the owner dragged the floors; absent = number order.
 	FloorOrder      []int           `json:"floorOrder,omitempty"`
-	PendingRequests int64             `json:"pendingRequests"`
-	Rooms           []roomOut         `json:"rooms"`
-	RoomTypes       []string          `json:"roomTypes"`
-	Totals          totalsOut         `json:"totals"`
-	Tracking        bool              `json:"tracking"`
-	Unassigned      []unassignedOut   `json:"unassigned"`
+	PendingRequests int64           `json:"pendingRequests"`
+	Rooms           []roomOut       `json:"rooms"`
+	RoomTypes       []string        `json:"roomTypes"`
+	Totals          totalsOut       `json:"totals"`
+	Tracking        bool            `json:"tracking"`
+	Unassigned      []unassignedOut `json:"unassigned"`
 }
 
 // dues is outstandingByResident for one hostel: unsettled invoices, what is still owed.

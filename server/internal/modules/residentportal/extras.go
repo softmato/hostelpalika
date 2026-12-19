@@ -1147,7 +1147,6 @@ func (h *Handler) roomGet(c *gin.Context) {
 	httpx.OK(c, out, "My room")
 }
 
-
 func (h *Handler) cancelOpenRequests(ctx context.Context, residentID bson.ObjectID) error {
 	_, err := h.DB.Collection("roomchangerequests").UpdateMany(ctx, bson.D{{Key: "residentId", Value: residentID}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"PENDING", "DECLINED"}}}}},
 		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "CANCELLED"}, {Key: "updatedAt", Value: time.Now().UTC()}}}})
