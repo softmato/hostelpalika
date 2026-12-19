@@ -70,6 +70,7 @@
             {
               "body": "Please put 2–3 of your clothes in the laundry basket. The laundry attendant will come tomorrow to wash them.",
               "createdAt": "2026-11-04T13:00:54.811Z",
+              "floors": [],
               "hostelId": "6d1200000000000000000002",
               "id": "6aeb2c861315cad5fda13339",
               "isDefault": true,
@@ -118,6 +119,7 @@
             {
               "body": "Please put 2–3 of your clothes in the laundry basket. The laundry attendant will come tomorrow to wash them.",
               "createdAt": "2026-11-04T13:00:54.811Z",
+              "floors": [],
               "hostelId": "6d1200000000000000000002",
               "id": "6aeb2c861315cad5fda13339",
               "isDefault": true,
@@ -378,6 +380,7 @@
           "push": {
             "body": "Water is off at noon",
             "createdAt": "2026-11-04T13:00:55.183Z",
+            "floors": [],
             "hostelId": "6d1200000000000000000002",
             "id": "6aeb2c8737ebc2e9fc47de55",
             "isDefault": false,
@@ -431,6 +434,7 @@
           "push": {
             "body": "Lights out at ten",
             "createdAt": "2026-11-04T13:00:55.266Z",
+            "floors": [],
             "hostelId": "6d1200000000000000000002",
             "id": "6aeb2c8737ebc2e9fc47de57",
             "isDefault": false,
@@ -480,6 +484,7 @@
           "push": {
             "body": "Meeting in the hall now",
             "createdAt": "2026-11-04T13:00:55.326Z",
+            "floors": [],
             "hostelId": "6d1200000000000000000002",
             "id": "6aeb2c8737ebc2e9fc47de59",
             "isDefault": false,
@@ -578,6 +583,7 @@
           "push": {
             "body": "Lights out at ten",
             "createdAt": "2026-11-04T13:00:55.266Z",
+            "floors": [],
             "hostelId": "6d1200000000000000000002",
             "id": "6aeb2c8737ebc2e9fc47de57",
             "isDefault": false,
@@ -626,6 +632,7 @@
           "push": {
             "body": "Lights out at ten",
             "createdAt": "2026-11-04T13:00:55.266Z",
+            "floors": [],
             "hostelId": "6d1200000000000000000002",
             "id": "6aeb2c8737ebc2e9fc47de57",
             "isDefault": false,
@@ -715,6 +722,7 @@
           "push": {
             "body": "Please put 2–3 of your clothes in the laundry basket. The laundry attendant will come tomorrow to wash them.",
             "createdAt": "2026-11-04T13:00:54.811Z",
+            "floors": [],
             "hostelId": "6d1200000000000000000002",
             "id": "6aeb2c861315cad5fda13339",
             "isDefault": true,
@@ -833,6 +841,7 @@
             {
               "body": "Meeting in the hall now",
               "createdAt": "2026-11-04T13:00:55.326Z",
+              "floors": [],
               "hostelId": "6d1200000000000000000002",
               "id": "6aeb2c8737ebc2e9fc47de59",
               "isDefault": false,
@@ -850,6 +859,7 @@
             {
               "body": "Lights out at ten",
               "createdAt": "2026-11-04T13:00:55.266Z",
+              "floors": [],
               "hostelId": "6d1200000000000000000002",
               "id": "6aeb2c8737ebc2e9fc47de57",
               "isDefault": false,
@@ -867,6 +877,7 @@
             {
               "body": "Please put 2–3 of your clothes in the laundry basket. The laundry attendant will come tomorrow to wash them.",
               "createdAt": "2026-11-04T13:00:54.811Z",
+              "floors": [],
               "hostelId": "6d1200000000000000000002",
               "id": "6aeb2c861315cad5fda13339",
               "isDefault": true,
