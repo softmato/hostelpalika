@@ -114,6 +114,41 @@ export function resolveHome(account: AccountShape | null): HomeRoute {
   }
 }
 
+/** The homes as the root stack names them: `(browse)`, `(admin)`, `activate`… */
+const HOME_NAMES: ReadonlySet<string> = new Set([
+  "(admin)",
+  "(browse)",
+  "(cook)",
+  "(guardian)",
+  "(platform)",
+  "(provider)",
+  "(resident)",
+  "activate",
+]);
+
+/**
+ * True when the account's own home is on top of somebody else's.
+ *
+ * Signing in replaces the login screen and nothing under it, so the public Home
+ * stayed below the portal: one Back landed on it, Android hid the app there,
+ * and it reopened there until the process died. Signing out from a pushed
+ * screen left the mirror image, a portal under the public Home.
+ */
+export function coversAnotherHome(names: readonly string[], home: HomeRoute): boolean {
+  const own = home.slice(1);
+
+  return names.at(-1) === own && names.some((name) => name !== own && HOME_NAMES.has(name));
+}
+
+/**
+ * True when all that is open is a home that is not this account's: a web Back
+ * that returns to a page from before signing in, or any path to the public Home
+ * nobody thought of. A home opened *over* the account's own is left alone.
+ */
+export function restsOnAnotherHome(names: readonly string[], home: HomeRoute): boolean {
+  return names.length === 1 && names[0] !== home.slice(1) && HOME_NAMES.has(names[0]!);
+}
+
 export function accentForAccount(account: AccountShape | null): RoleAccentKey {
   if (!account) return "PUBLIC";
 

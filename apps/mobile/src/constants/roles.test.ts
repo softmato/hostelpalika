@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ROLE, accentForAccount, resolveHome } from "@/constants/roles";
+import { ROLE, accentForAccount, coversAnotherHome, resolveHome, restsOnAnotherHome } from "@/constants/roles";
 
 /**
  * These cases are the boot contract. Every one of them runs before the first
@@ -113,5 +113,41 @@ describe("accentForAccount", () => {
     expect(accentForAccount({ isApprovedProvider: true, role: ROLE.PUBLIC })).toBe(
       "PROVIDER",
     );
+  });
+});
+
+describe("coversAnotherHome", () => {
+  it("spots the public Home left under a portal by signing in", () => {
+    expect(coversAnotherHome(["(browse)", "(admin)"], "/(admin)")).toBe(true);
+    expect(coversAnotherHome(["(browse)", "hostel/[slug]/index", "(resident)"], "/(resident)")).toBe(true);
+    expect(coversAnotherHome(["(browse)", "activate"], "/activate")).toBe(true);
+  });
+
+  it("spots a portal left under the public Home by signing out", () => {
+    expect(coversAnotherHome(["(resident)", "(browse)"], "/(browse)")).toBe(true);
+  });
+
+  it("leaves an ordinary stack alone", () => {
+    expect(coversAnotherHome(["(admin)"], "/(admin)")).toBe(false);
+    expect(coversAnotherHome(["(admin)", "invoice/[id]/index", "(admin)"], "/(admin)")).toBe(false);
+    // Still on the login screen: the portal is not up yet.
+    expect(coversAnotherHome(["(browse)", "(auth)"], "/(admin)")).toBe(false);
+    // Public Home opened from a portal: Back must still return to the portal.
+    expect(coversAnotherHome(["(resident)", "(browse)"], "/(resident)")).toBe(false);
+  });
+});
+
+describe("restsOnAnotherHome", () => {
+  it("spots a portal account left on the public Home, and the reverse", () => {
+    expect(restsOnAnotherHome(["(browse)"], "/(resident)")).toBe(true);
+    expect(restsOnAnotherHome(["(resident)"], "/(browse)")).toBe(true);
+  });
+
+  it("leaves the right home, the boot gate, and anything opened on top alone", () => {
+    expect(restsOnAnotherHome(["(resident)"], "/(resident)")).toBe(false);
+    expect(restsOnAnotherHome(["index"], "/(resident)")).toBe(false);
+    expect(restsOnAnotherHome(["hostel/[slug]/index"], "/(resident)")).toBe(false);
+    expect(restsOnAnotherHome(["(resident)", "(browse)"], "/(resident)")).toBe(false);
+    expect(restsOnAnotherHome([], "/(resident)")).toBe(false);
   });
 });

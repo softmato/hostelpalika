@@ -17,6 +17,7 @@ import "./file-system";
 import "./alert";
 import "./nativewind";
 import "./push-open";
+import "./google-return";
 import "./focus-ring";
 import "./auto-update";
 

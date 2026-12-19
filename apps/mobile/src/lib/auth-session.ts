@@ -78,6 +78,9 @@ subscribeActiveHostel(() => {
   if (role === ROLE.HOSTEL_ADMIN || role === ROLE.WARDEN) void revalidateSession();
 });
 
+/** Longest the splash waits for `/auth/me` when the saved account is missing. */
+const ACCOUNT_WAIT_MS = 6_000;
+
 export type BootResult = {
   account: ApiUser | null;
   isResidentActivated: boolean | null;
@@ -86,8 +89,8 @@ export type BootResult = {
 /**
  * Reads persisted credentials and puts the token back in memory.
  *
- * Returns the *cached* account — deliberately. Nothing here touches the
- * network.
+ * Returns the *cached* account — deliberately. The network is touched in one
+ * case only: tokens with no account beside them.
  */
 export async function bootstrapSession(): Promise<BootResult> {
   const tokens = await readTokens();
@@ -106,10 +109,22 @@ export async function bootstrapSession(): Promise<BootResult> {
 
   store.dispatch(setAccessToken(tokens.accessToken));
 
-  return {
-    account: cached.account,
-    isResidentActivated: cached.isResidentActivated,
-  };
+  /*
+   * Signed in, but no account to route by: redux-persist gave up on a slow
+   * phone's storage (5 s) and started empty, or Google has just sent the web app
+   * back with a session (`web/google-return.ts`). Routing now would open the
+   * public Home to somebody who has a portal, so the splash holds for the answer.
+   */
+  if (!cached.account) {
+    await Promise.race([
+      revalidateSession(),
+      new Promise((resolve) => setTimeout(resolve, ACCOUNT_WAIT_MS)),
+    ]);
+  }
+
+  const { account, isResidentActivated } = store.getState().auth;
+
+  return { account, isResidentActivated };
 }
 
 /**
@@ -194,7 +209,7 @@ export async function revalidateSession(): Promise<ApiUser | null> {
 }
 
 /** Where an account belongs, read the way the boot gate reads it. */
-function homeOf(account: ApiUser | null, isResidentActivated: boolean | null) {
+export function homeOf(account: ApiUser | null, isResidentActivated: boolean | null) {
   return resolveHome(
     account
       ? {

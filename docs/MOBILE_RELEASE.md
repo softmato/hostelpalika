@@ -340,6 +340,17 @@ already declared in `app.json`, and the server route is already written.
 redeploy. `/.well-known/apple-app-site-association` answers 404 until then, which
 is why nothing is broken today — iOS simply never claims the domain.
 
+### 4.4 Google sign-in in the web app (iPhone Home Screen)
+
+Android's app uses the phone's own account picker and the web app on Chrome uses
+the browser's. Browsers on an iPhone have neither, and a Home Screen app cannot
+hear back from Google's pop-up, so there the app goes to Google's page and comes
+back to `/app` (`apps/mobile/web/google-redirect.ts`).
+
+**Needs:** `https://hostelpalika.com/app` under *Authorised redirect URIs* of the
+**web** OAuth client in Google Cloud project `567374505362`. Add it **before**
+the code is deployed; without it Google stops on `redirect_uri_mismatch`.
+
 ---
 
 ## 5. Prerequisites for the iOS build

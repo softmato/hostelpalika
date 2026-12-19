@@ -1,7 +1,11 @@
 import type { StoredTokens } from "../src/lib/session";
 const KEY = "hostelpalika_session";
 export const SECURE_KEYS = { ACCESS_TOKEN: "hh_access_token", REFRESH_TOKEN: "hh_refresh_token" } as const;
+let signingIn: Promise<void> | null = null;
+/** Google's answer is being exchanged (`google-return.ts`): whoever asks for the tokens waits. `work` never rejects. */
+export function holdTokens(work: Promise<void>) { signingIn = work; }
 export async function readTokens(): Promise<StoredTokens | null> {
+  await signingIn;
   const saved = localStorage.getItem(KEY);
   if (saved) {
     try {

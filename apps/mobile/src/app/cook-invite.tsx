@@ -77,7 +77,7 @@ export default function CookInviteScreen() {
           </Text>
           <Button
             label="Browse hostels"
-            onPress={() => router.replace("/(browse)")}
+            onPress={() => router.replace("/")}
             variant="outline"
           />
         </Card>

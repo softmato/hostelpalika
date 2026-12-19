@@ -1,7 +1,8 @@
 import "@/global.css";
 
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import { router, Stack, usePathname, useSegments } from "expo-router";
+import { router, Stack, useNavigationContainerRef, usePathname, useSegments } from "expo-router";
+import { CommonActions } from "expo-router/react-navigation";
 import { Manrope_600SemiBold, Manrope_700Bold, useFonts } from "@expo-google-fonts/manrope";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -57,8 +58,8 @@ import { usePush } from "@/hooks/use-push";
 import { useRealtime } from "@/hooks/use-realtime";
 import { useRoleSync } from "@/hooks/use-role-sync";
 import { useUploads } from "@/hooks/use-uploads";
-import { resolveHome } from "@/constants/roles";
-import { bootstrapSession, revalidateSession } from "@/lib/auth-session";
+import { coversAnotherHome, resolveHome, restsOnAnotherHome } from "@/constants/roles";
+import { bootstrapSession, homeOf, revalidateSession } from "@/lib/auth-session";
 import { startUploadNotifications } from "@/lib/upload-notifier";
 import { parkUsage, startUsage, trackOpen, trackScreen } from "@/lib/usage";
 import { persistor, store } from "@/store";
@@ -75,6 +76,9 @@ void SplashScreen.preventAutoHideAsync();
  * covers a slow network; past it Home shows skeletons rather than a held splash.
  */
 const HOME_WAIT_MS = 500;
+
+/** How long a home may stand under the wrong account before `HomeAtBase` moves it. */
+const HOME_SETTLE_MS = 1_000;
 
 let homeWarm: Promise<unknown> = Promise.resolve();
 
@@ -119,6 +123,55 @@ function LaunchPath({ pathRef }: { pathRef: { current: string } }) {
   useEffect(() => {
     pathRef.current = pathname;
   });
+
+  return null;
+}
+
+/**
+ * Keeps the account's own home as the bottom of the stack, so Back leaves the
+ * app from a portal instead of uncovering the public Home (and the app then
+ * reopening there). Here rather than at each `router.replace`: login, register,
+ * Google, activation, an accepted invite, a new hostel and a role change all
+ * land on a home, and so does signing out. See `coversAnotherHome`.
+ *
+ * And nobody stays on a home that is not theirs (`restsOnAnotherHome`). That one
+ * waits: signing in and out change the account and the screen a moment apart.
+ */
+function HomeAtBase() {
+  const navigation = useNavigationContainerRef();
+  const home = useAppSelector((state) => homeOf(state.auth.account, state.auth.isResidentActivated));
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function settle() {
+      clearTimeout(timer);
+
+      // The container holds one route, expo-router's own root; its state is our `Stack`.
+      const stack = navigation.isReady() ? navigation.getRootState()?.routes[0]?.state : undefined;
+
+      if (!stack?.key) return;
+
+      const names = stack.routes.map((route) => route.name);
+
+      if (coversAnotherHome(names, home)) {
+        navigation.dispatch({
+          ...CommonActions.reset({ ...stack, index: 0, routes: stack.routes.slice(-1) } as never),
+          target: stack.key,
+        });
+      } else if (restsOnAnotherHome(names, home)) {
+        timer = setTimeout(() => router.replace(home), HOME_SETTLE_MS);
+      }
+    }
+
+    settle();
+    const unsubscribe = navigation.addListener("state", settle);
+
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [home, navigation]);
 
   return null;
 }
@@ -284,8 +337,10 @@ function RootShell() {
 
     async function boot() {
       // Restores the token into memory and returns the *cached* account. No
-      // network — index.tsx routes off this synchronously.
-      await bootstrapSession();
+      // network — index.tsx routes off this synchronously. A phone whose
+      // keystore refuses the tokens still opens on the cached account instead of
+      // holding the splash for ever.
+      await bootstrapSession().catch(() => undefined);
 
       if (cancelled) return;
 
@@ -684,6 +739,7 @@ function RootShell() {
       </Stack>
 
       <LaunchPath pathRef={pathRef} />
+      <HomeAtBase />
       <UsageWatcher />
       <HostelBrandingSync />
 
