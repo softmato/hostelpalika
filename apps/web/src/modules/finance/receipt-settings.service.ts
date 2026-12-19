@@ -13,7 +13,7 @@ import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
  * hostel's, so the main hostel's style is every branch's default. The Go
  * receipt prints them; TS's standby receipt has no signature block.
  */
-export type ReceiptSettings = { signerName: string; signerTitle: string };
+export type ReceiptSettings = { signerName: string; signerTitle: string; panNumber: string };
 export type ReceiptSettingsView = {
   branch: boolean;
   /** The main hostel's live branches (0 on a branch): saving there asks "all branches?". */
@@ -34,6 +34,7 @@ export const receiptSettingsSchema = z.object({
   scope: z.enum(["ALL", "THIS"]).optional(),
   signerName: z.string().trim().max(60).optional().default(""),
   signerTitle: z.string().trim().max(40).optional().default(""),
+  panNumber: z.string().trim().regex(/^(\d{9})?$/, "A PAN/VAT number is 9 digits.").optional().default(""),
 });
 
 const oid = (value: Types.ObjectId | string) => new Types.ObjectId(String(value));
@@ -43,10 +44,14 @@ async function stored(hostelId: Types.ObjectId): Promise<ReceiptSettings> {
     .select("receipt")
     .lean<{ receipt?: Partial<ReceiptSettings> } | null>();
 
-  return { signerName: row?.receipt?.signerName ?? "", signerTitle: row?.receipt?.signerTitle ?? "" };
+  return {
+    signerName: row?.receipt?.signerName ?? "",
+    signerTitle: row?.receipt?.signerTitle ?? "",
+    panNumber: row?.receipt?.panNumber ?? "",
+  };
 }
 
-const isSet = (s: ReceiptSettings) => Boolean(s.signerName || s.signerTitle);
+const isSet = (s: ReceiptSettings) => Boolean(s.signerName || s.signerTitle || s.panNumber);
 
 type HostelRow = { _id: Types.ObjectId; name?: string; parentHostelId?: Types.ObjectId | null };
 
@@ -83,7 +88,7 @@ export async function getReceiptSettings(hostelId: Types.ObjectId | string): Pro
     branches: parent ? 0 : (await branchIds(id)).length,
     default: fallback,
     inherited,
-    settings: fallback ? { signerName: mainName, signerTitle: DEFAULT_SIGNER_TITLE } : settings,
+    settings: fallback ? { signerName: mainName, signerTitle: DEFAULT_SIGNER_TITLE, panNumber: "" } : settings,
   };
 }
 
@@ -123,6 +128,6 @@ export async function saveReceiptSettings(
     }
   }
 
-  await put(id, { signerName: input.signerName, signerTitle: input.signerTitle });
+  await put(id, { panNumber: input.panNumber, signerName: input.signerName, signerTitle: input.signerTitle });
   return getReceiptSettings(id);
 }

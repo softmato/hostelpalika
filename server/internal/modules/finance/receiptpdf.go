@@ -102,6 +102,8 @@ type ReceiptInput struct {
 	ReceivedBy          string
 	// SignerTitle is Bills & receipts' line under the signature ("Account Department"); "" = "Received by".
 	SignerTitle string
+	// SignerPAN is the hostel's PAN/VAT number, printed under the signature when set.
+	SignerPAN string
 }
 
 // ReceiptLine is one line of the bill printed on a receipt.

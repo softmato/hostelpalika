@@ -179,6 +179,10 @@ func RenderReceiptDoc(in ReceiptInput, h *pdf.Letterhead) ([]byte, error) {
 		role = "Recorded automatically"
 	}
 	d.Text(right-d.Width(role, pdf.Sans, 7.6), sy-11, role, pdf.Sans, 7.6, pdf.Muted)
+	if in.SignerPAN != "" {
+		pan := "PAN " + in.SignerPAN
+		d.Text(right-d.Width(pan, pdf.SansSemi, 7.6), sy-22, pan, pdf.SansSemi, 7.6, pdf.Body)
+	}
 
 	if in.VoidedAt != nil {
 		text := "Voided " + bs.FormatDate(*in.VoidedAt)
@@ -318,6 +322,10 @@ func RenderBillDoc(in BillInput, h *pdf.Letterhead) ([]byte, error) {
 		d.Text(right-d.Width(in.Signer.Name, pdf.SansSemi, 9), sy, in.Signer.Name, pdf.SansSemi, 9, pdf.Body)
 		if in.Signer.Title != "" {
 			d.Text(right-d.Width(in.Signer.Title, pdf.Sans, 7.6), sy-11, in.Signer.Title, pdf.Sans, 7.6, pdf.Muted)
+		}
+		if in.Signer.PAN != "" {
+			pan := "PAN " + in.Signer.PAN
+			d.Text(right-d.Width(pan, pdf.SansSemi, 7.6), sy-22, pan, pdf.SansSemi, 7.6, pdf.Body)
 		}
 	}
 

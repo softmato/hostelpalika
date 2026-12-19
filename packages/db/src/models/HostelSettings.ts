@@ -173,6 +173,8 @@ const hostelSettingsSchema = new Schema(
     receipt: {
       signerName: { default: "", maxlength: 60, trim: true, type: String },
       signerTitle: { default: "", maxlength: 40, trim: true, type: String },
+      /** 9-digit PAN/VAT printed beside the signature on bills and receipts. */
+      panNumber: { default: "", maxlength: 9, trim: true, type: String },
     },
     /** A page of the hostel's own that links to its HostelPalika page. See `hostel-backlink.service`. */
     backlink: {

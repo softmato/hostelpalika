@@ -30,7 +30,7 @@ export async function saveMoneyRules(
 }
 
 /** Bills & receipts: printed under the receipt's signature line. Empty = the staff member and "Received by". */
-export type ReceiptSettings = { signerName: string; signerTitle: string };
+export type ReceiptSettings = { panNumber: string; signerName: string; signerTitle: string };
 /** A branch with none of its own shows (and prints) its main hostel's: `inherited`. */
 export type ReceiptSettingsView = {
   branch: boolean;

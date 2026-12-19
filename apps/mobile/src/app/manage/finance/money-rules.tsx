@@ -30,6 +30,7 @@ import {
   type LeaveRule,
   type MoneyRules,
   moneyRulesQuery,
+  type ReceiptSettings,
   receiptPreviewBase64,
   receiptSettingsQuery,
   saveMoneyRules,
@@ -428,18 +429,18 @@ function DaysAway({ onSaved, saved }: { onSaved: () => Promise<void> | void; sav
 function ReceiptSigner() {
   const query = receiptSettingsQuery();
   const saved = useResource(query.load, { cacheKey: query.key, topics: query.topics });
-  const [draft, setDraft] = useState<{ signerName: string; signerTitle: string } | null>(null);
+  const [draft, setDraft] = useState<ReceiptSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const view = saved.data;
   const askBranches = Boolean(view && !view.branch && view.branches > 0);
-  const value = draft ?? view?.settings ?? { signerName: "", signerTitle: "" };
+  const value: ReceiptSettings = { panNumber: "", signerName: "", signerTitle: "", ...(draft ?? view?.settings) };
   // The preview follows the typing, a moment behind it.
   const [shown, setShown] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setShown(value), 600);
     return () => clearTimeout(timer);
-  }, [value.signerName, value.signerTitle]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value.panNumber, value.signerName, value.signerTitle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = (input: Parameters<typeof saveReceiptSettings>[0], done: string) => {
     setBusy(true);
@@ -483,10 +484,19 @@ function ReceiptSigner() {
           placeholder="e.g. Account Department"
           value={value.signerTitle}
         />
+        <Input
+          hint="Nine digits. Printed under the signature on every bill and receipt. Empty: not printed."
+          keyboardType="number-pad"
+          label="PAN / VAT number"
+          maxLength={9}
+          onChangeText={(text) => setDraft({ ...value, panNumber: text.replace(/\D/g, "") })}
+          placeholder="601234567"
+          value={value.panNumber}
+        />
         <PdfPreview
-          key={`${shown.signerName}|${shown.signerTitle}`}
+          key={`${shown.panNumber}|${shown.signerName}|${shown.signerTitle}`}
           label="Sample receipt"
-          read={() => receiptPreviewBase64({ signerName: shown.signerName.trim(), signerTitle: shown.signerTitle.trim() })}
+          read={() => receiptPreviewBase64({ panNumber: shown.panNumber, signerName: shown.signerName.trim(), signerTitle: shown.signerTitle.trim() })}
         />
         {asking ? (
           <>
@@ -494,12 +504,12 @@ function ReceiptSigner() {
             <Button
               label="All branches"
               loading={busy}
-              onPress={() => send({ scope: "ALL", signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Saved for every branch")}
+              onPress={() => send({ scope: "ALL", panNumber: value.panNumber, signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Saved for every branch")}
             />
             <Button
               disabled={busy}
               label="Only main hostel"
-              onPress={() => send({ scope: "THIS", signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Saved for the main hostel")}
+              onPress={() => send({ scope: "THIS", panNumber: value.panNumber, signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Saved for the main hostel")}
               variant="outline"
             />
             <Button disabled={busy} label="Cancel" onPress={() => setAsking(false)} variant="ghost" />
@@ -510,7 +520,7 @@ function ReceiptSigner() {
             label="Save"
             loading={busy}
             onPress={() =>
-              askBranches ? setAsking(true) : send({ signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Receipt saved")
+              askBranches ? setAsking(true) : send({ panNumber: value.panNumber, signerName: value.signerName.trim(), signerTitle: value.signerTitle.trim() }, "Receipt saved")
             }
             variant="secondary"
           />

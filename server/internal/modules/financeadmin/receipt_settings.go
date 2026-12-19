@@ -2,6 +2,7 @@ package financeadmin
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ func (h *Handler) registerReceiptSettings(v1 *gin.RouterGroup) {
 }
 
 func signerMap(s finance.Signer) ordered.Map {
-	return ordered.Map{{Key: "signerName", Value: s.Name}, {Key: "signerTitle", Value: s.Title}}
+	return ordered.Map{{Key: "signerName", Value: s.Name}, {Key: "signerTitle", Value: s.Title}, {Key: "panNumber", Value: s.PAN}}
 }
 
 func (h *Handler) readReceiptSettings(c *gin.Context, hostel bson.ObjectID) (ordered.Map, error) {
@@ -120,10 +121,11 @@ func (h *Handler) putReceiptSettings(c *gin.Context) {
 	// On the main hostel: ALL puts it on every branch (they drop their own),
 	// THIS keeps every branch's receipt as it prints today.
 	scope, _ := f.Enum("scope", true, nil, "ALL", "THIS")
-	var name, title string
+	var name, title, pan string
 	if !inherit {
 		name, _ = f.Str("signerName", valid.S{Trim: true, Max: 60})
 		title, _ = f.Str("signerTitle", valid.S{Trim: true, Max: 40})
+		pan, _ = f.Str("panNumber", valid.S{Opt: true, Trim: true, Re: regexp.MustCompile(`^(\d{9})?$`), ReMsg: "A PAN/VAT number is 9 digits."})
 	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
@@ -134,7 +136,7 @@ func (h *Handler) putReceiptSettings(c *gin.Context) {
 		return
 	}
 	signerDoc := func(sg finance.Signer) bson.D {
-		return bson.D{{Key: "receipt", Value: bson.D{{Key: "signerName", Value: sg.Name}, {Key: "signerTitle", Value: sg.Title}}}}
+		return bson.D{{Key: "receipt", Value: bson.D{{Key: "signerName", Value: sg.Name}, {Key: "signerTitle", Value: sg.Title}, {Key: "panNumber", Value: sg.PAN}}}}
 	}
 	if inherit {
 		err = h.upsertSettings(c, hostel, actor, bson.D{}, bson.D{{Key: "receipt", Value: ""}})
@@ -165,7 +167,7 @@ func (h *Handler) putReceiptSettings(c *gin.Context) {
 				bson.D{{Key: "$unset", Value: bson.D{{Key: "receipt", Value: ""}}}})
 		}
 		if err == nil {
-			err = h.upsertSettings(c, hostel, actor, signerDoc(finance.Signer{Name: name, Title: title}), nil)
+			err = h.upsertSettings(c, hostel, actor, signerDoc(finance.Signer{Name: name, Title: title, PAN: pan}), nil)
 		}
 	}
 	if err != nil {
@@ -194,7 +196,7 @@ func (h *Handler) previewReceipt(c *gin.Context) {
 	}
 	signer := v.Effective
 	if _, edited := c.GetQuery("signerName"); edited {
-		signer = finance.Signer{Name: trimTo(c.Query("signerName"), 60), Title: trimTo(c.Query("signerTitle"), 40)}
+		signer = finance.Signer{Name: trimTo(c.Query("signerName"), 60), Title: trimTo(c.Query("signerTitle"), 40), PAN: trimTo(c.Query("panNumber"), 9)}
 	}
 	var hn struct {
 		Name string `bson:"name"`

@@ -22,6 +22,7 @@ import { Platform } from "react-native";
 
 import { APP_NAME } from "@/constants/branding";
 import { getRequestHostelId } from "@/lib/active-hostel";
+import { API_BASE_URL } from "@/lib/api";
 import { openSavedFile, saveSilently } from "@/lib/native-downloads";
 import { readTokens } from "@/lib/session";
 import { toastSuccess, toastSuccessAction } from "@/lib/toast";
@@ -619,7 +620,9 @@ export async function downloadToDevice({
      * a repeat download safe instead.
      */
     const hostelId = authenticated ? getRequestHostelId() : null;
-    const task = new DownloadTask(url, target, {
+    // A `/api/...` path (billPdfPath and friends) is relative to the API; a native
+    // download task needs the whole URL and fails on a bare path.
+    const task = new DownloadTask(url.startsWith("/") ? `${API_BASE_URL}${url}` : url, target, {
       // The switcher's building, as every `api` call names it — or a branch's
       // export would come back as the main hostel's.
       headers: {

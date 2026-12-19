@@ -12,15 +12,17 @@ import (
 // Signer is what a receipt prints under its signature line (Bills & receipts):
 // "WOW GROUP" over "Account Department". Empty fields keep the staff member
 // who took the money and "Received by".
-type Signer struct{ Name, Title string }
+// PAN is the hostel's 9-digit PAN/VAT number, printed beside the signature on bills and receipts.
+type Signer struct{ Name, Title, PAN string }
 
-func (s Signer) set() bool { return s.Name != "" || s.Title != "" }
+func (s Signer) set() bool { return s.Name != "" || s.Title != "" || s.PAN != "" }
 
 func storedSigner(ctx context.Context, db *mongo.Database, hostel bson.ObjectID) (Signer, error) {
 	var s struct {
 		Receipt struct {
 			SignerName  string `bson:"signerName"`
 			SignerTitle string `bson:"signerTitle"`
+			PANNumber   string `bson:"panNumber"`
 		} `bson:"receipt"`
 	}
 	err := db.Collection("hostelsettings").FindOne(ctx, bson.D{{Key: "hostelId", Value: hostel}},
@@ -28,7 +30,7 @@ func storedSigner(ctx context.Context, db *mongo.Database, hostel bson.ObjectID)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return Signer{}, err
 	}
-	return Signer{Name: s.Receipt.SignerName, Title: s.Receipt.SignerTitle}, nil
+	return Signer{Name: s.Receipt.SignerName, Title: s.Receipt.SignerTitle, PAN: s.Receipt.PANNumber}, nil
 }
 
 // DefaultSignerTitle sits under the hostel's name until the hostel writes its own.
@@ -89,4 +91,5 @@ func (in *ReceiptInput) ApplySigner(s Signer) {
 		in.ReceivedBy = s.Name
 	}
 	in.SignerTitle = s.Title
+	in.SignerPAN = s.PAN
 }

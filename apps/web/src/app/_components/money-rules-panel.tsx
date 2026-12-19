@@ -313,7 +313,7 @@ function DaysAway({ onSaved, rules }: SectionProps) {
 }
 
 const RECEIPT_ENDPOINT = "/api/v1/hostel-admin/finance/receipt-settings";
-type ReceiptSettings = { signerName: string; signerTitle: string };
+type ReceiptSettings = { panNumber: string; signerName: string; signerTitle: string };
 type ReceiptSettingsView = { branch: boolean; branches: number; default: boolean; inherited: boolean; settings: ReceiptSettings };
 
 /** The sample receipt as the server draws it, for the signer being typed. */
@@ -324,7 +324,7 @@ function useReceiptPreview(value: ReceiptSettings) {
     let url: string | null = null;
     let live = true;
     const timer = window.setTimeout(async () => {
-      const query = new URLSearchParams({ signerName: value.signerName, signerTitle: value.signerTitle });
+      const query = new URLSearchParams({ panNumber: value.panNumber, signerName: value.signerName, signerTitle: value.signerTitle });
       const slug = workspaceSlug();
       const response = await fetch(apiUrl(`${RECEIPT_ENDPOINT}/preview?${query}`), {
         credentials: "include",
@@ -340,7 +340,7 @@ function useReceiptPreview(value: ReceiptSettings) {
       window.clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [value.signerName, value.signerTitle]);
+  }, [value.panNumber, value.signerName, value.signerTitle]);
 
   return src;
 }
@@ -357,7 +357,7 @@ function ReceiptSigner() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState(false);
-  const value = draft ?? view?.settings ?? { signerName: "", signerTitle: "" };
+  const value = draft ?? view?.settings ?? { panNumber: "", signerName: "", signerTitle: "" };
   const preview = useReceiptPreview(value);
   const askBranches = Boolean(view && !view.branch && view.branches > 0);
 
@@ -407,6 +407,17 @@ function ReceiptSigner() {
             onChange={(event) => setDraft({ ...value, signerTitle: event.target.value })}
             placeholder="e.g. Account Department"
             value={value.signerTitle}
+          />
+        </SettingRow>
+        <SettingRow note="Nine digits. Printed under the signature on every bill and receipt. Empty: not printed." title="PAN / VAT number">
+          <input
+            aria-label="PAN or VAT number"
+            className={cn(INPUT, "w-64 font-mono")}
+            inputMode="numeric"
+            maxLength={9}
+            onChange={(event) => setDraft({ ...value, panNumber: event.target.value.replace(/\D/g, "") })}
+            placeholder="601234567"
+            value={value.panNumber}
           />
         </SettingRow>
         <div className="flex flex-wrap gap-2 pt-4">
