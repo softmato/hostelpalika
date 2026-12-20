@@ -74,6 +74,8 @@ type RoomCfg struct {
 	// Unit is a whole unit let to one resident (studio, 1 BHK, apartment):
 	// one place per room. nil = the form did not say.
 	Unit *bool
+	// BedName is the owner's name for the bed ("King Size Bed"); nil = not said, "" clears.
+	BedName *string
 }
 
 type Applicant struct {
@@ -411,6 +413,7 @@ func parseCreateBase(f *valid.Form, in *Reg, branch, owner bool) {
 			if u, ok := s.Bool("unit", true, nil); ok && s.Present("unit") {
 				r.Unit = &u
 			}
+			r.BedName = bedName(s)
 			in.Rooms = append(in.Rooms, r)
 		})
 		f.Size("roomConfigurations", len(items), 0, 30, "", false)
@@ -418,6 +421,14 @@ func parseCreateBase(f *valid.Form, in *Reg, branch, owner bool) {
 	in.RoomTypes = textArray(f, "roomTypes")
 	in.Rules = textArray(f, "rules")
 	in.Floors = regNum(f, "totalFloors", valid.N{Int: true, Min: valid.P(0), Max: valid.P(50)})
+}
+
+// bedName reads a room type's optional bed name.
+func bedName(s *valid.Form) *string {
+	if v, ok := s.Str("bedName", valid.S{Opt: true, Trim: true, Max: 60}); ok {
+		return &v
+	}
+	return nil
 }
 
 // parsePhotos is the photos array: kind defaults to INTERIOR, a url starts with / or http(s)://.

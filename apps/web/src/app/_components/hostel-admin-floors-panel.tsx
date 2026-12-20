@@ -1,6 +1,6 @@
 "use client";
 
-import { bedsForRoomType, ROOM_USES, roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { bedsLabel, bedsOfType, ROOM_USES, roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { Building2, Loader2, Plus, Trash2 } from "@/components/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -125,11 +125,6 @@ const INPUT = "h-10 w-full rounded-xl border border-border bg-background px-3 te
 /** Every control in the selection bar: one height, one radius. */
 const BAR_CONTROL = "h-9 !rounded-[0.45rem]";
 const LABEL ="grid gap-1 text-[11px] font-semibold text-muted-foreground";
-
-const beds = (roomType: string) => {
-  const count = bedsForRoomType(roomType);
-  return `${count} ${count === 1 ? "bed" : "beds"}`;
-};
 
 /** A dark-green hand with a white rim, so the cursor shows on white tiles as well as on green. */
 const hand = (grabbing: boolean) =>
@@ -542,6 +537,10 @@ export function FloorsPanel() {
 
   const data = layout.data;
   const configs = profile.data?.hostel.roomConfigurations ?? [];
+  // The owner's bed count and bed name for a type, before any guess from its name.
+  const typeOf = (roomType: string) => configs.find((config) => config.roomType === roomType) ?? { roomType };
+  const bedsIn = (roomType: string) => bedsOfType(typeOf(roomType));
+  const beds = (roomType: string) => bedsLabel(typeOf(roomType));
   const taken = rooms.map((room) => room.number);
   const types = data?.roomTypes ?? [];
   const typeFor = (onFloor: Room[]) =>
@@ -556,7 +555,7 @@ export function FloorsPanel() {
       if (target > onFloor.length) {
         const roomType = typeFor(onFloor);
         await browserApi(BASE, {
-          body: JSON.stringify({ beds: bedsForRoomType(roomType), floor, numbers: nextRoomNumbers(floor, taken, target - onFloor.length, onFloor.map((room) => room.number)), roomType }),
+          body: JSON.stringify({ beds: bedsIn(roomType), floor, numbers: nextRoomNumbers(floor, taken, target - onFloor.length, onFloor.map((room) => room.number)), roomType }),
           method: "POST",
         });
         return;
@@ -572,7 +571,7 @@ export function FloorsPanel() {
         body: JSON.stringify({
           roomConfigurations: configs.map((config) => {
             if (config.roomType !== roomType) return config;
-            const bedsPerRoom = config.unit ? 1 : bedsForRoomType(config.roomType);
+            const bedsPerRoom = bedsOfType(config);
             // Beds already taken stay taken; the rest are free.
             const used = Math.max(0, config.rooms * config.bedsPerRoom - config.vacantBeds);
             return { ...config, bedsPerRoom, rooms: count, vacantBeds: Math.max(0, count * bedsPerRoom - used) };
@@ -600,7 +599,7 @@ export function FloorsPanel() {
   const totals = data.tracking
     ? { beds: residentRooms.reduce((sum, room) => sum + room.beds, 0), free: residentRooms.reduce((sum, room) => sum + room.free, 0), rooms: residentRooms.length }
     : {
-        beds: configs.reduce((sum, config) => sum + config.rooms * (config.unit ? 1 : bedsForRoomType(config.roomType)), 0),
+        beds: configs.reduce((sum, config) => sum + config.rooms * bedsOfType(config), 0),
         free: configs.reduce((sum, config) => sum + config.vacantBeds, 0),
         rooms: configs.reduce((sum, config) => sum + config.rooms, 0),
       };
@@ -620,7 +619,7 @@ export function FloorsPanel() {
     void run(async () => {
       for (const roomType of [...new Set(plan)]) {
         await browserApi(BASE, {
-          body: JSON.stringify({ beds: bedsForRoomType(roomType), floor, numbers: numbers.filter((_, at) => plan[at] === roomType), roomType }),
+          body: JSON.stringify({ beds: bedsIn(roomType), floor, numbers: numbers.filter((_, at) => plan[at] === roomType), roomType }),
           method: "POST",
         });
       }
@@ -695,7 +694,7 @@ export function FloorsPanel() {
   const retype = (list: Room[], roomType: string) =>
     run(async () => {
       for (const room of list.filter((item) => item.roomType !== roomType)) {
-        await browserApi(`${BASE}/${room.id}`, { body: JSON.stringify({ beds: bedsForRoomType(roomType), roomType }), method: "PATCH" });
+        await browserApi(`${BASE}/${room.id}`, { body: JSON.stringify({ beds: bedsIn(roomType), roomType }), method: "PATCH" });
       }
     });
 
@@ -879,8 +878,8 @@ export function FloorsPanel() {
                     <td className="px-4 py-2.5">
                       <Stepper label={`${config.roomType} rooms`} onChange={(next) => setTypeTarget(config.roomType, next)} value={count} />
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{bedsForRoomType(config.roomType)}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{count * bedsForRoomType(config.roomType)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{bedsOfType(config)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{count * bedsOfType(config)}</td>
                   </tr>
                 );
               })}
@@ -991,7 +990,7 @@ export function FloorsPanel() {
               const goal = floorTargets[floor];
               const shown = goal !== undefined && goal < onFloor.length ? onFloor.slice(0, goal) : onFloor;
               const ghostNumbers = goal !== undefined && goal > onFloor.length ? nextRoomNumbers(floor, taken, Math.min(goal - onFloor.length, 40)) : [];
-              const ghostBeds = bedsForRoomType(typeFor(onFloor));
+              const ghostBeds = bedsIn(typeFor(onFloor));
               return (
                 <div
                   className={cn("relative rounded-2xl border border-border/70 bg-card p-3.5 transition-opacity", floorDrag === floor && "opacity-40")}
@@ -1258,7 +1257,7 @@ export function FloorsPanel() {
                     browserApi(`${BASE}/${editing.id}`, {
                       body: JSON.stringify({
                         ...(number !== editing.number ? { number } : {}),
-                        ...(roomType !== editing.roomType ? { beds: bedsForRoomType(roomType), roomType } : {}),
+                        ...(roomType !== editing.roomType ? { beds: bedsIn(roomType), roomType } : {}),
                         ...(use !== (editing.usedAs ?? "") ? { usedAs: use } : {}),
                       }),
                       method: "PATCH",

@@ -2,7 +2,8 @@ import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { connectToDatabase } from "@/lib/db";
 import { buildAddressQuery } from "@/lib/maps/geocoding";
 import { geocodeAndCacheHostel } from "@/modules/hostels/hostel-geo.service";
-import { summarizeConfigurations } from "@/modules/hostels/hostel-capacity.service";
+import { type RoomConfiguration, summarizeConfigurations } from "@/modules/hostels/hostel-capacity.service";
+import { isRoomTracking, syncTypeCounts, typeChangeRefusal } from "@/modules/hostels/hostel-rooms.service";
 import { getOpenFeeSchedule } from "@/modules/finance/fee-schedule.service";
 import { sendNotificationEmail } from "@/modules/residents/resident-notify";
 import { afterResponse } from "@/lib/after-response";
@@ -70,6 +71,32 @@ export async function getHostelAdminProfile(
   };
 }
 
+/** Refuses a bed count smaller than the people already living in one of the type's rooms. */
+async function assertRoomsFit(hostelId: Types.ObjectId, resized: { beds: number; roomType: string }[]) {
+  for (const { beds, roomType } of resized) {
+    const rooms = await HostelRoomModel.find({ hostelId, isDeleted: false, roomType })
+      .select("number")
+      .lean<{ _id: Types.ObjectId; number: string }[]>();
+    const living = await ResidentModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+      {
+        $match: {
+          isDeleted: { $ne: true },
+          roomId: { $in: rooms.map((room) => room._id) },
+          status: { $in: ["PENDING", "ACTIVE", "SUSPENDED"] },
+        },
+      },
+      { $group: { _id: "$roomId", count: { $sum: 1 } } },
+    ]);
+
+    for (const { _id, count } of living) {
+      const number = rooms.find((room) => room._id.equals(_id))?.number ?? "";
+      const refusal = typeChangeRefusal(number, count, roomType, beds);
+
+      if (refusal) throw new HostelServiceError(refusal, "ROOM_TOO_SMALL", 409);
+    }
+  }
+}
+
 export async function updateHostelAdminProfile(
   input: HostelAdminProfileUpdateInput,
   principal: ApiPrincipal,
@@ -112,23 +139,29 @@ export async function updateHostelAdminProfile(
   /*
    * A whole unit (Phase F) stays one when the form does not say: an app from
    * before the flag sends the list without it, and must not turn a 2 BHK back
-   * into beds. A unit has one place per room.
+   * into beds. A unit has one place per room. The bed's name is kept the same way.
    */
+  const resized: { beds: number; roomType: string }[] = [];
+
   if (Array.isArray(profileUpdate.roomConfigurations)) {
-    const unitByRoomType = new Map(
-      ((hostel.roomConfigurations ?? []) as { roomType: string; unit?: boolean }[]).map((configuration) => [
-        configuration.roomType,
-        Boolean(configuration.unit),
-      ]),
-    );
+    const storedByRoomType = new Map((hostel.roomConfigurations ?? []).map((configuration) => [configuration.roomType, configuration]));
 
     profileUpdate.roomConfigurations = (
-      profileUpdate.roomConfigurations as { bedsPerRoom?: number; roomType: string; unit?: boolean }[]
+      profileUpdate.roomConfigurations as RoomConfiguration[]
     ).map((configuration) => {
-      const unit = configuration.unit ?? unitByRoomType.get(configuration.roomType) ?? false;
+      const stored = storedByRoomType.get(configuration.roomType);
+      const unit = configuration.unit ?? stored?.unit ?? false;
+      const bedName = configuration.bedName ?? stored?.bedName;
+      const bedsPerRoom = unit ? 1 : configuration.bedsPerRoom;
 
-      return { ...configuration, unit, ...(unit ? { bedsPerRoom: 1 } : {}) };
+      if (stored && bedsPerRoom && bedsPerRoom !== stored.bedsPerRoom) {
+        resized.push({ beds: bedsPerRoom, roomType: configuration.roomType });
+      }
+
+      return { ...configuration, bedName: bedName || undefined, bedsPerRoom, unit };
     });
+
+    await assertRoomsFit(hostel._id, resized);
   }
 
   if (openSchedule) {
@@ -161,7 +194,7 @@ export async function updateHostelAdminProfile(
   let droppedRoomTypes: string[] = [];
 
   if (input.roomConfigurations) {
-    profileUpdate.capacitySummary = summarizeConfigurations(input.roomConfigurations);
+    profileUpdate.capacitySummary = summarizeConfigurations(profileUpdate.roomConfigurations as RoomConfiguration[]);
 
     // Dropping a room type takes its photos with it — an orphaned ROOM photo
     // would otherwise keep standing in as fallback imagery for a room type
@@ -229,7 +262,7 @@ export async function updateHostelAdminProfile(
 
   delete profileUpdate.location;
 
-  const updatedHostel = await HostelModel.findOneAndUpdate(
+  let updatedHostel = await HostelModel.findOneAndUpdate(
     { _id: hostel._id, isDeleted: false },
     {
       $set: {
@@ -258,6 +291,18 @@ export async function updateHostelAdminProfile(
       { hostelId: hostel._id, isDeleted: false, roomType: { $in: droppedRoomTypes } },
       { $set: { isDeleted: true, updatedBy: principal.userId } },
     );
+  }
+
+  // The numbered rooms take their type's new bed count, then the free beds are counted again.
+  if (resized.length > 0) {
+    for (const { beds, roomType } of resized) {
+      await HostelRoomModel.updateMany({ hostelId: hostel._id, isDeleted: false, roomType }, { $set: { beds, updatedBy: principal.userId } });
+    }
+
+    if (await isRoomTracking(hostel._id)) {
+      await syncTypeCounts(hostel._id);
+      updatedHostel = (await HostelModel.findById(hostel._id).lean<HostelRecord | null>()) ?? updatedHostel;
+    }
   }
 
   // Refresh coordinates + nearby places when the address changed, the pin

@@ -425,19 +425,35 @@ func (s *Service) syncTypeCounts(ctx context.Context, hostel bson.ObjectID) erro
 }
 
 // assertType is assertRoomType: the hostel's own room type, or a 422 naming it.
-// unit says it is a whole unit (Phase F): one place a room.
-func (s *Service) assertType(ctx context.Context, hostel bson.ObjectID, roomType string) (unit bool, err error) {
+// unit says it is a whole unit (Phase F): one place a room. beds is bedsOfType:
+// the owner's count, else the guess from the name.
+func (s *Service) assertType(ctx context.Context, hostel bson.ObjectID, roomType string) (beds int, unit bool, err error) {
 	cs, err := s.Cap.Load(ctx, hostel)
 	if err != nil && httpx.Code(err) != "HOSTEL_NOT_FOUND" {
-		return false, err
+		return 0, false, err
 	}
 	for _, c := range cs {
 		if c.RoomType() == roomType {
 			u, _ := c.get("unit").(bool)
-			return u, nil
+			beds := int(c.bedsEach())
+			if u {
+				beds = 1
+			} else if beds < 1 {
+				beds = BedsFor(roomType)
+			}
+			return beds, u, nil
 		}
 	}
-	return false, roomErr(`"`+roomType+`" is not one of this hostel's room types. Add it under room types first.`, "ROOM_TYPE_UNKNOWN", http.StatusUnprocessableEntity)
+	return 0, false, roomErr(`"`+roomType+`" is not one of this hostel's room types. Add it under room types first.`, "ROOM_TYPE_UNKNOWN", http.StatusUnprocessableEntity)
+}
+
+// roomBeds is the beds a new room of a type gets. An app from before owners set
+// the count sends the guess from the type's name; the owner's own count wins over it.
+func roomBeds(roomType string, own int, unit bool, asked *int) int {
+	if unit || asked == nil || *asked == BedsFor(roomType) {
+		return own
+	}
+	return *asked
 }
 
 // AddIn is addRoomsSchema.
@@ -457,13 +473,11 @@ func (s *Service) Add(ctx context.Context, hostel bson.ObjectID, in AddIn, by bs
 			numbers = append(numbers, n)
 		}
 	}
-	unit, err := s.assertType(ctx, hostel, in.RoomType)
+	own, unit, err := s.assertType(ctx, hostel, in.RoomType)
 	if err != nil {
 		return nil, err
 	}
-	if unit {
-		in.Beds = 1
-	}
+	in.Beds = roomBeds(in.RoomType, own, unit, &in.Beds)
 	coll := s.DB.Collection("hostelrooms")
 	cur, err := coll.Find(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}, {Key: "number", Value: bson.D{{Key: "$in", Value: numbers}}}, {Key: "roomType", Value: in.RoomType}}, options.Find().SetProjection(bson.D{{Key: "number", Value: 1}}))
 	if err != nil {
@@ -581,7 +595,7 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 	if retyped {
 		kind = *in.RoomType
 	}
-	unit, err := s.assertType(ctx, hostel, kind)
+	own, unit, err := s.assertType(ctx, hostel, kind)
 	if err != nil && retyped {
 		return nil, err
 	}
@@ -589,8 +603,8 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 	if in.Beds != nil {
 		beds = in.Beds
 	}
-	if retyped && in.Beds == nil {
-		b := BedsFor(*in.RoomType)
+	if retyped {
+		b := roomBeds(kind, own, unit, in.Beds)
 		beds = &b
 	}
 	if unit && beds != nil {

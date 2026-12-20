@@ -42,6 +42,8 @@ const optionalHostelScopeSchema = {
 export const hostelTypeSchema = z.enum(["BOYS", "GIRLS", "CO_LIVING"]);
 
 const roomConfigurationSchema = z.object({
+  /** "King Size Bed". Absent keeps what is stored; empty clears it. */
+  bedName: z.string().trim().max(60).optional(),
   bedsPerRoom: z.coerce.number().int().nonnegative(),
   mealInclusion: z.enum(["Included", "Not Included", "Optional"]),
   monthlyRent: z.coerce.number().nonnegative().optional(),

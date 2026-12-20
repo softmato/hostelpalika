@@ -100,6 +100,7 @@ import { ReferralCodeModel } from "@hostel/db/models/ReferralCode";
 import { ReferralRewardModel } from "@hostel/db/models/ReferralReward";
 import { RentConcessionModel } from "@hostel/db/models/RentConcession";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { ResidentHistoryModel } from "@hostel/db/models/ResidentHistory";
 import { ResidentDocumentModel } from "@hostel/db/models/ResidentDocument";
 import { ReviewModerationLogModel } from "@hostel/db/models/ReviewModerationLog";
 import { RolePermissionModel } from "@hostel/db/models/RolePermission";
@@ -253,6 +254,7 @@ const ERASED_BY_HOSTEL_ID: Array<{ model: PurgeableModel; name: string }> = (
     ["ReferralReward", ReferralRewardModel],
     ["RentConcession", RentConcessionModel],
     ["Resident", ResidentModel],
+    ["ResidentHistory", ResidentHistoryModel],
     ["ResidentDocument", ResidentDocumentModel],
     ["ResidentLeave", ResidentLeaveModel],
     ["ReviewModerationLog", ReviewModerationLogModel],

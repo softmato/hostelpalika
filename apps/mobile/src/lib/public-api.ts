@@ -79,12 +79,14 @@ export type NearbyPlace = {
 };
 
 export type RoomConfiguration = {
+  bedName?: string;
   bedsPerRoom: number;
   id?: string;
   mealInclusion: "Included" | "Not Included" | "Optional";
   monthlyRent: number;
   rooms: number;
   roomType: string;
+  unit?: boolean;
   vacantBeds: number;
 };
 

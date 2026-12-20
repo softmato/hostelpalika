@@ -54,6 +54,7 @@ import {
   DEFAULT_HOSTEL_IMAGE,
   formatHostelAddress,
   mapPublicHostelToSummary,
+  bedsLabel,
   roomTypeLabel,
   type PublicHostel,
 } from "./public-hostel-data";
@@ -153,7 +154,7 @@ const ROUTINE_MEALS = [
  * configurations gets no Rooms section rather than a fabricated one.
  */
 type RoomCard = {
-  bedsPerRoom?: number;
+  beds?: string;
   mealInclusion?: string;
   photos: string[];
   rent: number;
@@ -341,7 +342,7 @@ export function PublicHostelDetailPage({
   const rooms: RoomCard[] = useMemo(
     () =>
       (hostel?.roomConfigurations ?? []).map((config) => ({
-        bedsPerRoom: config.bedsPerRoom,
+        beds: config.unit ? config.bedName : config.bedsPerRoom ? bedsLabel(config) : undefined,
         mealInclusion: config.mealInclusion,
         photos: roomPhotos(config.roomType),
         rent: config.monthlyRent,
@@ -858,11 +859,11 @@ export function PublicHostelDetailPage({
                         </p>
                       ) : null}
                       <dl className="mt-3 space-y-1 text-xs font-medium text-muted-foreground">
-                        {room.bedsPerRoom ? (
+                        {room.beds ? (
                           <div className="flex justify-between gap-2">
                             <dt>Beds per room</dt>
                             <dd className="font-bold text-foreground">
-                              {room.bedsPerRoom}
+                              {room.beds}
                             </dd>
                           </div>
                         ) : null}
@@ -1466,7 +1467,7 @@ export function PublicHostelDetailPage({
                       ["Vacant beds", String(openRoom.seats)],
                       [
                         "Beds per room",
-                        openRoom.bedsPerRoom ? String(openRoom.bedsPerRoom) : "",
+                        openRoom.beds ?? "",
                       ],
                       [
                         "Rooms of this type",

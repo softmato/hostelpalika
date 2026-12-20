@@ -64,7 +64,8 @@ const BED_WORDS: Record<string, number> = { single: 1, double: 2, two: 2, triple
 
 /**
  * Beds in one room of a type, read off its name — "Double Sharing" → 2,
- * "6 Sharing" → 6. Owners are never asked it. Dormitory, uncounted, is 6.
+ * "6 Sharing" → 6. Dormitory, uncounted, is 6. Only the starting guess: the owner
+ * sets the real count on the room type, so read an existing type with `bedsOfType`.
  */
 export function bedsForRoomType(roomType: string) {
   if (BEDS_BY_ROOM_TYPE[roomType]) return BEDS_BY_ROOM_TYPE[roomType];
@@ -74,4 +75,22 @@ export function bedsForRoomType(roomType: string) {
 
   const word = roomType.toLowerCase().split(/[^a-z]+/).find((part) => BED_WORDS[part]);
   return word ? BED_WORDS[word] : 1;
+}
+
+type TypeBeds = { bedName?: string; bedsPerRoom?: number; roomType: string; unit?: boolean };
+
+/** Places in one room of a type: the owner's count, else the guess from its name. A whole unit is one. */
+export function bedsOfType(type: TypeBeds) {
+  return type.unit ? 1 : type.bedsPerRoom || bedsForRoomType(type.roomType);
+}
+
+/** "2 beds", "1 King Size Bed", "2 King Size Beds". A whole unit's beds are the owner's own words. */
+export function bedsLabel(type: TypeBeds) {
+  const name = type.bedName?.trim();
+  if (type.unit) return name || "Whole unit";
+
+  const beds = bedsOfType(type);
+  if (!name) return `${beds} ${beds === 1 ? "bed" : "beds"}`;
+
+  return `${beds} ${name}${beds > 1 && /bed$/i.test(name) ? "s" : ""}`;
 }

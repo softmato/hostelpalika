@@ -1,7 +1,8 @@
 import { useManagedHostel } from "@/components/kyc/use-managed-hostel";
-import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel } from "@hostel/constants/room-types";
+import { bedsLabel, bedsOfType, ROOM_TYPE_OPTIONS, roomTypeLabel } from "@hostel/constants/room-types";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
+import { BedFields, type Beds, bedsToSave, guessBeds } from "@/components/manage/bed-fields";
 import { useKycDraft } from "@/components/manage/kyc-draft";
 import { Glyph, type GlyphName } from "@/components/ui/glyph";
 import { Sheet } from "@/components/ui/sheet";
@@ -33,7 +34,7 @@ type FeeField = (typeof FEE_FIELDS)[number]["field"];
 
 /**
  * Room type setup: pick the types, then each one's rent and photos, and the
- * joining fees once for the hostel. Beds come from the type's name and are never asked; how many
+ * joining fees once for the hostel. Beds start from the type's name and a tap changes them; how many
  * rooms is the next step's. A type is added or removed at once (like photos);
  * the prices are the step's draft and go to the rate card through the
  * wizard's save.
@@ -47,6 +48,9 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
   const [feeDraft, setFeeDraft] = useState<Partial<Record<FeeField, string>>>({});
   const [saving, setSaving] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
+  // Beds typed for the new type, over our guess; and the added type whose beds are open.
+  const [ownBeds, setOwnBeds] = useState<Partial<Beds>>({});
+  const [bedsFor, setBedsFor] = useState<{ beds: Beds; roomType: string } | null>(null);
   const { refresh } = hostel;
   const reread = useCallback(async () => {
     await Promise.all([refresh(), onSaved()]);
@@ -91,11 +95,20 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
     } catch (error) { toastError("Not saved", readApiError(error)); return false; }
     finally { setSaving(false); }
   };
-  const addType = async (name: string) => {
+  const addType = async (name: string, beds: Partial<Beds> = {}) => {
     const roomType = name.trim();
     if (!roomType) return;
     if (types.some((type) => type.roomType.toLowerCase() === roomType.toLowerCase())) { toastError("Already added", roomType); return; }
-    if (await writeTypes([...types, { bedsPerRoom: bedsForRoomType(roomType), mealInclusion: "Included", monthlyRent: 0, rooms: 0, roomType, vacantBeds: 0 }])) setNaming(null);
+    if (await writeTypes([...types, { ...bedsToSave({ ...guessBeds(roomType), ...beds }), mealInclusion: "Included", monthlyRent: 0, rooms: 0, roomType, vacantBeds: 0 }])) setNaming(null);
+  };
+  const saveBeds = async () => {
+    if (!bedsFor) return;
+    const beds = bedsToSave(bedsFor.beds);
+    // Beds already taken stay taken; the rest are free.
+    const next = types.map((type) => type.roomType === bedsFor.roomType
+      ? { ...type, ...beds, vacantBeds: Math.max(0, type.rooms * beds.bedsPerRoom - Math.max(0, type.rooms * type.bedsPerRoom - type.vacantBeds)) }
+      : type);
+    if (await writeTypes(next)) setBedsFor(null);
   };
   const removeType = (roomType: string) => openConfirm({
     confirmLabel: "Remove",
@@ -117,17 +130,17 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
   return <View className="gap-4">
     <View className="flex-row flex-wrap gap-2">
       {unpicked.map((option) => <Pressable accessibilityLabel={`Add ${roomTypeLabel(option)}`} accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-border px-3 active:opacity-70" disabled={saving} key={option} onPress={() => void addType(option)}><Glyph color={colors.primary} name="add" size={16} /><Text variant="label">{roomTypeLabel(option)}</Text></Pressable>)}
-      <Pressable accessibilityLabel="Add another room type" accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-dashed border-border px-3 active:opacity-70" disabled={saving} onPress={() => setNaming("")}><Glyph color={colors.primary} name="create" size={16} /><Text variant="label">Other</Text></Pressable>
+      <Pressable accessibilityLabel="Add another room type" accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-dashed border-border px-3 active:opacity-70" disabled={saving} onPress={() => { setOwnBeds({}); setNaming(""); }}><Glyph color={colors.primary} name="create" size={16} /><Text variant="label">Other</Text></Pressable>
     </View>
     {types.map((type) => {
-      const beds = bedsForRoomType(type.roomType);
       const target = { kind: "ROOM", roomType: type.roomType } as const;
       const shots = photos.filter((photo) => photo.kind === "ROOM" && photo.roomType === type.roomType);
       return <Card className="gap-3" key={type.roomType}>
         <View className="flex-row items-center gap-3">
           <View className="h-10 w-10 items-center justify-center rounded-xl bg-brand-soft"><Glyph color={colors.primary} name="bed" size={20} /></View>
-          <View className="flex-1"><Text variant="label">{roomTypeLabel(type.roomType)}</Text><Text variant="caption">{beds} {beds === 1 ? "bed" : "beds"} a room</Text></View>
+          <View className="flex-1"><Text variant="label">{roomTypeLabel(type.roomType)}</Text><Text variant="caption">{bedsLabel(type)}{type.unit ? "" : " a room"}</Text></View>
           {savedRent(type.roomType) ? null : <Badge label="Not priced" tone="warning" />}
+          <IconButton label={`Beds in ${roomTypeLabel(type.roomType)}`} name="create" onPress={() => setBedsFor({ beds: { ...guessBeds(type.roomType), bedName: type.bedName ?? "", unit: Boolean(type.unit), ...(type.unit ? {} : { beds: String(bedsOfType(type)) }) }, roomType: type.roomType })} size="sm" />
           <IconButton label={`Remove ${roomTypeLabel(type.roomType)}`} name="trash" onPress={() => removeType(type.roomType)} size="sm" />
         </View>
         <Input accessibilityLabel={`${roomTypeLabel(type.roomType)} rent`} keyboardType="number-pad" label="Rent / month" leading={<Glyph color={colors.mutedForeground} name="cash" size={18} />} onChangeText={(text) => setRents((current) => ({ ...current, [type.roomType]: digits(text) }))} placeholder="12000" value={rentOf(type.roomType)} />
@@ -143,8 +156,11 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
         </View>
       </StepSection>
     </> : null}
-    <Sheet footer={<Button disabled={saving || !naming?.trim()} label={saving ? "Saving…" : "Add room type"} onPress={() => void addType(naming ?? "")} />} onClose={() => setNaming(null)} open={naming !== null} title="Other room type">
-      {naming !== null ? <Input autoCapitalize="words" hint={naming.trim() ? `${bedsForRoomType(naming)} ${bedsForRoomType(naming) === 1 ? "bed" : "beds"} a room` : "Put the beds in the name: 6 Sharing"} label="Name" leading={<Glyph color={colors.mutedForeground} name="bed" size={18} />} onChangeText={setNaming} placeholder="6 Sharing" value={naming} /> : null}
+    <Sheet footer={<Button disabled={saving || !naming?.trim()} label={saving ? "Saving…" : "Add room type"} onPress={() => void addType(naming ?? "", ownBeds)} />} onClose={() => setNaming(null)} open={naming !== null} title="Other room type">
+      {naming !== null ? <View className="gap-3"><Input autoCapitalize="words" label="Name" leading={<Glyph color={colors.mutedForeground} name="bed" size={18} />} onChangeText={setNaming} placeholder="Wow Suites - 1 AC Apartment" value={naming} /><BedFields onChange={(patch) => setOwnBeds((current) => ({ ...current, ...patch }))} unitChoice value={{ ...guessBeds(naming), ...ownBeds }} /></View> : null}
+    </Sheet>
+    <Sheet footer={<Button disabled={saving} label={saving ? "Saving…" : "Save"} onPress={() => void saveBeds()} />} onClose={() => setBedsFor(null)} open={bedsFor !== null} title={bedsFor ? roomTypeLabel(bedsFor.roomType) : "Beds"}>
+      {bedsFor ? <BedFields onChange={(patch) => setBedsFor((current) => current && { ...current, beds: { ...current.beds, ...patch } })} unitChoice value={bedsFor.beds} /> : null}
     </Sheet>
   </View>;
 }

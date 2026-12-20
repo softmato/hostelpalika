@@ -14,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/modules/hostelrooms"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
@@ -60,6 +61,8 @@ type profileRow struct {
 		RoomType    string   `bson:"roomType"`
 		MonthlyRent *float64 `bson:"monthlyRent"`
 		Unit        bool     `bson:"unit"`
+		Beds        float64  `bson:"bedsPerRoom"`
+		BedName     string   `bson:"bedName"`
 	} `bson:"roomConfigurations"`
 }
 
@@ -265,6 +268,7 @@ func parseProfile(body any) (*profileInput, error) {
 			if u, ok := s.Bool("unit", true, nil); ok && s.Present("unit") {
 				r.Unit = &u
 			}
+			r.BedName = bedName(s)
 			in.rooms = append(in.rooms, r)
 		})
 		f.Size("roomConfigurations", len(items), 0, 30, "", false)
@@ -302,11 +306,82 @@ func sameFloat(a, b *float64) bool {
 	return *a == *b
 }
 
-// profileRooms applies a new room list to set and update and returns the types dropped.
-func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileInput, row *profileRow, priced bool, set *bson.D, update *bson.D) (bson.A, error) {
+// resize is a room type whose beds a room changed.
+type resize struct {
+	roomType string
+	beds     int
+}
+
+// roomsFit is assertRoomsFit: refuses a bed count smaller than the people
+// already living in one of the type's rooms.
+func (a *Admin) roomsFit(ctx context.Context, id bson.ObjectID, resized []resize) error {
+	for _, r := range resized {
+		cur, err := a.DB.Collection("hostelrooms").Find(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}, {Key: "roomType", Value: r.roomType}}, options.Find().SetProjection(bson.D{{Key: "number", Value: 1}}))
+		if err != nil {
+			return err
+		}
+		var rooms []struct {
+			ID     bson.ObjectID `bson:"_id"`
+			Number string        `bson:"number"`
+		}
+		if err := cur.All(ctx, &rooms); err != nil {
+			return err
+		}
+		ids, numbers := bson.A{}, map[bson.ObjectID]string{}
+		for _, room := range rooms {
+			ids = append(ids, room.ID)
+			numbers[room.ID] = room.Number
+		}
+		cur, err = a.DB.Collection("residents").Aggregate(ctx, bson.A{
+			bson.D{{Key: "$match", Value: bson.D{{Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "roomId", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"PENDING", "ACTIVE", "SUSPENDED"}}}}}}},
+			bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$roomId"}, {Key: "count", Value: bson.D{{Key: "$sum", Value: 1}}}}}}})
+		if err != nil {
+			return err
+		}
+		var living []struct {
+			ID    bson.ObjectID `bson:"_id"`
+			Count int64         `bson:"count"`
+		}
+		if err := cur.All(ctx, &living); err != nil {
+			return err
+		}
+		for _, l := range living {
+			if msg := hostelrooms.TypeChangeRefusal(numbers[l.ID], l.Count, r.roomType, r.beds); msg != "" {
+				return httpx.NewError(409, "ROOM_TOO_SMALL", msg, nil)
+			}
+		}
+	}
+	return nil
+}
+
+// resizeRooms gives the numbered rooms their type's new bed count, counts the free
+// beds again and returns the hostel as it now stands (nil when the plan is off).
+func (a *Admin) resizeRooms(ctx context.Context, id, actor bson.ObjectID, resized []resize) (bson.Raw, error) {
+	for _, r := range resized {
+		if _, err := a.DB.Collection("hostelrooms").UpdateMany(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}, {Key: "roomType", Value: r.roomType}},
+			bson.D{{Key: "$set", Value: bson.D{{Key: "beds", Value: int32(r.beds)}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: time.Now().UTC()}}}}); err != nil {
+			return nil, err
+		}
+	}
+	rooms := &hostelrooms.Service{DB: a.DB, Cap: &hostelrooms.Capacity{DB: a.DB, RT: a.RT, Bump: a.Cache}}
+	if on, err := rooms.Tracking(ctx, id); err != nil || !on {
+		return nil, err
+	}
+	if err := rooms.SyncTypeCounts(ctx, id); err != nil {
+		return nil, err
+	}
+	return a.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: id}}).Raw()
+}
+
+// profileRooms applies a new room list to set and update and returns the types dropped
+// and the ones whose bed count changed.
+func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileInput, row *profileRow, priced bool, set *bson.D, update *bson.D) (bson.A, []resize, error) {
 	rents, units := map[string]*float64{}, map[string]bool{}
+	beds0, names := map[string]float64{}, map[string]string{}
+	var resized []resize
 	for _, r := range row.Rooms {
 		rents[r.RoomType], units[r.RoomType] = r.MonthlyRent, r.Unit
+		beds0[r.RoomType], names[r.RoomType] = r.Beds, r.BedName
 	}
 	docs, kept := bson.A{}, bson.A{}
 	keptSet := map[string]bool{}
@@ -325,12 +400,22 @@ func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileI
 		if *r.Unit {
 			r.Beds = 1
 		}
+		if r.BedName == nil {
+			name := names[r.RoomType]
+			r.BedName = &name
+		}
+		if was, ok := beds0[r.RoomType]; ok && r.Beds > 0 && r.Beds != was {
+			resized = append(resized, resize{r.RoomType, int(r.Beds)})
+		}
 		docs = append(docs, append(bson.D{{Key: "_id", Value: bson.NewObjectID()}}, roomDoc(r, nil, false)...))
 		beds += r.Beds * r.Rooms
 		rooms += r.Rooms
 		vacant += r.Vacant
 		keptSet[r.RoomType] = true
 		kept = append(kept, r.RoomType)
+	}
+	if err := a.roomsFit(ctx, id, resized); err != nil {
+		return nil, nil, err
 	}
 	*set = append(*set, bson.E{Key: "roomConfigurations", Value: docs}, bson.E{Key: "capacitySummary", Value: bson.D{{Key: "totalBeds", Value: beds}, {Key: "totalRooms", Value: rooms}, {Key: "vacantBeds", Value: vacant}}})
 	// Dropping a room type takes its photos with it. A $pull, not TS's rewrite of the
@@ -343,7 +428,7 @@ func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileI
 		}
 	}
 	if len(dropped) == 0 {
-		return nil, nil
+		return nil, resized, nil
 	}
 	// A room type somebody lives in cannot go: they would hold a bed in a type the hostel
 	// no longer has. An empty one takes its numbered rooms with it.
@@ -353,12 +438,12 @@ func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileI
 	err := a.DB.Collection("residents").FindOne(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}, {Key: "roomType", Value: bson.D{{Key: "$in", Value: dropped}}},
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"PENDING", "ACTIVE", "SUSPENDED"}}}}}, options.FindOne().SetProjection(bson.D{{Key: "roomType", Value: 1}})).Decode(&occupied)
 	if err == nil {
-		return nil, httpx.NewError(409, "ROOM_TYPE_OCCUPIED", "Residents live in "+email.RoomTypeLabel(occupied.RoomType)+". Move them to another room type before removing it.", nil)
+		return nil, nil, httpx.NewError(409, "ROOM_TYPE_OCCUPIED", "Residents live in "+email.RoomTypeLabel(occupied.RoomType)+". Move them to another room type before removing it.", nil)
 	}
 	if !errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, err
+		return nil, nil, err
 	}
-	return dropped, nil
+	return dropped, resized, nil
 }
 
 // profilePatch is updateHostelAdminProfile.
@@ -408,8 +493,9 @@ func (a *Admin) profilePatch(c *gin.Context) {
 	}
 	update := bson.D{}
 	var dropped bson.A
+	var resized []resize
 	if in.roomsSet {
-		if dropped, err = a.profileRooms(c, id, in, &row, priced, &set, &update); err != nil {
+		if dropped, resized, err = a.profileRooms(c, id, in, &row, priced, &set, &update); err != nil {
 			httpx.Fail(c, err)
 			return
 		}
@@ -461,6 +547,16 @@ func (a *Admin) profilePatch(c *gin.Context) {
 			bson.D{{Key: "$set", Value: bson.D{{Key: "isDeleted", Value: true}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: now}}}}); err != nil {
 			httpx.Fail(c, err)
 			return
+		}
+	}
+	if len(resized) > 0 {
+		fresh, err := a.resizeRooms(c, id, actor, resized)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if fresh != nil {
+			updated = fresh
 		}
 	}
 	var after profileRow

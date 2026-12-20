@@ -96,6 +96,8 @@ const hostelSchema = new Schema(
          * whole: one place per room, so `bedsPerRoom` is 1.
          */
         unit: { default: false, type: Boolean },
+        /** The owner's name for the bed ("King Size Bed"); on a whole unit, what beds are inside. */
+        bedName: { maxlength: 60, trim: true, type: String },
         mealInclusion: {
           type: String,
           enum: ["Included", "Not Included", "Optional"],

@@ -102,11 +102,19 @@ func SerializeHostel(h bson.Raw, now time.Time) ordered.Map {
 			if !ok {
 				continue
 			}
-			rooms = append(rooms, ordered.Map{
+			m := ordered.Map{
 				{Key: "bedsPerRoom", Value: rawNum(r.Lookup("bedsPerRoom"), 0)}, {Key: "id", Value: rawID(r.Lookup("_id"))},
 				{Key: "mealInclusion", Value: rawStr(r.Lookup("mealInclusion"), "Included")}, {Key: "monthlyRent", Value: rawNum(r.Lookup("monthlyRent"), 0)},
 				{Key: "rooms", Value: rawNum(r.Lookup("rooms"), 0)}, {Key: "roomType", Value: rawStr(r.Lookup("roomType"), "")}, {Key: "vacantBeds", Value: rawNum(r.Lookup("vacantBeds"), 0)},
-			})
+			}
+			// Only when set. A form that never saw unit used to save it back as off.
+			if unit, _ := r.Lookup("unit").BooleanOK(); unit {
+				m = m.Set("unit", true)
+			}
+			if name := rawStr(r.Lookup("bedName"), ""); name != "" {
+				m = m.Set("bedName", name)
+			}
+			rooms = append(rooms, m)
 		}
 	}
 	var pan, parent any

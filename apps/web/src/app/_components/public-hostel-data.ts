@@ -98,12 +98,14 @@ export type PublicHostel = {
     monthlyRentMin?: number;
   };
   roomConfigurations?: Array<{
+    bedName?: string;
     bedsPerRoom: number;
     id?: string;
     mealInclusion: "Included" | "Not Included" | "Optional";
     monthlyRent: number;
     rooms: number;
     roomType: string;
+    unit?: boolean;
     vacantBeds: number;
   }>;
   /** The listing and detail endpoints send it here; compare also nests it in `comparison`. */
@@ -187,4 +189,4 @@ export function mapPublicHostelToSummary(hostel: PublicHostel): HostelSummary {
 }
 
 /** One room-type name everywhere (field review B1). */
-export { roomTypeLabel } from "@hostel/shared/constants/room-types";
+export { bedsLabel, roomTypeLabel } from "@hostel/shared/constants/room-types";

@@ -1,6 +1,6 @@
 "use client";
 
-import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/shared/constants/room-types";
+import { bedsForRoomType, bedsLabel, bedsOfType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/shared/constants/room-types";
 import { ImagePlus, Loader2, Pencil, Plus, Trash2 } from "@/components/icons";
 import { useCallback, useState, type ChangeEvent } from "react";
 
@@ -77,6 +77,7 @@ export function RoomTypesPanel() {
         await browserApi(hostelAdminEndpoints.profile, {
           body: JSON.stringify({
             roomConfigurations: next.map((config) => ({
+              bedName: config.bedName ?? "",
               bedsPerRoom: config.bedsPerRoom,
               mealInclusion: config.mealInclusion ?? "Included",
               // Carried through, never typed here: the rate card prices a room type.
@@ -207,8 +208,8 @@ export function RoomTypesPanel() {
                   <p className="truncate text-sm font-semibold text-foreground">{roomTypeLabel(config.roomType)}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {config.unit
-                      ? `Whole unit · ${config.rooms} ${config.rooms === 1 ? "unit" : "units"} · ${config.vacantBeds}/${beds} free`
-                      : `${config.bedsPerRoom} ${config.bedsPerRoom === 1 ? "bed" : "beds"} a room · ${config.rooms} ${config.rooms === 1 ? "room" : "rooms"} · ${config.vacantBeds}/${beds} free`}
+                      ? `${config.bedName ? `Whole unit · ${config.bedName}` : "Whole unit"} · ${config.rooms} ${config.rooms === 1 ? "unit" : "units"} · ${config.vacantBeds}/${beds} free`
+                      : `${bedsLabel(config)} a room · ${config.rooms} ${config.rooms === 1 ? "room" : "rooms"} · ${config.vacantBeds}/${beds} free`}
                   </p>
                   <p className={cn("text-xs font-semibold", config.monthlyRent || daily ? "text-foreground" : "text-warning")}>
                     {[config.monthlyRent ? `${currency(config.monthlyRent)}/mo` : null, daily ? `${currency(daily)}/night` : null]
@@ -249,8 +250,9 @@ export function RoomTypesPanel() {
               [
                 ...configurations,
                 // Unpriced until the rate card prices it — zero is "not priced".
-                ...added.map(({ roomType, unit }) => ({
-                  bedsPerRoom: unit ? 1 : bedsForRoomType(roomType),
+                ...added.map(({ bedName, beds, roomType, unit }) => ({
+                  bedName,
+                  bedsPerRoom: unit ? 1 : beds,
                   mealInclusion: "Included",
                   monthlyRent: 0,
                   rooms: 0,
@@ -279,10 +281,17 @@ export function RoomTypesPanel() {
                 event.preventDefault();
                 const form = new FormData(event.currentTarget);
                 const unit = form.get("unit") === "on";
-                // Beds follow from the type's name; owners are never asked. A whole unit is one place.
-                const bedsPerRoom = unit ? 1 : bedsForRoomType(editing.roomType);
+                // A whole unit is one place, whatever beds are inside.
+                const bedsPerRoom = unit ? 1 : Number(form.get("beds")) || bedsOfType(editing);
+                const bedName = String(form.get("bedName") ?? "").trim();
                 const rooms = tracking ? editing.rooms : Number(form.get("rooms")) || 0;
-                const vacantBeds = tracking ? editing.vacantBeds : Math.min(Number(form.get("vacantBeds")) || 0, rooms * bedsPerRoom);
+                const typedFree = Number(form.get("vacantBeds")) || 0;
+                const taken = Math.max(0, editing.rooms * editing.bedsPerRoom - editing.vacantBeds);
+                // Left as it was while the rooms or beds changed: beds already taken stay taken, the rest are free.
+                const vacantBeds =
+                  tracking || typedFree === editing.vacantBeds
+                    ? Math.max(0, rooms * bedsPerRoom - taken)
+                    : Math.min(typedFree, rooms * bedsPerRoom);
                 const typedRate = form.get("dailyRate");
                 const dailyRate = typedRate === null ? undefined : Number(typedRate) || null;
 
@@ -293,7 +302,7 @@ export function RoomTypesPanel() {
                   if (
                     await save(
                       configurations.map((config) =>
-                        config.roomType === editing.roomType ? { ...config, bedsPerRoom, rooms, unit, vacantBeds } : config,
+                        config.roomType === editing.roomType ? { ...config, bedName, bedsPerRoom, rooms, unit, vacantBeds } : config,
                       ),
                       `${roomTypeLabel(editing.roomType)} saved.`,
                     )
@@ -309,13 +318,13 @@ export function RoomTypesPanel() {
                   {tracking ? "Rooms of this type are placed on the floors below." : "How many rooms, and how many beds are free now."}
                 </DialogDescription>
               </DialogHeader>
-              <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
-                <input className="mt-0.5 size-4 accent-primary" defaultChecked={Boolean(editing.unit)} name="unit" type="checkbox" />
-                <span>
-                  <span className="font-semibold text-foreground">Whole unit</span>
-                  <span className="block text-xs text-muted-foreground">Let to one resident — a studio, a BHK, a flat. One place a room.</span>
-                </span>
-              </label>
+              <BedFields
+                bedName={editing.bedName}
+                // A unit's stored count is its one place, so turning it off starts from the name.
+                beds={editing.unit ? bedsForRoomType(editing.roomType) : bedsOfType(editing)}
+                unit={Boolean(editing.unit)}
+                unitChoice
+              />
               <div className="grid grid-cols-2 gap-3">
                 {tracking ? null : (
                   <>
@@ -377,6 +386,68 @@ export function RoomTypesPanel() {
   );
 }
 
+/**
+ * The beds in one room of a type: how many, and what the owner calls them.
+ * Read from the form as `${prefix}beds`, `${prefix}bedName` and `${prefix}unit`.
+ */
+function BedFields({
+  bedName,
+  beds,
+  prefix = "",
+  unit: startsUnit,
+  unitChoice = false,
+}: {
+  bedName?: string;
+  beds: number;
+  prefix?: string;
+  unit: boolean;
+  /** Show the "rent the whole room to one person" tick. */
+  unitChoice?: boolean;
+}) {
+  const [unit, setUnit] = useState(startsUnit);
+
+  return (
+    <>
+      {unitChoice ? (
+        <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
+          <input
+            checked={unit}
+            className="mt-0.5 size-4 accent-primary"
+            name={`${prefix}unit`}
+            onChange={(event) => setUnit(event.target.checked)}
+            type="checkbox"
+          />
+          <span>
+            <span className="font-semibold text-foreground">Rent the whole room to one person</span>
+            <span className="block text-xs text-muted-foreground">
+              For a studio, flat or apartment. It counts as 1 place, however many beds are inside. Leave it off to rent bed by bed.
+            </span>
+          </span>
+        </label>
+      ) : null}
+      <div className="grid grid-cols-[7rem_1fr] gap-3">
+        {unit ? null : (
+          <label className={LABEL}>
+            Beds in a room
+            {/* Keyed: a new guess from the typed name replaces the old one. */}
+            <input className={INPUT} defaultValue={beds} key={beds} max={40} min={1} name={`${prefix}beds`} required type="number" />
+          </label>
+        )}
+        <label className={cn(LABEL, unit && "col-span-2")}>
+          {unit ? "Beds inside (optional)" : "Bed name (optional)"}
+          <input
+            className={INPUT}
+            defaultValue={bedName}
+            maxLength={60}
+            name={`${prefix}bedName`}
+            placeholder={unit ? "1 King Size Bed" : "King Size Bed"}
+          />
+        </label>
+      </div>
+    </>
+  );
+}
+
 function AddRoomTypeDialog({
   busy,
   existing,
@@ -387,7 +458,7 @@ function AddRoomTypeDialog({
   busy: boolean;
   existing: string[];
   /** Every type picked, in one save. */
-  onAdd: (roomTypes: { roomType: string; unit: boolean }[]) => Promise<void>;
+  onAdd: (roomTypes: { bedName: string; beds: number; roomType: string; unit: boolean }[]) => Promise<void>;
   onClose: () => void;
   tracking: boolean;
 }) {
@@ -411,7 +482,6 @@ function AddRoomTypeDialog({
   // Nothing is picked for the owner; they tap every type the hostel has.
   const [picked, setPicked] = useState<string[]>([]);
   const [custom, setCustom] = useState("");
-  const [customUnit, setCustomUnit] = useState(false);
   const other = custom.trim();
   const otherTaken = Boolean(other) && (isTaken(other) || picked.some((item) => item.toLowerCase() === other.toLowerCase()));
   const names = other && !otherTaken ? [...picked, other] : picked;
@@ -424,7 +494,7 @@ function AddRoomTypeDialog({
         <DialogHeader>
           <DialogTitle>Add room types</DialogTitle>
           <DialogDescription>
-            Pick every type you have. {tracking ? "Then add their rooms on a floor." : "Then set how many rooms each has."} Beds come from the name; a studio or BHK is one whole unit.
+            Pick every type you have. {tracking ? "Then add their rooms on a floor." : "Then set how many rooms each has."} Check the beds in each; we fill in the usual number.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -432,7 +502,20 @@ function AddRoomTypeDialog({
           onSubmit={(event) => {
             event.preventDefault();
             if (names.length) {
-              void onAdd(names.map((roomType) => ({ roomType, unit: UNIT_TYPE_OPTIONS.includes(roomType) || (roomType === other && customUnit) })));
+              const form = new FormData(event.currentTarget);
+
+              void onAdd(
+                names.map((roomType) => {
+                  const prefix = picked.includes(roomType) ? `${roomType}:` : "other:";
+
+                  return {
+                    bedName: String(form.get(`${prefix}bedName`) ?? "").trim(),
+                    beds: Number(form.get(`${prefix}beds`)) || bedsForRoomType(roomType),
+                    roomType,
+                    unit: UNIT_TYPE_OPTIONS.includes(roomType) || form.get(`${prefix}unit`) === "on",
+                  };
+                }),
+              );
             }
           }}
         >
@@ -453,23 +536,35 @@ function AddRoomTypeDialog({
             ))}
           </div>
           <label className={LABEL}>
-            Other
-            <input className={INPUT} onChange={(event) => setCustom(event.target.value)} placeholder="6 Sharing" value={custom} />
-            {other ? (
-              <span className={cn("font-normal", otherTaken && "text-destructive")}>
-                {otherTaken
-                  ? "You already have this type."
-                  : customUnit
-                    ? "Whole unit — one place a room"
-                    : `${bedsForRoomType(other)} ${bedsForRoomType(other) === 1 ? "bed" : "beds"} a room`}
-              </span>
-            ) : null}
+            Your own room type
+            <input
+              className={INPUT}
+              maxLength={80}
+              onChange={(event) => setCustom(event.target.value)}
+              placeholder="Wow Suites - 1 AC Apartment"
+              value={custom}
+            />
+            {otherTaken ? <span className="font-normal text-destructive">You already have this type.</span> : null}
           </label>
-          {other ? (
-            <label className="flex items-center gap-2 text-xs font-semibold text-foreground">
-              <input checked={customUnit} className="size-4 accent-primary" onChange={(event) => setCustomUnit(event.target.checked)} type="checkbox" />
-              Whole unit, let to one resident
-            </label>
+          {names.length ? (
+            <div className="grid max-h-[40vh] gap-3 overflow-y-auto">
+              {names.map((roomType) => {
+                const own = !picked.includes(roomType);
+
+                return (
+                  <fieldset className="grid gap-2 rounded-xl bg-muted/40 p-3" key={own ? "other:" : roomType}>
+                    <legend className="sr-only">{roomTypeLabel(roomType)}</legend>
+                    <p aria-hidden className="text-sm font-semibold text-foreground">{roomTypeLabel(roomType)}</p>
+                    <BedFields
+                      beds={bedsForRoomType(roomType)}
+                      prefix={own ? "other:" : `${roomType}:`}
+                      unit={UNIT_TYPE_OPTIONS.includes(roomType)}
+                      unitChoice={own}
+                    />
+                  </fieldset>
+                );
+              })}
+            </div>
           ) : null}
           <DialogFooter>
             <Button disabled={busy || !names.length} type="submit">

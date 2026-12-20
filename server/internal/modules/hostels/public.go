@@ -68,7 +68,7 @@ func arrivalGuide(h hostelDoc) any {
 func roomConfigurations(h hostelDoc) []any {
 	out := []any{}
 	for _, c := range h.docs("roomConfigurations") {
-		out = append(out, ordered.Map{
+		m := ordered.Map{
 			{Key: "bedsPerRoom", Value: or(c.val("bedsPerRoom"), 0.0)},
 			{Key: "id", Value: idOf(c.val("_id"))},
 			{Key: "mealInclusion", Value: or(c.val("mealInclusion"), "Included")},
@@ -76,7 +76,14 @@ func roomConfigurations(h hostelDoc) []any {
 			{Key: "rooms", Value: or(c.val("rooms"), 0.0)},
 			{Key: "roomType", Value: pass(c.val("roomType"))},
 			{Key: "vacantBeds", Value: or(c.val("vacantBeds"), 0.0)},
-		})
+		}
+		if unit, _ := c.val("unit").BooleanOK(); unit {
+			m = m.Set("unit", true)
+		}
+		if name := c.str("bedName"); name != "" {
+			m = m.Set("bedName", name)
+		}
+		out = append(out, m)
 	}
 	return out
 }

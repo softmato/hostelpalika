@@ -1,4 +1,4 @@
-import { roomTypeLabel } from "@hostel/constants/room-types";
+import { bedsLabel, roomTypeLabel } from "@hostel/constants/room-types";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -690,9 +690,13 @@ function RoomTypes({
             room.monthlyRent > 0
               ? { label: "Monthly rent", value: formatMoney(room.monthlyRent) }
               : null,
-            room.bedsPerRoom
-              ? { label: "Beds per room", value: String(room.bedsPerRoom) }
-              : null,
+            room.unit
+              ? room.bedName
+                ? { label: "Beds per room", value: room.bedName }
+                : null
+              : room.bedsPerRoom
+                ? { label: "Beds per room", value: bedsLabel(room) }
+                : null,
             room.rooms
               ? { label: "Rooms of this type", value: String(room.rooms) }
               : null,

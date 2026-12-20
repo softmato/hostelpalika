@@ -1,4 +1,4 @@
-import { bedsForRoomType, ROOM_USES, roomTypeLabel } from "@hostel/constants/room-types";
+import { bedsLabel, bedsOfType, ROOM_USES, roomTypeLabel } from "@hostel/constants/room-types";
 import { router } from "expo-router";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -58,6 +58,9 @@ import {
 import { toastError, toastInfo } from "@/lib/toast";
 
 type Mode = "floor" | "type";
+/** A type's own row, so its beds are the owner's count and not a guess from its name. */
+type TypeOf = (roomType: string) => Parameters<typeof bedsOfType>[0];
+const typeFinder = (types: ManagedHostel["roomConfigurations"]): TypeOf => (roomType) => types.find((type) => type.roomType === roomType) ?? { roomType };
 
 /** Rooms added or removed this pass, shown before the server answers (field review B4). */
 type Draft = { adds: Room[]; removes: string[] };
@@ -172,6 +175,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
 
   const data = layout.data;
   const types = hostel.data.roomConfigurations;
+  const typeOf = typeFinder(types);
   const mode: Mode = data.tracking ? "floor" : "type";
   const onServer = new Set(data.rooms.map((room) => room.number));
   const added = draft.adds.filter((room) => !onServer.has(room.number) && !draft.removes.includes(room.number));
@@ -181,7 +185,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
     const [number] = nextRoomNumbers(floor, [...rooms.map((room) => room.number), ...draft.removes, ...claimed.current], 1);
     if (!number) return;
     claimed.current = [...claimed.current, number];
-    const beds = bedsForRoomType(roomType);
+    const beds = bedsOfType(typeOf(roomType));
     setDraft((current) => ({ ...current, adds: [...current.adds, { beds, floor, free: beds, id: `new:${number}`, number, residents: [], roomType }] }));
     setFresh((current) => [...current, number]);
     enqueue(() => addRooms({ beds, floor, numbers: [number], roomType }));
@@ -226,6 +230,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
           onRemove={removeOne}
           rooms={rooms}
           run={run}
+          typeOf={typeOf}
           types={types.map((type) => type.roomType)}
         />
       ) : (
@@ -297,6 +302,7 @@ function FloorPlan({
   onRemove,
   rooms,
   run,
+  typeOf,
   types,
 }: {
   busy: boolean;
@@ -307,6 +313,7 @@ function FloorPlan({
   onRemove: (floor: number, roomType: string) => void;
   rooms: Room[];
   run: Run;
+  typeOf: TypeOf;
   types: string[];
 }) {
   const { colors } = useAppTheme();
@@ -346,7 +353,7 @@ function FloorPlan({
       const numbers = nextRoomNumbers(floor, taken, plan.length);
       let last: RoomLayout | undefined;
       for (const roomType of [...new Set(plan)]) {
-        last = await addRooms({ beds: bedsForRoomType(roomType), floor, numbers: numbers.filter((_, at) => plan[at] === roomType), roomType });
+        last = await addRooms({ beds: bedsOfType(typeOf(roomType)), floor, numbers: numbers.filter((_, at) => plan[at] === roomType), roomType });
       }
       return last;
     }).then((ok) => {
@@ -362,7 +369,7 @@ function FloorPlan({
   const retype = (list: Room[], roomType: string) =>
     run(async () => {
       let last: RoomLayout | undefined;
-      for (const room of list.filter((item) => item.roomType !== roomType)) last = await updateRoom(room.id, { beds: bedsForRoomType(roomType), roomType });
+      for (const room of list.filter((item) => item.roomType !== roomType)) last = await updateRoom(room.id, { beds: bedsOfType(typeOf(roomType)), roomType });
       return last;
     });
 
@@ -605,7 +612,7 @@ function FloorPlan({
         </GestureHandlerRootView>
       </Card>
 
-      <RoomSheet busy={busy} floorNames={floorNames} onClose={() => setOpenNumber(null)} room={open} run={run} types={types} />
+      <RoomSheet busy={busy} floorNames={floorNames} onClose={() => setOpenNumber(null)} room={open} run={run} typeOf={typeOf} types={types} />
 
       <FloorOrderSheet
         busy={busy}
@@ -626,7 +633,7 @@ function FloorPlan({
             <View className="min-h-14 flex-row items-center gap-2" key={roomType}>
               <View className="flex-1">
                 <Text numberOfLines={1} variant="label">{roomTypeLabel(roomType).replace(" — Attached Bathroom", " + bath")}</Text>
-                <Text variant="caption">{plural(bedsForRoomType(roomType), "bed")}</Text>
+                <Text variant="caption">{bedsLabel(typeOf(roomType))}</Text>
               </View>
               <IconButton label={`Remove an empty ${roomTypeLabel(roomType)}`} name="remove" onPress={() => onRemove(current.floor, roomType)} />
               <Text className="w-8 text-center text-lg font-bold text-foreground" variant={null}>
@@ -668,6 +675,7 @@ function FloorPlan({
 
       <Sheet onClose={() => setSheet(null)} open={sheet === "type"} title="Set room type">
         <TypeChoice
+          typeOf={typeOf}
           busy={busy}
           label={`Apply to ${plural(chosen.length, "room")}`}
           onApply={async (roomType) => {
@@ -904,7 +912,7 @@ function RoomTile({ fresh, onPress, room, selected }: { fresh: boolean; onPress:
   );
 }
 
-function TypeChoice({ busy, label, onApply, types, value }: { busy: boolean; label: string; onApply: (roomType: string) => void; types: string[]; value?: string }) {
+function TypeChoice({ busy, label, onApply, typeOf, types, value }: { busy: boolean; label: string; onApply: (roomType: string) => void; typeOf: TypeOf; types: string[]; value?: string }) {
   const { colors } = useAppTheme();
   const [pick, setPick] = useState(value ?? types[0]);
 
@@ -915,7 +923,7 @@ function TypeChoice({ busy, label, onApply, types, value }: { busy: boolean; lab
         return (
           <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} className={`min-h-12 flex-row items-center gap-3 rounded-xl border px-3 ${on ? "border-primary bg-brand-soft" : "border-border"}`} key={roomType} onPress={() => setPick(roomType)}>
             <Glyph color={on ? colors.primary : colors.mutedForeground} name={on ? "radio-button-on" : "radio-button-off"} size={20} />
-            <Text className="flex-1">{roomTypeLabel(roomType)} ({plural(bedsForRoomType(roomType), "bed")})</Text>
+            <Text className="flex-1">{roomTypeLabel(roomType)} ({bedsLabel(typeOf(roomType))})</Text>
           </Pressable>
         );
       })}
@@ -1039,7 +1047,7 @@ function RenumberSheet({ busy, onApply, onClose, open, start }: { busy: boolean;
  * occupied room takes only a type with a bed for everyone in it — the server
  * holds the same line (B6).
  */
-function RoomSheet({ busy, floorNames, onClose, room, run, types }: { busy: boolean; floorNames?: Record<string, string>; onClose: () => void; room: Room | null; run: Run; types: string[] }) {
+function RoomSheet({ busy, floorNames, onClose, room, run, typeOf, types }: { busy: boolean; floorNames?: Record<string, string>; onClose: () => void; room: Room | null; run: Run; typeOf: TypeOf; types: string[] }) {
   const { colors } = useAppTheme();
   const dates = useDates();
   const [number, setNumber] = useState("");
@@ -1093,7 +1101,7 @@ function RoomSheet({ busy, floorNames, onClose, room, run, types }: { busy: bool
                 onPress={async () => {
                   const ok = await run(() => updateRoom(room.id, {
                     ...(number.trim() !== room.number ? { number: number.trim() } : {}),
-                    ...(roomType !== room.roomType ? { beds: bedsForRoomType(roomType), roomType } : {}),
+                    ...(roomType !== room.roomType ? { beds: bedsOfType(typeOf(roomType)), roomType } : {}),
                     ...(usedAs !== (room.usedAs ?? "") ? { usedAs } : {}),
                   }));
                   if (ok) onClose();
@@ -1158,7 +1166,7 @@ function RoomSheet({ busy, floorNames, onClose, room, run, types }: { busy: bool
             <Text variant="label">Room type</Text>
             <View className="flex-row flex-wrap gap-2">
               {types.map((type) => {
-                const fits = bedsForRoomType(type) >= living;
+                const fits = bedsOfType(typeOf(type)) >= living;
                 const on = type === roomType;
                 return (
                   <Pressable
@@ -1228,7 +1236,7 @@ function TypeCounts({ busy, run, types }: { busy: boolean; run: Run; types: Mana
           roomConfigurations: latest.current.types.map((type) => {
             if (typed[type.roomType] === undefined) return type;
             const rooms = Number(typed[type.roomType]) || 0;
-            const bedsPerRoom = type.unit ? 1 : bedsForRoomType(type.roomType);
+            const bedsPerRoom = bedsOfType(type);
             // Beds already taken stay taken; the rest are free.
             const taken = Math.max(0, type.rooms * type.bedsPerRoom - type.vacantBeds);
             return { ...type, bedsPerRoom, rooms, vacantBeds: Math.max(0, rooms * bedsPerRoom - taken) };
@@ -1244,13 +1252,13 @@ function TypeCounts({ busy, run, types }: { busy: boolean; run: Run; types: Mana
   return (
     <Card className="gap-4">
       {types.map((type) => {
-        const beds = bedsForRoomType(type.roomType);
+        const beds = bedsOfType(type);
         const value = counts[type.roomType] ?? String(type.rooms);
         return (
           <View className="flex-row items-center gap-3" key={type.roomType}>
             <View className="flex-1">
               <Text variant="label">{roomTypeLabel(type.roomType)}</Text>
-              <Text variant="caption">{plural(beds, "bed")} each · {plural((Number(value) || 0) * beds, "bed")}</Text>
+              <Text variant="caption">{bedsLabel(type)} each · {plural((Number(value) || 0) * beds, "bed")}</Text>
             </View>
             <View pointerEvents={busy ? "none" : "auto"}>
               <NumberStepper label={`${roomTypeLabel(type.roomType)} rooms`} max={999} onChange={(next) => setCounts((current) => ({ ...current, [type.roomType]: next }))} value={value} />

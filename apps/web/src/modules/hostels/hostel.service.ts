@@ -226,11 +226,13 @@ export type HostelRecord = {
   };
   roomConfigurations?: Array<{
     _id?: Types.ObjectId;
+    bedName?: string;
     bedsPerRoom?: number;
     mealInclusion?: "Included" | "Not Included" | "Optional";
     monthlyRent?: number;
     rooms?: number;
     roomType: string;
+    unit?: boolean;
     vacantBeds?: number;
   }>;
   roomTypes?: string[];
@@ -410,6 +412,9 @@ function serializeRoomConfigurations(hostel: HostelRecord) {
     rooms: config.rooms ?? 0,
     roomType: config.roomType,
     vacantBeds: config.vacantBeds ?? 0,
+    // Only when set. A form that never saw `unit` used to save it back as off.
+    ...(config.unit ? { unit: true } : {}),
+    ...(config.bedName ? { bedName: config.bedName } : {}),
   }));
 }
 

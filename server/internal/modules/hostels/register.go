@@ -377,6 +377,9 @@ func roomDoc(rc RoomCfg, deposit *float64, withDefault bool) bson.D {
 	if withDefault || rc.Unit != nil {
 		d = append(d, bson.E{Key: "unit", Value: unit})
 	}
+	if rc.BedName != nil && *rc.BedName != "" {
+		d = append(d, bson.E{Key: "bedName", Value: *rc.BedName})
+	}
 	return d
 }
 

@@ -38,6 +38,8 @@ import type { LocationMatch } from "@/lib/registration-api";
 
 /** One row of `roomConfigurations`. Rooms are counts per type, not records. */
 export type RoomConfiguration = {
+  /** "King Size Bed"; on a whole unit, the beds inside ("1 King Size Bed"). */
+  bedName?: string;
   bedsPerRoom: number;
   /** `Included` | `Not Included` | `Optional` — the server enum, verbatim. */
   mealInclusion: string;

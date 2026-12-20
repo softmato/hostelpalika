@@ -1,7 +1,8 @@
-import { bedsForRoomType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
+import { bedsForRoomType, bedsLabel, bedsOfType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { BedFields, type Beds, bedsToSave, guessBeds } from "@/components/manage/bed-fields";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,6 @@ import { ListRow, RowDivider } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { Toggle } from "@/components/ui/toggle";
 import { EmptyCard } from "@/components/ui/states";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
@@ -29,9 +29,9 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * `PATCH /hostel-admin/profile` REPLACES `roomConfigurations` (and deletes ROOM
  * photos of any type no longer present), so every save sends the whole array.
  */
-type Draft = { bedsPerRoom: string; dailyRate: string; rooms: string; roomType: string; unit: boolean; vacantBeds: string };
+type Draft = Beds & { dailyRate: string; rooms: string; roomType: string; vacantBeds: string };
 
-const BLANK: Draft = { bedsPerRoom: "1", dailyRate: "", rooms: "1", roomType: "", unit: false, vacantBeds: "" };
+const BLANK: Draft = { bedName: "", beds: "1", dailyRate: "", rooms: "1", roomType: "", unit: false, vacantBeds: "" };
 
 const toNumber = (value: string) => {
   const parsed = Number(value.trim());
@@ -50,6 +50,8 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
   const [saving, setSaving] = useState(false);
   // Adding: every type the owner taps, saved together. Nothing is pre-picked.
   const [picked, setPicked] = useState<string[]>([]);
+  // What the owner changed about a picked type's beds; the rest is our guess.
+  const [pickedBeds, setPickedBeds] = useState<Record<string, Partial<Beds>>>({});
   // Types being saved: the sheet closes at once and these show as skeleton rows.
   const [pending, setPending] = useState<string[]>([]);
 
@@ -119,8 +121,8 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     const next = [
       ...configurations,
       ...names.map((roomType) => {
-        const unit = UNIT_TYPE_OPTIONS.includes(roomType) || (roomType === other && draft.unit);
-        return { bedsPerRoom: unit ? 1 : bedsForRoomType(roomType), mealInclusion: "Included", rooms: 0, roomType, unit, vacantBeds: 0 } as RoomConfiguration;
+        const beds = { ...guessBeds(roomType), ...pickedBeds[picked.includes(roomType) ? roomType : ""] };
+        return { ...bedsToSave(beds), mealInclusion: "Included", rooms: 0, roomType, vacantBeds: 0 } as RoomConfiguration;
       }),
     ];
 
@@ -129,17 +131,21 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     await save(next, names.length === 1 ? `Added ${roomTypeLabel(names[0])}.` : `Added ${names.length} room types.`);
     // Saved or not (save toasts the failure), the list is the truth again.
     setPending([]);
-  }, [configurations, draft.roomType, draft.unit, picked, save]);
+  }, [configurations, draft.roomType, picked, pickedBeds, save]);
 
   const submit = useCallback(async () => {
     const roomType = draft.roomType.trim();
     if (!roomType) return toastError("Name the room type", "For example, “Three Sharing”.");
 
     const rooms = toNumber(draft.rooms);
-    // A whole unit is one place a room, whatever its name says.
-    const bedsPerRoom = draft.unit ? 1 : toNumber(draft.bedsPerRoom);
-    const capacity = rooms * bedsPerRoom;
-    const vacantBeds = draft.vacantBeds.trim() ? toNumber(draft.vacantBeds) : capacity;
+    const beds = bedsToSave(draft);
+    const capacity = rooms * beds.bedsPerRoom;
+    const was = configurations.find((config) => config.roomType === editing);
+    // Left as it was while the rooms or beds changed: beds already taken stay taken, the rest are free.
+    const untouched = was && draft.vacantBeds === String(was.vacantBeds ?? 0);
+    const vacantBeds = untouched
+      ? Math.max(0, capacity - Math.max(0, (was.rooms ?? 0) * bedsOfType(was) - (was.vacantBeds ?? 0)))
+      : draft.vacantBeds.trim() ? toNumber(draft.vacantBeds) : capacity;
 
     if (vacantBeds > capacity) {
       return toastError("More vacant than exist", `${roomTypeLabel(roomType)} has ${capacity} bed(s), so it cannot have ${vacantBeds} free.`);
@@ -151,7 +157,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     }
 
     // Editing spreads the existing row first, so its rent and meals are kept.
-    const row = { bedsPerRoom, rooms, roomType, unit: draft.unit, vacantBeds };
+    const row = { ...beds, rooms, roomType, vacantBeds };
     const dailyRate = draft.dailyRate.trim() ? toNumber(draft.dailyRate) || null : null;
     if (shortStays && dailyRate !== dailyRateOf(roomType) && !(await saveDailyRate(roomType, dailyRate))) return;
     const next = isNew
@@ -199,6 +205,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
             onPress={() => {
               setDraft(BLANK);
               setPicked([]);
+              setPickedBeds({});
               setEditing("");
             }}
             size="sm"
@@ -220,7 +227,9 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                 iconBgColor={config.vacantBeds > 0 ? colors.primary : colors.mutedForeground}
                 onPress={() => {
                   setDraft({
-                    bedsPerRoom: String(config.bedsPerRoom ?? 0),
+                    bedName: config.bedName ?? "",
+                    // A unit's stored count is its one place, so turning it off starts from the name.
+                    beds: String(config.unit ? bedsForRoomType(config.roomType) : bedsOfType(config)),
                     dailyRate: dailyRateOf(config.roomType) ? String(dailyRateOf(config.roomType)) : "",
                     rooms: String(config.rooms ?? 0),
                     roomType: config.roomType,
@@ -231,8 +240,8 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                 }}
                 subtitle={[
                   config.unit
-                    ? `${config.rooms ?? 0} whole unit(s) · ${config.vacantBeds ?? 0} free`
-                    : `${config.rooms ?? 0} room(s) · ${config.bedsPerRoom ?? 0} bed(s) each · ${config.vacantBeds ?? 0} free`,
+                    ? `${config.rooms ?? 0} whole unit(s)${config.bedName ? ` · ${config.bedName}` : ""} · ${config.vacantBeds ?? 0} free`
+                    : `${config.rooms ?? 0} room(s) · ${bedsLabel(config)} each · ${config.vacantBeds ?? 0} free`,
                   dailyRateOf(config.roomType) ? `NPR ${dailyRateOf(config.roomType)?.toLocaleString("en-NP")} a night` : null,
                 ]
                   .filter(Boolean)
@@ -291,44 +300,33 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
               </View>
               <Input
                 autoCapitalize="words"
-                hint="Tap every type you have. Set rooms for each after adding."
-                label="Other"
+                hint="Tap every type you have, or name your own."
+                label="Your own room type"
                 onChangeText={(roomType) => setDraft((prev) => ({ ...prev, roomType }))}
-                placeholder="6 Sharing"
+                placeholder="Wow Suites - 1 AC Apartment"
                 value={draft.roomType}
               />
-              {draft.roomType.trim() ? (
-                <ListRow
-                  right={<Toggle accessibilityLabel="Whole unit" onChange={(unit) => setDraft((prev) => ({ ...prev, unit }))} value={draft.unit} />}
-                  subtitle="Let to one resident — a studio, a flat."
-                  title="Whole unit"
-                />
-              ) : null}
+              {/* "" holds the typed type's beds, so they survive while its name is being typed. */}
+              {[...picked, ...(draft.roomType.trim() ? [""] : [])].map((key) => {
+                const roomType = key || draft.roomType.trim();
+                return (
+                  <View className="gap-2" key={key || "own"}>
+                    <Text variant="label">{roomTypeLabel(roomType)}</Text>
+                    <BedFields
+                      onChange={(patch) => setPickedBeds((current) => ({ ...current, [key]: { ...current[key], ...patch } }))}
+                      unitChoice={!key}
+                      value={{ ...guessBeds(roomType), ...pickedBeds[key] }}
+                    />
+                  </View>
+                );
+              })}
             </>
           ) : null}
 
           {editing === "" ? null : (
           <>
-          <ListRow
-            right={<Toggle accessibilityLabel="Whole unit" onChange={(unit) => setDraft((prev) => ({ ...prev, unit }))} value={draft.unit} />}
-            subtitle="Let to one resident — a studio, a BHK, a flat. One place a room."
-            title="Whole unit"
-          />
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <Input keyboardType="number-pad" label={draft.unit ? "Units" : "Rooms"} onChangeText={(rooms) => setDraft((prev) => ({ ...prev, rooms }))} value={draft.rooms} />
-            </View>
-            {draft.unit ? null : (
-              <View className="flex-1">
-                <Input
-                  keyboardType="number-pad"
-                  label="Beds per room"
-                  onChangeText={(bedsPerRoom) => setDraft((prev) => ({ ...prev, bedsPerRoom }))}
-                  value={draft.bedsPerRoom}
-                />
-              </View>
-            )}
-          </View>
+          <BedFields onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))} unitChoice value={draft} />
+          <Input keyboardType="number-pad" label={draft.unit ? "Units" : "Rooms"} onChangeText={(rooms) => setDraft((prev) => ({ ...prev, rooms }))} value={draft.rooms} />
 
           {shortStays ? (
             <Input
@@ -341,7 +339,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
           ) : null}
 
           <Input
-            hint={`Out of ${toNumber(draft.rooms) * (draft.unit ? 1 : toNumber(draft.bedsPerRoom))} place(s). Leave blank on a new type to start fully vacant.`}
+            hint={`Out of ${toNumber(draft.rooms) * bedsToSave(draft).bedsPerRoom} place(s). Leave blank on a new type to start fully vacant.`}
             keyboardType="number-pad"
             label={draft.unit ? "Vacant units" : "Vacant beds"}
             onChangeText={(vacantBeds) => setDraft((prev) => ({ ...prev, vacantBeds }))}

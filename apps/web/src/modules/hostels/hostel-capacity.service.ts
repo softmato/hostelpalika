@@ -20,6 +20,7 @@ import { HostelModel } from "@hostel/db/models/Hostel";
  */
 
 export type RoomConfiguration = {
+  bedName?: string;
   bedsPerRoom?: number;
   mealInclusion?: string;
   monthlyRent?: number;
