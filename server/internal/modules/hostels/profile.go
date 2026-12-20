@@ -63,7 +63,9 @@ type profileRow struct {
 		Unit        bool     `bson:"unit"`
 		Beds        float64  `bson:"bedsPerRoom"`
 		BedName     string   `bson:"bedName"`
+		Items       []string `bson:"items"`
 	} `bson:"roomConfigurations"`
+	Spaces []SharedSpace `bson:"sharedSpaces"`
 }
 
 // scopedHostel is findScopedHostel, whole, as raw so SerializeHostel can read it.
@@ -139,6 +141,8 @@ type profileInput struct {
 	pan       *string
 	rooms     []RoomCfg
 	roomsSet  bool
+	spaces    []SharedSpace
+	spacesSet bool
 }
 
 func parseProfile(body any) (*profileInput, error) {
@@ -269,6 +273,7 @@ func parseProfile(body any) (*profileInput, error) {
 				r.Unit = &u
 			}
 			r.BedName = bedName(s)
+			r.Items = roomItems(s)
 			in.rooms = append(in.rooms, r)
 		})
 		f.Size("roomConfigurations", len(items), 0, 30, "", false)
@@ -278,6 +283,18 @@ func parseProfile(body any) (*profileInput, error) {
 	}
 	if f.Present("rules") {
 		add("rules", textArray(f, "rules"))
+	}
+	if items, ok := f.Array("sharedSpaces", true, false); ok {
+		in.spacesSet = true
+		each(f, "sharedSpaces", items, func(_ int, s *valid.Form) {
+			space := SharedSpace{Items: roomItems(s)}
+			if space.Items == nil {
+				space.Items = []string{}
+			}
+			space.Name, _ = s.Str("name", valid.S{Trim: true, Min: 1, Max: 40})
+			in.spaces = append(in.spaces, space)
+		})
+		f.Size("sharedSpaces", len(items), 0, 20, "", false)
 	}
 	if v := regNum(f, "totalFloors", valid.N{Coerce: true, Int: true, Min: valid.P(0), Max: valid.P(50)}); v != nil {
 		add("totalFloors", *v)
@@ -375,15 +392,15 @@ func (a *Admin) resizeRooms(ctx context.Context, id, actor bson.ObjectID, resize
 
 // profileRooms applies a new room list to set and update and returns the types dropped
 // and the ones whose bed count changed.
-func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileInput, row *profileRow, priced bool, set *bson.D, update *bson.D) (bson.A, []resize, error) {
+func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileInput, row *profileRow, priced bool, set *bson.D) (bson.A, []resize, error) {
 	rents, units := map[string]*float64{}, map[string]bool{}
-	beds0, names := map[string]float64{}, map[string]string{}
+	beds0, names, inside := map[string]float64{}, map[string]string{}, map[string][]string{}
 	var resized []resize
 	for _, r := range row.Rooms {
 		rents[r.RoomType], units[r.RoomType] = r.MonthlyRent, r.Unit
-		beds0[r.RoomType], names[r.RoomType] = r.Beds, r.BedName
+		beds0[r.RoomType], names[r.RoomType], inside[r.RoomType] = r.Beds, r.BedName, r.Items
 	}
-	docs, kept := bson.A{}, bson.A{}
+	docs := bson.A{}
 	keptSet := map[string]bool{}
 	var beds, rooms, vacant float64
 	for _, r := range in.rooms {
@@ -404,6 +421,9 @@ func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileI
 			name := names[r.RoomType]
 			r.BedName = &name
 		}
+		if r.Items == nil {
+			r.Items = inside[r.RoomType]
+		}
 		if was, ok := beds0[r.RoomType]; ok && r.Beds > 0 && r.Beds != was {
 			resized = append(resized, resize{r.RoomType, int(r.Beds)})
 		}
@@ -412,15 +432,11 @@ func (a *Admin) profileRooms(ctx context.Context, id bson.ObjectID, in *profileI
 		rooms += r.Rooms
 		vacant += r.Vacant
 		keptSet[r.RoomType] = true
-		kept = append(kept, r.RoomType)
 	}
 	if err := a.roomsFit(ctx, id, resized); err != nil {
 		return nil, nil, err
 	}
 	*set = append(*set, bson.E{Key: "roomConfigurations", Value: docs}, bson.E{Key: "capacitySummary", Value: bson.D{{Key: "totalBeds", Value: beds}, {Key: "totalRooms", Value: rooms}, {Key: "vacantBeds", Value: vacant}}})
-	// Dropping a room type takes its photos with it. A $pull, not TS's rewrite of the
-	// whole array from an earlier read, so a photo added meanwhile is never lost (PROF-1).
-	*update = append(*update, bson.E{Key: "$pull", Value: bson.D{{Key: "photos", Value: bson.D{{Key: "kind", Value: "ROOM"}, {Key: "roomType", Value: bson.D{{Key: "$nin", Value: kept}}}}}}})
 	var dropped bson.A
 	for _, r := range row.Rooms {
 		if !keptSet[r.RoomType] {
@@ -495,11 +511,17 @@ func (a *Admin) profilePatch(c *gin.Context) {
 	var dropped bson.A
 	var resized []resize
 	if in.roomsSet {
-		if dropped, resized, err = a.profileRooms(c, id, in, &row, priced, &set, &update); err != nil {
+		if dropped, resized, err = a.profileRooms(c, id, in, &row, priced, &set); err != nil {
 			httpx.Fail(c, err)
 			return
 		}
 	}
+	droppedSpaces, err := spacesChange(in, &row, &set, &update)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	dropped = append(dropped, droppedSpaces...)
 	// After approval a hostel may rename itself only nameChangeLimit times.
 	isRename := in.name != nil && *in.name != row.Name
 	locked := row.Status == "APPROVED" || row.Status == "PUBLISHED"
@@ -747,6 +769,9 @@ func (a *Admin) profilePhotoAdd(c *gin.Context) {
 		known := false
 		for _, r := range row.Rooms {
 			known = known || r.RoomType == room
+		}
+		for _, s := range row.Spaces {
+			known = known || s.Name == room
 		}
 		if !known {
 			httpx.Fail(c, httpx.NewError(404, "ROOM_TYPE_NOT_FOUND", `"`+room+`" is not one of your room types.`, nil))

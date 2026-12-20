@@ -98,6 +98,8 @@ const hostelSchema = new Schema(
         unit: { default: false, type: Boolean },
         /** The owner's name for the bed ("King Size Bed"); on a whole unit, what beds are inside. */
         bedName: { maxlength: 60, trim: true, type: String },
+        /** What is inside one room, in the owner's words: "AC", "2 study tables". */
+        items: { default: undefined, type: [{ maxlength: 60, trim: true, type: String }] },
         mealInclusion: {
           type: String,
           enum: ["Included", "Not Included", "Optional"],
@@ -105,6 +107,24 @@ const hostelSchema = new Schema(
         },
       },
     ],
+    /**
+     * Places with no beds — a gym, a study hall. Kept apart from
+     * `roomConfigurations` so nothing that prices, books or fills a bed ever
+     * meets one. Their photos are ROOM photos whose `roomType` is the name, and
+     * one placed on a floor is a HostelRoom with `usedAs` = `roomType` = the name.
+     */
+    sharedSpaces: {
+      default: undefined,
+      type: [
+        new Schema(
+          {
+            items: [{ maxlength: 60, trim: true, type: String }],
+            name: { maxlength: 40, required: true, trim: true, type: String },
+          },
+          { _id: false },
+        ),
+      ],
+    },
     food: {
       mealsPerDay: { min: 0, type: Number },
       hasVeg: { default: true, type: Boolean },
@@ -128,7 +148,7 @@ const hostelSchema = new Schema(
           enum: ["EXTERIOR", "INTERIOR", "ROOM"],
           default: "INTERIOR",
         },
-        // Set only on ROOM photos — matches roomConfigurations[].roomType.
+        // Set only on ROOM photos — matches roomConfigurations[].roomType or sharedSpaces[].name.
         roomType: { type: String, trim: true },
       },
     ],

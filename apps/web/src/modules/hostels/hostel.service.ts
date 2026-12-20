@@ -228,6 +228,7 @@ export type HostelRecord = {
     _id?: Types.ObjectId;
     bedName?: string;
     bedsPerRoom?: number;
+    items?: string[];
     mealInclusion?: "Included" | "Not Included" | "Optional";
     monthlyRent?: number;
     rooms?: number;
@@ -237,6 +238,8 @@ export type HostelRecord = {
   }>;
   roomTypes?: string[];
   rules?: string[];
+  /** Places with no beds: a gym, a study hall. */
+  sharedSpaces?: Array<{ items?: string[]; name: string }>;
   slug: string;
   status:
     | "DRAFT"
@@ -415,7 +418,15 @@ function serializeRoomConfigurations(hostel: HostelRecord) {
     // Only when set. A form that never saw `unit` used to save it back as off.
     ...(config.unit ? { unit: true } : {}),
     ...(config.bedName ? { bedName: config.bedName } : {}),
+    ...(config.items?.length ? { items: config.items } : {}),
   }));
+}
+
+/** Only on a hostel that has one, like `unit` above. */
+function serializeSharedSpaces(hostel: HostelRecord) {
+  return hostel.sharedSpaces?.length
+    ? { sharedSpaces: hostel.sharedSpaces.map(({ items, name }) => ({ items: items ?? [], name })) }
+    : {};
 }
 
 export function serializeHostel(hostel: HostelRecord) {
@@ -459,6 +470,7 @@ export function serializeHostel(hostel: HostelRecord) {
     roomConfigurations: serializeRoomConfigurations(hostel),
     roomTypes: hostel.roomTypes ?? [],
     rules: hostel.rules ?? [],
+    ...serializeSharedSpaces(hostel),
     slug: hostel.slug,
     status: hostel.status,
     // Stage computed at read time — the platform's Listings shows it, and the
@@ -545,6 +557,7 @@ export function serializePublicHostel(hostel: HostelRecord) {
     roomConfigurations: serializeRoomConfigurations(hostel),
     roomTypes: hostel.roomTypes ?? [],
     rules: hostel.rules ?? [],
+    ...serializeSharedSpaces(hostel),
     slug: hostel.slug,
     verificationStatus: hostel.verificationStatus,
   };

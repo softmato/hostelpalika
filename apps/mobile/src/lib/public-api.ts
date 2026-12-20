@@ -82,6 +82,7 @@ export type RoomConfiguration = {
   bedName?: string;
   bedsPerRoom: number;
   id?: string;
+  items?: string[];
   mealInclusion: "Included" | "Not Included" | "Optional";
   monthlyRent: number;
   rooms: number;
@@ -142,6 +143,8 @@ export type PublicHostel = {
   roomConfigurations: RoomConfiguration[];
   roomTypes: string[];
   rules: string[];
+  /** Places with no beds: a gym, a study hall. Absent when there are none. */
+  sharedSpaces?: { items: string[]; name: string }[];
   slug: string;
   verificationStatus: "PENDING" | "REJECTED" | "UNVERIFIED" | "VERIFIED";
 };

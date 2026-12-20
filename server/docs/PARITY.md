@@ -580,7 +580,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | GET | `/api/v1/hostel-admin/residents/join-requests` | in existing-residents.routes.ts |  | residents |
 | ☑ | POST | `/api/v1/hostel-admin/residents/join-requests/:requestId` | in existing-residents.routes.ts | max300s | residents |
 | ☑ | GET | `/api/v1/hostel-admin/residents/leaving-today` | cap:registerResidents |  | hostels, move-checklist |
-| ☑ | GET | `/api/v1/hostel-admin/room-types` | cap:registerResidents | etag | hostels |
+| ☑ | GET PATCH | `/api/v1/hostel-admin/room-types` | cap:registerResidents, cap:editHostelProfile (rename) | etag | hostels |
 | ☑ | GET POST | `/api/v1/hostel-admin/rooms` | requireHostelStaffPrincipal, cap:manageRooms | etag | hostels |
 | ☑ | DELETE PATCH | `/api/v1/hostel-admin/rooms/:roomId` | cap:manageRooms |  | hostels |
 | ☑ | GET | `/api/v1/hostel-admin/rooms/requests` | requireHostelStaffPrincipal | etag | hostels |

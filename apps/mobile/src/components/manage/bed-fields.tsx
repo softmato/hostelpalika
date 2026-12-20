@@ -1,7 +1,8 @@
-import { bedsForRoomType, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
+import { bedsForRoomType, ROOM_ITEMS_LIMIT, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
 import { View } from "react-native";
 
 import { Input } from "@/components/ui/input";
+import { Chip } from "@/components/ui/layout";
 import { ListRow } from "@/components/ui/list-row";
 import { Toggle } from "@/components/ui/toggle";
 
@@ -48,6 +49,29 @@ export function BedFields({ onChange, unitChoice = false, value }: { onChange: (
             value={value.bedName}
           />
         </View>
+      </View>
+    </View>
+  );
+}
+
+/** "AC, 2 tables" as the list it is saved as; the same thing twice counts once. */
+export function itemsToSave(text: string) {
+  const items = text.split(",").map((item) => item.trim().slice(0, 60)).filter(Boolean);
+  return items.filter((item, at) => items.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === at).slice(0, ROOM_ITEMS_LIMIT);
+}
+
+/** What is inside one room or space: typed with commas, or tapped from our ideas. */
+export function ItemsField({ ideas, onChange, value }: { ideas: string[]; onChange: (text: string) => void; value: string }) {
+  const items = itemsToSave(value);
+  const left = ideas.filter((idea) => !items.some((item) => item.toLowerCase() === idea.toLowerCase()));
+
+  return (
+    <View className="gap-2">
+      <Input hint="Put a comma between things." label="What's inside" onChangeText={onChange} placeholder="AC, 2 study tables" value={value} />
+      <View className="flex-row flex-wrap gap-2">
+        {left.map((idea) => (
+          <Chip icon="add" key={idea} label={idea} onPress={() => onChange([...items, idea].join(", "))} />
+        ))}
       </View>
     </View>
   );

@@ -263,6 +263,8 @@ export default function HostelDetailScreen() {
 
         <RoomTypes availability={availability.data ?? null} hostel={data} />
 
+        <SharedSpaces hostel={data} />
+
         <FoodBlock hostel={data} />
 
         {data.description ? (
@@ -701,6 +703,7 @@ function RoomTypes({
               ? { label: "Rooms of this type", value: String(room.rooms) }
               : null,
             { label: "Vacant beds", value: String(room.vacantBeds) },
+            room.items?.length ? { label: "Inside the room", value: room.items.join(", ") } : null,
             room.mealInclusion ? { label: "Meals", value: room.mealInclusion } : null,
           ].filter((fact): fact is { label: string; value: string } => fact !== null);
 
@@ -734,6 +737,45 @@ function RoomTypes({
                 ))}
               </View>
               <RoomBook availability={availability} roomType={room.roomType} slug={hostel.slug} />
+            </Card>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** The gym, the study hall: what a resident may use but nobody rents. */
+function SharedSpaces({ hostel }: { hostel: PublicHostelDetail }) {
+  if (!hostel.sharedSpaces?.length) return null;
+
+  return (
+    <View>
+      <SectionHeader title="Shared spaces" />
+      <View className="gap-3">
+        {hostel.sharedSpaces.map((space) => {
+          const photos = hostel.photos
+            .filter((photo) => photo.kind === "ROOM" && photo.roomType === space.name)
+            .map((photo) => absoluteMediaUrl(photo.url, API_BASE_URL))
+            .filter((url): url is string => Boolean(url));
+
+          return (
+            <Card key={space.name}>
+              <View className="flex-row items-center gap-3">
+                {photos[0] ? (
+                  <Pressable
+                    accessibilityLabel={`${space.name} photos`}
+                    accessibilityRole="imagebutton"
+                    onPress={() => openAssetViewer(photos.map((url) => ({ title: space.name, url })), 0)}
+                  >
+                    <StackedThumb photos={photos} />
+                  </Pressable>
+                ) : null}
+                <View className="flex-1">
+                  <Text className="text-base font-semibold text-foreground">{space.name}</Text>
+                  {space.items.length ? <Text variant="caption">{space.items.join(" · ")}</Text> : null}
+                </View>
+              </View>
             </Card>
           );
         })}

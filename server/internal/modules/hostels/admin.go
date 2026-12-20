@@ -78,6 +78,7 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.POST("/kyc/agreement", admin, a.agreementSign)
 	g.GET("/profile", authz.Use(a.Guards.RequireHostelStaff), httpx.ETag(), a.profileGet)
 	g.PATCH("/profile", a.profilePatch)
+	g.PATCH("/room-types", a.roomTypeRename)
 	g.GET("/profile/geocode", httpx.ETag(), a.profileGeocode)
 	g.POST("/profile/change-request", a.profileChangeRequest)
 	g.POST("/profile/photos", a.profilePhotoAdd)

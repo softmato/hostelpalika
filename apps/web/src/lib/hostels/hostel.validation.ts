@@ -41,10 +41,15 @@ const optionalHostelScopeSchema = {
 
 export const hostelTypeSchema = z.enum(["BOYS", "GIRLS", "CO_LIVING"]);
 
+/** What is inside a room or a shared space: "AC", "2 study tables". */
+const roomItemsSchema = z.array(z.string().trim().min(1).max(60)).max(30);
+
 const roomConfigurationSchema = z.object({
   /** "King Size Bed". Absent keeps what is stored; empty clears it. */
   bedName: z.string().trim().max(60).optional(),
   bedsPerRoom: z.coerce.number().int().nonnegative(),
+  /** Absent keeps what is stored; an empty list clears it. */
+  items: roomItemsSchema.optional(),
   mealInclusion: z.enum(["Included", "Not Included", "Optional"]),
   monthlyRent: z.coerce.number().nonnegative().optional(),
   securityDeposit: z.coerce.number().int().nonnegative().optional(),
@@ -399,8 +404,19 @@ export const hostelAdminProfileUpdateSchema = z.object({
   roomConfigurations: z.array(roomConfigurationSchema).max(30).optional(),
   roomTypes: optionalTextArraySchema.optional(),
   rules: optionalTextArraySchema.optional(),
+  /** Places with no beds (a gym, a study hall). Absent keeps what is stored. */
+  sharedSpaces: z
+    .array(z.object({ items: roomItemsSchema.default([]), name: z.string().trim().min(1).max(40) }))
+    .max(20)
+    .optional(),
   /** Descriptive only — rooms are a flat per-hostel list, not grouped by floor. */
   totalFloors: z.coerce.number().int().min(0).max(50).optional(),
+});
+
+export const roomTypeRenameSchema = z.object({
+  ...optionalHostelScopeSchema,
+  from: z.string().trim().min(1).max(80),
+  to: z.string().trim().min(1).max(80),
 });
 
 export const hostelPhotoCreateSchema = z

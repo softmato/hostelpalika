@@ -155,6 +155,7 @@ const ROUTINE_MEALS = [
  */
 type RoomCard = {
   beds?: string;
+  items: string[];
   mealInclusion?: string;
   photos: string[];
   rent: number;
@@ -343,6 +344,7 @@ export function PublicHostelDetailPage({
     () =>
       (hostel?.roomConfigurations ?? []).map((config) => ({
         beds: config.unit ? config.bedName : config.bedsPerRoom ? bedsLabel(config) : undefined,
+        items: config.items ?? [],
         mealInclusion: config.mealInclusion,
         photos: roomPhotos(config.roomType),
         rent: config.monthlyRent,
@@ -882,6 +884,12 @@ export function PublicHostelDetailPage({
                           </div>
                         ) : null}
                       </dl>
+                      {room.items.length ? (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          <span className="sr-only">Inside: </span>
+                          {room.items.join(" · ")}
+                        </p>
+                      ) : null}
                       <button
                         className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1 rounded-md border border-brand-teal text-xs font-bold text-brand-teal transition hover:bg-brand-teal hover:text-white"
                         onClick={() => setOpenRoom(room)}
@@ -899,6 +907,29 @@ export function PublicHostelDetailPage({
                     </div>
                   </article>
                 ))}
+              </div>
+            </section>
+          ) : null}
+
+          {hostel.sharedSpaces?.length ? (
+            <section className="rounded-lg border border-border bg-surface p-4 shadow-sm md:p-5" id="hostel-spaces">
+              <h2 className="mb-4 text-xl font-extrabold text-foreground">Shared spaces</h2>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {hostel.sharedSpaces.map((space) => {
+                  const cover = roomPhotos(space.name)[0];
+
+                  return (
+                    <article className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm" key={space.name}>
+                      {cover ? (
+                        <div className="h-28 bg-cover bg-center" style={{ backgroundImage: `url("${optimizedImage(cover, 384)}")` }} />
+                      ) : null}
+                      <div className="p-4">
+                        <h3 className="text-sm font-extrabold text-foreground">{space.name}</h3>
+                        {space.items.length ? <p className="mt-2 text-xs text-muted-foreground">{space.items.join(" · ")}</p> : null}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </section>
           ) : null}
@@ -1473,6 +1504,7 @@ export function PublicHostelDetailPage({
                         "Rooms of this type",
                         openRoom.rooms ? String(openRoom.rooms) : "",
                       ],
+                      ["Inside the room", openRoom.items.join(", ")],
                       ["Meals", openRoom.mealInclusion ?? ""],
                       ["Form fee", hostel.pricing?.formFee ? `${formatMoney(hostel.pricing.formFee)} once` : ""],
                       [

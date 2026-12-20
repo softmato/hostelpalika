@@ -23,7 +23,7 @@ import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
 import { cn } from "@/lib/utils";
 
-import type { RoomConfiguration } from "./core-portal-shared";
+import type { RoomConfiguration, SharedSpace } from "./core-portal-shared";
 
 /**
  * Rooms & floors — the design the owner signed off (2026-10-22), same as the
@@ -445,7 +445,7 @@ function RemoveFloorDialog({
 export function FloorsPanel() {
   const layout = usePortalResource<Layout>(BASE);
   const requests = usePortalResource<{ requests: Request[] }>(`${BASE}/requests`);
-  const profile = usePortalResource<{ hostel: { roomConfigurations: RoomConfiguration[] } }>(hostelAdminEndpoints.profile);
+  const profile = usePortalResource<{ hostel: { roomConfigurations: RoomConfiguration[]; sharedSpaces?: SharedSpace[] } }>(hostelAdminEndpoints.profile);
   const invalidate = useInvalidateResources();
   const { confirm, confirmDialog } = useConfirm();
   const [message, setMessage] = useState("");
@@ -539,12 +539,14 @@ export function FloorsPanel() {
   const configs = profile.data?.hostel.roomConfigurations ?? [];
   // The owner's bed count and bed name for a type, before any guess from its name.
   const typeOf = (roomType: string) => configs.find((config) => config.roomType === roomType) ?? { roomType };
-  const bedsIn = (roomType: string) => bedsOfType(typeOf(roomType));
-  const beds = (roomType: string) => bedsLabel(typeOf(roomType));
+  /** A gym or hall: placed like a room, but with no beds and nobody in it. */
+  const spaces = (profile.data?.hostel.sharedSpaces ?? []).map((space) => space.name);
+  const bedsIn = (roomType: string) => (spaces.includes(roomType) ? 1 : bedsOfType(typeOf(roomType)));
+  const beds = (roomType: string) => (spaces.includes(roomType) ? "No beds" : bedsLabel(typeOf(roomType)));
   const taken = rooms.map((room) => room.number);
-  const types = data?.roomTypes ?? [];
+  const types = [...(data?.roomTypes ?? []), ...spaces];
   const typeFor = (onFloor: Room[]) =>
-    paint ?? [...onFloor].sort((a, b) => onFloor.filter((room) => room.roomType === b.roomType).length - onFloor.filter((room) => room.roomType === a.roomType).length)[0]?.roomType ?? types[0];
+    paint ?? onFloor.filter((room) => !spaces.includes(room.roomType)).sort((a, b) => onFloor.filter((room) => room.roomType === b.roomType).length - onFloor.filter((room) => room.roomType === a.roomType).length)[0]?.roomType ?? types[0];
 
   const [floorTargets, setFloorTarget] = useSettled<number>((key, target) => {
     // Object keys come back as strings; "0" never equals floor 0, which made every add look like a whole new floor.
@@ -1286,7 +1288,8 @@ export function FloorsPanel() {
                   </select>
                 </label>
               </div>
-              <div className="grid gap-2">
+              {/* A gym is a gym; giving the room another type above turns it back into a room. */}
+              <div className="grid gap-2" hidden={spaces.includes(editing.roomType)}>
                 <label className={LABEL}>
                   Used for
                   <select

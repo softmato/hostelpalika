@@ -53,6 +53,20 @@ func residentRooms(rooms []roomRow) []roomRow {
 	return out
 }
 
+// isSpace is isSpaceRoom: a gym or hall placed on a floor (Hostel.sharedSpaces).
+// Its type and its use are the same name.
+func (r *roomRow) isSpace() bool { return r.UsedAs != "" && r.UsedAs == r.RoomType }
+
+// onlySpaces is true for a plan with no real room: the typed counts still stand.
+func onlySpaces(rooms []roomRow) bool {
+	for i := range rooms {
+		if !rooms[i].isSpace() {
+			return false
+		}
+	}
+	return true
+}
+
 type liveResident struct {
 	ID       bson.ObjectID  `bson:"_id"`
 	First    string         `bson:"firstName"`
@@ -319,7 +333,7 @@ func (s *Service) Layout(ctx context.Context, hostel bson.ObjectID) (*Layout, er
 		return nil, err
 	}
 	configs := h.Rooms
-	planned := tracking && len(rooms) > 0
+	planned := tracking && !onlySpaces(rooms)
 	derived := configs
 	if planned {
 		derived = DeriveCounts(configs, rooms, residents)
@@ -415,7 +429,7 @@ func (s *Service) syncTypeCounts(ctx context.Context, hostel bson.ObjectID) erro
 		Rooms []Config `bson:"roomConfigurations"`
 	}
 	err = s.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: hostel}}, options.FindOne().SetProjection(bson.D{{Key: "roomConfigurations", Value: 1}})).Decode(&h)
-	if errors.Is(err, mongo.ErrNoDocuments) || len(rooms) == 0 {
+	if errors.Is(err, mongo.ErrNoDocuments) || onlySpaces(rooms) {
 		return nil
 	}
 	if err != nil {
@@ -447,6 +461,12 @@ func (s *Service) assertType(ctx context.Context, hostel bson.ObjectID, roomType
 	return 0, false, roomErr(`"`+roomType+`" is not one of this hostel's room types. Add it under room types first.`, "ROOM_TYPE_UNKNOWN", http.StatusUnprocessableEntity)
 }
 
+// isSharedSpace says whether a name is one of the hostel's places with no beds.
+func (s *Service) isSharedSpace(ctx context.Context, hostel bson.ObjectID, name string) (bool, error) {
+	n, err := s.DB.Collection("hostels").CountDocuments(ctx, bson.D{{Key: "_id", Value: hostel}, {Key: "sharedSpaces.name", Value: name}})
+	return n > 0, err
+}
+
 // roomBeds is the beds a new room of a type gets. An app from before owners set
 // the count sends the guess from the type's name; the owner's own count wins over it.
 func roomBeds(roomType string, own int, unit bool, asked *int) int {
@@ -473,9 +493,16 @@ func (s *Service) Add(ctx context.Context, hostel bson.ObjectID, in AddIn, by bs
 			numbers = append(numbers, n)
 		}
 	}
-	own, unit, err := s.assertType(ctx, hostel, in.RoomType)
+	space, err := s.isSharedSpace(ctx, hostel, in.RoomType)
 	if err != nil {
 		return nil, err
+	}
+	// A shared space has no beds; the row still carries the 1 every room must have.
+	own, unit := 1, true
+	if !space {
+		if own, unit, err = s.assertType(ctx, hostel, in.RoomType); err != nil {
+			return nil, err
+		}
 	}
 	in.Beds = roomBeds(in.RoomType, own, unit, &in.Beds)
 	coll := s.DB.Collection("hostelrooms")
@@ -499,8 +526,12 @@ func (s *Service) Add(ctx context.Context, hostel bson.ObjectID, in AddIn, by bs
 	now := time.Now().UTC()
 	docs := make([]any, len(numbers))
 	for i, n := range numbers {
-		docs[i] = bson.D{{Key: "hostelId", Value: hostel}, {Key: "floor", Value: int32(in.Floor)}, {Key: "number", Value: n}, {Key: "roomType", Value: in.RoomType}, {Key: "beds", Value: int32(in.Beds)},
+		doc := bson.D{{Key: "hostelId", Value: hostel}, {Key: "floor", Value: int32(in.Floor)}, {Key: "number", Value: n}, {Key: "roomType", Value: in.RoomType}, {Key: "beds", Value: int32(in.Beds)},
 			{Key: "isDeleted", Value: false}, {Key: "createdBy", Value: by}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: int32(0)}}
+		if space {
+			doc = append(doc, bson.E{Key: "usedAs", Value: in.RoomType})
+		}
+		docs[i] = doc
 	}
 	if _, err := coll.InsertMany(ctx, docs); err != nil {
 		if mongo.IsDuplicateKeyError(err) { // two adds raced past the check above
@@ -595,9 +626,34 @@ func (s *Service) Update(ctx context.Context, hostel, roomID bson.ObjectID, in U
 	if retyped {
 		kind = *in.RoomType
 	}
-	own, unit, err := s.assertType(ctx, hostel, kind)
-	if err != nil && retyped {
-		return nil, err
+	toSpace := false
+	if retyped {
+		if toSpace, err = s.isSharedSpace(ctx, hostel, kind); err != nil {
+			return nil, err
+		}
+	}
+	if toSpace && living > 0 {
+		who := " people live"
+		if living == 1 {
+			who = " person lives"
+		}
+		return nil, roomErr(numStr(living)+who+" in Room "+room.Number+". Move them to another room first.", "ROOM_OCCUPIED", http.StatusConflict)
+	}
+	if room.isSpace() && !retyped && in.UsedAs != nil && *in.UsedAs != room.UsedAs {
+		return nil, roomErr(room.RoomType+" has no beds. Pick a room type to let residents live in Room "+room.Number+".", "ROOM_HAS_NO_BEDS", http.StatusUnprocessableEntity)
+	}
+	// Becoming a gym sets the use, and a gym becoming a room again clears it.
+	if toSpace {
+		in.UsedAs = in.RoomType
+	} else if retyped && room.isSpace() && (in.UsedAs == nil || *in.UsedAs == room.UsedAs) {
+		none := ""
+		in.UsedAs = &none
+	}
+	own, unit := 1, true
+	if !toSpace && (retyped || !room.isSpace()) {
+		if own, unit, err = s.assertType(ctx, hostel, kind); err != nil && retyped {
+			return nil, err
+		}
 	}
 	var beds *int
 	if in.Beds != nil {

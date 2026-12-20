@@ -41,6 +41,8 @@ export type RoomConfiguration = {
   /** "King Size Bed"; on a whole unit, the beds inside ("1 King Size Bed"). */
   bedName?: string;
   bedsPerRoom: number;
+  /** What is inside one room: "AC", "2 study tables". */
+  items?: string[];
   /** `Included` | `Not Included` | `Optional` — the server enum, verbatim. */
   mealInclusion: string;
   monthlyRent?: number;
@@ -50,6 +52,9 @@ export type RoomConfiguration = {
   unit?: boolean;
   vacantBeds: number;
 };
+
+/** A place with no beds: a gym, a study hall. Its photos are ROOM photos under its name. */
+export type SharedSpace = { items: string[]; name: string };
 
 export type HostelPhoto = {
   alt: string;
@@ -117,6 +122,8 @@ export type ManagedHostel = {
   roomConfigurations: RoomConfiguration[];
   roomTypes: string[];
   rules: string[];
+  /** Absent until the hostel adds one. */
+  sharedSpaces?: SharedSpace[];
   /** "Find the gate": a short note and one photo of the entrance, or null. */
   arrivalGuide?: { note: string; photoUrl: string } | null;
   slug: string;
@@ -186,6 +193,8 @@ export async function updateManagedHostel(input: {
   };
   roomConfigurations?: RoomConfiguration[];
   rules?: string[];
+  /** All-or-nothing, like `roomConfigurations`. */
+  sharedSpaces?: SharedSpace[];
   totalFloors?: number;
 }) {
   const response = await api.patch<ApiEnvelope<{ hostel: ManagedHostel }>>(
@@ -194,6 +203,11 @@ export async function updateManagedHostel(input: {
   );
 
   return unwrap(response).hostel;
+}
+
+/** Renames a room type or a shared space everywhere its name is kept: rent, residents, rooms, photos. */
+export async function renameRoomType(from: string, to: string) {
+  return unwrap(await api.patch<ApiEnvelope<{ hostel: ManagedHostel }>>("/hostel-admin/room-types", { from, to })).hostel;
 }
 
 /**

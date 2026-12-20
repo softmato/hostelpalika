@@ -154,6 +154,9 @@ export function floorTitle(floor: number, names?: Record<string, string> | null)
 /** The rooms residents can live in: a room used as an office, kitchen… holds no resident beds. */
 export const residentRooms = <T extends { usedAs?: string | null }>(rooms: T[]) => rooms.filter((room) => !room.usedAs);
 
+/** A gym or hall placed on a floor (`Hostel.sharedSpaces`): its type and its use are the same name. */
+const isSpaceRoom = (room: Pick<RoomRow, "roomType" | "usedAs">) => room.usedAs === room.roomType;
+
 // A malformed id names no row: the lookups below answer "not found", not a 500.
 const oid = (value: Types.ObjectId | string) =>
   Types.ObjectId.isValid(String(value)) ? new Types.ObjectId(String(value)) : new Types.ObjectId();
@@ -295,7 +298,8 @@ export async function getRoomLayout(hostelId: Types.ObjectId | string) {
   ]);
   const roomIds = new Set(rooms.map((room) => room._id.toString()));
   const configurations = hostel?.roomConfigurations ?? [];
-  const planned = tracking && rooms.length > 0;
+  // A gym alone lays out no beds: the typed counts stand until the first real room.
+  const planned = tracking && rooms.some((room) => !isSpaceRoom(room));
   const derived = planned ? deriveTypeCounts(configurations, rooms, residents) : configurations;
 
   // Hostels whose counts were typed before the plan became the truth heal the
@@ -353,17 +357,26 @@ export async function syncTypeCounts(hostelId: Types.ObjectId) {
     HostelModel.findById(hostelId).select("roomConfigurations").lean<{ roomConfigurations?: RoomConfiguration[] } | null>(),
   ]);
 
-  if (!hostel || rooms.length === 0) return;
+  if (!hostel || rooms.every(isSpaceRoom)) return;
 
   await writeConfigurations(hostelId, deriveTypeCounts(hostel.roomConfigurations ?? [], rooms, residents));
 }
 
 async function roomTypeConfig(hostelId: Types.ObjectId, roomType: string) {
   const hostel = await HostelModel.findById(hostelId)
-    .select("roomConfigurations.bedsPerRoom roomConfigurations.roomType roomConfigurations.unit")
-    .lean<{ roomConfigurations?: { bedsPerRoom?: number; roomType: string; unit?: boolean }[] } | null>();
+    .select("roomConfigurations.bedsPerRoom roomConfigurations.roomType roomConfigurations.unit sharedSpaces.name")
+    .lean<{
+      roomConfigurations?: { bedsPerRoom?: number; roomType: string; unit?: boolean }[];
+      sharedSpaces?: { name: string }[];
+    } | null>();
+  const config = hostel?.roomConfigurations?.find((entry) => entry.roomType === roomType);
 
-  return hostel?.roomConfigurations?.find((entry) => entry.roomType === roomType);
+  if (config) return { ...config, space: false };
+
+  // A shared space has no beds; the row still carries the 1 every room must have.
+  return hostel?.sharedSpaces?.some((entry) => entry.name === roomType)
+    ? { bedsPerRoom: 1, roomType, space: true, unit: true }
+    : undefined;
 }
 
 /** The hostel's own room type, or a 422 naming it. A whole unit has one place a room (Phase F). */
@@ -374,7 +387,7 @@ async function assertRoomType(hostelId: Types.ObjectId, roomType: string) {
     throw new RoomError(`"${roomType}" is not one of this hostel's room types. Add it under room types first.`, "ROOM_TYPE_UNKNOWN", 422);
   }
 
-  return { beds: bedsOfType(config), unit: Boolean(config.unit) };
+  return { beds: bedsOfType(config), space: config.space, unit: Boolean(config.unit) };
 }
 
 /**
@@ -419,6 +432,7 @@ export async function addRooms(
       hostelId: id,
       number,
       roomType: input.roomType,
+      ...(own.space ? { usedAs: input.roomType } : {}),
     })),
   );
   await syncTypeCounts(id);
@@ -454,6 +468,18 @@ export async function updateRoom(
   }
 
   const retyped = Boolean(input.roomType && input.roomType !== room.roomType);
+  const toSpace = retyped && input.roomType ? (await assertRoomType(id, input.roomType)).space : false;
+
+  if (toSpace && living > 0) {
+    throw new RoomError(`${living} ${living === 1 ? "person lives" : "people live"} in Room ${room.number}. Move them to another room first.`, "ROOM_OCCUPIED", 409);
+  }
+  if (isSpaceRoom(room) && !retyped && input.usedAs !== undefined && input.usedAs !== room.usedAs) {
+    throw new RoomError(`${room.roomType} has no beds. Pick a room type to let residents live in Room ${room.number}.`, "ROOM_HAS_NO_BEDS", 422);
+  }
+
+  // Becoming a gym sets the use, and a gym becoming a room again clears it.
+  const leavesSpace = retyped && isSpaceRoom(room) && (input.usedAs ?? room.usedAs) === room.usedAs;
+  const usedAs = toSpace ? input.roomType : leavesSpace ? "" : input.usedAs;
   // A new type brings its own bed count unless the owner set one; a whole unit is always one place.
   const beds =
     retyped && input.roomType
@@ -475,14 +501,14 @@ export async function updateRoom(
     if (clash) throw new RoomError(`Room ${number} of that type already exists.`, "ROOM_NUMBER_TAKEN", 409);
   }
 
-  const changes = { beds, floor: input.floor, number: input.number, roomType: input.roomType, usedAs: input.usedAs || undefined };
+  const changes = { beds, floor: input.floor, number: input.number, roomType: input.roomType, usedAs: usedAs || undefined };
 
   await HostelRoomModel.updateOne(
     { _id: room._id },
     {
       $set: { ...Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)), updatedBy: principal.userId },
       // An empty "used as" gives the room back to residents.
-      ...(input.usedAs === "" ? { $unset: { usedAs: "" } } : {}),
+      ...(usedAs === "" ? { $unset: { usedAs: "" } } : {}),
     },
   );
 

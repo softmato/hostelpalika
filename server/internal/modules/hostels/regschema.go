@@ -76,6 +76,14 @@ type RoomCfg struct {
 	Unit *bool
 	// BedName is the owner's name for the bed ("King Size Bed"); nil = not said, "" clears.
 	BedName *string
+	// Items is what is inside one room ("AC", "2 study tables"); nil = not said, empty clears.
+	Items []string
+}
+
+// SharedSpace is a place with no beds: a gym, a study hall.
+type SharedSpace struct {
+	Items []string `bson:"items"`
+	Name  string   `bson:"name"`
 }
 
 type Applicant struct {
@@ -123,7 +131,9 @@ func regNum(f *valid.Form, key string, o valid.N) *float64 {
 func nonneg() *float64 { return valid.P(0) }
 
 // textArray is textArraySchema: strings trim min1 max80, at most 40, default [].
-func textArray(f *valid.Form, key string) []string {
+func textArray(f *valid.Form, key string) []string { return textList(f, key, 80, 40) }
+
+func textList(f *valid.Form, key string, maxLen, maxItems int) []string {
 	items, ok := f.Array(key, false, true)
 	if !ok {
 		return nil
@@ -131,12 +141,12 @@ func textArray(f *valid.Form, key string) []string {
 	out := []string{}
 	for i, raw := range items {
 		sub := &valid.Form{M: map[string]any{"v": raw}}
-		if s, ok := sub.Str("v", valid.S{Trim: true, Min: 1, Max: 80}); ok {
+		if s, ok := sub.Str("v", valid.S{Trim: true, Min: 1, Max: maxLen}); ok {
 			out = append(out, s)
 		}
 		f.JoinScalar(key+"."+strconv.Itoa(i), sub)
 	}
-	f.Size(key, len(items), 0, 40, "", false)
+	f.Size(key, len(items), 0, maxItems, "", false)
 	return out
 }
 
@@ -414,6 +424,7 @@ func parseCreateBase(f *valid.Form, in *Reg, branch, owner bool) {
 				r.Unit = &u
 			}
 			r.BedName = bedName(s)
+			r.Items = roomItems(s)
 			in.Rooms = append(in.Rooms, r)
 		})
 		f.Size("roomConfigurations", len(items), 0, 30, "", false)
@@ -424,6 +435,14 @@ func parseCreateBase(f *valid.Form, in *Reg, branch, owner bool) {
 }
 
 // bedName reads a room type's optional bed name.
+// roomItems is what is inside a room or a shared space; nil when the form did not say.
+func roomItems(s *valid.Form) []string {
+	if !s.Present("items") {
+		return nil
+	}
+	return textList(s, "items", 60, 30)
+}
+
 func bedName(s *valid.Form) *string {
 	if v, ok := s.Str("bedName", valid.S{Opt: true, Trim: true, Max: 60}); ok {
 		return &v

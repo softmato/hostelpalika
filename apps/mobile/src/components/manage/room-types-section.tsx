@@ -1,8 +1,8 @@
-import { bedsForRoomType, bedsLabel, bedsOfType, ROOM_TYPE_OPTIONS, roomTypeLabel, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
+import { bedsForRoomType, bedsLabel, bedsOfType, looksShared, ROOM_ITEM_IDEAS, ROOM_TYPE_OPTIONS, roomTypeLabel, SPACE_ITEM_IDEAS, UNIT_TYPE_OPTIONS } from "@hostel/constants/room-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, View } from "react-native";
 
-import { BedFields, type Beds, bedsToSave, guessBeds } from "@/components/manage/bed-fields";
+import { BedFields, type Beds, bedsToSave, guessBeds, ItemsField, itemsToSave } from "@/components/manage/bed-fields";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,10 +11,11 @@ import { ListRow, RowDivider } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
+import { Toggle } from "@/components/ui/toggle";
 import { EmptyCard } from "@/components/ui/states";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
-import { type ManagedHostel, type RoomConfiguration, updateManagedHostel } from "@/lib/admin-manage-api";
+import { type ManagedHostel, renameRoomType, type RoomConfiguration, type SharedSpace, updateManagedHostel } from "@/lib/admin-manage-api";
 import { getShortStaySettings, saveShortStaySettings, type ShortStaySettings } from "@/lib/admin-bookings-api";
 import { adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
@@ -29,9 +30,10 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * `PATCH /hostel-admin/profile` REPLACES `roomConfigurations` (and deletes ROOM
  * photos of any type no longer present), so every save sends the whole array.
  */
-type Draft = Beds & { dailyRate: string; rooms: string; roomType: string; vacantBeds: string };
+/** `items` is the text as typed, commas and all. */
+type Draft = Beds & { dailyRate: string; items: string; rooms: string; roomType: string; vacantBeds: string };
 
-const BLANK: Draft = { bedName: "", beds: "1", dailyRate: "", rooms: "1", roomType: "", unit: false, vacantBeds: "" };
+const BLANK: Draft = { bedName: "", beds: "1", dailyRate: "", items: "", rooms: "1", roomType: "", unit: false, vacantBeds: "" };
 
 const toNumber = (value: string) => {
   const parsed = Number(value.trim());
@@ -52,10 +54,16 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   // What the owner changed about a picked type's beds; the rest is our guess.
   const [pickedBeds, setPickedBeds] = useState<Record<string, Partial<Beds>>>({});
+  const [pickedItems, setPickedItems] = useState<Record<string, string>>({});
+  // The owner's pick for their own type; null = our guess from its name.
+  const [ownShared, setOwnShared] = useState<boolean | null>(null);
+  const shared = ownShared ?? looksShared(draft.roomType);
+  const [space, setSpace] = useState<{ items: string; name: string; was: string } | null>(null);
   // Types being saved: the sheet closes at once and these show as skeleton rows.
   const [pending, setPending] = useState<string[]>([]);
 
   const configurations = useMemo(() => hostel.data?.roomConfigurations ?? [], [hostel.data]);
+  const spaces = useMemo(() => hostel.data?.sharedSpaces ?? [], [hostel.data]);
   // Null for a login that cannot read them: the rate-a-night field just does not show.
   const [shortStays, setShortStays] = useState<ShortStaySettings | null>(null);
   useEffect(() => {
@@ -91,11 +99,17 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
   const photos = hostel.data?.photos;
 
   const save = useCallback(
-    async (next: RoomConfiguration[], message: string) => {
+    async (next: { rooms?: RoomConfiguration[]; spaces?: SharedSpace[] }, message: string, rename?: { from: string; to: string }) => {
       setSaving(true);
       try {
-        const saved = await updateManagedHostel({ roomConfigurations: next });
+        const saved = await updateManagedHostel({ roomConfigurations: next.rooms, sharedSpaces: next.spaces });
         setData(() => saved);
+        // Last: everything before it still speaks of the type by its old name.
+        if (rename) {
+          const renamed = await renameRoomType(rename.from, rename.to);
+          setData(() => renamed);
+          getShortStaySettings().then(setShortStays, () => undefined);
+        }
         toastSuccess(message);
         onChanged?.();
         return true;
@@ -115,23 +129,30 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
     const names = [...picked, ...(other && !picked.some((item) => item.toLowerCase() === other.toLowerCase()) ? [other] : [])];
     if (!names.length) return toastError("Pick a room type", "Tap every type your hostel has.");
 
-    const clash = names.find((name) => configurations.some((config) => config.roomType.toLowerCase() === name.toLowerCase()));
+    const clash = names.find((name) => [...configurations.map((config) => config.roomType), ...spaces.map((item) => item.name)].some((item) => item.toLowerCase() === name.toLowerCase()));
     if (clash) return toastError("Already listed", `Edit “${roomTypeLabel(clash)}” instead of adding it twice.`);
 
-    const next = [
+    const sharing = shared && names.includes(other) && !picked.includes(other);
+    if (sharing && other.length > 40) return toastError("Name too long", "Keep a shared space's name within 40 letters.");
+    const toRent = sharing ? names.filter((name) => name !== other) : names;
+    const rooms = [
       ...configurations,
-      ...names.map((roomType) => {
+      ...toRent.map((roomType) => {
         const beds = { ...guessBeds(roomType), ...pickedBeds[picked.includes(roomType) ? roomType : ""] };
-        return { ...bedsToSave(beds), mealInclusion: "Included", rooms: 0, roomType, vacantBeds: 0 } as RoomConfiguration;
+        const items = itemsToSave(pickedItems[picked.includes(roomType) ? roomType : ""] ?? "");
+        return { ...bedsToSave(beds), items, mealInclusion: "Included", rooms: 0, roomType, vacantBeds: 0 } as RoomConfiguration;
       }),
     ];
 
     setEditing(null);
     setPending(names);
-    await save(next, names.length === 1 ? `Added ${roomTypeLabel(names[0])}.` : `Added ${names.length} room types.`);
+    await save({
+      ...(toRent.length ? { rooms } : {}),
+      ...(sharing ? { spaces: [...spaces, { items: itemsToSave(pickedItems[""] ?? ""), name: other }] } : {}),
+    }, names.length === 1 ? `Added ${roomTypeLabel(names[0])}.` : `Added ${names.length} room types.`);
     // Saved or not (save toasts the failure), the list is the truth again.
     setPending([]);
-  }, [configurations, draft.roomType, picked, pickedBeds, save]);
+  }, [configurations, draft.roomType, picked, pickedBeds, pickedItems, save, shared, spaces]);
 
   const submit = useCallback(async () => {
     const roomType = draft.roomType.trim();
@@ -151,20 +172,17 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
       return toastError("More vacant than exist", `${roomTypeLabel(roomType)} has ${capacity} bed(s), so it cannot have ${vacantBeds} free.`);
     }
 
-    const isNew = editing === "";
-    if (isNew && configurations.some((config) => config.roomType === roomType)) {
-      return toastError("Already listed", `Edit “${roomTypeLabel(roomType)}” instead of adding it twice.`);
-    }
+    // The field starts with the name as shown, which can differ from the stored one.
+    const from = editing ?? "";
+    const rename = roomType !== roomTypeLabel(from) ? { from, to: roomType } : undefined;
 
     // Editing spreads the existing row first, so its rent and meals are kept.
-    const row = { ...beds, rooms, roomType, vacantBeds };
+    const row = { ...beds, items: itemsToSave(draft.items), rooms, vacantBeds };
     const dailyRate = draft.dailyRate.trim() ? toNumber(draft.dailyRate) || null : null;
-    if (shortStays && dailyRate !== dailyRateOf(roomType) && !(await saveDailyRate(roomType, dailyRate))) return;
-    const next = isNew
-      ? [...configurations, { ...row, mealInclusion: "Included" } as RoomConfiguration]
-      : configurations.map((config) => (config.roomType === editing ? { ...config, ...row } : config));
+    if (shortStays && dailyRate !== dailyRateOf(from) && !(await saveDailyRate(from, dailyRate))) return;
+    const next = configurations.map((config) => (config.roomType === from ? { ...config, ...row } : config));
 
-    if (await save(next, isNew ? `Added ${roomTypeLabel(roomType)}.` : `Updated ${roomTypeLabel(roomType)}.`)) {
+    if (await save({ rooms: next }, `Updated ${roomType}.`, rename)) {
       setEditing(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dailyRateOf reads shortStays, listed
@@ -182,7 +200,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
         { style: "cancel", text: "Keep it" },
         {
           onPress: () => {
-            void save(configurations.filter((config) => config.roomType !== roomType), `Removed ${roomTypeLabel(roomType)}.`).then((ok) => {
+            void save({ rooms: configurations.filter((config) => config.roomType !== roomType) }, `Removed ${roomTypeLabel(roomType)}.`).then((ok) => {
               if (ok) setEditing(null);
             });
           },
@@ -192,6 +210,26 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
       ],
     );
   };
+
+  const saveSpace = async () => {
+    if (!space) return;
+    const name = space.name.trim();
+    if (!name) return toastError("Name it", "For example, “Gym”.");
+    const next = spaces.map((item) => (item.name === space.was ? { ...item, items: itemsToSave(space.items) } : item));
+    if (await save({ spaces: next }, `Updated ${name}.`, name !== space.was ? { from: space.was, to: name } : undefined)) setSpace(null);
+  };
+
+  const removeSpace = (name: string) =>
+    Alert.alert(`Remove ${name}?`, "Its photos and its place on the floors go with it.", [
+      { style: "cancel", text: "Keep it" },
+      {
+        onPress: () => {
+          void save({ spaces: spaces.filter((item) => item.name !== name) }, `Removed ${name}.`).then((ok) => ok && setSpace(null));
+        },
+        style: "destructive",
+        text: "Remove",
+      },
+    ]);
 
   if (!hostel.data) return null;
 
@@ -206,6 +244,8 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
               setDraft(BLANK);
               setPicked([]);
               setPickedBeds({});
+              setPickedItems({});
+              setOwnShared(null);
               setEditing("");
             }}
             size="sm"
@@ -215,7 +255,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
         title="Room types"
       />
 
-      {configurations.length === 0 && pending.length === 0 ? (
+      {configurations.length + spaces.length === 0 && pending.length === 0 ? (
         <EmptyCard description="Add one and the public listing can start showing vacancies." title="No room types yet" />
       ) : (
         <Card className="gap-0" padding="px-4 py-0">
@@ -231,8 +271,9 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                     // A unit's stored count is its one place, so turning it off starts from the name.
                     beds: String(config.unit ? bedsForRoomType(config.roomType) : bedsOfType(config)),
                     dailyRate: dailyRateOf(config.roomType) ? String(dailyRateOf(config.roomType)) : "",
+                    items: (config.items ?? []).join(", "),
                     rooms: String(config.rooms ?? 0),
-                    roomType: config.roomType,
+                    roomType: roomTypeLabel(config.roomType),
                     unit: Boolean(config.unit),
                     vacantBeds: String(config.vacantBeds ?? 0),
                   });
@@ -243,10 +284,23 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                     ? `${config.rooms ?? 0} whole unit(s)${config.bedName ? ` · ${config.bedName}` : ""} · ${config.vacantBeds ?? 0} free`
                     : `${config.rooms ?? 0} room(s) · ${bedsLabel(config)} each · ${config.vacantBeds ?? 0} free`,
                   dailyRateOf(config.roomType) ? `NPR ${dailyRateOf(config.roomType)?.toLocaleString("en-NP")} a night` : null,
+                  config.items?.length ? config.items.join(", ") : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
                 title={roomTypeLabel(config.roomType)}
+              />
+            </View>
+          ))}
+          {spaces.map((item, index) => (
+            <View key={`space-${item.name}`}>
+              {configurations.length + index > 0 ? <RowDivider inset /> : null}
+              <ListRow
+                icon="grid"
+                iconBgColor={colors.mutedForeground}
+                onPress={() => setSpace({ items: item.items.join(", "), name: item.name, was: item.name })}
+                subtitle={["Shared space, no beds", ...item.items].join(" · ")}
+                title={item.name}
               />
             </View>
           ))}
@@ -303,7 +357,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                 hint="Tap every type you have, or name your own."
                 label="Your own room type"
                 onChangeText={(roomType) => setDraft((prev) => ({ ...prev, roomType }))}
-                placeholder="Wow Suites - 1 AC Apartment"
+                placeholder="Wow Suites - 1 AC Apartment, Gym…"
                 value={draft.roomType}
               />
               {/* "" holds the typed type's beds, so they survive while its name is being typed. */}
@@ -312,10 +366,22 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
                 return (
                   <View className="gap-2" key={key || "own"}>
                     <Text variant="label">{roomTypeLabel(roomType)}</Text>
-                    <BedFields
+                    {key ? null : (
+                      <ListRow
+                        right={<Toggle accessibilityLabel="No beds, a shared space" onChange={setOwnShared} value={shared} />}
+                        subtitle="A gym, hall or study room. Never rented."
+                        title="No beds, shared space"
+                      />
+                    )}
+                    {!key && shared ? null : <BedFields
                       onChange={(patch) => setPickedBeds((current) => ({ ...current, [key]: { ...current[key], ...patch } }))}
                       unitChoice={!key}
                       value={{ ...guessBeds(roomType), ...pickedBeds[key] }}
+                    />}
+                    <ItemsField
+                      ideas={!key && shared ? SPACE_ITEM_IDEAS : ROOM_ITEM_IDEAS}
+                      onChange={(items) => setPickedItems((current) => ({ ...current, [key]: items }))}
+                      value={pickedItems[key] ?? ""}
                     />
                   </View>
                 );
@@ -325,6 +391,7 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
 
           {editing === "" ? null : (
           <>
+          <Input autoCapitalize="words" label="Name" maxLength={80} onChangeText={(roomType) => setDraft((prev) => ({ ...prev, roomType }))} value={draft.roomType} />
           <BedFields onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))} unitChoice value={draft} />
           <Input keyboardType="number-pad" label={draft.unit ? "Units" : "Rooms"} onChangeText={(rooms) => setDraft((prev) => ({ ...prev, rooms }))} value={draft.rooms} />
 
@@ -345,11 +412,27 @@ export function RoomTypesSection({ onChanged }: { onChanged?: () => void }) {
             onChangeText={(vacantBeds) => setDraft((prev) => ({ ...prev, vacantBeds }))}
             value={draft.vacantBeds}
           />
+          <ItemsField ideas={ROOM_ITEM_IDEAS} onChange={(items) => setDraft((prev) => ({ ...prev, items }))} value={draft.items} />
           </>
           )}
 
           {editing ? <Button label="Remove this room type" onPress={() => remove(editing)} variant="outline" /> : null}
         </View>
+      </Sheet>
+
+      <Sheet
+        footer={<Button label="Save changes" loading={saving} onPress={() => void saveSpace()} />}
+        onClose={() => setSpace(null)}
+        open={space !== null}
+        title={`Edit ${space?.was ?? ""}`}
+      >
+        {space ? (
+          <View className="gap-3 pb-2">
+            <Input autoCapitalize="words" label="Name" maxLength={40} onChangeText={(name) => setSpace((prev) => prev && { ...prev, name })} value={space.name} />
+            <ItemsField ideas={SPACE_ITEM_IDEAS} onChange={(items) => setSpace((prev) => prev && { ...prev, items })} value={space.items} />
+            <Button label="Remove this space" onPress={() => removeSpace(space.was)} variant="outline" />
+          </View>
+        ) : null}
       </Sheet>
     </View>
   );

@@ -140,6 +140,8 @@ export type RoomConfiguration = {
   bedName?: string;
   bedsPerRoom: number;
   id?: string;
+  /** What is inside one room: "AC", "2 study tables". */
+  items?: string[];
   mealInclusion?: string;
   monthlyRent: number;
   rooms: number;
@@ -148,6 +150,9 @@ export type RoomConfiguration = {
   unit?: boolean;
   vacantBeds: number;
 };
+
+/** A place with no beds: a gym, a study hall. Never priced, booked or lived in. */
+export type SharedSpace = { items: string[]; name: string };
 
 export function field(form: FormData, name: string) {
   const value = form.get(name);

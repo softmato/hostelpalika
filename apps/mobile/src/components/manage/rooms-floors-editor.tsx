@@ -175,7 +175,10 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
 
   const data = layout.data;
   const types = hostel.data.roomConfigurations;
-  const typeOf = typeFinder(types);
+  // A gym or hall is placed like a room, but has no beds and nobody in it.
+  const spaces = (hostel.data.sharedSpaces ?? []).map((space) => ({ bedName: "No beds", roomType: space.name, unit: true }));
+  const isSpace = (roomType: string) => spaces.some((space) => space.roomType === roomType);
+  const typeOf: TypeOf = (roomType) => spaces.find((space) => space.roomType === roomType) ?? typeFinder(types)(roomType);
   const mode: Mode = data.tracking ? "floor" : "type";
   const onServer = new Set(data.rooms.map((room) => room.number));
   const added = draft.adds.filter((room) => !onServer.has(room.number) && !draft.removes.includes(room.number));
@@ -186,7 +189,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
     if (!number) return;
     claimed.current = [...claimed.current, number];
     const beds = bedsOfType(typeOf(roomType));
-    setDraft((current) => ({ ...current, adds: [...current.adds, { beds, floor, free: beds, id: `new:${number}`, number, residents: [], roomType }] }));
+    setDraft((current) => ({ ...current, adds: [...current.adds, { beds, floor, free: beds, id: `new:${number}`, number, residents: [], roomType, ...(isSpace(roomType) ? { usedAs: roomType } : {}) }] }));
     setFresh((current) => [...current, number]);
     enqueue(() => addRooms({ beds, floor, numbers: [number], roomType }));
   };
@@ -218,7 +221,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
         ]}
         value={mode}
       />
-      {types.length === 0 ? (
+      {types.length + spaces.length === 0 ? (
         <EmptyCard description="Add room types first." title="No room types" />
       ) : mode === "floor" ? (
         <FloorPlan
@@ -231,7 +234,7 @@ export function RoomsFloorsEditor({ onChanged }: { onChanged?: () => Promise<voi
           rooms={rooms}
           run={run}
           typeOf={typeOf}
-          types={types.map((type) => type.roomType)}
+          types={[...types, ...spaces].map((type) => type.roomType)}
         />
       ) : (
         <TypeCounts busy={busy} run={run} types={types} />
@@ -1187,7 +1190,8 @@ function RoomSheet({ busy, floorNames, onClose, room, run, typeOf, types }: { bu
           </View>
 
           {/* A room the hostel keeps for itself: its beds are never free and nobody is placed in it. */}
-          <View className="gap-2">
+          {/* A gym is a gym: only another type above turns it back into a room. */}
+          {room.usedAs === room.roomType ? null : <View className="gap-2">
             <Text variant="label">Used for</Text>
             <View className="flex-row flex-wrap gap-2">
               {["", ...ROOM_USES, "Other"].map((option) => {
@@ -1211,7 +1215,7 @@ function RoomSheet({ busy, floorNames, onClose, room, run, typeOf, types }: { bu
             <Text variant="caption">
               {living > 0 ? "To use it for something else, move its residents to another room first." : use ? "Not for residents: its beds are never free and nobody is placed here." : "Residents can be placed here."}
             </Text>
-          </View>
+          </View>}
         </View>
       ) : null}
     </Sheet>

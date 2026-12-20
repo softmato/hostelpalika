@@ -35,7 +35,10 @@ export default function ManageRoomsScreen() {
     topics: query.topics,
   });
 
-  const configurations = useMemo(() => hostel.data?.roomConfigurations ?? [], [hostel.data]);
+  const configurations = useMemo(
+    () => [...(hostel.data?.roomConfigurations ?? []), ...(hostel.data?.sharedSpaces ?? []).map((space) => ({ roomType: space.name }))],
+    [hostel.data],
+  );
   const photos = useMemo(() => hostel.data?.photos ?? [], [hostel.data]);
   const hostelName = hostel.data?.name;
 

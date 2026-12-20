@@ -77,6 +77,18 @@ export function bedsForRoomType(roomType: string) {
   return word ? BED_WORDS[word] : 1;
 }
 
+/** Most things one room type or shared space lists as being inside it. */
+export const ROOM_ITEMS_LIMIT = 30;
+
+/** Quick picks for what is inside a room, and inside a gym or a hall. */
+export const ROOM_ITEM_IDEAS = ["AC", "Fan", "Wardrobe", "Study table", "Chair", "Mattress", "Window", "Balcony", "TV", "Fridge", "Geyser"];
+export const SPACE_ITEM_IDEAS = ["Treadmill", "Dumbbells", "Bench press", "Exercise bike", "Yoga mat", "Mirror", "TV", "Sofa", "Tables", "Chairs", "AC"];
+
+/** Names that read as a place nobody sleeps in: the add form starts those with no beds. */
+export function looksShared(name: string) {
+  return /\b(gym|jym|fitness|hall|kitchen|canteen|cafe|laundry|library|parking|reception|lounge|terrace|rooftop|garden|office|store ?room|study (room|hall)|prayer|yoga|game ?room|tv room|common room)\b/i.test(name);
+}
+
 type TypeBeds = { bedName?: string; bedsPerRoom?: number; roomType: string; unit?: boolean };
 
 /** Places in one room of a type: the owner's count, else the guess from its name. A whole unit is one. */

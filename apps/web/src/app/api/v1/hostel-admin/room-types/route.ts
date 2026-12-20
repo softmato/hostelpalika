@@ -5,7 +5,8 @@ import { withEtag } from "@/lib/etag";
 import { requireHostelCapability } from "@/lib/api-auth";
 import { findScopedHostel } from "@/modules/hostels/hostel.service";
 import { listAvailableRoomTypes } from "@/modules/hostels/hostel-capacity.service";
-import { hostelScopedListQuerySchema } from "@/lib/hostels/hostel.validation";
+import { renameRoomType } from "@/modules/hostels/hostel-profile.service";
+import { hostelScopedListQuerySchema, roomTypeRenameSchema } from "@/lib/hostels/hostel.validation";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,18 @@ export async function GET(request: NextRequest) {
     const roomTypes = await listAvailableRoomTypes(hostel._id);
 
     return withEtag(request, successResponse({ roomTypes }, "Room types loaded"));
+  } catch (error) {
+    return handleRouteError(error);
+  }
+}
+
+/** Renames a room type or a shared space everywhere its name is kept. */
+export async function PATCH(request: NextRequest) {
+  try {
+    const principal = await requireHostelCapability(request, "editHostelProfile");
+    const input = roomTypeRenameSchema.parse(await request.json());
+
+    return successResponse(await renameRoomType(input, principal), "Room type renamed");
   } catch (error) {
     return handleRouteError(error);
   }

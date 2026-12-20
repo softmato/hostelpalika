@@ -8,12 +8,16 @@ import { getOpenFeeSchedule } from "@/modules/finance/fee-schedule.service";
 import { sendNotificationEmail } from "@/modules/residents/resident-notify";
 import { afterResponse } from "@/lib/after-response";
 import { type ImageVariantRecord, optimizeImage } from "@/lib/image-optimizer";
-import type { Types } from "mongoose";
+import mongoose, { type Model, type Types } from "mongoose";
 import { getPublicUrl, publicBucket } from "@/lib/r2";
+import { BookingModel } from "@hostel/db/models/Booking";
+import { ExistingResidentListModel } from "@hostel/db/models/ExistingResidentList";
+import { FeeScheduleModel } from "@hostel/db/models/FeeSchedule";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { HostelRoomModel } from "@hostel/db/models/HostelRoom";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { ResidentApplicationModel } from "@hostel/db/models/ResidentApplication";
 import { UserModel } from "@hostel/db/models/User";
 import { hostelChangeRequestEmail } from "@hostel/shared/email/templates/platform/team-requests";
 import type {
@@ -22,6 +26,7 @@ import type {
   hostelChangeRequestSchema,
   hostelPhotoCreateSchema,
   hostelPhotoDeleteQuerySchema,
+  roomTypeRenameSchema,
 } from "@/lib/hostels/hostel.validation";
 import {
   findScopedHostel,
@@ -69,6 +74,79 @@ export async function getHostelAdminProfile(
      */
     pricedByRateCard: Boolean(await getOpenFeeSchedule(hostel._id)),
   };
+}
+
+/** "Gym" and "gym" are one name, whether it has beds or not. */
+export function nameClash(names: string[]) {
+  const seen = new Set<string>();
+
+  return names.find((name) => seen.size === seen.add(name.trim().toLowerCase()).size) ?? null;
+}
+
+const nameTaken = (name: string) =>
+  new HostelServiceError(`You already have "${roomTypeLabel(name)}". Use another name.`, "ROOM_TYPE_TAKEN", 409);
+
+/**
+ * Renames a room type or a shared space. The name is the key everything matches
+ * on — rent, beds, photos, residents, bookings — so every place that holds it
+ * changes in one transaction. Past rate cards and residents who left change too:
+ * an old month is still priced by looking the name up. Bills already made keep
+ * the words they were printed with.
+ */
+export async function renameRoomType(input: z.infer<typeof roomTypeRenameSchema>, principal: ApiPrincipal) {
+  await connectToDatabase();
+
+  const hostel = await findScopedHostel(principal, input.hostelId);
+  const { from, to } = input;
+  const types = (hostel.roomConfigurations ?? []).map((config) => config.roomType);
+  const spaces = (hostel.sharedSpaces ?? []).map((space) => space.name);
+  const isSpace = spaces.includes(from);
+
+  if (!isSpace && !types.includes(from)) {
+    throw new HostelServiceError(`"${from}" is not one of your room types.`, "ROOM_TYPE_NOT_FOUND", 404);
+  }
+  if (isSpace && to.length > 40) {
+    throw new HostelServiceError("Keep the name within 40 characters.", "ROOM_TYPE_NAME_TOO_LONG", 422);
+  }
+  if ([...types, ...spaces].some((name) => name !== from && name.toLowerCase() === to.toLowerCase())) throw nameTaken(to);
+
+  if (from !== to) {
+    await mongoose.connection.transaction(async (session) => {
+      /** Sets `field` on the rows of `list` that hold the old name; `field` alone is a top-level one. */
+      const rename = (model: Model<unknown>, filter: Record<string, unknown>, field: string, list?: string) =>
+        list
+          ? model.updateMany(
+              { ...filter, [`${list}.${field}`]: from },
+              { $set: { [`${list}.$[row].${field}`]: to } },
+              { arrayFilters: [{ [`row.${field}`]: from }], session },
+            )
+          : model.updateMany({ ...filter, [field]: from }, { $set: { [field]: to } }, { session });
+      const own = { _id: hostel._id };
+      const theirs = { hostelId: hostel._id };
+
+      if (isSpace) await rename(HostelModel, own, "name", "sharedSpaces");
+      else await rename(HostelModel, own, "roomType", "roomConfigurations");
+      await rename(HostelModel, own, "roomType", "photos");
+      await rename(HostelModel, own, "roomType", "shortStays.rates");
+      await HostelModel.updateOne({ ...own, roomTypes: from }, { $set: { "roomTypes.$": to } }, { session });
+      await HostelModel.updateOne(own, { $set: { updatedBy: principal.userId } }, { session });
+
+      if (isSpace) await rename(HostelRoomModel, { ...theirs, roomType: from }, "usedAs");
+      await rename(HostelRoomModel, theirs, "roomType");
+
+      if (!isSpace) {
+        await rename(ResidentModel, theirs, "roomType");
+        await rename(ResidentApplicationModel, theirs, "roomType");
+        await rename(BookingModel, theirs, "roomType");
+        await rename(FeeScheduleModel, theirs, "roomType", "rates");
+        await rename(ExistingResidentListModel, theirs, "roomType", "rows");
+      }
+    });
+    await auditHostelAction(principal, hostel._id, "ROOM_TYPE_RENAMED", { from, to });
+    revalidatePublicPages();
+  }
+
+  return { hostel: serializeHostel(await findScopedHostel(principal, input.hostelId)) };
 }
 
 /** Refuses a bed count smaller than the people already living in one of the type's rooms. */
@@ -152,13 +230,14 @@ export async function updateHostelAdminProfile(
       const stored = storedByRoomType.get(configuration.roomType);
       const unit = configuration.unit ?? stored?.unit ?? false;
       const bedName = configuration.bedName ?? stored?.bedName;
+      const items = configuration.items ?? stored?.items;
       const bedsPerRoom = unit ? 1 : configuration.bedsPerRoom;
 
       if (stored && bedsPerRoom && bedsPerRoom !== stored.bedsPerRoom) {
         resized.push({ beds: bedsPerRoom, roomType: configuration.roomType });
       }
 
-      return { ...configuration, bedName: bedName || undefined, bedsPerRoom, unit };
+      return { ...configuration, bedName: bedName || undefined, bedsPerRoom, items: items?.length ? items : undefined, unit };
     });
 
     await assertRoomsFit(hostel._id, resized);
@@ -192,6 +271,17 @@ export async function updateHostelAdminProfile(
   // has to bring the derived capacity totals along or the dashboard and the
   // public listing start disagreeing.
   let droppedRoomTypes: string[] = [];
+  const spaceNames = (input.sharedSpaces ?? hostel.sharedSpaces ?? []).map((space) => space.name);
+  const typeNames = (input.roomConfigurations ?? hostel.roomConfigurations ?? []).map((config) => config.roomType);
+  const droppedSpaces = input.sharedSpaces
+    ? (hostel.sharedSpaces ?? []).map((space) => space.name).filter((name) => !spaceNames.includes(name))
+    : [];
+
+  if (spaceNames.length > 0 && (input.sharedSpaces || input.roomConfigurations)) {
+    const clash = nameClash([...new Set(typeNames), ...spaceNames]);
+
+    if (clash) throw nameTaken(clash);
+  }
 
   if (input.roomConfigurations) {
     profileUpdate.capacitySummary = summarizeConfigurations(profileUpdate.roomConfigurations as RoomConfiguration[]);
@@ -273,8 +363,8 @@ export async function updateHostelAdminProfile(
       ...(Object.keys(locationUnset).length > 0 ? { $unset: locationUnset } : {}),
       ...(isRename && renameIsLocked ? { $inc: { nameChangeCount: 1 } } : {}),
       // A $pull, not a rewrite from the read above: a photo added meanwhile survives.
-      ...(input.roomConfigurations
-        ? { $pull: { photos: { kind: "ROOM", roomType: { $nin: input.roomConfigurations.map((config) => config.roomType) } } } }
+      ...(input.roomConfigurations || droppedSpaces.length > 0
+        ? { $pull: { photos: { kind: "ROOM", roomType: { $nin: [...typeNames, ...spaceNames] } } } }
         : {}),
     },
     { new: true },
@@ -286,9 +376,9 @@ export async function updateHostelAdminProfile(
 
   await auditHostelAction(principal, hostel._id, "HOSTEL_PROFILE_UPDATED");
 
-  if (droppedRoomTypes.length > 0) {
+  if (droppedRoomTypes.length + droppedSpaces.length > 0) {
     await HostelRoomModel.updateMany(
-      { hostelId: hostel._id, isDeleted: false, roomType: { $in: droppedRoomTypes } },
+      { hostelId: hostel._id, isDeleted: false, roomType: { $in: [...droppedRoomTypes, ...droppedSpaces] } },
       { $set: { isDeleted: true, updatedBy: principal.userId } },
     );
   }
@@ -348,9 +438,9 @@ export async function addHostelAdminProfilePhoto(
   // ROOM photos are capped per room type, not across the whole hostel, so ten
   // shots of "Four Sharing" never eat into what "Single Room" can hold.
   if (input.kind === "ROOM") {
-    const known = (hostel.roomConfigurations ?? []).some(
-      (config) => config.roomType === input.roomType,
-    );
+    const known =
+      (hostel.roomConfigurations ?? []).some((config) => config.roomType === input.roomType) ||
+      (hostel.sharedSpaces ?? []).some((space) => space.name === input.roomType);
 
     if (!known) {
       throw new HostelServiceError(

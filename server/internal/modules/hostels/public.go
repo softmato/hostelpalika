@@ -45,7 +45,7 @@ var cardFields = bson.D{{Key: "name", Value: 1}, {Key: "slug", Value: 1}, {Key: 
 	{Key: "demoDataLabel", Value: 1}, {Key: "location", Value: 1}, {Key: "contact.phone", Value: 1}, {Key: "pricing", Value: 1},
 	{Key: "roomTypes", Value: 1}, {Key: "rules", Value: 1}, {Key: "verificationStatus", Value: 1}, {Key: "capacitySummary", Value: 1},
 	{Key: "photos", Value: 1}, {Key: "nearbyPlaces", Value: 1}, {Key: "parentHostelId", Value: 1}, {Key: "arrivalGuide", Value: 1},
-	{Key: "roomConfigurations", Value: 1}}
+	{Key: "roomConfigurations", Value: 1}, {Key: "sharedSpaces", Value: 1}}
 
 var errNotFound = httpx.NewError(http.StatusNotFound, "HOSTEL_NOT_FOUND", "Hostel was not found.", nil)
 
@@ -82,6 +82,9 @@ func roomConfigurations(h hostelDoc) []any {
 		}
 		if name := c.str("bedName"); name != "" {
 			m = m.Set("bedName", name)
+		}
+		if items := strList(c.Raw, "items"); len(items) > 0 {
+			m = m.Set("items", items)
 		}
 		out = append(out, m)
 	}
@@ -128,7 +131,7 @@ func serializePublic(h hostelDoc) ordered.Map {
 			{Key: "url", Value: or(p.val("url"), "")},
 		})
 	}
-	return ordered.Map{
+	out := ordered.Map{
 		{Key: "arrivalGuide", Value: arrivalGuide(h)},
 		{Key: "capacitySummary", Value: or(h.val("capacitySummary"), ordered.Map{})},
 		{Key: "contact", Value: ordered.Map{{Key: "phone", Value: or(h.val("contact", "phone"), "")}}},
@@ -151,6 +154,10 @@ func serializePublic(h hostelDoc) ordered.Map {
 		{Key: "slug", Value: pass(h.val("slug"))},
 		{Key: "verificationStatus", Value: pass(h.val("verificationStatus"))},
 	}
+	if spaces := sharedSpaces(h.Raw); len(spaces) > 0 {
+		out = out.Set("sharedSpaces", spaces)
+	}
+	return out
 }
 
 func emptyRoutine() ordered.Map { return food.Empty() }

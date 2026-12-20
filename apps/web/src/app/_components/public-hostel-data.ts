@@ -101,6 +101,7 @@ export type PublicHostel = {
     bedName?: string;
     bedsPerRoom: number;
     id?: string;
+    items?: string[];
     mealInclusion: "Included" | "Not Included" | "Optional";
     monthlyRent: number;
     rooms: number;
@@ -108,6 +109,8 @@ export type PublicHostel = {
     unit?: boolean;
     vacantBeds: number;
   }>;
+  /** Places with no beds: a gym, a study hall. */
+  sharedSpaces?: Array<{ items: string[]; name: string }>;
   /** The listing and detail endpoints send it here; compare also nests it in `comparison`. */
   ratingSummary?: {
     averageRating?: number;

@@ -114,6 +114,9 @@ func SerializeHostel(h bson.Raw, now time.Time) ordered.Map {
 			if name := rawStr(r.Lookup("bedName"), ""); name != "" {
 				m = m.Set("bedName", name)
 			}
+			if items := strList(r, "items"); len(items) > 0 {
+				m = m.Set("items", items)
+			}
 			rooms = append(rooms, m)
 		}
 	}
@@ -152,7 +155,7 @@ func SerializeHostel(h bson.Raw, now time.Time) ordered.Map {
 	}
 	deleted, _ := h.Lookup("isDeleted").BooleanOK()
 	demo, _ := h.Lookup("isDemoData").BooleanOK()
-	return ordered.Map{
+	out := ordered.Map{
 		{Key: "arrivalGuide", Value: guide}, {Key: "archivedAt", Value: rawDate(h.Lookup("deletedAt"))}, {Key: "archiveReason", Value: rawStr(h.Lookup("archiveReason"), "")},
 		{Key: "capacitySummary", Value: objOr(h, "capacitySummary")}, {Key: "contact", Value: objOr(h, "contact")}, {Key: "createdAt", Value: rawDate(h.Lookup("createdAt"))},
 		{Key: "demoDataLabel", Value: rawStr(h.Lookup("demoDataLabel"), "")}, {Key: "description", Value: rawStr(h.Lookup("description"), "")},
@@ -164,4 +167,24 @@ func SerializeHostel(h bson.Raw, now time.Time) ordered.Map {
 		{Key: "slug", Value: rawStr(h.Lookup("slug"), "")}, {Key: "status", Value: rawStr(h.Lookup("status"), "")}, {Key: "suspension", Value: suspension}, {Key: "kyc", Value: kyc},
 		{Key: "totalFloors", Value: rawNum(h.Lookup("totalFloors"), 0)}, {Key: "updatedAt", Value: rawDate(h.Lookup("updatedAt"))}, {Key: "verificationStatus", Value: rawStr(h.Lookup("verificationStatus"), "")},
 	}
+	if spaces := sharedSpaces(h); len(spaces) > 0 {
+		out = out.Set("sharedSpaces", spaces)
+	}
+	return out
+}
+
+// sharedSpaces is serializeSharedSpaces: only on a hostel that has one.
+func sharedSpaces(h bson.Raw) []any {
+	out := []any{}
+	arr, ok := h.Lookup("sharedSpaces").ArrayOK()
+	if !ok {
+		return out
+	}
+	vals, _ := arr.Values()
+	for _, v := range vals {
+		if s, ok := v.DocumentOK(); ok {
+			out = append(out, ordered.Map{{Key: "items", Value: strList(s, "items")}, {Key: "name", Value: rawStr(s.Lookup("name"), "")}})
+		}
+	}
+	return out
 }
