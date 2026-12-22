@@ -23,3 +23,6 @@ apps/mobile/dist
 apps/web/public/app
 apps/web/uploads
 apps/web/Dockerfile*
+# Tests also read the phone app, which this image does not hold; the check job runs them.
+**/*.test.ts
+**/*.test.tsx
