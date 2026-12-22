@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 
@@ -150,12 +151,16 @@ func rotatePersonalKey(ctx context.Context, e env, args []string) error {
 		return err
 	}
 	rotation := personalRotation{current: current, both: both, finance: finance}
-	names, err := e.db.ListCollectionNames(ctx, bson.D{{Key: "type", Value: "collection"}, {Key: "name", Value: bson.D{{Key: "$not", Value: bson.Regex{Pattern: `^system\.`}}}}})
+	// Atlas's shared tier refuses a regex under $not here, so system collections are skipped below.
+	names, err := e.db.ListCollectionNames(ctx, bson.D{{Key: "type", Value: "collection"}})
 	if err != nil {
 		return err
 	}
 	var stale, changed, raced, unreadable int
 	for _, name := range names {
+		if strings.HasPrefix(name, "system.") {
+			continue
+		}
 		coll := e.db.Collection(name)
 		cur, err := coll.Find(ctx, bson.D{})
 		if err != nil {
