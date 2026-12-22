@@ -43,6 +43,7 @@ for f in compose.yaml Caddyfile redis.conf redis-cache.conf deploy.sh; do
   [ "$SRC" = "$DST" ] && break
   [ -f "$SRC/$f" ] || continue
   if ! cmp -s "$SRC/$f" "$DST/$f"; then
+    [ "$f" = Caddyfile ] && [ -s "$DST/$f" ] && cp "$DST/$f" "$DST/Caddyfile.prev"
     [ -f "$DST/$f" ] || : >"$DST/$f"
     cat "$SRC/$f" >"$DST/$f"
     case $f in Caddyfile) caddy_changed=1 ;; redis.conf | redis-cache.conf) redis_changed=1 ;; esac
@@ -122,6 +123,24 @@ dc up -d --no-deps caddy
 if [ "$caddy_changed" = 1 ]; then
   log "Caddyfile changed, reloading"
   dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+fi
+
+# 7b. A new Caddyfile must leave the API's public name answering, with a certificate
+#     everyone trusts (no -k), whichever service this roll-out is for. If not, the
+#     previous Caddyfile goes back at once (the website roll of 2026-12-22 broke it).
+if [ "$caddy_changed" = 1 ] && [ -s "$DST/Caddyfile.prev" ]; then
+  api_host=$(dc exec -T caddy printenv API_HOST 2>/dev/null | tr -d '\r' || true)
+  api_host=${api_host:-api.hostelpalika.com}
+  api_ok=0
+  for _ in 1 2 3 4 5; do
+    if curl -fsS --max-time 3 --resolve "$api_host:443:127.0.0.1" "https://$api_host/api/v1/health" >/dev/null; then api_ok=1; break; fi
+    sleep 1
+  done
+  if [ "$api_ok" = 0 ]; then
+    cat "$DST/Caddyfile.prev" >"$DST/Caddyfile"
+    dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+    die "$api_host stopped answering with the new Caddyfile; the previous one is back"
+  fi
 fi
 
 # 8. Deep health through Caddy (Mongo + Redis pinged). On a first deploy Caddy is

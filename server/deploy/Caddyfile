@@ -12,6 +12,11 @@
 # remove it and `caddy reload`.
 
 {$API_HOST} {
+	# Always its own public certificate. The website's origin certificate also covers
+	# *.hostelpalika.com, and without this Caddy serves that one here: only Cloudflare
+	# trusts it, and this name is not behind Cloudflare (API down 75 s on 2026-12-22).
+	tls force_automate
+
 	encode zstd gzip
 
 	# Refused here before it costs the API anything; the API's own limits
