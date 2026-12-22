@@ -52,6 +52,7 @@ vi.mock("@hostel/db/models/UserResidentProfile", () => ({
   UserResidentProfileModel: { exists: vi.fn(async () => null) },
 }));
 vi.mock("@hostel/db/models/Resident", () => ({ ResidentModel: { exists: vi.fn(async () => null) } }));
+vi.mock("@hostel/db/models/ResidentHistory", () => ({ ResidentHistoryModel: { exists: vi.fn(async () => null) } }));
 
 vi.mock("@/lib/r2", () => ({
   // Mirrors the real split: anything not PUBLIC belongs in the bucket with no

@@ -109,6 +109,7 @@ var tenantCollections = []tenantCollection{
 	{"Hostel", "hostels", "_id", false},
 	{"User", "users", "hostelIds", false},
 	{"AuditLog", "auditlogs", "hostelId", false},
+	{"ResidentHistory", "residenthistories", "hostelId", false},
 	{"HostelSubscription", "hostelsubscriptions", "hostelId", false},
 	{"SubscriptionInvoice", "subscriptioninvoices", "hostelId", false},
 	{"SubscriptionPayment", "subscriptionpayments", "hostelId", false},

@@ -102,6 +102,7 @@ export const PDF_LIB_ROUTES = [
   "/api/v1/resident/finance/invoices/**",
   "/api/v1/resident/finance/receipts/**",
   "/api/v1/resident/finance/statement/**",
+  "/api/v1/resident/leaving/**",
   "/api/v1/resident/offer-program/**",
   "/api/v1/team/email-check/**",
   "/api/v1/team/hostels/**",

@@ -1,6 +1,6 @@
 /**
  * The join link's own rules (docs/EXISTING_RESIDENTS.md, "Join link"): a new
- * request uses one place on the link, an edit or a re-send after "Send back"
+ * request is counted once on the link, an edit or a re-send after "Send back"
  * never does, staff hear about new and fixed requests only, and the person's
  * name and phone are their ID card's.
  */
@@ -46,6 +46,10 @@ vi.mock("@/modules/residents/resident-notify", () => ({
 }));
 vi.mock("@hostel/db/models/Hostel", () => ({
   HostelModel: { findById: vi.fn(), findOne: mocks.hostelFindOne },
+}));
+// This hostel set no terms on its admission form.
+vi.mock("@hostel/db/models/AdmissionFormLink", () => ({
+  AdmissionFormLinkModel: { findOne: () => lean({ enabled: true, token: "form" }) },
 }));
 vi.mock("@hostel/db/models/ResidentJoinLink", () => ({
   ResidentJoinLinkModel: {
@@ -141,7 +145,7 @@ describe("sending a join request", () => {
     await sendJoinRequest("tok", input, userId);
 
     expect(mocks.linkFindOneAndUpdate).toHaveBeenCalledWith(
-      { _id: link._id, enabled: true, $expr: { $lt: ["$used", "$cap"] } },
+      { _id: link._id, enabled: true },
       { $inc: { used: 1 } },
     );
     expect(mocks.appCreate).toHaveBeenCalledWith(
@@ -184,11 +188,11 @@ describe("sending a join request", () => {
     );
   });
 
-  it("refuses a new request once the link is full", async () => {
+  it("refuses a new request once the link is paused", async () => {
     mocks.linkFindOneAndUpdate.mockResolvedValue(null);
 
     await expect(sendJoinRequest("tok", input, userId)).rejects.toMatchObject({
-      errorCode: "JOIN_LINK_FULL",
+      errorCode: "JOIN_LINK_OFF",
     });
     expect(mocks.appCreate).not.toHaveBeenCalled();
   });

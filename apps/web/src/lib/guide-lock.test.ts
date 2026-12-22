@@ -29,7 +29,7 @@ const content: GuideContent = {
     },
     {
       audience: ["owner", "warden"],
-      chapters: [{ body: ["Petty cash secret."], flow: { caption: "Cash", src: "/guide/cash.webp" }, id: "owner-and-staff", summary: "Staff.", title: "Owner and staff" }],
+      chapters: [{ audience: ["owner", "warden"], body: ["Petty cash secret."], flow: { caption: "Cash", src: "/guide/cash.webp" }, id: "owner-and-staff", summary: "Staff.", title: "Owner and staff" }],
       intro: "Connects.",
       label: "How it connects",
       slug: "connects",

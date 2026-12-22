@@ -46,6 +46,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 // A resident's `monthlyRent` reads this month's rate card: none on file here.
+vi.mock("@hostel/db/models/ResidentHistory", () => ({ ResidentHistoryModel: { create: vi.fn() } }));
 vi.mock("@hostel/db/models/FeeSchedule", () => ({
   FeeScheduleModel: {
     findOne: () => ({ sort: () => ({ lean: async () => null }) }),

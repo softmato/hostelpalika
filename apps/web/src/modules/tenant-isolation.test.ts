@@ -27,10 +27,13 @@
  * When Supertest and an in-memory Mongo land, this file should be joined by
  * route-level tests, not replaced: the two catch different mistakes.
  */
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Role } from "@/lib/roles";
+
+// No database here: a model nobody mocked fails at once instead of waiting for one.
+mongoose.set("bufferCommands", false);
 
 const mocks = vi.hoisted(() => ({
   complaintAggregate: vi.fn(),

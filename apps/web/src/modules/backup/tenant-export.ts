@@ -75,6 +75,7 @@ import { RentConcessionModel } from "@hostel/db/models/RentConcession";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { ResidentApplicationModel } from "@hostel/db/models/ResidentApplication";
 import { ResidentDocumentModel } from "@hostel/db/models/ResidentDocument";
+import { ResidentHistoryModel } from "@hostel/db/models/ResidentHistory";
 import { ResidentJoinLinkModel } from "@hostel/db/models/ResidentJoinLink";
 import { ResidentLeaveModel } from "@hostel/db/models/ResidentLeave";
 import { RolePermissionModel } from "@hostel/db/models/RolePermission";
@@ -223,6 +224,7 @@ export const TENANT_COLLECTIONS: TenantCollection[] = [
   record("Hostel", HostelModel, "_id"),
   record("User", UserModel, "hostelIds"),
   record("AuditLog", AuditLogModel),
+  record("ResidentHistory", ResidentHistoryModel),
   record("HostelSubscription", HostelSubscriptionModel),
   record("SubscriptionInvoice", SubscriptionInvoiceModel),
   record("SubscriptionPayment", SubscriptionPaymentModel),
