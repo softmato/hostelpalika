@@ -1,6 +1,6 @@
 name: Website
 
-# check → image → deploy.
+# check + image → deploy.
 #   check:   types, lint, tests, and the switch Worker's own tests.
 #   image:   builds apps/web/Dockerfile once, boots it as production runs it and opens
 #            the pages that need native parts, then pushes ghcr.io/softmato/hostelpalika-web:<sha>.
@@ -44,11 +44,14 @@ jobs:
       # Reported, not blocking: 20 older React findings are open (2026-12-22).
       - run: npm run web:lint
         continue-on-error: true
+      # Some tests read the phone app's sources, whose tsconfig extends Expo's; the app's
+      # own packages are not installed here.
+      - run: mkdir -p apps/mobile/node_modules/expo && echo '{}' > apps/mobile/node_modules/expo/tsconfig.base.json
       - run: npm run web:test
       - run: node --test server/deploy/switch/switch.test.js
 
   image:
-    needs: check
+    if: github.event_name != 'workflow_dispatch' || inputs.tag == ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -82,10 +85,10 @@ jobs:
           docker push "$IMAGE:latest"
 
   deploy:
-    needs: image
+    needs: [check, image]
     if: >-
       always() && vars.WEB_DEPLOY_ENABLED == 'true' &&
-      (needs.image.result == 'success' ||
+      ((needs.check.result == 'success' && needs.image.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && inputs.tag != '' && needs.image.result == 'skipped'))
     runs-on: ubuntu-24.04
     environment: production
