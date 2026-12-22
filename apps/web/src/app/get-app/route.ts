@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { siteUrl } from "@/lib/site";
 import { loadSiteConfig } from "@/lib/site-config-server";
 
 export const dynamic = "force-dynamic";
@@ -21,11 +22,12 @@ export async function GET(request: NextRequest) {
   const { apps } = await loadSiteConfig();
 
   if (/iPhone|iPad|iPod/i.test(agent)) {
-    return NextResponse.redirect(new URL("/app?install", request.url));
+    return NextResponse.redirect(new URL("/app?install", siteUrl()));
   }
 
   const target =
     apps.androidPlayUrl || (/Android/i.test(agent) && apps.androidApkUrl) || "/";
 
-  return NextResponse.redirect(new URL(target, request.url));
+  // Not `request.url`: in the image that is the container's own address.
+  return NextResponse.redirect(new URL(target, siteUrl()));
 }

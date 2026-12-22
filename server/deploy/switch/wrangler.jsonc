@@ -1,0 +1,27 @@
+// The automatic switch (RUNBOOK.md §1c). Deploy from this folder: npx wrangler deploy
+{
+  "name": "hostelpalika-switch",
+  "main": "switch.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  // Always ours, up or down. hostelpalika.com is NOT here: its routes exist only
+  // while the VPS is down, and switch.js adds and removes them itself.
+  "routes": [{ "pattern": "hostelpalika.softmato.com", "custom_domain": true }],
+  "kv_namespaces": [{ "binding": "STATE" }],
+  "vars": {
+    // Names the VPS answers on at all times, never routed to this Worker.
+    "SITE_CHECK": "https://next.hostelpalika.com/api/v1/health",
+    "API_CHECK": "https://api.hostelpalika.com/api/v1/health",
+    "MAIN_SITE": "https://hostelpalika.com",
+    // The company's Vercel project (softmato/hostel-management-software-web).
+    "STANDBY_URL": "https://hostel-management-software-web.vercel.app",
+    "ROUTES": "hostelpalika.com/*,www.hostelpalika.com/*",
+    // "off" (default): watch and report, never move visitors. "on" after the drill.
+    "SWITCH": "off"
+  }
+  // Secrets (npx wrangler secret put NAME): STANDBY_KEY (the same value on Vercel), ZONE_ID,
+  // ROUTES_TOKEN (Workers Routes: Edit on hostelpalika.com only), RESEND_API_KEY,
+  // ALERT_TO, ALERT_FROM.
+}

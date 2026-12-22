@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { clientIp } from "@/lib/client-ip";
 import { handleRouteError, progressResponse, successResponse } from "@/lib/api-response";
 import { rateLimitPublicForm } from "@/lib/rate-limit";
 import { requireHostelAdminPrincipal } from "@/lib/api-auth";
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await runPlanCheckout(input, {
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      ipAddress: clientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
     });
 

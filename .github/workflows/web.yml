@@ -1,0 +1,126 @@
+name: Website
+
+# check → image → deploy.
+#   check:   types, lint, tests, and the switch Worker's own tests.
+#   image:   builds apps/web/Dockerfile once, boots it as production runs it and opens
+#            the pages that need native parts, then pushes ghcr.io/softmato/hostelpalika-web:<sha>.
+#   deploy:  rolls the VPS to that sha (server/deploy/deploy.sh <sha> web). Off until the
+#            repo variable WEB_DEPLOY_ENABLED is "true".
+# The standby is the site on Vercel, which builds main by itself (RUNBOOK.md §1c).
+# Rollback: Actions → Website → Run workflow with an older sha.
+# The skipped paths are those of apps/web/scripts/vercel-ignore.sh.
+
+on:
+  push:
+    branches: [main, site-on-vps] # site-on-vps: only until A7, to prove the image before main
+    paths-ignore: ["server/**", ".github/**", "docs/**", "graphify-out/**", "ui_inspiration_folder/**", "marketing/**", "*.md"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Commit sha to deploy (rollback). Empty: check, build and deploy this commit."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/softmato/hostelpalika-web
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_dispatch' || inputs.tag == ''
+    runs-on: ubuntu-24.04
+    env:
+      NPM_GITHUB_TOKEN: ${{ secrets.NPM_GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install -g npm@11.6.2 && npm ci --no-audit --no-fund
+      - run: npm run web:typecheck
+      - run: npm run web:lint
+      - run: npm run web:test
+      - run: node --test server/deploy/switch/switch.test.js
+
+  image:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          # All public: each one is already in the pages a browser downloads.
+          build-args: |
+            REVISION=${{ github.sha }}
+            R2_PUBLIC_URL=${{ vars.R2_PUBLIC_URL }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
+            NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY=${{ vars.GOOGLE_MAPS_BROWSER_KEY }}
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}
+          secrets: npm_token=${{ secrets.NPM_GITHUB_TOKEN }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }},${{ env.IMAGE }}:latest
+          load: true
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: Smoke test
+        run: bash apps/web/scripts/smoke-image.sh "$IMAGE:$GITHUB_SHA"
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+
+  deploy:
+    needs: image
+    if: >-
+      always() && vars.WEB_DEPLOY_ENABLED == 'true' &&
+      (needs.image.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && inputs.tag != '' && needs.image.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    environment: production
+    # The same group as the API's deploy: one roll-out on the VPS at a time.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ inputs.tag || github.sha }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: server/deploy
+      - name: SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          echo "SSH=ssh -p $VPS_PORT -o BatchMode=yes $VPS_USER@$VPS_HOST" >> "$GITHUB_ENV"
+      - name: Copy deploy files
+        run: |
+          $SSH 'mkdir -p ~/hostelpalika/incoming'
+          scp -P "$VPS_PORT" -o BatchMode=yes server/deploy/{compose.yaml,Caddyfile,redis.conf,redis-cache.conf,deploy.sh} \
+            "$VPS_USER@$VPS_HOST:hostelpalika/incoming/"
+      - name: Registry login on the VPS
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+      - name: Roll out
+        run: $SSH "bash ~/hostelpalika/incoming/deploy.sh $TAG web"
+      - name: Registry logout
+        if: always()
+        run: $SSH 'docker logout ghcr.io' || true

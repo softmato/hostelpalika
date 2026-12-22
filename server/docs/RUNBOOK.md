@@ -74,6 +74,79 @@ sha empty: test, image and deploy run for it. Push to `main` takes over again af
 **By hand** (same steps, from the VPS as `deploy`): `bash ~/hostelpalika/deploy/deploy.sh <sha>`
 after `docker login ghcr.io`.
 
+## 1b. The website on the VPS
+
+`apps/web/Dockerfile` holds the whole site: pages, the phone web app at `/app`, and the TS
+API that answers when Go is down. `.github/workflows/web.yml` checks, builds, smoke-tests
+(`apps/web/scripts/smoke-image.sh`) and pushes `ghcr.io/softmato/hostelpalika-web:<sha>`,
+then runs `deploy.sh <sha> web` when the variable `WEB_DEPLOY_ENABLED` is `true`.
+
+- **Roll-out:** same as the API's (new beside old, wait healthy, drain old). The release's
+  `/_next/static` files are first copied into the volume `web_static`, which Caddy serves,
+  so a tab opened on the old release still finds its files. Files no release has shipped
+  for 30 days are removed.
+- **Rollback:** Actions → Website → Run workflow with an older sha, or on the VPS
+  `bash ~/hostelpalika/deploy/deploy.sh <old-sha> web` (`deployed-web.txt`, second line).
+- **Page copies** live inside the container and start fresh with it (`scripts/serve.mjs`
+  drops the build's own). Go clears them on a change by calling `APP_URL` and every address
+  in `REVALIDATE_EXTRA_URLS`; on the VPS that is `http://web:3000`.
+- **Settings:** the site reads the VPS `.env` the API reads. Values that begin
+  `NEXT_PUBLIC_` are fixed at build time from the repository's Actions variables.
+- **Certificate:** Cloudflare's origin certificate in `~/hostelpalika/certs/origin.pem` and
+  `origin.key` (the key was made on the VPS and has never left it), with
+  `WEB_TLS="/certs/origin.pem /certs/origin.key"` in `.env`. Cloudflare's SSL mode for the
+  zone is Full (strict). Without `WEB_TLS`, Caddy signs its own, which strict mode refuses.
+- **Visitor address:** Caddy believes `CF-Connecting-IP` only from Cloudflare's published
+  ranges, listed at the top of the Caddyfile.
+
+## 1c. The standby and the automatic switch
+
+- **Standby:** the site on Vercel, the company's project `softmato/hostel-management-software-web`,
+  which builds `main` by itself. The switch
+  reaches it by that name, so it needs no DNS record of ours. `STANDBY_KEY` is the same
+  value on Vercel and in the Worker: with it the site believes the visitor address the
+  Worker sends (`lib/client-ip.ts`) and serves photos itself. **After changing a shared
+  secret on the VPS, change it on Vercel too.** Add
+  `https://hostel-management-software-web.vercel.app` to `REVALIDATE_EXTRA_URLS` on the VPS, or the
+  standby opens with old beds and prices.
+- The switch asks the standby for its health before it moves anyone.
+- **Switch:** `server/deploy/switch/`, a Cloudflare Worker. Each minute it checks
+  `next.hostelpalika.com` (the site on the VPS). Two failures in a row and a standby that
+  answers: it adds its own routes for hostelpalika.com and mails the owner. Three good
+  checks in a row: it removes them.
+- **By hand:** Cloudflare → hostelpalika.com → Workers Routes: delete the two
+  `hostelpalika-switch` routes to force visitors back to the VPS. Set `SWITCH` to `off` in
+  `wrangler.jsonc` and deploy to keep it from acting.
+- **Second address:** `hostelpalika.softmato.com` leads to hostelpalika.com on a normal day
+  and opens the standby during an outage. People sign in again there.
+- **Not on the standby:** scheduled jobs and the superadmin System tabs wait for the VPS.
+
+## 1d. Rebuild the VPS on a new machine
+
+Needs: a fresh Ubuntu 24.04 machine with ports 22, 80, 443 (TCP) and 443 (UDP) open, the
+offline backup key, and a read key for the `hostelpalika-backups` bucket. The database and
+files are elsewhere (Atlas, R2) and need nothing.
+
+1. Put the operator's SSH key on the provider's admin account. Make a new deploy key pair:
+   `ssh-keygen -t ed25519 -f deploy_key -N ''`.
+2. Copy `server/deploy/vps-setup.sh` over and run
+   `sudo bash vps-setup.sh "$(cat deploy_key.pub)"`.
+3. On your own machine, download the newest `daily/vps-config-*.tar.gz.age` and unpack it
+   straight onto the new one, never to your disk:
+   `age -d -i hostelpalika-backup.key <file> | ssh lduser@<new ip> 'sudo -u deploy tar xz -C /home/deploy/hostelpalika'`,
+   then `sudo chmod 600 /home/deploy/hostelpalika/.env`.
+4. GitHub secrets: `VPS_HOST` = the new address, `VPS_SSH_KEY` = `deploy_key`,
+   `VPS_KNOWN_HOSTS` = `ssh-keyscan <new ip>`. Delete the local `deploy_key`.
+5. **If the old machine is still running, stop it first** (or set `SCHEDULER_ENABLED=false`
+   on one of them): two schedulers would send every reminder twice.
+6. Actions → Go server → Run workflow with the sha in the first line of `deployed.txt`, then
+   Website with the one in `deployed-web.txt`.
+7. Check before moving anybody: `curl --resolve api.hostelpalika.com:443:<new ip>
+   https://api.hostelpalika.com/api/v1/health?deep=1` (add `-k` until step 8 gives it its
+   certificate), and the same with `-k` for `hostelpalika.com`.
+8. Cloudflare DNS: point `api`, `next`, and, once the site is on the VPS, `hostelpalika.com`
+   and `www` at the new address.
+
 ## 2. Rollback
 
 - **Bad release:** GitHub → Actions → Go server → Run workflow with the previous sha

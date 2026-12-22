@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { clientIp } from "@/lib/client-ip";
 import { errorResponse, handleRouteError, successResponse } from "@/lib/api-response";
 import { rateLimitAuthAttempts } from "@/lib/rate-limit";
 import { shouldExposeRefreshToken } from "@/lib/mobile-auth";
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
 
     const input = registerSchema.parse(await request.json());
     const result = await registerPublicAccount(input, {
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      ipAddress: clientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
     });
     const response = successResponse(

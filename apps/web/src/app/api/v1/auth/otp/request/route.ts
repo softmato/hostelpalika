@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { clientIp } from "@/lib/client-ip";
 import { errorResponse, handleRouteError, successResponse } from "@/lib/api-response";
 import { rateLimitAuthAttempts } from "@/lib/rate-limit";
 import { AuthServiceError, requestOtpChallenge } from "@/modules/auth/auth.service";
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
 
     const input = otpRequestSchema.parse(await request.json());
     const result = await requestOtpChallenge(input, {
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      ipAddress: clientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
     });
 

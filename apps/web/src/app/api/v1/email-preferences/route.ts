@@ -9,6 +9,7 @@ import {
   setMutedTopics,
 } from "@/modules/notifications/email-preference.service";
 import { isEmailTopic } from "@/lib/notifications/email-topics";
+import { siteUrl } from "@/lib/site";
 import { maskEmail } from "@/modules/platform-config/setting-change.service";
 
 export const runtime = "nodejs";
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const token = String(form.get("token") ?? "");
   const topic = form.get("topic");
-  const back = new URL("/email-preferences", request.url);
+  const back = new URL("/email-preferences", siteUrl());
 
   back.searchParams.set("token", token);
 

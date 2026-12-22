@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { clientIp } from "@/lib/client-ip";
 import { requireHostelAdminPrincipal } from "@/lib/api-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { getHostelAgreement, hostelAgreementPdf, signHostelAgreement } from "@/modules/hostels/hostel-agreement.service";
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     return successResponse(
       {
         agreement: await signHostelAgreement(hostelId, principal.userId, input, {
-          ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "",
+          ip: clientIp(request) ?? "",
           userAgent: request.headers.get("user-agent") ?? "",
         }),
       },

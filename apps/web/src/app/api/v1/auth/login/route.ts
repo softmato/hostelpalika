@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { clientIp } from "@/lib/client-ip";
 import { errorResponse, handleRouteError, successResponse } from "@/lib/api-response";
 import { recordFailedAttempt, refuseIfTooManyFailures } from "@/lib/auth-attempts";
 import { shouldExposeRefreshToken } from "@/lib/mobile-auth";
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await login(input, {
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      ipAddress: clientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
     }).catch(async (error: unknown) => {
       if (error instanceof AuthServiceError && error.errorCode === "INVALID_CREDENTIALS") {

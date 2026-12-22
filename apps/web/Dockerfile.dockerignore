@@ -1,0 +1,26 @@
+# Only what the image is built from; everything else (secrets, .git, server, films) stays out.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!packages
+!guide-content
+!apps
+apps/*
+!apps/web
+!apps/mobile
+**/node_modules
+**/.env*
+**/.next*
+**/.expo
+**/.turbo
+**/*.log
+**/*.tsbuildinfo
+**/android/.gradle
+**/android/build
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/dist
+apps/web/public/app
+apps/web/uploads
+apps/web/Dockerfile*

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { clientIp } from "@/lib/client-ip";
 import { assertPrimaryCredentialPrincipal, requireApiPrincipal } from "@/lib/api-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { requestBiometricCode } from "@/modules/auth/auth.service";
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
     assertPrimaryCredentialPrincipal(principal);
 
     const result = await requestBiometricCode(principal.userId, {
-      ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      ipAddress: clientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
     });
 

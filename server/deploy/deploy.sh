@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# deploy.sh <git-sha> — roll the API on the VPS to ghcr.io/softmato/hostelpalika-api:<sha>
-# with no gap. CI (.github/workflows/server.yml, job "deploy") copies server/deploy/ to
-# ~/hostelpalika/incoming/ and runs this; by hand (rollback) it is the same command
-# with an older sha: `bash ~/hostelpalika/deploy/deploy.sh <old-sha>`.
+# deploy.sh <git-sha> [api|web] — roll the API (default) or the website on the VPS to
+# ghcr.io/softmato/hostelpalika-<api|web>:<sha> with no gap. CI (server.yml and web.yml,
+# job "deploy") copies server/deploy/ to ~/hostelpalika/incoming/ and runs this; by hand
+# (rollback) it is the same command with an older sha:
+# `bash ~/hostelpalika/deploy/deploy.sh <old-sha> [web]`.
 #
 # Layout on the VPS:  ~/hostelpalika/.env            (secrets, mode 600, never in git)
 #                     ~/hostelpalika/deploy/         (compose.yaml, Caddyfile, redis.conf, this)
-#                     ~/hostelpalika/deployed.txt    (current sha, then the one before)
+#                     ~/hostelpalika/deployed.txt    (current sha, then the one before;
+#                                                     deployed-web.txt for the website)
+#                     ~/hostelpalika/certs/          (Cloudflare origin certificate + key)
 #
 # Order: config in place → Redis up → indexes (only ever create) → new replicas beside
 # the old → wait healthy → old ones drain on SIGTERM (Caddy retries on the others) →
@@ -14,14 +17,19 @@
 # stop leaves the old release serving.
 set -euo pipefail
 
-TAG=${1:?usage: deploy.sh <git-sha>}
+TAG=${1:?usage: deploy.sh <git-sha> [api|web]}
+SVC=${2:-api}
 ROOT=${HOSTELPALIKA_ROOT:-$HOME/hostelpalika}
-REPLICAS=${API_REPLICAS:-1}
+case $SVC in
+  api) REPLICAS=${API_REPLICAS:-1} REPO=${API_IMAGE:-ghcr.io/softmato/hostelpalika-api} RECORD=$ROOT/deployed.txt ;;
+  web) REPLICAS=1 REPO=${WEB_IMAGE:-ghcr.io/softmato/hostelpalika-web} RECORD=$ROOT/deployed-web.txt ;;
+  *) echo "unknown service '$SVC' (api or web)" >&2; exit 2 ;;
+esac
 HEALTH_WAIT=${HEALTH_WAIT:-120}
 SRC=$(cd "$(dirname "$0")" && pwd)
 DST=$ROOT/deploy
 
-log() { printf '%s deploy %s: %s\n' "$(date -u +%FT%TZ)" "$TAG" "$*"; }
+log() { printf '%s deploy %s %s: %s\n' "$(date -u +%FT%TZ)" "$SVC" "$TAG" "$*"; }
 die() { log "FAILED: $*"; exit 1; }
 
 [ -f "$ROOT/.env" ] || die "$ROOT/.env is missing"
@@ -29,7 +37,7 @@ grep -Eq '^REDIS_PASSWORD=[0-9a-f]{32,}$' "$ROOT/.env" || die "REDIS_PASSWORD (h
 
 # 1. Config. Files are rewritten in place (same inode): Docker bind-mounts single
 #    files by inode, so replacing one would leave Caddy reading the old copy.
-mkdir -p "$DST"
+mkdir -p "$DST" "$ROOT/certs"
 caddy_changed=0 redis_changed=0
 for f in compose.yaml Caddyfile redis.conf redis-cache.conf deploy.sh; do
   [ "$SRC" = "$DST" ] && break
@@ -42,29 +50,44 @@ for f in compose.yaml Caddyfile redis.conf redis-cache.conf deploy.sh; do
   fi
 done
 cd "$DST"
-export API_TAG=$TAG
+# The other service keeps the release it runs: compose must never see it as changed.
+if [ "$SVC" = api ]; then
+  export API_TAG=$TAG WEB_TAG; WEB_TAG=$(head -n1 "$ROOT/deployed-web.txt" 2>/dev/null || echo latest)
+else
+  export WEB_TAG=$TAG API_TAG; API_TAG=$(head -n1 "$ROOT/deployed.txt" 2>/dev/null || echo latest)
+fi
 # The VPS .env feeds compose interpolation too (REDIS_PASSWORD).
 dc() { docker compose --env-file "$ROOT/.env" -f compose.yaml "$@"; }
 
 # 2. Image. Pulled, never built here: the VPS's memory belongs to the running API.
 log "pulling"
-dc pull --quiet api
+dc pull --quiet "$SVC"
 
 # 3. Redis first: the new replicas need it, and --no-deps below skips the wait.
 dc up -d --no-deps redis redis-cache
 [ "$redis_changed" = 1 ] && { log "redis config changed, restarting redis"; dc restart redis redis-cache; }
 
-# 4. Indexes are a migration (RULES.md §6): create-only and idempotent, so it runs
-#    every deploy. A failure (a unique index the data breaks) stops here.
-log "indexes"
-dc run --rm --no-deps --entrypoint indexes api || die "indexes failed; old release still serving"
+if [ "$SVC" = api ]; then
+  # 4. Indexes are a migration (RULES.md §6): create-only and idempotent, so it runs
+  #    every deploy. A failure (a unique index the data breaks) stops here.
+  log "indexes"
+  dc run --rm --no-deps --entrypoint indexes api || die "indexes failed; old release still serving"
+else
+  # 4. This release's build files go into the volume Caddy serves, beside the older
+  #    ones: during the roll, and for tabs left open, both releases' files answer.
+  #    Files no release has shipped for 30 days go.
+  log "static files"
+  docker run --rm --user 0 --entrypoint sh -v hostelpalika_web_static:/out "$REPO:$TAG" -c \
+    'mkdir -p /out/_next/static && cp -r /app/apps/web/.next/static/. /out/_next/static/ && find /out/_next/static -type f -mtime +30 -delete' \
+    || die "static files failed; old release still serving"
+fi
 
 # 5. New replicas beside the old ones.
-old=$(dc ps -q api || true)
+old=$(dc ps -q "$SVC" || true)
 n_old=$(printf '%s\n' "$old" | grep -c . || true)
 log "starting $REPLICAS new replica(s) beside $n_old old"
-dc up -d --no-deps --no-recreate --scale "api=$((n_old + REPLICAS))" api
-new=$(dc ps -q api | grep -vxF -f <(printf '%s\n' "$old" | grep .) || true)
+dc up -d --no-deps --no-recreate --scale "$SVC=$((n_old + REPLICAS))" "$SVC"
+new=$(dc ps -q "$SVC" | grep -vxF -f <(printf '%s\n' "$old" | grep .) || true)
 [ -n "$new" ] || die "no new replica was created"
 
 deadline=$((SECONDS + HEALTH_WAIT))
@@ -104,24 +127,30 @@ fi
 # 8. Deep health through Caddy (Mongo + Redis pinged). On a first deploy Caddy is
 #    still getting its certificate, which outlasted a 30 s loop on 2026-11-09, so the
 #    wait is HEALTH_WAIT like the replicas'.
-host=$(dc exec -T caddy printenv API_HOST 2>/dev/null | tr -d '\r' || true)
+if [ "$SVC" = api ]; then
+  host=$(dc exec -T caddy printenv API_HOST 2>/dev/null | tr -d '\r' || true)
+  url="https://${host:-api.hostelpalika.com}/api/v1/health?deep=1" insecure=()
+else
+  # The origin certificate is Cloudflare's own, which only Cloudflare trusts.
+  host=${WEB_HOST:-hostelpalika.com}
+  url="https://$host/api/v1/health" insecure=(-k)
+fi
 host=${host:-api.hostelpalika.com}
 ok=0
 deadline=$((SECONDS + HEALTH_WAIT))
 while [ $SECONDS -lt "$deadline" ]; do
-  if curl -fsS --max-time 5 --resolve "$host:443:127.0.0.1" "https://$host/api/v1/health?deep=1" >/dev/null; then
+  if curl -fsS --max-time 5 "${insecure[@]}" --resolve "$host:443:127.0.0.1" "$url" >/dev/null; then
     ok=1; break
   fi
   sleep 2
 done
-[ "$ok" = 1 ] || die "deep health through Caddy failed after the roll; roll back: bash $DST/deploy.sh $(head -n1 "$ROOT/deployed.txt" 2>/dev/null || echo '<previous-sha>')"
+[ "$ok" = 1 ] || die "health through Caddy failed after the roll; roll back: bash $DST/deploy.sh $(head -n1 "$RECORD" 2>/dev/null || echo '<previous-sha>') $SVC"
 
 # 9. Record, then keep only this image and the previous one (rollback) on disk.
-prev=$(head -n1 "$ROOT/deployed.txt" 2>/dev/null || true)
-[ "$prev" = "$TAG" ] || printf '%s\n%s\n' "$TAG" "$prev" | grep . >"$ROOT/deployed.txt"
-repo=${API_IMAGE:-ghcr.io/softmato/hostelpalika-api}
+prev=$(head -n1 "$RECORD" 2>/dev/null || true)
+[ "$prev" = "$TAG" ] || printf '%s\n%s\n' "$TAG" "$prev" | grep . >"$RECORD"
 # grep finding nothing to remove (the first release) exits 1; that is not a failure.
-docker images "$repo" --format '{{.Tag}}' | { grep -vxF -e "$TAG" -e "${prev:-none}" -e latest || true; } \
-  | while read -r t; do docker rmi "$repo:$t" >/dev/null 2>&1 || true; done
+docker images "$REPO" --format '{{.Tag}}' | { grep -vxF -e "$TAG" -e "${prev:-none}" -e latest || true; } \
+  | while read -r t; do docker rmi "$REPO:$t" >/dev/null 2>&1 || true; done
 docker image prune -f >/dev/null
 log "done (previous: ${prev:-none})"

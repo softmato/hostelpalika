@@ -151,7 +151,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	// One cache for every module: one singleflight group, and PublicChanged
 	// reaches the web from wherever a listing is written.
 	ch := cache.New(d.Redis, d.RedisCache)
-	ch.Web = cache.Web{URL: cfg.AppURL, Secret: cfg.RevalidateSecret}
+	ch.Web = cache.Web{URL: cfg.AppURL, Extra: cfg.RevalidateExtraURLs, Secret: cfg.RevalidateSecret}
 	if d.DB != nil {
 		ch.Web.SlugOf = func(ctx context.Context, hostelID string) string {
 			id, err := bson.ObjectIDFromHex(hostelID)

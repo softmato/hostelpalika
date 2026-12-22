@@ -124,6 +124,8 @@ const ID_CARD_FONTS = ["./src/lib/fonts/*.ttf"];
 const nextConfig: NextConfig = {
   // record-ts.sh sets its own build folder so the contract recorder can run beside `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  // The image build (apps/web/Dockerfile); a Vercel build never sets it.
+  ...(process.env.WEB_STANDALONE ? { output: "standalone" as const } : {}),
   transpilePackages: ["@hostel/db", "@hostel/shared"],
   /**
    * `@napi-rs/canvas` ships a prebuilt `.node` binary and must be `require`d
@@ -323,11 +325,14 @@ const nextConfig: NextConfig = {
       // Stored photo paths (`/api/v1/files/<id>/url`) are rendered as-is in many
       // places; send them to Go at the routing layer instead of a TS function per
       // image. ponytail: bypasses the breaker, so photos break while Go is down;
-      // route each render site through apiUrl() if that outage matters.
-      ...(process.env.NEXT_PUBLIC_API_URL?.startsWith("https://")
+      // route each render site through apiUrl() if that outage matters. In the
+      // image Caddy sends them instead. While this deployment stands in for the VPS
+      // (requests carry the switch's key) Go is down too, so it serves its own.
+      ...(!process.env.WEB_STANDALONE && process.env.NEXT_PUBLIC_API_URL?.startsWith("https://")
         ? [
             {
               destination: `${process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "")}/api/v1/files/:id/url`,
+              missing: [{ key: "x-standby-key", type: "header" as const }],
               permanent: false,
               source: "/api/v1/files/:id/url",
             },

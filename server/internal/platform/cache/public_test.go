@@ -55,6 +55,29 @@ func TestSiteChangedScopesWholeSite(t *testing.T) {
 	}
 }
 
+// Extra copies of the site (Vercel and the VPS during the move) hear it too.
+func TestPublicChangedPingsEveryCopy(t *testing.T) {
+	got := make(chan string, 2)
+	serve := func(name string) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got <- name + r.URL.Path }))
+	}
+	a, b := serve("a"), serve("b")
+	defer a.Close()
+	defer b.Close()
+
+	(&Cache{Web: Web{URL: a.URL, Extra: []string{b.URL + "/"}, Secret: "s3"}}).PublicChanged(context.Background())
+	for _, want := range []string{"a/api/revalidate", "b/api/revalidate"} {
+		select {
+		case call := <-got:
+			if call != want {
+				t.Fatalf("got %q, want %q", call, want)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatalf("%s never called", want)
+		}
+	}
+}
+
 // HostelChanged names the hostel so the web drops only its page; an unknown
 // slug, or no lookup at all, falls back to every listing page.
 func TestHostelChangedNamesTheHostel(t *testing.T) {

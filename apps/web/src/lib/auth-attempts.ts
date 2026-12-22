@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { errorResponse } from "@/lib/api-response";
+import { clientIp } from "@/lib/client-ip";
 import { connectToDatabase } from "@/lib/db";
 import { AuthAttemptModel } from "@hostel/db/models/AuthAttempt";
 
@@ -24,18 +25,10 @@ export const FAILED_ATTEMPT_LIMIT = 5;
 export const FAILED_ATTEMPTS_PER_IP = 30;
 export const FAILED_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
-function clientIp(request: NextRequest) {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim() ||
-    "unknown-ip"
-  );
-}
-
 /** Fixed windows, so each count is one document with one atomic `$inc`. */
 function attemptKeys(request: NextRequest, namespace: string, subject: string) {
   const window = Math.floor(Date.now() / FAILED_ATTEMPT_WINDOW_MS);
-  const ip = clientIp(request);
+  const ip = clientIp(request) ?? "unknown-ip";
 
   return {
     expiresAt: new Date((window + 1) * FAILED_ATTEMPT_WINDOW_MS),

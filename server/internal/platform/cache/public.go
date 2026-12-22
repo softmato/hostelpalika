@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -22,6 +23,9 @@ const PublicTTL = 10 * time.Minute
 type Web struct {
 	URL    string // APP_URL, no trailing slash
 	Secret string // REVALIDATE_SECRET; empty = the web is never called
+	// Extra copies of the site to tell as well (REVALIDATE_EXTRA_URLS): during the
+	// move from Vercel both serve pages, and going back must not show old beds.
+	Extra []string
 	// SlugOf finds a hostel's public slug for HostelChanged; nil or "" falls
 	// back to PublicChanged's every-listing drop.
 	SlugOf func(ctx context.Context, hostelID string) string
@@ -96,7 +100,13 @@ func (c *Cache) publicChanged(ctx context.Context, query string) {
 }
 
 func (c *Cache) postWeb(query string) {
-	req, err := http.NewRequest(http.MethodPost, c.Web.URL+"/api/revalidate"+query, nil)
+	for _, base := range append([]string{c.Web.URL}, c.Web.Extra...) {
+		c.postOne(strings.TrimRight(base, "/"), query)
+	}
+}
+
+func (c *Cache) postOne(base, query string) {
+	req, err := http.NewRequest(http.MethodPost, base+"/api/revalidate"+query, nil)
 	if err != nil {
 		return
 	}

@@ -15,10 +15,15 @@ services:
       TS_UPSTREAM: ${TS_UPSTREAM:-https://hostelpalika.com}
       # Paths the Caddyfile sends to Go; the rest go to TS_UPSTREAM. Set in the VPS .env.
       GO_PATHS: ${GO_PATHS:-/api/v1/health}
+      # The website's certificate: "internal" (self-signed) until the Cloudflare origin
+      # certificate is in ~/hostelpalika/certs, then "/certs/origin.pem /certs/origin.key".
+      WEB_TLS: ${WEB_TLS:-internal}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      - ../certs:/certs:ro
+      - web_static:/srv/web:ro
     logging:
       driver: json-file
       options: { max-size: "50m", max-file: "5" }
@@ -65,6 +70,28 @@ services:
         condition: service_healthy
     networks: [backend]
 
+  # The website: pages, /app and the TS API that backs Go up. Built by
+  # .github/workflows/web.yml, rolled by `deploy.sh <sha> web`.
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/softmato/hostelpalika-web}:${WEB_TAG:-latest}
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      # Page reads go straight to Go on this network; the browser uses the public address.
+      API_URL: http://api:8080
+      NEXT_PUBLIC_APP_URL: ${APP_URL:-https://hostelpalika.com}
+      NODE_OPTIONS: --max-old-space-size=700
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    stop_grace_period: 30s
+    # Not read_only: Next writes refreshed pages and resized photos under .next.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    networks: [backend]
+
   # Locks, rate limits and hostel cache versions: never evicted (redis.conf).
   redis:
     image: redis:7
@@ -107,3 +134,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  web_static:

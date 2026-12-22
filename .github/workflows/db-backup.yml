@@ -102,3 +102,44 @@ jobs:
           set -euo pipefail
           { printf '{"kind":"BACKUP","manifest":'; cat manifest.json; printf '}'; } |
             curl -fsS -o /dev/null -X POST -H "content-type: application/json" -H "x-cron-secret: $CRON_SECRET" --data-binary @- "$REPORT_URL"
+
+  # The VPS's own files that exist nowhere else: .env, the origin certificate, the
+  # deploy files and the running shas. Same key and bucket as the database, so a new
+  # machine can be built from the bucket alone (server/docs/RUNBOOK.md §1d).
+  vps-config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+      BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
+      R2_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+    steps:
+      - name: Copy, encrypt, upload
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          stamp=$(date -u +%Y-%m-%dT%H%MZ)
+          file="vps-config-$stamp.tar.gz.age"
+          # Plaintext never touches this disk, and the log names nothing.
+          ssh -p "$VPS_PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            'cd ~/hostelpalika && tar cz .env deploy $(ls -d certs deployed*.txt 2>/dev/null)' \
+            | age -r "$AGE_RECIPIENT" -o "$file"
+          [ "$(stat -c %s "$file")" -gt 4000 ] || { echo "::error::The VPS copy is too small to be real."; exit 1; }
+          s3() { aws s3 cp --endpoint-url "$R2_ENDPOINT" --only-show-errors "$@"; }
+          s3 "$file" "s3://$BUCKET/daily/$file"
+          [ "$(date -u +%d)" != "01" ] || s3 "$file" "s3://$BUCKET/monthly/$file"
+          echo "VPS files backed up."

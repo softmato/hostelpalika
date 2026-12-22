@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { siteUrl } from "@/lib/site";
 import { completeDriveConnect } from "@/modules/backup/backup.service";
 
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ const APP_RETURN = "hostelpalika://manage/backup";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state") ?? "";
-  const web = new URL("/hostel-admin/backup", request.nextUrl.origin).toString();
+  const web = new URL("/hostel-admin/backup", siteUrl()).toString();
   // Read only to pick where to send the owner back; its signature is checked in the service.
   let fromApp = false;
 

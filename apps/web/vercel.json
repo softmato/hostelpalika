@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "regions": ["bom1"],
+  "git": { "deploymentEnabled": { "site-on-vps": false } },
   "installCommand": "npm install --prefix=../.. --include=dev",
   "buildCommand": "node scripts/build-pwa.mjs && next build",
   "ignoreCommand": "sh scripts/vercel-ignore.sh"

@@ -13,6 +13,7 @@ the app's on-device cache (Phase 6) are separate systems.
 | Path | Kept |
 | --- | --- |
 | `daily/hostelpalika-<UTC stamp>.archive.gz.age` + `.json` manifest | expiry rule on `daily/` |
+| `daily/vps-config-<UTC stamp>.tar.gz.age` — the VPS's `.env`, certificate and deploy files (rebuild: `server/docs/RUNBOOK.md` §1d) | expiry rule on `daily/` |
 | `monthly/…` — the 1st of each month, copied | expiry rule on `monthly/` |
 | `latest.json` — the newest manifest | overwritten each run |
 

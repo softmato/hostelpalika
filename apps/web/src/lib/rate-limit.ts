@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { errorResponse } from "@/lib/api-response";
+import { clientIp } from "@/lib/client-ip";
 
 type RateLimitBucket = {
   count: number;
@@ -35,17 +36,10 @@ function publicFormWindowMs() {
 /** A client chooses its user-agent, so one IP also gets a total across all of them. */
 const IP_BUDGET_FACTOR = 6;
 
-function clientIp(request: NextRequest) {
-  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const realIp = request.headers.get("x-real-ip")?.trim();
-
-  return forwardedFor || realIp || "unknown-ip";
-}
-
 function clientKey(request: NextRequest) {
   const userAgent = request.headers.get("user-agent")?.trim() ?? "unknown-agent";
 
-  return `${clientIp(request)}:${userAgent}`;
+  return `${clientIp(request) ?? "unknown-ip"}:${userAgent}`;
 }
 
 function hitBucket(key: string, limit: number, windowMs: number, now: number) {
@@ -79,7 +73,7 @@ export function rateLimitPublicForm(
   const now = Date.now();
   const clientResetAt = hitBucket(`${namespace}:${clientKey(request)}`, limit, windowMs, now);
   const ipResetAt = hitBucket(
-    `${namespace}:ip:${clientIp(request)}`,
+    `${namespace}:ip:${clientIp(request) ?? "unknown-ip"}`,
     limit * IP_BUDGET_FACTOR,
     windowMs,
     now,
