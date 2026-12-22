@@ -199,7 +199,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	hostels.NewApplications(d.DB, guards, claims, log).Register(v1)
 	files.NewHandler(d.DB, storage.New(cfg.R2), cfg.R2, limiter, claims, guards).Register(v1)
 	(&files.Assets{DB: d.DB, R2: storage.New(cfg.R2), R2Cfg: cfg.R2, Limits: cfg.Uploads, Guards: guards, Claims: claims}).Register(v1)
-	personal, _ := crypto.NewPersonal(cfg.Crypto.PersonalDataKey)
+	personal, _ := crypto.NewPersonal(cfg.Crypto.PersonalDataKey, cfg.Crypto.PersonalDataKeyPrev)
 	(&residents.Public{DB: d.DB, Guards: guards, Limiter: limiter, Claims: claims, Personal: personal, Notify: notify, RT: rt, Cache: ch}).Register(v1)
 	refs := hostelreferrals.NewService(d.DB)
 	bookingsSvc := bookings.NewService(d.DB, siteConfig)

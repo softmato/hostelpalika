@@ -234,8 +234,18 @@ All checked on the local stack (`compose.scale.yaml`, numbers in `testdata/k6/re
   `env_file`. It is never in git, never in the image (`.dockerignore`), never printed:
   the logger never logs tokens, cookies, keys or personal data (`RULES.md` §4).
 - Rotation: change the value in `.env`, `docker compose up -d api`. JWT secrets rotate
-  with a sign-out of every session (same as TS); `PERSONAL_DATA_KEY` never rotates
-  without a re-encryption migration.
+  with a sign-out of every session (same as TS).
+- `PERSONAL_DATA_ENCRYPTION_KEY` never changes by itself: every stored profile would stop
+  opening. In this order, after a backup that was restored once (`docs/BACKUP.md`):
+  1. The new key as `PERSONAL_DATA_ENCRYPTION_KEY` and the old one as
+     `PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS`, on the VPS and on every Vercel project that
+     serves the site; restart the API and the site, redeploy Vercel. Both keys must be
+     everywhere before step 2: a server without the new one cannot open what step 2 writes.
+  2. `ops rotate-personal-key` counts and writes nothing; then `-apply`; then once more: it
+     must say 0 rows.
+  3. Take `PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS` away everywhere and restart.
+  4. Keep the old key offline beside the backup key until the last backup made before the
+     change has expired: those backups open with nothing else.
 - Dev and test never use production Atlas: `config.Load` refuses an Atlas URI unless
   `APP_ENV=production` or the URI's host is `ALLOW_DEV_ATLAS_HOST` (the spare cluster).
 - Redis: both instances (`redis` for locks and limits, `redis-cache` for cached bodies)
@@ -248,6 +258,7 @@ All checked on the local stack (`compose.scale.yaml`, numbers in `testdata/k6/re
 `recover-admin` (`ADMIN_RECOVERY_EMAIL`, `ADMIN_RECOVERY_PASSWORD`, `ADMIN_RECOVERY_CONFIRM=YES`;
 ends every session of that account), `rotate-finance-key [-dry-run]` (new key in
 `FINANCE_MASTER_KEY`, old in `FINANCE_MASTER_KEY_PREVIOUS`; dry-run first),
+`rotate-personal-key [-apply]` (§6; only counts without `-apply`),
 `verify-finance-ledger`, `check-private-documents [-strict-missing]`,
 `sync-plan-services [-dry-run] slug...`, `check-softmato -api URL` (local Softmato only).
 

@@ -15,7 +15,7 @@ vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
 
 vi.mock("@/lib/personal-data-crypto", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  personalLookupHash: (value: string) => `hash:${value}`,
+  personalLookupHashes: (value: string) => [`hash:${value}`],
 }));
 
 vi.mock("@hostel/db/models/User", () => ({
@@ -63,7 +63,7 @@ describe("checkResidentPhone", () => {
       status: "TAKEN",
     });
     expect(mocks.cardExists).toHaveBeenCalledWith(
-      expect.objectContaining({ primaryPhoneHash: "hash:phone:9812345678" }),
+      expect.objectContaining({ primaryPhoneHash: { $in: ["hash:phone:9812345678"] } }),
     );
   });
 

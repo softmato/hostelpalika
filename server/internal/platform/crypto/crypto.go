@@ -1,7 +1,8 @@
 // Package crypto holds the two at-rest encryption schemes, byte-compatible with TS:
 //
 //   - Personal data (lib/personal-data-crypto.ts): `v1.<iv>.<tag>.<ciphertext>`,
-//     AES-256-GCM under PERSONAL_DATA_ENCRYPTION_KEY, plus an HMAC blind index.
+//     AES-256-GCM under PERSONAL_DATA_ENCRYPTION_KEY, plus an HMAC blind index;
+//     PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS still opens and still matches.
 //   - Finance secrets (modules/finance/gateway/envelope-crypto.ts): a random data
 //     key seals the secret, FINANCE_MASTER_KEY wraps the data key, both bound to
 //     the hostel and purpose as AAD; FINANCE_MASTER_KEY_PREVIOUS still opens.
@@ -109,21 +110,30 @@ var ErrPersonalFormat = errors.New("Stored personal data is in an unrecognised f
 var ErrPersonalKeyMissing = errors.New("PERSONAL_DATA_ENCRYPTION_KEY is required to store or read resident profiles. Generate one with: openssl rand -base64 32")
 
 // Personal seals UserResidentProfile and Resident.detailsData blobs.
-type Personal struct{ key []byte }
+type Personal struct{ key, prev []byte }
 
 // NewPersonal reads PERSONAL_DATA_ENCRYPTION_KEY: 32 bytes as hex or base64,
-// and any other passphrase stretched with SHA-256 rather than rejected.
-func NewPersonal(raw string) (*Personal, error) {
+// and any other passphrase stretched with SHA-256 rather than rejected. A second
+// value is PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS: read and matched, never written.
+func NewPersonal(raw string, previous ...string) (*Personal, error) {
 	if raw == "" {
 		return nil, ErrPersonalKeyMissing
 	}
+	p := &Personal{key: personalKey(raw)}
+	if len(previous) > 0 && strings.TrimSpace(previous[0]) != "" {
+		p.prev = personalKey(previous[0])
+	}
+	return p, nil
+}
+
+func personalKey(raw string) []byte {
 	trimmed := strings.TrimSpace(raw)
 	key := keyCandidate(trimmed)
 	if len(key) != keyBytes {
 		sum := sha256.Sum256([]byte(trimmed))
 		key = sum[:]
 	}
-	return &Personal{key: key}, nil
+	return key
 }
 
 // Encrypt seals JSON bytes (what JSON.stringify produced on the TS side).
@@ -151,12 +161,29 @@ func (p *Personal) Decrypt(envelope string) ([]byte, error) {
 	if parts[0] != "v1" || parts[1] == "" || parts[2] == "" || parts[3] == "" {
 		return nil, ErrPersonalFormat
 	}
-	return open(p.key, nodeBase64(parts[1]), nodeBase64(parts[3]), nodeBase64(parts[2]), nil)
+	iv, ciphertext, tag := nodeBase64(parts[1]), nodeBase64(parts[3]), nodeBase64(parts[2])
+	plain, err := open(p.key, iv, ciphertext, tag, nil)
+	if err != nil && p.prev != nil {
+		return open(p.prev, iv, ciphertext, tag, nil)
+	}
+	return plain, err
 }
 
 // LookupHash is the blind index: one encrypted field matched for equality.
-func (p *Personal) LookupHash(value string) string {
-	mac := hmac.New(sha256.New, p.key)
+func (p *Personal) LookupHash(value string) string { return lookupHash(p.key, value) }
+
+// LookupHashes is what to match a stored hash against: the current key's, and
+// the previous key's while a rotation is under way.
+func (p *Personal) LookupHashes(value string) []string {
+	out := []string{lookupHash(p.key, value)}
+	if p.prev != nil {
+		out = append(out, lookupHash(p.prev, value))
+	}
+	return out
+}
+
+func lookupHash(key []byte, value string) string {
+	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte("lookup:v1:" + strings.ToLower(strings.TrimSpace(value))))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }

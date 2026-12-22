@@ -8,6 +8,7 @@ import {
   decryptPersonalData,
   encryptPersonalData,
   personalLookupHash,
+  personalLookupHashes,
 } from "@/lib/personal-data-crypto";
 import { getPresignedReadUrl } from "@/lib/r2";
 import { siteUrl } from "@/lib/site";
@@ -348,7 +349,7 @@ async function residentEmailStatus(
       .lean<{ _id: Types.ObjectId } | null>(),
     UserResidentProfileModel.exists({
       isDeleted: { $ne: true },
-      primaryEmailHash: personalLookupHash(normalized),
+      primaryEmailHash: { $in: personalLookupHashes(normalized) },
       userId: { $ne: userId },
     }),
   ]);
@@ -371,8 +372,8 @@ export async function checkResidentEmail(userId: string, email: string) {
 }
 
 /** The card's blind index for a main phone. Namespaced so it can never equal an email's. */
-function residentPhoneHash(phone: string) {
-  return personalLookupHash(`phone:${residentPhoneKey(phone)}`);
+function residentPhoneHashes(phone: string) {
+  return personalLookupHashes(`phone:${residentPhoneKey(phone)}`);
 }
 
 /**
@@ -414,7 +415,7 @@ async function residentPhoneStatus(
       .lean<{ _id: Types.ObjectId }[]>(),
     UserResidentProfileModel.exists({
       isDeleted: { $ne: true },
-      primaryPhoneHash: residentPhoneHash(phone),
+      primaryPhoneHash: { $in: residentPhoneHashes(phone) },
       userId: { $ne: userId },
     }),
   ]);
@@ -494,7 +495,7 @@ export async function saveResidentIdentity(
       signatureAssetId?: Types.ObjectId | null;
     } | null>();
   const isFirstCard = !existing?.completedAt;
-  const phoneHash = residentPhoneHash(profile.primaryPhone);
+  const phoneHashes = residentPhoneHashes(profile.primaryPhone);
 
   /*
    * The phone gets the email's rule, checked when it is set or changed: a card
@@ -502,7 +503,7 @@ export async function saveResidentIdentity(
    * used it, rather than being refused over a field its holder did not touch.
    */
   if (
-    existing?.primaryPhoneHash !== phoneHash &&
+    !phoneHashes.includes(existing?.primaryPhoneHash ?? "") &&
     (await residentPhoneStatus(user._id, profile.primaryPhone)) === "TAKEN"
   ) {
     throw new ResidentIdentityError(
@@ -577,7 +578,7 @@ export async function saveResidentIdentity(
         isDeleted: false,
         payloadVersion: 1,
         primaryEmailHash: personalLookupHash(profile.primaryEmail),
-        primaryPhoneHash: phoneHash,
+        primaryPhoneHash: phoneHashes[0],
         sharingEnabled: input.sharingEnabled,
         updatedBy: user._id,
         ...(photo ? { photoAssetId: photo._id, photoUpdatedAt } : {}),

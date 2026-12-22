@@ -3,6 +3,15 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Personal data key rotation] — 2026-12-22
+
+### Added (Go and TS)
+- `PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS`: still opens stored personal data and still matches its lookup
+  hashes, never written with. Unset (normal), nothing changes.
+- `ops rotate-personal-key [-apply]` (Go only): re-encrypts every value sealed under the previous key,
+  wherever it is stored, and makes the lookup hashes again. Counts only without `-apply`, safe to repeat,
+  never overwrites a row saved meanwhile (`RUNBOOK.md` §6).
+
 ## [Resident edit history; hostel documents under the hostel's letterhead] — 2026-12-18
 
 ### Added (Go and TS)

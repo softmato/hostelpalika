@@ -4,6 +4,8 @@ import {
   decryptPersonalData,
   encryptPersonalData,
   isPersonalDataEncryptionConfigured,
+  personalLookupHash,
+  personalLookupHashes,
   resetPersonalDataKeyCache,
 } from "@/lib/personal-data-crypto";
 
@@ -24,6 +26,7 @@ describe("personal data crypto", () => {
 
   afterEach(() => {
     delete process.env.PERSONAL_DATA_ENCRYPTION_KEY;
+    delete process.env.PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS;
     resetPersonalDataKeyCache();
   });
 
@@ -65,6 +68,26 @@ describe("personal data crypto", () => {
       "Yl9kZXZfa2V5X2Zvcl90ZXN0c19vbmx5X25vdF9yZWFsIQ==";
     resetPersonalDataKeyCache();
 
+    expect(() => decryptPersonalData(envelope)).toThrow();
+  });
+
+  it("reads and matches under the previous key while rotating, and writes with the new one", () => {
+    const envelope = encryptPersonalData(profile);
+    const hash = personalLookupHash("asha@example.com");
+
+    process.env.PERSONAL_DATA_ENCRYPTION_KEY = "Yl9kZXZfa2V5X2Zvcl90ZXN0c19vbmx5X25vdF9yZWFsIQ==";
+    process.env.PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS = KEY;
+    resetPersonalDataKeyCache();
+
+    expect(decryptPersonalData(envelope)).toEqual(profile);
+    expect(personalLookupHashes("asha@example.com")).toEqual([personalLookupHash("asha@example.com"), hash]);
+
+    const moved = encryptPersonalData(profile);
+
+    delete process.env.PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS;
+    resetPersonalDataKeyCache();
+
+    expect(decryptPersonalData(moved)).toEqual(profile);
     expect(() => decryptPersonalData(envelope)).toThrow();
   });
 

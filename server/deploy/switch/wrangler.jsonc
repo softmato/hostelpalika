@@ -18,8 +18,8 @@
     // The company's Vercel project (softmato/hostel-management-software-web).
     "STANDBY_URL": "https://hostel-management-software-web.vercel.app",
     "ROUTES": "hostelpalika.com/*,www.hostelpalika.com/*",
-    // "off" (default): watch and report, never move visitors. "on" after the drill.
-    "SWITCH": "off"
+    // "on": moves visitors (drill passed 2026-12-23). "off": only watches and reports.
+    "SWITCH": "on"
   }
   // Secrets (npx wrangler secret put NAME): STANDBY_KEY (the same value on Vercel), ZONE_ID,
   // ROUTES_TOKEN (Workers Routes: Edit on hostelpalika.com only), RESEND_API_KEY,

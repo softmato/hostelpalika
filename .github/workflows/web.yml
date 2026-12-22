@@ -12,7 +12,7 @@ name: Website
 
 on:
   push:
-    branches: [main, site-on-vps] # site-on-vps: only until A7, to prove the image before main
+    branches: [main]
     paths-ignore: ["server/**", ".github/**", "docs/**", "graphify-out/**", "ui_inspiration_folder/**", "marketing/**", "*.md"]
   workflow_dispatch:
     inputs:

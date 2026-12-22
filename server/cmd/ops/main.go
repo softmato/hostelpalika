@@ -4,7 +4,7 @@
 //
 //	docker compose run --rm --entrypoint ops api <command> [flags]
 //
-// Commands: recover-admin, rotate-finance-key, verify-finance-ledger,
+// Commands: recover-admin, rotate-finance-key, rotate-personal-key, verify-finance-ledger,
 // check-private-documents, sync-plan-services, check-softmato.
 package main
 
@@ -35,6 +35,7 @@ var commands = map[string]struct {
 }{
 	"recover-admin":           {"reset a SUPERADMIN's password (ADMIN_RECOVERY_EMAIL, _PASSWORD, _CONFIRM=YES)", recoverAdmin},
 	"rotate-finance-key":      {"rewrap every finance envelope onto FINANCE_MASTER_KEY [-dry-run]", rotateFinanceKey},
+	"rotate-personal-key":     {"re-encrypt personal data onto PERSONAL_DATA_ENCRYPTION_KEY, counts only without [-apply]", rotatePersonalKey},
 	"verify-finance-ledger":   {"parity, conservation, integrality and suspense checks over the ledger", verifyFinanceLedger},
 	"check-private-documents": {"every private document points at a live, private file asset [-strict-missing]", checkPrivateDocuments},
 	"sync-plan-services":      {"add shipped plan services to the saved Plans config [-dry-run] slug...", syncPlanServices},

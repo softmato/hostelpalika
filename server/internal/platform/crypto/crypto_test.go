@@ -79,6 +79,24 @@ func TestPersonalOpensTS(t *testing.T) {
 	}
 }
 
+// During a rotation the previous key still opens and matches; new values use only the current one.
+func TestPersonalPreviousKey(t *testing.T) {
+	old, _ := NewPersonal("old")
+	alone, _ := NewPersonal("new")
+	both, _ := NewPersonal("new", "old")
+	sealed, _ := old.Encrypt([]byte(`1`))
+	if plain, err := both.Decrypt(sealed); err != nil || string(plain) != "1" {
+		t.Error(string(plain), err)
+	}
+	next, _ := both.Encrypt([]byte(`1`))
+	if _, err := alone.Decrypt(next); err != nil {
+		t.Error("sealed with the previous key")
+	}
+	if got := both.LookupHashes("a"); !reflect.DeepEqual(got, []string{alone.LookupHash("a"), old.LookupHash("a")}) {
+		t.Error(got)
+	}
+}
+
 func TestFinanceOpensTS(t *testing.T) {
 	f := load(t).Finance
 	keys, err := MasterKeys(f.Current, f.Previous)

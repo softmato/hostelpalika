@@ -20,6 +20,7 @@ const IV_BYTES = 12;
 const KEY_BYTES = 32;
 
 let cachedKey: Buffer | null = null;
+let cachedPreviousKey: Buffer | null = null;
 
 function decodeKey(raw: string) {
   const trimmed = raw.trim();
@@ -57,9 +58,23 @@ function encryptionKey() {
   return cachedKey;
 }
 
+/** Set only while rotating: read and matched, never written with. */
+function previousKey() {
+  const raw = process.env.PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS?.trim();
+
+  if (!raw) {
+    return null;
+  }
+
+  cachedPreviousKey ??= decodeKey(raw);
+
+  return cachedPreviousKey;
+}
+
 /** Test helper — forces the next call to re-read the environment. */
 export function resetPersonalDataKeyCache() {
   cachedKey = null;
+  cachedPreviousKey = null;
 }
 
 /**
@@ -69,7 +84,21 @@ export function resetPersonalDataKeyCache() {
  * without the key too.
  */
 export function personalLookupHash(value: string) {
-  return createHmac("sha256", encryptionKey())
+  return lookupHash(encryptionKey(), value);
+}
+
+/**
+ * What to match a stored hash against: the current key's first, then the
+ * previous key's while a rotation is under way.
+ */
+export function personalLookupHashes(value: string) {
+  const previous = previousKey();
+
+  return [personalLookupHash(value), ...(previous ? [lookupHash(previous, value)] : [])];
+}
+
+function lookupHash(key: Buffer, value: string) {
+  return createHmac("sha256", key)
     .update(`lookup:v1:${value.trim().toLowerCase()}`)
     .digest("base64url");
 }
@@ -101,18 +130,29 @@ export function decryptPersonalData<T>(envelope: string): T {
     throw new Error("Stored personal data is in an unrecognised format.");
   }
 
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    encryptionKey(),
-    Buffer.from(ivPart, "base64"),
-  );
+  const open = (key: Buffer) => {
+    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivPart, "base64"));
 
-  decipher.setAuthTag(Buffer.from(tagPart, "base64"));
+    decipher.setAuthTag(Buffer.from(tagPart, "base64"));
 
-  const plaintext = Buffer.concat([
-    decipher.update(Buffer.from(cipherPart, "base64")),
-    decipher.final(),
-  ]).toString("utf8");
+    return Buffer.concat([
+      decipher.update(Buffer.from(cipherPart, "base64")),
+      decipher.final(),
+    ]).toString("utf8");
+  };
+  const key = encryptionKey();
+  const previous = previousKey();
+  let plaintext: string;
+
+  try {
+    plaintext = open(key);
+  } catch (error) {
+    if (!previous) {
+      throw error;
+    }
+
+    plaintext = open(previous);
+  }
 
   return JSON.parse(plaintext) as T;
 }

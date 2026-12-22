@@ -413,8 +413,9 @@ export const UserResidentProfileModel =
 **Deliberately absent:** room, bed, deposit, move-in date. Those are the warden's
 call per hostel, not portable facts about a person, and live on `Resident`.
 
-**Key rotation warning:** changing `PERSONAL_DATA_ENCRYPTION_KEY` makes every
-stored profile permanently unreadable. There is no re-encryption path yet.
+**Key rotation warning:** changing `PERSONAL_DATA_ENCRYPTION_KEY` alone makes
+every stored profile unreadable. The old one goes in `PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS`
+and `ops rotate-personal-key` moves every row (`server/docs/RUNBOOK.md` §6).
 
 ---
 

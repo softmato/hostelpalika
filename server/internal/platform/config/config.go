@@ -154,6 +154,7 @@ type LLM struct {
 
 type Crypto struct {
 	PersonalDataKey      string // 32 bytes, base64 or hex; decoded by internal/platform/crypto
+	PersonalDataKeyPrev  string
 	FinanceMasterKey     string
 	FinanceMasterKeyPrev string
 }
@@ -345,6 +346,7 @@ func Parse(lookup func(string) (string, bool)) (*Config, []string, error) {
 
 	c.Crypto = Crypto{
 		PersonalDataKey:      r.str("PERSONAL_DATA_ENCRYPTION_KEY"),
+		PersonalDataKeyPrev:  r.str("PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS"),
 		FinanceMasterKey:     r.str("FINANCE_MASTER_KEY"),
 		FinanceMasterKeyPrev: r.str("FINANCE_MASTER_KEY_PREVIOUS"),
 	}

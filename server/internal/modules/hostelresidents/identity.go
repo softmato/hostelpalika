@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -180,8 +181,8 @@ func (s *Service) IdentityQR(ctx context.Context, user bson.ObjectID) (ordered.M
 
 var nonDigit = regexp.MustCompile(`\D`)
 
-// phoneKey is residentPhoneKey: digits, with Nepal's 977 dropped from a 13-digit number.
-func phoneKey(v string) string {
+// PhoneKey is residentPhoneKey: digits, with Nepal's 977 dropped from a 13-digit number.
+func PhoneKey(v string) string {
 	d := nonDigit.ReplaceAllString(v, "")
 	if len(d) == 13 && strings.HasPrefix(d, "977") {
 		return d[3:]
@@ -189,8 +190,9 @@ func phoneKey(v string) string {
 	return d
 }
 
-func (s *Service) phoneHash(phone string) string {
-	return s.Personal.LookupHash("phone:" + phoneKey(phone))
+// phoneHashes: the current key's first, then the previous key's during a rotation.
+func (s *Service) phoneHashes(phone string) []string {
+	return s.Personal.LookupHashes("phone:" + PhoneKey(phone))
 }
 
 // emailStatus is residentEmailStatus.
@@ -207,7 +209,7 @@ func (s *Service) emailStatus(ctx context.Context, user bson.ObjectID, addr stri
 	if found && acct.ID != user {
 		return "TAKEN", nil
 	}
-	n, err := profiles(s).CountDocuments(ctx, bson.D{liveUser, {Key: "primaryEmailHash", Value: s.Personal.LookupHash(addr)}, {Key: "userId", Value: bson.D{{Key: "$ne", Value: user}}}}, options.Count().SetLimit(1))
+	n, err := profiles(s).CountDocuments(ctx, bson.D{liveUser, {Key: "primaryEmailHash", Value: bson.D{{Key: "$in", Value: s.Personal.LookupHashes(addr)}}}, {Key: "userId", Value: bson.D{{Key: "$ne", Value: user}}}}, options.Count().SetLimit(1))
 	if err != nil {
 		return "", err
 	}
@@ -223,7 +225,7 @@ func (s *Service) emailStatus(ctx context.Context, user bson.ObjectID, addr stri
 // phoneSpellings is accountPhoneSpellings. ponytail: a spelling not listed (dots,
 // brackets) is missed until account phones are stored normalised.
 func phoneSpellings(phone string) bson.A {
-	k := phoneKey(phone)
+	k := PhoneKey(phone)
 	out, seen := bson.A{}, map[string]bool{}
 	for _, v := range []string{strings.TrimSpace(phone), k, "+" + k, "+977" + k, "977" + k, "+977 " + k, "+977-" + k} {
 		if !seen[v] {
@@ -247,7 +249,7 @@ func (s *Service) phoneStatus(ctx context.Context, user bson.ObjectID, phone str
 	if err := cur.All(ctx, &accts); err != nil {
 		return "", err
 	}
-	n, err := profiles(s).CountDocuments(ctx, bson.D{liveUser, {Key: "primaryPhoneHash", Value: s.phoneHash(phone)}, {Key: "userId", Value: bson.D{{Key: "$ne", Value: user}}}}, options.Count().SetLimit(1))
+	n, err := profiles(s).CountDocuments(ctx, bson.D{liveUser, {Key: "primaryPhoneHash", Value: bson.D{{Key: "$in", Value: s.phoneHashes(phone)}}}, {Key: "userId", Value: bson.D{{Key: "$ne", Value: user}}}}, options.Count().SetLimit(1))
 	if err != nil {
 		return "", err
 	}
@@ -377,8 +379,8 @@ func (s *Service) SaveIdentity(ctx context.Context, user bson.ObjectID, in Ident
 	}
 	firstCard := existing == nil || existing.CompletedAt == nil
 	phone, _ := pstr(profile, "primaryPhone")
-	hash := s.phoneHash(phone)
-	if existing == nil || existing.PrimaryPhoneHash == nil || *existing.PrimaryPhoneHash != hash {
+	hashes := s.phoneHashes(phone)
+	if existing == nil || existing.PrimaryPhoneHash == nil || !slices.Contains(hashes, *existing.PrimaryPhoneHash) {
 		st, err := s.phoneStatus(ctx, u.ID, phone)
 		if err != nil {
 			return nil, err
@@ -431,7 +433,7 @@ func (s *Service) SaveIdentity(ctx context.Context, user bson.ObjectID, in Ident
 	}
 	at := now()
 	set := bson.D{{Key: "completedAt", Value: at}, {Key: "encryptedData", Value: sealed}, {Key: "isDeleted", Value: false}, {Key: "payloadVersion", Value: 1},
-		{Key: "primaryEmailHash", Value: s.Personal.LookupHash(primary)}, {Key: "primaryPhoneHash", Value: hash}, {Key: "sharingEnabled", Value: in.SharingEnabled},
+		{Key: "primaryEmailHash", Value: s.Personal.LookupHash(primary)}, {Key: "primaryPhoneHash", Value: hashes[0]}, {Key: "sharingEnabled", Value: in.SharingEnabled},
 		{Key: "updatedBy", Value: u.ID}, {Key: "updatedAt", Value: at}}
 	if photo != nil {
 		set = append(set, bson.E{Key: "photoAssetId", Value: photo.ID}, bson.E{Key: "photoUpdatedAt", Value: at})

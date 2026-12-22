@@ -170,6 +170,7 @@ and by an existing superadmin in the portal; never by a public endpoint.
 | Variable | Required | Notes |
 |---|---|---|
 | `PERSONAL_DATA_ENCRYPTION_KEY` | for resident profiles | 32 bytes, base64 or hex. Generate with `openssl rand -base64 32`. |
+| `PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS` | during rotation only | The outgoing key: still opens and still matches, never written with. `ops rotate-personal-key` moves every row off it (`server/docs/RUNBOOK.md` §6). |
 
 **Rotating this key makes every stored resident profile permanently
 unreadable.** The resident-profile endpoints fail with a clear message when it

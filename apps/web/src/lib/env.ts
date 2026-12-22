@@ -48,6 +48,8 @@ export const serverEnvSchema = z.object({
    * endpoints fail with a clear message when it is absent.
    */
   PERSONAL_DATA_ENCRYPTION_KEY: z.string().optional(),
+  /** The outgoing key, set only while rotating (server/docs/RUNBOOK.md §6). */
+  PERSONAL_DATA_ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
   /**
    * QuestionCall's sign-up callback (ARCHITECTURE.md §12). Optional: without it
    * the conversion callback returns 503 instead of trusting an unauthenticated
