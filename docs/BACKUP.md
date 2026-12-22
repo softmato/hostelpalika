@@ -56,7 +56,8 @@ variable `BACKUP_REPORT_URL` = `https://api.hostelpalika.com/api/v1/cron/platfor
 
 ## Restore drill (I2)
 
-Always into a **separate** database — a free M0 in a second Atlas project — never prod.
+Always into a **separate** database — a throwaway local MongoDB 8 (`mongo:8.0` in Docker, data on `--tmpfs`) or a
+free M0 in a second Atlas project — never prod.
 On your own machine, with `age`, MongoDB Database Tools and the repo's dependencies:
 
 ```bash
@@ -79,7 +80,7 @@ table.
 
 | Drill | How | Pass when | Last run |
 | --- | --- | --- | --- |
-| Lost database | Restore drill above, into the spare cluster | every count matches, status row says passed | — |
+| Lost database | Restore drill above, into the spare cluster | every count matches, status row says passed | 2026-12-22, passed: 151 collections (local throwaway MongoDB 8) |
 | Deleted rows | On a test hostel, delete a few residents/invoices, then app → Backup → Restore from the last backup | the rows are back, nothing else changed, `BACKUP_RESTORED` rows in the audit log | — |
 | Revoked Drive | In the Google account → Security → Third-party access → remove HostelPalika, then Back up now | screen says "Access removed" with Reconnect; reconnecting and backing up works | — |
 | Drive full | Fill a test Google account, Back up now | screen says "Drive is full" with Google's reason; the run is listed as Failed | — |

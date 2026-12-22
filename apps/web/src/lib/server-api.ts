@@ -1,5 +1,8 @@
 import "server-only";
 
+import { get as httpGet } from "node:http";
+import { get as httpsGet } from "node:https";
+
 import { headers } from "next/headers";
 
 import { ApiBreaker } from "@hostel/constants/api-failover";
@@ -69,9 +72,24 @@ export const hostelTag = (slug: string) => `hostel:${slug}`;
 
 let breaker: ApiBreaker | null = null;
 
+/**
+ * The breaker's "is Go back?" check goes around Next's `fetch`: an uncached one
+ * while a stored page is being rendered fails that page ("changed from static to
+ * dynamic"), so any public page rebuilt while Go was down answered 500.
+ */
+const probe = (url: string, signal?: AbortSignal | null) =>
+  new Promise<Response>((resolve, reject) => {
+    (url.startsWith("https:") ? httpsGet : httpGet)(url, { signal: signal ?? undefined }, (res) => {
+      res.resume();
+      resolve(new Response(null, { status: res.statusCode }));
+    }).on("error", reject);
+  });
+
 /** Go first; this deployment's own TS routes while Go is unreachable (api-failover.ts). */
 function serverBreaker() {
-  breaker ??= new ApiBreaker(apiBase(), siteUrl().replace(/\/+$/, ""));
+  breaker ??= new ApiBreaker(apiBase(), siteUrl().replace(/\/+$/, ""), (input, init) =>
+    String(input).endsWith("/api/v1/health") ? probe(String(input), init?.signal) : fetch(input, init),
+  );
   return breaker;
 }
 

@@ -102,8 +102,9 @@ export async function inspectImage(
     // `stats()` decodes the pixels, so a file with a valid header and a
     // truncated body fails here rather than passing on the header alone.
     const stats = await image.greyscale().stats();
+    // One pixel has no spread: sharp says NaN, which the FileAsset refuses to store.
     const contrast =
-      stats.channels.reduce((sum, channel) => sum + channel.stdev, 0) /
+      stats.channels.reduce((sum, channel) => sum + (channel.stdev || 0), 0) /
       Math.max(1, stats.channels.length);
 
     return {

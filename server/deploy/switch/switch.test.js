@@ -1,4 +1,4 @@
-// node --test server/deploy/switch/
+// node --test server/deploy/switch/switch.test.js
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
@@ -105,5 +105,7 @@ test("a write reaches the standby once, with the visitor's address and our key",
   const calls = sent.filter((call) => call.method === "POST");
   assert.equal(calls.length, 1);
   assert.equal(calls[0].headers.get("x-visitor-ip"), "9.9.9.9");
+  // Vercel counts requests per visitor by this one; without it everyone is one address and gets challenged.
+  assert.equal(calls[0].headers.get("cf-connecting-ip"), "9.9.9.9");
   assert.equal(calls[0].headers.get("x-standby-key"), "s3");
 });

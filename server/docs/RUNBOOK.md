@@ -139,13 +139,19 @@ files are elsewhere (Atlas, R2) and need nothing.
    `VPS_KNOWN_HOSTS` = `ssh-keyscan <new ip>`. Delete the local `deploy_key`.
 5. **If the old machine is still running, stop it first** (or set `SCHEDULER_ENABLED=false`
    on one of them): two schedulers would send every reminder twice.
-6. Actions → Go server → Run workflow with the sha in the first line of `deployed.txt`, then
-   Website with the one in `deployed-web.txt`.
-7. Check before moving anybody: `curl --resolve api.hostelpalika.com:443:<new ip>
-   https://api.hostelpalika.com/api/v1/health?deep=1` (add `-k` until step 8 gives it its
-   certificate), and the same with `-k` for `hostelpalika.com`.
-8. Cloudflare DNS: point `api`, `next`, and, once the site is on the VPS, `hostelpalika.com`
-   and `www` at the new address.
+6. Cloudflare DNS: point `api` and `next` at the new address. This comes before the
+   roll-out: `deploy.sh` ends by asking for the API under its public certificate, and Caddy
+   can only get one once the name leads here.
+7. Actions → Go server → Run workflow with the sha in the first line of `deployed.txt`, then
+   Website with the one in `deployed-web.txt`. The copy is a night old: if a newer release was
+   running, use its sha.
+8. Check: `https://api.hostelpalika.com/api/v1/health?deep=1` and `https://next.hostelpalika.com`.
+9. Once the site is on the VPS: point `hostelpalika.com` and `www` at the new address too.
+
+Followed on 2026-12-22 on a throwaway Ubuntu 24.04 with no LVM, from the encrypted copy alone:
+pages, a hostel, login, `/app`, the sitemap and the API answered. Not covered there: steps 4, 6
+and 9 (GitHub and DNS could not reach it). To repeat it beside the live server, set
+`SCHEDULER_ENABLED=false` before the first roll-out.
 
 ## 2. Rollback
 

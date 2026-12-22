@@ -22,7 +22,8 @@ apt-get install -y -q docker.io docker-compose-v2 curl ufw unattended-upgrades c
 systemctl enable --now docker
 
 # Root fills the disk: the provider's image leaves most of it unallocated (18 of 55 GB).
-pv=$(pvs --noheadings -o pv_name | tr -d ' ' | head -n1)
+# A machine without LVM has no `pvs` and needs none of this.
+pv=$(pvs --noheadings -o pv_name 2>/dev/null | tr -d ' ' | head -n1 || true)
 if [ -n "$pv" ]; then
   growpart "/dev/$(lsblk -dno pkname "$pv")" "${pv##*[!0-9]}" || true # exit 1 = already full
   pvresize "$pv"
