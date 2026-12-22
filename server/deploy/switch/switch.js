@@ -97,7 +97,8 @@ export async function check(env, pause) {
 
   const alerted = await env.STATE.get("alerted");
   if (!(await healthy(env.API_CHECK))) {
-    if (!alerted && (await steady(() => healthy(env.API_CHECK), false, 1, pause))) {
+    // Asked again with the pause between: one lost connection is not an outage (false alarm, 2026-12-22).
+    if (!alerted && (await steady(() => healthy(env.API_CHECK), false, DOWN_AFTER, pause))) {
       await env.STATE.put("alerted", "api");
       await tell(env, "HostelPalika: the Go API is down", "The site is up and its own API copy is answering for Go.");
     }

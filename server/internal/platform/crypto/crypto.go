@@ -187,3 +187,14 @@ func lookupHash(key []byte, value string) string {
 	mac.Write([]byte("lookup:v1:" + strings.ToLower(strings.TrimSpace(value))))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
+
+var nonDigit = regexp.MustCompile(`\D`)
+
+// PhoneKey is residentPhoneKey: digits, with Nepal's 977 dropped from a 13-digit number.
+func PhoneKey(v string) string {
+	d := nonDigit.ReplaceAllString(v, "")
+	if len(d) == 13 && strings.HasPrefix(d, "977") {
+		return d[3:]
+	}
+	return d
+}

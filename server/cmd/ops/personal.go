@@ -11,7 +11,6 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 
-	"github.com/softmato/hostelpalika/server/internal/modules/hostelresidents"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 )
 
@@ -97,7 +96,7 @@ func (r personalRotation) plan(coll string, row bson.Raw) (was, set bson.D, prob
 		}
 		for _, h := range []struct{ field, value, hashed string }{
 			{"primaryEmailHash", card.Email, card.Email},
-			{"primaryPhoneHash", card.Phone, "phone:" + hostelresidents.PhoneKey(card.Phone)},
+			{"primaryPhoneHash", card.Phone, "phone:" + crypto.PhoneKey(card.Phone)},
 		} {
 			if h.value != "" {
 				rehash(h.field, h.hashed)

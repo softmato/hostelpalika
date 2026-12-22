@@ -21,6 +21,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
+	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/idcard"
@@ -181,18 +182,9 @@ func (s *Service) IdentityQR(ctx context.Context, user bson.ObjectID) (ordered.M
 
 var nonDigit = regexp.MustCompile(`\D`)
 
-// PhoneKey is residentPhoneKey: digits, with Nepal's 977 dropped from a 13-digit number.
-func PhoneKey(v string) string {
-	d := nonDigit.ReplaceAllString(v, "")
-	if len(d) == 13 && strings.HasPrefix(d, "977") {
-		return d[3:]
-	}
-	return d
-}
-
 // phoneHashes: the current key's first, then the previous key's during a rotation.
 func (s *Service) phoneHashes(phone string) []string {
-	return s.Personal.LookupHashes("phone:" + PhoneKey(phone))
+	return s.Personal.LookupHashes("phone:" + crypto.PhoneKey(phone))
 }
 
 // emailStatus is residentEmailStatus.
@@ -225,7 +217,7 @@ func (s *Service) emailStatus(ctx context.Context, user bson.ObjectID, addr stri
 // phoneSpellings is accountPhoneSpellings. ponytail: a spelling not listed (dots,
 // brackets) is missed until account phones are stored normalised.
 func phoneSpellings(phone string) bson.A {
-	k := PhoneKey(phone)
+	k := crypto.PhoneKey(phone)
 	out, seen := bson.A{}, map[string]bool{}
 	for _, v := range []string{strings.TrimSpace(phone), k, "+" + k, "+977" + k, "977" + k, "+977 " + k, "+977-" + k} {
 		if !seen[v] {

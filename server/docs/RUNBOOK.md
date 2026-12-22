@@ -102,7 +102,9 @@ then runs `deploy.sh <sha> web` when the variable `WEB_DEPLOY_ENABLED` is `true`
 ## 1c. The standby and the automatic switch
 
 - **Standby:** the site on Vercel, the company's project `softmato/hostel-management-software-web`,
-  which builds `main` by itself. The switch
+  built and uploaded by the `standby` job of `web.yml` (secret `VERCEL_TOKEN`; the repo variable
+  `VERCEL_UPLOAD` set to `true` turns it on; before that Vercel builds `main` by itself). Vercel's
+  free plan does not read a private repository of an organization. The switch
   reaches it by that name, so it needs no DNS record of ours. `STANDBY_KEY` is the same
   value on Vercel and in the Worker: with it the site believes the visitor address the
   Worker sends (`lib/client-ip.ts`) and serves photos itself. **After changing a shared
@@ -113,7 +115,8 @@ then runs `deploy.sh <sha> web` when the variable `WEB_DEPLOY_ENABLED` is `true`
 - **Switch:** `server/deploy/switch/`, a Cloudflare Worker. Each minute it checks
   `next.hostelpalika.com` (the site on the VPS). Two failures in a row and a standby that
   answers: it adds its own routes for hostelpalika.com and mails the owner. Three good
-  checks in a row: it removes them.
+  checks in a row: it removes them. Drill on 2026-12-23 with Caddy stopped: 96 s to the standby,
+  86 s back.
 - **By hand:** Cloudflare → hostelpalika.com → Workers Routes: delete the two
   `hostelpalika-switch` routes to force visitors back to the VPS. Set `SWITCH` to `off` in
   `wrangler.jsonc` and deploy to keep it from acting.

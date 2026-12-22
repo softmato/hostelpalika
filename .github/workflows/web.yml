@@ -6,7 +6,8 @@ name: Website
 #            the pages that need native parts, then pushes ghcr.io/softmato/hostelpalika-web:<sha>.
 #   deploy:  rolls the VPS to that sha (server/deploy/deploy.sh <sha> web). Off until the
 #            repo variable WEB_DEPLOY_ENABLED is "true".
-# The standby is the site on Vercel, which builds main by itself (RUNBOOK.md §1c).
+#   standby: builds the site for Vercel and uploads the result (RUNBOOK.md §1c). Off until the
+#            repo variable VERCEL_UPLOAD is "true"; until then Vercel builds main by itself.
 # Rollback: Actions → Website → Run workflow with an older sha.
 # The skipped paths are those of apps/web/scripts/vercel-ignore.sh.
 
@@ -83,6 +84,45 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:latest"
+
+  # Vercel's free plan does not build a private repository of an organization, so it gets
+  # the finished site instead of the source.
+  standby:
+    needs: check
+    if: vars.VERCEL_UPLOAD == 'true' && (github.event_name != 'workflow_dispatch' || inputs.tag == '')
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: standby
+      cancel-in-progress: false
+    env:
+      NPM_GITHUB_TOKEN: ${{ secrets.NPM_GITHUB_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TELEMETRY_DISABLED: 1
+      # The public values of apps/web/Dockerfile: the project's own are "sensitive", which
+      # Vercel gives to its functions but never to a build outside.
+      APP_URL: https://hostelpalika.com
+      NEXT_PUBLIC_APP_URL: https://hostelpalika.com
+      API_URL: https://api.hostelpalika.com
+      NEXT_PUBLIC_API_URL: https://api.hostelpalika.com
+      R2_PUBLIC_URL: ${{ vars.R2_PUBLIC_URL }}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install -g npm@11.6.2 vercel@latest
+      - run: vercel pull --yes --environment=production
+      # Protected values come back as the text "[SENSITIVE]", which a build would take for real.
+      - run: ': > .vercel/.env.production.local'
+      - run: vercel build --prod
+      # Without .git Vercel does not ask whether the commit's author is in the team.
+      - run: rm -rf .git && vercel deploy --prebuilt --prod --archive=tgz
 
   deploy:
     needs: [check, image]
