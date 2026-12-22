@@ -34,7 +34,6 @@ COPY packages/shared/package.json packages/shared/
 RUN --mount=type=cache,target=/root/.npm --mount=type=secret,id=npm_token \
     NPM_GITHUB_TOKEN="$(cat /run/secrets/npm_token)" npm ci --include=dev --no-audit --no-fund
 COPY packages packages
-COPY guide-content guide-content
 COPY apps/web apps/web
 COPY --from=pwa /repo/apps/web/public/app apps/web/public/app
 ARG SITE_URL=https://hostelpalika.com

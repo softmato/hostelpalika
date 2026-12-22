@@ -4,7 +4,6 @@
 !package-lock.json
 !.npmrc
 !packages
-!guide-content
 !apps
 apps/*
 !apps/web
