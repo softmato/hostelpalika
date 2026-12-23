@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   fonepayBankApps,
+  fonepayHmac,
   fonepayLabel,
   fonepayProvider,
   generateFonepayKey,
@@ -21,7 +22,7 @@ import {
   setFonepayBaseUrl,
   testFonepayLogin,
 } from "./fonepay.provider";
-import type { GatewayCredentials } from "./provider.types";
+import { type GatewayCredentials, ProviderNumberTakenError } from "./provider.types";
 
 const pair = generateFonepayKey();
 const publicKey = createPublicKey({
@@ -255,5 +256,99 @@ describe("fonepayLabel", () => {
     expect(label).toBe(fonepayLabel("ELH-0Q2K-7-1"));
     expect(label).not.toBe(fonepayLabel("ELH-0Q2K-7-2"));
     expect(label).toMatch(/^[A-Za-z0-9]{1,30}$/);
+  });
+});
+
+/** Fonepay's other product: the bank's one secret key, no key pair, no login call. */
+describe("Dynamic QR", () => {
+  const secretKey = { ...credentials, merchantCode: "MERCH1", secret: "s3cret", webhookSecret: "s3cret" };
+  const attempt = { amount: 12000, providerTxnId: null, reference: "ELH-0Q2K-7-3" };
+  const label = fonepayLabel(attempt.reference);
+  let sent: { body: Record<string, string>; headers: Record<string, string>; url: string }[];
+  let used: Set<string>;
+
+  beforeEach(() => {
+    sent = [];
+    used = new Set();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init: { body: string; headers: Record<string, string> }) => {
+        const body = JSON.parse(init.body) as Record<string, string>;
+        const qr = url.endsWith("/thirdPartyDynamicQrDownload");
+        const refuse = (message: string) => reply(406, { errorCode: 406, message });
+        const signed = qr
+          ? fonepayHmac("s3cret", body.amount, body.prn, body.merchantCode, body.remarks1, body.remarks2)
+          : fonepayHmac("s3cret", body.prn, body.merchantCode);
+
+        sent.push({ body, headers: init.headers, url });
+
+        if (body.merchantCode !== "MERCH1") return refuse("Invalid Merchant Code");
+        if (body.username !== "merchant" || body.password !== "pa55") return refuse("Invalid username");
+        if (body.dataValidation !== signed) return refuse("Data Validation Failed");
+        if (!qr) return reply(200, statusBody);
+        if (used.has(body.prn)) return refuse("Duplicate PRN");
+        used.add(body.prn);
+
+        return reply(201, { message: "successfull", qrMessage: "000201010212QR", success: true });
+      }),
+    );
+  });
+
+  it("signs as Fonepay's document does", () => {
+    expect(fonepayHmac("a7e3512f5032480a83137793cb2021dc", "14", "5d76d323-d1f6", "NBQM", "test1", "test2")).toBe(
+      "5ae718032328ae5615fa4694dfbf3ecd13432bd49031e7285a3f8bc122ecbb8e833e83c7a11f895d30f3e8fd1906317aece113675166ae0d804ecf32a8bbdbaf",
+    );
+    expect(fonepayHmac("fonepay", "50", "check", "fonepay123", "test1", "test2")).toBe(
+      "f036eb09c5402a91e1926e904a423e66d041add18423959dad512b6f5fa37f1ea023197f6faae42f84b357914f5ed77723255d108b38c20c058677cfc8ac4204",
+    );
+  });
+
+  it("makes one QR for the exact amount, with no login and no bank list", async () => {
+    const intent = await fonepayProvider.createIntent({ ...request, credentials: secretKey });
+
+    expect(intent).toMatchObject({
+      handoff: { kind: "QR", payload: "000201010212QR" },
+      providerRef: label,
+      qr: { banks: [], payload: "000201010212QR" },
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toMatchObject({ amount: "12000", prn: label, remarks1: "ELH0Q2K73" });
+    expect(label.length).toBeLessThanOrEqual(25);
+    expect(sent[0].headers).not.toHaveProperty("signature");
+    expect(sent[0].headers).not.toHaveProperty("Authorization");
+  });
+
+  it("tells a used number from a wrong login", async () => {
+    await fonepayProvider.createIntent({ ...request, credentials: secretKey });
+
+    await expect(
+      fonepayProvider.createIntent({ ...request, credentials: secretKey }),
+    ).rejects.toBeInstanceOf(ProviderNumberTakenError);
+    await expect(
+      fonepayProvider.createIntent({ ...request, credentials: { ...secretKey, password: "wrong" } }),
+    ).rejects.not.toBeInstanceOf(ProviderNumberTakenError);
+  });
+
+  it.each([
+    [{ fonepayTraceId: 17404, paymentStatus: "success", prn: label }, "SUCCESS", 12000, "17404"],
+    [{ fonepayTraceId: 17404, paymentStatus: "success", totalTransactionAmount: "11000.00" }, "SUCCESS", 11000, "17404"],
+    [{ fonepayTraceId: 17404, paymentStatus: "success", prn: "HPother" }, "PENDING", 12000, "17404"],
+    // Fonepay's own example of a payment still pending.
+    [{ fonepayTraceId: 17420, paymentStatus: "failed", prn: label }, "PENDING", 12000, "17420"],
+    [{ paymentStatus: "pending" }, "PENDING", 12000, label],
+  ])("maps %j", async (body, status, amount, providerTxnId) => {
+    statusBody = body;
+
+    await expect(fonepayProvider.verify(attempt, secretKey)).resolves.toEqual({ amount, providerTxnId, status });
+  });
+
+  it("checks the details with a NPR 1 QR and names the wrong one", async () => {
+    await expect(testFonepayLogin(secretKey)).resolves.toBeUndefined();
+    await expect(testFonepayLogin(secretKey)).resolves.toBeUndefined();
+    expect(sent.map((call) => call.body.amount)).toEqual(["1", "1"]);
+
+    await expect(testFonepayLogin({ ...secretKey, merchantCode: "TERM1" })).rejects.toThrow("does not know this merchant code");
+    await expect(testFonepayLogin({ ...secretKey, password: "wrong-one" })).rejects.toThrow("username or password");
+    await expect(testFonepayLogin({ ...secretKey, secret: "wrong-one" })).rejects.toThrow("secret key does not match");
   });
 });

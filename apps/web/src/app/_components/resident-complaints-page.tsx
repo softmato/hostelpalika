@@ -4,7 +4,7 @@ import { apiUrl } from "@/lib/api-url";
 import { AlarmClock, CheckCircle2, MessageSquareWarning, Plus, Send } from "@/components/icons";
 import { memo, useCallback, useMemo, useState, type FormEvent } from "react";
 
-import { EmptyState, Input, Select, TextArea } from "@/app/_components/shared-ui";
+import { EmptyState, Select, TextArea } from "@/app/_components/shared-ui";
 import { BusyForm, SubmitButton } from "@/app/_components/busy-form";
 import { FilterButton, FilterChoice } from "@/components/filter-panel";
 import { Glyph, type GlyphName } from "@/components/glyph";
@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FileUploaderView, useUploader } from "@/components/uploads";
+import { uploadFile } from "@/lib/uploads/uploader";
 import { browserApi } from "@/lib/browser-api";
 import { dayMonthYear } from "@/lib/format-month";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
@@ -24,6 +25,7 @@ import { residentEndpoints } from "@/lib/resident-endpoints";
 import { cn } from "@/lib/utils";
 import { CardSkeletons, FactChip, SectionTitle, titleCase } from "./daily-portal-ui";
 import { EmptyInline, MetricCard, RoleButton } from "./portal-dashboard-ui";
+import { VoiceRecorder } from "./voice-recorder";
 import { type Complaint, ResidentHeader, Message, field } from "./resident-shared";
 
 const CATEGORY_GLYPH: Record<string, GlyphName> = {
@@ -52,6 +54,8 @@ export const ResidentComplaintsPageContent = memo(
   function ResidentComplaintsPageContent() {
     const [actionMessage, setActionMessage] = useState("");
     const [creating, setCreating] = useState(false);
+    const [voiceNote, setVoiceNote] = useState<File | null>(null);
+    const [problem, setProblem] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     // Evidence photos/documents for the complaint. Progress shows in the global
     // toaster; the form only needs the resulting asset ids.
@@ -99,21 +103,40 @@ export const ResidentComplaintsPageContent = memo(
         const formElement = event.currentTarget;
         const form = new FormData(formElement);
 
+        if (!voiceNote && field(form, "description").length < 2) {
+          setProblem("Write what happened, or say it.");
+          return;
+        }
+
+        setProblem("");
         try {
+          // Never MAINTENANCE_NOTE: that kind is also opened to a service provider.
+          const recording = voiceNote
+            ? await uploadFile(voiceNote, {
+                accept: "audio/webm,audio/mp4",
+                accessLevel: "PRIVATE",
+                assetKind: "COMPLAINT_NOTE",
+                label: "Voice note",
+              })
+            : null;
+
+          if (voiceNote && !recording?.assetId) return;
+
           await browserApi(residentEndpoints.complaints, {
             body: JSON.stringify({
               attachmentAssetIds: attachmentFiles
                 .map((file) => file.assetId)
                 .filter((assetId): assetId is string => Boolean(assetId)),
               category: field(form, "category"),
-              description: field(form, "description"),
+              description: field(form, "description") || undefined,
               isAnonymous: form.get("isAnonymous") === "on",
-              title: field(form, "title"),
+              voiceNoteAssetId: recording?.assetId,
             }),
             method: "POST",
           });
           formElement.reset();
           clearAttachments();
+          setVoiceNote(null);
           setCreating(false);
           setActionMessage("Complaint submitted.");
           invalidate(residentEndpoints.complaints, residentEndpoints.dashboard);
@@ -123,7 +146,7 @@ export const ResidentComplaintsPageContent = memo(
           );
         }
       },
-      [attachmentFiles, clearAttachments, invalidate],
+      [attachmentFiles, clearAttachments, invalidate, voiceNote],
     );
 
     const confirmResolution = useCallback(
@@ -278,7 +301,6 @@ export const ResidentComplaintsPageContent = memo(
               <DialogDescription>Your hostel has to answer by its deadline.</DialogDescription>
             </DialogHeader>
             <BusyForm className="grid gap-3" onSubmit={handleCreateComplaint}>
-              <Input label="Title" name="title" required />
               <Select label="Category" name="category" required>
                 {["FOOD", "ROOM", "MAINTENANCE", "SAFETY", "PAYMENT", "STAFF", "NOISE", "OTHER"].map((category) => (
                   <option key={category} value={category}>
@@ -287,6 +309,12 @@ export const ResidentComplaintsPageContent = memo(
                 ))}
               </Select>
               <TextArea label="What happened" name="description" />
+              <VoiceRecorder onChange={setVoiceNote} />
+              {problem ? (
+                <p className="text-[13px] text-destructive" role="alert">
+                  {problem}
+                </p>
+              ) : null}
               <FileUploaderView label="Add a photo or document" tone="resident" uploader={attachments} />
               <label className="flex items-center gap-2 text-[13px] text-foreground">
                 <input className="accent-brand-teal" name="isAnonymous" type="checkbox" />

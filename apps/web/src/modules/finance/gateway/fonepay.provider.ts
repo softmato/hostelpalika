@@ -1,20 +1,23 @@
 import {
   createHash,
+  createHmac,
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
   type KeyObject,
+  randomUUID,
   sign,
 } from "node:crypto";
 
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
-import type {
-  BankApp,
-  GatewayCredentials,
-  GatewayProvider,
-  PaymentIntent,
-  PaymentIntentRequest,
-  VerificationResult,
+import {
+  type BankApp,
+  type GatewayCredentials,
+  type GatewayProvider,
+  type PaymentIntent,
+  type PaymentIntentRequest,
+  ProviderNumberTakenError,
+  type VerificationResult,
 } from "@/modules/finance/gateway/provider.types";
 
 /**
@@ -34,6 +37,11 @@ import type {
  *   nobody has paid yet, never "can no longer be paid";
  * - Fonepay's WebSocket is unsigned, late and single-delivery, so it settles
  *   nothing: the status API is the only authority, and the page polls it.
+ *
+ * Some banks issue Fonepay's other product, **Dynamic QR**, instead: one secret key
+ * from the bank, no key pair, no login call. It is at the end of this file (Go:
+ * `gateway/fonepaysecret.go`). Which one a hostel has is read off its key: a
+ * Checkout key is always an RSA private key, and the bank's secret key never is.
  */
 
 const HOSTS = {
@@ -41,6 +49,13 @@ const HOSTS = {
   sandbox:
     "https://dev-external-gateway-new.fonepay.com/merchantThirdparty/api/merchant/third-party/v2",
 } as const;
+
+const SECRET_HOSTS = {
+  live: "https://merchantapi.fonepay.com/api/merchant/merchantDetailsForThirdParty",
+  sandbox: "https://uat-new-merchant-api.fonepay.com/api/merchant/merchantDetailsForThirdParty",
+} as const;
+
+const SECRET_QR_PATH = "/thirdPartyDynamicQrDownload";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 /** The intent service's default window, which Go applies to a Fonepay attempt. */
@@ -147,26 +162,27 @@ function tokenKey(credentials: GatewayCredentials): string {
 
 type Reply = { body: Record<string, unknown> | null; raw: string; status: number };
 
+/** Posts `body`, signed when there is a key (Dynamic QR signs inside the body). */
 async function send(
-  credentials: GatewayCredentials,
+  base: string,
   method: "GET" | "POST",
   path: string,
   body: unknown,
-  key: KeyObject,
+  key: KeyObject | null,
   headers: Record<string, string>,
 ): Promise<Reply> {
   const payload = body === undefined ? undefined : JSON.stringify(body);
   let response: Response;
 
   try {
-    response = await fetch(`${baseUrl(credentials)}${path}`, {
+    response = await fetch(`${base}${path}`, {
       headers: {
         Accept: "application/json",
         ...(payload === undefined
           ? {}
           : {
               "Content-Type": "application/json",
-              signature: sign("sha256", Buffer.from(payload), key).toString("base64"),
+              ...(key ? { signature: sign("sha256", Buffer.from(payload), key).toString("base64") } : {}),
             }),
         ...headers,
       },
@@ -204,12 +220,21 @@ function reject(path: string, reply: Reply): FinanceServiceError {
     ...(path === "/login" ? {} : { body: reply.raw.slice(0, 300) }),
   });
 
-  return reply.status >= 500 || reply.status === 0
-    ? new FinanceServiceError("Fonepay is unavailable right now.", "GATEWAY_UNREACHABLE")
-    : new FinanceServiceError(
-        "Fonepay refused the request. The hostel's Fonepay setup needs checking.",
-        "GATEWAY_VERIFICATION_FAILED",
-      );
+  if (reply.status >= 500 || reply.status === 0) {
+    return new FinanceServiceError("Fonepay is unavailable right now.", "GATEWAY_UNREACHABLE");
+  }
+
+  // How a used number is refused: Checkout answers 409. Dynamic QR's document does
+  // not say, so any refusal of a QR it does not name counts as one. A wrong key or
+  // login is never tried again.
+  const taken =
+    (path === "/generate-intent-qr" && reply.status === 409) ||
+    (path === SECRET_QR_PATH && !secretRefusal(reply));
+
+  return new (taken ? ProviderNumberTakenError : FinanceServiceError)(
+    "Fonepay refused the request. The hostel's Fonepay setup needs checking.",
+    "GATEWAY_VERIFICATION_FAILED",
+  );
 }
 
 async function login(credentials: GatewayCredentials, key: KeyObject): Promise<string> {
@@ -222,7 +247,7 @@ async function login(credentials: GatewayCredentials, key: KeyObject): Promise<s
 
   const username = credentials.username ?? "";
   const password = credentials.password ?? "";
-  const reply = await send(credentials, "POST", "/login", { username, password }, key, {
+  const reply = await send(baseUrl(credentials), "POST", "/login", { username, password }, key, {
     Authorization: `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`,
   });
 
@@ -254,13 +279,17 @@ async function login(credentials: GatewayCredentials, key: KeyObject): Promise<s
   return token;
 }
 
-function keyOf(credentials: GatewayCredentials): KeyObject {
-  if (!credentials.username || !credentials.password || !credentials.merchantCode) {
+function assertComplete(credentials: GatewayCredentials): void {
+  if (!credentials.username || !credentials.password || !credentials.merchantCode || !credentials.secret) {
     throw new FinanceServiceError(
       "This hostel's Fonepay setup is incomplete. Re-enter it in payment setup.",
       "GATEWAY_NOT_CONFIGURED",
     );
   }
+}
+
+function keyOf(credentials: GatewayCredentials): KeyObject {
+  assertComplete(credentials);
 
   try {
     return parseFonepayKey(credentials.secret);
@@ -289,7 +318,7 @@ async function call(
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const token = await login(credentials, key);
 
-    reply = await send(credentials, method, path, body, key, { Authorization: token, ...headers });
+    reply = await send(baseUrl(credentials), method, path, body, key, { Authorization: token, ...headers });
 
     if (reply.status !== 401) {
       break;
@@ -305,8 +334,12 @@ async function call(
   return reply.body;
 }
 
-/** Payment setup's "Check connection": do this login and key get in? Pays nothing. */
+/** Payment setup's "Check connection": do these details get in? Pays nothing. */
 export async function testFonepayLogin(credentials: GatewayCredentials): Promise<void> {
+  if (isDynamicQr(credentials)) {
+    return testSecret(credentials);
+  }
+
   let key: KeyObject;
 
   try {
@@ -403,6 +436,29 @@ export const fonepayProvider: GatewayProvider = {
 
   async createIntent(request: PaymentIntentRequest): Promise<PaymentIntent> {
     const label = fonepayLabel(request.reference);
+
+    if (isDynamicQr(request.credentials)) {
+      const reply = await secretQr(request.credentials, request.amount, label, request.reference);
+
+      if (!isOk(reply)) {
+        throw reject(SECRET_QR_PATH, reply);
+      }
+
+      const payload = qrOf(reply);
+
+      if (!payload) {
+        throw new FinanceServiceError("Fonepay did not return a QR code.", "GATEWAY_UNREACHABLE");
+      }
+
+      // This product has no bank list: a phone saves the QR and opens it in its bank app.
+      return {
+        expiresAt: new Date(Date.now() + INTENT_TTL_MS),
+        handoff: { kind: "QR", payload },
+        providerRef: label,
+        qr: { banks: [], payload },
+      };
+    }
+
     const body = await call(request.credentials, "POST", "/generate-intent-qr", {
       amount: request.amount,
       billId: request.reference.slice(0, BILL_MAX),
@@ -442,6 +498,10 @@ export const fonepayProvider: GatewayProvider = {
   },
 
   async verify(attempt, credentials): Promise<VerificationResult> {
+    if (isDynamicQr(credentials)) {
+      return verifySecret(attempt, credentials);
+    }
+
     const label = fonepayLabel(attempt.reference);
     const body = await call(credentials, "POST", "/thirdPartyDynamicQrGetStatus", {
       terminalId: credentials.merchantCode,
@@ -462,3 +522,151 @@ export const fonepayProvider: GatewayProvider = {
     };
   },
 };
+
+// ---- Dynamic QR: Fonepay's secret key product ----
+//
+// Built from Fonepay's "Dynamic QR API Documentation" v1.1; the tests hold its
+// worked examples. Every request carries the username, the password and an
+// HMAC-SHA512 of its own fields.
+
+function isDynamicQr(credentials: GatewayCredentials): boolean {
+  try {
+    parseFonepayKey(credentials.secret);
+
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** `dataValidation`: the values joined by commas, exactly as sent. */
+export function fonepayHmac(secret: string, ...values: string[]): string {
+  return createHmac("sha512", secret).update(values.join(",")).digest("hex");
+}
+
+async function postSecret(
+  credentials: GatewayCredentials,
+  path: string,
+  fields: Record<string, string>,
+): Promise<Reply> {
+  assertComplete(credentials);
+
+  return send(
+    baseOverride ?? (credentials.sandbox ? SECRET_HOSTS.sandbox : SECRET_HOSTS.live),
+    "POST",
+    path,
+    { ...fields, username: credentials.username, password: credentials.password },
+    null,
+    {},
+  );
+}
+
+const isOk = (reply: Reply) => reply.status >= 200 && reply.status <= 299 && reply.body !== null;
+
+const qrOf = (reply: Reply) => (typeof reply.body?.qrMessage === "string" ? reply.body.qrMessage : "");
+
+/**
+ * Asks for one QR. `prn` is Fonepay's unique product number (25 characters at
+ * most); `remark` is what the payer's bank prints, letters and digits only.
+ */
+async function secretQr(
+  credentials: GatewayCredentials,
+  rupees: number,
+  prn: string,
+  remark: string,
+): Promise<Reply> {
+  const amount = String(rupees);
+  const remarks1 = (remark.replace(/[^A-Za-z0-9]+/g, "") || prn).slice(0, BILL_MAX);
+  const remarks2 = "HostelPalika";
+  const merchantCode = credentials.merchantCode ?? "";
+
+  return postSecret(credentials, SECRET_QR_PATH, {
+    amount,
+    remarks1,
+    remarks2,
+    prn,
+    merchantCode,
+    dataValidation: fonepayHmac(credentials.secret, amount, prn, merchantCode, remarks1, remarks2),
+  });
+}
+
+async function verifySecret(
+  attempt: Parameters<GatewayProvider["verify"]>[0],
+  credentials: GatewayCredentials,
+): Promise<VerificationResult> {
+  const path = "/thirdPartyDynamicQrGetStatus";
+  const label = fonepayLabel(attempt.reference);
+  const merchantCode = credentials.merchantCode ?? "";
+  const reply = await postSecret(credentials, path, {
+    prn: label,
+    merchantCode,
+    dataValidation: fonepayHmac(credentials.secret, label, merchantCode),
+  });
+
+  if (!isOk(reply)) {
+    throw reject(path, reply);
+  }
+
+  const body = reply.body ?? {};
+  const prn = String(body.prn ?? "");
+  // Only "success" is acted on, and only for this payment's number. Fonepay's own
+  // example of a payment still pending says "failed", and closing an attempt
+  // somebody is about to pay would lose it; an unpaid one expires by itself.
+  const paid =
+    String(body.paymentStatus ?? "").trim().toLowerCase() === "success" &&
+    (!prn || prn.toLowerCase() === label.toLowerCase());
+  const trace = body.fonepayTraceId == null ? "" : String(body.fonepayTraceId).trim();
+
+  return {
+    // The documented answer has no amount. The QR carries the amount we signed and
+    // is paid whole or not at all, so success on this number is that amount; when
+    // Fonepay does send one, it is compared.
+    amount: body.totalTransactionAmount == null ? attempt.amount : amountOf(body.totalTransactionAmount),
+    providerTxnId: trace || label,
+    status: paid ? "SUCCESS" : "PENDING",
+  };
+}
+
+/**
+ * There is no login to try, so this asks for a NPR 1 QR that is shown to nobody:
+ * Fonepay makes one only when the merchant code, the key and the login are all
+ * right, and says which is wrong when not.
+ */
+async function testSecret(credentials: GatewayCredentials): Promise<void> {
+  const reply = await secretQr(credentials, 1, fonepayLabel(`check:${randomUUID()}`), "Connection check");
+
+  if (isOk(reply) && qrOf(reply)) {
+    return;
+  }
+
+  const refused = reject(SECRET_QR_PATH, reply);
+
+  if (refused.errorCode !== "GATEWAY_VERIFICATION_FAILED") {
+    throw refused;
+  }
+
+  throw new FinanceServiceError(
+    secretRefusal(reply) ??
+      "Fonepay refused these details. Check the merchant code, secret key, username and password with your bank.",
+    "GATEWAY_VERIFICATION_FAILED",
+  );
+}
+
+/** Which detail Fonepay refused, in the owner's words; null when it names none. */
+function secretRefusal(reply: Reply): string | null {
+  const said = String(reply.body?.message ?? "").toLowerCase();
+
+  if (said.includes("merchant")) {
+    return "Fonepay does not know this merchant code. If your bank sent a merchant ID and a terminal ID, try the other one.";
+  }
+
+  if (said.includes("user") || said.includes("password")) {
+    return "Fonepay refused the username or password. Check them with your bank.";
+  }
+
+  if (said.includes("validation")) {
+    return "Fonepay says the secret key does not match this merchant code. Check both with your bank.";
+  }
+
+  return null;
+}

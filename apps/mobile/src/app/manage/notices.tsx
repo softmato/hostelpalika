@@ -331,7 +331,7 @@ export default function ManageNoticesScreen() {
         content,
         expiresAt: draft.expiresOn
           ? (endOfDayIso(draft.expiresOn) ?? undefined)
-          : undefined,
+          : editing ? null : undefined,
         isUrgent: draft.isUrgent,
         publishedAt: draft.publishOn
           ? (startOfDayIso(draft.publishOn) ?? undefined)

@@ -100,6 +100,8 @@ const {
   handleProviderCallback,
   verifyPaymentIntent,
 } = await import("./intent.service");
+const { ProviderNumberTakenError } = await import("./provider.types");
+const { FinanceServiceError } = await import("@/modules/finance/finance.errors");
 
 function staleFind(rows: unknown[]) {
   const chain = {
@@ -226,6 +228,27 @@ describe("starting a checkout", () => {
 
     expect(result.reference).toBe("EDU-0001-F-3");
     expect(mocks.intentCreate.mock.calls[0]![0]).toMatchObject({ attempt: 3 });
+  });
+
+  it("steps over a number the provider already holds, and only that refusal", async () => {
+    // A request that timed out here can still have reached the provider, which then
+    // refuses the same number for ever: the bill must stay payable.
+    mocks.createIntent.mockRejectedValueOnce(
+      new ProviderNumberTakenError("taken", "GATEWAY_VERIFICATION_FAILED"),
+    );
+
+    const result = await createPaymentIntent(invoiceId.toString(), "ESEWA", principal);
+
+    expect(result.reference).toBe("EDU-0001-F-2");
+    expect(mocks.intentCreate.mock.calls[0]![0]).toMatchObject({ attempt: 2, reference: "EDU-0001-F-2" });
+
+    mocks.createIntent.mockClear();
+    mocks.createIntent.mockRejectedValueOnce(
+      new FinanceServiceError("refused", "GATEWAY_VERIFICATION_FAILED"),
+    );
+
+    await expect(createPaymentIntent(invoiceId.toString(), "ESEWA", principal)).rejects.toThrow("refused");
+    expect(mocks.createIntent).toHaveBeenCalledTimes(1);
   });
 
   it("records which environment the attempt was made against", async () => {

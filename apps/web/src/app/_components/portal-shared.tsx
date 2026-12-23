@@ -27,14 +27,18 @@ type ServiceProvider = {
 
 type MaintenanceRequest = {
   category: string;
-  comments?: Array<{ id: string; message: string }>;
+  comments?: Array<{ createdAt?: string; id: string; message: string; visibility?: string }>;
   costNote: string;
+  createdAt?: string;
   description: string;
   id: string;
+  location?: string;
   priority: string;
   providerId?: string;
+  scheduledFor?: string;
   status: string;
   title: string;
+  voiceNoteAssetId?: string;
 };
 
 type Referral = {

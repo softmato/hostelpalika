@@ -1,4 +1,5 @@
 import { File } from "expo-file-system";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
@@ -25,6 +26,7 @@ import { openConfirm } from "@/lib/confirm";
 import { downloadToDevice } from "@/lib/documents";
 import {
   addExistingResidents,
+  getExistingResidents,
   clearExistingResidents,
   type ExistingAddResult,
   type ExistingCheck,
@@ -120,7 +122,11 @@ const TITLE = "Existing residents";
 
 export default function ExistingResidentsScreen() {
   const { colors } = useAppTheme();
-  const query = adminQuery.existingResidents();
+  /** Set when a field agent opened it from their desk, for a hostel they filed. */
+  const { team } = useLocalSearchParams<{ team?: string }>();
+  const own = adminQuery.existingResidents();
+  const loadForTeam = useCallback(() => getExistingResidents(team), [team]);
+  const query = team ? { key: `team:existing-residents:${team}`, load: loadForTeam, topics: undefined } : own;
   const resource = useResource<ExistingResidentsView>(query.load, {
     cacheKey: query.key,
     topics: query.topics,
@@ -196,6 +202,7 @@ export default function ExistingResidentsScreen() {
     try {
       const next = await saveExistingResidents(
         draft.id ? current.map((row) => (row.id === draft.id ? input : row)) : [...current, input],
+        team,
       );
 
       setView(next);
@@ -222,7 +229,7 @@ export default function ExistingResidentsScreen() {
       message: `${draft.fullName.trim() || "This line"} is taken off the list.`,
       onConfirm: async () => {
         try {
-          setView(await saveExistingResidents(pendingInputs().filter((row) => row.id !== id)));
+          setView(await saveExistingResidents(pendingInputs().filter((row) => row.id !== id), team));
           setDraft(null);
         } catch (error) {
           toastError("Could not remove", readApiError(error));
@@ -239,7 +246,7 @@ export default function ExistingResidentsScreen() {
         fileName: "existing-residents",
         label: "Existing residents file",
         mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        url: existingResidentsTemplateUrl(),
+        url: existingResidentsTemplateUrl(team),
       });
     } catch (error) {
       toastError("Could not download", readApiError(error));
@@ -272,7 +279,7 @@ export default function ExistingResidentsScreen() {
       const result = await uploadExistingResidentsFile({
         contentBase64: await new File(file.uri).base64(),
         fileName: file.name,
-      });
+      }, team);
 
       setView(result.view);
       setAdded(null);
@@ -308,7 +315,7 @@ export default function ExistingResidentsScreen() {
       message: `They are added as living here now, with no admission fee. ${bills} ${told}`,
       onConfirm: async () => {
         try {
-          const result = await addExistingResidents();
+          const result = await addExistingResidents(team);
 
           setView(result.view);
           setAdded(result.result);
@@ -338,7 +345,7 @@ export default function ExistingResidentsScreen() {
       message: "Residents not added yet are removed from this list. Residents already added stay.",
       onConfirm: async () => {
         try {
-          setView(await clearExistingResidents());
+          setView(await clearExistingResidents(team));
           setNotes([]);
         } catch (error) {
           toastError("Could not delete", readApiError(error));

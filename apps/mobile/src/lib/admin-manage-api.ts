@@ -296,8 +296,8 @@ export async function listManagedNotices(
 export type NoticeInput = {
   category: NoticeCategory;
   content: string;
-  /** ISO. Omitted means "never expires". */
-  expiresAt?: string;
+  /** ISO. Omitted on a new notice, or `null` on an edit, means "never expires". */
+  expiresAt?: string | null;
   isUrgent: boolean;
   /** ISO. In the future means the notice is scheduled, not live. */
   publishedAt?: string;
@@ -2645,12 +2645,6 @@ export async function saveKycRates(input: {
   return unwrap(response);
 }
 
-export async function closeFeeSchedule(id: string, effectiveTo: string) {
-  await api.post(`/hostel-admin/finance/fee-schedules/${id}/close`, {
-    effectiveTo,
-  });
-}
-
 /* -------------------------------------------------------------------------- */
 /* Festival discounts                                                          */
 /* -------------------------------------------------------------------------- */
@@ -2956,6 +2950,8 @@ export async function saveGateway(input: {
   pin?: string;
   provider: GatewayProviderName;
   secret?: string;
+  /** Fonepay Dynamic QR: the bank's secret key, in place of a key pair. */
+  secretKey?: string;
   /** Fonepay: use the setup of another of the owner's branches (its hostel id). */
   useFrom?: string;
   username?: string;

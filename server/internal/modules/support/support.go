@@ -67,6 +67,9 @@ type session struct {
 	HostelName string  `json:"hostelName"`
 	HostelSlug string  `json:"hostelSlug"`
 	IsActive   bool    `json:"isActive"`
+	// IsMine: opened by the login that asks, so it can go back in without the PIN.
+	// Only on the platform's own answers.
+	IsMine bool `json:"isMine,omitempty"`
 }
 
 type sessionOut struct {
@@ -96,6 +99,13 @@ func (h *Handler) serialize(s *authz.Support) session {
 		at := httpx.ISO(*s.EndedAt)
 		out.EndedAt = &at
 	}
+	return out
+}
+
+// platformSession is serialize for the superadmin side, which also learns whose it is.
+func (h *Handler) platformSession(p *authz.Principal, s *authz.Support) session {
+	out := h.serialize(s)
+	out.IsMine = s.AdminID.Hex() == p.UserID && s.LoginID == p.SessionID
 	return out
 }
 
@@ -133,7 +143,7 @@ func (h *Handler) open(c *gin.Context) {
 		h.tell(c, s, "HostelPalika support opened your portal",
 			fmt.Sprintf("%s from HostelPalika support opened the portal of %s for up to 1 hour. Every change they make is listed under Support access.", s.AdminName, s.HostelName))
 	}
-	httpx.Write(c, http.StatusCreated, sessionOut{h.serialize(s)}, "Support session opened")
+	httpx.Write(c, http.StatusCreated, sessionOut{h.platformSession(p, s)}, "Support session opened")
 }
 
 func (h *Handler) start(c *gin.Context, p *authz.Principal, ref, pin string) (*authz.Support, bool, error) {
@@ -208,8 +218,9 @@ func (h *Handler) end(c *gin.Context) {
 		return
 	}
 	now := h.Now().UTC().Truncate(time.Millisecond)
-	// Every open row of that admin on that hostel: two quick clicks may have opened two.
-	res, err := h.coll().UpdateMany(c, bson.D{{Key: "adminId", Value: s.AdminID}, {Key: "hostelId", Value: s.HostelID}, {Key: "endedAt", Value: nil}, {Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: now}}}},
+	// Every open row of that login on that hostel: two quick clicks may have opened
+	// two. Not the same admin's other device: closing a browser tab ends this too.
+	res, err := h.coll().UpdateMany(c, bson.D{{Key: "adminId", Value: s.AdminID}, {Key: "loginId", Value: s.LoginID}, {Key: "hostelId", Value: s.HostelID}, {Key: "endedAt", Value: nil}, {Key: "expiresAt", Value: bson.D{{Key: "$gt", Value: now}}}},
 		bson.D{{Key: "$set", Value: bson.D{{Key: "endedAt", Value: now}, {Key: "updatedAt", Value: now}}}})
 	if err == nil {
 		err = h.coll().FindOne(c, bson.D{{Key: "_id", Value: id}}).Decode(&s) // the final count of changes
@@ -225,7 +236,7 @@ func (h *Handler) end(c *gin.Context) {
 		}
 		h.tell(c, &s, "HostelPalika support left your portal", fmt.Sprintf("%s from HostelPalika support closed the portal of %s. %s", s.AdminName, s.HostelName, madeChanges(s.Changes)))
 	}
-	httpx.OK(c, sessionOut{h.serialize(&s)}, "Support session ended")
+	httpx.OK(c, sessionOut{h.platformSession(authz.From(c), &s)}, "Support session ended")
 }
 
 func madeChanges(n int64) string {
@@ -279,7 +290,7 @@ func (h *Handler) list(c *gin.Context) {
 	}
 	out := listOut{Sessions: make([]session, len(rows))}
 	for i := range rows {
-		out.Sessions[i] = h.serialize(&rows[i])
+		out.Sessions[i] = h.platformSession(authz.From(c), &rows[i])
 	}
 	httpx.OK(c, out, "Support sessions loaded")
 }

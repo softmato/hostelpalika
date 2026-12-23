@@ -285,6 +285,22 @@ export async function saveGatewayConfig(
     publicKey = pair.publicKey;
   }
 
+  // The bank's own secret key has no public half, and that is how every screen
+  // tells the two products apart.
+  if (input.secretKey) {
+    secret = input.secretKey;
+    publicKey = null;
+  }
+
+  // Moving between Fonepay's two products leaves the old login and merchant number
+  // behind: they do not open the new one, and kept they would read as "ready".
+  const switched =
+    input.provider === "FONEPAY" &&
+    Boolean(secret) &&
+    existing !== null &&
+    Boolean(existing.publicKey) !== Boolean(publicKey) &&
+    (await describeSecret(hostelId, "FONEPAY", "GATEWAY_SECRET")).configured;
+
   // Who receives the rent is the one thing on this screen a stolen session would
   // change, so every change to it carries the PIN, as a balance adjustment does,
   // and the PIN is checked before anything is written.
@@ -311,9 +327,18 @@ export async function saveGatewayConfig(
     }
   }
 
+  if (switched) {
+    const stale = [
+      ...(input.username ? [] : ["GATEWAY_USERNAME"]),
+      ...(input.password ? [] : ["GATEWAY_PASSWORD"]),
+    ];
+
+    await EncryptedSecretModel.deleteMany({ hostelId, provider: input.provider, purpose: { $in: stale } });
+  }
+
   const merchantCode =
     input.merchantCode === undefined
-      ? (existing?.merchantCode ?? null)
+      ? ((switched ? null : existing?.merchantCode) ?? null)
       : input.merchantCode || null;
 
   const next: GatewayConfig = {
@@ -435,9 +460,9 @@ const CREDENTIAL_LABELS: Partial<Record<SecretPurpose, string>> = {
 
 /**
  * "Check connection": does the stored Fonepay login, with this hostel's key, get
- * past Fonepay's login? Pays nothing, creates nothing. Run once the bank has
- * registered the public key, before switching Fonepay on — it works before the
- * gateway is enabled, which checkout does not.
+ * past Fonepay? Pays nothing. Run once the bank has approved the hostel, before
+ * switching Fonepay on — it works before the gateway is enabled, which checkout
+ * does not.
  */
 export async function testGatewayConnection(
   hostelId: Types.ObjectId | string,

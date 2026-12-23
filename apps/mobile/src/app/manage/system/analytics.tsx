@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/text";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { duration, getUsage } from "@/lib/platform-api";
+import { getSidebarUsage } from "@/lib/platform-owner-api";
 
 /**
  * Analytics — the existing usage watcher (`/platform/usage`, the web's
@@ -56,6 +57,7 @@ export default function AnalyticsScreen() {
   const load = useCallback(() => getUsage(Number(days), userId), [days, userId]);
   const usage = useResource(load, { cacheKey: `platform:usage:${days}:${userId ?? ""}` });
   const data = usage.data;
+  const sidebar = useResource(getSidebarUsage, { cacheKey: "platform:sidebar-usage" }).data;
   const top = (values: (number | undefined)[]) => Math.max(1, ...values.map((n) => n ?? 0));
 
   return (
@@ -107,6 +109,20 @@ export default function AnalyticsScreen() {
                   value: `${duration(row.durationMs ?? 0)} · ${row.views ?? 0} views`,
                 }))}
               />
+            ) : null}
+
+            {view === "screens" && !userId && sidebar?.accounts ? (
+              <View className="gap-2">
+                <SectionHeader subtitle={`${sidebar.switches} switches`} title="Web sidebar" />
+                <Bars
+                  rows={sidebar.styles.map((row) => ({
+                    key: row.style,
+                    label: row.style === "open" ? "Open" : "Compact",
+                    share: row.durationMs / top(sidebar.styles.map((item) => item.durationMs)),
+                    value: `${row.users} people · ${row.views} views · ${duration(row.durationMs)}`,
+                  }))}
+                />
+              </View>
             ) : null}
 
             {view === "features" ? (

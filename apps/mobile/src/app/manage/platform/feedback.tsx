@@ -18,6 +18,7 @@ import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
 import { openAssetViewer } from "@/lib/asset-viewer";
 import { type FeedbackItem, type FeedbackStatus, listFeedback, setFeedbackStatus } from "@/lib/platform-admin-api";
+import { getGuideVotes } from "@/lib/platform-owner-api";
 import { toastError } from "@/lib/toast";
 
 /**
@@ -33,7 +34,8 @@ const KIND: Record<FeedbackItem["kind"], { icon: GlyphName; label: string; tone:
 
 export default function FeedbackScreen() {
   const dates = useDates();
-  const [filter, setFilter] = useState<FeedbackStatus>("NEW");
+  const [view, setView] = useState<"GUIDE" | FeedbackStatus>("NEW");
+  const filter: FeedbackStatus = view === "GUIDE" ? "NEW" : view;
   const load = useCallback(() => listFeedback(filter), [filter]);
   const list = useResource(load, { cacheKey: `platform:feedback:${filter}` });
   const [open, setOpen] = useState<FeedbackItem | null>(null);
@@ -57,15 +59,18 @@ export default function FeedbackScreen() {
     <Screen header={<AppBar showBack title="Feedback" />} onRefresh={list.refresh} refreshing={list.refreshing} scroll>
       <View className="gap-4">
         <Segmented
-          onChange={setFilter}
+          onChange={setView}
           options={[
             { count: counts.NEW, label: "New", value: "NEW" },
             { count: counts.SEEN, label: "Seen", value: "SEEN" },
             { label: "Done", value: "DONE" },
+            { label: "Guide", value: "GUIDE" },
           ]}
-          value={filter}
+          value={view}
         />
-        {list.loading ? (
+        {view === "GUIDE" ? (
+          <GuideVotesList />
+        ) : list.loading ? (
           <SkeletonRows rows={5} />
         ) : list.error ? (
           <ErrorState message={list.error} onRetry={list.reload} />
@@ -134,5 +139,46 @@ export default function FeedbackScreen() {
         ) : null}
       </Sheet>
     </Screen>
+  );
+}
+
+/** What readers thought of each guide page: the least helpful first, then the reasons they gave. */
+function GuideVotesList() {
+  const dates = useDates();
+  const votes = useResource(getGuideVotes, { cacheKey: "platform:guide-votes" });
+
+  if (votes.loading) return <SkeletonRows rows={5} />;
+  if (votes.error || !votes.data) return <ErrorState message={votes.error ?? "Could not load."} onRetry={votes.reload} />;
+  if (votes.data.pages.length === 0) return <Quiet tone="neutral">No votes yet.</Quiet>;
+
+  return (
+    <View className="gap-6">
+      <Rows>
+        {[...votes.data.pages]
+          .sort((a, b) => b.notHelpful - a.notHelpful)
+          .map((row) => (
+            <TintRow
+              icon="book"
+              key={row.page}
+              subtitle={`${row.helpful} helpful · ${row.notHelpful} not`}
+              title={row.page}
+              tone={row.notHelpful > row.helpful ? "warning" : "success"}
+            />
+          ))}
+      </Rows>
+      {votes.data.reasons.length ? (
+        <Rows>
+          {votes.data.reasons.map((row) => (
+            <TintRow
+              icon="chatbubbles"
+              key={row.id}
+              subtitle={[row.page, row.role ? readableRole(row.role as Role) : null, dates.ago(row.createdAt)].filter(Boolean).join(" · ")}
+              title={row.reason}
+              tone="neutral"
+            />
+          ))}
+        </Rows>
+      ) : null}
+    </View>
   );
 }

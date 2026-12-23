@@ -40,12 +40,14 @@ export function TrialEndedHost() {
   if (!kyc || !Number.isFinite(endsAt) || now < endsAt) return null;
   if (OPEN_WHILE_BLOCKED.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return null;
 
-  const { supportEmail, supportPhone } = config.identity;
+  const { supportEmail, supportLines, supportPhone } = config.identity;
+  // The technical support line (Website Config) comes first, as on the web.
+  const phone = supportLines?.[0]?.phone || supportPhone;
   const inReview = kyc.status === "SUBMITTED";
 
   return (
     <ConfirmDialog
-      cancelLabel={supportPhone || supportEmail ? "Contact us" : null}
+      cancelLabel={phone || supportEmail ? "Contact us" : null}
       confirmLabel={inReview ? "View KYC" : "Complete KYC"}
       message={
         inReview
@@ -54,7 +56,7 @@ export function TrialEndedHost() {
       }
       onCancel={() =>
         void Linking.openURL(
-          supportPhone ? `tel:${supportPhone.replace(/\s/g, "")}` : `mailto:${supportEmail}`,
+          phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : `mailto:${supportEmail}`,
         )
       }
       // Not dismissable: the backdrop and the back button change nothing.

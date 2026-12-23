@@ -26,8 +26,8 @@ import (
 )
 
 // Credentials are one hostel's merchant keys for one provider (or the sandbox's).
-// Fonepay: MerchantCode is the terminal ID, Secret the RSA private key, and
-// Username/Password the merchant API login. Never logged, never serialised.
+// Fonepay: MerchantCode is the terminal ID, Secret the RSA private key (or the
+// bank's secret key, fonepaysecret.go), and Username/Password the API login. Never logged, never serialised.
 type Credentials struct {
 	MerchantCode, Provider, Secret, WebhookSecret string
 	Username, Password                            string
@@ -82,6 +82,14 @@ type Provider interface {
 }
 
 const requestTimeout = 10 * time.Second
+
+// numberTaken is a provider refusing an attempt's number because it already made
+// that payment: a request we gave up on (a timeout) that reached it all the same.
+// The same number is refused for ever, so CreateIntent moves on to the next one.
+type numberTaken struct{ err error }
+
+func (e numberTaken) Error() string { return e.err.Error() }
+func (e numberTaken) Unwrap() error { return e.err }
 
 func unreachable(name string) error {
 	return finance.Err("GATEWAY_UNREACHABLE", "Could not reach "+name+". Please try again in a moment.")

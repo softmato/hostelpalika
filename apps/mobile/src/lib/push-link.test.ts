@@ -263,7 +263,7 @@ describe("notificationRoute", () => {
   });
 
   it("expands a row nothing in the app can open", () => {
-    expect(notificationRoute({ actionUrl: "/platform/config/seo" })).toBeNull();
+    expect(notificationRoute({ actionUrl: "/platform/nothing-here" })).toBeNull();
     expect(notificationRoute({ actionUrl: "https://evil.example" })).toBeNull();
     expect(notificationRoute({})).toBeNull();
   });

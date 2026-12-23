@@ -13,6 +13,7 @@ import {
   isOpenWhileSuspendedPath,
   useHostelSuspension,
 } from "@/components/hostel-suspension-gate";
+import "@/lib/date-choice";
 import { BrandMark } from "@/components/brand-mark";
 import { GetAppDialog } from "@/components/get-app-dialog";
 import { Glyph, type GlyphName } from "@/components/glyph";

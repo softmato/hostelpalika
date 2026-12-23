@@ -357,9 +357,10 @@ export async function updateNotice(
     { _id: existingNotice._id },
     {
       $set: {
-        ...definedUpdate(input, ["hostelId"]),
+        ...definedUpdate(input, input.expiresAt === null ? ["hostelId", "expiresAt"] : ["hostelId"]),
         updatedBy: principal.userId,
       },
+      ...(input.expiresAt === null ? { $unset: { expiresAt: "" } } : {}),
     },
     { new: true },
   ).lean<NoticeRecord | null>();

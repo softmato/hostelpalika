@@ -50,6 +50,7 @@ const ZONE_LABELS: Array<[Zone, string]> = [
 export const ResidentAttendancePageContent = memo(
   function ResidentAttendancePageContent() {
     const [actionMessage, setActionMessage] = useState("");
+    const [recording, setRecording] = useState(false);
     const invalidate = useInvalidateResources();
     const { confirm, confirmDialog } = useConfirm();
     const resource = usePortalResource<{
@@ -86,6 +87,30 @@ export const ResidentAttendancePageContent = memo(
       },
       [invalidate],
     );
+
+    /** One reading from this browser. The server turns it into a zone and keeps only the zone. */
+    const recordNow = useCallback(async () => {
+      setRecording(true);
+      setActionMessage("");
+      try {
+        const { coords } = await new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20_000 }),
+        );
+        const { attendance } = await browserApi<{ attendance: { zone: Zone } }>("/api/v1/resident/location/ping", {
+          body: JSON.stringify({ lat: coords.latitude, lng: coords.longitude }),
+          method: "POST",
+        });
+
+        setActionMessage(`Recorded: ${ZONE_LABELS.find(([zone]) => zone === attendance.zone)?.[1] ?? "no reading"}.`);
+        invalidate(ATTENDANCE_ENDPOINT);
+      } catch (error) {
+        setActionMessage(
+          error instanceof Error ? error.message : "Your location could not be read. Allow location for this site and try again.",
+        );
+      } finally {
+        setRecording(false);
+      }
+    }, [invalidate]);
 
     const eraseHistory = useCallback(async () => {
       const confirmed = await confirm({
@@ -165,6 +190,11 @@ export const ResidentAttendancePageContent = memo(
               A few checks a day. Where you were is never saved.
             </p>
           </div>
+          {consentGranted ? (
+            <Button className="h-9 shrink-0" disabled={recording} onClick={() => void recordNow()} type="button" variant="outline">
+              {recording ? "Reading…" : "Record now"}
+            </Button>
+          ) : null}
         </section>
 
         <div className="grid gap-3 sm:grid-cols-3">

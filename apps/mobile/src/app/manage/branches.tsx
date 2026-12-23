@@ -20,7 +20,8 @@ import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
 import { setActiveHostelId } from "@/lib/active-hostel";
-import { getBranches, setBranchLabel } from "@/lib/admin-api";
+import { deleteDraftBranch, getBranches, setBranchLabel } from "@/lib/admin-api";
+import { openConfirm } from "@/lib/confirm";
 import { readApiError } from "@/lib/api-contract";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { API_BASE_URL } from "@/lib/api";
@@ -56,7 +57,7 @@ export default function BranchesScreen() {
 function BranchList({ header }: { header: ReactNode }) {
   const { colors } = useAppTheme();
   const branches = useResource(getBranches, { cacheKey: "admin:branch-list" });
-  const [editing, setEditing] = useState<{ id: string; label: string; name: string } | null>(null);
+  const [editing, setEditing] = useState<{ draft: boolean; id: string; label: string; name: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function saveLabel() {
@@ -72,6 +73,25 @@ function BranchList({ header }: { header: ReactNode }) {
     } finally {
       setSaving(false);
     }
+  }
+
+  function remove(branch: { id: string; name: string }) {
+    setEditing(null);
+    openConfirm({
+      confirmLabel: "Delete branch",
+      destructive: true,
+      message: "It has not gone live yet. Everything added to it so far goes too.",
+      onConfirm: async () => {
+        try {
+          await deleteDraftBranch(branch.id);
+          toastSuccess(`${branch.name} deleted`);
+          branches.reload();
+        } catch (error) {
+          toastError("Could not delete it", readApiError(error));
+        }
+      },
+      title: `Delete ${branch.name}?`,
+    });
   }
 
   if (branches.loading) {
@@ -159,7 +179,7 @@ function BranchList({ header }: { header: ReactNode }) {
                         accessibilityRole="button"
                         className="flex-row items-center gap-1 active:opacity-60"
                         hitSlop={8}
-                        onPress={() => setEditing({ id: branch.id, label: branch.branchLabel ?? "", name: branch.name })}
+                        onPress={() => setEditing({ draft: branch.id !== main.id && branch.status === "DRAFT", id: branch.id, label: branch.branchLabel ?? "", name: branch.name })}
                       >
                         <Text className="text-primary" style={{ fontSize: 12 }} variant={null}>
                           {branch.branchLabel || "Add label"}
@@ -191,7 +211,7 @@ function BranchList({ header }: { header: ReactNode }) {
         footer={<Button label="Save" loading={saving} onPress={() => void saveLabel()} />}
         onClose={() => setEditing(null)}
         open={editing !== null}
-        title="Branch label"
+        title={editing?.name ?? "Branch"}
       >
         <View className="gap-3 pb-2">
           <Input
@@ -201,6 +221,9 @@ function BranchList({ header }: { header: ReactNode }) {
             onChangeText={(label) => setEditing((prev) => (prev ? { ...prev, label } : prev))}
             value={editing?.label ?? ""}
           />
+          {editing?.draft ? (
+            <Button label="Delete branch" onPress={() => remove(editing)} variant="danger" />
+          ) : null}
         </View>
       </Sheet>
     </Screen>

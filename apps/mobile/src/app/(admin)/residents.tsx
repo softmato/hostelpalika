@@ -11,11 +11,14 @@ import { PersonAvatar } from "@/components/ui/avatar";
 import { Badge, StatusPill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
+import { ChoiceChips } from "@/components/ui/choice-chips";
 import { FloatingButton } from "@/components/ui/floating-button";
+import { IconButton } from "@/components/ui/icon-button";
 import { CardRow } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
 import { Sections } from "@/components/ui/sections";
 import { Segmented } from "@/components/ui/segmented";
+import { Sheet } from "@/components/ui/sheet";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SwipeRow } from "@/components/ui/swipe-row";
@@ -33,7 +36,11 @@ import {
 } from "@/lib/admin-roster";
 import { KycFrost } from "@/components/kyc-frost";
 import { SubmittedRow, useSubmitted } from "@/components/manage/submitted";
+import { saveCsvToDevice } from "@/lib/documents";
+import { humanizeEnum } from "@/lib/format";
 import { promptKyc, useKycLock } from "@/lib/kyc-lock";
+import { toastError } from "@/lib/toast";
+import { toCsv } from "@hostel/calendar/csv";
 
 /**
  * Residents — a directory, and shaped like one.
@@ -117,8 +124,17 @@ function BranchAdminResidentsScreen() {
   // Typing stays instant; the roster re-filters a beat behind the field.
   const query = useDeferredValue(typed);
   const [segment, setSegment] = useState<RosterSegment>("active");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [roomType, setRoomType] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
 
-  const rows = useMemo(() => residents.data ?? [], [residents.data]);
+  const everyone = useMemo(() => residents.data ?? [], [residents.data]);
+  const roomTypes = useMemo(() => optionsOf(everyone, (row) => row.roomType, roomTypeLabel), [everyone]);
+  const kinds = useMemo(() => optionsOf(everyone, (row) => row.residentType, humanizeEnum), [everyone]);
+  const rows = useMemo(
+    () => everyone.filter((row) => (!roomType || row.roomType === roomType) && (!kind || row.residentType === kind)),
+    [everyone, kind, roomType],
+  );
   const roster = useMemo(() => rosterSummary(rows), [rows]);
 
   const visible = useMemo(
@@ -157,7 +173,17 @@ function BranchAdminResidentsScreen() {
 
   const header = (
     <AdminSearchBar
-      actions={<NotificationBell />}
+      actions={
+        <View className="flex-row items-center gap-1">
+          <IconButton
+            badge={(roomType ? 1 : 0) + (kind ? 1 : 0)}
+            label="Filter and download"
+            name="options"
+            onPress={() => setFiltersOpen(true)}
+          />
+          <NotificationBell />
+        </View>
+      }
       onQueryChange={setQuery}
       placeholder="Search by name, phone or room"
       query={typed}
@@ -395,6 +421,46 @@ function BranchAdminResidentsScreen() {
         rowGap={12}
         rowKey={residentId}
       />
+
+      <Sheet
+        footer={
+          <Button
+            disabled={visible.length === 0}
+            icon="download"
+            label={visible.length === 1 ? "Download 1 resident" : `Download ${visible.length} residents`}
+            onPress={() => {
+              setFiltersOpen(false);
+              void saveCsvToDevice({ csv: residentsCsv(visible), fileName: "residents", label: "Residents list" }).catch(
+                (error: unknown) => toastError("Could not save the list", error instanceof Error ? error.message : undefined),
+              );
+            }}
+            variant="outline"
+          />
+        }
+        onClose={() => setFiltersOpen(false)}
+        open={filtersOpen}
+        title="Filter"
+      >
+        <View className="gap-5 pb-2">
+          {roomTypes.length > 1 ? (
+            <ChoiceChips
+              label="Room type"
+              onToggle={(value) => setRoomType((now) => (now === value ? null : value))}
+              options={roomTypes}
+              value={roomType}
+            />
+          ) : null}
+          {kinds.length > 1 ? (
+            <ChoiceChips
+              label="Who"
+              onToggle={(value) => setKind((now) => (now === value ? null : value))}
+              options={kinds}
+              value={kind}
+            />
+          ) : null}
+          {roomTypes.length > 1 || kinds.length > 1 ? null : <Text variant="muted">Everyone here is the same kind.</Text>}
+        </View>
+      </Sheet>
     </Screen>
   );
 }
@@ -403,6 +469,27 @@ function BranchAdminResidentsScreen() {
  * With Overall picked in the switcher this tab answers for every branch at
  * once (`components/overall-views.tsx`); otherwise it is the one branch's screen.
  */
+/** Only the values people here actually have, so no chip leads to an empty list. */
+const optionsOf = (rows: readonly AdminResident[], of: (row: AdminResident) => string, label: (value: string) => string) =>
+  [...new Set(rows.map(of).filter(Boolean))].sort().map((value) => ({ label: label(value), value }));
+
+/** The web's residents export, column for column (`hostel-admin-residents-page.tsx`). */
+const residentsCsv = (rows: readonly AdminResident[]) =>
+  toCsv(
+    [
+      { key: "name", label: "Name" },
+      { key: "phone", label: "Phone" },
+      { key: "email", label: "Email" },
+      { key: "roomType", label: "Room type" },
+      { key: "roomNumber", label: "Room" },
+      { key: "residentType", label: "Type" },
+      { key: "status", label: "Status" },
+      { key: "moveInDate", label: "Check-in" },
+      { key: "monthlyFee", label: "Monthly fee" },
+    ],
+    rows.map((row) => ({ ...row, name: `${row.firstName} ${row.lastName}`.trim() })),
+  );
+
 const allKey = () => "all";
 const residentId = (resident: { id: string }) => resident.id;
 

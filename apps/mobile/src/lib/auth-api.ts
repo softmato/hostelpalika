@@ -35,6 +35,8 @@ export type ApiUser = {
   hostelSuspension?: HostelSuspension | null;
   id: string;
   image: string | null;
+  /** A superadmin inside a hostel's portal: the account reads as that hostel's admin until it ends. */
+  supportSession?: { adminName: string; expiresAt: string; hostelId: string; hostelName: string; id: string } | null;
   /** Provisioned accounts (cook, warden) must set their own password first. */
   mustChangePassword: boolean;
   /**

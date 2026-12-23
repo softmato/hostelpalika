@@ -1,10 +1,13 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { ShareReceiptGuide } from "@/components/share-receipt-guide";
 import { AppBar } from "@/components/ui/app-bar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
 import { SkeletonCard } from "@/components/ui/skeleton";
@@ -12,7 +15,9 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { YoutubeVideo } from "@/components/youtube-video";
 import { GUIDE_LANG_OPTIONS, useGuide, useGuideLang } from "@/hooks/use-guide";
-import { GUIDE_ROLES, type Guide, type GuidePicture } from "@/lib/guide-api";
+import { readApiError } from "@/lib/api-contract";
+import { GUIDE_ROLES, type Guide, type GuidePicture, sendGuideVote } from "@/lib/guide-api";
+import { toastError } from "@/lib/toast";
 
 /** One picture, full width; cached by name so a fresh signature never downloads it again. */
 function Picture({ caption, picture }: { caption: string; picture: GuidePicture }) {
@@ -59,6 +64,43 @@ function Trouble({ guide, ne }: { guide: Guide; ne: boolean }) {
   );
 }
 
+/** Yes is sent at once; No asks why first. The web's `PageUseful`. */
+function PageUseful({ page }: { page: string }) {
+  const [step, setStep] = useState<"ask" | "done" | "why">("ask");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send(helpful: boolean) {
+    setBusy(true);
+    try {
+      await sendGuideVote({ helpful, page, reason: reason.trim() || undefined });
+      setStep("done");
+    } catch (error) {
+      toastError("Could not send", readApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="gap-3">
+      <Text variant="label">{step === "done" ? "Thanks — we have it." : "Is this page useful?"}</Text>
+      {step === "ask" ? (
+        <View className="flex-row gap-2">
+          <Button className="flex-1" label="Yes" loading={busy} onPress={() => void send(true)} size="sm" variant="outline" />
+          <Button className="flex-1" disabled={busy} label="No" onPress={() => setStep("why")} size="sm" variant="outline" />
+        </View>
+      ) : null}
+      {step === "why" ? (
+        <>
+          <Input label="What was missing? (optional)" maxLength={500} multiline onChangeText={setReason} value={reason} />
+          <Button label="Send" loading={busy} onPress={() => void send(false)} size="sm" />
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 /** One chapter: the pictures first, then the words, in the chosen language. */
 export default function GuideChapterScreen() {
   const { chapter: id } = useLocalSearchParams<{ chapter: string }>();
@@ -66,6 +108,7 @@ export default function GuideChapterScreen() {
   const [lang, setLang] = useGuideLang();
   const g = guide.data?.guide;
   const c = g?.groups.flatMap((x) => x.chapters).find((x) => x.id === id);
+  const group = g?.groups.find((x) => x.chapters.some((chapter) => chapter.id === id));
   const ne = lang === "ne" && c ? g?.ne.chapters[c.id] : undefined;
   const header = <AppBar showBack title={ne?.title ?? c?.title ?? "Guide"} />;
 
@@ -147,6 +190,8 @@ export default function GuideChapterScreen() {
             </Text>
           </View>
         ) : null}
+
+        <PageUseful key={c.id} page={`/guide/${group?.slug}/${c.id}`} />
       </View>
     </Screen>
   );

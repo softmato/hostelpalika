@@ -35,6 +35,7 @@ import {
   type NotificationFilter,
   markAllNotificationsRead,
   markNotificationRead,
+  dismissNotification,
 } from "@/lib/notifications-api";
 import { notificationRoute } from "@/lib/push-link";
 import { setBadgeCount } from "@/lib/push-notifications";
@@ -667,9 +668,26 @@ function NotificationRow({
           </View>
 
           {notification.needsAction && !isNight ? (
-            <Text className="pt-0.5 font-semibold text-warning" variant="caption">
-              {expanded ? "Needs you · waiting on a decision" : "Needs you"}
-            </Text>
+            <View className="flex-row items-center justify-between gap-3 pt-0.5">
+              <Text className="font-semibold text-warning" variant="caption">
+                {expanded ? "Needs you · waiting on a decision" : "Needs you"}
+              </Text>
+              <Pressable
+                accessibilityLabel={`Dismiss ${notification.title}`}
+                accessibilityRole="button"
+                className="active:opacity-50"
+                hitSlop={12}
+                onPress={() =>
+                  void dismissNotification(notification.id).then(invalidateFeeds, (error: unknown) =>
+                    toastError("Could not dismiss it", readApiError(error)),
+                  )
+                }
+              >
+                <Text className="font-semibold text-muted-foreground" variant="caption">
+                  Dismiss
+                </Text>
+              </Pressable>
+            </View>
           ) : null}
 
           {isNight ? <NightPromptAnswer notification={notification} /> : null}

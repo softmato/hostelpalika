@@ -1,8 +1,10 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import type { PublicHostel } from "@/lib/public-api";
-import { refreshedSnapshots, savedSnapshot } from "@/lib/saved-hostels";
+import { updateSavedHostels } from "@/lib/account-api";
+import { listPublicHostels, type PublicHostel } from "@/lib/public-api";
+import { adoptAccountIds, refreshedSnapshots, savedSnapshot } from "@/lib/saved-hostels";
+import { store } from "@/store";
 import { refreshSaved, toggleSaved, unsaveHostel } from "@/store/slices/savedSlice";
 
 /**
@@ -14,9 +16,7 @@ import { refreshSaved, toggleSaved, unsaveHostel } from "@/store/slices/savedSli
  * had saved that hostel.
  *
  * There is deliberately **no toast**. A heart fills and the phone taps back;
- * a message per tap on a row of six cards is noise, and the "kept on this
- * device" caveat belongs on the section header where it is always visible rather
- * than in something that disappears.
+ * a message per tap on a row of six cards is noise.
  */
 export function useSavedHostels() {
   const dispatch = useAppDispatch();
@@ -24,10 +24,17 @@ export function useSavedHostels() {
 
   const ids = useMemo(() => new Set(items.map((item) => item.id)), [items]);
 
+  const signedIn = useAppSelector((state) => Boolean(state.auth.account));
+
   const toggle = useCallback(
-    (hostel: PublicHostel) => {      dispatch(toggleSaved(savedSnapshot(hostel)));
+    (hostel: PublicHostel) => {
+      // The heart moves at once; the account catches up, or `useSavedSync` does next time.
+      if (signedIn) {
+        void updateSavedHostels(ids.has(hostel.id) ? { remove: [hostel.id] } : { add: [hostel.id] }).catch(() => undefined);
+      }
+      dispatch(toggleSaved(savedSnapshot(hostel)));
     },
-    [dispatch],
+    [dispatch, ids, signedIn],
   );
 
   /**
@@ -41,9 +48,11 @@ export function useSavedHostels() {
    * to deleting it.
    */
   const remove = useCallback(
-    (id: string) => {      dispatch(unsaveHostel(id));
+    (id: string) => {
+      if (signedIn) void updateSavedHostels({ remove: [id] }).catch(() => undefined);
+      dispatch(unsaveHostel(id));
     },
-    [dispatch],
+    [dispatch, signedIn],
   );
 
   /**
@@ -65,4 +74,32 @@ export function useSavedHostels() {
   );
 
   return { ids, items, remove, sync, toggle };
+}
+
+/**
+ * Binds this phone's hearts to the account once per sign-in, then shows the
+ * account's list — the website's `syncSavedHostels`. Mounted once, at the root.
+ */
+export function useSavedSync() {
+  const dispatch = useAppDispatch();
+  const userId = useAppSelector((state) => state.auth.account?.id);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    let live = true;
+
+    void (async () => {
+      const ids = await updateSavedHostels({ add: store.getState().saved.items.map((item) => item.id) });
+      const known = new Set(store.getState().saved.items.map((item) => item.id));
+      // The public list is only fetched when the account has a heart this phone has never seen.
+      const hostels = ids.some((id) => !known.has(id)) ? await listPublicHostels() : [];
+
+      if (live) dispatch(refreshSaved(adoptAccountIds(store.getState().saved.items, ids, hostels)));
+    })().catch(() => undefined);
+
+    return () => {
+      live = false;
+    };
+  }, [dispatch, userId]);
 }

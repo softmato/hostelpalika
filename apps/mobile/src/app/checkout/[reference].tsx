@@ -1,3 +1,4 @@
+import { FONEPAY_SAME_PHONE } from "@hostel/shared/utils/fonepay-setup";
 import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { router, useLocalSearchParams } from "expo-router";
@@ -230,7 +231,7 @@ export default function CheckoutStatusScreen() {
         <View className="items-center gap-4 pt-1">
           <Card className="w-full items-center gap-3">
             <WalletMark name="FONEPAY" size={36} />
-            <Text variant="caption">Checkout by Fonepay</Text>
+            <Text variant="caption">{qr.banks.length > 0 ? "Checkout by Fonepay" : "Fonepay"}</Text>
             {/* Captured for "Save QR"; collapsable off so Android keeps a native view to snapshot. */}
             <View
               accessibilityLabel={`Fonepay QR for ${status.reference}`}
@@ -244,6 +245,9 @@ export default function CheckoutStatusScreen() {
             <Text className="text-center" variant="muted">
               Scan with any bank app or wallet. The amount is already in it.
             </Text>
+            {qr.banks.length === 0 ? (
+              <Text className="text-center" variant="caption">{FONEPAY_SAME_PHONE}</Text>
+            ) : null}
             {status.sandbox ? <Badge label="Test mode — no real money" tone="warning" /> : null}
           </Card>
 

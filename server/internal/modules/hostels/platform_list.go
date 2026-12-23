@@ -17,7 +17,9 @@ import (
 //
 //   - stage is hostel-approval-rules.ts: pending = awaiting our decision, owner =
 //     still with the owner (KYC unsent or sent back, an older draft never
-//     submitted or asked for more), approved (published too), rejected.
+//     submitted or asked for more), approved (published too), rejected. Support
+//     adds live = approved or published and not suspended, and suspended = by
+//     status or by a plan suspension that has started, its grace days included.
 //   - billable is Subscriptions: approved, published or suspended main hostels.
 //   - plan is a Subscriptions tab, read from the hostel's plan as it stands
 //     (standingOf on that page), only with billable.
@@ -41,6 +43,7 @@ type listResult struct {
 	IDs      []bson.ObjectID
 	Total    int
 	Stages   map[string]int
+	Access   map[string]int
 	Plans    map[string]int
 	Cities   []string
 	Branches map[bson.ObjectID]int
@@ -104,7 +107,21 @@ func planTabExpr(now time.Time) bson.D {
 	}}, {Key: "default", Value: "attention"}}}}
 }
 
-// suspendedNow is Suspension.Stage(now) != "": started, with a grace end.
+// suspendedExpr is Suspension.Stage(now) != "": started, with a grace end.
+func suspendedExpr(now time.Time) bson.D {
+	return bson.D{{Key: "$and", Value: bson.A{isDate("$suspension.startedAt"), isDate("$suspension.graceEndsAt"),
+		bson.D{{Key: "$lte", Value: bson.A{"$suspension.startedAt", now}}}}}}
+}
+
+// accessExpr is live / suspended, read after $_stage.
+func accessExpr(now time.Time) bson.D {
+	return bson.D{{Key: "$switch", Value: bson.D{{Key: "branches", Value: bson.A{
+		bson.D{{Key: "case", Value: bson.D{{Key: "$or", Value: bson.A{eq("$status", "SUSPENDED"), suspendedExpr(now)}}}}, {Key: "then", Value: "suspended"}},
+		bson.D{{Key: "case", Value: eq("$_stage", "approved")}, {Key: "then", Value: "live"}},
+	}}, {Key: "default", Value: "other"}}}}
+}
+
+// suspendedQuery is suspendedExpr as a $match.
 func suspendedQuery(now time.Time) bson.D {
 	return bson.D{{Key: "suspension.startedAt", Value: bson.D{{Key: "$lte", Value: now}}}, {Key: "suspension.graceEndsAt", Value: bson.D{{Key: "$type", Value: "date"}}}}
 }
@@ -140,10 +157,15 @@ func (f listFilter) pipeline() bson.A {
 				bson.D{{Key: "$project", Value: bson.D{{Key: "_id", Value: 0}, {Key: "status", Value: 1}}}},
 			}}, {Key: "as", Value: "_app"}}}},
 		bson.D{{Key: "$addFields", Value: bson.D{{Key: "_stage", Value: stageExpr()}}}},
+		bson.D{{Key: "$addFields", Value: bson.D{{Key: "_access", Value: accessExpr(f.Now)}}}},
 	}
 	narrow := bson.D{}
 	if f.Stage != nil {
-		narrow = append(narrow, bson.E{Key: "_stage", Value: *f.Stage})
+		field := "_stage"
+		if *f.Stage == "live" || *f.Stage == "suspended" {
+			field = "_access"
+		}
+		narrow = append(narrow, bson.E{Key: field, Value: *f.Stage})
 	}
 	if f.City != nil && *f.City != "" {
 		narrow = append(narrow, bson.E{Key: "location.city", Value: *f.City})
@@ -151,6 +173,7 @@ func (f listFilter) pipeline() bson.A {
 	searchIn := []string{"name", "slug", "location.area", "location.city"}
 	facets := bson.D{
 		{Key: "stages", Value: bson.A{bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$_stage"}, {Key: "n", Value: bson.D{{Key: "$sum", Value: 1}}}}}}}},
+		{Key: "access", Value: bson.A{bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$_access"}, {Key: "n", Value: bson.D{{Key: "$sum", Value: 1}}}}}}}},
 		{Key: "cities", Value: bson.A{bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$location.city"}}}}}},
 	}
 	if f.Billable {
@@ -159,8 +182,7 @@ func (f listFilter) pipeline() bson.A {
 			bson.D{{Key: "$addFields", Value: bson.D{{Key: "_plan", Value: bson.D{{Key: "$first", Value: "$_plan"}}}}}},
 			bson.D{{Key: "$addFields", Value: bson.D{
 				{Key: "_tab", Value: planTabExpr(f.Now)},
-				{Key: "_suspended", Value: bson.D{{Key: "$and", Value: bson.A{isDate("$suspension.startedAt"), isDate("$suspension.graceEndsAt"),
-					bson.D{{Key: "$lte", Value: bson.A{"$suspension.startedAt", f.Now}}}}}}},
+				{Key: "_suspended", Value: suspendedExpr(f.Now)},
 				// An ACTIVE paid period that runs out within the fortnight.
 				{Key: "_expiring", Value: bson.D{{Key: "$and", Value: bson.A{
 					eq("$_plan.status", "ACTIVE"), bson.D{{Key: "$ne", Value: bson.A{"$_plan.lifetime", true}}},
@@ -215,11 +237,13 @@ func (p *Platform) runList(ctx context.Context, f listFilter) (*listResult, erro
 	if err != nil {
 		return nil, err
 	}
+	type tally []struct {
+		ID string `bson:"_id"`
+		N  int    `bson:"n"`
+	}
 	var out []struct {
-		Stages []struct {
-			ID string `bson:"_id"`
-			N  int    `bson:"n"`
-		} `bson:"stages"`
+		Stages tally `bson:"stages"`
+		Access tally `bson:"access"`
 		Cities []struct {
 			ID *string `bson:"_id"`
 		} `bson:"cities"`
@@ -234,13 +258,16 @@ func (p *Platform) runList(ctx context.Context, f listFilter) (*listResult, erro
 	if err := cur.All(ctx, &out); err != nil {
 		return nil, err
 	}
-	res := &listResult{Stages: map[string]int{}, Cities: []string{}, Branches: map[bson.ObjectID]int{}}
+	res := &listResult{Stages: map[string]int{}, Access: map[string]int{}, Cities: []string{}, Branches: map[bson.ObjectID]int{}}
 	if len(out) == 0 {
 		return res, nil
 	}
 	o := out[0]
 	for _, s := range o.Stages {
 		res.Stages[s.ID] += s.N
+	}
+	for _, a := range o.Access {
+		res.Access[a.ID] += a.N
 	}
 	for _, c := range o.Cities {
 		if c.ID != nil && *c.ID != "" {
@@ -340,8 +367,9 @@ func (r *listResult) countsMap() ordered.Map {
 	for _, n := range r.Stages {
 		all += n
 	}
-	return ordered.Map{{Key: "all", Value: all}, {Key: "approved", Value: r.Stages["approved"]}, {Key: "owner", Value: r.Stages["owner"]},
-		{Key: "pending", Value: r.Stages["pending"]}, {Key: "rejected", Value: r.Stages["rejected"]}}
+	return ordered.Map{{Key: "all", Value: all}, {Key: "approved", Value: r.Stages["approved"]}, {Key: "live", Value: r.Access["live"]},
+		{Key: "owner", Value: r.Stages["owner"]}, {Key: "pending", Value: r.Stages["pending"]}, {Key: "rejected", Value: r.Stages["rejected"]},
+		{Key: "suspended", Value: r.Access["suspended"]}}
 }
 
 func (r *listResult) plansMap() ordered.Map {

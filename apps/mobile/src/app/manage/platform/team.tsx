@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Linking, View } from "react-native";
 
 import { Figures, Quiet, Rows, Section, TintRow } from "@/components/platform-ui";
+import { RecordSheet } from "@/components/shape-editor";
 import { AppBar } from "@/components/ui/app-bar";
 import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ import { readApiError } from "@/lib/api-contract";
 import { openConfirm } from "@/lib/confirm";
 import { formatMoney } from "@/lib/format";
 import { cancelTeamInvite, getTeam, inviteTeamMember, setTeamMemberActive, statusLabel, type TeamMember } from "@/lib/platform-admin-api";
+import { getTeamWallets, payTeamMember, saveOperations, type TeamWallet } from "@/lib/platform-owner-api";
+import type { ShapeSpec } from "@/lib/shape";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
@@ -27,6 +30,30 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * they registered with what is still owed. Cash stays its own figure: a QR
  * payment never touched the agent.
  */
+const PAYOUT_SPEC: ShapeSpec = {
+  fields: {
+    amount: { label: "Amount (Rs)" },
+    method: {
+      options: [
+        { label: "eSewa", value: "ESEWA" },
+        { label: "Khalti", value: "KHALTI" },
+        { label: "Bank", value: "BANK" },
+        { label: "Cash", value: "CASH" },
+        { label: "Other", value: "OTHER" },
+      ],
+    },
+    reference: { hint: "Transaction id, if any." },
+    note: { hint: "Optional." },
+  },
+};
+
+const RATES_SPEC: ShapeSpec = {
+  fields: {
+    teamCommissionPercent: { hint: "% of a hostel's first plan.", label: "Share" },
+    teamSetupFee: { label: "Setup fee (Rs)" },
+  },
+};
+
 export default function TeamScreen() {
   const dates = useDates();
   const team = useResource(getTeam, { cacheKey: "platform:team" });
@@ -37,6 +64,9 @@ export default function TeamScreen() {
   const [busy, setBusy] = useState(false);
 
   const members = team.data?.members ?? [];
+  const wallets = useResource(getTeamWallets, { cacheKey: "platform:team:wallets" });
+  const [paying, setPaying] = useState<TeamWallet | null>(null);
+  const [rates, setRates] = useState(false);
   const registrations = team.data?.registrations ?? [];
   const outstanding = registrations.reduce((sum, row) => sum + row.outstanding, 0);
   const cash = members.reduce((sum, row) => sum + row.cashCollected, 0);
@@ -153,6 +183,28 @@ export default function TeamScreen() {
             </Section>
           ) : null}
 
+          {wallets.data ? (
+            <Section action={<Button label="Edit" onPress={() => setRates(true)} size="sm" variant="ghost" />} title="Commission">
+              <View>
+                <FactRow label="Share of a first plan" value={`${wallets.data.ratePercent}%`} />
+                <FactRow label="Setup fee" value={formatMoney(wallets.data.setupFee)} />
+              </View>
+              <Rows>
+                {wallets.data.wallets.map((row) => (
+                  <TintRow
+                    icon="wallet"
+                    key={row.agentId}
+                    onPress={row.balance > 0 ? () => setPaying(row) : undefined}
+                    subtitle={`Earned ${formatMoney(row.earned)} · paid ${formatMoney(row.paidOut)}`}
+                    title={row.name}
+                    tone={row.balance > 0 ? "warning" : "success"}
+                    value={row.balance > 0 ? `Pay ${formatMoney(row.balance)}` : "Settled"}
+                  />
+                ))}
+              </Rows>
+            </Section>
+          ) : null}
+
           <Section count={registrations.length} title="Hostels they registered">
             {registrations.length === 0 ? (
               <Quiet tone="neutral">None yet.</Quiet>
@@ -209,6 +261,32 @@ export default function TeamScreen() {
           </View>
         ) : null}
       </Sheet>
+
+      <RecordSheet
+        key={paying?.agentId ?? "none"}
+        note="Records money you already sent them."
+        onClose={() => setPaying(null)}
+        onSave={async (next) => {
+          if (paying) await payTeamMember(paying.agentId, next);
+          wallets.refresh();
+        }}
+        open={paying !== null}
+        record={{ amount: paying?.balance ?? 0, method: "ESEWA", note: "", reference: "" }}
+        saveLabel="Record payout"
+        spec={PAYOUT_SPEC}
+        title={paying ? `Paid ${paying.name}` : ""}
+      />
+      <RecordSheet
+        onClose={() => setRates(false)}
+        onSave={async (next) => {
+          await saveOperations(next);
+          wallets.refresh();
+        }}
+        open={rates}
+        record={{ teamCommissionPercent: wallets.data?.ratePercent ?? 0, teamSetupFee: wallets.data?.setupFee ?? 0 }}
+        spec={RATES_SPEC}
+        title="Commission"
+      />
 
       <Sheet onClose={() => setInviting(false)} open={inviting} title="Invite an agent">
         <View className="gap-4 pb-2">

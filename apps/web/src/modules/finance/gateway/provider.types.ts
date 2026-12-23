@@ -23,7 +23,15 @@
 
 export type { GatewayProviderName } from "@hostel/db/models/HostelPaymentProfile";
 
+import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import type { GatewayProviderName } from "@hostel/db/models/HostelPaymentProfile";
+
+/**
+ * The provider refused an attempt's number because it already made that payment: a
+ * request we gave up on (a timeout) that reached it all the same. The same number
+ * is refused for ever, so `createPaymentIntent` moves on to the next one.
+ */
+export class ProviderNumberTakenError extends FinanceServiceError {}
 
 /** Resolved per hostel and provider by `secret-store.ts`. Never logged, never serialised. */
 export type GatewayCredentials = {

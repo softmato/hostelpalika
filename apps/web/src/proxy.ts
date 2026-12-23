@@ -63,12 +63,16 @@ function redirectHome(request: NextRequest) {
   return NextResponse.redirect(homeUrl);
 }
 
-/** The hostel workspace this navigation was made from, on this site only. */
+/**
+ * The hostel workspace this navigation was made from, on this site only. The
+ * site is the `Host` the browser asked for: in a container `nextUrl.host` is the
+ * address Next listens on (`0.0.0.0:3000`), so no link ever matched it.
+ */
 function workspaceOfReferer(request: NextRequest) {
   try {
     const from = new URL(request.headers.get("referer") ?? "");
 
-    return from.host === request.nextUrl.host && isHostelWorkspacePath(from.pathname)
+    return from.host === (request.headers.get("host") ?? request.nextUrl.host) && isHostelWorkspacePath(from.pathname)
       ? from.pathname.split("/")[1]
       : null;
   } catch {

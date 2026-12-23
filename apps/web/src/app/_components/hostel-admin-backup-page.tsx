@@ -12,6 +12,7 @@ import { downloadFile } from "@/lib/downloads/downloader";
 import { usePortalResource } from "@/lib/portal-query";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { Message } from "./core-portal-shared";
+import { BackupKitButton, RestoreDialog } from "./hostel-admin-backup-kit";
 
 const ENDPOINT = "/api/v1/hostel-admin/backup";
 
@@ -22,7 +23,9 @@ type Run = {
   error: string | null;
   fileName: string | null;
   id: string;
+  keyFingerprint: string | null;
   onDrive: boolean;
+  sha512: string | null;
   status: "OK" | "FAILED";
 };
 
@@ -34,6 +37,7 @@ type Overview = {
     ready: boolean;
     status: "NOT_CONNECTED" | "CONNECTED" | "REVOKED" | "QUOTA_FULL" | "ERROR";
   };
+  hostelId: string;
   key: { fingerprint: string | null; kitConfirmedAt: string | null } | null;
   runs: Run[];
 };
@@ -52,13 +56,14 @@ const megabytes = (bytes: number | null) => (bytes ? `${(bytes / 1_048_576).toFi
 
 /**
  * Backup to the owner's Google Drive (docs/FIELD_REVIEW_2026_10_27.md I6). Owner
- * only — the route refuses wardens. The recovery key is made and kept on the
- * owner's phone, so setting it up and restoring happen in the app; this page
- * shows the facts, connects Drive, and downloads the encrypted files.
+ * only — the route refuses wardens. The recovery key is made in this browser or
+ * in the app and never sent to us; a browser keeps no copy, so restoring here
+ * asks for the kit's code (`lib/backup-kit.ts`).
  */
 export const HostelAdminBackupPageContent = memo(function HostelAdminBackupPageContent() {
   const [message, setMessage] = useState("");
   const [running, setRunning] = useState(false);
+  const [restoring, setRestoring] = useState<Run | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const resource = usePortalResource<Overview>(ENDPOINT, { errorMessage: "Could not load this page." });
   const data = resource.data;
@@ -122,6 +127,7 @@ export const HostelAdminBackupPageContent = memo(function HostelAdminBackupPageC
   return (
     <div className="mx-auto max-w-[880px] space-y-5">
       {confirmDialog}
+      {restoring && data ? <RestoreDialog hostelId={data.hostelId} onClose={() => setRestoring(null)} run={restoring} /> : null}
       <PortalPageHeader description="An encrypted copy of your hostel in your own Google Drive." title="Backup" />
       <Message value={message || resource.message} />
       {resource.state === "loading" ? <LoadingRows /> : null}
@@ -149,11 +155,12 @@ export const HostelAdminBackupPageContent = memo(function HostelAdminBackupPageC
             <Fact label="Google Drive" value={data.drive.email ? `${DRIVE_WORDS[data.drive.status]} · ${data.drive.email}` : DRIVE_WORDS[data.drive.status]} />
             <Fact
               label="Recovery key"
-              value={!data.key ? "Set it up in the app" : data.key.kitConfirmedAt ? `Kit saved · ${data.key.fingerprint}` : `Kit not saved · ${data.key.fingerprint}`}
+              value={!data.key ? "Not set up" : data.key.kitConfirmedAt ? `Kit saved · ${data.key.fingerprint}` : `Kit not saved · ${data.key.fingerprint}`}
             />
             {data.drive.error ? <Fact label="Drive said" value={data.drive.error} /> : null}
           </dl>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <BackupKitButton hasKey={Boolean(data.key)} onSaved={resource.refreshAsync} />
             {connected ? (
               <Button className="h-10 rounded-xl" onClick={() => void disconnect()} type="button" variant="outline">
                 Disconnect Drive
@@ -202,6 +209,11 @@ export const HostelAdminBackupPageContent = memo(function HostelAdminBackupPageC
                   >
                     <Download className="size-4" />
                     Download
+                  </Button>
+                ) : null}
+                {run.status === "OK" && run.onDrive ? (
+                  <Button className="h-9 rounded-xl" onClick={() => setRestoring(run)} type="button" variant="outline">
+                    Restore
                   </Button>
                 ) : null}
               </div>

@@ -54,3 +54,8 @@ export async function getGuide() {
 }
 
 export const GUIDE_ROLES: readonly Role[] = ["owner", "warden", "resident", "guardian", "cook"];
+
+/** One vote on one page, filed under the web's own path so both are counted together. */
+export async function sendGuideVote(input: { helpful: boolean; page: string; reason?: string }) {
+  await api.post("/guide/feedback", input);
+}

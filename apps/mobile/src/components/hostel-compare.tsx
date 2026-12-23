@@ -5,6 +5,8 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
+import { HostelMatches } from "@/components/hostel-matches";
+import { TalkToExpert } from "@/components/talk-to-expert";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Screen } from "@/components/ui/screen";
@@ -265,6 +267,11 @@ export function HostelCompare({
             </View>
           </View>
         </ScrollView>
+
+        <View className="gap-5 px-5">
+          <HostelMatches />
+          <TalkToExpert />
+        </View>
 
         <Text className="px-5 pb-2" variant="caption">
           Information is published by each hostel and updated regularly.

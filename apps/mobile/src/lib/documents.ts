@@ -674,6 +674,30 @@ export async function downloadToDevice({
  * Kept separate from the writing so the failure — a string that is not a data
  * URL at all — is reported before a cache folder is made for it.
  */
+/** Saves a CSV this phone built itself — a list already on screen, so nothing is fetched. */
+export async function saveCsvToDevice({ csv, fileName, label }: { csv: string; fileName: string; label: string }) {
+  const id = beginDownload(label);
+
+  try {
+    const folder = new Directory(Paths.cache, FOLDER);
+
+    if (!folder.exists) folder.create({ intermediates: true });
+
+    const safe = safeFileName(fileName);
+    const target = new File(folder, `${safe}.csv`);
+
+    if (target.exists) target.delete();
+    target.create();
+    target.write(csv);
+
+    updateUpload(id, { fraction: 1, stage: "verifying" });
+    await placeOnDevice({ extension: "csv", id, mimeType: "text/csv", safe, title: "Saved", uri: target.uri });
+  } catch (error) {
+    finishUpload(id, { error: error instanceof Error ? error.message : "It could not be saved." });
+    throw error;
+  }
+}
+
 function readDataUrl(dataUrl: string) {
   const match = /^data:(image\/([a-z0-9.+-]+));base64,(.+)$/i.exec(dataUrl.trim());
 

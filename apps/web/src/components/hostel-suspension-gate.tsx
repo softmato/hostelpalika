@@ -205,7 +205,7 @@ export function HostelSuspendedScreen({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex overflow-y-auto bg-black/20 p-4 backdrop-blur-md dark:bg-black/45">
+    <div className="fixed inset-0 top-(--support-bar,0px) z-[100] flex overflow-y-auto bg-black/20 p-4 backdrop-blur-md dark:bg-black/45">
       <div
         aria-describedby="hostel-suspended-message"
         aria-labelledby="hostel-suspended-title"

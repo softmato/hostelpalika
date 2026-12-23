@@ -63,3 +63,45 @@ export async function requestAccountDeletion(reason: string) {
 
   return { data: unwrap(response), message: response.data.message };
 }
+
+/* ── Access logins — `/users/temporary-credentials` ─────────────────────── */
+
+/** A second username and password that opens this same account until it expires. */
+export type AccessLogin = {
+  createdAt: string | null;
+  expiresAt: string;
+  id: string;
+  label: string;
+  lastUsedAt: string | null;
+  status: "ACTIVE" | "EXPIRED" | "REVOKED";
+  useCount: number;
+  username: string;
+};
+
+export async function listAccessLogins() {
+  return unwrap(
+    await api.get<ApiEnvelope<{ credentials: AccessLogin[]; limit: number }>>("/users/temporary-credentials"),
+  );
+}
+
+/** `expiresInHours: 0` never expires (hostel owner only). The password comes back once, here. */
+export async function createAccessLogin(input: {
+  expiresInHours: number;
+  label?: string;
+  password?: string;
+  username: string;
+}) {
+  return unwrap(
+    await api.post<ApiEnvelope<{ credential: AccessLogin; password: string }>>("/users/temporary-credentials", input),
+  );
+}
+
+/** Signs out anyone using it, at once. */
+export async function revokeAccessLogin(id: string) {
+  await api.delete(`/users/temporary-credentials/${encodeURIComponent(id)}`);
+}
+
+/** The account's hearted hostels. Adds and removes in one call; answers with the whole list of ids. */
+export async function updateSavedHostels(input: { add?: string[]; remove?: string[] }) {
+  return unwrap(await api.post<ApiEnvelope<{ ids: string[] }>>("/account/saved-hostels", input)).ids;
+}

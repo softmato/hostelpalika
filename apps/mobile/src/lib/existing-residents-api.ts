@@ -10,6 +10,9 @@ import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
 
 const BASE = "/hostel-admin/residents/existing";
 
+/** An agent fills the same list for a hostel they filed, before its owner signs in. */
+const base = (team?: string) => (team ? `/team/hostels/${team}/existing-residents` : BASE);
+
 export type ExistingRow = {
   /** Still owed: one joining bill when the list is added. Left out when 0. */
   admissionDue?: number;
@@ -83,40 +86,40 @@ export type ExistingResidentsView = {
 /** A row as the screen sends it: no `residentId`, and no `id` until the server gave one. */
 export type ExistingRowInput = Omit<ExistingRow, "id" | "residentId"> & { id?: string };
 
-export async function getExistingResidents() {
-  return unwrap(await api.get<ApiEnvelope<ExistingResidentsView>>(BASE));
+export async function getExistingResidents(team?: string) {
+  return unwrap(await api.get<ApiEnvelope<ExistingResidentsView>>(base(team)));
 }
 
-export async function saveExistingResidents(rows: ExistingRowInput[]) {
-  return unwrap(await api.put<ApiEnvelope<ExistingResidentsView>>(BASE, { rows }));
+export async function saveExistingResidents(rows: ExistingRowInput[], team?: string) {
+  return unwrap(await api.put<ApiEnvelope<ExistingResidentsView>>(base(team), { rows }));
 }
 
 export async function uploadExistingResidentsFile(input: {
   contentBase64: string;
   fileName: string;
-}) {
+}, team?: string) {
   return unwrap(
     await api.post<ApiEnvelope<{ notes: string[]; read: number; view: ExistingResidentsView }>>(
-      `${BASE}/file`,
+      `${base(team)}/file`,
       input,
     ),
   );
 }
 
-export async function addExistingResidents() {
+export async function addExistingResidents(team?: string) {
   return unwrap(
     await api.post<ApiEnvelope<{ result: ExistingAddResult; view: ExistingResidentsView }>>(
-      `${BASE}/add`,
+      `${base(team)}/add`,
     ),
   );
 }
 
-export async function clearExistingResidents() {
-  return unwrap(await api.delete<ApiEnvelope<ExistingResidentsView>>(BASE));
+export async function clearExistingResidents(team?: string) {
+  return unwrap(await api.delete<ApiEnvelope<ExistingResidentsView>>(base(team)));
 }
 
-export function existingResidentsTemplateUrl() {
-  return `${API_BASE_URL}/api/v1${BASE}/template`;
+export function existingResidentsTemplateUrl(team?: string) {
+  return `${API_BASE_URL}/api/v1${base(team)}/template`;
 }
 
 /** One scanned person who already lived here, added off the intake's bed step. */

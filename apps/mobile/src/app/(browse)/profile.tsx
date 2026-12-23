@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
-import { readableRole } from "@/constants/roles";
+import { readableRole, ROLE } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
@@ -180,6 +180,11 @@ export default function BrowseProfileScreen() {
         ) : null}
 
         <MenuGroups>
+          {account?.role === ROLE.CREATOR ? (
+            <MenuGroup title="Creator">
+              <MenuRow icon="wallet" onPress={() => router.push("/creator" as never)} title="My earnings" />
+            </MenuGroup>
+          ) : null}
           <MenuGroup>
             {/* Device-local, so it works signed out. `/saved` is the list and nothing else. */}
             <MenuRow
@@ -212,6 +217,13 @@ export default function BrowseProfileScreen() {
               icon="chatbubbles"
               onPress={() => router.push("/contact")}
               title="Contact"
+              tone="neutral"
+            />
+            {account ? null : <MenuRow icon="megaphone" onPress={() => router.push("/creators/join" as never)} title="Become a creator" tone="neutral" />}
+            <MenuRow
+              icon="receipt"
+              onPress={() => router.push("/verify-receipt")}
+              title="Check a receipt"
               tone="neutral"
             />
             <MenuRow

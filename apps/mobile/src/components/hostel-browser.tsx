@@ -31,7 +31,8 @@ import {
   type PublicHostel,
   ROOM_TYPES,
 } from "@/lib/public-api";
-import { COMPARE_MAX, COMPARE_MIN } from "@/lib/public-api";
+import { COMPARE_MAX, COMPARE_MIN, understandSearch } from "@/lib/public-api";
+import { TalkToExpert } from "@/components/talk-to-expert";
 import { publicQuery } from "@/lib/public-queries";
 import { toastInfo } from "@/lib/toast";
 
@@ -223,6 +224,27 @@ export function HostelBrowser({
    * press reads as broken. One request per pause rather than per letter, and a
    * lone letter waits for a second — it matches nearly everything.
    */
+  /*
+   * A sentence that was read into filters ("girls hostel near KU under 10k").
+   * While the field still says it, the pause below must not put the words back
+   * as a text search; once it changes, the filters it brought go with it.
+   */
+  const understood = useRef<string | null>(null);
+
+  const readSentence = useCallback(async (sentence: string) => {
+    // One word is a name or a place: the plain text search already has it.
+    if (!/\s/.test(sentence)) return;
+
+    try {
+      const read = await understandSearch(sentence);
+
+      understood.current = sentence;
+      setFilters(read);
+    } catch {
+      // Slow or offline: the plain text search stands.
+    }
+  }, []);
+
   useEffect(() => {
     const typed = search.trim();
 
@@ -231,6 +253,14 @@ export function HostelBrowser({
     }
 
     const timer = setTimeout(() => {
+      if (understood.current === typed) return;
+
+      if (understood.current !== null) {
+        understood.current = null;
+        setFilters({ q: typed || undefined });
+        return;
+      }
+
       setFilters((current) =>
         (current.q ?? "") === typed ? current : { ...current, q: typed || undefined },
       );
@@ -242,6 +272,11 @@ export function HostelBrowser({
   const nearby = useNearby();
   const saved = useSavedHostels();
   const own = useOwnScroll(insideTabs);
+
+  // Home's field hands its words over as `?q=`: the same reading as pressing Enter here.
+  useEffect(() => {
+    if (q) void Promise.resolve(q.trim()).then(readSentence);
+  }, [q, readSentence]);
 
   // Keyed on the param alone: `enable` asks for location, once per arrival.
   useEffect(() => {
@@ -380,9 +415,10 @@ export function HostelBrowser({
           <TextInput
             className="h-full flex-1 text-base text-foreground"
             onChangeText={setSearch}
-            onSubmitEditing={() =>
-              setFilters((current) => ({ ...current, q: search.trim() || undefined }))
-            }
+            onSubmitEditing={() => {
+              setFilters((current) => ({ ...current, q: search.trim() || undefined }));
+              void readSentence(search.trim());
+            }}
             placeholder="Hostel, area or city"
             placeholderTextColor={colors.mutedForeground}
             returnKeyType="search"
@@ -506,9 +542,10 @@ export function HostelBrowser({
             ) : (
               <EmptyState
                 action={
-                  narrowed ? (
-                    <Button label="Clear filters" onPress={clearAll} variant="outline" />
-                  ) : undefined
+                  <View className="gap-2">
+                    {narrowed ? <Button label="Clear filters" onPress={clearAll} variant="outline" /> : null}
+                    <TalkToExpert />
+                  </View>
                 }
                 description={
                   city && returned.length > 0

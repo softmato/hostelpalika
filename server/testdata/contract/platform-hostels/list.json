@@ -2103,9 +2103,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -2114,7 +2116,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list archived only",
@@ -2650,9 +2653,11 @@
           "counts": {
             "all": 6,
             "approved": 2,
+            "live": 2,
             "owner": 4,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 0
           },
           "cities": [
             "Kathmandu"
@@ -2660,7 +2665,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list pending",
@@ -3105,9 +3111,11 @@
           "counts": {
             "all": 4,
             "approved": 0,
+            "live": 0,
             "owner": 1,
             "pending": 3,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 0
           },
           "cities": [
             "Kathmandu"
@@ -3115,7 +3123,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list bad status",
@@ -3455,9 +3464,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -3466,7 +3477,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list stage pending",
@@ -3810,9 +3822,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -3821,7 +3835,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list stage owner",
@@ -4591,9 +4606,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -4602,7 +4619,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list stage approved page two",
@@ -4905,9 +4923,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -4916,7 +4936,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list stage rejected",
@@ -5050,9 +5071,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -5061,7 +5084,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list search across name area city",
@@ -5571,9 +5595,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -5582,7 +5608,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list search is literal",
@@ -5614,9 +5641,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -5625,7 +5654,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list city",
@@ -5759,9 +5789,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -5770,7 +5802,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list stage with search and city",
@@ -6008,9 +6041,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -6019,7 +6054,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list bad stage",
@@ -6044,19 +6080,20 @@
           "formErrors": [],
           "fieldErrors": {
             "stage": [
-              "Invalid option: expected one of \"pending\"|\"owner\"|\"approved\"|\"rejected\""
+              "Invalid option: expected one of \"pending\"|\"owner\"|\"approved\"|\"rejected\"|\"live\"|\"suspended\""
             ]
           },
           "issues": [
             {
-              "message": "Invalid option: expected one of \"pending\"|\"owner\"|\"approved\"|\"rejected\"",
+              "message": "Invalid option: expected one of \"pending\"|\"owner\"|\"approved\"|\"rejected\"|\"live\"|\"suspended\"",
               "path": "stage"
             }
           ]
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list search too long",
@@ -6872,9 +6909,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -6891,7 +6930,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list billable attention",
@@ -7026,9 +7066,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -7045,7 +7087,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list billable free",
@@ -7180,9 +7223,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -7199,7 +7244,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list billable active page two",
@@ -7334,9 +7380,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -7353,7 +7401,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list billable suspended",
@@ -7466,9 +7515,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -7485,7 +7536,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list billable no plan",
@@ -7754,9 +7806,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -7773,7 +7827,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list billable search plan name",
@@ -8112,9 +8167,11 @@
           "counts": {
             "all": 7,
             "approved": 6,
+            "live": 6,
             "owner": 1,
             "pending": 0,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -8131,7 +8188,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list plan without billable is ignored",
@@ -8481,9 +8539,11 @@
           "counts": {
             "all": 20,
             "approved": 8,
+            "live": 8,
             "owner": 8,
             "pending": 3,
-            "rejected": 1
+            "rejected": 1,
+            "suspended": 1
           },
           "cities": [
             "Kathmandu",
@@ -8492,7 +8552,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "list bad plan",

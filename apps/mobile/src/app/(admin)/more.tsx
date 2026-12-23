@@ -7,6 +7,7 @@ import { AppRows, MenuGroup, MenuGroups, MenuProfile, MenuRow, MenuSearch, type 
 import { AdminSearchBar } from "@/components/admin-search-bar";
 import { NotificationBell } from "@/components/notification-bell";
 import { SupportContact } from "@/components/support-contact";
+import { SupportStrip } from "@/components/support-strip";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { type GlyphName } from "@/components/ui/glyph";
@@ -108,6 +109,7 @@ function BranchAdminMoreScreen() {
       refreshing={hostel.refreshing}
       scroll
     >
+      <SupportStrip />
       <MenuSearch query={search}>
         <MenuProfile
           avatar={<Avatar name={hostel.data?.name ?? account?.name} size="xl" />}

@@ -85,10 +85,13 @@ function JobCard({
   accepting,
   job,
   onAccept,
+  onStatus,
 }: {
   accepting?: boolean;
   job: ProviderJob;
   onAccept?: () => void;
+  /** Given for the provider's own open jobs: they called, or they finished. */
+  onStatus?: (status: "COMPLETED" | "CONTACTED") => void;
 }) {
   const where = [job.location, job.hostelArea, job.hostelCity].filter(Boolean).join(" · ");
   const urgent = job.priority === "URGENT" || job.priority === "HIGH";
@@ -144,6 +147,18 @@ function JobCard({
             Accept job
           </RoleButton>
         ) : null}
+        {onStatus ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            {job.status === "PENDING" ? (
+              <RoleButton className="h-9 px-4" disabled={accepting} onClick={() => onStatus("CONTACTED")} tone="team" variant="outline">
+                I called them
+              </RoleButton>
+            ) : null}
+            <RoleButton className="h-9 px-4" disabled={accepting} onClick={() => onStatus("COMPLETED")} tone="team">
+              Work done
+            </RoleButton>
+          </div>
+        ) : null}
       </div>
     </article>
   );
@@ -183,16 +198,18 @@ export function ProviderJobsPage() {
     };
   }, []);
 
-  async function accept(jobId: string) {
+  async function act(jobId: string, status?: "COMPLETED" | "CONTACTED") {
     setAccepting(jobId);
     setAcceptError("");
 
     try {
-      await browserApi(`/api/v1/public/service-providers/me/jobs/${jobId}/accept`, {
-        method: "POST",
-      });
+      const url = `/api/v1/public/service-providers/me/jobs/${jobId}`;
+
+      await (status
+        ? browserApi(url, { body: JSON.stringify({ status }), method: "PATCH" })
+        : browserApi(`${url}/accept`, { method: "POST" }));
     } catch (error) {
-      setAcceptError(error instanceof Error ? error.message : "That job could not be accepted.");
+      setAcceptError(error instanceof Error ? error.message : "That did not save. Try again.");
     }
 
     // Either way the board has moved: reload so the phone number arrives, or
@@ -285,7 +302,8 @@ export function ProviderJobsPage() {
                         accepting={accepting === job.id}
                         job={job}
                         key={job.id}
-                        onAccept={section.accept ? () => void accept(job.id) : undefined}
+                        onAccept={section.accept ? () => void act(job.id) : undefined}
+                        onStatus={section.show === "OPEN" ? (status) => void act(job.id, status) : undefined}
                       />
                     ))}
                   </div>

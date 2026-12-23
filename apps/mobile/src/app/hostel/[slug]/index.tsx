@@ -1,7 +1,7 @@
 import { bedsLabel, roomTypeLabel } from "@hostel/constants/room-types";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Linking,
   Pressable,
@@ -27,7 +27,9 @@ import { StackedThumb } from "@/components/ui/stacked-thumb";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
+import { countHostelView, getHostelReviews, type PublicReview, type PublicReviews } from "@/lib/public-api";
 import { API_BASE_URL } from "@/lib/api";
 import { SITE_URL } from "@/lib/site-url";
 import { type BookingAvailability, getBookingAvailability } from "@/lib/booking-api";
@@ -87,7 +89,17 @@ export default function HostelDetailScreen() {
     { cacheKey: `booking-availability:${slug}` },
   );
 
+  // No reviews yet is the normal case, and a failed read draws nothing.
+  const reviews = useResource<PublicReviews>(
+    useCallback(() => getHostelReviews(slug), [slug]),
+    { cacheKey: `public-hostel-reviews:${slug}` },
+  );
+
   const data = hostel.data;
+
+  useEffect(() => {
+    countHostelView(slug);
+  }, [slug]);
 
   /**
    * Hand the hostel to whatever the phone can share with.
@@ -317,11 +329,88 @@ export default function HostelDetailScreen() {
           </View>
         ) : null}
 
+        {reviews.data?.reviews.length ? <Reviews data={reviews.data} /> : null}
+
         <LocationBlock hostel={data} />
 
         <HostelFacts hostel={data} />
       </View>
     </Screen>
+  );
+}
+
+const REVIEW_CATEGORIES = [
+  ["room", "Room"],
+  ["food", "Food"],
+  ["cleanliness", "Clean"],
+  ["security", "Safety"],
+  ["management", "Staff"],
+  ["location", "Location"],
+] as const;
+
+/** Three on the page, the rest one tap away. */
+function Reviews({ data }: { data: PublicReviews }) {
+  const [all, setAll] = useState(false);
+  const scores = REVIEW_CATEGORIES.flatMap(([key, label]) => {
+    const value = data.summary.categories[key];
+
+    return value ? [{ label, value }] : [];
+  });
+  const shown = all ? data.reviews : data.reviews.slice(0, 3);
+
+  return (
+    <View>
+      <SectionHeader
+        subtitle={`${data.summary.averageRating.toFixed(1)} out of 5 · ${data.summary.total} ${data.summary.total === 1 ? "review" : "reviews"}`}
+        title="Reviews"
+      />
+      {scores.length > 0 ? (
+        <View className="flex-row flex-wrap gap-2 pb-3">
+          {scores.map((score) => (
+            <Badge key={score.label} label={`${score.label} ${score.value.toFixed(1)}`} />
+          ))}
+        </View>
+      ) : null}
+      <Card padding="px-4 py-1">
+        {shown.map((review, index) => (
+          <View key={review.id}>
+            {index > 0 ? <RowDivider /> : null}
+            <ReviewRow review={review} />
+          </View>
+        ))}
+      </Card>
+      {data.reviews.length > 3 && !all ? (
+        <Button
+          className="mt-3"
+          label={`Show all ${data.reviews.length}`}
+          onPress={() => setAll(true)}
+          variant="outline"
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function ReviewRow({ review }: { review: PublicReview }) {
+  const dates = useDates();
+  const { colors } = useAppTheme();
+
+  return (
+    <View accessible className="gap-1 py-3">
+      <View className="flex-row items-center gap-2">
+        <Text className="flex-1" numberOfLines={1} variant="label">
+          {review.reviewerName}
+        </Text>
+        <Glyph color={colors.warning} name="star" size={13} />
+        <Text variant="label">{review.overallRating}</Text>
+      </View>
+      {review.comment ? <Text variant="muted">{review.comment}</Text> : null}
+      <Text variant="caption">
+        {[review.isVerifiedResident ? "Lived here" : null, review.createdAt ? dates.date(review.createdAt) : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </Text>
+    </View>
   );
 }
 

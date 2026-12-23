@@ -397,6 +397,88 @@ export function useEditBill(onChanged: () => void) {
 }
 
 /** The bill as the hostel prints it (`GET /finance/invoices/:id/pdf`), in the document viewer; Download is inside. */
+const VOID_REASONS = ["Billed by mistake", "Billed twice", "Wrong amount", "Left before this month"];
+
+/** Cancel a bill nobody has paid towards. The resident reads the reason. */
+export function useVoidBill(onChanged: () => void) {
+  const [asking, setAsking] = useState<{ amount: number; invoiceId: string; title: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const valid = reason.trim().length >= 3;
+
+  const voidBill = useCallback((bill: LedgerBill) => {
+    if (!bill.invoiceId) return;
+    setReason("");
+    setAsking({ amount: bill.dueAmount, invoiceId: bill.invoiceId, title: billTitle(bill, monthLabel) });
+  }, []);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!asking || !valid || saving) return;
+    setSaving(true);
+    try {
+      await browserApi(`/api/v1/hostel-admin/finance/invoices/${asking.invoiceId}/void`, {
+        body: JSON.stringify({ reason: reason.trim() }),
+        method: "POST",
+      });
+      toast.success({ description: "Undo it from Voided & waived.", title: "Bill voided" });
+      setAsking(null);
+      onChanged();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not void the bill.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const voidDialog = (
+    <Dialog onOpenChange={(open) => (open ? undefined : setAsking(null))} open={asking !== null}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Void this bill?</DialogTitle>
+          <DialogDescription>
+            {asking?.title} · {currency(asking?.amount ?? 0)}
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-3" onSubmit={save}>
+          <div className="flex flex-wrap gap-1.5">
+            {VOID_REASONS.map((option) => (
+              <button
+                aria-pressed={reason === option}
+                className={`rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  reason === option
+                    ? "border-role-admin bg-role-admin-soft text-role-admin"
+                    : "border-border text-muted-foreground hover:text-foreground"
+                }`}
+                key={option}
+                onClick={() => setReason(option)}
+                type="button"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          <label className="grid gap-1.5 text-sm font-semibold text-foreground">
+            Reason
+            <Input maxLength={500} onChange={(event) => setReason(event.target.value)} placeholder="Or write your own" value={reason} />
+          </label>
+          <p className="text-xs text-muted-foreground">The resident sees this reason.</p>
+          <DialogFooter>
+            <Button onClick={() => setAsking(null)} type="button" variant="outline">
+              Cancel
+            </Button>
+            <Button disabled={!valid || saving} type="submit" variant="destructive">
+              {saving ? "Voiding…" : "Void bill"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+
+  return { voidBill, voidDialog };
+}
+
 export function downloadBill(invoiceId: string, title: string) {
   openDocument({
     fileName: `bill-${title.replace(/[^\w-]+/g, "-")}.pdf`,
@@ -417,10 +499,12 @@ function openReceipt(receiptNumber: string) {
 function BillRow({
   bill: month,
   onEditBill,
+  onVoidBill,
   onWaiveFine,
 }: {
   bill: LedgerBill;
   onEditBill: (bill: LedgerBill) => void;
+  onVoidBill: (bill: LedgerBill) => void;
   onWaiveFine: (target: FineToWaive) => void;
 }) {
   const billed = Boolean(month.invoiceId);
@@ -543,9 +627,14 @@ function BillRow({
             ))}
           {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
           {month.paidAmount === 0 && month.payments.length === 0 ? (
-            <Button className="h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
-              Edit bill
-            </Button>
+            <>
+              <Button className="h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
+                Edit bill
+              </Button>
+              <Button className="h-7 px-2.5 text-xs text-destructive" onClick={() => onVoidBill(month)} size="sm" type="button" variant="ghost">
+                Void
+              </Button>
+            </>
           ) : null}
         </div>
       ) : null}
@@ -578,6 +667,10 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
 
   const { waiveDialog, waiveFine } = useWaiveFine(onWaived);
   const { editBill, editDialog } = useEditBill(() => {
+    void ledger.refreshAsync();
+    onWaived();
+  });
+  const { voidBill, voidDialog } = useVoidBill(() => {
     void ledger.refreshAsync();
     onWaived();
   });
@@ -662,6 +755,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
                       bill={bill}
                       key={bill.invoiceId ?? bill.period}
                       onEditBill={editBill}
+                      onVoidBill={voidBill}
                       onWaiveFine={waiveFine}
                     />
                   ))}
@@ -679,6 +773,7 @@ export const ResidentPaymentTrackSheet = memo(function ResidentPaymentTrackSheet
         </div>
         {waiveDialog}
         {editDialog}
+        {voidDialog}
       </SheetContent>
     </Sheet>
   );

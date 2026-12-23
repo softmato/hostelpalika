@@ -418,6 +418,24 @@ Read for: what breaks when a hostel with 50–300 residents joins, what one crow
 | ☑ | MV-19 | Low | Bills left OPEN at Rs 0 from before MV-6 stayed open | Closed each night by the billing cycle: `CloseNothingToPay`. A Rs 0 bill that already carries a fine stays, staff waive it | `closeNothingToPay` in `billing.service.ts` |
 | ☑ | MV-20 | High | The billing run of MV-3 raises bills side by side, but all of them wrote to one `err`: a bill that failed could be reported as raised, or the other way round. GitHub's race detector stopped the release, so it never went live | Each bill has its own `err` (`billing.go`); the recorded billing run under `-race` guards it | One at a time there |
 
+## Fonepay's two products (2026-12-23)
+
+| Done | ID | Severity | Finding | Fix | TS |
+|---|---|---|---|---|---|
+| ☑ | FQ-1 | High | When Fonepay made a QR but its answer was lost (a timeout), the next try sent the same number, Fonepay refused it as used, and that bill could never be paid online again. Checkout by Fonepay had it too | The next number is the highest used + 1, and a number Fonepay already holds is stepped over up to 3 times (`gateway/service.go`, `numberTaken`); `settle_db_test.go` loses two answers | `intent.service.ts`, `ProviderNumberTakenError` |
+| ☑ | FQ-2 | Medium | Moving a hostel from one Fonepay product to the other kept the old login and merchant number, so setup read "Ready to switch on" with details that cannot work | Saving a key of the other product deletes the login and number that did not come with it (`financeadmin/gateways.go`); contract case "fonepay moves to a key pair" | `gateway-config.service.ts` |
+
+## Support sessions in daily use (2026-12-23)
+
+| Done | ID | Severity | Finding | Fix | TS |
+|---|---|---|---|---|---|
+| ☑ | SP-1 | High | On the VPS a `/hostel-admin/…` link inside a support tab (the plan card, Start on the KYC pop-up, a bell row) threw the superadmin out to their own dashboard: `proxy.ts` compared the page's host with `nextUrl.host`, which in a container is `0.0.0.0:3000` | Compared with the `Host` header | `proxy.ts` (web only) |
+| ☑ | SP-2 | Medium | A portal tab closed without End stayed ACTIVE for the rest of its hour, and an ended one stayed on the Support page until a reload | The tab holds a Web Lock; the Support page ends a session whose tab is gone and re-reads when shown (`support-tab.ts`). End closes only that login's sessions | Go-only routes |
+| ☑ | SP-3 | Low | Support listed every draft; no filter told a live hostel from a suspended one | `stage=live` / `suspended` and their counts on `GET /platform/hostels`, `platform_list.go` | `platform-hostel-list.ts` |
+| ☑ | SP-4 | Low | After a reload the PIN was asked again for a portal already open: the list did not say whose session it was | `isMine` on the platform's session answers, `support.go` | Go-only routes |
+| ☑ | SP-5 | Low | "Contact us" on the trial-ended screen called the office number, not the technical support line set in Website Config | `supportLines[0]` first, as the KYC page does: `kyc-gate.tsx`, `trial-ended-host.tsx` | Web and app only |
+| ☑ | SP-6 | Medium | The support bar was painted over every drawer and dialog, so their title and close button were hidden | The bar has no layer of its own; the trial-ended and suspended gates start under it (`--support-bar`): `support-session-banner.tsx`, `kyc-gate.tsx`, `hostel-suspension-gate.tsx` | Web only: the app's strip sits in the page |
+
 ## Hostel KYC: owners join and never send it (2026-12-23)
 
 Read-only counts on that day: 26 of 37 quick sign-ups had not sent their KYC, 14 of them with no required step done.

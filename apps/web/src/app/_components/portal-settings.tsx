@@ -1,17 +1,58 @@
 "use client";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useContext } from "react";
+import { useContext, useSyncExternalStore } from "react";
 
 import { BrandingPanel } from "@/app/_components/branding-panel";
 import { HostelSettingsArea } from "@/app/_components/hostel-admin-settings-page";
+import { NotificationSettings } from "@/app/_components/notification-settings";
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
 import { TemporaryCredentialsPanel } from "@/app/_components/temporary-credentials-panel";
 import { type Section, SectionPanes } from "@/components/section-panes";
 import { PortalSettingsContext, SidebarStyleCards } from "@/components/sidebar-style";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { type DateChoice, dateChoice, pickDates } from "@/lib/date-choice";
+import { cn } from "@/lib/utils";
+
+const DATE_CHOICES: { label: string; value: DateChoice }[] = [
+  { label: "Nepali", value: "BS" },
+  { label: "English", value: "AD" },
+];
+const never = () => () => undefined;
+
+function DatesRow() {
+  const picked = useSyncExternalStore<DateChoice>(never, dateChoice, () => "BS");
+
+  return (
+    <div className="flex items-center justify-between gap-4 py-4">
+      <div>
+        <p className="text-[13.5px] font-semibold">Dates</p>
+        <p className="text-[12.5px] text-muted-foreground">
+          <span suppressHydrationWarning>Today is {formatHostelDate(new Date())}</span>. Rent months and documents stay Nepali.
+        </p>
+      </div>
+      <div aria-label="Dates" className="flex shrink-0 rounded-full border border-border p-0.5" role="group">
+        {DATE_CHOICES.map((choice) => (
+          <button
+            aria-pressed={picked === choice.value}
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors",
+              picked === choice.value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+            )}
+            key={choice.value}
+            onClick={() => picked !== choice.value && pickDates(choice.value)}
+            type="button"
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Which sidebar, and light or dark. Also dropped into the platform's own settings page. */
 export function Appearance() {
@@ -34,6 +75,7 @@ export function Appearance() {
         <p className="text-[13.5px] font-semibold">Light or dark</p>
         <ThemeToggle />
       </div>
+      <DatesRow />
     </div>
   );
 }
@@ -71,12 +113,22 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
     titled: true,
   });
 
-  if (tone === "resident") return [access("resident"), appearance];
+  const notifications: Section = {
+    content: <NotificationSettings emails={tone === "resident" ? "resident" : tone === "admin" ? "staff" : null} />,
+    glyph: "notifications",
+    group: 0,
+    id: "notifications",
+    keywords: "push quiet hours mute email alerts sound",
+    label: "Notifications",
+  };
 
-  if (tone !== "admin") return [appearance];
+  if (tone === "resident") return [notifications, access("resident"), appearance];
+
+  if (tone !== "admin") return [notifications, appearance];
 
   return [
     access("admin"),
+    notifications,
     appearance,
     {
       content: <BrandingPanel />,

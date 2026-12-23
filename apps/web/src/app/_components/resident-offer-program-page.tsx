@@ -27,6 +27,7 @@ import {
   SoftBadge,
   statusToneFromLabel,
 } from "./portal-dashboard-ui";
+import { ResidentCreditScore } from "./resident-credit-score";
 import { Message } from "./resident-shared";
 
 /**
@@ -178,6 +179,7 @@ export const ResidentOfferProgramPageContent = React.memo(
           title="Offer Program"
         />
         <Message value={finance.message || programme.message} />
+        <ResidentCreditScore />
 
         {programme.state === "loading" ? (
           <CardSkeletons />

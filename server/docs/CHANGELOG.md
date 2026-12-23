@@ -3,6 +3,22 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Fonepay Dynamic QR beside Checkout by Fonepay] — 2026-12-23
+
+### Added (Go and TS; findings FQ-1 and FQ-2 in `review_fixes_needed.md`)
+- `PUT /hostel-admin/finance/payment-gateways`: optional `secretKey` (Fonepay only), the bank's shared secret for Dynamic
+  QR. Not together with `secret` or `generateKey`. A pasted link or key file is a 422.
+- Which product a hostel has is read off the stored key: an RSA key is Checkout by Fonepay, anything else is Dynamic QR and
+  `publicKey` is null. No new stored field.
+- Dynamic QR has no login call and no bank list (`banks: []`), so a resident's bank app cannot be opened from the checkout.
+  Its check asks for a NPR 1 QR nobody sees. Only `success` for the same number settles; every other status keeps waiting.
+
+## [Support page: filters and open portals] — 2026-12-23
+
+### Added (findings SP-1 to SP-6 in `review_fixes_needed.md`)
+- `GET /platform/hostels` (Go and TS): `stage=live` (approved or published, not suspended) and `stage=suspended`; `counts.live` and `counts.suspended`.
+- `/platform/support-sessions` (Go only): `isMine` marks a session opened by the login that asks. Ending one ends that login's sessions on the hostel, not the same admin's on another device.
+
 ## [Whole-system audit: a running hostel moving in] — 2026-12-23
 
 ### Changed (Go and TS; findings MV-1 to MV-19 in `review_fixes_needed.md`)

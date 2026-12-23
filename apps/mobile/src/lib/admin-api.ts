@@ -241,6 +241,11 @@ export async function setBranchLabel(branchId: string, branchLabel: string) {
   return unwrap(response);
 }
 
+/** Only a branch that never went live, and has no residents. */
+export async function deleteDraftBranch(branchId: string) {
+  await api.delete(`/hostel-admin/branches/${encodeURIComponent(branchId)}`);
+}
+
 /** Files a branch; a superadmin calls it before it goes live. The body is `branchRequestSchema`. */
 export async function requestBranch(body: Record<string, unknown>) {
   const response = await api.post<
@@ -1252,6 +1257,11 @@ export async function submitHostelKyc() {
   const response = await api.post<ApiEnvelope<{ kyc: HostelKyc }>>("/hostel-admin/kyc/submit", {});
 
   return unwrap(response).kyc;
+}
+
+/** Attaches the paper already given for another of the owner's hostels. */
+export async function copyKycDocument(input: { fromHostelId: string; kind: "OWNER_ID" | "PAN_VAT" }) {
+  return unwrap(await api.post<ApiEnvelope<{ kyc: HostelKyc }>>("/hostel-admin/kyc/copy-documents", input));
 }
 
 /** Takes back one of the caller's own documents before it is approved. */

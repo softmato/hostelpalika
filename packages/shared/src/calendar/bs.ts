@@ -495,6 +495,26 @@ export function formatBsPeriodYear(period: string | null | undefined): string {
   return parts && isBsPeriod(period) ? `${parts.year} ${BS_ERA}` : "";
 }
 
+const AD_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+let englishDates = false;
+
+/**
+ * The reader's own choice of calendar, for the web portals only: the app has
+ * its own (`lib/calendar.ts`). Set in the browser and never on a server, so an
+ * email, a PDF or a bill made there always says the Nepali date.
+ */
+export function showEnglishDates(on: boolean) {
+  englishDates = on;
+}
+
+/** `18 Aug 2026`, the day as it is in Nepal. The same words the app uses. */
+function formatAdDate(instant: Date): string {
+  const { day, month, year } = hostelDayParts(instant);
+
+  return `${day} ${AD_MONTHS[month - 1]} ${year}`;
+}
+
 /**
  * **The platform's one date format: `Baisakh 15, 2083 BS`.**
  *
@@ -511,6 +531,8 @@ export function formatBsDate(instant: Date | null | undefined): string {
   if (!instant || Number.isNaN(instant.getTime())) {
     return "";
   }
+
+  if (englishDates) return formatAdDate(instant);
 
   try {
     const bs = toBs(instant);
@@ -534,6 +556,7 @@ export function formatHostelDateRange(from: DateInput, to: DateInput, empty = "â
   const b = toInstant(to);
 
   if (!a || !b) return empty;
+  if (englishDates) return `${formatAdDate(a)} â€“ ${formatAdDate(b)}`;
 
   const start = toBs(a);
   const end = toBs(b);

@@ -12,6 +12,8 @@ export const residentEndpoints = {
   foodPhotos: "/api/v1/resident/food/photos",
   guardians: "/api/v1/resident/guardians",
   nightStatus: "/api/v1/resident/night-status",
+  /** One row per night, newest first, at most 60. */
+  nightStatusHistory: "/api/v1/resident/night-status/history",
   notices: "/api/v1/resident/notices",
   payments: "/api/v1/resident/finance/invoices",
   /** This quarter's certified total, the perk catalogue and the resident's offers. */
@@ -42,4 +44,6 @@ export const residentEndpoints = {
     `/api/v1/resident/finance/receipts/${receiptId}/pdf`,
   statementPdf: "/api/v1/resident/finance/statement/pdf",
   reviews: "/api/v1/resident/reviews",
+  /** POST raises one; GET is the resident's own past alerts. */
+  sos: "/api/v1/resident/sos",
 } as const;

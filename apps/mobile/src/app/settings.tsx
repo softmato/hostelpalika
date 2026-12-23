@@ -145,7 +145,6 @@ export default function SettingsScreen() {
                 {account.email || "Account & Security settings"}
               </Text>
             </View>
-            <Glyph color={colors.mutedForeground} name="chevron-forward" size={18} />
           </Card>
         ) : null}
 
@@ -181,6 +180,18 @@ export default function SettingsScreen() {
         ) : null}
 
         {showSecurity ? <AppLockSetting /> : null}
+
+        {showSecurity && (account?.role === ROLE.HOSTEL_ADMIN || account?.role === ROLE.RESIDENT) ? (
+          <Card padding="px-4 py-1">
+            <ListRow
+              icon="key"
+              iconBgColor="#5856D6"
+              onPress={() => router.push("/access-logins")}
+              subtitle="Let someone in for a while"
+              title={account.role === ROLE.HOSTEL_ADMIN ? "Admin logins" : "Access logins"}
+            />
+          </Card>
+        ) : null}
 
 
         {showNotifications ? <NotificationSettings /> : null}
@@ -224,15 +235,6 @@ export default function SettingsScreen() {
           ) : (
             <DeletionPanel onChanged={deletion.refresh} status={deletion.data} />
           )
-        ) : null}
-
-        {/* Search Affordance Bar matching iOS Settings layout */}
-        {showAll ? (
-          <View className="mt-2 flex-row items-center gap-2 rounded-2xl border border-border/80 bg-card px-4 py-2.5 shadow-sm">
-            <Glyph color={colors.mutedForeground} name="search" size={18} />
-            <Text className="flex-1 text-sm text-muted-foreground">Search settings</Text>
-            <Glyph color={colors.mutedForeground} name="mic" size={18} />
-          </View>
         ) : null}
       </View>
     </Screen>

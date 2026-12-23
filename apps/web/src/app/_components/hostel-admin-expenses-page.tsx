@@ -61,6 +61,7 @@ import {
 
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
+import { CashBoxSheet } from "./expense-cash-box";
 import { EmptyState, LoadingRows, currency } from "./shared-ui";
 import { MoreMenu, ShareBar } from "./hostel-admin-page-ui";
 import { WalletMark } from "@/components/wallet-mark";
@@ -186,13 +187,21 @@ function Glyph({ icon: Icon, muted = false }: { icon: IconComponent; muted?: boo
 }
 
 export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesPageContent() {
+  return <ExpensesPageContent endpoint={ENDPOINT} />;
+});
+
+/** The owner's and wardens' page, and the cook's: same rows, the server decides who sees what. */
+export function ExpensesPageContent({ endpoint }: { endpoint: string }) {
   const [period, setPeriod] = useState<string | null>(null);
-  const url = period ? `${ENDPOINT}?period=${period}` : ENDPOINT;
+  const url = period ? `${endpoint}?period=${period}` : endpoint;
   const resource = usePortalResource<Home>(url, { errorMessage: "Could not load expenses." });
   const home = resource.data ?? null;
   const owner = home?.canSeeTotals === true;
 
   const [adding, setAdding] = useState(false);
+  /** Whose cash box is open: a warden's id, or "mine". */
+  const [cashBox, setCashBox] = useState<string | null>(null);
+  const [giveTo, setGiveTo] = useState("");
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
@@ -231,7 +240,7 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
       }
 
       try {
-        await browserApi(`${ENDPOINT}/${id}/void`, {
+        await browserApi(`${endpoint}/${id}/void`, {
           body: JSON.stringify({ reason: cancelReason.trim() }),
           method: "POST",
         });
@@ -252,7 +261,7 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
     if (name.length < 2) return;
 
     try {
-      await browserApi(`${ENDPOINT}/categories`, { body: JSON.stringify({ name }), method: "POST" });
+      await browserApi(`${endpoint}/categories`, { body: JSON.stringify({ name }), method: "POST" });
       setNewCategory("");
       await resource.refreshAsync();
     } catch (error) {
@@ -263,7 +272,7 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
   const answerCash = useCallback(
     async (id: string, accept: boolean) => {
       try {
-        await browserApi(`${ENDPOINT}/${id}/cash`, {
+        await browserApi(`${endpoint}/${id}/cash`, {
           body: JSON.stringify({ accept }),
           method: "POST",
         });
@@ -279,7 +288,7 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
   const toggleCategory = useCallback(
     async (id: string, hidden: boolean) => {
       try {
-        await browserApi(`${ENDPOINT}/categories/${id}`, {
+        await browserApi(`${endpoint}/categories/${id}`, {
           body: JSON.stringify({ hidden }),
           method: "PATCH",
         });
@@ -402,6 +411,13 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
         </div>
       ) : null}
 
+      {home?.wallet && !owner ? (
+        <Button onClick={() => setCashBox("mine")} variant="outline">
+          <HandCoins />
+          See my cash
+        </Button>
+      ) : null}
+
       {home && !owner && home.pendingCash.length > 0 ? (
         <SectionCard title="Cash for you">
           <ul className="divide-y divide-border/70">
@@ -438,7 +454,13 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
                     <li className="flex items-center gap-3 text-sm" key={wallet.userId}>
                       <Glyph icon={HandCoins} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{wallet.name}</p>
+                        <button
+                          className="block max-w-full truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
+                          onClick={() => setCashBox(wallet.userId)}
+                          type="button"
+                        >
+                          {wallet.name}
+                        </button>
                         <p className="truncate text-xs text-muted-foreground">
                           {[
                             `Spent ${currency(wallet.spent)} of ${currency(wallet.given)}`,
@@ -656,11 +678,32 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
         </SectionCard>
       </div>
 
+      <CashBoxSheet
+        onClose={() => setCashBox(null)}
+        onGiveCash={
+          owner
+            ? (userId) => {
+                setCashBox(null);
+                setGiveTo(userId);
+                setAdding(true);
+              }
+            : undefined
+        }
+        userId={cashBox}
+      />
+
       <AddExpenseDialog
+        endpoint={endpoint}
+        cashFor={giveTo}
         categories={(home?.categories ?? []).filter((category) => !category.hidden)}
-        onClose={() => setAdding(false)}
+        key={giveTo}
+        onClose={() => {
+          setAdding(false);
+          setGiveTo("");
+        }}
         onSaved={async (note) => {
           setAdding(false);
+          setGiveTo("");
           setMessage(note);
           setPeriod(null);
           await resource.refreshAsync();
@@ -672,7 +715,7 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
       />
     </div>
   );
-});
+}
 
 /* -------------------------------------------------------------------------- */
 /* Add expense                                                                */
@@ -681,7 +724,9 @@ export const HostelAdminExpensesPageContent = memo(function HostelAdminExpensesP
 type Choice = { category: ExpenseCategoryValue; customCategoryId?: string };
 
 function AddExpenseDialog({
+  cashFor,
   categories,
+  endpoint,
   onClose,
   onSaved,
   open,
@@ -689,7 +734,10 @@ function AddExpenseDialog({
   people,
   proofRequired,
 }: {
+  /** A warden's id when opened by Give cash: the kind and the person are already picked. */
+  cashFor: string;
   categories: { id: string; name: string }[];
+  endpoint: string;
   onClose: () => void;
   onSaved: (note: string) => Promise<void>;
   open: boolean;
@@ -698,13 +746,14 @@ function AddExpenseDialog({
   proofRequired: boolean;
 }) {
   const [amountText, setAmountText] = useState("");
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(cashFor ? { category: "STAFF_CASH" } : null);
   const [what, setWhat] = useState("");
   const [bsDate, setBsDate] = useState(() => toBsDayInput(todayKey()));
   const [paidBy, setPaidBy] = useState<ExpensePaidBy>("CASH");
   const [salaryFor, setSalaryFor] = useState("");
-  const [cashTo, setCashTo] = useState("");
+  const [cashTo, setCashTo] = useState(cashFor);
   const [photoAssetId, setPhotoAssetId] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -734,6 +783,26 @@ function AddExpenseDialog({
     onClose();
   };
 
+  /** Fills what is still empty from the photo. A bill it cannot read changes nothing. */
+  const readBill = async (assetId: string) => {
+    setReading(true);
+    try {
+      const { fields } = await browserApi<{ fields: { amount?: number; method?: string } }>(`${endpoint}/receipt/read`, {
+        body: JSON.stringify({ assetId }),
+        method: "POST",
+      });
+      if (fields.amount) setAmountText((typed) => typed || String(fields.amount));
+      if (fields.method) {
+        const read = fields.method === "ESEWA" || fields.method === "KHALTI" ? fields.method : "BANK";
+        setPaidBy((picked) => (picked === "CASH" ? read : picked));
+      }
+    } catch {
+      // Not a receipt we can read; the amount is typed as before.
+    } finally {
+      setReading(false);
+    }
+  };
+
   const save = async () => {
     if (amount === null) return setError("Write how much you paid, in whole rupees.");
     if (!choice) return setError("Pick what it was for.");
@@ -751,7 +820,7 @@ function AddExpenseDialog({
     setError("");
 
     try {
-      await browserApi(ENDPOINT, {
+      await browserApi(endpoint, {
         body: JSON.stringify({
           amount,
           category: choice.category,
@@ -976,13 +1045,16 @@ function AddExpenseDialog({
                   setPhotoAssetId(result?.assetId ?? null);
 
                   if (!result?.assetId) setError("The photo did not upload. Save without it, or try again.");
+                  else if (!amountText.trim() && endpoint === ENDPOINT) void readBill(result.assetId);
                 } finally {
                   setUploading(false);
                 }
               }}
               type="file"
             />
-            {uploading ? <span className="text-xs text-muted-foreground">Adding photo…</span> : null}
+            <span aria-live="polite" className="text-xs text-muted-foreground">
+              {uploading ? "Adding photo…" : reading ? "Reading the amount…" : ""}
+            </span>
           </label>
 
           {error ? <p className="text-sm text-destructive">{error}</p> : null}

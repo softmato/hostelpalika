@@ -21,6 +21,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { CommunityPostCard } from "@/components/community-post-card";
+import { CommunitySponsors } from "@/components/community-sponsors";
 import { AppBar } from "@/components/ui/app-bar";
 import { Glyph } from "@/components/ui/glyph";
 import { Sheet, SheetRow } from "@/components/ui/sheet";
@@ -77,10 +78,9 @@ import { uploadAsset } from "@/lib/uploads";
  * and new/top controls keep their place above the feed, and the composer sits where
  * the web's does — between the controls and the first post.
  *
- * **Not ported:** the sponsor rail, popular hostels, trending tags and the
- * guidelines card. All four are sidebar furniture served by `/community/sidebar`,
- * and none is in this milestone's checklist. Noted in `docs/MOBILE_APP_PHASES.md`
- * rather than silently dropped.
+ * The sponsor rail is one sideways row above the feed (`community-sponsors.tsx`).
+ * **Not ported:** popular hostels, trending tags and the guidelines card —
+ * sidebar furniture for a wide screen (docs/WEB_APP_PARITY.md §5).
  *
  * ## Infinite scroll rather than a pager
  *
@@ -635,7 +635,12 @@ export function CommunityBoard({
             </View>
           ) : null
         }
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <View>
+            {header}
+            <CommunitySponsors />
+          </View>
+        }
         ItemSeparatorComponent={FeedDivider}
         contentContainerStyle={{
           paddingBottom: feedScroll.scrollPaddingBottom,

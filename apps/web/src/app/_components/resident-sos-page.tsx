@@ -20,7 +20,8 @@ import { usePortalResource } from "@/lib/portal-query";
 import { residentEndpoints } from "@/lib/resident-endpoints";
 import { field, Message, PageHeader } from "./daily-operations-shared";
 import { SectionTitle } from "./daily-portal-ui";
-import { EmptyInline, InitialsAvatar, SectionCard } from "./portal-dashboard-ui";
+import { EmptyInline, InitialsAvatar, SectionCard, SoftBadge } from "./portal-dashboard-ui";
+import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 import { TextArea } from "@/app/_components/shared-ui";
 
 type EmergencyContact = {
@@ -28,6 +29,15 @@ type EmergencyContact = {
   name: string;
   phone: string;
   relation: string;
+};
+
+type PastAlert = { createdAt?: string; id: string; message: string; status: "ACKNOWLEDGED" | "ACTIVE" | "FALSE_ALARM" | "RESOLVED" };
+
+const ALERT_WORDS: Record<PastAlert["status"], [string, "amber" | "green" | "rose" | "slate"]> = {
+  ACKNOWLEDGED: ["Staff have seen it", "amber"],
+  ACTIVE: ["Waiting for staff", "rose"],
+  FALSE_ALARM: ["False alarm", "slate"],
+  RESOLVED: ["Settled", "green"],
 };
 
 export const ResidentSOSPageContent = memo(function ResidentSOSPageContent() {
@@ -42,6 +52,8 @@ export const ResidentSOSPageContent = memo(function ResidentSOSPageContent() {
     () => contactsResource.data?.contacts ?? [],
     [contactsResource.data],
   );
+  const pastResource = usePortalResource<{ alerts: PastAlert[] }>(residentEndpoints.sos);
+  const past = pastResource.data?.alerts ?? [];
   const message = actionMessage || contactsResource.message;
   const { confirm, confirmDialog } = useConfirm();
 
@@ -67,7 +79,7 @@ export const ResidentSOSPageContent = memo(function ResidentSOSPageContent() {
     }
 
     try {
-      await browserApi("/api/v1/resident/sos", {
+      await browserApi(residentEndpoints.sos, {
         body: JSON.stringify({
           guardianAlertEnabled: form.get("guardianAlertEnabled") === "on",
           message: field(form, "message"),
@@ -75,12 +87,13 @@ export const ResidentSOSPageContent = memo(function ResidentSOSPageContent() {
         method: "POST",
       });
       setActionMessage("SOS alert triggered.");
+      void pastResource.refreshAsync();
       formElement.reset();
       setRaising(false);
     } catch (error) {
       setActionMessage(error instanceof Error ? error.message : "Could not trigger SOS.");
     }
-  }, [confirm]);
+  }, [confirm, pastResource]);
 
   return (
     <div className="mx-auto max-w-[900px] space-y-5">
@@ -135,6 +148,23 @@ export const ResidentSOSPageContent = memo(function ResidentSOSPageContent() {
           </div>
         )}
       </section>
+
+      {past.length > 0 ? (
+        <section className="space-y-3">
+          <SectionTitle>Past alerts</SectionTitle>
+          <ul className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card px-4">
+            {past.map((alert) => (
+              <li className="flex items-center justify-between gap-3 py-3" key={alert.id}>
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-semibold">{formatHostelDateTime(alert.createdAt)}</p>
+                  {alert.message ? <p className="truncate text-[12.5px] text-muted-foreground">{alert.message}</p> : null}
+                </div>
+                <SoftBadge tone={ALERT_WORDS[alert.status][1]}>{ALERT_WORDS[alert.status][0]}</SoftBadge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <Dialog onOpenChange={setRaising} open={raising}>
         <DialogContent className="sm:max-w-md">

@@ -488,6 +488,28 @@ function BranchAdminMoneyScreen() {
     }
   }, [dates, money, open, period]);
 
+  /* Everyone still unbilled in the month on screen. Safe to repeat: the server skips anyone already billed. */
+  const billEveryone = () =>
+    openConfirm({
+      confirmLabel: "Send bills",
+      message: "Each bill uses the resident's own rent. Anyone already billed is skipped.",
+      onConfirm: async () => {
+        try {
+          const result = await runBilling({ period });
+          const unpriced = result.failures.length;
+
+          toastSuccess(
+            result.billed.length === 1 ? "1 bill sent" : `${result.billed.length} bills sent`,
+            unpriced ? `${unpriced} had no price. Set their room rate first.` : dates.period(period),
+          );
+          money.refresh();
+        } catch (error) {
+          toastError("Could not bill", readApiError(error));
+        }
+      },
+      title: `Bill ${neverBilled} residents for ${dates.period(period)}?`,
+    });
+
   /*
    * "Payments", in step with the tab and with the portal — see `_layout.tsx`.
    *
@@ -638,6 +660,11 @@ function BranchAdminMoneyScreen() {
           <View className="gap-3">
             <View className="px-5">
               <SectionHeader
+                action={
+                  neverBilled > 1 ? (
+                    <Button label={`Bill ${neverBilled}`} onPress={billEveryone} size="sm" variant="outline" />
+                  ) : undefined
+                }
                 subtitle={listSubtitle}
                 title="Residents"
               />

@@ -196,6 +196,23 @@ func TestSupportSession(t *testing.T) {
 		t.Errorf("another hostel sees %+v", other.Sessions)
 	}
 
+	// The desk knows which open portal is this login's; the hostel is never told.
+	_, _, mine := call("GET", sessions, super, "", "")
+	_, _, theirs := call("GET", sessions, otherLogin, "", "")
+	if len(mine.Sessions) != 1 || !mine.Sessions[0].IsMine || theirs.Sessions[0].IsMine || seen.Sessions[0].IsMine || !first.Session.IsMine {
+		t.Errorf("isMine: own login %+v, other login %+v, hostel %+v", mine.Sessions, theirs.Sessions, seen.Sessions)
+	}
+	// The same admin's portal open on another device outlives this one.
+	_, _, phone := call("POST", sessions, otherLogin, "", openA)
+	defer func() {
+		if status, _, _ := call("PATCH", resident, otherLogin, "hostel-a", ""); status != 200 {
+			t.Errorf("the other device's portal after end: %d", status)
+		}
+	}()
+	if phone.Session.ID == first.Session.ID {
+		t.Error("another login was handed this login's session")
+	}
+
 	// Ended from inside the portal tab, whose requests all carry the hostel; twice tells once.
 	for range 2 {
 		status, code, ended := call("POST", sessions+"/"+first.Session.ID+"/end", super, "hostel-a", "")
@@ -203,18 +220,18 @@ func TestSupportSession(t *testing.T) {
 			t.Errorf("end: %d %s %+v", status, code, ended.Session)
 		}
 	}
-	if n := count("notifications", bson.M{}); n != 4 {
-		t.Errorf("notices after end = %d, want 4", n)
+	if n := count("notifications", bson.M{}); n != 6 { // two opens and one end, two admins each
+		t.Errorf("notices after end = %d, want 6", n)
 	}
 	if status, _, _ := call("PATCH", resident, super, "hostel-a", ""); status != 403 {
 		t.Errorf("portal after end: %d", status)
 	}
-	for action, want := range map[string]int64{"SUPPORT_SESSION_OPENED": 1, authz.SupportChangeAction: 1, "SUPPORT_SESSION_ENDED": 1} {
+	for action, want := range map[string]int64{"SUPPORT_SESSION_OPENED": 2, authz.SupportChangeAction: 1, "SUPPORT_SESSION_ENDED": 1} {
 		if n := count("auditlogs", bson.M{"action": action, "hostelId": a, "actorId": admin}); n != want {
 			t.Errorf("%s rows = %d, want %d", action, n, want)
 		}
 	}
-	if _, _, all := call("GET", sessions, super, "", ""); len(all.Sessions) != 1 {
+	if _, _, all := call("GET", sessions, super, "", ""); len(all.Sessions) != 2 {
 		t.Errorf("platform list = %+v", all.Sessions)
 	}
 }
@@ -223,6 +240,7 @@ type listed struct {
 	Session  session `json:"session"`
 	Sessions []struct {
 		ID      string   `json:"id"`
+		IsMine  bool     `json:"isMine"`
 		Changes int64    `json:"changes"`
 		Log     []change `json:"log"`
 	} `json:"sessions"`

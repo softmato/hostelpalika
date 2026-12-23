@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { useFoodWeek } from "@/components/manage/food-week";
 import { FoodWeekEditor } from "@/components/manage/food-week-editor";
+import { sampleWeekCells } from "@hostel/food/sample-week";
 import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
@@ -56,8 +57,19 @@ import { prefetchAdminRoute } from "@/lib/admin-queries";
 
 export default function ManageFoodScreen() {
   const week = useFoodWeek();
-  const { cells, dirty, filled, food, save, saving, setDraft } = week;
+  const { cells, current, dirty, filled, food, save, saving, setDraft } = week;
   const cook = food.data?.cook ?? null;
+  // Fills the draft only: nothing is saved until Save is pressed.
+  const fillSample = () =>
+    setDraft({
+      ...current,
+      meals: {
+        ...current.meals,
+        ...Object.fromEntries(
+          Object.entries(sampleWeekCells()).map(([key, items]) => [key, { items, note: "" }]),
+        ),
+      },
+    });
 
   if (food.loading) {
     return (
@@ -111,6 +123,8 @@ export default function ManageFoodScreen() {
             <Card>
               <Meter label={`${filled} of ${cells} meals set this week`} percent={Math.round((filled / cells) * 100)} />
             </Card>
+
+            {filled === 0 ? <Button label="Start with a sample menu" onPress={fillSample} variant="outline" /> : null}
 
             <FoodWeekEditor week={week} />
           </>

@@ -308,6 +308,8 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	provider, _ := f.Enum("provider", false, nil, gatewayProviders...)
 	// A Fonepay private key is ~1.7 KB as PEM; 8 KB still refuses a pasted file.
 	secret, _ := f.Str("secret", valid.S{Opt: true, Min: 1, Max: 8192})
+	// Fonepay Dynamic QR only: the bank's secret key, in place of a key pair.
+	secretKey, _ := f.Str("secretKey", valid.S{Opt: true, Trim: true, Min: 1, Max: gateway.FonepaySecretMax})
 	webhook, _ := f.Str("webhookSecret", valid.S{Opt: true, Min: 1, Max: 512})
 	username, _ := f.Str("username", valid.S{Opt: true, Min: 1, Max: 128})
 	password, _ := f.Str("password", valid.S{Opt: true, Min: 1, Max: 256})
@@ -316,13 +318,17 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	requested, _ := f.Str("hostelId", valid.S{Opt: true})
 	useFrom, _ := f.Str("useFrom", valid.S{Opt: true})
 	if provider != "FONEPAY" {
-		for key, set := range map[string]bool{"username": username != "", "password": password != "", "generateKey": generateKey, "useFrom": useFrom != ""} {
+		for key, set := range map[string]bool{"username": username != "", "password": password != "", "generateKey": generateKey, "secretKey": secretKey != "", "useFrom": useFrom != ""} {
 			if set {
 				f.Is.Add(key, "Only Fonepay takes this.")
 			}
 		}
 	} else if generateKey && secret != "" {
 		f.Is.Add("secret", "Paste a key or generate one, not both.")
+	} else if secretKey != "" && (generateKey || secret != "") {
+		f.Is.Add("secretKey", "A hostel has a key pair or the bank's secret key, not both.")
+	} else if problem := gateway.FonepaySecretProblem(secretKey); problem != "" {
+		f.Is.Add("secretKey", problem)
 	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
@@ -384,6 +390,18 @@ func (h *Handler) saveGateway(c *gin.Context) {
 		}
 		secret, publicKey = private, &public
 	}
+	// The bank's own secret key has no public half, and that is how every screen
+	// tells the two products apart.
+	if secretKey != "" {
+		secret, publicKey = secretKey, nil
+	}
+	// Moving between Fonepay's two products leaves the old login and merchant number
+	// behind: they do not open the new one, and kept they would read as "ready".
+	switched := false
+	if provider == fonepay && secret != "" && existing != nil && (existing.PublicKey == nil) != (publicKey == nil) {
+		stored, err := h.readSecret(c, hostel, provider, "GATEWAY_SECRET")
+		switched = err != nil || stored != ""
+	}
 	// Who receives the rent is the one thing on this screen a stolen session would
 	// change, so every change to it carries the PIN, as a balance adjustment does.
 	// The PIN is checked before anything is written.
@@ -405,6 +423,18 @@ func (h *Handler) saveGateway(c *gin.Context) {
 			written = append(written, w.purpose)
 		}
 	}
+	if switched {
+		stale := bson.A{}
+		for purpose, plain := range map[string]string{"GATEWAY_USERNAME": username, "GATEWAY_PASSWORD": password} {
+			if plain == "" {
+				stale = append(stale, purpose)
+			}
+		}
+		if _, err := h.DB.Collection("encryptedsecrets").DeleteMany(c, bson.D{{Key: "hostelId", Value: hostel}, {Key: "provider", Value: provider}, {Key: "purpose", Value: bson.D{{Key: "$in", Value: stale}}}}); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
 	next := gatewayDoc{AccountKind: kind, Mode: mode, Provider: provider}
 	if provider == "FONEPAY" {
 		next.PublicKey = publicKey
@@ -413,7 +443,7 @@ func (h *Handler) saveGateway(c *gin.Context) {
 		if merchant != "" {
 			next.MerchantCode = &merchant
 		}
-	} else if existing != nil {
+	} else if existing != nil && !switched {
 		next.MerchantCode = existing.MerchantCode
 	}
 	if existing != nil {
