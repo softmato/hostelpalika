@@ -34,6 +34,8 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       NPM_GITHUB_TOKEN: ${{ secrets.NPM_GITHUB_TOKEN }}
+      # A private repository's runner has 8 GB, where node allows itself 2: too little for tsc.
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
