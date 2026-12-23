@@ -252,6 +252,25 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 - **Both apps on one phone:** one notification, not two.
 - **Going back (Off)** is the same road in reverse.
 
+## 10b. Decided before building (owner, 2026-12-23)
+
+- **Demo Residency's address is on our own domain:** `demo-residency.hostelpalika.com`. Our wildcard already covers it,
+  so it needs no Cloudflare card. Such a name also receives hostelpalika.com's own login cookies, which a client's own
+  domain never does, so D1 and D3 are proved once more on a name outside hostelpalika.com before the first real client.
+- **Demo Residency may be created in the live database**, through our normal screens only, hidden from the public list.
+- **No team commission** on Native Branding. The team is dismissed.
+- **Web first, then Android, iPhone last.** The owner has an iPhone for testing. Ask each time before touching the
+  owner's Android phone.
+- **Client apps:** Expo project under `softmatotechnology`, built on GitHub; app IDs are `com.softmato.<client>`.
+- **Load test:** on our own VPS, late at night, only opening pages, stopping by itself.
+- **Browser:** the built-in browser may check the local copy and Demo Residency.
+- **Mail for Demo Residency** goes from our own domain, `mail.demo-residency.hostelpalika.com`, not an outside one.
+- **Wow's DNS records** are added by their own developer; the owner talks to them. Send the exact records once D1 and E1
+  can show them.
+- **Defaults:** setup is two bills of NPR 17,500, no VAT line. A suspended hostel is suspended on its own address too.
+  Leaving HostelPalika ends Native Branding: an unpaid setup bill is owed, an unpaid renewal is dropped. A person in two
+  hostels can sign in at either address. The agreement is in English and Nepali.
+
 ---
 
 # Part 2 — Tasks
@@ -398,10 +417,13 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## B. The record and the switch
 
-- ☐ **B1. Fingerprint check.** *Needs: nothing. Do this before any app change.* A script that computes
+- ☑ **B1. Fingerprint check.** *Needs: nothing. Do this before any app change.* A script that computes
   our app's fingerprint with no brand set and compares it to the saved one. It runs in CI on changes
   to `apps/mobile` or `packages/shared`. *Done when:* changing `app.json` fails it and changing a
   screen does not.
+  *2026-12-23:* `npm run mobile:fingerprint` and `app-fingerprint.yml`. Same number on Windows and on a clean Linux
+  install. This app's `package.json` scripts, `eas.json`, `.gitignore`, plugins, native modules and icons all move it, so a
+  client's versions of them go in the build's temporary copy only (H).
 - ☐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
   `server/internal/platform/plans/defaults.json`, `branding-panel.tsx`, the app's
   `manage/branding.tsx`, and the messages in `branding.go`. The superadmin's saved plan config holds
@@ -451,8 +473,9 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 - ☐ **D1. Certificates for client addresses.** *Needs: A7, B5.* Cloudflare for SaaS on our zone. Go adds,
   checks and removes a client address through Cloudflare's API, with a token that can do only that.
   Caddy accepts these addresses only from Cloudflare, over an encrypted connection; settle how on the
-  first test address. *Done when:* a known test address opens with https, an unknown one is refused, and
-  the visitor's real IP reaches Go.
+  first test address. **Owner, before the first real client:** a payment card on the Cloudflare account; Cloudflare asks
+  for one before it turns this on. Demo Residency does not need it (§10b). *Done when:* a known test address opens with
+  https, an unknown one is refused, and the visitor's real IP reaches Go.
 - ☐ **D2. Routing.** *Needs: D1.* On a client address, `/api/*` goes to Go and the rest to the site. If
   the VPS is down, the standby answers, as on hostelpalika.com. `lib/api-url.ts` and the phone web
   app's API address use the page's own address there. *Done when:* the browser makes no call to
@@ -519,7 +542,8 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   `apps/mobile/web/google-redirect.ts`. *Done when:* it works on a laptop and on an installed iPhone
   web app.
 - ☐ **G3. The offer to move.** *Needs: G1, F4.* For members of a Live hostel: a banner on our site and a
-  sheet in our app, both easy to dismiss. Old `/join`, `/pay` and invite links open the new address.
+  sheet in our app, both easy to dismiss: "Your hostel has its own portal. Use it for a better experience." (owner,
+  2026-12-23). A person in two hostels sees it for the one that has a portal and can still sign in at either. Old `/join`, `/pay` and invite links open the new address.
   *Done when:* an existing test hostel with residents, bills and history is switched Live and every
   number is the same before and after.
 - ☐ **G4. Going back.** *Needs: G1.* Off sends a signed-in person to hostelpalika.com still signed in.
@@ -579,8 +603,8 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## J. Prove it with our own client
 
-- ☐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel with its own address and mail domain that
-  we own, taken through §11 from lead to Live. **Owner:** provide the domain.
+- ☐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel at `demo-residency.hostelpalika.com` with mail from
+  `mail.demo-residency.hostelpalika.com` (§10b), taken through §11 from lead to Live.
 - ☐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
   iPhone, Android and desktop at each state, and that mail changes sender.
 - ☐ **J3. Every role, every way in.** *Needs: J1.* All five roles on web, iPhone and Android: sign in,

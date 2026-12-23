@@ -1,0 +1,31 @@
+name: App fingerprint
+
+# Stops a change from quietly cutting the installed HostelPalika apps off from updates
+# (docs/NATIVE_BRANDING.md B1, docs/MOBILE_RELEASE.md §3.3).
+# Red on purpose for a change that needs a new store build: save the new value with
+# `npm run mobile:fingerprint -- --write` in the same commit.
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "packages/shared/**", ".github/workflows/app-fingerprint.yml"]
+  pull_request:
+    paths: ["apps/mobile/**", "packages/shared/**", ".github/workflows/app-fingerprint.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm --prefix apps/mobile ci --no-audit --no-fund
+      - run: npm run mobile:fingerprint

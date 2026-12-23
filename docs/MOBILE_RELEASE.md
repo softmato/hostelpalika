@@ -222,6 +222,14 @@ npx expo-updates fingerprint:generate --platform android
 Compare it to the fingerprint on the build in the EAS dashboard. If they differ,
 the change needs a new binary, not an update.
 
+**Before that, from the repository root: `npm run mobile:fingerprint`.** It says whether this tree still has the
+fingerprint saved in `apps/mobile/scripts/fingerprint.json` and names what moved; CI runs it too. Its number is
+its own (no `google-services.json`, one form of line endings), so compare it only with the saved file, never with
+EAS. When a new store build is meant, add `-- --write` and commit the file with the change.
+
+The app's own `package.json` scripts, `eas.json` and `.gitignore` are inputs as well: a line added to any of them
+moves the runtime version.
+
 Two non-obvious inputs, and they share one failure:
 
 **`google-services.json` is part of the fingerprint**, and so is **every

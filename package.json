@@ -48,6 +48,7 @@
     "web:rotate:finance-key": "npm --prefix apps/web run rotate:finance-key",
     "mobile:test": "npm --prefix apps/mobile run test",
     "mobile:lint": "npm --prefix apps/mobile run lint",
+    "mobile:fingerprint": "node apps/mobile/scripts/check-fingerprint.mjs",
     "mobile:build:preview": "npm --prefix apps/mobile run build:preview",
     "web:send:test-emails": "npm --prefix apps/web run send:test-emails --",
     "web:seed:store": "npm --prefix apps/web run seed:store",
