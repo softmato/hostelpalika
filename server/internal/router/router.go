@@ -69,6 +69,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/llm"
 	"github.com/softmato/hostelpalika/server/internal/platform/maps"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/obs"
 	"github.com/softmato/hostelpalika/server/internal/platform/push"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
@@ -218,6 +219,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	if !cfg.InProcessCache {
 		siteConfig.TTL = 0
 		guards.GateTTL = 0
+		nativebrand.For(d.DB).TTL = 0
 	}
 	platformconfig.NewHandler(siteConfig).Register(v1)
 	pubHostels := hostels.NewPublic(d.DB, siteConfig)

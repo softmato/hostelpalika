@@ -9,6 +9,10 @@
  *
  * `light.accent` carries white text (≥ 4.5:1); `dark.accent` carries `dark.on`.
  * No imports: Metro aliases this file into the app like `brand.ts`.
+ *
+ * Native Branding wears the client's own colour instead: a `#rrggbb` in place of an id, with
+ * every other shade worked out from it. Go: `platform/nativebrand/color.go`; both pass
+ * `testdata/vectors/brand-colors.json`.
  */
 export const HOSTEL_THEMES = [
   {
@@ -49,14 +53,79 @@ export const HOSTEL_THEMES = [
   },
 ] as const;
 
-export type HostelTheme = (typeof HOSTEL_THEMES)[number];
-export type HostelThemeId = HostelTheme["id"];
+export type HostelThemeId = (typeof HOSTEL_THEMES)[number]["id"];
+export type HostelTheme = {
+  dark: { accent: string; heroFrom: string; heroTo: string; on: string; soft: string };
+  /** One of {@link HOSTEL_THEMES}, or the client's own `#rrggbb`. */
+  id: string;
+  light: { accent: string; deep: string; soft: string };
+  name: string;
+};
 
 export const DEFAULT_HOSTEL_THEME: HostelThemeId = "palika";
 
 export const HOSTEL_THEME_IDS = HOSTEL_THEMES.map((theme) => theme.id) as [HostelThemeId, ...HostelThemeId[]];
 
-/** The theme for a stored id; anything unknown or missing is the platform's own. */
+/** The theme for a stored id or a client's own colour; anything else is the platform's own. */
 export function hostelTheme(id?: string | null): HostelTheme {
+  if (id && BRAND_COLOR.test(id)) return colorTheme(id);
+
   return HOSTEL_THEMES.find((theme) => theme.id === id) ?? HOSTEL_THEMES[0];
+}
+
+export const BRAND_COLOR = /^#[0-9a-f]{6}$/;
+
+/** WCAG AA for normal text. */
+const MIN_CONTRAST = 4.5;
+const BLACK = "#000000";
+const WHITE = "#ffffff";
+
+const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+
+/** Moves a colour towards another by `share`, 0 to 1. */
+function mix(from: string, to: string, share: number) {
+  const target = channels(to);
+
+  return `#${channels(from)
+    .map((value, at) => Math.round(value + (target[at]! - value) * share).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+function luminance(hex: string) {
+  const [red, green, blue] = channels(hex).map((value) => {
+    const part = value / 255;
+
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+
+  return red! * 0.2126 + green! * 0.7152 + blue! * 0.0722;
+}
+
+function contrast(one: string, two: string) {
+  const [dark, light] = [luminance(one), luminance(two)].sort((a, b) => a - b);
+
+  return (light! + 0.05) / (dark! + 0.05);
+}
+
+/** The same colour, made just dark enough for white words to be read on it; itself when it already is. */
+export function readableBrandColor(hex: string) {
+  let nearest = hex;
+  for (let step = 1; contrast(nearest, WHITE) < MIN_CONTRAST; step += 1) nearest = mix(hex, BLACK, step / 50);
+
+  return nearest;
+}
+
+/** Every shade from one colour, in the proportions of the six themes above. */
+function colorTheme(color: string): HostelTheme {
+  const on = mix(color, BLACK, 0.88);
+  let accent = mix(color, WHITE, 0.2);
+  // On a dark screen the accent is lighter, until its own dark words can be read on it.
+  for (let step = 5; contrast(accent, on) < 5.5 && step <= 20; step += 1) accent = mix(color, WHITE, step / 20);
+
+  return {
+    dark: { accent, heroFrom: mix(color, BLACK, 0.5), heroTo: mix(color, BLACK, 0.64), on, soft: mix(color, "#101418", 0.78) },
+    id: color,
+    light: { accent: color, deep: mix(color, BLACK, 0.23), soft: mix(color, WHITE, 0.9) },
+    name: "Brand colour",
+  };
 }

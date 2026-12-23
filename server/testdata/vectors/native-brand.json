@@ -1,0 +1,30 @@
+{
+  "note": "Written by hand from docs/NATIVE_BRANDING.md §4, not generated. Dates are Bikram Sambat, times are Nepal time. Magh 2083 has 29 days, Falgun and Chaitra 30.",
+  "status": [
+    { "name": "setting up", "stage": "SETUP", "end": null, "offAt": null, "now": "2083-10-01 12:00", "state": "SETUP", "graceUntil": null, "offSince": null, "endedAt": null },
+    { "name": "preview", "stage": "PREVIEW", "end": null, "offAt": null, "now": "2083-10-01 12:00", "state": "PREVIEW", "graceUntil": null, "offSince": null, "endedAt": null },
+    { "name": "preview switched off by us", "stage": "PREVIEW", "end": null, "offAt": "2083-10-01 12:00", "now": "2083-10-01 12:00", "state": "OFF", "graceUntil": null, "offSince": "2083-10-01 12:00", "endedAt": "2083-11-02 00:00" },
+    { "name": "live with no end shows nothing", "stage": "LIVE", "end": null, "offAt": null, "now": "2083-10-01 12:00", "state": "SETUP", "graceUntil": null, "offSince": null, "endedAt": null },
+    { "name": "live", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-01 12:00", "state": "LIVE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "last moment of the period", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-15 23:59:59.999", "state": "LIVE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "first minute of grace", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-16 00:00", "state": "GRACE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "last minute of grace", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-18 23:59:59.999", "state": "GRACE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "off starts on 19 Magh", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-19 00:00", "state": "OFF", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "last moment before ended", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-11-19 23:59:59.999", "state": "OFF", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "ended 30 days after off", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-11-20 00:00", "state": "ENDED", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "our switch wins over a paid period", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": "2083-10-05 09:30", "now": "2083-10-05 09:30", "state": "OFF", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-05 09:30", "endedAt": "2083-11-06 00:00" },
+    { "name": "the moment before our switch", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": "2083-10-05 09:30", "now": "2083-10-05 09:29", "state": "LIVE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-05 09:30", "endedAt": "2083-11-06 00:00" },
+    { "name": "switched off after it had lapsed keeps the earlier day", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": "2083-10-25 09:30", "now": "2083-10-25 10:00", "state": "OFF", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" }
+  ],
+  "periods": [
+    { "name": "first period starts on the go-live day", "end": null, "paidAt": "2083-09-16 14:00", "months": 1, "start": "2083-09-16 14:00", "newEnd": "2083-10-15 23:59:59.999" },
+    { "name": "paid early", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-08 10:00", "months": 1, "start": "2083-10-16 00:00", "newEnd": "2083-11-15 23:59:59.999" },
+    { "name": "paid in grace, on 17 Magh", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-17 10:00", "months": 1, "start": "2083-10-16 00:00", "newEnd": "2083-11-15 23:59:59.999" },
+    { "name": "paid in the last minute of grace", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-18 23:59:59.999", "months": 1, "start": "2083-10-16 00:00", "newEnd": "2083-11-15 23:59:59.999" },
+    { "name": "paid in the first minute of off", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-19 00:00", "months": 1, "start": "2083-10-19 00:00", "newEnd": "2083-11-18 23:59:59.999" },
+    { "name": "paid after off, on 25 Magh", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-25 10:00", "months": 1, "start": "2083-10-25 10:00", "newEnd": "2083-11-24 23:59:59.999" },
+    { "name": "paid after ended", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-12-05 10:00", "months": 1, "start": "2083-12-05 10:00", "newEnd": "2084-01-04 23:59:59.999" },
+    { "name": "half-yearly across the new year", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-10 10:00", "months": 6, "start": "2083-10-16 00:00", "newEnd": "2084-04-15 23:59:59.999" },
+    { "name": "yearly", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-16 10:00", "months": 12, "start": "2083-10-16 00:00", "newEnd": "2084-10-15 23:59:59.999" }
+  ]
+}

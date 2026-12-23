@@ -95,6 +95,11 @@ export const protectedRouteRules: ProtectedRouteRule[] = [
     roles: [Role.SUPERADMIN],
   },
   {
+    // A paying client's name, address and Off switch: the superadmin's, like the Go routes.
+    prefix: "/platform/native-branding",
+    roles: [Role.SUPERADMIN],
+  },
+  {
     // Opens a hostel's own portal as its admin: nobody but the superadmin.
     prefix: "/platform/support",
     roles: [Role.SUPERADMIN],

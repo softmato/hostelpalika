@@ -16,19 +16,19 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
-
-// brandingService is BRANDING_SERVICE: the plans service that gates custom
-// branding, so the superadmin moves it between plans without a deploy.
-const brandingService = "public-page-branding"
 
 // brandingThemes are the accent themes of packages/shared/src/brand/themes.ts,
 // in the same order; the first is the platform green and the default.
 var brandingThemes = []string{"palika", "himal", "phewa", "rhodo", "dusk", "midnight"}
 
-// themeID is hostelTheme(id).id: an unknown or missing id is the default.
+// themeID is hostelTheme(id).id: a client's own colour stays, an unknown or missing id is the default.
 func themeID(id string) string {
+	if nativebrand.IsColor(id) {
+		return id
+	}
 	for _, t := range brandingThemes {
 		if t == id {
 			return t
@@ -87,12 +87,46 @@ func (a *Admin) brandingState(ctx context.Context, hostelID bson.ObjectID) (main
 	if err != nil {
 		return
 	}
-	if name := billing.PlanNameFor(catalog, brandingService); name != "" {
+	if name := billing.PlanNameFor(catalog, billing.BrandingService); name != "" {
 		plan = &name
 	}
-	addon = billing.AddonYearlyFor(catalog, brandingService)
-	unlocked, err = billing.ServiceUnlocked(ctx, a.DB, catalog, main, brandingService, time.Now())
+	addon = billing.AddonYearlyFor(catalog, billing.BrandingService)
+	unlocked, err = billing.ServiceUnlocked(ctx, a.DB, catalog, main, billing.BrandingService, time.Now())
 	return
+}
+
+// shownBranding is what a hostel's screens, mail and papers carry: its Native Brand while
+// that shows (or to one of its testers in Preview), over its Inside Custom Branding while
+// the plan has it. shown=false is the platform's own look. A zero reader is a stranger.
+func (a *Admin) shownBranding(ctx context.Context, hostelID, reader bson.ObjectID) (main bson.ObjectID, row brandingRow, shown bool, err error) {
+	main, _, _, unlocked, err := a.brandingState(ctx, hostelID)
+	if err != nil {
+		return
+	}
+	native, err := nativebrand.For(a.DB).ByHostel(ctx, main)
+	if err != nil {
+		return
+	}
+	over := native.ShowsTo(reader, time.Now())
+	if !unlocked && !over {
+		return
+	}
+	if row, err = a.storedBranding(ctx, main); err != nil {
+		return
+	}
+	if over {
+		b := native.Brand
+		if b.Name != "" {
+			row.DisplayName = b.Name
+		}
+		if b.Color != "" {
+			row.Theme = b.Color
+		}
+		if b.LogoURL != "" {
+			row.LogoAssetID, row.LogoURL = b.LogoAssetID, b.LogoURL
+		}
+	}
+	return main, row, true, nil
 }
 
 // brandingGet is GET /hostel-admin/branding (getBrandingSettings).
@@ -167,7 +201,7 @@ func (a *Admin) brandingPut(c *gin.Context) {
 		if addon != nil {
 			which += ", or as an add-on to your plan"
 		}
-		httpx.Fail(c, httpx.NewError(403, "PLAN_FEATURE_LOCKED", "Custom branding comes with "+which+".", nil))
+		httpx.Fail(c, httpx.NewError(403, "PLAN_FEATURE_LOCKED", "Inside Custom Branding comes with "+which+".", nil))
 		return
 	}
 	if theme == "" {
@@ -258,18 +292,14 @@ func (a *Admin) brandingRead(c *gin.Context) {
 	var out *shown
 	if len(p.HostelIDs) > 0 {
 		if hostelID, err := bson.ObjectIDFromHex(p.HostelIDs[0]); err == nil {
-			main, _, _, unlocked, err := a.brandingState(c, hostelID)
-			if err != nil {
-				httpx.Fail(c, err)
-				return
-			}
-			row, err := a.storedBranding(c, main)
+			reader, _ := bson.ObjectIDFromHex(p.UserID)
+			_, row, on, err := a.shownBranding(c, hostelID, reader)
 			if err != nil {
 				httpx.Fail(c, err)
 				return
 			}
 			theme := themeID(row.Theme)
-			if unlocked && (row.DisplayName != "" || row.LogoURL != "" || theme != brandingThemes[0]) {
+			if on && (row.DisplayName != "" || row.LogoURL != "" || theme != brandingThemes[0]) {
 				out = &shown{Theme: theme}
 				if row.LogoURL != "" {
 					out.LogoURL = &row.LogoURL
@@ -293,12 +323,8 @@ func (a *Admin) BrandingFor(ctx context.Context, hostelID string) *email.Brand {
 	if err != nil {
 		return nil
 	}
-	main, _, _, unlocked, err := a.brandingState(ctx, id)
-	if err != nil || !unlocked {
-		return nil
-	}
-	row, err := a.storedBranding(ctx, main)
-	if err != nil || (row.DisplayName == "" && row.LogoURL == "") {
+	_, row, on, err := a.shownBranding(ctx, id, bson.ObjectID{})
+	if err != nil || !on || (row.DisplayName == "" && row.LogoURL == "") {
 		return nil
 	}
 	return &email.Brand{LogoURL: row.LogoURL, Name: row.DisplayName}

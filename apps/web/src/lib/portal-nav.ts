@@ -204,6 +204,13 @@ export const PLATFORM_NAV: PortalNavGroup[] = [
         label: "Subscriptions",
       },
       {
+        description: "Hostels with their own web address, app and mail: their look, dates, and the Off switch.",
+        href: "/platform/native-branding",
+        icon: "sparkles",
+        keywords: ["native branding", "own app", "own domain", "white label", "client", "brand", "logo", "colour", "address"],
+        label: "Native Branding",
+      },
+      {
         description: "Open a hostel's own portal for an hour to fix or add its data.",
         href: "/platform/support",
         icon: "help",
@@ -1326,6 +1333,7 @@ const SUPERADMIN_ONLY_PREFIXES = [
   "/platform/config",
   "/platform/hostel-leaves",
   "/platform/logs",
+  "/platform/native-branding",
   "/platform/offer-program",
   "/platform/push",
   "/platform/referrals",

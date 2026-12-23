@@ -2994,6 +2994,81 @@
   }
  },
  {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ]
+  ],
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "slug",
+    1
+   ]
+  ],
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "web.host",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "web.host": {
+     "$type": "string"
+    }
+   },
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "android.package",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "android.package": {
+     "$type": "string"
+    }
+   },
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "ios.bundleId",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "ios.bundleId": {
+     "$type": "string"
+    }
+   },
+   "unique": true
+  }
+ },
+ {
   "collection": "nightstatuses",
   "keys": [
    [
@@ -5066,6 +5141,20 @@
    ],
    [
     "createdAt",
+    1
+   ]
+  ],
+  "options": {}
+ },
+ {
+  "collection": "stockentries",
+  "keys": [
+   [
+    "groupHostelId",
+    1
+   ],
+   [
+    "updatedAt",
     1
    ]
   ],

@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/kitchen"
 	"github.com/softmato/hostelpalika/server/internal/modules/ledger"
 	"github.com/softmato/hostelpalika/server/internal/modules/listingflags"
+	"github.com/softmato/hostelpalika/server/internal/modules/nativebranding"
 	"github.com/softmato/hostelpalika/server/internal/modules/noticepushes"
 	"github.com/softmato/hostelpalika/server/internal/modules/offerprogram"
 	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
@@ -62,6 +63,7 @@ func mountPlatform(v1 *gin.RouterGroup, s *shared, settler *billing.Settler) {
 	communityAdmin.RegisterSponsors(v1, s.Audit)
 	configAdmin := &platformconfig.Admin{Config: s.Config, DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, Mail: s.Mail, SiteURL: siteURL, Now: time.Now, Cache: s.Cache}
 	configAdmin.Register(v1)
+	(&nativebranding.Handler{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, R2: s.R2, Now: time.Now}).Register(v1)
 	(&platformdesk.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, Now: time.Now}).Register(v1)
 	leaveOwner := &hostelleave.Owner{Handler: &hostelleave.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, BG: s.BG, Mail: s.Mail, Audit: s.Audit, AppURL: s.AppURL, Public: s.Cache}, Notify: s.Notify, RT: s.RT, Cache: s.Cache}
 	(&hostelleave.Review{Owner: leaveOwner, Archive: platform.Archive}).Register(v1)

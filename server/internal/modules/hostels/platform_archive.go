@@ -322,7 +322,7 @@ var erasedByHostelID = []string{
 	"hostelapplications", "hosteldocuments", "hostelexpensecategories", "hostellistingimpressions", "hostelmembers", "hostelbackups", "hostelbackupruns",
 	"hostelpageviews", "hostelpaymentprofiles", "hostelpayoutaccounts", "hostelrooms", "hostelsettings", "hostelsubscriptions", "hostelverifications",
 	"incidentlogs", "inquiries", "inquirynotes", "invoices", "khataentries", "invoicebalances", "listingflags", "maintenancecomments", "maintenancehistories",
-	"maintenancerequests", "manualstatusoverrides", "mealcallreminders", "moveinchecklists", "moveoutchecklists", "nightstatuses", "nightstatuslogs",
+	"maintenancerequests", "manualstatusoverrides", "mealcallreminders", "moveinchecklists", "moveoutchecklists", "nativebrands", "nightstatuses", "nightstatuslogs",
 	"nightstatusprompts", "notices", "noticepushes", "notifications", "notificationcampaigns", "offerawards", "paymentevents", "paymentintents", "provideditems",
 	"qractivations", "questioncallclicks", "ratingreviews", "receipts", "receiptcounters", "reconciliationruns", "referrals", "referralcodes",
 	"hostelreferralcodes", "referralrewards", "rentconcessions", "residents", "residentdocuments", "residenthistories", "residentleaves", "reviewmoderationlogs", "rolepermissions",

@@ -164,6 +164,13 @@ var goOnlyAllowed = map[string]bool{
 	"POST /api/v1/platform/support-sessions":       true,
 	"POST /api/v1/platform/support-sessions/:/end": true,
 	"GET /api/v1/hostel-admin/support-sessions":    true,
+	// Native Branding's superadmin desk (modules/nativebranding): the standby only reads a
+	// brand (GET /public/brand is on both); changing one waits for the VPS.
+	"GET /api/v1/platform/native-brands":           true,
+	"POST /api/v1/platform/native-brands":          true,
+	"GET /api/v1/platform/native-brands/:":         true,
+	"PATCH /api/v1/platform/native-brands/:":       true,
+	"POST /api/v1/platform/native-brands/:/switch": true,
 }
 
 // TestRouteBudgetsAreRoutes: a typo in routeBudgets would silently leave a long

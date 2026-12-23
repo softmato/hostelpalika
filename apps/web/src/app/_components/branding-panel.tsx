@@ -79,8 +79,8 @@ export function BrandingPanel() {
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 p-3">
           <p className="text-[13.5px]">
             {data.addonYearly
-              ? `Add it to your plan for NPR ${data.addonYearly.toLocaleString("en-IN")} a year. It comes with ${data.requiredPlan ?? "a higher plan"}.`
-              : `Comes with ${data.requiredPlan ?? "a higher plan"}.`}
+              ? `Add Inside Custom Branding to your plan for NPR ${data.addonYearly.toLocaleString("en-IN")} a year. It comes with ${data.requiredPlan ?? "a higher plan"}.`
+              : `Inside Custom Branding comes with ${data.requiredPlan ?? "a higher plan"}.`}
           </p>
           <Link className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold hover:bg-muted" href="/hostel-admin/billing">
             {data.addonYearly ? "Add" : "Upgrade"}
@@ -151,7 +151,7 @@ export function BrandingPanel() {
 }
 
 /** A mini phone Home in the chosen theme, so the owner sees the change before saving. Light scheme only. */
-function ThemePreview({ logoUrl, name, theme }: { logoUrl: string | null; name: string; theme: HostelTheme }) {
+export function ThemePreview({ logoUrl, name, theme }: { logoUrl: string | null; name: string; theme: HostelTheme }) {
   const { accent, deep, soft } = theme.light;
 
   return (

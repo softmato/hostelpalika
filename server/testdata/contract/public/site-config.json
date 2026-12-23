@@ -2063,7 +2063,7 @@
                   ],
                   "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
                   "module": "listing-growth",
-                  "name": "Custom Branding",
+                  "name": "Inside Custom Branding",
                   "plan": "max",
                   "slug": "public-page-branding",
                   "demo": {

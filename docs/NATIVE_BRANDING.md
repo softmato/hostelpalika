@@ -424,37 +424,47 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   *2026-12-23:* `npm run mobile:fingerprint` and `app-fingerprint.yml`. Same number on Windows and on a clean Linux
   install. This app's `package.json` scripts, `eas.json`, `.gitignore`, plugins, native modules and icons all move it, so a
   client's versions of them go in the build's temporary copy only (H).
-- ☐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
+- ◐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
   `server/internal/platform/plans/defaults.json`, `branding-panel.tsx`, the app's
   `manage/branding.tsx`, and the messages in `branding.go`. The superadmin's saved plan config holds
   the name too: rename it there. The slug does not change. *Done when:* no screen says "Custom
   Branding" alone, and old invoices still read correctly.
-- ☐ **B3. The record.** *Needs: nothing.* `packages/db/src/models/NativeBrand.ts` and
+- ◐ **B3. The record.** *Needs: nothing.* `packages/db/src/models/NativeBrand.ts` and
   `server/internal/modules/nativebrand/`. Add it to the index catalogue
   (`server/internal/platform/indexes`), the hostel purge (`hostel-purge.service.ts` and
   `purge_job.go`) and the data export (`backup/export.go`, `tenant-export.ts`). *Done when:* the purge
   and index tests pass with it.
-- ☐ **B4. The state.** *Needs: B3.* One function: record and time in, state out, following §4. In Go
+- ◐ **B4. The state.** *Needs: B3.* One function: record and time in, state out, following §4. In Go
   and in `packages/shared/src/plans/`, because the standby needs it too, with shared test vectors as
   `addonCases` has. *Done when:* a table test covers every row and every paying case in §4, including
   the first and last minute of grace in Nepal time.
-- ☐ **B5. Reading the brand.** *Needs: B4.* `GET /api/v1/public/brand`, by address or by app id. Returns
+- ◐ **B5. Reading the brand.** *Needs: B4.* `GET /api/v1/public/brand`, by address or by app id. Returns
   only public fields and the state. Cached, and cleared on every change. In Go and TS. *Done when:* an
   unknown address gets 404, a Preview brand is hidden from strangers, and Off shows within a minute.
-- ☐ **B6. Native includes Inside.** *Needs: B4.* `ServiceUnlocked` answers yes for
+- ◐ **B6. Native includes Inside.** *Needs: B4.* `ServiceUnlocked` answers yes for
   `public-page-branding` while a hostel is Live or in Grace. Exact colour: `hostelTheme` accepts a hex
   and works out its shades, refusing one that white text cannot be read on. *Done when:* headers, mail
   and PDFs show the brand for a Free hostel with Native Branding, and stop when Off.
-- ☐ **B7. Superadmin page, first version.** *Needs: B3.* `/platform/native-branding`: the list, and one
+- ◐ **B7. Superadmin page, first version.** *Needs: B3.* `/platform/native-branding`: the list, and one
   hostel's page with its record, dates, state and the Off/On switch with a reason. Add it to
   `portal-nav.ts` and to `route-access.ts` as superadmin only. The routes exist only in Go, so add
   them to `goOnlyAllowed` with the reason. *Done when:* a moderator is refused and every change is in
   the audit log.
 
+  *2026-12-23, where B2 to B7 stand:* all built. Passed: the state and colour cases in both languages, `TestNativeBranding`
+  on a local database, `/public/brand` recorded from TS and replayed by Go (group `native-brand`), and the superadmin page in
+  a browser on local test data. **Before ticking:** the full Go suite, the whole contract suite, web lint and the full web
+  tests, the web type check again, mobile type check and tests. B2 also waits for the owner to rename the service in the
+  live Plans page after release.
+
 ## C. Billing
 
-- ☐ **C1. Prices.** *Needs: B2.* Setup, monthly, half-yearly and yearly in superadmin's Plans config,
+- ◐ **C1. Prices.** *Needs: B2.* Setup, monthly, half-yearly and yearly in superadmin's Plans config,
   with §2's defaults. *Done when:* changing them does not move an existing client.
+  *2026-12-23, half done:* the TS schema, defaults and the boxes on the Plans page are in, and not tested. **Left:** Go's
+  `plans.Catalog` and `nativebranding/platform.go` (`defaultPrice`) must read it, regenerate with
+  `HP_ONLY=config node_modules/.bin/jiti server/testdata/vectors/generate.ts` plus `plans/defaults.json`, and re-record the
+  site-config answers.
 - ☐ **C2. Two new bill kinds.** *Needs: B3, C1.* `NATIVE_SETUP` and `NATIVE` in
   `SubscriptionInvoice.ts` and Go. Do not build on `plans/addons.ts`: an add-on is a share of one
   yearly price on the plan's dates. Check every place that treats `ADDON` or `SETUP_FEE` specially

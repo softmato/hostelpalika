@@ -6,7 +6,8 @@ import { assertHostelAccess } from "@/lib/tenant";
 import { connectToDatabase } from "@/lib/db";
 import { getPublicUrl, publicBucket } from "@/lib/r2";
 import { billingHostelId } from "@/modules/billing/billing-hostel";
-import { addonYearlyFor, hostelServiceUnlocked, planNameFor } from "@/modules/billing/plan-limits";
+import { addonYearlyFor, BRANDING_SERVICE, hostelServiceUnlocked, planNameFor } from "@/modules/billing/plan-limits";
+import { nativeBrandOfHostel, nativeBrandShowsTo } from "@/modules/native-brand/native-brand.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
@@ -21,8 +22,6 @@ import { DEFAULT_HOSTEL_THEME, HOSTEL_THEME_IDS, hostelTheme } from "@hostel/sha
  * hostel — branches carry their parent's — and kept when the plan lapses.
  * The theme (`@hostel/shared/brand/themes`) swaps the accent colour too.
  */
-export const BRANDING_SERVICE = "public-page-branding";
-
 export const brandingSchema = z.object({
   displayName: z.string().trim().max(40),
   hostelId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
@@ -55,7 +54,7 @@ function adminHostelId(principal: ApiPrincipal, requested?: string) {
 
 type BrandingRecord = { displayName?: string; logoAssetId?: Types.ObjectId | null; logoUrl?: string; theme?: string };
 
-export async function storedBranding(main: Types.ObjectId) {
+async function storedBranding(main: Types.ObjectId) {
   const row = await HostelSettingsModel.findOne({ hostelId: main })
     .select("branding")
     .lean<{ branding?: BrandingRecord } | null>();
@@ -105,7 +104,7 @@ export async function saveBranding(principal: ApiPrincipal, input: z.infer<typeo
     const catalog = await getSiteConfigSection("plans");
     const plan = planNameFor(catalog, BRANDING_SERVICE) ?? "a higher plan";
     const addon = addonYearlyFor(catalog, BRANDING_SERVICE) ? ", or as an add-on to your plan" : "";
-    throw new BrandingError(`Custom branding comes with ${plan}${addon}.`, "PLAN_FEATURE_LOCKED", 403);
+    throw new BrandingError(`Inside Custom Branding comes with ${plan}${addon}.`, "PLAN_FEATURE_LOCKED", 403);
   }
 
   let logoUrl = "";
@@ -153,17 +152,37 @@ export async function brandingForReader(principal: ApiPrincipal) {
   const hostelId = principal.hostelIds?.[0];
   if (!hostelId || !Types.ObjectId.isValid(hostelId)) return null;
 
-  return brandingForHostel(hostelId);
+  return brandingForHostel(hostelId, principal.userId);
 }
 
 /** A hostel's shown branding (its main hostel's), or null: what its mail and screens carry. Mail ignores the theme. */
-export async function brandingForHostel(hostelId: string | Types.ObjectId) {
-  await connectToDatabase();
-  const main = await billingHostelId(hostelId);
-  const [branding, unlocked] = await Promise.all([storedBranding(main), hostelServiceUnlocked(main, BRANDING_SERVICE)]);
-
-  const theme = hostelTheme(branding.theme).id;
-  if (!unlocked || (!branding.displayName && !branding.logoUrl && theme === DEFAULT_HOSTEL_THEME)) return null;
+export async function brandingForHostel(hostelId: string | Types.ObjectId, readerId?: string) {
+  const branding = await shownBranding(hostelId, readerId);
+  const theme = hostelTheme(branding?.theme).id;
+  if (!branding || (!branding.displayName && !branding.logoUrl && theme === DEFAULT_HOSTEL_THEME)) return null;
 
   return { logoUrl: branding.logoUrl || null, name: branding.displayName || null, theme };
+}
+
+/**
+ * What a hostel's screens, mail and papers carry, or null for the platform's own look: its
+ * Native Brand while that shows (or to one of its testers in Preview), over its Inside
+ * Custom Branding while the plan has it.
+ */
+export async function shownBranding(hostelId: string | Types.ObjectId, readerId?: string): Promise<BrandingRecord | null> {
+  await connectToDatabase();
+  const main = await billingHostelId(hostelId);
+  const [stored, unlocked, native] = await Promise.all([
+    storedBranding(main),
+    hostelServiceUnlocked(main, BRANDING_SERVICE),
+    nativeBrandOfHostel(main),
+  ]);
+  if (!nativeBrandShowsTo(native, readerId)) return unlocked ? stored : null;
+  const brand = native?.brand;
+
+  return {
+    displayName: brand?.name || stored.displayName,
+    theme: brand?.color || stored.theme,
+    ...(brand?.logoUrl ? { logoAssetId: brand.logoAssetId, logoUrl: brand.logoUrl } : { logoAssetId: stored.logoAssetId, logoUrl: stored.logoUrl }),
+  };
 }

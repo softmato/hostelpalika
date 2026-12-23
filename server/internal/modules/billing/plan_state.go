@@ -13,6 +13,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
@@ -282,17 +283,26 @@ func serviceUnlocked(c plans.Catalog, sub *capsSubscription, slug string, now ti
 	return false
 }
 
+// BrandingService is BRANDING_SERVICE: the plans service behind Inside Custom Branding, so
+// the superadmin moves it between plans without a deploy. Native Branding includes it, on
+// any plan.
+const BrandingService = "public-page-branding"
+
 // ServiceUnlocked is hostelServiceUnlocked for a billing (main) hostel.
 func ServiceUnlocked(ctx context.Context, db *mongo.Database, c plans.Catalog, billing bson.ObjectID, slug string, now time.Time) (bool, error) {
 	var sub capsSubscription
 	err := db.Collection("hostelsubscriptions").FindOne(ctx, bson.D{{Key: "hostelId", Value: billing}}, options.FindOne().SetProjection(subFields)).Decode(&sub)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return false, nil
-	}
-	if err != nil {
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return false, err
 	}
-	return serviceUnlocked(c, &sub, slug, now), nil
+	if err == nil && serviceUnlocked(c, &sub, slug, now) {
+		return true, nil
+	}
+	if slug != BrandingService {
+		return false, nil
+	}
+	native, err := nativebrand.For(db).ByHostel(ctx, billing)
+	return native.Status(now).State.Shows(), err
 }
 
 // AddonYearlyFor is addonYearlyFor: what a service costs a year as an add-on; nil when not sold that way.

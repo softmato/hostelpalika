@@ -1,3 +1,5 @@
+import { DEFAULT_NATIVE_PRICE } from "@hostel/shared/plans/native-brand";
+
 import type { PlansConfig, PlanService } from "@/lib/platform-config/site-config.validation";
 
 import { DEFAULT_SERVICE_EXPLAINERS } from "@/lib/platform-config/plans-explainers.defaults";
@@ -487,7 +489,7 @@ const PLAN_SERVICES: PlanServiceSeed[] = [
     audience: ["Hostel admin", "Resident", "Warden"],
     blurb: "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
     module: "listing-growth",
-    name: "Custom Branding",
+    name: "Inside Custom Branding",
     plan: "max",
     slug: "public-page-branding",
   },
@@ -570,6 +572,7 @@ export const DEFAULT_PLANS: PlansConfig = {
     portalAccess: { cooks: 1, wardens: 1 },
   },
   modules: PLAN_MODULES,
+  native: { ...DEFAULT_NATIVE_PRICE },
   page: {
     ctaBody:
       "The Max plan runs branches under one account — each with its own rooms, rent, staff and public page, all side by side in Overall on one bill. Need more buildings than Max covers? Talk to us.",

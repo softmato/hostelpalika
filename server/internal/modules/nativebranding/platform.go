@@ -1,0 +1,392 @@
+package nativebranding
+
+import (
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/platform/audit"
+	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+	"github.com/softmato/hostelpalika/server/internal/platform/valid"
+)
+
+// Price is what was agreed with one client, in whole rupees.
+type Price struct {
+	Annual     int64 `bson:"annual" json:"annual"`
+	HalfYearly int64 `bson:"halfYearly" json:"halfYearly"`
+	Monthly    int64 `bson:"monthly" json:"monthly"`
+	Setup      int64 `bson:"setup" json:"setup"`
+}
+
+// defaultPrice is §2's list. C1 moves it into the Plans config.
+var defaultPrice = Price{Annual: 100_000, HalfYearly: 55_000, Monthly: 10_000, Setup: 35_000}
+
+type record struct {
+	nativebrand.Row `bson:",inline"`
+	Price           Price     `bson:"price"`
+	OffReason       string    `bson:"offReason"`
+	CreatedAt       time.Time `bson:"createdAt"`
+}
+
+type hostelRef struct {
+	ID     bson.ObjectID  `bson:"_id" json:"id"`
+	Name   string         `bson:"name" json:"name"`
+	Slug   string         `bson:"slug" json:"slug"`
+	Parent *bson.ObjectID `bson:"parentHostelId" json:"-"`
+}
+
+type look struct {
+	Color        string  `json:"color"`
+	LogoAssetID  *string `json:"logoAssetId"`
+	LogoURL      *string `json:"logoUrl"`
+	Name         string  `json:"name"`
+	ShortName    string  `json:"shortName"`
+	SupportEmail string  `json:"supportEmail"`
+	SupportPhone string  `json:"supportPhone"`
+}
+
+type view struct {
+	Brand      look              `json:"brand"`
+	CreatedAt  string            `json:"createdAt"`
+	Cycle      *string           `json:"cycle"`
+	End        *string           `json:"end"`
+	EndedAt    *string           `json:"endedAt"`
+	GraceUntil *string           `json:"graceUntil"`
+	Host       *string           `json:"host"`
+	Hostel     hostelRef         `json:"hostel"`
+	OffAt      *string           `json:"offAt"` // our manual switch
+	OffReason  string            `json:"offReason"`
+	OffSince   *string           `json:"offSince"` // off, or will be, for whatever reason
+	Price      Price             `json:"price"`
+	Slug       string            `json:"slug"`
+	Start      *string           `json:"start"`
+	State      nativebrand.State `json:"state"`
+}
+
+func iso(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	s := httpx.ISO(*t)
+	return &s
+}
+
+func (r *record) view(hostel hostelRef, now time.Time) view {
+	s := r.Status(now)
+	v := view{Brand: look{Color: r.Brand.Color, LogoURL: orNull(r.Brand.LogoURL), Name: r.Brand.Name, ShortName: r.Brand.ShortName, SupportEmail: r.Brand.SupportEmail, SupportPhone: r.Brand.SupportPhone},
+		CreatedAt: httpx.ISO(r.CreatedAt), Cycle: r.Period.Cycle, End: iso(r.Period.End), EndedAt: iso(s.EndedAt), GraceUntil: iso(s.GraceUntil), Host: orNull(r.Web.Host), Hostel: hostel,
+		OffAt: iso(r.OffAt), OffReason: r.OffReason, OffSince: iso(s.OffSince), Price: r.Price, Slug: r.Slug, Start: iso(r.Period.Start), State: s.State}
+	if r.Brand.LogoAssetID != nil {
+		id := r.Brand.LogoAssetID.Hex()
+		v.Brand.LogoAssetID = &id
+	}
+	return v
+}
+
+func (h *Handler) views(c *gin.Context, rows []record) ([]view, error) {
+	ids := bson.A{}
+	for _, r := range rows {
+		ids = append(ids, r.HostelID)
+	}
+	cur, err := h.DB.Collection("hostels").Find(c, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}}, options.Find().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "slug", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var hostels []hostelRef
+	if err := cur.All(c, &hostels); err != nil {
+		return nil, err
+	}
+	byID := map[bson.ObjectID]hostelRef{}
+	for _, x := range hostels {
+		byID[x.ID] = x
+	}
+	now, out := h.Now(), []view{}
+	for i := range rows {
+		ref, ok := byID[rows[i].HostelID]
+		if !ok {
+			ref = hostelRef{ID: rows[i].HostelID, Name: rows[i].Slug}
+		}
+		out = append(out, rows[i].view(ref, now))
+	}
+	return out, nil
+}
+
+// answer sends one brand as it now stands in the database.
+func (h *Handler) answer(c *gin.Context, hostelID bson.ObjectID, message string) {
+	var r record
+	err := h.DB.Collection(nativebrand.Collection).FindOne(c, bson.D{{Key: "hostelId", Value: hostelID}}).Decode(&r)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		err = errNone
+	}
+	var out []view
+	if err == nil {
+		out, err = h.views(c, []record{r})
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{"brand": out[0]}, message)
+}
+
+var errNone = httpx.NewError(404, "NATIVE_BRAND_NOT_FOUND", "This hostel has no Native Branding.", nil)
+
+func (h *Handler) list(c *gin.Context) {
+	cur, err := h.DB.Collection(nativebrand.Collection).Find(c, bson.D{}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}))
+	var rows []record
+	if err == nil {
+		err = cur.All(c, &rows)
+	}
+	var out []view
+	if err == nil {
+		out, err = h.views(c, rows)
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{"brands": out}, "Native brands loaded")
+}
+
+func (h *Handler) get(c *gin.Context) {
+	id, err := httpx.OID(c.Param("hostelId"), "hostel id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h.answer(c, id, "Native brand loaded")
+}
+
+// slugRe is the model's match: the name also ends the app id, com.softmato.<slug>.
+var slugRe = regexp.MustCompile(`^[a-z][a-z0-9]{2,30}$`)
+
+// create starts a client: its main hostel, a slug that never changes, and today's prices,
+// which stay theirs when the list changes.
+func (h *Handler) create(c *gin.Context) {
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	hostel, _ := f.Str("hostelId", valid.S{})
+	slug, _ := f.Str("slug", valid.S{Trim: true, Lower: true, Re: slugRe, ReMsg: "Use 3 to 31 small letters and numbers, starting with a letter."})
+	if slug == "hostelpalika" {
+		f.Is.Add("slug", "This name is our own app's.")
+	}
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	id, err := httpx.OID(hostel, "hostel id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	main, err := billing.BillingHostelID(c, h.DB, id)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	err = h.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: main}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}}).Err()
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		err = httpx.NewError(404, "HOSTEL_NOT_FOUND", "Hostel was not found.", nil)
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
+	now := h.now()
+	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "price", Value: defaultPrice},
+		{Key: "testers", Value: bson.A{}}, {Key: "checklist", Value: bson.A{}},
+		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
+	if mongo.IsDuplicateKeyError(err) {
+		err = httpx.NewError(409, "NATIVE_BRAND_EXISTS", "This hostel already has Native Branding, or the short name is taken.", nil)
+	}
+	if err == nil {
+		err = h.changed(c, main, "NATIVE_BRAND_CREATED", bson.D{{Key: "slug", Value: slug}})
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h.answer(c, main, "Native Branding started")
+}
+
+// changed clears what is remembered and writes the change down.
+func (h *Handler) changed(c *gin.Context, hostelID bson.ObjectID, action string, meta bson.D) error {
+	h.store().Forget()
+	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
+	return h.Audit.Write(c, audit.Entry{Action: action, ActorID: actor, EntityID: hostelID.Hex(), EntityType: "NativeBrand", HostelID: hostelID, Metadata: meta})
+}
+
+// write updates one brand. False: nothing matched.
+func (h *Handler) write(c *gin.Context, filter, set bson.D) (bool, error) {
+	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
+	set = append(set, bson.E{Key: "updatedBy", Value: actor}, bson.E{Key: "updatedAt", Value: h.now()})
+	res, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, filter, bson.D{{Key: "$set", Value: set}})
+	return err == nil && res.MatchedCount > 0, err
+}
+
+// update changes the client's look. Only the fields that were sent change.
+func (h *Handler) update(c *gin.Context) {
+	id, err := httpx.OID(c.Param("hostelId"), "hostel id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	set, fields := bson.D{}, bson.A{}
+	put := func(key string, value any) {
+		set, fields = append(set, bson.E{Key: "brand." + key, Value: value}), append(fields, key)
+	}
+	for _, x := range []struct {
+		key string
+		max int
+	}{{"name", 40}, {"shortName", 12}, {"supportPhone", 20}} {
+		if v, ok := f.Str(x.key, valid.S{Opt: true, Trim: true, Max: x.max}); ok {
+			put(x.key, v)
+		}
+	}
+	if v, ok := f.Str("supportEmail", valid.S{Opt: true, Trim: true, Lower: true, Max: 120}); ok {
+		if v != "" && !valid.IsEmail(v) {
+			f.Is.Add("supportEmail", valid.Format("email"))
+		}
+		put("supportEmail", v)
+	}
+	if v, ok := f.Str("color", valid.S{Opt: true, Trim: true, Lower: true}); ok {
+		switch {
+		case v == "":
+		case !nativebrand.IsColor(v):
+			f.Is.Add("color", "Use a colour like #1a2b3c.")
+		default:
+			if fine, nearest := nativebrand.Readable(v); !fine {
+				httpx.Fail(c, httpx.NewError(422, "COLOR_TOO_LIGHT", "White text cannot be read on "+v+". The nearest shade that works is "+nearest+".", gin.H{"nearest": nearest}))
+				return
+			}
+		}
+		put("color", v)
+	}
+	if v, present := f.M["logoAssetId"]; present && v == nil {
+		put("logoAssetId", nil)
+		put("logoUrl", "")
+	} else if v, ok := f.Str("logoAssetId", valid.S{Opt: true}); ok {
+		asset, url, err := h.logo(c, v)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		put("logoAssetId", asset)
+		put("logoUrl", url)
+	}
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	found := true
+	if len(set) > 0 {
+		found, err = h.write(c, bson.D{{Key: "hostelId", Value: id}}, set)
+		if err == nil && found {
+			err = h.changed(c, id, "NATIVE_BRAND_UPDATED", bson.D{{Key: "fields", Value: fields}})
+		}
+	}
+	if err == nil && !found {
+		err = errNone
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h.answer(c, id, "Brand saved")
+}
+
+// logo is an uploaded image in the public bucket. Its address is worked out here, never
+// taken from the request.
+func (h *Handler) logo(c *gin.Context, asset string) (bson.ObjectID, string, error) {
+	bad := httpx.NewError(422, "INVALID_LOGO", "Upload the logo as an image first.", nil)
+	id, err := bson.ObjectIDFromHex(asset)
+	if err != nil {
+		return id, "", bad
+	}
+	var row struct {
+		Bucket string `bson:"bucket"`
+		Key    string `bson:"key"`
+		Mime   string `bson:"mimeType"`
+	}
+	err = h.DB.Collection("fileassets").FindOne(c, bson.D{{Key: "_id", Value: id}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}}).Decode(&row)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return id, "", bad
+	}
+	if err != nil {
+		return id, "", err
+	}
+	public, err := h.R2.PublicBucket()
+	if err != nil {
+		return id, "", err
+	}
+	if row.Bucket != public || !strings.HasPrefix(row.Mime, "image/") {
+		return id, "", bad
+	}
+	url, err := h.R2.PublicURL(row.Key)
+	return id, url, err
+}
+
+// toggle is our manual switch, whatever the dates say. Off needs a reason. Turning on
+// again gives back only what the dates still allow.
+func (h *Handler) toggle(c *gin.Context) {
+	id, err := httpx.OID(c.Param("hostelId"), "hostel id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	on, _ := f.Bool("on", false, nil)
+	reason := ""
+	if !on {
+		reason, _ = f.Str("reason", valid.S{Trim: true, Min: 3, MinMsg: "Say why.", Max: 500})
+	}
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	// Matching on the other position: pressing it twice keeps the first time and reason.
+	filter := bson.D{{Key: "hostelId", Value: id}, {Key: "offAt", Value: nil}}
+	set, action, meta := bson.D{{Key: "offAt", Value: h.now()}, {Key: "offReason", Value: reason}}, "NATIVE_BRAND_SWITCHED_OFF", bson.D{{Key: "reason", Value: reason}}
+	if on {
+		filter[1].Value = bson.D{{Key: "$ne", Value: nil}}
+		set, action, meta = bson.D{{Key: "offAt", Value: nil}, {Key: "offReason", Value: nil}}, "NATIVE_BRAND_SWITCHED_ON", nil
+	}
+	moved, err := h.write(c, filter, set)
+	if err == nil && moved {
+		err = h.changed(c, id, action, meta)
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	message := "Native Branding is off"
+	if on {
+		message = "Native Branding is on"
+	}
+	h.answer(c, id, message)
+}
