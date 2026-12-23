@@ -256,6 +256,8 @@ export function PortalShell({
   // Unknown while loading (the saved theme stands); null once known to be the platform's.
   useHostelTheme(tone === "platform" ? null : shownRead === undefined ? undefined : (shownBranding?.theme ?? null));
   const portalName = shownBranding?.name ?? portalNameProp ?? identity.siteName;
+  // Our name, or a page that does not know its address yet: hidden on a client's, like our mark.
+  const nameMark = client || shownBranding?.name ? undefined : "";
   const brandMark = shownBranding?.logoUrl ? (
     <img alt="" className="h-6 w-auto max-w-[96px] rounded object-contain" src={shownBranding.logoUrl} />
   ) : (
@@ -662,7 +664,7 @@ export function PortalShell({
         {brandMark}
         {collapsed ? null : (
           <div className="min-w-0 leading-tight">
-            <p className="font-heading text-[15px] font-bold tracking-tight text-foreground">
+            <p className="font-heading text-[15px] font-bold tracking-tight text-foreground" data-platform-mark={nameMark}>
               {portalName}
             </p>
             <p className="truncate text-[10.5px] font-medium text-muted-foreground">
@@ -789,7 +791,7 @@ export function PortalShell({
                 rail already is the icon view. */}
             <div className="flex w-[232px] shrink-0 flex-col" inert={sidebarCollapsed}>
               <div className={cn("flex shrink-0 flex-col justify-center border-b border-border/70 px-4", headerHeight)} data-brick>
-                <p className="truncate font-heading text-[16px] font-bold tracking-tight">
+                <p className="truncate font-heading text-[16px] font-bold tracking-tight" data-platform-mark={shownGroup?.label ? undefined : nameMark}>
                   {shownGroup?.label ?? portalName}
                 </p>
                 <p className="truncate text-[11.5px] font-medium text-muted-foreground">{sidebarSubtitle}</p>

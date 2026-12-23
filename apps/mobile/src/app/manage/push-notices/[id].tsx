@@ -13,6 +13,7 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyCard, ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { Toggle } from "@/components/ui/toggle";
+import { logo } from "@/constants/branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
@@ -54,8 +55,6 @@ const LIFT = {
   shadowRadius: 16,
 } as const;
 
-const LOGO = require("../../../../assets/images/logo-mark.png");
-const LOGO_LIGHT = require("../../../../assets/images/logo-mark-light.png");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -368,7 +367,7 @@ export default function PushNoticeScreen() {
         >
           <Image
             accessibilityIgnoresInvertColors
-            source={isDark ? LOGO_LIGHT : LOGO}
+            source={isDark ? logo.markLight : logo.mark}
             style={{ borderRadius: 10, height: 38, width: 38 }}
           />
           <View className="flex-1 gap-0.5">

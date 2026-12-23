@@ -7,7 +7,7 @@ import { Manrope_600SemiBold, Manrope_700Bold, useFonts } from "@expo-google-fon
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 import { AppState, Platform, StatusBar as RNStatusBar, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -42,6 +42,7 @@ import {
 import { HostelSuspensionHost } from "@/components/hostel-suspension-host";
 import { TrialEndedHost } from "@/components/trial-ended-host";
 import { PlanLimitHost } from "@/components/plan-limit-host";
+import { ClientOver } from "@/components/client-over";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { UpdateSheet } from "@/components/update-sheet";
 import { AppNoticeSheet } from "@/components/app-notice-sheet";
@@ -62,7 +63,8 @@ import { useRoleSync } from "@/hooks/use-role-sync";
 import { useUploads } from "@/hooks/use-uploads";
 import { coversAnotherHome, resolveHome, restsOnAnotherHome, SIGNED_OUT_HOME } from "@/constants/roles";
 import { bootstrapSession, homeOf, revalidateSession } from "@/lib/auth-session";
-import { BUILT_FOR, CLIENT, isHere } from "@/lib/client-brand";
+import BootGate from "@/app/index";
+import { BUILT_FOR, CLIENT, isHere, OVER } from "@/lib/client-brand";
 import { startUploadNotifications } from "@/lib/upload-notifier";
 import { parkUsage, startUsage, trackOpen, trackScreen } from "@/lib/usage";
 import { persistor, store } from "@/store";
@@ -179,16 +181,12 @@ function HomeAtBase() {
   return null;
 }
 
-/** In a client's app a link to one of HostelPalika's own pages goes home instead (`lib/client-brand.ts`). */
-function ClientDoors() {
-  const pathname = usePathname();
-  const elsewhere = !isHere(pathname);
-
-  useEffect(() => {
-    if (elsewhere) router.replace("/");
-  }, [elsewhere]);
-
-  return null;
+/**
+ * In a client's app HostelPalika's own screens are never drawn: a link to one goes home (`lib/client-brand.ts`).
+ * By the boot gate, because "/" said from inside a group is that same group's own index, for ever.
+ */
+function clientScreen({ children, route }: { children: ReactElement; route: { name: string } }) {
+  return isHere(`/${route.name}`) ? children : <BootGate />;
 }
 
 /**
@@ -471,6 +469,7 @@ function RootShell() {
         the bottom edge is what tells you the thing is dismissible.
       */}
       <Stack
+        screenLayout={CLIENT ? clientScreen : undefined}
         screenOptions={{
           animation: "fade",
           // iOS only; Android's fade is react-native-screens' own 150 ms.
@@ -756,7 +755,6 @@ function RootShell() {
       </Stack>
 
       <LaunchPath pathRef={pathRef} />
-      {CLIENT ? <ClientDoors /> : null}
       <HomeAtBase />
       <UsageWatcher />
       <HostelBrandingSync />
@@ -893,6 +891,8 @@ export default function RootLayout() {
                 what makes it "splash, then fingerprint".
               */}
               <AppLockHost />
+              {/* Above the lock too: the PIN is asked at an address that may be gone. */}
+              {OVER ? <ClientOver state={OVER} /> : null}
             </KeyboardProvider>
             </HostelThemeRoot>
           </SafeAreaProvider>

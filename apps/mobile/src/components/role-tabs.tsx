@@ -1,4 +1,4 @@
-import { Tabs, useIsFocused } from "expo-router";
+import { Redirect, Tabs, useIsFocused } from "expo-router";
 import {
   type ComponentProps,
   type ReactNode,
@@ -245,7 +245,9 @@ export function RoleTabs({
        * No `freezeOnBlur`: a frozen tab came back as a blank screen until React
        * caught up on every change it had skipped (field video, 2026-10-28).
        */
-      screenLayout={({ children }) => <SceneHostel>{children}</SceneHostel>}
+      screenLayout={({ children, route }) => (
+        <SceneHostel>{isHere(`/${route.name}`) ? children : <Redirect href="/" />}</SceneHostel>
+      )}
       screenOptions={{
         animation: "none",
         headerShown: false,

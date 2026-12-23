@@ -172,12 +172,14 @@ export const ResidentOfferProgramPageContent = React.memo(
       <div className="mx-auto max-w-[1000px] space-y-5">
         <PortalPageHeader
           actions={
-            <Button asChild className="h-9 gap-2 rounded-xl" variant="outline">
-              <Link href="/resident-offer-program">
-                Rules
-                <ArrowUpRight className="size-4" />
-              </Link>
-            </Button>
+            client ? null : (
+              <Button asChild className="h-9 gap-2 rounded-xl" variant="outline">
+                <Link href="/resident-offer-program">
+                  Rules
+                  <ArrowUpRight className="size-4" />
+                </Link>
+              </Button>
+            )
           }
           description="Certified payments and this quarter's offers."
           title="Offer Program"

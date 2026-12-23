@@ -227,16 +227,18 @@ export default function OfferProgramScreen() {
           </Text>
         </Card>
 
-        <Pressable
-          accessibilityRole="button"
-          className="self-start active:opacity-60"
-          hitSlop={8}
-          onPress={() => router.push("/offer-program/rules")}
-        >
-          <Text className="text-primary" variant="label">
-            Programme rules
-          </Text>
-        </Pressable>
+        {CLIENT ? null : (
+          <Pressable
+            accessibilityRole="button"
+            className="self-start active:opacity-60"
+            hitSlop={8}
+            onPress={() => router.push("/offer-program/rules")}
+          >
+            <Text className="text-primary" variant="label">
+              Programme rules
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <Sheet onClose={() => setPerk(null)} open={perk !== null} title={perk?.title ?? "Perk"}>

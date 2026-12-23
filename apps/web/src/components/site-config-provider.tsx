@@ -115,7 +115,9 @@ export function useSiteConfig() {
  * that only need the word and would otherwise each grow a hook.
  */
 export function SiteName() {
-  return <>{useSiteConfig().identity.siteName}</>;
+  const name = useSiteConfig().identity.siteName;
+
+  return <span data-platform-mark={useClientBrand() ? undefined : ""}>{name}</span>;
 }
 
 /** Convenience reader for the most common check — a single feature flag. */

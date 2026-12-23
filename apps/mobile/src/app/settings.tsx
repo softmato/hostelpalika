@@ -32,6 +32,7 @@ import {
 } from "@/lib/account-pathways";
 import { readApiError } from "@/lib/api-contract";
 import { endSession } from "@/lib/auth-session";
+import { isHere } from "@/lib/client-brand";
 import {
   describePreference,
   EMAIL_TOPICS,
@@ -484,7 +485,7 @@ function NotificationSettings() {
           </Text>
           <Text className="pb-2" variant="muted">{"Still listed in the app, just silent."}</Text>
 
-          {MUTABLE_CATEGORIES.map((category, index) => {
+          {MUTABLE_CATEGORIES.filter(({ value }) => !value.startsWith("COMMUNITY") || isHere("/community")).map((category, index) => {
             const muted = preference.mutedCategories.includes(category.value);
             const categoryIcons: Record<string, { bg: string; icon: GlyphName }> = {
               ANNOUNCEMENT: { bg: "#007AFF", icon: "megaphone" },
