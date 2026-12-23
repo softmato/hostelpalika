@@ -4,6 +4,7 @@ import type { ApiPrincipal } from "@/lib/api-auth";
 import { OVERALL_SLUG } from "@/lib/branch-cache";
 import { type HostelPhoto, resolveHostelPhotos } from "@/lib/hostel-photos";
 import { connectToDatabase } from "@/lib/db";
+import { inTransaction } from "@/lib/transaction";
 import { countBranches } from "@/modules/billing/billing-hostel";
 import { resolveOwnedHostel } from "@/modules/billing/subscription-access";
 import { branchPlan, planState, type PlanSub } from "@/modules/billing/plan-limits";
@@ -273,59 +274,85 @@ export async function requestBranch(
     );
   }
 
-  const allowance = await getBranchAllowance(mainHostelId);
+  /*
+   * Writing the main hostel's row first makes two requests at once wait for each
+   * other, so neither a twin nor one branch more than the plan allows gets in
+   * between the checks and the insert (MV-17).
+   */
+  const { branch, twin } = await inTransaction(async () => {
+    await HostelModel.updateOne({ _id: main._id }, { $inc: { __v: 1 } });
 
-  if (allowance.cap === 0) {
-    throw new BranchError(
-      `Branches come with the plan that includes them. ${allowance.planName ?? "This plan"} has none.`,
-      "PLAN_HAS_NO_BRANCHES",
-    );
-  }
+    // The draft a first tap already made: same name and label, still a draft.
+    const first = await HostelModel.findOne({
+      branchLabel: input.branchLabel,
+      isDeleted: { $ne: true },
+      name: input.name,
+      parentHostelId: main._id,
+      status: "DRAFT",
+    })
+      .select("_id")
+      .lean<{ _id: Types.ObjectId } | null>();
 
-  if (!allowance.active) {
-    throw new BranchError(
-      "The main hostel's plan has to be active — clear any due first.",
-      "PLAN_NOT_ACTIVE",
-    );
-  }
+    if (first) return { branch: first, twin: true };
 
-  if (allowance.used >= allowance.cap) {
-    throw new BranchError(
-      `${allowance.planName} includes ${allowance.cap} ${allowance.cap === 1 ? "branch" : "branches"}, and you have ${allowance.used}.`,
-      "BRANCH_LIMIT_REACHED",
-    );
-  }
+    const allowance = await getBranchAllowance(mainHostelId);
 
-  const branch = await HostelModel.create({
-    // A branch rides its main hostel's plan, so it starts on the same suspension
-    // clock — `startHostelSuspension` only copies onto branches that exist then.
-    ...(main.suspension ? { suspension: main.suspension } : {}),
-    branchLabel: input.branchLabel,
-    // The main hostel's phone and email to start from; the KYC can change them.
-    contact: { email: main.contact?.email, phone: main.contact?.phone },
-    createdBy: principal.userId,
-    kyc: { required: true, status: "DRAFT" },
-    name: input.name,
-    ownerId: main.ownerId,
-    parentHostelId: main._id,
-    slug: await uniqueBranchSlug(input.name, ""),
-    status: "DRAFT",
-    updatedBy: principal.userId,
-    verificationStatus: "UNVERIFIED",
+    if (allowance.cap === 0) {
+      throw new BranchError(
+        `Branches come with the plan that includes them. ${allowance.planName ?? "This plan"} has none.`,
+        "PLAN_HAS_NO_BRANCHES",
+      );
+    }
+
+    if (!allowance.active) {
+      throw new BranchError(
+        "The main hostel's plan has to be active — clear any due first.",
+        "PLAN_NOT_ACTIVE",
+      );
+    }
+
+    if (allowance.used >= allowance.cap) {
+      throw new BranchError(
+        `${allowance.planName} includes ${allowance.cap} ${allowance.cap === 1 ? "branch" : "branches"}, and you have ${allowance.used}.`,
+        "BRANCH_LIMIT_REACHED",
+      );
+    }
+
+    const created = await HostelModel.create({
+      // A branch rides its main hostel's plan, so it starts on the same suspension
+      // clock — `startHostelSuspension` only copies onto branches that exist then.
+      ...(main.suspension ? { suspension: main.suspension } : {}),
+      branchLabel: input.branchLabel,
+      // The main hostel's phone and email to start from; the KYC can change them.
+      contact: { email: main.contact?.email, phone: main.contact?.phone },
+      createdBy: principal.userId,
+      kyc: { required: true, status: "DRAFT" },
+      name: input.name,
+      ownerId: main.ownerId,
+      parentHostelId: main._id,
+      slug: await uniqueBranchSlug(input.name, ""),
+      status: "DRAFT",
+      updatedBy: principal.userId,
+      verificationStatus: "UNVERIFIED",
+    });
+
+    return { branch: { _id: created._id as Types.ObjectId }, twin: false };
   });
 
   // The owner works in the branch from now on — its KYC is done from inside it —
   // so it joins their hostels here, not at approval. The token heals at refresh.
   await UserModel.updateOne({ _id: main.ownerId }, { $addToSet: { hostelIds: branch._id } });
 
-  await AuditLogModel.create({
-    action: "HOSTEL_BRANCH_REQUESTED",
-    actorId: principal.userId,
-    entityId: branch._id.toString(),
-    entityType: "Hostel",
-    hostelId: branch._id,
-    metadata: { mainHostelId: main._id.toString() },
-  });
+  if (!twin) {
+    await AuditLogModel.create({
+      action: "HOSTEL_BRANCH_REQUESTED",
+      actorId: principal.userId,
+      entityId: branch._id.toString(),
+      entityType: "Hostel",
+      hostelId: branch._id,
+      metadata: { mainHostelId: main._id.toString() },
+    });
+  }
 
   return { branch: { id: branch._id.toString(), name: input.name, status: "DRAFT" } };
 }

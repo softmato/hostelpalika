@@ -93,14 +93,32 @@ type Deps struct {
 
 // routeBudgets are the routes allowed past httpx.DefaultDeadline: TS's maxDuration,
 // and the upload doors, which read a body over slow mobile links first. Keys are
-// Gin paths; TestRouteBudgetsAreRoutes catches a typo.
+// Gin paths; TestRouteBudgetsAreRoutes catches a typo and TestRouteBudgetsCoverTS
+// a TS maxDuration that is missing here.
 var routeBudgets = map[string]time.Duration{
 	"/api/v1/hostel-admin/backup":                       300 * time.Second,
 	"/api/v1/hostel-admin/backup/runs/:runId/file":      120 * time.Second,
 	"/api/v1/account/hostel-leave/:requestId/files/zip": 300 * time.Second,
 	"/api/v1/files/upload":                              120 * time.Second,
 	"/api/v1/public/files/upload":                       120 * time.Second,
+	// One hostel's whole list, month or room type in one request.
+	"/api/v1/hostel-admin/residents/existing/add":                 300 * time.Second,
+	"/api/v1/hostel-admin/residents/existing/one":                 300 * time.Second,
+	"/api/v1/hostel-admin/residents/join-requests/:requestId":     300 * time.Second,
+	"/api/v1/team/hostels/:id/existing-residents/add":             300 * time.Second,
+	"/api/v1/hostel-admin/finance/billing-runs":                   120 * time.Second,
+	"/api/v1/hostel-admin/finance/events/bulk-approve":            120 * time.Second,
+	"/api/v1/hostel-admin/finance/fee-schedules":                  120 * time.Second,
+	"/api/v1/hostel-admin/finance/statements":                     300 * time.Second,
+	"/api/v1/hostel-admin/finance/statements/:id/approve-matched": 300 * time.Second,
+	"/api/v1/hostel-admin/finance/rent-concessions":               120 * time.Second,
+	"/api/v1/hostel-admin/backup/restore":                         120 * time.Second,
+	"/api/v1/platform/hostel-leaves/:id/approve":                  60 * time.Second,
 }
+
+// limitAs is who a signed-in caller counts as in a rate limit: their account. The
+// contract replay counts each recorded device apart, as the recordings were made.
+var limitAs = func(_ *gin.Context, userID string) string { return userID }
 
 func New(cfg *config.Config, d Deps) (*gin.Engine, error) {
 	gin.SetMode(gin.ReleaseMode)
@@ -169,9 +187,23 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	}
 	guards := authz.New(tokens, cookies, d.DB, ch, bg)
 	limiter := ratelimit.New(d.Redis, cfg.Limits.PublicFormMax, cfg.Limits.PublicFormWindow)
+	limiter.User = func(c *gin.Context) string {
+		token := auth.BearerToken(c.GetHeader("Authorization"))
+		if token == "" {
+			token = auth.AccessCookieValue(c.Request)
+		}
+		// The signature is enough to count by; the route's guard still decides who gets in.
+		claims, err := tokens.VerifyAccess(token)
+		if err != nil {
+			return ""
+		}
+		return limitAs(c, claims.Subject)
+	}
 	sender := email.NewSender(cfg.Email.ResendAPIKey, cfg.Email.Domain, cfg.Email.ReplyTo, d.DB)
 	sender.PrefSecret, sender.Outbound = cfg.Auth.AccessSecret, cfg.OutboundURL()
 	log := audit.New(d.DB)
+	// Before any route below: gin gives a route only the middleware mounted ahead of it.
+	v1.Use(guards.LogSupport(log))
 	rt := realtime.New(cfg.Pusher)
 	guards.Announce = func(ctx context.Context, method, path string, hostelIDs []string) {
 		realtime.PublishResourceChange(ctx, rt, nil, realtime.Change{HostelIDs: hostelIDs, Topics: realtime.TopicsForWrite(method, path)})

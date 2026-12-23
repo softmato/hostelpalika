@@ -5,6 +5,7 @@
 package backup
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/md5"
@@ -90,7 +91,7 @@ func (h *Handler) ownerHostel(c *gin.Context) (bson.ObjectID, error) {
 	if err != nil {
 		return id, err
 	}
-	_, err = hostels.ResolveOwned(c, h.DB, id.Hex(), p.UserID)
+	_, err = hostels.ResolveOwned(c, h.DB, id.Hex(), p.OwnerUserID())
 	return id, err
 }
 
@@ -363,6 +364,8 @@ type oauthState struct {
 	F string `json:"f"`
 	H string `json:"h"`
 	U string `json:"u"`
+	// Who pressed Connect, when that is a support session rather than the owner in U.
+	A string `json:"a,omitempty"`
 }
 
 func (h *Handler) stateKey() ([]byte, error) {
@@ -427,7 +430,12 @@ func (h *Handler) connect(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	state, err := h.signState(oauthState{h.now().Add(stateTTL).UnixMilli(), from, id.Hex(), authz.From(c).UserID})
+	p := authz.From(c)
+	st := oauthState{E: h.now().Add(stateTTL).UnixMilli(), F: from, H: id.Hex(), U: p.OwnerUserID()}
+	if p.Support != nil {
+		st.A = p.UserID
+	}
+	state, err := h.signState(st)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -502,7 +510,7 @@ func (h *Handler) completeConnect(ctx context.Context, code, value string) error
 	if email != "" {
 		mail = email
 	}
-	h.audit(ctx, s.U, id, "BACKUP_DRIVE_CONNECTED", bson.D{{Key: "email", Value: mail}})
+	h.audit(ctx, cmp.Or(s.A, s.U), id, "BACKUP_DRIVE_CONNECTED", bson.D{{Key: "email", Value: mail}})
 	return nil
 }
 

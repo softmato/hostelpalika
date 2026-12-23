@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"sync"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -14,6 +15,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
@@ -94,7 +96,11 @@ func (e *Engine) ApplyConcession(ctx context.Context, hostel bson.ObjectID, peri
 	if p != nil {
 		me, _ = bson.ObjectIDFromHex(p.UserID)
 	}
-	for _, inv := range invoices {
+	// Bills side by side, five trips over the border each (MV-3). One resident has one
+	// rent bill a month, so no two share a credit balance. mu guards out and changes.
+	var mu sync.Mutex
+	change := func(i int) error {
+		inv := invoices[i]
 		var base, creditApplied int64
 		var existing bool
 		lines := []bson.D{}
@@ -122,11 +128,13 @@ func (e *Engine) ApplyConcession(ctx context.Context, hostel bson.ObjectID, peri
 			}
 			err := e.DB.Collection("invoicebalances").FindOne(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}}).Decode(&bal)
 			if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-				return out, err
+				return err
 			}
 			if bal.Settled > 0 {
+				mu.Lock()
 				out.InvoicesKept++
-				continue
+				mu.Unlock()
+				return nil
 			}
 		}
 		if discount > 0 {
@@ -138,24 +146,26 @@ func (e *Engine) ApplyConcession(ctx context.Context, hostel bson.ObjectID, peri
 			after += num(field(l, "amount"))
 		}
 		if after == inv.Total {
-			continue
+			return nil
 		}
 		if _, err := e.DB.Collection("invoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: inv.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "lines", Value: lines},
 			{Key: "totalAmount", Value: JSInt(after)}, {Key: "updatedAt", Value: now()}}}, {Key: "$inc", Value: bson.D{{Key: "__v", Value: 1}}}}); err != nil {
-			return out, err
+			return err
 		}
-		out.Discounted += max(inv.Total-after, 0)
-		out.InvoicesChanged++
 		bal, err := e.RecomputeInvoiceBalance(ctx, inv.ID)
 		if err != nil {
-			return out, err
+			return err
 		}
 		excess := max(bal.SettledAmount-after, 0)
 		if _, err := e.SetConcessionCredit(ctx, hostel, inv.Resident, inv.ID, excess, "", note+" — "+monthName+", already paid"); err != nil {
-			return out, err
+			return err
 		}
+		mu.Lock()
+		out.Discounted += max(inv.Total-after, 0)
+		out.InvoicesChanged++
 		out.RefundedAsCredit += excess
 		changes = append(changes, concessionChange{after, inv.Total, excess, inv.Resident})
+		mu.Unlock()
 		if p != nil && e.Audit != nil {
 			f := audit.Finance{Action: "RENT_CONCESSION_APPLIED", AmountAfter: after, AmountBefore: inv.Total, EntityID: inv.ID.Hex(), EntityType: "Invoice", HostelID: hostel,
 				InvoiceID: inv.ID.Hex(), Reason: note, Source: "RENT_CONCESSION"}
@@ -163,9 +173,19 @@ func (e *Engine) ApplyConcession(ctx context.Context, hostel bson.ObjectID, peri
 				f.Action, f.Reason = "RENT_CONCESSION_REMOVED", "Full rent restored for "+monthName
 			}
 			if err := e.Audit.WriteFinance(ctx, me, string(p.Role), f); err != nil {
-				return out, err
+				return err
 			}
 		}
+		return nil
+	}
+	errs := make([]error, len(invoices))
+	work := make([]func(), len(invoices))
+	for i := range invoices {
+		work[i] = func() { errs[i] = change(i) }
+	}
+	background.Parallel(ctx, work...)
+	if err := errors.Join(errs...); err != nil {
+		return out, err
 	}
 	if percentOff == 0 {
 		note = ""

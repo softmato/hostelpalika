@@ -95,6 +95,11 @@ export const protectedRouteRules: ProtectedRouteRule[] = [
     roles: [Role.SUPERADMIN],
   },
   {
+    // Opens a hostel's own portal as its admin: nobody but the superadmin.
+    prefix: "/platform/support",
+    roles: [Role.SUPERADMIN],
+  },
+  {
     // Free plan time and partner commission are HostelPalika's money too.
     prefix: "/platform/referrals",
     roles: [Role.SUPERADMIN],

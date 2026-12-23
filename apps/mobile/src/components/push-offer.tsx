@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Linking, View } from "react-native";
 
 import { isLockOfferDismissed, StepHeading, subscribeToLockOffer } from "@/components/app-lock";
+import { useKycNudgeDue } from "@/components/kyc-nudge";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { ROLE } from "@/constants/roles";
@@ -40,6 +41,8 @@ export function PushOffer() {
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(false);
 
+  const kycFirst = useKycNudgeDue();
+
   const lockOfferDue =
     !lockDismissed &&
     account?.hasLockPin !== true &&
@@ -51,6 +54,7 @@ export function PushOffer() {
     Boolean(account) &&
     !offerDismissed &&
     !lockOfferDue &&
+    !kycFirst &&
     !pathname.startsWith("/login") &&
     !pathname.startsWith("/activate");
 

@@ -425,6 +425,17 @@ function skipReasonFor(
 }
 
 /** Mongo's duplicate-key error — here, the double-billing index firing. */
+/** With nothing to pay it is paid, or they are reminded, chased and fined over Rs 0 (MV-6). */
+const billStatus = (total: number) => (total <= 0 ? "PAID" : "OPEN");
+
+/** The nightly sweep of bills already open at Rs 0. No money moves (MV-6). */
+export async function closeNothingToPay() {
+  await InvoiceModel.updateMany(
+    { status: { $in: ["OPEN", "PARTIAL", "OVERDUE"] }, totalAmount: { $lte: 0 } },
+    { $set: { status: "PAID" } },
+  );
+}
+
 function isDuplicateKey(error: unknown): boolean {
   return (error as { code?: number })?.code === 11000;
 }
@@ -615,7 +626,7 @@ export async function runBillingCycle(
           period: input.period,
           referenceCode,
           residentId: plan.resident._id,
-          status: "OPEN",
+          status: billStatus(total),
           totalAmount: total,
         })) as unknown as { _id: Types.ObjectId };
 
@@ -646,7 +657,7 @@ export async function runBillingCycle(
                   description: "Credit from earlier overpayment",
                 },
               },
-              $set: { totalAmount: total - creditApplied },
+              $set: { status: billStatus(total - creditApplied), totalAmount: total - creditApplied },
             },
           );
         }

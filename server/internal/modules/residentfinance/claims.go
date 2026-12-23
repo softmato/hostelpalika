@@ -101,7 +101,7 @@ func (h *Handler) usableAsset(ctx context.Context, assetID string, r *residents.
 	if a.Insight != nil && a.Insight.NearBlank != nil && *a.Insight.NearBlank {
 		return nil, finance.Err("EVIDENCE_NOT_READABLE", "That image is blank or too small to read. Please upload the screenshot from the app you paid with.")
 	}
-	err = h.DB.Collection("paymentevents").FindOne(ctx, bson.D{{Key: "evidenceAssetId", Value: a.ID}, {Key: "hostelId", Value: r.HostelID}}).Err()
+	err = h.DB.Collection("paymentevents").FindOne(ctx, bson.D{{Key: "evidenceAssetId", Value: a.ID}, {Key: "hostelId", Value: r.HostelID}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "REJECTED"}}}}).Err()
 	if err == nil {
 		return nil, finance.Err("EVIDENCE_ALREADY_USED", "This screenshot has already been submitted. Please upload the screenshot for this payment.")
 	}
@@ -429,7 +429,9 @@ func (h *Handler) submit(ctx context.Context, invoiceID string, in *claimInput, 
 	}
 	if asset.Hash != "" {
 		var dup priorClaim
-		err := h.DB.Collection("paymentevents").FindOne(ctx, bson.D{{Key: "evidenceHash", Value: asset.Hash}, {Key: "hostelId", Value: inv.HostelID}}).Decode(&dup)
+		err := h.DB.Collection("paymentevents").FindOne(ctx, bson.D{{Key: "hostelId", Value: inv.HostelID}, {Key: "$or", Value: bson.A{bson.D{{Key: "evidenceHash", Value: asset.Hash}},
+			// Rejected: its own resident may send it again, nobody else (MV-14).
+			bson.D{{Key: "status", Value: "REJECTED"}, {Key: "residentId", Value: bson.D{{Key: "$ne", Value: r.ID}}}, {Key: "rawPayload.rejectedEvidenceHash", Value: asset.Hash}}}}}).Decode(&dup)
 		if err == nil {
 			return nil, finance.Err("EVIDENCE_ALREADY_USED", "This screenshot has already been submitted for a payment. If this is a different payment, upload the screenshot for that one.", h.describePrior(ctx, &dup, r.ID))
 		}

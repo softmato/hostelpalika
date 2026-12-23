@@ -1,4 +1,5 @@
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { phoneKey } from "@/lib/phone-key";
 import { addBsMonths, bsPeriodBounds, formatBsPeriod } from "@/lib/hostel-day";
 import { computeInvoiceAmount } from "@/modules/finance/fee-schedule.service";
 import type { BillPreview, CheckedRow, CheckResult, ListRow, NumberedRoom, RoomTypeSummary, RowField, RowProblem } from "@/lib/residents/existing-residents.types";
@@ -142,17 +143,18 @@ export function checkExistingResidents(rows: ListRow[], context: CheckContext): 
     }
 
     const phoneDigits = row.phone.replace(/\D/g, "");
+    const samePhone = phoneKey(row.phone);
 
     if (!row.phone.trim()) {
       add("phone", "Write the phone number.");
     } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
       add("phone", "This phone number looks wrong.");
-    } else if (firstLineWithPhone.has(row.phone)) {
-      add("phone", `Same phone as line ${firstLineWithPhone.get(row.phone)}.`);
-    } else if (context.takenPhones.has(row.phone)) {
-      add("phone", `${context.takenPhones.get(row.phone)} already uses this phone in this hostel.`);
+    } else if (firstLineWithPhone.has(samePhone)) {
+      add("phone", `Same phone as line ${firstLineWithPhone.get(samePhone)}.`);
+    } else if (context.takenPhones.has(samePhone)) {
+      add("phone", `${context.takenPhones.get(samePhone)} already uses this phone in this hostel.`);
     } else {
-      firstLineWithPhone.set(row.phone, line);
+      firstLineWithPhone.set(samePhone, line);
     }
 
     const email = row.email.trim().toLowerCase();

@@ -9,7 +9,7 @@ import type { GuideVideo } from "@hostel/shared/guide/guide";
  * page, so each shows its thumbnail until tapped: one YouTube player per video
  * watched, not one per chapter scrolled past.
  */
-export function GuideVideoPlayer({ title, video }: { title: string; video: GuideVideo }) {
+export function GuideVideoPlayer({ title, video }: { title: string; video: Pick<GuideVideo, "id" | "start"> }) {
   const [playing, setPlaying] = useState(false);
   const start = video.start ? `&start=${video.start}` : "";
 

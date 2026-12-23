@@ -37,13 +37,20 @@ func BodyLimit() gin.HandlerFunc {
 // cannot pin a goroutine and a pool connection for ever. budgets holds the
 // routes that may run longer (TS's maxDuration), by Gin path. Install it before
 // anything that wraps the writer: the write deadline needs Gin's own writer.
+//
+// A write is not cancelled when its caller goes away, only by its deadline: a phone
+// that lost signal or gave up waiting stopped "Add all" with half the residents in (MV-1).
 func Deadline(budgets map[string]time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		d, ok := budgets[c.FullPath()]
 		if !ok {
 			d = DefaultDeadline
 		}
-		ctx, cancel := context.WithTimeout(c.Request.Context(), d)
+		ctx := c.Request.Context()
+		if m := c.Request.Method; m != http.MethodGet && m != http.MethodHead {
+			ctx = context.WithoutCancel(ctx)
+		}
+		ctx, cancel := context.WithTimeout(ctx, d)
 		defer cancel()
 		c.Request = c.Request.WithContext(ctx)
 		// Unsupported only under httptest. A slow reader must not hold the handler.

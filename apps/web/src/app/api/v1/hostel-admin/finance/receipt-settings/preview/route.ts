@@ -4,6 +4,7 @@ import { requireHostelCapability } from "@/lib/api-auth";
 import { handleRouteError } from "@/lib/api-response";
 import { connectToDatabase } from "@/lib/db";
 import { renderReceiptPdf } from "@/modules/finance/receipt-pdf";
+import { documentBrand } from "@/modules/hostels/document-brand.service";
 import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
 import { HostelModel } from "@hostel/db/models/Hostel";
 
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
 
     const bytes = await renderReceiptPdf({
       amount: 15000,
+      brand: await documentBrand(hostelId, hostel?.name),
       hostelName: hostel?.name ?? "",
       issuedAt: new Date(),
       method: "Cash",

@@ -237,12 +237,13 @@ func CheckExistingResidents(rows []ListRow, ctx CheckContext) CheckResult {
 		case digits < 7 || digits > 15:
 			add("phone", "This phone number looks wrong.")
 		default:
-			if l, ok := firstPhone[row.Phone]; ok {
+			key := PhoneKey(row.Phone)
+			if l, ok := firstPhone[key]; ok {
 				add("phone", fmt.Sprintf("Same phone as line %d.", l))
-			} else if who, ok := ctx.TakenPhones[row.Phone]; ok {
+			} else if who, ok := ctx.TakenPhones[key]; ok {
 				add("phone", who+" already uses this phone in this hostel.")
 			} else {
-				firstPhone[row.Phone] = line
+				firstPhone[key] = line
 			}
 		}
 		email := strings.ToLower(strings.TrimSpace(row.Email))

@@ -10,8 +10,13 @@ import type { GlyphName } from "../constants/glyphs";
  * the login is entered last.
  */
 
-/** Without the extension; both clients save it as `.pem`. */
-export const FONEPAY_KEY_FILE = "fonepay-public-key";
+/**
+ * Named after the hostel's own slug: each branch has its own key and bank, so an
+ * owner may hold several of these files and must not send one to the wrong bank.
+ */
+export function fonepayKeyFile(slug: string | null | undefined) {
+  return slug ? `fonepay-public-key-${slug}.pem` : "fonepay-public-key.pem";
+}
 
 /** What a bank asks for to register a hostel as a Fonepay merchant. */
 export const FONEPAY_MERCHANT_DOCUMENTS = [
@@ -44,6 +49,34 @@ export function publicKeyPem(base64: string) {
   const lines = base64.replace(/\s/g, "").match(/.{1,64}/g) ?? [];
 
   return ["-----BEGIN PUBLIC KEY-----", ...lines, "-----END PUBLIC KEY-----", ""].join("\n");
+}
+
+/** Another of the owner's branches whose own Fonepay is taking payments. */
+export type FonepaySource = { id: string; merchantCode: string | null; name: string; usedBy: string[] };
+
+/** One Fonepay used by several branches: whose this one uses, whose it could, who uses this one's. */
+export type FonepaySharing = {
+  from: { id: string; name: string } | null;
+  sources: FonepaySource[];
+  usedBy: string[];
+};
+
+/** Tells one branch's Fonepay from another's, and says who is already on it. */
+export function fonepaySourceLine(source: FonepaySource) {
+  return [
+    source.merchantCode ? `Terminal ${source.merchantCode}` : null,
+    source.usedBy.length > 0 ? `Also used by ${source.usedBy.join(", ")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** What picking a branch does, said before the PIN. */
+export function fonepayShareWarning(source: FonepaySource, replacesOwn: boolean) {
+  return (
+    `Online rent for this branch will go to the same bank account as ${source.name}.` +
+    (replacesOwn ? " This branch's own key and bank login will be deleted." : "")
+  );
 }
 
 type Stored = { configured: boolean } | null;

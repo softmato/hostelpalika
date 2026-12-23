@@ -2,7 +2,9 @@ import { apiUrl } from "@/lib/api-url";
 import { toast } from "@/stores/toast-store";
 import { type DownloadItem, useDownloadStore } from "@/stores/download-store";
 import { csvFilename, toCsv } from "@/lib/csv";
-import { workspaceSlug } from "@/lib/browser-api";
+import { browserApi, workspaceSlug } from "@/lib/browser-api";
+import { optimizedImage } from "@/lib/image-url";
+import { hostelTheme } from "@hostel/shared/brand/themes";
 
 /**
  * The universal downloader.
@@ -85,6 +87,42 @@ export function saveBlob(blob: Blob, fileName: string) {
 export type TableFormat = "csv" | "pdf";
 
 /**
+ * The reader's hostel branding for a PDF made here, or null for the platform's
+ * own look: Custom Branding off, a platform account, or a read that failed.
+ */
+async function shownBrand(hostelName: string) {
+  const { branding } = await browserApi<{ branding: { logoUrl: string | null; name: string | null; theme: string } | null }>(
+    "/api/v1/account/branding",
+  );
+
+  if (!branding) return null;
+
+  return {
+    accent: hostelTheme(branding.theme).light.accent,
+    logo: branding.logoUrl ? await logoPng(branding.logoUrl).catch(() => null) : null,
+    name: branding.name ?? hostelName,
+  };
+}
+
+/** The logo as PNG, all a PDF can draw. Through our own image route: small, and it works on a hostel's own domain too. */
+async function logoPng(url: string) {
+  const response = await fetch(optimizedImage(url, 384));
+
+  if (!response.ok) return null;
+
+  const bitmap = await createImageBitmap(await response.blob());
+  const canvas = document.createElement("canvas");
+
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+
+  return png ? new Uint8Array(await png.arrayBuffer()) : null;
+}
+
+/**
  * Saves rows the screen already holds as a CSV or a PDF — the Export menus. No
  * server round trip: what is exported is exactly what the filters are showing.
  * The PDF is the same renderer the report routes use, loaded only when asked.
@@ -104,6 +142,7 @@ export async function downloadTable(
   try {
     const { renderReportPdf } = await import("@/lib/reports/report-pdf");
     const bytes = await renderReportPdf({
+      brand: await shownBrand(options.scopeName ?? "").catch(() => null),
       columns,
       generatedAt: new Date(),
       period: options.period,

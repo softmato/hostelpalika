@@ -187,6 +187,7 @@ beforeEach(() => {
       // The third filter shape is the double-credit guard: "has a statement row
       // already settled this claim's money?". Nothing has, in the default fixture.
       "evidenceHash" in filter ||
+        "rawPayload.rejectedEvidenceHash" in filter ||
         "rawPayload.transactionCode" in filter ||
         "rawPayload.claimEventId" in filter
         ? null
@@ -198,13 +199,14 @@ beforeEach(() => {
             invoiceId,
             occurredAt: new Date(),
             residentId,
+            source: "RESIDENT_CLAIM",
             status: "PENDING",
           },
     ),
   );
   mocks.settleEvent.mockResolvedValue({
     balance: { outstanding: 7000, settledAmount: 5000 },
-    event: { _id: eventId, amount: 5000, residentId },
+    event: { _id: eventId, amount: 5000, invoiceId, residentId },
     receipt: { receiptNumber: "RCP-RUP-2026-08-00001" },
   });
   mocks.eventFindOneAndUpdate.mockReturnValue(chain({ _id: eventId }));
@@ -511,6 +513,16 @@ describe("rejecting a claim", () => {
 
     expect(mocks.eventFindOneAndUpdate.mock.calls[0]![0]).toMatchObject({
       status: "PENDING",
+    });
+  });
+
+  // MV-14: "wrong amount, send it again" was refused as a receipt already used.
+  it("lets go of the receipt so the same one can be sent again", async () => {
+    await rejectClaim(eventId.toString(), "Wrong amount", principal);
+
+    expect(mocks.eventFindOneAndUpdate.mock.calls[0]![1].$set).toMatchObject({
+      evidenceHash: null,
+      idempotencyKey: `rejected:${eventId.toString()}`,
     });
   });
 

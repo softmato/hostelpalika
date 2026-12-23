@@ -12,6 +12,17 @@ import {
   parseFonepayKey,
   testFonepayLogin,
 } from "@/modules/finance/gateway/fonepay.provider";
+import {
+  assertReachesSharingBranches,
+  copyGateway,
+  describeSharing,
+  type GatewaySharingView,
+  isShareable,
+  shareReach,
+  sharingBranches,
+  syncSharingBranches,
+  writeEntry,
+} from "@/modules/finance/gateway/gateway-share.service";
 import type { GatewayCredentials } from "@/modules/finance/gateway/provider.types";
 import {
   describeSecret,
@@ -85,6 +96,8 @@ export type GatewayConfigView = {
   /** Fonepay's API username: set or not, never the value. Null for other providers. */
   username: GatewaySecretView | null;
   secret: GatewaySecretView;
+  /** Fonepay only: one setup used by several of an owner's branches. */
+  sharing: GatewaySharingView | null;
   webhookSecret: GatewaySecretView;
 };
 
@@ -154,6 +167,8 @@ function toSecretView(described: {
 
 export async function listGatewayConfigs(
   hostelId: Types.ObjectId | string,
+  /** Whose other branches to offer; left out, no row says anything about sharing. */
+  principal?: ApiPrincipal,
 ): Promise<GatewayConfigView[]> {
   await connectToDatabase();
 
@@ -165,11 +180,12 @@ export async function listGatewayConfigs(
     GATEWAY_PROVIDERS.map(async (provider) => {
       const entry = findGateway(profile, provider);
       const fonepay = provider === "FONEPAY";
-      const [secret, webhookSecret, username, password] = await Promise.all([
+      const [secret, webhookSecret, username, password, sharing] = await Promise.all([
         describeSecret(hostelId, provider, "GATEWAY_SECRET"),
         describeSecret(hostelId, provider, "GATEWAY_WEBHOOK_SECRET"),
         fonepay ? describeSecret(hostelId, provider, "GATEWAY_USERNAME") : null,
         fonepay ? describeSecret(hostelId, provider, "GATEWAY_PASSWORD") : null,
+        fonepay && principal ? describeSharing(hostelId, entry, principal) : null,
       ]);
 
       return {
@@ -199,6 +215,7 @@ export async function listGatewayConfigs(
         provider,
         publicKey: entry?.publicKey ?? null,
         secret: toSecretView(secret),
+        sharing,
         username: username ? toSecretView(username) : null,
         webhookSecret: toSecretView(webhookSecret),
       };
@@ -226,6 +243,22 @@ export async function saveGatewayConfig(
     .lean<{ gateways?: GatewayConfig[] } | null>();
 
   const existing = findGateway(profile, input.provider);
+
+  if (input.useFrom) {
+    await adoptSharedGateway(hostelId, input.useFrom, input.pin, principal);
+
+    return listGatewayConfigs(hostelId, principal);
+  }
+
+  if (existing?.sharedFrom) {
+    throw new FinanceServiceError(
+      "This branch uses another branch's Fonepay. Change it there, or stop sharing first.",
+      "GATEWAY_SHARED",
+    );
+  }
+
+  if (input.provider === "FONEPAY") await assertReachesSharingBranches(hostelId, principal);
+
   let secret = input.secret;
   let publicKey = existing?.publicKey ?? null;
 
@@ -262,21 +295,7 @@ export async function saveGatewayConfig(
   );
 
   if (credentialsChanged || merchantChanged) {
-    if (principal.temporaryCredentialId) {
-      throw new FinanceServiceError(
-        "Temporary access cannot change where payments go.",
-        "TEMPORARY_ACCESS_FORBIDDEN",
-      );
-    }
-
-    if (!input.pin) {
-      throw new FinanceServiceError(
-        "Enter your PIN to change where payments go.",
-        "LOCK_PIN_REQUIRED",
-      );
-    }
-
-    await confirmWithLockPin(principal.userId, input.pin);
+    await confirmPayoutPin(principal, input.pin);
   }
 
   const writes: [SecretPurpose, string | undefined][] = [
@@ -340,7 +359,66 @@ export async function saveGatewayConfig(
     });
   }
 
-  return listGatewayConfigs(hostelId);
+  if (input.provider === "FONEPAY") {
+    await syncSharingBranches(hostelId, principal);
+  }
+
+  return listGatewayConfigs(hostelId, principal);
+}
+
+/** Guards every change to where online payments go. */
+async function confirmPayoutPin(principal: ApiPrincipal, pin: string | undefined): Promise<void> {
+  if (principal.temporaryCredentialId) {
+    throw new FinanceServiceError(
+      "Temporary access cannot change where payments go.",
+      "TEMPORARY_ACCESS_FORBIDDEN",
+    );
+  }
+
+  if (!pin) {
+    throw new FinanceServiceError(
+      "Enter your PIN to change where payments go.",
+      "LOCK_PIN_REQUIRED",
+    );
+  }
+
+  await confirmWithLockPin(principal.userId, pin);
+}
+
+/**
+ * Points a branch at another of the owner's branches. The login is tried first,
+ * so a branch never starts on a setup Fonepay refuses.
+ */
+async function adoptSharedGateway(
+  hostelId: Types.ObjectId | string,
+  source: string,
+  pin: string | undefined,
+  principal: ApiPrincipal,
+): Promise<void> {
+  const allowed = source !== String(hostelId) && shareReach(principal).includes(source);
+  const profile = allowed
+    ? await HostelPaymentProfileModel.findOne({ hostelId: source })
+        .select("gateways")
+        .lean<{ gateways?: GatewayConfig[] } | null>()
+    : null;
+
+  if (!isShareable(findGateway(profile, "FONEPAY"))) {
+    throw new FinanceServiceError(
+      "That branch does not have its own Fonepay taking payments.",
+      "GATEWAY_NOT_CONFIGURED",
+    );
+  }
+
+  if ((await sharingBranches(hostelId)).length > 0) {
+    throw new FinanceServiceError(
+      "Other branches use this branch's Fonepay. Stop sharing it there first.",
+      "GATEWAY_SHARED",
+    );
+  }
+
+  await confirmPayoutPin(principal, pin);
+  await testGatewayConnection(source, "FONEPAY");
+  await copyGateway(source, hostelId, principal);
 }
 
 /** The sealed values each provider needs before it may go live. */
@@ -476,54 +554,6 @@ async function assertEnablable(
 }
 
 /**
- * Upserts one entry in the array without rewriting the others.
- *
- * Two statements rather than one because MongoDB's positional operator cannot
- * both match a missing element and create it. The `$set` runs first and matches
- * nothing when the entry is new; the `$push` is then guarded by a filter that
- * matches only when it is still absent, so a concurrent save cannot produce two
- * entries for one provider.
- */
-async function writeEntry(
-  hostelId: Types.ObjectId | string,
-  provider: GatewayProviderName,
-  entry: GatewayConfig,
-  principal: ApiPrincipal,
-): Promise<void> {
-  const fields = {
-    "gateways.$.accountKind": entry.accountKind,
-    "gateways.$.enabledAt": entry.enabledAt ?? null,
-    "gateways.$.merchantCode": entry.merchantCode ?? null,
-    "gateways.$.mode": entry.mode,
-    "gateways.$.publicKey": entry.publicKey ?? null,
-    "gateways.$.updatedBy": principal.userId,
-  };
-
-  /*
-   * Matched on the slot itself (FIN-10). The arrayFilters form threw on a profile
-   * with no `gateways` array, and an unchanged save (modifiedCount 0) fell through
-   * to the push and its upsert, which collided with the profile's unique hostelId.
-   */
-  const updated = await HostelPaymentProfileModel.updateOne(
-    { hostelId, "gateways.provider": provider },
-    { $set: fields },
-  );
-
-  if (updated.matchedCount > 0) {
-    return;
-  }
-
-  await HostelPaymentProfileModel.updateOne(
-    { hostelId, "gateways.provider": { $ne: provider } },
-    {
-      $push: { gateways: { ...entry, updatedBy: principal.userId } },
-      $setOnInsert: { createdBy: principal.userId, hostelId },
-    },
-    { upsert: true },
-  );
-}
-
-/**
  * Removes a provider entirely, including its stored keys.
  *
  * The keys go with it. Leaving them behind means a hostel that removed a
@@ -537,6 +567,25 @@ export async function deleteGatewayConfig(
 ): Promise<GatewayConfigView[]> {
   await connectToDatabase();
 
+  if (provider === "FONEPAY") await assertReachesSharingBranches(hostelId, principal);
+
+  // Branches using this Fonepay lose it too: their copies are the same key, and
+  // nobody would be left to keep them right.
+  for (const branch of provider === "FONEPAY" ? await sharingBranches(hostelId) : []) {
+    await removeEntry(branch, provider, principal);
+    await notifyGatewayChanged({ actorUserId: principal.userId, hostelId: branch, provider });
+  }
+
+  await removeEntry(hostelId, provider, principal);
+
+  return listGatewayConfigs(hostelId, principal);
+}
+
+async function removeEntry(
+  hostelId: Types.ObjectId | string,
+  provider: GatewayProviderName,
+  principal: ApiPrincipal,
+): Promise<void> {
   await HostelPaymentProfileModel.updateOne(
     { hostelId },
     { $pull: { gateways: { provider } } },
@@ -554,6 +603,4 @@ export async function deleteGatewayConfig(
     reason: `${provider} removed, stored keys deleted`,
     source: "GATEWAY_CONFIG_EDITOR",
   });
-
-  return listGatewayConfigs(hostelId);
 }

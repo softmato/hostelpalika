@@ -40,7 +40,7 @@ type Options = {
    * (`POST /api/revalidate`). `0` = never cached.
    */
   revalidate?: number;
-  /** Forward the visitor's cookies, for a signed-in read. Never cached. */
+  /** Forward the visitor's cookies and `x-hostel-id` (`proxy.ts`), for a signed-in read. Never cached. */
   session?: boolean;
   /**
    * `[HOSTELS_TAG]` on a read whose page shows listing data (beds, rent,
@@ -96,9 +96,11 @@ function serverBreaker() {
 /** GET `path` (e.g. `/api/v1/public/hostels`) and return the envelope's `data`. */
 export async function serverApi<T>(path: string, options: Options = {}): Promise<T> {
   const revalidate = options.session ? 0 : (options.revalidate ?? PAGE_REVALIDATE);
-  const cookie = options.session ? (await headers()).get("cookie") : null;
+  const incoming = options.session ? await headers() : null;
+  const cookie = incoming?.get("cookie");
+  const hostel = incoming?.get("x-hostel-id");
   const response = await serverBreaker().fetch(path, {
-    headers: { accept: "application/json", ...(cookie ? { cookie } : {}) },
+    headers: { accept: "application/json", ...(cookie ? { cookie } : {}), ...(hostel ? { "x-hostel-id": hostel } : {}) },
     ...(revalidate === 0 ? { cache: "no-store" as const } : { next: { revalidate, tags: options.tags } }),
   });
   const body = (await response.json().catch(() => null)) as {

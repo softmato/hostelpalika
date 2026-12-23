@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useCallback, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import { useResource } from "@/hooks/use-resource";
 import { getGuide, type GuideResponse } from "@/lib/guide-api";
@@ -20,18 +20,26 @@ export type GuideLang = "en" | "ne";
 
 const LANG_KEY = "guide:lang";
 let remembered: GuideLang = "en";
+const listeners = new Set<() => void>();
+function remember(next: GuideLang) {
+  remembered = next;
+  listeners.forEach((listener) => listener());
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
 void AsyncStorage.getItem(LANG_KEY)
   .then((v) => {
-    if (v === "ne") remembered = "ne";
+    if (v === "ne") remember("ne");
   })
   .catch(() => null);
 
-/** English or नेपाली, remembered on this phone (read at app start, long before the guide opens). */
+/** English or नेपाली for the guide and the hostel KYC, remembered on this phone. Every screen using it changes together. */
 export function useGuideLang() {
-  const [lang, setLang] = useState<GuideLang>(remembered);
+  const lang = useSyncExternalStore(subscribe, () => remembered);
   const choose = useCallback((next: GuideLang) => {
-    remembered = next;
-    setLang(next);
+    remember(next);
     AsyncStorage.setItem(LANG_KEY, next).catch(() => null);
   }, []);
   return [lang, choose] as const;

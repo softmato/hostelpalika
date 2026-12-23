@@ -1,13 +1,15 @@
 import { usePreventRemove } from "expo-router/react-navigation";
-import { router, useNavigation } from "expo-router";
+import { useNavigation } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AgreementStep } from "@/components/kyc/agreement-step";
 import { DetailsStep } from "@/components/kyc/details-step";
 import { DocumentsStep } from "@/components/kyc/documents-step";
 import { FacilitiesStep } from "@/components/kyc/facilities-step";
 import { FoodStep } from "@/components/kyc/food-step";
+import { KycHelp, useCallSupport } from "@/components/kyc/kyc-help";
+import { KycLangContext, useKycText } from "@/components/kyc/kyc-lang";
 import { LocationStep } from "@/components/kyc/location-step";
 import { PhotosStep } from "@/components/kyc/photos-step";
 import { RatesStep } from "@/components/kyc/rates-step";
@@ -23,54 +25,66 @@ import { AppBar } from "@/components/ui/app-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Glyph, type GlyphName } from "@/components/ui/glyph";
+import { IconButton } from "@/components/ui/icon-button";
 import { ListRow } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useGuideLang } from "@/hooks/use-guide";
 import { useResource } from "@/hooks/use-resource";
 import { getHostelKyc, submitHostelKyc, type HostelKyc } from "@/lib/admin-api";
 import { readApiError } from "@/lib/api-contract";
 import { revalidateSession } from "@/lib/auth-session";
 import { openConfirm } from "@/lib/confirm";
-import { firstOpenStep, kycChapters, kycOrder, nextOpenStep } from "@/lib/kyc-order";
+import { kycChapters, kycNeed, kycOrder, kycPending, kycProgress, nextOpenStep } from "@/lib/kyc-order";
+import { stepsLeft } from "@hostel/constants/kyc-ne";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { useUnloadGuard } from "@/lib/unload-guard";
 
-/** Title ≤ 3 words, hint ≤ 8 (TODO.md H0). */
-const STEPS: Record<string, { hint: string; icon: GlyphName; title: string }> = {
-  agreement: { hint: "Read it, then sign at the bottom", icon: "create", title: "Agreement" },
-  details: { hint: "Check what the pin filled in", icon: "home", title: "Hostel details" },
-  documents: { hint: "To confirm you own this hostel", icon: "document-text", title: "Documents" },
+/** Title ≤ 3 words, and a hint only where the screen does not already say it. */
+const STEPS: Record<string, { hint?: string; icon: GlyphName; title: string }> = {
+  agreement: { icon: "create", title: "Agreement" },
+  details: { icon: "home", title: "Who lives here" },
+  documents: { icon: "document-text", title: "Documents" },
   facilities: { hint: "Tap what you have", icon: "bed", title: "Facilities" },
-  food: { hint: "", icon: "restaurant", title: "Food menu" },
-  location: { hint: "Put the pin on your door", icon: "location", title: "Map pin" },
+  food: { icon: "restaurant", title: "Food menu" },
+  location: { icon: "location", title: "Map pin" },
   opening: { hint: "Your bank balance when you start", icon: "wallet", title: "Opening balance" },
   payments: { hint: "How residents pay you rent", icon: "cash", title: "Rent payments" },
   payout: { hint: "Where we send booking money", icon: "card", title: "Booking money" },
-  photos: { hint: "", icon: "image", title: "Photos" },
-  rates: { hint: "Rent and fees for each type", icon: "pricetags", title: "Room types" },
+  photos: { icon: "image", title: "Photos" },
+  rates: { icon: "pricetags", title: "Room types" },
   rooms: { hint: "How many rooms of each type", icon: "business", title: "Rooms & floors" },
-  rules: { hint: "", icon: "reader", title: "House rules" },
+  rules: { icon: "reader", title: "House rules" },
 };
 
-type Mode = { kind: "hub" } | { kind: "review" } | { kind: "step"; key: string };
+type Mode = { kind: "hub" } | { kind: "step"; key: string };
 
 /**
- * Hostel KYC (TODO.md H1): a checklist hub, one job per step screen, a review
- * before sending, and a status once sent. Steps save on Save & next and on the
- * way back; each step's own file under `components/kyc/` holds its fields.
+ * Hostel KYC (TODO.md H1): a checklist, one job per step screen, and a status
+ * once sent. Until our team approves it only the six required steps are here,
+ * and there is one green button at a time: the next step, then Send. Steps save
+ * on Next and on the way back; an empty required step says what it wants, or is
+ * left with "Do it later". Each step's own file is under `components/kyc/`.
  */
 export default function KycScreen() {
   const kyc = useResource(getHostelKyc, { cacheKey: KYC_CACHE_KEY });
-  return <KycFlow resource={kyc} />;
+  const [lang] = useGuideLang();
+  return (
+    <KycLangContext.Provider value={lang}>
+      <KycFlow resource={kyc} />
+    </KycLangContext.Provider>
+  );
 }
 
 function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<HostelKyc>> }) {
   const navigation = useNavigation();
   const [mode, setMode] = useState<Mode>({ kind: "hub" });
   const [saving, setSaving] = useState(false);
+  // What the step on screen still wants, once Next was pressed without it.
+  const [need, setNeed] = useState<string | null>(null);
   // The signature pad needs the vertical drag; the page stops scrolling while it is held.
   const [signing, setSigning] = useState(false);
   const entries = useRef(new Map<string, KycDraft>());
@@ -83,7 +97,7 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
     const busy = values.some((value) => value.busy);
     setStatus((previous) => (previous.dirty === dirty && previous.busy === busy ? previous : { busy, dirty }));
   }, []);
-  const { refresh } = kyc;
+  const { refresh, setData } = kyc;
   const reload = useCallback(() => refresh(), [refresh]);
   const blocked = saving || status.busy;
 
@@ -110,9 +124,35 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
     }
   };
 
+  const goTo = (next: Mode) => {
+    setNeed(null);
+    setMode(next);
+  };
+
+  /** Next saves and moves on only when the step is really done; "Do it later" moves on as it is. */
+  const leaveBy = async (data: HostelKyc, key: string, later: boolean) => {
+    if (blocked) return;
+    setNeed(null);
+    if (status.dirty && !(await saveDrafts()) && !later) return;
+    setSaving(true);
+    let fresh = data;
+    try {
+      fresh = await getHostelKyc();
+      setData(() => fresh);
+    } catch {
+      // Offline: go by what is on screen.
+    } finally {
+      setSaving(false);
+    }
+    const step = fresh.steps.find((item) => item.key === key);
+    if (!later && step?.required && !step.done) return setNeed(kycNeed(fresh, key));
+    const next = nextOpenStep(fresh, key);
+    goTo(next ? { key: next, kind: "step" } : { kind: "hub" });
+  };
+
   /** Back from a step: autosave, then the hub. A step that cannot save asks once. */
   const leaveStep = async () => {
-    const toHub = () => setMode({ kind: "hub" });
+    const toHub = () => goTo({ kind: "hub" });
     if (blocked) return;
     if (!status.dirty) return toHub();
     if (await saveDrafts()) {
@@ -133,12 +173,11 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
   usePreventRemove(mode.kind !== "hub" || blocked, ({ data }) => {
     if (blocked) return;
     if (mode.kind === "step") void leaveStep();
-    else if (mode.kind === "review") setMode({ kind: "hub" });
     else navigation.dispatch(data.action);
   });
   useUnloadGuard(status.dirty || blocked);
 
-  if (kyc.loading) return <StepSkeleton subtitle="" title="Hostel KYC" total={13} />;
+  if (kyc.loading) return <StepSkeleton subtitle="" title="Hostel KYC" total={6} />;
   if (kyc.error || !kyc.data || !kyc.data.steps.length) {
     return (
       <Screen header={<AppBar showBack title="Hostel KYC" />}>
@@ -148,10 +187,6 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
   }
 
   const data = kyc.data;
-  const steps = data.steps;
-  const review = data.review ?? null;
-  const open = firstOpenStep(steps);
-  const openStep = (key: string) => setMode({ kind: "step", key });
 
   const submit = () => openConfirm({
     cancelLabel: "Check again",
@@ -162,7 +197,7 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
         await submitHostelKyc();
         await reload();
         void revalidateSession();
-        setMode({ kind: "hub" });
+        goTo({ kind: "hub" });
         toastSuccess("KYC sent", "You can still edit it until it is checked.");
       } catch (error) {
         toastError("Not sent", readApiError(error));
@@ -178,28 +213,16 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
           blocked={blocked}
           data={data}
           onBack={() => void leaveStep()}
-          onNext={async (skip) => {
-            if (blocked) return;
-            if (!skip && !(await saveDrafts())) return;
-            await reload();
-            const next = nextOpenStep(steps, mode.key);
-            setMode(next ? { kind: "step", key: next } : { kind: "review" });
-          }}
+          need={need}
+          onNext={(later) => void leaveBy(data, mode.key, later)}
           onSaved={reload}
           onSigningChange={setSigning}
           saving={saving}
           signing={signing}
           stepKey={mode.key}
         />
-      ) : mode.kind === "review" ? (
-        <ReviewScreen data={data} onBack={() => setMode({ kind: "hub" })} onOpen={openStep} onSubmit={submit} />
       ) : (
-        <HubScreen
-          data={data}
-          onContinue={() => (review?.canSubmit || !open ? setMode({ kind: "review" }) : openStep(open))}
-          onOpen={openStep}
-          onSubmit={submit}
-        />
+        <HubScreen data={data} onOpen={(key) => goTo({ key, kind: "step" })} onSubmit={submit} />
       )}
     </KycDraftContext.Provider>
   );
@@ -208,12 +231,13 @@ function KycFlow({ resource: kyc }: { resource: ReturnType<typeof useResource<Ho
 /** Where a sent KYC stands: Sent → In review → Approved, or why it came back. */
 function StatusTrack({ review }: { review: NonNullable<HostelKyc["review"]> }) {
   const { colors } = useAppTheme();
+  const t = useKycText();
   if (review.status === "REJECTED") {
     return (
       <Card className="flex-row items-center gap-3 border border-destructive/30">
         <Glyph color={colors.destructive} name="alert-circle" size={24} />
         <View className="flex-1">
-          <Text variant="label">Sent back</Text>
+          <Text variant="label">{t("Sent back")}</Text>
           <Text variant="caption">{review.note ?? "Fix the steps marked below, then send again."}</Text>
         </View>
       </Card>
@@ -236,7 +260,7 @@ function StatusTrack({ review }: { review: NonNullable<HostelKyc["review"]> }) {
             size={24}
             variant={mark.state === "done" ? "solid" : "line"}
           />
-          <Text className={mark.state === "later" ? "" : "text-foreground"} variant="caption">{mark.label}</Text>
+          <Text className={mark.state === "later" ? "" : "text-foreground"} variant="caption">{t(mark.label)}</Text>
         </View>
       ))}
     </Card>
@@ -255,52 +279,54 @@ function StepIcon({ icon }: { icon: GlyphName }) {
 /** A rejected document marks its step until it is added again. */
 const sentBack = (data: HostelKyc, key: string) => key === "documents" && data.documents.some((doc) => doc.status === "REJECTED");
 
-function HubScreen({ data, onContinue, onOpen, onSubmit }: { data: HostelKyc; onContinue: () => void; onOpen: (key: string) => void; onSubmit: () => void }) {
-  const { colors } = useAppTheme();
-  const review = data.review ?? null;
-  const done = data.steps.filter((step) => step.done).length;
-  const open = firstOpenStep(data.steps);
-  const requiredLeft = review?.missing.length ?? 0;
-  const line = !review
-    ? open ? "Finish the rest any time" : "All done"
-    : review.status === "APPROVED"
-      ? "Verified"
-      : review.status === "SUBMITTED"
-        ? "In review · you can still edit"
-        : requiredLeft
-          ? `${requiredLeft} required left`
-          : "Ready to send";
-  // Sending is always on this screen: off until the required steps are done, gone once it is sent.
-  const sendable = review && (review.status === "DRAFT" || review.status === "REJECTED");
-  const footer = sendable ? (
-    <View className="gap-2">
-      {!review.canSubmit && open ? <Button label="Continue" onPress={onContinue} variant="outline" /> : null}
-      <Button disabled={!review.canSubmit} label="Submit KYC" onPress={onSubmit} />
+/** English or नेपाली, and a person to call: on the list and on every step. */
+function KycActions() {
+  const [lang, setLang] = useGuideLang();
+  const call = useCallSupport();
+  return (
+    <View className="flex-row items-center gap-2">
+      <Pressable
+        accessibilityLabel={lang === "ne" ? "Read in English" : "नेपालीमा पढ्नुहोस्"}
+        accessibilityRole="button"
+        className="h-8 justify-center rounded-full border border-border px-3 active:opacity-70"
+        hitSlop={8}
+        onPress={() => setLang(lang === "ne" ? "en" : "ne")}
+      >
+        <Text variant="label">{lang === "ne" ? "English" : "नेपाली"}</Text>
+      </Pressable>
+      {call ? <IconButton label="Call us for help" name="call" onPress={call} size="sm" /> : null}
     </View>
-  ) : !review && open ? (
-    <Button label="Continue" onPress={onContinue} />
+  );
+}
+
+function HubScreen({ data, onOpen, onSubmit }: { data: HostelKyc; onOpen: (key: string) => void; onSubmit: () => void }) {
+  const { colors } = useAppTheme();
+  const t = useKycText();
+  const review = data.review ?? null;
+  const { done, left, next, percent, total } = kycProgress(data);
+  const line =
+    review?.status === "APPROVED" ? "Verified" : review?.status === "SUBMITTED" && !left ? "In review" : left ? stepsLeft(left) : review ? "Ready to send" : "All done";
+  // One green button at a time: the next step, then Send. None while our team is looking.
+  const footer = review?.canSubmit ? (
+    <Button label={t("Send KYC")} onPress={onSubmit} />
+  ) : next ? (
+    <Button label={`${t("Continue")}: ${t(STEPS[next]?.title ?? next)}`} onPress={() => onOpen(next)} />
   ) : undefined;
+  const chapters = kycPending(data) ? [{ steps: kycOrder(data), title: "" }] : kycChapters(data.steps);
 
   return (
-    <Screen
-      footer={footer}
-      header={<AppBar showBack title="Hostel KYC" />}
-      scroll
-    >
+    <Screen footer={footer} header={<AppBar actions={<KycActions />} showBack title="Hostel KYC" />} scroll>
       <View className="gap-6 pb-4 pt-1">
         <View className="flex-row items-center gap-4">
-          <KycRing percent={data.percent} size={64} />
-          <View className="flex-1 gap-0.5">
-            <Text variant="subtitle">{done} of {data.steps.length} done</Text>
-            <Text variant="caption">{line}</Text>
-          </View>
+          <KycRing label={`${done}/${total}`} percent={percent} size={64} />
+          <Text className="flex-1" variant="subtitle">{t(line)}</Text>
         </View>
 
         {review ? <StatusTrack review={review} /> : null}
 
-        {kycChapters(data.steps).map((chapter) => (
+        {chapters.map((chapter) => (
           <View className="gap-2" key={chapter.title}>
-            <Text variant="label">{chapter.title}</Text>
+            {chapter.title ? <Text variant="label">{chapter.title}</Text> : null}
             <Card className="px-4" padding="p-0">
               {chapter.steps.map((step, at) => {
                 const meta = STEPS[step.key];
@@ -312,21 +338,22 @@ function HubScreen({ data, onContinue, onOpen, onSubmit }: { data: HostelKyc; on
                     left={<StepIcon icon={meta?.icon ?? "ellipse"} />}
                     onPress={() => onOpen(step.key)}
                     right={
-                      step.done && !back ? (
-                        <Glyph color={colors.primary} name="checkmark-circle" size={20} variant="solid" />
-                      ) : (
-                        <Text className={back ? "text-destructive" : step.required ? "text-foreground" : ""} variant="caption">
-                          {back ? "Add again" : step.required || !review ? "To do" : "Optional"}
-                        </Text>
-                      )
+                      back ? (
+                        <Text className="text-destructive" variant="caption">{t("Add again")}</Text>
+                      ) : step.done ? (
+                        <Glyph color={colors.primary} name="checkmark-circle" size={22} variant="solid" />
+                      ) : undefined
                     }
-                    title={meta?.title ?? step.key}
+                    title={t(meta?.title ?? step.key)}
                   />
                 );
               })}
             </Card>
           </View>
         ))}
+
+        {kycPending(data) ? <KycHelp /> : null}
+        {review?.canSubmit ? <LeavePromiseCard /> : null}
       </View>
     </Screen>
   );
@@ -335,6 +362,7 @@ function HubScreen({ data, onContinue, onOpen, onSubmit }: { data: HostelKyc; on
 function StepScreen({
   blocked,
   data,
+  need,
   onBack,
   onNext,
   onSaved,
@@ -345,113 +373,55 @@ function StepScreen({
 }: {
   blocked: boolean;
   data: HostelKyc;
+  /** What this step still wants, after a Next that could not move on. */
+  need: string | null;
   onBack: () => void;
-  onNext: (skip: boolean) => Promise<void>;
+  onNext: (later: boolean) => void;
   onSaved: () => Promise<void> | void;
   onSigningChange: (active: boolean) => void;
   saving: boolean;
   signing: boolean;
   stepKey: string;
 }) {
-  const order = kycOrder(data.steps);
+  const t = useKycText();
+  const order = kycOrder(data);
   const at = Math.max(0, order.findIndex((step) => step.key === stepKey));
   const step = order[at];
   const meta = STEPS[stepKey];
-  const optional = Boolean(data.review) && !step?.required;
 
   return (
     <Screen
       footer={
-        <View className="flex-row gap-2">
-          {optional && !step?.done ? <Button disabled={blocked} label="Skip" onPress={() => void onNext(true)} variant="ghost" /> : null}
-          <View className="flex-1">
-            <Button disabled={blocked && !saving} label="Save & next" loading={saving} onPress={() => void onNext(false)} />
+        <View className="gap-2">
+          {need && !step?.done ? <Text accessibilityLiveRegion="polite" className="text-center text-destructive" variant="label">{t(need)}</Text> : null}
+          <View className="flex-row gap-2">
+            {step?.done ? null : <Button disabled={blocked} label={t("Do it later")} onPress={() => onNext(true)} variant="ghost" />}
+            <View className="flex-1">
+              <Button disabled={blocked && !saving} label={t("Next")} loading={saving} onPress={() => onNext(false)} />
+            </View>
           </View>
         </View>
       }
-      header={<AppBar onBack={onBack} showBack subtitle={optional ? "Optional" : undefined} title={meta?.title ?? stepKey} />}
+      header={<AppBar actions={<KycActions />} onBack={onBack} showBack title={t(meta?.title ?? stepKey)} />}
       scroll
       scrollEnabled={!signing}
     >
       <View className="gap-5 pb-4 pt-1">
         <View className="gap-2">
-          <View className="h-1 overflow-hidden rounded-full bg-muted">
-            <View className="h-full rounded-full bg-primary" style={{ width: `${((at + 1) / order.length) * 100}%` }} />
+          <View
+            accessibilityLabel={`Step ${at + 1} of ${order.length}`}
+            accessibilityRole="progressbar"
+            className="flex-row gap-1"
+          >
+            {order.map((item, index) => (
+              <View className={`h-1 flex-1 rounded-full ${index <= at ? "bg-primary" : "bg-muted"}`} key={item.key} />
+            ))}
           </View>
           {meta?.hint ? <Text variant="caption">{meta.hint}</Text> : null}
         </View>
         <View pointerEvents={saving ? "none" : "auto"}>
           <StepBody data={data} onSaved={onSaved} onSigningChange={onSigningChange} stepKey={stepKey} />
         </View>
-      </View>
-    </Screen>
-  );
-}
-
-/** The one fact a review row shows for a step. */
-function stepFact(data: HostelKyc, key: string, done: boolean) {
-  if (!done) return "To do";
-  switch (key) {
-    case "details":
-      return [data.details?.area, data.details?.city].filter(Boolean).join(", ") || "Done";
-    case "facilities":
-      return `${data.facilities.length} picked`;
-    case "photos":
-      return `${data.photoCount} photos`;
-    case "rules":
-      return `${data.rules.length} rules`;
-    case "documents":
-      return `${data.documents.length} added`;
-    default:
-      return "Done";
-  }
-}
-
-function ReviewScreen({ data, onBack, onOpen, onSubmit }: { data: HostelKyc; onBack: () => void; onOpen: (key: string) => void; onSubmit: () => void }) {
-  const { colors } = useAppTheme();
-  const review = data.review ?? null;
-  const missing = review?.missing ?? [];
-  const firstMissing = kycOrder(data.steps).find((step) => missing.includes(step.key))?.key;
-  const footer = review?.canSubmit ? (
-    <Button label="Send" onPress={onSubmit} />
-  ) : firstMissing ? (
-    <Button label={`Finish ${missing.length} required`} onPress={() => onOpen(firstMissing)} />
-  ) : (
-    <Button label="Done" onPress={() => router.back()} variant="outline" />
-  );
-
-  return (
-    <Screen footer={footer} header={<AppBar onBack={onBack} showBack title="Review" />} scroll>
-      <View className="gap-6 pb-4 pt-1">
-        {kycChapters(data.steps).map((chapter) => (
-          <View className="gap-2" key={chapter.title}>
-            <Text variant="label">{chapter.title}</Text>
-            <Card className="px-4" padding="p-0">
-              {chapter.steps.map((step, at) => {
-                const need = missing.includes(step.key);
-                return (
-                  <ListRow
-                    className={at ? "border-t border-border" : ""}
-                    key={step.key}
-                    left={
-                      <Glyph
-                        color={step.done ? colors.primary : need ? colors.warning : colors.mutedForeground}
-                        name={step.done ? "checkmark-circle" : "ellipse"}
-                        size={20}
-                        variant={step.done ? "solid" : "line"}
-                      />
-                    }
-                    onPress={() => onOpen(step.key)}
-                    right={<Text className="font-semibold text-primary" variant="caption">Edit</Text>}
-                    subtitle={stepFact(data, step.key, step.done)}
-                    title={STEPS[step.key]?.title ?? step.key}
-                  />
-                );
-              })}
-            </Card>
-          </View>
-        ))}
-        <LeavePromiseCard />
       </View>
     </Screen>
   );
@@ -474,7 +444,7 @@ function StepBody({
     case "rates":
       return <RatesStep onSaved={onSaved} />;
     case "photos":
-      return <PhotosStep onSaved={onSaved} />;
+      return <PhotosStep min={data.minPhotos} onSaved={onSaved} />;
     case "documents":
       return <DocumentsStep data={data} onSaved={onSaved} />;
     case "payout":

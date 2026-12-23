@@ -175,7 +175,7 @@ func parseAdmission(body any) (admissionIn, error) {
 func itoa(i int) string { b, _ := json.Marshal(i); return string(b) }
 
 func (p *Public) admissionSubmit(c *gin.Context) {
-	if err := p.Limiter.Check(c, "admission-form-send", 8, p.Limiter.FormWindow); err != nil {
+	if err := p.Limiter.Check(c, "admission-form-send", 30, p.Limiter.FormWindow); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
@@ -306,7 +306,14 @@ func (p *Public) admissionSubmit(c *gin.Context) {
 
 func trimJS(s string) string { return valid.Trim(s) }
 
-func (p *Public) tellStaff(ctx context.Context, hostelID bson.ObjectID, name, formID string) {
+// bellsPerHour is how many forms ring one hostel's staff. The QR is open to anyone: past
+// this the forms still arrive on the screen, quietly (MV-9).
+const bellsPerHour = 20
+
+func (p *Public) tellStaff(ctx *gin.Context, hostelID bson.ObjectID, name, formID string) {
+	if p.Limiter.Subject(ctx, "admission-form-bell", hostelID.Hex(), bellsPerHour, time.Hour) != nil {
+		return
+	}
 	staff, err := HostelStaffUserIDs(ctx, p.DB, hostelID, false)
 	if err != nil {
 		slog.WarnContext(ctx, "Admission form: staff were not told", "error", err)
@@ -324,8 +331,17 @@ func (p *Public) tellStaff(ctx context.Context, hostelID bson.ObjectID, name, fo
 	}
 }
 
-// phoneVariants is the ways one Nepali number is commonly written, for an exact match.
-func phoneVariants(raw string) bson.A {
+// PhoneKey is one number however it was written: 98-41234567 and +977 9841234567 are
+// the same person's (MV-10).
+func PhoneKey(raw string) string {
+	if digits := nonDigit.ReplaceAllString(raw, ""); len(digits) >= 10 {
+		return digits[len(digits)-10:]
+	}
+	return valid.Trim(raw)
+}
+
+// PhoneVariants is the ways one Nepali number is commonly written, for an exact match.
+func PhoneVariants(raw string) bson.A {
 	digits := strings.Map(func(r rune) rune {
 		if r >= '0' && r <= '9' {
 			return r
@@ -356,7 +372,7 @@ func (p *Public) admissionCheck(c *gin.Context) {
 	living := bson.D{{Key: "hostelId", Value: link.HostelID}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "MOVED_OUT"}}}}
 	var phoneMsg, emailMsg any
 	if raw := valid.Trim(c.Query("phone")); len(raw) >= 7 && len(raw) <= 24 {
-		variants := phoneVariants(raw)
+		variants := PhoneVariants(raw)
 		n, err := p.DB.Collection("residents").CountDocuments(c, append(living, bson.E{Key: "phone", Value: bson.D{{Key: "$in", Value: variants}}}), options.Count().SetLimit(1))
 		if err != nil {
 			httpx.Fail(c, err)

@@ -7,6 +7,8 @@ import type { ApiPrincipal } from "@/lib/api-auth";
 import { afterResponse } from "@/lib/after-response";
 import { connectToDatabase } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { phoneVariants } from "@/lib/phone-key";
+import { rateLimitSubject } from "@/lib/rate-limit";
 import { REALTIME_TOPIC } from "@/lib/realtime/channels";
 import { publishResourceChange } from "@/lib/realtime/server";
 import { outboundUrl } from "@/lib/site";
@@ -491,7 +493,15 @@ export async function submitAdmissionForm(
   return { hostelName: hostel.name, sent: true };
 }
 
+/**
+ * How many forms ring one hostel's staff in an hour. The QR is open to anyone: past
+ * this the forms still arrive on the screen, quietly (MV-9).
+ */
+const BELLS_PER_HOUR = 20;
+
 async function tellStaff(hostelId: Types.ObjectId, name: string, formId: string) {
+  if (rateLimitSubject("admission-form-bell", hostelId.toString(), BELLS_PER_HOUR, 60 * 60 * 1000)) return;
+
   try {
     const staff = await resolveHostelStaffUserIds(hostelId);
 
@@ -514,19 +524,6 @@ async function tellStaff(hostelId: Types.ObjectId, name: string, formId: string)
       error: error instanceof Error ? error.message : String(error),
     });
   }
-}
-
-/** The ways one Nepali number is commonly written, for an exact match. */
-function phoneVariants(raw: string): string[] {
-  const digits = raw.replace(/\D/g, "");
-  const out = [raw.trim()];
-
-  if (digits.length >= 10) {
-    const last = digits.slice(-10);
-    out.push(last, `+977${last}`, `+977 ${last}`, `977${last}`);
-  }
-
-  return out;
 }
 
 /**

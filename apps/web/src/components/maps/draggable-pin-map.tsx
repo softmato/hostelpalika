@@ -17,9 +17,12 @@ import "leaflet/dist/leaflet.css";
  */
 export function DraggablePinMap({
   onChange,
+  startZoom = 17,
   value,
 }: {
   onChange: (next: Coordinates) => void;
+  /** Far out when there is no pin yet: putting one down then zooms to its street. */
+  startZoom?: number;
   value: Coordinates;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -34,6 +37,7 @@ export function DraggablePinMap({
 
   // Latest coordinates, for the deferred build below — by the time the map is
   // actually created the `value` captured at mount may be stale.
+  const startZoomRef = useRef(startZoom);
   const valueRef = useRef(value);
   useEffect(() => {
     valueRef.current = value;
@@ -71,7 +75,7 @@ export function DraggablePinMap({
       const map = L.map(container, {
         center: [start.lat, start.lng],
         scrollWheelZoom: false,
-        zoom: 17,
+        zoom: startZoomRef.current,
       });
       mapRef.current = map;
 
@@ -102,6 +106,7 @@ export function DraggablePinMap({
 
       marker.on("dragend", () => {
         const { lat, lng } = marker.getLatLng();
+        if (map.getZoom() < 15) map.flyTo([lat, lng], 17, { duration: 0.6 });
         onChangeRef.current({ lat, lng });
       });
 

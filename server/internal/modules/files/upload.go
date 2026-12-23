@@ -21,9 +21,13 @@ import (
 
 const maxSize = 5 * 1024 * 1024
 
-// uploadsPerDay per device (six times that per IP): a hostel registration with
-// its photos and documents fits several times over.
-const uploadsPerDay = 40
+// Uploads per device (six times that per IP). A hostel's Wi-Fi is one device to us: a
+// Form QR fill sends two to four files, and at 40 a day the fourteenth resident was
+// refused until tomorrow (MV-4).
+const (
+	uploadsPerMinute = 40
+	uploadsPerDay    = 300
+)
 
 var (
 	allowedTypes = []string{"image/jpeg", "image/png", "image/webp", "application/pdf", "text/plain"}
@@ -64,7 +68,7 @@ func (h *Handler) allow(c *gin.Context) error {
 		}
 		return h.limiter.Subject(c, "staff-file-upload-day", p.UserID, 1000, 24*time.Hour)
 	}
-	if err := h.limiter.PublicForm(c, "public-file-upload"); err != nil {
+	if err := h.limiter.Check(c, "public-file-upload", uploadsPerMinute, time.Minute); err != nil {
 		return err
 	}
 	// A day's budget on top of the per-minute one: anonymous uploads land in our

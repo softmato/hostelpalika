@@ -27,10 +27,49 @@ export function standbyMissUrl(path: string, sentTo: string, response: Response)
   return go === sentTo ? null : go;
 }
 
-/** `fetch` for our API: on another host, cookies only travel when asked for. */
+/**
+ * The hostel this page is working in, for staff with more than one (an owner
+ * and their branches): the slug in `/{slug}/admin`. The server narrows every
+ * request to it (`x-hostel-id`, see `activeHostel` in `api-auth.ts`); a page
+ * outside a workspace sends nothing and gets the main hostel.
+ */
+export function workspaceSlug() {
+  if (typeof window === "undefined") return null;
+
+  return /^\/([^/]+)\/admin(?:\/|$)/.exec(window.location.pathname)?.[1] ?? null;
+}
+
+/**
+ * An image a hostel-staff route serves, for `<img src>`: an image cannot send
+ * `x-hostel-id`, so in a workspace its hostel travels as `?workspace=` — a
+ * superadmin's support session is read from it. Any other URL is unchanged.
+ */
+export function workspaceImage(path: string) {
+  const slug = workspaceSlug();
+
+  if (!slug || !path.startsWith("/api/v1/hostel-admin/")) return path;
+
+  return apiUrl(`${path}${path.includes("?") ? "&" : "?"}workspace=${slug}`);
+}
+
+/**
+ * `fetch` for our API: on another host, cookies only travel when asked for. In
+ * a workspace it names the hostel, as `browserApi` does.
+ */
 export function apiFetch(path: string, init?: RequestInit) {
   const options: RequestInit = { credentials: "include", ...init };
-  return path.startsWith("/api/") ? breaker.fetch(path, options) : fetch(path, options);
+
+  if (!path.startsWith("/api/")) return fetch(path, options);
+
+  const slug = workspaceSlug();
+
+  if (slug) {
+    const headers = new Headers(options.headers);
+    if (!headers.has("x-hostel-id")) headers.set("x-hostel-id", decodeURIComponent(slug));
+    options.headers = headers;
+  }
+
+  return breaker.fetch(path, options);
 }
 
 /**

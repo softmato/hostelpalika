@@ -40,7 +40,7 @@ func TestCSVVectors(t *testing.T) {
 	if got := Cell(at); got != v.Date.Cell {
 		t.Errorf("date cell %q != %q", got, v.Date.Cell)
 	}
-	got := CSV([]Column{{"name", "Name"}, {"amount", "Amount, NPR"}}, []map[string]any{{"name": "Sita", "amount": 1500.0}, {"name": "=cmd", "amount": nil}})
+	got := CSV([]Column{{Key: "name", Label: "Name"}, {Key: "amount", Label: "Amount, NPR", Count: true}}, []map[string]any{{"name": "Sita", "amount": 1500.0}, {"name": "=cmd", "amount": nil}})
 	if got != v.Table {
 		t.Errorf("table %q != %q", got, v.Table)
 	}

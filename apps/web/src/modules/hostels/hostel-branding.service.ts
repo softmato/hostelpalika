@@ -55,7 +55,7 @@ function adminHostelId(principal: ApiPrincipal, requested?: string) {
 
 type BrandingRecord = { displayName?: string; logoAssetId?: Types.ObjectId | null; logoUrl?: string; theme?: string };
 
-async function storedBranding(main: Types.ObjectId) {
+export async function storedBranding(main: Types.ObjectId) {
   const row = await HostelSettingsModel.findOne({ hostelId: main })
     .select("branding")
     .lean<{ branding?: BrandingRecord } | null>();

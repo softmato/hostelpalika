@@ -72,6 +72,15 @@ type Doc struct {
 // Regular/Bold become Inter (letterhead.go).
 func (d *Doc) SetHead(h *Letterhead) { d.head = h }
 
+// Floor is where a page's body stops: the letterhead's footer is one thin line,
+// the platform's stands higher.
+func (d *Doc) Floor() float64 {
+	if d.head != nil {
+		return 64
+	}
+	return formBottom
+}
+
 // Head is the letterhead, or nil.
 func (d *Doc) Head() *Letterhead { return d.head }
 

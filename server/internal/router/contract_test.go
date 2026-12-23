@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/softmato/hostelpalika/server/internal/contract"
 	"github.com/softmato/hostelpalika/server/internal/contract/fixture"
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
@@ -55,6 +57,7 @@ func TestContract(t *testing.T) {
 		defer func() { _ = client.Disconnect(ctx) }()
 		deps.DB = db
 	}
+	limitAs = func(c *gin.Context, userID string) string { return userID + c.GetHeader("User-Agent") }
 	r, err := New(cfg, deps)
 	if err != nil {
 		t.Fatal(err)

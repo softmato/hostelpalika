@@ -7,14 +7,18 @@ import { Platform, View } from "react-native";
 
 import {
   FONEPAY_BENEFITS,
-  FONEPAY_KEY_FILE,
   FONEPAY_MERCHANT_DOCUMENTS,
   FONEPAY_PROTECTIONS,
+  fonepayKeyFile,
   fonepayProgress,
+  fonepayShareWarning,
+  type FonepaySource,
+  fonepaySourceLine,
   keyPasteProblem,
   publicKeyPem,
 } from "@hostel/shared/utils/fonepay-setup";
 
+import { useManagedHostel } from "@/components/kyc/use-managed-hostel";
 import { SupportContact } from "@/components/support-contact";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,6 +61,7 @@ export function FonepaySetup({
   refresh: () => unknown;
 }) {
   const { key, live, login, ready } = fonepayProgress(config);
+  const hostel = useManagedHostel();
   const hasPin = useAppSelector((state) => state.auth.account?.hasLockPin === true);
   /** Nothing stores this answer: having a key or a login is what proves it later. */
   const [answer, setAnswer] = useState<boolean | null>(null);
@@ -68,6 +73,10 @@ export function FonepaySetup({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [secret, setSecret] = useState("");
+  const from = config.sharing?.from ?? null;
+  const usedBy = config.sharing?.usedBy ?? [];
+  // A branch others follow cannot follow one itself; the server refuses it too.
+  const sources = usedBy.length > 0 ? [] : (config.sharing?.sources ?? []);
 
   const put = async (patch: Patch) =>
     onSaved(await saveGateway({ accountKind: "MERCHANT", mode: "LIVE", provider: "FONEPAY", ...patch }));
@@ -94,12 +103,41 @@ export function FonepaySetup({
       await put({ enabled: true });
     }, "Online payment is on");
 
+  const pinReady = () => {
+    if (hasPin) return true;
+
+    toastError("Set a PIN first", "Changing where payments go needs your app lock PIN.");
+    router.push("/settings?section=security");
+    return false;
+  };
+
+  /** Only the PIN is asked for: the key and login are copied on the server, never shown. */
+  const share = (source: FonepaySource) => {
+    if (!pinReady()) return;
+
+    const replacesOwn = !from && (key || Boolean(config.merchantCode));
+
+    openConfirm({
+      confirmLabel: "Use this",
+      destructive: replacesOwn,
+      message: fonepayShareWarning(source, replacesOwn),
+      onConfirm: async (pin) => {
+        try {
+          await put({ pin: pin ?? "", useFrom: source.id });
+          setProblem("");
+          setTerminal("");
+          toastSuccess(`This branch now uses ${source.name}'s Fonepay`);
+        } catch (error) {
+          toastError("Could not save", readApiError(error));
+        }
+      },
+      pin: true,
+      title: `Use ${source.name}'s Fonepay`,
+    });
+  };
+
   const saveWithPin = (patch: Patch, done: string, message: string, destructive = false) => {
-    if (!hasPin) {
-      toastError("Set a PIN first", "Changing where payments go needs your app lock PIN.");
-      router.push("/settings?section=security");
-      return;
-    }
+    if (!pinReady()) return;
 
     setSheet(null);
     openConfirm({
@@ -145,22 +183,69 @@ export function FonepaySetup({
 
   const remove = () =>
     openConfirm({
-      confirmLabel: "Remove Fonepay",
+      confirmLabel: from ? "Stop sharing" : "Remove Fonepay",
       destructive: true,
-      message: "Deletes the key and the bank login. To use Fonepay again, the bank must register a new key.",
+      message: from
+        ? `Online payment stops in this branch until it has its own Fonepay. ${from.name} is not affected.`
+        : "Deletes the key and the bank login. To use Fonepay again, the bank must register a new key." +
+          (usedBy.length > 0 ? ` Online payment also stops in ${usedBy.join(", ")}.` : ""),
       onConfirm: () =>
         run(async () => {
           await deleteGateway("FONEPAY");
           setAnswer(null);
           setTerminal("");
           await refresh();
-        }, "Fonepay removed"),
-      title: "Remove Fonepay?",
+        }, from ? "This branch no longer shares Fonepay" : "Fonepay removed"),
+      title: from ? `Stop using ${from.name}'s Fonepay?` : "Remove Fonepay?",
     });
 
   // Step 2 is done when the bank has answered, not when the key is made.
   const done = [hasQr === true, ready, login, live];
   const count = done.filter(Boolean).length;
+
+  const branches =
+    sources.length > 0 ? (
+      <BranchFonepays
+        current={from?.id}
+        onPick={share}
+        sources={sources}
+        title={from || key ? "Use another branch's Fonepay" : "Same bank account as another branch?"}
+      />
+    ) : null;
+
+  if (from) {
+    return (
+      <View className="gap-5 pt-1">
+        <Card className="gap-3">
+          <View className="flex-row items-center gap-3">
+            <WalletMark name="FONEPAY" size={44} />
+            <Text className="flex-1" variant="subtitle">Online checkout</Text>
+            <Badge label={live ? "Taking payments" : "Off"} tone={live ? "success" : "warning"} />
+          </View>
+          <Text variant="label">{`This branch uses ${from.name}'s Fonepay`}</Text>
+          <Text variant="muted">
+            {live
+              ? "Online rent goes to that bank account. To change the key or login, switch to that branch."
+              : `Online payment is off in ${from.name}, so it is off here too.`}
+          </Text>
+          {config.merchantCode ? <Text variant="caption">{`Terminal ${config.merchantCode}`}</Text> : null}
+          {problem ? <Text className="text-destructive" variant="caption">{problem}</Text> : null}
+          <View className="flex-row gap-2">
+            <Button
+              className="flex-1"
+              label="Check connection"
+              loading={busy}
+              onPress={() => void run(() => testGateway("FONEPAY"), "Fonepay accepted the login")}
+              size="sm"
+              variant="outline"
+            />
+            <Button className="flex-1" disabled={busy} label="Stop sharing" onPress={remove} size="sm" variant="outline" />
+          </View>
+        </Card>
+        {branches}
+      </View>
+    );
+  }
 
   return (
     <View className="gap-5 pt-1">
@@ -174,7 +259,13 @@ export function FonepaySetup({
           />
         </View>
         <Meter label={`${count} of ${done.length} steps done`} percent={(count / done.length) * 100} />
+        {usedBy.length > 0 ? (
+          <Text variant="caption">
+            {`${usedBy.join(", ")} ${usedBy.length === 1 ? "uses" : "use"} this Fonepay too. Any change here changes it there.`}
+          </Text>
+        ) : null}
       </Card>
+      {key ? null : branches}
 
       <Card>
         <Step current={hasQr !== true} done={done[0]} number={1} title="Business Fonepay QR from your bank">
@@ -222,9 +313,10 @@ export function FonepaySetup({
               <View className="flex-row gap-2">
                 <Button
                   className="flex-1"
+                  disabled={hostel.loading && !hostel.data}
                   icon="share-social"
                   label="Send key file"
-                  onPress={() => void shareKeyFile(config.publicKey ?? "")}
+                  onPress={() => void shareKeyFile(config.publicKey ?? "", hostel.data?.slug)}
                   size="sm"
                 />
                 <Button
@@ -291,6 +383,8 @@ export function FonepaySetup({
           )}
         </Step>
       </Card>
+
+      {key ? branches : null}
 
       <Facts facts={FONEPAY_BENEFITS} title="When it is on" />
       <Facts facts={FONEPAY_PROTECTIONS} title="How your bank details are stored" />
@@ -381,9 +475,42 @@ export function FonepaySetup({
   );
 }
 
+/** The owner's other branches with Fonepay on, each one tap from being used here. */
+function BranchFonepays({
+  current,
+  onPick,
+  sources,
+  title,
+}: {
+  current: string | undefined;
+  onPick: (source: FonepaySource) => void;
+  sources: FonepaySource[];
+  title: string;
+}) {
+  return (
+    <View>
+      <SectionHeader title={title} />
+      <Card padding="px-4 py-1">
+        {sources.map((source, index) => (
+          <View key={source.id}>
+            {index > 0 ? <RowDivider inset /> : null}
+            <ListRow
+              icon="business"
+              onPress={source.id === current ? undefined : () => onPick(source)}
+              right={source.id === current ? <Badge label="In use" tone="success" /> : undefined}
+              subtitle={fonepaySourceLine(source)}
+              title={source.name}
+            />
+          </View>
+        ))}
+      </Card>
+    </View>
+  );
+}
+
 /** The bank's form asks for a `.pem` file, so a file is what goes out. */
-async function shareKeyFile(publicKey: string) {
-  const name = `${FONEPAY_KEY_FILE}.pem`;
+async function shareKeyFile(publicKey: string, slug: string | undefined) {
+  const name = fonepayKeyFile(slug);
   const text = publicKeyPem(publicKey);
 
   try {

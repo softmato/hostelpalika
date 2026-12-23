@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AUTH_ATTEMPT_LIMIT } from "@/lib/rate-limit";
 import { Role } from "@/lib/roles";
 
 const routeMocks = vi.hoisted(() => {
@@ -269,12 +270,12 @@ describe("token-guessing surfaces are rate limited too", () => {
         ),
       );
 
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < AUTH_ATTEMPT_LIMIT; i += 1) {
       expect((await attempt()).status).toBe(400);
     }
 
     expect((await attempt()).status).toBe(429);
-    expect(routeMocks.resetPasswordWithToken).toHaveBeenCalledTimes(5);
+    expect(routeMocks.resetPasswordWithToken).toHaveBeenCalledTimes(AUTH_ATTEMPT_LIMIT);
   });
 
   it("locks out repeated email-verification token attempts", async () => {
@@ -295,7 +296,7 @@ describe("token-guessing surfaces are rate limited too", () => {
         jsonRequest("/api/v1/auth/verify-email", { token: GUESSED_TOKEN }, headers),
       );
 
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < AUTH_ATTEMPT_LIMIT; i += 1) {
       expect((await attempt()).status).toBe(400);
     }
 

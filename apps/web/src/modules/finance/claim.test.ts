@@ -305,6 +305,15 @@ describe("submitClaim — duplicate screenshot", () => {
     expectNothingQueued();
   });
 
+  // MV-14: their own rejected receipt goes through again; somebody else's does not.
+  it("looks for a rejected receipt only among other residents", async () => {
+    await submitClaim(invoiceId.toString(), input, principal);
+
+    const looked = mocks.eventFindOne.mock.calls.find(([filter]) => "rawPayload.rejectedEvidenceHash" in filter);
+
+    expect(looked![0]).toMatchObject({ residentId: { $ne: residentId }, status: "REJECTED" });
+  });
+
   /**
    * Without this the rejection card (§11.3) is a dead end — the resident is told
    * the screenshot is used and given nothing to go and find.

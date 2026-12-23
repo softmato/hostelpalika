@@ -1,4 +1,4 @@
-import { Schema, model, models } from "mongoose";
+import { Schema, model, models, type Types } from "mongoose";
 
 /**
  * How residents pay this hostel (target §4.1, fixes current §7.11).
@@ -64,6 +64,11 @@ const gatewayConfigSchema = new Schema(
      * in `EncryptedSecret` and never leaves the server.
      */
     publicKey: { type: String, default: null },
+    /**
+     * Fonepay only: the branch whose setup this one is a copy of, or null for the
+     * hostel's own. Edited only at the source, which copies every change here.
+     */
+    sharedFrom: { type: Schema.Types.ObjectId, ref: "Hostel", default: null },
     /**
      * Which of the provider's environments this entry talks to.
      *
@@ -217,6 +222,8 @@ export type GatewayConfig = {
   provider: GatewayProviderName;
   /** Fonepay's public key, base64 SPKI. */
   publicKey?: string | null;
+  /** The branch this Fonepay setup is a copy of. */
+  sharedFrom?: Types.ObjectId | null;
 };
 
 type ProfileWithGateways = { gateways?: GatewayConfig[] | null } | null;

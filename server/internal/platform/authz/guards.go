@@ -38,6 +38,9 @@ type Principal struct {
 	// "suspended" rather than serve an empty-hostel 404.
 	SuspendedHostelIDs    []string
 	TemporaryCredentialID string
+	// Set while a superadmin works inside this hostel's portal (support.go): Role
+	// and HostelIDs are then the hostel's, UserID stays the superadmin's.
+	Support *Support
 }
 
 // ActiveHostelHeader names the branch a staff request is about (id or slug).
@@ -130,6 +133,9 @@ func (g *Guards) Load(c *gin.Context) (*Principal, error) {
 			return nil, errExpired
 		}
 		return nil, nil
+	}
+	if err := g.applySupport(c, p); err != nil {
+		return nil, err
 	}
 	return p, nil
 }

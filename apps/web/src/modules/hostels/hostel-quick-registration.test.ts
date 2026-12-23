@@ -20,6 +20,7 @@ function fake(exportName: string) {
 }
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
+vi.mock("@/lib/transaction", () => ({ inTransaction: (fn: () => unknown) => fn() }));
 vi.mock("@hostel/db/models/AuditLog", fake("AuditLogModel"));
 vi.mock("@hostel/db/models/Hostel", fake("HostelModel"));
 vi.mock("@hostel/db/models/HostelSubscription", fake("HostelSubscriptionModel"));

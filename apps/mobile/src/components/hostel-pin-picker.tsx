@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
+import { useKycText } from "@/components/kyc/kyc-lang";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Input } from "@/components/ui/input";
@@ -252,17 +253,21 @@ function buildPage(pin: Coordinates, accent: string, background: string): string
 </html>`;
 }
 
-/** Where an empty picker opens: Kathmandu, zoomed out enough to find a ward. */
-const KATHMANDU = { lat: 27.7172, lng: 85.324 };
+/** Where an empty picker opens: the whole country, so no city is anybody's default. */
+const NEPAL = { lat: 28.25, lng: 84 };
+
+/** Streets are readable from here; a pin put down further out is a guess. */
+const STREET_ZOOM = 15;
 
 export type PinSearchHit = Coordinates & { displayName?: string };
 
 /**
  * Placing the pin by hand: the map pans under a pin fixed at the centre, the
  * way every ride app does it, so a thumb never has to land on a 20-point
- * marker. Search (a place, a pasted map link, `lat,lng`) and the phone's own
- * position both just move the map; "Use this spot" returns wherever the centre
- * is. Full screen, because a pannable map inside a scrolling step steals the
+ * marker. A first pin opens on the phone's own position. Search (a place, a
+ * pasted map link, `lat,lng`) and the locate button both just move the map;
+ * "Pin here" returns wherever the centre is, once the map is close enough to
+ * read the street. Full screen, because a pannable map inside a scrolling step steals the
  * page's scroll.
  */
 export function PinPickerModal<Hit extends PinSearchHit>({
@@ -270,19 +275,28 @@ export function PinPickerModal<Hit extends PinSearchHit>({
   onClose,
   onPick,
   open,
+  placed,
   search,
 }: {
+  /** The pin so far, or the server's guess at the neighbourhood. */
   initial: Coordinates | null;
   onClose: () => void;
   /** The centre, and the search hit it came from while the map has not moved since. */
   onPick: (pick: Coordinates & { hit?: Hit }) => void;
   open: boolean;
+  /** `initial` is the owner's own pin. When it is not, the map goes looking for the phone. */
+  placed: boolean;
   search: (query: string) => Promise<Hit[]>;
 }) {
   const { colors } = useAppTheme();
+  const t = useKycText();
   const insets = useSystemInsets();
   const map = useRef<WebView>(null);
-  const [center, setCenter] = useState<Coordinates | null>(initial);
+  const [center, setCenter] = useState<Coordinates | null>(null);
+  const [close, setClose] = useState(false);
+  // The page takes a moment to load; a position found before that waits for it.
+  const loaded = useRef(false);
+  const waiting = useRef<Coordinates | null>(null);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState<"locate" | "search" | null>(null);
@@ -291,14 +305,18 @@ export function PinPickerModal<Hit extends PinSearchHit>({
   const [html, setHtml] = useState<string | null>(null);
 
   if (open && html === null) {
-    setHtml(pickerPage(initial ?? KATHMANDU, initial ? 17 : 13, colors.muted));
+    setHtml(pickerPage(initial ?? NEPAL, placed ? 17 : initial ? STREET_ZOOM - 1 : 7, colors.muted));
+    setClose(false);
+    setQuery("");
+    setHits([]);
+    setFromHit(null);
   } else if (!open && html !== null) {
     setHtml(null);
   }
 
   const flyTo = (to: Coordinates) => {
-    map.current?.injectJavaScript(`window.flyTo(${to.lat}, ${to.lng}); true;`);
-    setCenter(to);
+    if (loaded.current) map.current?.injectJavaScript(`window.flyTo(${to.lat}, ${to.lng}); true;`);
+    else waiting.current = to;
   };
 
   const runSearch = async () => {
@@ -324,18 +342,32 @@ export function PinPickerModal<Hit extends PinSearchHit>({
     }
   };
 
-  const locate = async () => {
+  const locate = useCallback(async (asked: boolean) => {
     setBusy("locate");
-    const outcome = await requestDeviceLocation();
+    const outcome = await requestDeviceLocation({ precise: true });
     setBusy(null);
 
     if (outcome.kind === "granted") {
-      flyTo(outcome.coordinates);
+      const to = outcome.coordinates;
+      if (loaded.current) map.current?.injectJavaScript(`window.flyTo(${to.lat}, ${to.lng}); true;`);
+      else waiting.current = to;
       setFromHit(null);
-    } else {
+    } else if (asked) {
       toastError("Location is off", "Search for the place instead, or move the map.");
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    loaded.current = false;
+    waiting.current = null;
+    if (placed) return;
+    // Next tick: the map mounts first, then the phone is asked where it is.
+    const timer = setTimeout(() => void locate(false), 0);
+    return () => clearTimeout(timer);
+    // Only on opening: `placed` cannot change while the map is up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, locate]);
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent visible={open}>
@@ -351,7 +383,7 @@ export function PinPickerModal<Hit extends PinSearchHit>({
               leading={<Glyph color={colors.mutedForeground} name="search" size={18} />}
               onChangeText={setQuery}
               onSubmitEditing={() => void runSearch()}
-              placeholder="Place, map link or lat, lng"
+              placeholder={t("Search a place")}
               returnKeyType="search"
               value={query}
             />
@@ -367,8 +399,14 @@ export function PinPickerModal<Hit extends PinSearchHit>({
               javaScriptEnabled
               onMessage={(event: WebViewMessageEvent) => {
                 try {
-                  const next = JSON.parse(event.nativeEvent.data) as Coordinates & { moved?: boolean };
+                  const next = JSON.parse(event.nativeEvent.data) as Coordinates & { moved?: boolean; zoom: number };
+                  if (!loaded.current) {
+                    loaded.current = true;
+                    if (waiting.current) flyTo(waiting.current);
+                    waiting.current = null;
+                  }
                   setCenter({ lat: next.lat, lng: next.lng });
+                  setClose(next.zoom >= STREET_ZOOM);
                   if (next.moved) setFromHit(null);
                 } catch {
                   // Not ours.
@@ -394,7 +432,7 @@ export function PinPickerModal<Hit extends PinSearchHit>({
             accessibilityRole="button"
             className="absolute bottom-4 right-4 h-12 w-12 items-center justify-center rounded-full border border-border bg-card active:opacity-70"
             disabled={busy !== null}
-            onPress={() => void locate()}
+            onPress={() => void locate(true)}
           >
             <Glyph color={colors.primary} name={busy === "locate" ? "hourglass" : "locate"} size={22} />
           </Pressable>
@@ -433,10 +471,10 @@ export function PinPickerModal<Hit extends PinSearchHit>({
         </View>
 
         <View className="gap-2 px-4 pt-3">
-          <Text className="text-center" variant="caption">Move the map until the pin sits on your door</Text>
+          <Text className="text-center" variant="caption">{t(close ? "Move the map to your hostel" : "Zoom in to your hostel")}</Text>
           <Button
-            disabled={!center}
-            label="Use this spot"
+            disabled={!center || !close}
+            label={t("Pin here")}
             onPress={() => {
               if (center) onPick({ ...center, hit: fromHit ?? undefined });
             }}
@@ -466,10 +504,11 @@ function pickerPage(start: Coordinates, zoom: number, background: string): strin
   var start = ${payload};
   var flying = false;
   var map = L.map('map', { attributionControl: false, zoomControl: false }).setView([start.lat, start.lng], start.zoom);
+  L.control.zoom({ position: 'topright' }).addTo(map);
   L.tileLayer(${JSON.stringify(TILE_URL)}, { maxZoom: 19 }).addTo(map);
   var post = function (moved) {
     var c = map.getCenter();
-    window.ReactNativeWebView.postMessage(JSON.stringify({ lat: c.lat, lng: c.lng, moved: moved }));
+    window.ReactNativeWebView.postMessage(JSON.stringify({ lat: c.lat, lng: c.lng, moved: moved, zoom: map.getZoom() }));
   };
   map.on('moveend', function () { post(!flying); flying = false; });
   window.flyTo = function (lat, lng) { flying = true; map.setView([lat, lng], 17); };

@@ -6,7 +6,7 @@ import { exportCellText } from "@/lib/csv";
 
 import type { ReportExport } from "@/lib/reports/report.types";
 import { Form } from "@/lib/reports/pdf-form";
-import { loadInk } from "@/modules/billing/documents/document-parts";
+import { type DocumentBrand, loadInk } from "@/modules/billing/documents/document-parts";
 
 /**
  * A report export as a PDF — the same table the CSV carries, laid out to be read
@@ -55,9 +55,16 @@ export function sanitize(text: string): string {
     .replace(/[^\x20-\x7E·]/g, "");
 }
 
+/** A cell as a person reads it: a counted column's digits are grouped, 4,08,000. */
+function cellText(value: unknown, count?: boolean) {
+  return count && typeof value === "number" ? Math.round(value).toLocaleString("en-IN") : exportCellText(value);
+}
+
 const NUMERIC = /^-?[\d,]+(\.\d+)?%?$/;
 
 export type ReportPdfInput = {
+  /** The hostel's Custom Branding; without it the platform's wordmark stands. */
+  brand?: DocumentBrand | null;
   generatedAt: Date;
   /** "Last 6 months", "Everything" — what the rows cover. Optional. */
   period?: string;
@@ -70,7 +77,7 @@ export type ReportPdfInput = {
 /** The receipt's layout through the shared form; landscape past six columns. */
 export async function renderReportPdf(input: ReportPdfInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  const ink = await loadInk(pdf);
+  const ink = await loadInk(pdf, input.brand);
   const title = sanitize(input.title);
 
   pdf.setTitle(title);
@@ -78,7 +85,7 @@ export async function renderReportPdf(input: ReportPdfInput): Promise<Uint8Array
 
   const wide = input.columns.length > 6;
   const page = pdf.addPage(wide ? [PORTRAIT.height, PORTRAIT.width] : [PORTRAIT.width, PORTRAIT.height]);
-  const rows = input.rows.map((row) => input.columns.map((column) => sanitize(exportCellText(row[column.key]))));
+  const rows = input.rows.map((row) => input.columns.map((column) => sanitize(cellText(row[column.key], column.count))));
   const sample = rows.slice(0, 300);
 
   // Widths from what each column holds (header and a sample of rows); a column

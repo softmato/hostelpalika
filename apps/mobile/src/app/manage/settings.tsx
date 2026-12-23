@@ -28,6 +28,7 @@ import {
   requestHostelChange,
   updateManagedHostel,
 } from "@/lib/admin-manage-api";
+import { verificationLabel } from "@/lib/admin-home";
 import { type AdminSettingsData, adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
 import { FACILITY_OPTIONS } from "@/lib/hostel-registration";
@@ -335,9 +336,7 @@ export default function ManageSettingsScreen() {
               tone={hostel.status === "PUBLISHED" ? "success" : "warning"}
             />
             <Badge
-              label={
-                hostel.verificationStatus === "VERIFIED" ? "Verified" : "Awaiting verification"
-              }
+              label={verificationLabel(hostel)}
               tone={hostel.verificationStatus === "VERIFIED" ? "success" : "warning"}
             />
             <Badge label={humanizeEnum(hostel.hostelType)} tone="info" />
@@ -570,6 +569,14 @@ export default function ManageSettingsScreen() {
                 onPress={() => router.push("/manage/backup")}
                 subtitle="Encrypted copy in your Google Drive"
                 title="Backup"
+              />
+              <RowDivider inset />
+              <ListRow
+                icon="shield-checkmark"
+                iconBgColor={colors.brand}
+                onPress={() => router.push("/manage/support-access")}
+                subtitle="When our team opened your portal, and what changed"
+                title="Support access"
               />
               <RowDivider inset />
               <ListRow

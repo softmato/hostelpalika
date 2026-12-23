@@ -127,6 +127,42 @@ export function hostelKycSentBackEmail(input: {
   };
 }
 
+/** The KYC is not sent yet: the one next step, never the whole list. */
+export function hostelKycReminderEmail(input: {
+  hostelName: string;
+  kycUrl: string;
+  /** Empty when every step is done and only sending is left. */
+  nextStep: string;
+  ownerName?: string;
+  stepsLeft: number;
+  supportPhone?: string | null;
+}): EmailContent {
+  const ready = !input.nextStep;
+  const left = `${input.stepsLeft} ${input.stepsLeft === 1 ? "step" : "steps"} left`;
+
+  return {
+    category: "info",
+    subject: ready ? `${input.hostelName}: your KYC is ready to send` : `${input.hostelName}: ${left} in your KYC`,
+    html: emailLayout({
+      heading: ready ? "Your KYC is ready to send" : `Next: ${input.nextStep}`,
+      bodyHtml: [
+        hello(input.ownerName),
+        paragraph(
+          ready
+            ? `Every step for <strong>${escapeHtml(input.hostelName)}</strong> is done. Open KYC and send it to us.`
+            : `<strong>${escapeHtml(input.hostelName)}</strong> has ${left}. After our team approves it, every feature opens and people can find your hostel.`,
+        ),
+        input.supportPhone
+          ? paragraph(`Need help? Call ${escapeHtml(input.supportPhone)} and we will do it with you.`)
+          : "",
+        ctaButton(input.kycUrl, ready ? "Send KYC" : "Continue KYC"),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    }),
+  };
+}
+
 export function hostelTrialEndingEmail(input: {
   billingUrl: string;
   daysLeft: number;

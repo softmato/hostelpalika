@@ -1,8 +1,8 @@
 import { PDFDocument } from "pdf-lib";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import { bsPeriodBounds, formatBsPeriod, periodParts } from "@hostel/shared/calendar/bs";
-import { documentBsDate, documentInstant, loadInk } from "@/modules/billing/documents/document-parts";
+import { bsPeriodBounds, formatBsPeriod, formatHostelDate, formatHostelDateTime, periodParts } from "@hostel/shared/calendar/bs";
+import { type DocumentBrand, loadInk } from "@/modules/billing/documents/document-parts";
 import { MARGIN, PAGE } from "@/modules/billing/documents/theme";
 import { Form } from "@/lib/reports/pdf-form";
 import { hostelPeriodOf } from "@/lib/hostel-day";
@@ -255,6 +255,7 @@ function rangeTitle(statement: HostelStatement): string {
 export async function renderStatementPdf(
   statement: HostelStatement,
   hostelName: string,
+  brand?: DocumentBrand | null,
   generatedAt: Date = new Date(),
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -263,22 +264,20 @@ export async function renderStatementPdf(
   pdf.setTitle(`${name} - statement ${rangeTitle(statement)}`);
   pdf.setCreator(PLATFORM_NAME);
 
-  const form = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), await loadInk(pdf), MARGIN.left, "Account statement", name);
+  const form = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), await loadInk(pdf, brand), MARGIN.left, "Statement", name);
 
-  form.section("Statement details");
-  form.fields(false, { label: "Period", value: rangeTitle(statement) }, { label: "Generated on", value: documentBsDate(generatedAt) });
   form.section("Summary");
+  form.fields(true, { label: "Period", value: rangeTitle(statement) });
   form.fields(false, { label: "Opening balance", value: rupees(statement.opening) }, { big: true, label: "Closing balance", value: rupees(statement.closing) });
-  form.fields(false, { label: "Money in (credit)", value: rupees(statement.totals.credit) }, { label: "Money out (debit)", value: rupees(statement.totals.debit) });
-  form.fields(true, { label: "Net for the period", value: rupees(statement.totals.credit - statement.totals.debit) });
+  form.fields(false, { label: "Money in", value: rupees(statement.totals.credit) }, { label: "Money out", value: rupees(statement.totals.debit) });
 
   form.section("Transactions");
   const table = form.openTable(
     { label: "S.N.", weight: 26 },
     { label: "Date (BS)", weight: 104 },
     { label: "Particulars", weight: 169 },
-    { label: "Debit", right: true, weight: 70 },
-    { label: "Credit", right: true, weight: 70 },
+    { label: "Money out", right: true, weight: 70 },
+    { label: "Money in", right: true, weight: 70 },
     { label: "Balance", right: true, weight: 75 },
   );
   table.row("", "", "Balance brought forward", "", "", rupees(statement.opening));
@@ -288,7 +287,7 @@ export async function renderStatementPdf(
     // A transfer prints in neither column: its amount is in the particulars.
     table.row(
       String(index + 1),
-      documentBsDate(line.at),
+      formatHostelDate(line.at).replace(/ BS$/, ""),
       sanitize(line.particulars),
       line.kind === "debit" ? rupees(line.amount) : "",
       line.kind === "credit" ? rupees(line.amount) : "",
@@ -302,11 +301,11 @@ export async function renderStatementPdf(
     form.section("Month by month");
     const months = form.openTable(
       { label: "Month", weight: 3 },
-      { label: "Debit", right: true, weight: 2 },
-      { label: "Credit", right: true, weight: 2 },
-      { label: "Net", right: true, weight: 2 },
+      { label: "Money out", right: true, weight: 2 },
+      { label: "Money in", right: true, weight: 2 },
+      { label: "Left", right: true, weight: 2 },
     );
-    for (const m of statement.months) months.row(formatBsPeriod(m.month), rupees(m.debit), rupees(m.credit), rupees(m.credit - m.debit));
+    for (const m of statement.months) months.row(formatBsPeriod(m.month).replace(/ BS$/, ""), rupees(m.debit), rupees(m.credit), rupees(m.credit - m.debit));
   }
 
   if (statement.staff.length > 0) {
@@ -328,7 +327,7 @@ export async function renderStatementPdf(
     }
   }
 
-  form.finish(sanitize(`Generated ${documentInstant(generatedAt)} from live records.`), "Debit is money out, credit is money in.");
+  form.finish(sanitize(`Made ${formatHostelDateTime(generatedAt)} from live records.`));
 
   return pdf.save();
 }

@@ -88,7 +88,7 @@ func (f *Form) Width() float64 { return f.Right - f.Left }
 
 // Need starts a new page when h points will not fit; an open table's head repeats.
 func (f *Form) Need(h float64) {
-	if f.Y-h >= formBottom {
+	if f.Y-h >= f.D.Floor() {
 		return
 	}
 	f.D.AddPage()
@@ -180,6 +180,30 @@ func (f *Form) Fields(full bool, fields ...Field) {
 		f.D.Line(left, f.Y-22, left+column-16, f.Y-22, 0.5, FieldRule)
 	}
 	f.Y -= 36
+}
+
+// Tiles is a row of headline figures under a letterhead (mockup.html, "tiles");
+// a Big one is the figure the page is about.
+func (f *Form) Tiles(fields ...Field) {
+	h := f.D.head
+	if h == nil || len(fields) == 0 {
+		return
+	}
+	const gap, height = 10.0, 44.0
+	f.Need(height + 16)
+	width := (f.Width() - gap*float64(len(fields)-1)) / float64(len(fields))
+	bottom := f.Y - height + 10
+	for i, x := range fields {
+		left := f.Left + float64(i)*(width+gap)
+		border, ink, fill := Line, Body, White
+		if x.Big {
+			border, ink, fill = h.Accent, h.Deep, h.Soft
+		}
+		f.D.RoundRect(left, bottom, width, height, 7, &border, 1, &fill)
+		f.D.Text(left+10, bottom+height-15, f.D.Fit(x.Label, width-20, Sans, 8), Sans, 8, Muted)
+		f.D.Text(left+10, bottom+11, f.D.Fit(x.Value, width-20, SansHeavy, 14), SansHeavy, 14, ink)
+	}
+	f.Y = bottom - 22
 }
 
 // Note is a line of plain text under the body.

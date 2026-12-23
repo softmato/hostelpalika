@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
         ? await load()
         : await cachedRead(principal, `stock-report${request.nextUrl.search}`, load);
 
-    if (query.format) return reportExportResponse(stockReportExport(report), { format: query.format, scopeName: report.scope });
+    if (query.format) return reportExportResponse(stockReportExport(report), { brandOf: principal.hostelIds[0], format: query.format, scopeName: report.scope });
 
     return withEtag(request, successResponse(report, "Report loaded"));
   } catch (error) {

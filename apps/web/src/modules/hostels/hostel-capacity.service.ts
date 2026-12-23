@@ -83,13 +83,34 @@ export async function writeConfigurations(
     },
   );
 
-  // Every claim, release and move lands here, so one publish covers all three.
-  // Vacancy counts drive the intake form's room-type dropdown — two admins
-  // admitting residents at once must not both be shown the same free bed.
-  await publishResourceChange({
+  await publishCapacity(hostelId);
+}
+
+// Vacancy counts drive the intake form's room-type dropdown — two admins
+// admitting residents at once must not both be shown the same free bed.
+function publishCapacity(hostelId: Types.ObjectId) {
+  return publishResourceChange({
     hostelIds: [hostelId.toString()],
     topics: [REALTIME_TOPIC.ROOMS, REALTIME_TOPIC.RESIDENTS],
   });
+}
+
+/**
+ * Moves one type's free-bed count by one, on the matched row only. Writing the whole
+ * array back put an older count over a bed somebody else had just taken (MV-11).
+ */
+async function moveVacancy(hostelId: Types.ObjectId, roomType: string, by: 1 | -1, vacantBeds: object) {
+  const moved = await HostelModel.updateOne(
+    { _id: hostelId, isDeleted: false, roomConfigurations: { $elemMatch: { roomType, vacantBeds } } },
+    { $inc: { "roomConfigurations.$.vacantBeds": by } },
+  );
+
+  if (moved.matchedCount > 0) {
+    await refreshCapacitySummary(hostelId);
+    await publishCapacity(hostelId);
+  }
+
+  return moved.matchedCount > 0;
 }
 
 /** Recomputes capacitySummary from roomConfigurations. */
@@ -153,21 +174,13 @@ export async function claimBedForRoomType(hostelId: Types.ObjectId, roomType: st
     );
   }
 
-  if ((target.vacantBeds ?? 0) <= 0) {
+  if ((target.vacantBeds ?? 0) <= 0 || !(await moveVacancy(hostelId, roomType, -1, { $gt: 0 }))) {
     throw new CapacityError(
       `No vacant beds left in "${roomTypeLabel(roomType)}".`,
       "ROOM_TYPE_FULL",
       409,
     );
   }
-
-  const next = configurations.map((config) =>
-    config.roomType === roomType
-      ? { ...config, vacantBeds: (config.vacantBeds ?? 0) - 1 }
-      : config,
-  );
-
-  await writeConfigurations(hostelId, next);
 
   return { roomType, vacantBeds: (target.vacantBeds ?? 0) - 1 };
 }
@@ -186,14 +199,12 @@ export async function releaseBedForRoomType(hostelId: Types.ObjectId, roomType: 
     return { released: false, roomType };
   }
 
-  const capped = Math.min((target.vacantBeds ?? 0) + 1, totalBedsFor(target));
-  const next = configurations.map((config) =>
-    config.roomType === roomType ? { ...config, vacantBeds: capped } : config,
-  );
+  const total = totalBedsFor(target);
 
-  await writeConfigurations(hostelId, next);
+  // Already all free: nothing to give back.
+  await moveVacancy(hostelId, roomType, 1, { $not: { $gte: total } });
 
-  return { released: true, roomType, vacantBeds: capped };
+  return { released: true, roomType, vacantBeds: Math.min((target.vacantBeds ?? 0) + 1, total) };
 }
 
 /**

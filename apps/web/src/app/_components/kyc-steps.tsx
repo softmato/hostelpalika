@@ -2,10 +2,11 @@
 
 import { apiUrl } from "@/lib/api-url";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
-import { Check, Copy, FileText, Loader2, Plus, Trash2 } from "@/components/icons";
+import { Check, Copy, FileText, Loader2, Plus, Trash2, User, Users } from "@/components/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
+import { useGuideLang, useKycText } from "@/app/_components/guide/guide-lang";
 import { FloorsPanel } from "@/app/_components/hostel-admin-floors-panel";
 import { HostelPayoutAccountPanel } from "@/app/_components/hostel-payout-account-panel";
 import { facilityOptions } from "@/app/_components/registration-fields";
@@ -23,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { SignaturePad } from "@/components/signature-pad";
 import { downloadFile } from "@/lib/downloads/downloader";
 import { isSignatureComplete } from "@/lib/signature";
+import { addressFromPin, savedAddress } from "@hostel/shared/constants/kyc-address";
+import { AGREEMENT_INTRO_NE, agreementInNepali, photosNeeded } from "@hostel/shared/constants/kyc-ne";
 
 /**
  * Every Hostel KYC step, filled in place and showing what is already saved —
@@ -62,6 +65,18 @@ export type Kyc = {
   steps: { done: boolean; key: string; required?: boolean }[];
 };
 
+/**
+ * Until our team approves it, only the required steps are on screen; the rest
+ * opens after. The server sends them in walking order.
+ */
+export function kycProgress(kyc: Kyc) {
+  const pending = Boolean(kyc.review) && kyc.review?.status !== "APPROVED";
+  const steps = pending ? kyc.steps.filter((step) => step.required) : kyc.steps;
+  const done = steps.filter((step) => step.done).length;
+
+  return { done, left: steps.length - done, pending, percent: steps.length ? Math.round((done / steps.length) * 100) : 0, steps };
+}
+
 /** Steps whose editor needs the card's full width. */
 export const WIDE_STEPS = new Set(["documents", "food", "location", "photos", "rates", "rooms"]);
 
@@ -72,14 +87,14 @@ const INPUT =
 const LABEL = "grid gap-1.5 text-sm font-semibold text-foreground";
 
 const HOSTEL_TYPES = [
-  { label: "Boys", value: "BOYS" },
-  { label: "Girls", value: "GIRLS" },
-  { label: "Co-living", value: "CO_LIVING" },
+  { icon: User, label: "Boys", value: "BOYS" },
+  { icon: User, label: "Girls", value: "GIRLS" },
+  { icon: Users, label: "Co-living", value: "CO_LIVING" },
 ] as const;
 
 const DOCUMENTS = [
-  { hint: "Citizenship or passport of the owner", label: "Owner ID", match: (type: string) => !/pan|vat/i.test(type), type: "Owner ID proof" },
-  { hint: "The business's PAN or VAT certificate", label: "PAN / VAT", match: (type: string) => /pan|vat/i.test(type), type: "PAN / VAT document" },
+  { hint: "Citizenship, passport or licence", label: "Your ID", match: (type: string) => !/pan|vat/i.test(type), type: "Owner ID proof" },
+  { hint: "", label: "PAN / VAT", match: (type: string) => /pan|vat/i.test(type), type: "PAN / VAT document" },
 ] as const;
 
 function errorText(caught: unknown) {
@@ -110,7 +125,7 @@ export function KycStepBody({
       return (
         <div className="space-y-6">
           <RoomTypesPanel />
-          <RentStep onChange={onChange} />
+          <RentStep onChange={onChange} onSaved={onSaved} />
         </div>
       );
     case "rooms":
@@ -180,62 +195,54 @@ function SaveForm({
 
 /* Hostel details ---------------------------------------------------------- */
 
+/** Who lives here: one tap saves it and moves on. The address is the map step's. */
 function DetailsStep({ initial, onSaved }: { initial: Kyc["details"]; onSaved: () => Promise<void> }) {
-  const [form, setForm] = useState({
-    address: initial?.address ?? "",
-    area: initial?.area ?? "",
-    city: initial?.city || "Kathmandu",
-    hostelType: initial?.hostelType ?? null,
-  });
-  const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
+  const t = useKycText();
+  const [saving, setSaving] = useState("");
+  const [error, setError] = useState("");
+  const chosen = saving || (initial?.hostelType ?? "");
+
+  async function choose(hostelType: string) {
+    setSaving(hostelType);
+    setError("");
+    try {
+      if (hostelType !== initial?.hostelType) {
+        await browserApi(hostelAdminEndpoints.profile, { body: JSON.stringify({ hostelType }), method: "PATCH" });
+      }
+      await onSaved();
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setSaving("");
+    }
+  }
 
   return (
-    <SaveForm
-      disabled={!form.hostelType || !form.area.trim() || !form.city.trim()}
-      onSave={async () => {
-        await browserApi(hostelAdminEndpoints.profile, {
-          body: JSON.stringify({
-            hostelType: form.hostelType,
-            location: { address: form.address.trim(), area: form.area.trim(), city: form.city.trim() },
-          }),
-          method: "PATCH",
-        });
-        await onSaved();
-      }}
-    >
-      <div className={LABEL}>
-        Who lives here
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
-          {HOSTEL_TYPES.map((type) => (
-            <button
-              className={cn(
-                "h-9 rounded-lg text-sm font-semibold transition",
-                form.hostelType === type.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
-              )}
-              key={type.value}
-              onClick={() => set({ hostelType: type.value })}
-              type="button"
-            >
-              {type.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <label className={LABEL}>
-        Area
-        <input className={INPUT} onChange={(e) => set({ area: e.target.value })} placeholder="e.g. Balkumari" value={form.area} />
-      </label>
-      <label className={LABEL}>
-        City
-        <input className={INPUT} onChange={(e) => set({ city: e.target.value })} placeholder="e.g. Lalitpur" value={form.city} />
-      </label>
-      <label className={LABEL}>
-        <span>
-          Street or tole <span className="font-normal text-muted-foreground">(optional)</span>
-        </span>
-        <input className={INPUT} onChange={(e) => set({ address: e.target.value })} placeholder="e.g. Shanti Marg" value={form.address} />
-      </label>
-    </SaveForm>
+    <div aria-label={t("Who lives here")} className="grid gap-3" role="radiogroup">
+      {HOSTEL_TYPES.map((type) => {
+        const on = chosen === type.value;
+
+        return (
+          <button
+            aria-checked={on}
+            className={cn(
+              "flex min-h-16 items-center gap-4 rounded-2xl border px-5 text-left text-base font-semibold text-foreground transition disabled:opacity-60",
+              on ? "border-brand-teal bg-brand-teal/10" : "border-border hover:bg-muted",
+            )}
+            disabled={Boolean(saving)}
+            key={type.value}
+            onClick={() => void choose(type.value)}
+            role="radio"
+            type="button"
+          >
+            <type.icon className={cn("size-6", on ? "text-brand-teal" : "text-muted-foreground")} />
+            <span className="flex-1">{t(type.label)}</span>
+            {on ? <Check className="size-5 text-brand-teal" strokeWidth={3} /> : null}
+          </button>
+        );
+      })}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    </div>
   );
 }
 
@@ -288,6 +295,8 @@ function PhotosStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
     }
   }
 
+  const t = useKycText();
+
   return (
     <div className="space-y-5">
       {confirmDialog}
@@ -303,25 +312,20 @@ function PhotosStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
         ref={input}
         type="file"
       />
-      <p className="text-center text-sm text-muted-foreground">
-        <strong className="text-foreground">{Math.min(kyc.photoCount, kyc.minPhotos)} of {kyc.minPhotos}</strong> photos needed
+      <p aria-live="polite" className="text-center text-base font-semibold text-foreground">
+        {t(kyc.photoCount >= kyc.minPhotos ? "Photos are enough" : photosNeeded(kyc.photoCount, kyc.minPhotos))}
       </p>
       {(
         [
-          ["EXTERIOR", "Outside", "The gate and the building from the road"],
-          ["INTERIOR", "Inside", "Rooms, kitchen, dining, bathroom"],
+          ["EXTERIOR", "Outside"],
+          ["INTERIOR", "Inside"],
         ] as const
-      ).map(([value, title, hint]) => {
+      ).map(([value, title]) => {
         const ofKind = photos.filter((photo) => photo.kind === value);
 
         return (
           <div className="space-y-2" key={value}>
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-foreground">
-                {title} <span className="font-normal text-muted-foreground">· {ofKind.length}</span>
-              </p>
-              <p className="text-xs text-muted-foreground">{hint}</p>
-            </div>
+            <p className="text-sm font-semibold text-foreground">{t(title)}</p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {ofKind.map((photo) => (
                 <div className="group relative" key={photo.id ?? photo.url}>
@@ -333,7 +337,7 @@ function PhotosStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
                   />
                   <button
                     aria-label="Remove photo"
-                    className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition group-hover:opacity-100"
+                    className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 text-white"
                     onClick={() => void remove(photo)}
                     type="button"
                   >
@@ -351,7 +355,7 @@ function PhotosStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
                 type="button"
               >
                 {busy === value ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
-                {busy === value ? "Uploading…" : "Add"}
+                {busy === value ? "Uploading…" : t("Add photo")}
               </button>
             </div>
           </div>
@@ -389,7 +393,8 @@ const FEE_FIELDS: { field: FeeField; label: string }[] = [
  * billed nobody is corrected in place; once it has, a changed price starts
  * next month (the server decides, see `saveKycRates`).
  */
-function RentStep({ onChange }: { onChange: () => void }) {
+function RentStep({ onChange, onSaved }: { onChange: () => void; onSaved: () => Promise<void> }) {
+  const t = useKycText();
   const resource = usePortalResource<Schedules>(hostelAdminEndpoints.feeSchedules);
   // The room-type cards above read their rent off the profile, which the save re-projects.
   const profile = usePortalResource(hostelAdminEndpoints.profile);
@@ -421,10 +426,10 @@ function RentStep({ onChange }: { onChange: () => void }) {
 
   return (
     <section className="space-y-3">
-      <h3 className="font-heading text-[15px] font-semibold text-foreground">Monthly rent</h3>
+      <h3 className="font-heading text-[15px] font-semibold text-foreground">{t("Rent / month")}</h3>
       <SaveForm
         disabled={rates.length === 0}
-        label="Save prices"
+        label={t("Save")}
         onSave={async () => {
           const saved = await browserApi<{ nextMonth: boolean }>(`${hostelAdminEndpoints.feeSchedules}/kyc`, {
             body: JSON.stringify({
@@ -439,15 +444,17 @@ function RentStep({ onChange }: { onChange: () => void }) {
           setRents({});
           setFees({});
           await Promise.all([resource.refreshAsync(), profile.refreshAsync()]);
-          onChange();
+          // The note about next month needs reading first; anything else moves on.
+          if (saved.nextMonth) onChange();
+          else await onSaved();
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {data.roomTypes.map((type) => (
             <label className={LABEL} key={type.roomType}>
               <span className="flex items-baseline justify-between gap-2">
-                {roomTypeLabel(type.roomType)} (Rs / month)
-                {savedRent(type.roomType) ? null : <span className="text-xs font-semibold text-warning">Not priced</span>}
+                {roomTypeLabel(type.roomType)}
+                {Number(rentOf(type.roomType)) > 0 ? null : <span className="text-xs font-semibold text-warning">{t("No price")}</span>}
               </span>
               <input
                 className={INPUT}
@@ -460,13 +467,11 @@ function RentStep({ onChange }: { onChange: () => void }) {
           ))}
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-foreground">
-            Joining fees <span className="font-normal text-muted-foreground">· same for every room</span>
-          </p>
+          <p className="text-sm font-semibold text-foreground">{t("Joining fees")}</p>
           <div className="grid grid-cols-3 gap-3">
             {FEE_FIELDS.map((item) => (
               <label className={LABEL} key={item.field}>
-                {item.label}
+                {t(item.label)}
                 <input
                   className={INPUT}
                   inputMode="numeric"
@@ -479,7 +484,7 @@ function RentStep({ onChange }: { onChange: () => void }) {
           </div>
         </div>
       </SaveForm>
-      <p className="text-sm text-muted-foreground">{note || "Room photos can be added later too."}</p>
+      {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
     </section>
   );
 }
@@ -489,6 +494,16 @@ function RentStep({ onChange }: { onChange: () => void }) {
 function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef<string>(DOCUMENTS[0].type);
+  const t = useKycText();
+  // Nobody is looking at a document until the KYC is sent: until then it is only "Added".
+  const sent = !kyc.review || kyc.review.status === "SUBMITTED" || kyc.review.status === "APPROVED";
+  // Images alone open the phone's gallery; with PDF in the list it opens the file manager.
+  const pick = (type: string, accept: string) => {
+    if (!input.current) return;
+    pending.current = type;
+    input.current.accept = accept;
+    input.current.click();
+  };
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const { confirm, confirmDialog } = useConfirm();
@@ -561,7 +576,7 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
     <div className="space-y-5">
       {confirmDialog}
       <input
-        accept="image/*,application/pdf"
+        accept="image/*"
         className="hidden"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
@@ -577,8 +592,8 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
         return (
           <div className="space-y-2" key={doc.type}>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-foreground">{doc.label}</p>
-              <p className="text-xs text-muted-foreground">{doc.hint}</p>
+              <p className="text-sm font-semibold text-foreground">{t(doc.label)}</p>
+              <p className="text-xs text-muted-foreground">{t(doc.hint)}</p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {rows.map((row) => {
@@ -607,14 +622,14 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
                       <span
                         className={cn(
                           "rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
-                          row.status === "APPROVED"
+                          row.status === "APPROVED" || (row.status === "PENDING" && !sent)
                             ? "bg-brand-teal/10 text-brand-teal"
                             : row.status === "REJECTED"
                               ? "bg-destructive/10 text-destructive"
                               : "bg-muted text-muted-foreground",
                         )}
                       >
-                        {row.status === "APPROVED" ? "Approved" : row.status === "REJECTED" ? "Rejected" : "Checking"}
+                        {t(row.status === "APPROVED" ? "Verified" : row.status === "REJECTED" ? "Add again" : sent ? "In review" : "Added")}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{row.fileName}</span>
                       {row.canRemove ? (
@@ -638,14 +653,11 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
               <button
                 className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-xs font-semibold text-muted-foreground transition hover:border-brand-teal hover:text-brand-teal disabled:opacity-60"
                 disabled={Boolean(busy)}
-                onClick={() => {
-                  pending.current = doc.type;
-                  input.current?.click();
-                }}
+                onClick={() => pick(doc.type, "image/*")}
                 type="button"
               >
                 {busy === doc.type ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
-                {busy === doc.type ? "Uploading…" : rows.length ? "Add another" : "Upload photo or PDF"}
+                {busy === doc.type ? "Uploading…" : t("Add photo")}
               </button>
               {main ? (
                 <button
@@ -659,6 +671,14 @@ function DocumentsStep({ kyc, onChange }: { kyc: Kyc; onChange: () => void }) {
                 </button>
               ) : null}
             </div>
+            <button
+              className="py-1 text-xs font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+              disabled={Boolean(busy)}
+              onClick={() => pick(doc.type, "application/pdf")}
+              type="button"
+            >
+              {t("PDF file")}
+            </button>
           </div>
         );
       })}
@@ -923,28 +943,41 @@ function LocationStep({ onSaved }: { onSaved: () => Promise<void> }) {
   return <LocationForm onSaved={onSaved} saved={resource.data.hostel.location ?? {}} />;
 }
 
+/**
+ * The pin, and the address it fills in, which can be corrected below. A pin the
+ * server only guessed is where the map opens; saving needs the owner's own.
+ */
 function LocationForm({ onSaved, saved }: { onSaved: () => Promise<void>; saved: ProfileLocation }) {
+  const t = useKycText();
   const [value, setValue] = useState<LocationPickerValue>(() => ({
     coordinates: saved.lat != null && saved.lng != null ? { lat: saved.lat, lng: saved.lng } : null,
     source: saved.locationSource === "MANUAL" ? "MANUAL" : "GEOCODED",
   }));
-  // Address parts the picker found, kept only where the hostel has none yet.
-  const [found, setFound] = useState<Partial<ProfileLocation>>({});
-  const addressHint = [saved.address, saved.area, saved.city].filter(Boolean).join(", ");
+  const [form, setForm] = useState(() => savedAddress(saved));
+  const placed = value.coordinates !== null && value.source === "MANUAL";
+  const field = (key: "address" | "area" | "city", label: string) => (
+    <label className={LABEL}>
+      {t(label)}
+      <input className={INPUT} onChange={(event) => setForm({ ...form, [key]: event.target.value })} value={form[key]} />
+    </label>
+  );
 
   return (
     <SaveForm
-      disabled={!value.coordinates}
-      label="Save the pin"
+      disabled={!placed || form.area.trim().length < 2 || form.city.trim().length < 2}
+      label={t("Save")}
       onSave={async () => {
         if (!value.coordinates) return;
         await browserApi(hostelAdminEndpoints.profile, {
           body: JSON.stringify({
             location: {
-              ...Object.fromEntries(Object.entries(found).filter(([key, part]) => part && !saved[key as keyof ProfileLocation])),
+              address: form.address.trim() || undefined,
+              area: form.area.trim(),
+              city: form.city.trim(),
               lat: value.coordinates.lat,
               lng: value.coordinates.lng,
               locationSource: "MANUAL",
+              province: form.province.trim() || undefined,
             },
           }),
           method: "PATCH",
@@ -952,16 +985,23 @@ function LocationForm({ onSaved, saved }: { onSaved: () => Promise<void>; saved:
         await onSaved();
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        {addressHint || "Your hostel"}
-        {saved.locationSource === "MANUAL" ? " · pin placed by you" : " · pin is an estimate — move it onto your gate"}
-      </p>
+      {placed ? null : <p className="text-center text-base font-semibold text-foreground">{t("Move the pin to your hostel")}</p>}
       <LocationPicker
-        addressHint={addressHint}
+        addressHint={[form.address, form.area, form.city].filter(Boolean).join(", ")}
         onChange={(next) => setValue({ ...next, source: "MANUAL" })}
-        onResolvedAddress={(parts) => setFound(parts)}
+        onResolvedAddress={(parts) => setForm((current) => addressFromPin(current, parts))}
+        simple
         value={value}
       />
+      {placed ? (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            {field("area", "Area")}
+            {field("city", "City")}
+          </div>
+          {field("address", "Street or landmark")}
+        </>
+      ) : null}
     </SaveForm>
   );
 }
@@ -994,6 +1034,8 @@ function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
   const [signature, setSignature] = useState("");
   const [agree, setAgree] = useState(false);
   const agreement = resource.data?.agreement;
+  const t = useKycText();
+  const nepali = useGuideLang() === "ne";
 
   if (!agreement) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
 
@@ -1003,8 +1045,9 @@ function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
     <div className="space-y-4">
       <div className="max-h-80 space-y-3 overflow-y-auto rounded-2xl border border-border p-4 text-sm leading-relaxed">
         <p className="font-semibold">{agreement.title}</p>
-        <p className="text-muted-foreground">{agreement.intro}</p>
-        {agreement.terms.map((section) => (
+        {nepali ? <p className="text-xs text-muted-foreground">{t("The signed copy is in English.")}</p> : null}
+        <p className="text-muted-foreground">{nepali ? AGREEMENT_INTRO_NE : agreement.intro}</p>
+        {(nepali ? agreementInNepali(agreement.terms) : agreement.terms).map((section) => (
           <div key={section.heading}>
             <p className="font-semibold">{section.heading}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -1051,7 +1094,7 @@ function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
       ) : (
         <SaveForm
           disabled={name.trim().length < 2 || !isSignatureComplete(signature) || !agree}
-          label="Sign the agreement"
+          label={t("Sign the agreement")}
           onSave={async () => {
             await browserApi(AGREEMENT_ENDPOINT, { body: JSON.stringify({ agree, signature, signerName: name.trim() }), method: "POST" });
             setAgain(false);
@@ -1060,16 +1103,16 @@ function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
           }}
         >
           <label className={LABEL}>
-            <span>Your full name</span>
+            <span>{t("Your full name")}</span>
             <input autoComplete="name" className={INPUT} onChange={(event) => setName(event.target.value)} value={name} />
           </label>
           <div className="grid gap-1.5 text-sm font-semibold">
-            <span>Your signature</span>
+            <span>{t("Your signature")}</span>
             <SignaturePad onChange={setSignature} value={signature} />
           </div>
           <label className="flex items-start gap-2 text-sm">
             <input checked={agree} className="mt-0.5 h-4 w-4 accent-brand-teal" onChange={(event) => setAgree(event.target.checked)} type="checkbox" />
-            <span>I have read this agreement and I agree to it.</span>
+            <span>{t("I have read this agreement and I agree to it.")}</span>
           </label>
         </SaveForm>
       )}

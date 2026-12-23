@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     );
 
     return withEtag(request, successResponse(
-      { gateways: await listGatewayConfigs(hostelId) },
+      { gateways: await listGatewayConfigs(hostelId, principal) },
       "Payment gateways",
     ));
   } catch (error) {

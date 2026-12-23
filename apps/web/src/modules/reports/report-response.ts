@@ -1,3 +1,4 @@
+import { documentBrand } from "@/modules/hostels/document-brand.service";
 import { csvFilename, csvResponse, toCsv } from "@/lib/csv";
 import type { ReportExport } from "@/modules/reports/report-export.service";
 import { renderReportPdf } from "@/lib/reports/report-pdf";
@@ -33,9 +34,10 @@ function titleFrom(prefix: string): string {
 export async function reportExportResponse(
   report: ReportExport,
   {
+    brandOf,
     format,
     scopeName = "",
-  }: { format: "csv" | "pdf"; scopeName?: string },
+  }: { /** Whose Custom Branding heads the PDF; left out on platform reports. */ brandOf?: string; format: "csv" | "pdf"; scopeName?: string },
 ): Promise<Response> {
   if (format === "csv") {
     return csvResponse(
@@ -45,6 +47,7 @@ export async function reportExportResponse(
   }
 
   const bytes = await renderReportPdf({
+    brand: await documentBrand(brandOf),
     columns: report.columns,
     generatedAt: new Date(),
     period: report.period,

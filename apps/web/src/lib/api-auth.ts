@@ -123,6 +123,24 @@ export async function loadApiPrincipal(request: NextRequest) {
       payload.lockPin === true &&
       !(await isPinUnlocked(request.cookies, payload.sub, sessionId));
 
+    /*
+     * A hostel's portal tab of a superadmin (a support session). Those live on the
+     * Go server only, which logs every change; here, as its standby, the tab is
+     * refused rather than answered as a plain superadmin whose writes nobody logs.
+     */
+    if (
+      !bearer &&
+      payload.role === Role.SUPERADMIN &&
+      request.headers.get(ACTIVE_HOSTEL_HEADER)?.trim() &&
+      !requestPath(request).startsWith("/api/v1/platform/")
+    ) {
+      throw new ApiAuthError(
+        "This support session has ended. Open the portal again from Support.",
+        "SUPPORT_SESSION_ENDED",
+        403,
+      );
+    }
+
     return {
       hostelIds: Array.isArray(payload.hostelIds)
         ? payload.hostelIds.map((hostelId) => String(hostelId))

@@ -61,6 +61,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -90,6 +91,11 @@
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
               },
               "username": {
                 "configured": false,
@@ -121,6 +127,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -132,7 +139,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 95231a01"
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-SHARE: one Fonepay for several branches (2026-12-22)"
   },
   {
     "name": "gateway invalid",
@@ -360,6 +368,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -389,6 +398,11 @@
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
               },
               "username": {
                 "configured": false,
@@ -420,6 +434,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -479,6 +494,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -508,6 +524,11 @@
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
               },
               "username": {
                 "configured": false,
@@ -539,6 +560,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -599,6 +621,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -628,6 +651,11 @@
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
               },
               "username": {
                 "configured": false,
@@ -659,6 +687,7 @@
                 "fingerprint": "442e1f374830986f",
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -718,6 +747,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -747,6 +777,11 @@
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
               },
               "username": {
                 "configured": false,
@@ -778,6 +813,7 @@
                 "fingerprint": "dcef1e58f153fb86",
                 "rotatedAt": "2026-12-12T01:23:26.637Z"
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -905,6 +941,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -934,6 +971,11 @@
                 "configured": false,
                 "fingerprint": null,
                 "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
               },
               "username": {
                 "configured": false,
@@ -965,6 +1007,7 @@
                 "fingerprint": null,
                 "rotatedAt": null
               },
+              "sharing": null,
               "username": null,
               "webhookSecret": {
                 "configured": false,
@@ -976,7 +1019,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 95231a01"
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-SHARE: one Fonepay for several branches (2026-12-22)"
   },
   {
     "name": "profile resident",

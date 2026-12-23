@@ -6,6 +6,7 @@ import { handleRouteError } from "@/lib/api-response";
 import { currentBsPeriod } from "@/lib/hostel-day";
 import { Role } from "@/lib/roles";
 import { getHostelLedger } from "@/modules/finance/invoice-list.service";
+import { documentBrand } from "@/modules/hostels/document-brand.service";
 import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
 import {
   buildStatement,
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       HostelModel.findById(hostelId).select("name").lean<{ name?: string } | null>(),
     ]);
     const statement = buildStatement(ledger, query.from ?? thisMonth, query.to ?? query.from ?? thisMonth);
-    const bytes = await renderStatementPdf(statement, hostel?.name ?? "");
+    const bytes = await renderStatementPdf(statement, hostel?.name ?? "", await documentBrand(hostelId, hostel?.name));
 
     return new Response(bytes as BodyInit, {
       headers: {

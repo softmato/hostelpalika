@@ -89,6 +89,14 @@ export const API_BASE_URL = resolveApiBaseUrl();
  */
 export const apiBreaker = new ApiBreaker(API_BASE_URL, SITE_URL);
 
+/**
+ * POSTs that work through a whole hostel. The server gives them minutes
+ * (`routeBudgets` in `server/internal/router/router.go`); giving up at 20 seconds
+ * said "failed" about work that was still going on.
+ */
+export const LONG_POSTS =
+  /\/(residents\/existing\/(add|one)|residents\/join-requests\/[^/]+|finance\/(billing-runs|fee-schedules|rent-concessions|events\/bulk-approve|statements(\/[^/]+\/approve-matched)?))$/;
+
 /** A request already resent to the standby keeps that origin. */
 type FailoverConfig = InternalAxiosRequestConfig & { onStandby?: boolean };
 
@@ -104,6 +112,7 @@ function createClient(): AxiosInstance {
 
   client.interceptors.request.use((config) => {
     if (!(config as FailoverConfig).onStandby) config.baseURL = `${apiBreaker.origin()}/api/v1`;
+    if (config.method === "post" && LONG_POSTS.test(config.url ?? "")) config.timeout = 300_000;
     return config;
   });
 

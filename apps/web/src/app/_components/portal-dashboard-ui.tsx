@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { workspaceImage } from "@/lib/api-url";
 import { cn } from "@/lib/utils";
 
 /*
@@ -423,7 +424,7 @@ export function InitialsAvatar({
   return (
     <Avatar className={cn(sizeClass, className)} size={size === "sm" ? "sm" : "lg"}>
       {/* Google-hosted photos refuse requests that carry a referrer. */}
-      {image ? <AvatarImage alt="" referrerPolicy="no-referrer" src={image} /> : null}
+      {image ? <AvatarImage alt="" referrerPolicy="no-referrer" src={workspaceImage(image)} /> : null}
       <AvatarFallback
         className={cn(
           "font-bold",

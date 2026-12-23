@@ -6,10 +6,13 @@ import { useState, type FormEvent, type ReactNode } from "react";
 
 import {
   FONEPAY_BENEFITS,
-  FONEPAY_KEY_FILE,
   FONEPAY_MERCHANT_DOCUMENTS,
   FONEPAY_PROTECTIONS,
+  fonepayKeyFile,
   fonepayProgress,
+  fonepayShareWarning,
+  type FonepaySource,
+  fonepaySourceLine,
   keyPasteProblem,
   publicKeyPem,
 } from "@hostel/shared/utils/fonepay-setup";
@@ -26,7 +29,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { WalletMark } from "@/components/wallet-mark";
-import { browserApi } from "@/lib/browser-api";
+import { browserApi, workspaceSlug } from "@/lib/browser-api";
 import { saveBlob } from "@/lib/downloads/downloader";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { cn } from "@/lib/utils";
@@ -59,6 +62,11 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
   const hasQr = answer ?? (key || login ? true : null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [help, setHelp] = useState(false);
+  const [picked, setPicked] = useState<FonepaySource | null>(null);
+  const from = config.sharing?.from ?? null;
+  const usedBy = config.sharing?.usedBy ?? [];
+  // A branch others follow cannot follow one itself; the server refuses it too.
+  const sources = usedBy.length > 0 ? [] : (config.sharing?.sources ?? []);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -117,7 +125,9 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
     if (
       await confirm({
         actionLabel: "Remove Fonepay",
-        description: "Deletes the key and the bank login. To use Fonepay again, the bank must register a new key.",
+        description:
+          "Deletes the key and the bank login. To use Fonepay again, the bank must register a new key." +
+          (usedBy.length > 0 ? ` Online payment also stops in ${usedBy.join(", ")}.` : ""),
         title: "Remove Fonepay?",
         tone: "destructive",
       })
@@ -129,6 +139,34 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
       setAnswer(null);
     }
   };
+
+  const stopSharing = async () => {
+    if (
+      await confirm({
+        actionLabel: "Stop sharing",
+        description: `Online payment stops in this branch until it has its own Fonepay. ${from?.name} is not affected.`,
+        title: `Stop using ${from?.name}'s Fonepay?`,
+        tone: "destructive",
+      })
+    ) {
+      await run(
+        () => browserApi(`${hostelAdminEndpoints.paymentGateways}?provider=FONEPAY`, { method: "DELETE" }),
+        "This branch no longer shares Fonepay.",
+      );
+      setAnswer(null);
+    }
+  };
+
+  const branches =
+    sources.length > 0 ? (
+      <BranchFonepays
+        busy={busy}
+        current={from?.id}
+        onPick={setPicked}
+        sources={sources}
+        title={from || key ? "Use another branch's Fonepay" : "Same bank account as another branch?"}
+      />
+    ) : null;
 
   // Step 2 is done when the bank has answered, not when the key is made: a key
   // sitting here has not been sent to anyone.
@@ -148,172 +186,223 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
             <Chip glyph="checkmark-circle" tone="brand">Taking payments</Chip>
           ) : (
             <Chip tone={key ? "warn" : "neutral"}>
-              {ready ? "Ready to switch on" : key ? "Waiting for your bank" : "Not set up yet"}
+              {from ? "Off" : ready ? "Ready to switch on" : key ? "Waiting for your bank" : "Not set up yet"}
             </Chip>
           )}
         </div>
-        <div className="mt-4">
-          <ShareBar label="steps done" total={done.length} value={done.filter(Boolean).length} />
-        </div>
 
-        <ol className="mt-6">
-          <Step current={hasQr !== true} done={done[0]} number={1} title="Business Fonepay QR from your bank">
-            <p>Does this hostel already have one?</p>
-            <div className="flex flex-wrap gap-2">
-              {([true, false] as const).map((value) => (
-                <Button
-                  aria-pressed={hasQr === value}
-                  className={cn("h-11 rounded-lg px-4", hasQr === value && "border-primary ring-1 ring-primary")}
-                  key={String(value)}
-                  onClick={() => setAnswer(value)}
-                  type="button"
-                  variant="outline"
-                >
-                  {value ? "Yes, a business QR" : "No, or only a personal QR"}
-                </Button>
-              ))}
-            </div>
-            {hasQr === false ? (
-              <div className="space-y-3 rounded-xl bg-muted/60 p-4">
-                <p className="text-foreground">
-                  Ask the bank where the hostel has its account to register it as a Fonepay merchant. Take:
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {FONEPAY_MERCHANT_DOCUMENTS.map((name) => (
-                    <Chip className="bg-card" glyph="document-text" key={name}>{name}</Chip>
-                  ))}
-                </div>
-                <p>A personal QR receives only about NPR 5,000 a day, so it cannot take rent online.</p>
+        {usedBy.length > 0 ? (
+          <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-role-team-soft px-4 py-3 text-[13.5px] font-medium text-role-team">
+            <Glyph className="mt-0.5 size-4 shrink-0" name="business" />
+            {usedBy.join(", ")} {usedBy.length === 1 ? "uses" : "use"} this Fonepay too. Any change here changes it there.
+          </p>
+        ) : null}
+
+        {from ? (
+          <div className="mt-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 p-4">
+              <RowMark glyph="business" />
+              <div className="min-w-[180px] flex-1 text-[13.5px] text-muted-foreground">
+                <p className="text-[15px] font-semibold text-foreground">This branch uses {from.name}&apos;s Fonepay</p>
                 <p>
-                  Until then, residents can pay your normal QR and send proof.{" "}
-                  <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={setupHref}>
-                    Add it in Payment setup
-                  </Link>
+                  {live
+                    ? "Online rent goes to that bank account. To change the key or login, open that branch."
+                    : `Online payment is off in ${from.name}, so it is off here too.`}
                 </p>
               </div>
-            ) : null}
-          </Step>
-
-          <Step current={hasQr === true && !ready} done={done[1]} number={2} title="Send these three to your bank">
-            <p>Ask for “Checkout by Fonepay”. The bank needs all three together.</p>
-            <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
-              <Item glyph="document-text" title="Bank's application form" text="From the bank. Fill it and sign it." />
-              <Item glyph="qr-code" title="Photo of your business QR" text="The printed QR from step 1." />
-              <Item
-                glyph="key"
-                text={key ? "Safe to email. It cannot move money." : "We make it here in one tap."}
-                title="Public key file"
-              >
-                {config.publicKey ? (
-                  <>
-                    <Button
-                      className="h-9 rounded-lg px-3"
-                      onClick={() =>
-                        saveBlob(
-                          new Blob([publicKeyPem(config.publicKey ?? "")], { type: "application/x-pem-file" }),
-                          `${FONEPAY_KEY_FILE}.pem`,
-                        )
-                      }
-                      type="button"
-                    >
-                      <Glyph className="size-4" name="download" />
-                      Download
-                    </Button>
-                    <Button
-                      className="h-9 rounded-lg px-3"
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(config.publicKey ?? "")
-                          .then(() => toast.success("Public key copied."))
-                      }
-                      type="button"
-                      variant="outline"
-                    >
-                      Copy
-                    </Button>
-                  </>
-                ) : (
-                  <Button className="h-9 rounded-lg px-3" onClick={() => void replaceKey("make")} type="button">
-                    {key ? "Make a new key" : "Make my key"}
-                  </Button>
-                )}
-              </Item>
-            </ul>
-            <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {key ? (
-                <TextButton onClick={() => void replaceKey("make")}>Bank asked for a new key</TextButton>
-              ) : null}
-              <TextButton onClick={() => void replaceKey("paste")}>
-                {key ? "Use a different key" : "My bank already has a key from me"}
-              </TextButton>
+              {config.merchantCode ? <Chip glyph="pricetag">Terminal {config.merchantCode}</Chip> : null}
             </div>
-          </Step>
-
-          <Step current={key && !login} done={done[2]} number={3} title="Enter what the bank sends back">
-            <p>When the bank approves, it sends a terminal ID, a username and a password.</p>
-            {config.merchantCode || login ? (
-              <div className="flex flex-wrap gap-1.5">
-                {config.merchantCode ? <Chip glyph="pricetag">Terminal {config.merchantCode}</Chip> : null}
-                <Chip glyph="lock-closed" tone={login ? "brand" : "warn"}>{login ? "Login saved" : "Login missing"}</Chip>
-              </div>
-            ) : null}
-            <Button
-              className="h-10 rounded-lg px-4"
-              onClick={() => setEdit("bank")}
-              type="button"
-              variant={key && !login ? "default" : "outline"}
-            >
-              {login ? "Change bank details" : "Enter bank details"}
-            </Button>
-          </Step>
-
-          <Step current={ready && !live} done={done[3]} last number={4} title="Check it and switch it on">
-            <p>We log in to Fonepay with your details to test them. No money moves.</p>
             {problem ? (
-              <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
+              <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-[13.5px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
                 <Glyph className="mt-0.5 size-4 shrink-0" name="warning" />
                 {problem}
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              {live ? (
-                <>
-                  <Button
-                    className="h-10 rounded-lg px-4"
-                    disabled={busy}
-                    onClick={() => void run(check, "Fonepay accepted the login.")}
-                    type="button"
-                    variant="outline"
-                  >
-                    Check again
-                  </Button>
-                  <Button
-                    className="h-10 rounded-lg px-4"
-                    disabled={busy}
-                    onClick={() => void run(() => put({ enabled: false }), "Online payment is off.")}
-                    type="button"
-                    variant="outline"
-                  >
-                    Switch off
-                  </Button>
-                </>
-              ) : (
-                <Button className="h-10 rounded-lg px-4" disabled={busy || !ready} onClick={() => void switchOn()} type="button">
-                  {busy ? "Checking…" : "Check and switch on"}
-                </Button>
-              )}
+              <Button
+                className="h-10 rounded-lg px-4"
+                disabled={busy}
+                onClick={() => void run(check, "Fonepay accepted the login.")}
+                type="button"
+                variant="outline"
+              >
+                Check connection
+              </Button>
+              <Button className="h-10 rounded-lg px-4" disabled={busy} onClick={() => void stopSharing()} type="button" variant="outline">
+                Stop sharing
+              </Button>
             </div>
-          </Step>
-        </ol>
-
-        {key || config.merchantCode ? (
-          <div className="mt-2 border-t border-border/70 pt-4">
-            <Button className="text-muted-foreground hover:text-destructive" disabled={busy} onClick={() => void remove()} type="button" variant="ghost">
-              <Glyph className="size-4" name="trash" />
-              Remove Fonepay
-            </Button>
+            {branches}
           </div>
-        ) : null}
+        ) : (
+          <>
+            <div className="mt-4">
+              <ShareBar label="steps done" total={done.length} value={done.filter(Boolean).length} />
+            </div>
+            {key ? null : branches}
+
+            <ol className="mt-6">
+              <Step current={hasQr !== true} done={done[0]} number={1} title="Business Fonepay QR from your bank">
+                <p>Does this hostel already have one?</p>
+                <div className="flex flex-wrap gap-2">
+                  {([true, false] as const).map((value) => (
+                    <Button
+                      aria-pressed={hasQr === value}
+                      className={cn("h-11 rounded-lg px-4", hasQr === value && "border-primary ring-1 ring-primary")}
+                      key={String(value)}
+                      onClick={() => setAnswer(value)}
+                      type="button"
+                      variant="outline"
+                    >
+                      {value ? "Yes, a business QR" : "No, or only a personal QR"}
+                    </Button>
+                  ))}
+                </div>
+                {hasQr === false ? (
+                  <div className="space-y-3 rounded-xl bg-muted/60 p-4">
+                    <p className="text-foreground">
+                      Ask the bank where the hostel has its account to register it as a Fonepay merchant. Take:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FONEPAY_MERCHANT_DOCUMENTS.map((name) => (
+                        <Chip className="bg-card" glyph="document-text" key={name}>{name}</Chip>
+                      ))}
+                    </div>
+                    <p>A personal QR receives only about NPR 5,000 a day, so it cannot take rent online.</p>
+                    <p>
+                      Until then, residents can pay your normal QR and send proof.{" "}
+                      <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={setupHref}>
+                        Add it in Payment setup
+                      </Link>
+                    </p>
+                  </div>
+                ) : null}
+              </Step>
+
+              <Step current={hasQr === true && !ready} done={done[1]} number={2} title="Send these three to your bank">
+                <p>Ask for “Checkout by Fonepay”. The bank needs all three together.</p>
+                <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+                  <Item glyph="document-text" title="Bank's application form" text="From the bank. Fill it and sign it." />
+                  <Item glyph="qr-code" title="Photo of your business QR" text="The printed QR from step 1." />
+                  <Item
+                    glyph="key"
+                    text={key ? "Safe to email. It cannot move money." : "We make it here in one tap."}
+                    title="Public key file"
+                  >
+                    {config.publicKey ? (
+                      <>
+                        <Button
+                          className="h-9 rounded-lg px-3"
+                          onClick={() =>
+                            saveBlob(
+                              new Blob([publicKeyPem(config.publicKey ?? "")], { type: "application/x-pem-file" }),
+                              fonepayKeyFile(workspaceSlug()),
+                            )
+                          }
+                          type="button"
+                        >
+                          <Glyph className="size-4" name="download" />
+                          Download
+                        </Button>
+                        <Button
+                          className="h-9 rounded-lg px-3"
+                          onClick={() =>
+                            void navigator.clipboard
+                              .writeText(config.publicKey ?? "")
+                              .then(() => toast.success("Public key copied."))
+                          }
+                          type="button"
+                          variant="outline"
+                        >
+                          Copy
+                        </Button>
+                      </>
+                    ) : (
+                      <Button className="h-9 rounded-lg px-3" onClick={() => void replaceKey("make")} type="button">
+                        {key ? "Make a new key" : "Make my key"}
+                      </Button>
+                    )}
+                  </Item>
+                </ul>
+                <div className="flex flex-wrap gap-x-5 gap-y-1">
+                  {key ? (
+                    <TextButton onClick={() => void replaceKey("make")}>Bank asked for a new key</TextButton>
+                  ) : null}
+                  <TextButton onClick={() => void replaceKey("paste")}>
+                    {key ? "Use a different key" : "My bank already has a key from me"}
+                  </TextButton>
+                </div>
+              </Step>
+
+              <Step current={key && !login} done={done[2]} number={3} title="Enter what the bank sends back">
+                <p>When the bank approves, it sends a terminal ID, a username and a password.</p>
+                {config.merchantCode || login ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {config.merchantCode ? <Chip glyph="pricetag">Terminal {config.merchantCode}</Chip> : null}
+                    <Chip glyph="lock-closed" tone={login ? "brand" : "warn"}>{login ? "Login saved" : "Login missing"}</Chip>
+                  </div>
+                ) : null}
+                <Button
+                  className="h-10 rounded-lg px-4"
+                  onClick={() => setEdit("bank")}
+                  type="button"
+                  variant={key && !login ? "default" : "outline"}
+                >
+                  {login ? "Change bank details" : "Enter bank details"}
+                </Button>
+              </Step>
+
+              <Step current={ready && !live} done={done[3]} last number={4} title="Check it and switch it on">
+                <p>We log in to Fonepay with your details to test them. No money moves.</p>
+                {problem ? (
+                  <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
+                    <Glyph className="mt-0.5 size-4 shrink-0" name="warning" />
+                    {problem}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {live ? (
+                    <>
+                      <Button
+                        className="h-10 rounded-lg px-4"
+                        disabled={busy}
+                        onClick={() => void run(check, "Fonepay accepted the login.")}
+                        type="button"
+                        variant="outline"
+                      >
+                        Check again
+                      </Button>
+                      <Button
+                        className="h-10 rounded-lg px-4"
+                        disabled={busy}
+                        onClick={() => void run(() => put({ enabled: false }), "Online payment is off.")}
+                        type="button"
+                        variant="outline"
+                      >
+                        Switch off
+                      </Button>
+                    </>
+                  ) : (
+                    <Button className="h-10 rounded-lg px-4" disabled={busy || !ready} onClick={() => void switchOn()} type="button">
+                      {busy ? "Checking…" : "Check and switch on"}
+                    </Button>
+                  )}
+                </div>
+              </Step>
+            </ol>
+
+            {key ? branches : null}
+
+            {key || config.merchantCode ? (
+              <div className="mt-2 border-t border-border/70 pt-4">
+                <Button className="text-muted-foreground hover:text-destructive" disabled={busy} onClick={() => void remove()} type="button" variant="ghost">
+                  <Glyph className="size-4" name="trash" />
+                  Remove Fonepay
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
       </section>
 
       <aside className="space-y-4">
@@ -331,6 +420,18 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
       </aside>
 
       <SupportDialog onOpenChange={setHelp} open={help} />
+      {picked ? (
+        <ShareDialog
+          onClose={() => setPicked(null)}
+          onSave={async (pin) => {
+            await put({ pin, useFrom: picked.id });
+            setProblem("");
+            await refresh();
+          }}
+          source={picked}
+          warning={fonepayShareWarning(picked, !from && (key || Boolean(config.merchantCode)))}
+        />
+      ) : null}
       {edit ? (
         <EditDialog
           config={config}
@@ -345,6 +446,102 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
         />
       ) : null}
     </div>
+  );
+}
+
+/** The owner's other branches with Fonepay on, each one tap from being used here. */
+function BranchFonepays({
+  busy,
+  current,
+  onPick,
+  sources,
+  title,
+}: {
+  busy: boolean;
+  current: string | undefined;
+  onPick: (source: FonepaySource) => void;
+  sources: FonepaySource[];
+  title: string;
+}) {
+  return (
+    <section className="mt-5 space-y-2">
+      <h4 className="text-[15px] font-semibold text-foreground">{title}</h4>
+      <ul className="divide-y divide-border/70 rounded-xl border border-border/70 text-[13.5px] text-muted-foreground">
+        {sources.map((source) => (
+          <Item glyph="business" key={source.id} text={fonepaySourceLine(source)} title={source.name}>
+            {source.id === current ? (
+              <Chip glyph="checkmark" tone="brand">In use</Chip>
+            ) : (
+              <Button
+                aria-label={`Use ${source.name}'s Fonepay`}
+                className="h-9 rounded-lg px-3"
+                disabled={busy}
+                onClick={() => onPick(source)}
+                type="button"
+                variant="outline"
+              >
+                Use this
+              </Button>
+            )}
+          </Item>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Only the PIN is asked for: the key and login are copied on the server, never shown. */
+function ShareDialog({
+  onClose,
+  onSave,
+  source,
+  warning,
+}: {
+  onClose: () => void;
+  onSave: (pin: string) => Promise<void>;
+  source: FonepaySource;
+  warning: string;
+}) {
+  const [pin, setPin] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async (entered: string) => {
+    setSaving(true);
+    setError("");
+
+    try {
+      await onSave(entered);
+      toast.success(`This branch now uses ${source.name}'s Fonepay.`);
+      onClose();
+    } catch (failure) {
+      setError(messageOf(failure, "Could not save. Try again."));
+      setPin("");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog onOpenChange={(open) => (open || saving ? undefined : onClose())} open>
+      <DialogContent className="sm:max-w-md sm:p-7">
+        <DialogHeader className="flex-row items-start gap-4 pr-8 text-left">
+          <WalletMark name="FONEPAY" size={44} />
+          <div className="min-w-0 space-y-1">
+            <DialogTitle>Use {source.name}&apos;s Fonepay</DialogTitle>
+            <DialogDescription>{warning} Enter your PIN to continue.</DialogDescription>
+          </div>
+        </DialogHeader>
+        {error ? (
+          <p className="rounded-xl bg-rose-50 p-3 text-[13.5px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <PinBoxes disabled={saving} label="PIN" onChange={setPin} onComplete={(entered) => void save(entered)} value={pin} />
+        <Button className="h-11 justify-self-start rounded-lg px-4" disabled={saving} onClick={onClose} type="button" variant="outline">
+          {saving ? "Checking with Fonepay…" : "Cancel"}
+        </Button>
+      </DialogContent>
+    </Dialog>
   );
 }
 

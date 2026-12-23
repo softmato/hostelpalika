@@ -60,10 +60,11 @@ export async function POST(request: NextRequest) {
         ? // Staff have their own budget: a warden filling the residents sheet uploads two files a line.
           (rateLimitSubject("staff-file-upload", principal.userId, 60, 60 * 1000) ??
           rateLimitSubject("staff-file-upload-day", principal.userId, 1000, day))
-        : (rateLimitPublicForm(request, { namespace: "public-file-upload" }) ??
+        : (rateLimitPublicForm(request, { limit: 40, namespace: "public-file-upload" }) ??
+          // A hostel's Wi-Fi is one address and a Form QR fill sends two to four files (MV-4).
           // A day's budget on top: anonymous uploads land in our buckets, and the
           // per-minute budget alone allowed tens of GB a day from one IP.
-          rateLimitPublicForm(request, { limit: 40, namespace: "public-file-upload-day", windowMs: day }));
+          rateLimitPublicForm(request, { limit: 300, namespace: "public-file-upload-day", windowMs: day }));
 
     if (rateLimited) {
       return rateLimited;

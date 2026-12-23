@@ -204,6 +204,13 @@ export const PLATFORM_NAV: PortalNavGroup[] = [
         label: "Subscriptions",
       },
       {
+        description: "Open a hostel's own portal for an hour to fix or add its data.",
+        href: "/platform/support",
+        icon: "help",
+        keywords: ["support", "open portal", "login as", "fix", "help", "session", "access"],
+        label: "Support",
+      },
+      {
         description:
           "Duplicate and ghost-listing reports raised by users or the automated duplicate check.",
         href: "/platform/abuse-flags",
@@ -1011,6 +1018,13 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         ],
         label: "Settings",
       },
+      {
+        description: "When HostelPalika opened your portal, and what was changed.",
+        href: "/hostel-admin/support-access",
+        icon: "shield",
+        keywords: ["support", "access", "hostelpalika", "changes", "who", "log"],
+        label: "Support access",
+      },
     ],
     icon: "chart",
     label: "More",
@@ -1316,6 +1330,7 @@ const SUPERADMIN_ONLY_PREFIXES = [
   "/platform/push",
   "/platform/referrals",
   "/platform/settings",
+  "/platform/support",
   "/platform/system",
 ];
 

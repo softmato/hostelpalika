@@ -178,6 +178,27 @@ describe("reading a filled file", () => {
     expect(() => readExistingResidentsFile(template, "2083-06")).toThrow("No residents were found");
   });
 
+  // MV-16: it was two columns off, so copying it wrote the months due under "Deposit due".
+  it("shows an example that reads back as what it says", () => {
+    const template = buildExistingResidentsTemplate({
+      currentMonth: "Aswin 2083",
+      hostelName: "Education Light",
+      roomTypes: [{ monthlyRent: 12000, roomType: "Double" }],
+    });
+    const help = XLSX.utils.sheet_to_json<string[]>(XLSX.read(template, { type: "buffer" }).Sheets["How to fill"]!, {
+      blankrows: true,
+      header: 1,
+    });
+    const at = help.findIndex((row) => row[0] === "Example");
+    const book = XLSX.utils.book_new(XLSX.utils.aoa_to_sheet(help.slice(at + 1, at + 4)), "Residents");
+    const { rows } = readExistingResidentsFile(XLSX.write(book, { bookType: "xlsx", type: "buffer" }) as Buffer, "2083-06");
+
+    expect(rows).toMatchObject([
+      { admissionDue: 0, depositDue: 0, depositPaid: 10000, oldDues: 2500, paidTill: "2083-05" },
+      { depositPaid: 10000, oldDues: 0, paidTill: "2083-06" },
+    ]);
+  });
+
   it("does not read the example on the How to fill sheet as a resident", () => {
     const template = buildExistingResidentsTemplate({
       currentMonth: "Aswin 2083",

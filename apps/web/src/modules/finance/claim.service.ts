@@ -229,6 +229,7 @@ export async function assertClaimAssetUsable(
   const alreadyUsed = await PaymentEventModel.exists({
     evidenceAssetId: asset._id,
     hostelId: resident.hostelId,
+    status: { $ne: "REJECTED" },
   });
 
   if (alreadyUsed) {
@@ -307,10 +308,15 @@ async function assertEvidenceNotAlreadyClaimed(
 ) {
   if (!asset.contentHash) return;
 
-  const duplicate = await PaymentEventModel.findOne({
-    evidenceHash: asset.contentHash,
-    hostelId,
-  }).lean<PriorClaim | null>();
+  const duplicate =
+    (await PaymentEventModel.findOne({ evidenceHash: asset.contentHash, hostelId }).lean<PriorClaim | null>()) ??
+    // Rejected: its own resident may send it again, nobody else (MV-14).
+    (await PaymentEventModel.findOne({
+      hostelId,
+      "rawPayload.rejectedEvidenceHash": asset.contentHash,
+      residentId: { $ne: residentId },
+      status: "REJECTED",
+    }).lean<PriorClaim | null>());
 
   if (duplicate) {
     throw new FinanceServiceError(

@@ -50,6 +50,8 @@ export const gatewayConfigSaveSchema = z.object({
    * private half never leaves it; the owner sends the bank the public half.
    */
   generateKey: z.boolean().optional(),
+  /** Fonepay only: use the setup of another of the owner's branches (its hostel id). */
+  useFrom: z.string().optional(),
   /**
    * The app lock PIN. Required whenever the save changes where online payments
    * go — a key, a login or the merchant code — and checked before anything is
@@ -60,7 +62,7 @@ export const gatewayConfigSaveSchema = z.object({
   hostelId: z.string().optional(),
 }).superRefine((input, ctx) => {
   if (input.provider !== "FONEPAY") {
-    for (const key of ["username", "password", "generateKey"] as const) {
+    for (const key of ["username", "password", "generateKey", "useFrom"] as const) {
       if (input[key]) {
         ctx.addIssue({ code: "custom", message: "Only Fonepay takes this.", path: [key] });
       }

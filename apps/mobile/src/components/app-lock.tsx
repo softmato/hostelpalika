@@ -21,6 +21,7 @@ import Animated, {
 import { bootSplashGone } from "@/components/brand-splash";
 import { PersonAvatar } from "@/components/ui/avatar";
 import { PinPad } from "@/components/ui/pin-pad";
+import { useKycNudgeDue } from "@/components/kyc-nudge";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -891,9 +892,12 @@ export function AppLockOffer() {
   const activated = useAppSelector((state) => state.auth.isResidentActivated);
   const [open, setOpen] = useState(false);
 
+  const kycFirst = useKycNudgeDue();
+
   const wanted =
     ready &&
     !offerDismissed &&
+    !kycFirst &&
     account?.hasLockPin !== true &&
     // Only a resident has an activation; an account that was one once keeps the stale `false`.
     (account?.role !== ROLE.RESIDENT || activated !== false) &&

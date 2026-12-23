@@ -482,12 +482,18 @@ export function hostelAreaLabel(
   return [...new Set(parts)].join(", ") || null;
 }
 
+/** Whose turn it is: the owner's until the KYC is sent, ours after. */
+export function verificationLabel(hostel: { status: string; verificationStatus: string }) {
+  if (hostel.verificationStatus === "VERIFIED") return "Verified";
+  return hostel.status === "DRAFT" ? "KYC not sent" : hostel.status === "REJECTED" ? "KYC sent back" : "KYC in review";
+}
+
 /**
  * Whether the public listing is live, and what to say about it if it is not.
  *
- * Both flags matter and they fail differently: `DRAFT` is the owner's own doing
- * and they fix it in the portal, whereas `PENDING` verification is on the
- * platform and no amount of editing moves it. A single "not live" badge would
+ * Both flags matter and they fail differently: a KYC not sent is the owner's own
+ * to finish, whereas one in review is on the platform and no amount of editing
+ * moves it. A single "not live" badge would
  * send half of them to a screen that cannot help.
  */
 export function listingState(hostel: AdminHostel | null): {
@@ -499,7 +505,7 @@ export function listingState(hostel: AdminHostel | null): {
   }
 
   if (hostel.verificationStatus !== "VERIFIED") {
-    return { live: false, note: "Awaiting verification" };
+    return { live: false, note: verificationLabel(hostel) };
   }
 
   if (hostel.status !== "PUBLISHED") {

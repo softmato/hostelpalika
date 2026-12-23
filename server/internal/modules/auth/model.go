@@ -125,6 +125,17 @@ type MeUser struct {
 	SessionStale           bool                       `json:"sessionStale"`
 	ViaTemporaryCredential bool                       `json:"viaTemporaryCredential"`
 	PinLocked              bool                       `json:"pinLocked"`
+	// Set only for a superadmin working inside this hostel's portal (authz/support.go).
+	SupportSession *supportOut `json:"supportSession,omitempty"`
+}
+
+type supportOut struct {
+	ID         string `json:"id"`
+	AdminName  string `json:"adminName"`
+	HostelID   string `json:"hostelId"`
+	HostelName string `json:"hostelName"`
+	HostelSlug string `json:"hostelSlug"`
+	ExpiresAt  string `json:"expiresAt"`
 }
 
 func normalizeEmail(s string) string { return strings.ToLower(strings.TrimSpace(s)) }

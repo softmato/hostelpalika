@@ -396,9 +396,8 @@ describe("listingState", () => {
   it("separates the platform's hold from the owner's draft", () => {
     // One is fixed in the portal and the other cannot be; a single "not live"
     // badge would send half of them to a screen that cannot help.
-    expect(listingState(hostel({ verificationStatus: "PENDING" })).note).toBe(
-      "Awaiting verification",
-    );
+    expect(listingState(hostel({ status: "PENDING_APPROVAL", verificationStatus: "PENDING" })).note).toBe("KYC in review");
+    expect(listingState(hostel({ status: "DRAFT", verificationStatus: "UNVERIFIED" })).note).toBe("KYC not sent");
     expect(listingState(hostel({ status: "DRAFT" })).note).toBe("Not published yet");
   });
 

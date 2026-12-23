@@ -52,7 +52,7 @@ export function DownloadSheet({
   onClose: () => void;
   onDownload: (choice: DownloadChoice) => void;
   open: boolean;
-  /** Which of 1 · 3 · 6 · 12 · 0 (all) · custom to offer. Default: every one. */
+  /** Which of 1 · 3 · 6 · 12 · 0 (all) · custom to offer. Default: every one; `[]` asks nothing. */
   spans?: readonly Span[];
   title?: string;
 }) {
@@ -63,7 +63,9 @@ export function DownloadSheet({
   const format = formats.includes(picked) ? picked : (formats[0] ?? "pdf");
 
   const options = spans ? SPANS.filter((option) => spans.includes(option.value)) : SPANS;
-  const months = span === "custom" ? custom : Number(span);
+  // A sheet reused for another report may be left on a span that one does not offer.
+  const chosen = options.some((option) => option.value === span) ? span : (options[0]?.value ?? "0");
+  const months = chosen === "custom" ? custom : Number(chosen);
 
   return (
     <Sheet
@@ -80,9 +82,11 @@ export function DownloadSheet({
       title={title}
     >
       <View className="gap-5 pb-2">
-        <ChoiceChips columns={3} label="How far back" onToggle={setSpan} options={options} value={span} />
+        {options.length > 0 ? (
+          <ChoiceChips columns={3} label="How far back" onToggle={setSpan} options={options} value={chosen} />
+        ) : null}
 
-        {span === "custom" ? (
+        {chosen === "custom" ? (
           <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-3 py-2">
             <Text variant="label">Last</Text>
             <View className="flex-row items-center gap-3">

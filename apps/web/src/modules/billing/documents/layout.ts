@@ -1,4 +1,4 @@
-import type { PDFFont, PDFPage, RGB } from "pdf-lib";
+import type { PDFFont, PDFImage, PDFPage, RGB } from "pdf-lib";
 
 import { COLORS, MARGIN, PAGE, SIZE, SPACE, TRACKING } from "./theme";
 
@@ -29,6 +29,8 @@ import { COLORS, MARGIN, PAGE, SIZE, SPACE, TRACKING } from "./theme";
 
 export type Ink = {
   bold: PDFFont;
+  /** The hostel's Custom Branding, on papers a hostel hands out; absent = the platform's wordmark. */
+  brand?: { accent: RGB; logo: PDFImage | null; name: string };
   mono: PDFFont;
   monoBold: PDFFont;
   regular: PDFFont;

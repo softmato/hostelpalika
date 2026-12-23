@@ -20,7 +20,7 @@ import {
   isKycFrozenPortalPath,
   KycFrozenPage,
   TrialEndedOverlay,
-  TrialWelcomeDialog,
+  KycNudgeDialog,
   useKycPortalLock,
   useTrialEndedBlock,
 } from "@/components/kyc-gate";
@@ -965,7 +965,7 @@ export function PortalShell({
               Send feedback
             </button>
           </footer>
-          <TrialWelcomeDialog tone={tone} />
+          <KycNudgeDialog pathname={pathname} tone={tone} />
         </main>
       </div>
     </div>

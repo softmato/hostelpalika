@@ -73,6 +73,29 @@ describe("api auth guards", () => {
     });
   });
 
+  it("refuses a superadmin's portal tab here: support sessions live on the Go server", async () => {
+    authMocks.verifyAccessToken.mockResolvedValue({
+      hostelIds: [],
+      role: Role.SUPERADMIN,
+      sessionId: "session-1",
+      sub: "admin-1",
+      tokenType: "access",
+    });
+    const open = (path: string, headers: Record<string, string>) =>
+      loadApiPrincipal(new NextRequest(`https://hostelpalika.local${path}`, { headers }));
+    const cookie = "hostelpalika_access_token=access-token";
+    const superadmin = { role: Role.SUPERADMIN };
+
+    await expect(open("/api/v1/hostel-admin/rooms", { cookie, "x-hostel-id": "green-view" })).rejects.toMatchObject({
+      errorCode: "SUPPORT_SESSION_ENDED",
+    });
+    await expect(open("/api/v1/hostel-admin/rooms", { cookie })).resolves.toMatchObject(superadmin);
+    await expect(open("/api/v1/platform/hostels", { cookie, "x-hostel-id": "green-view" })).resolves.toMatchObject(superadmin);
+    await expect(
+      open("/api/v1/hostel-admin/rooms", { authorization: "Bearer access-token", "x-hostel-id": "green-view" }),
+    ).resolves.toMatchObject(superadmin);
+  });
+
   it("rejects non-platform roles from platform-only API guards", async () => {
     authMocks.verifyAccessToken.mockResolvedValue({
       hostelIds: ["hostel-1"],

@@ -240,6 +240,10 @@ func (h *Handler) events(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	if p.Support != nil { // our own visit is not the hostel using the portal
+		httpx.OK(c, recorded{0}, "Usage recorded")
+		return
+	}
 	n, err := h.record(c, p, client, evs, time.Now())
 	if err != nil {
 		httpx.Fail(c, err)

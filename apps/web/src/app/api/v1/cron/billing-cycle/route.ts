@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { errorResponse, handleRouteError, successResponse } from "@/lib/api-response";
 import { validateCronRequest } from "@/lib/cron-auth";
 import {
+  closeNothingToPay,
   periodOf,
   runBillingCycleForAllHostels,
 } from "@/modules/finance/billing.service";
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
     // First, so an arrival is on the roll when the month is billed.
     const checkedIn = await checkInArrivals();
     const hostels = await runBillingCycleForAllHostels(period);
+    await closeNothingToPay();
     // Daily, after billing: bring every late bill's fine up to today.
     const lateFines = await accrueLateFines();
 

@@ -30,6 +30,7 @@ import { startOfflineWrites } from "@/lib/offline-writes";
 
 import { BottomChromeProvider } from "@/components/bottom-chrome";
 import { AppLockHost, AppLockOffer } from "@/components/app-lock";
+import { KycNudge } from "@/components/kyc-nudge";
 import { AssetViewer } from "@/components/asset-viewer";
 import { ThemeFadeHost } from "@/components/theme-fade";
 import {
@@ -648,6 +649,7 @@ function RootShell() {
         <Stack.Screen name="manage/complaints" />
         <Stack.Screen name="manage/reports" />
         <Stack.Screen name="manage/settings" />
+        <Stack.Screen name="manage/support-access" />
         <Stack.Screen name="manage/wardens" />
         <Stack.Screen name="manage/referrals" />
         <Stack.Screen name="manage/invite-hostels" />
@@ -764,6 +766,7 @@ function RootShell() {
       */}
       <ResidencyInviteHost />
       <UpdateSheet />
+      <KycNudge />
       <AppLockOffer />
       <PushOffer />
       <AppNoticeSheet />

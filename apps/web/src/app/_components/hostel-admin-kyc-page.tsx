@@ -13,6 +13,8 @@ import {
   Lock,
   MapPin,
   PenTool,
+  Phone,
+  PlayCircle,
   QrCode,
   Send,
   ShieldCheck,
@@ -29,32 +31,36 @@ import { useRouter } from "next/navigation";
 import { memo, useEffect, useState, type ReactNode } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
-import { KycStepBody, type Kyc, WIDE_STEPS } from "@/app/_components/kyc-steps";
+import { GuideLangSwitch, useKycText } from "@/app/_components/guide/guide-lang";
+import { GuideVideoPlayer } from "@/app/_components/guide/guide-video";
+import { kycProgress, KycStepBody, type Kyc, WIDE_STEPS } from "@/app/_components/kyc-steps";
 import { LeavePromise } from "@/app/_components/leave-promise";
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
 import { StepFlow } from "@/app/_components/registration-step-shell";
+import { useSiteConfig } from "@/components/site-config-provider";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { API_WRITE_EVENT, browserApi } from "@/lib/browser-api";
 import { usePortalResource } from "@/lib/portal-query";
 import { cn } from "@/lib/utils";
+import { KYC_VIDEO, stepsLeft } from "@hostel/shared/constants/kyc-ne";
 
 const ENDPOINT = "/api/v1/hostel-admin/kyc";
 
-/** One screen per step, every one filled in place (`kyc-steps.tsx`). */
-const STEPS: Record<string, { hint: string; icon: IconComponent; title: string }> = {
-  details: { hint: "Who lives here, and the address", icon: House, title: "Hostel details" },
-  rates: { hint: "Each room type and its monthly rent", icon: Tags, title: "Room types & rent" },
-  documents: { hint: "Owner ID and PAN / VAT", icon: FileText, title: "Documents" },
+/** One screen per step, every one filled in place (`kyc-steps.tsx`); a hint only where the screen does not already say it. */
+const STEPS: Record<string, { hint?: string; icon: IconComponent; title: string }> = {
+  details: { icon: House, title: "Who lives here" },
+  rates: { icon: Tags, title: "Room types" },
+  documents: { icon: FileText, title: "Documents" },
   facilities: { hint: "Tap what you offer", icon: Sparkles, title: "Facilities" },
   food: { hint: "Your weekly menu", icon: UtensilsCrossed, title: "Weekly food" },
-  location: { hint: "Drop the pin on your door", icon: MapPin, title: "Map pin" },
+  location: { icon: MapPin, title: "Map pin" },
   payments: { hint: "Where residents pay rent", icon: QrCode, title: "Rent payments" },
   payout: { hint: "Where booking money lands", icon: Landmark, title: "Booking payout" },
   opening: { hint: "Your bank balance when you start", icon: Wallet, title: "Opening balance" },
-  photos: { hint: "Outside and inside", icon: ImageIcon, title: "Photos" },
+  photos: { icon: ImageIcon, title: "Photos" },
   rooms: { hint: "Each floor and its room numbers", icon: Building2, title: "Rooms & floors" },
   rules: { hint: "One rule per line", icon: ListChecks, title: "House rules" },
-  agreement: { hint: "Read it and sign", icon: PenTool, title: "Agreement" },
+  agreement: { icon: PenTool, title: "Agreement" },
 };
 
 const PRIMARY = "inline-flex h-11 w-full items-center justify-center rounded-xl bg-brand-teal px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50";
@@ -67,7 +73,7 @@ function errorText(caught: unknown) {
   return caught instanceof Error ? caught.message : "That did not save.";
 }
 
-function Ring({ percent, size = 112 }: { percent: number; size?: number }) {
+function Ring({ label, percent, size = 112 }: { label: string; percent: number; size?: number }) {
   const stroke = size / 10;
   const radius = (size - stroke) / 2;
   const length = 2 * Math.PI * radius;
@@ -89,7 +95,7 @@ function Ring({ percent, size = 112 }: { percent: number; size?: number }) {
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center font-bold text-foreground" style={{ fontSize: size / 4.5 }}>
-        {percent}%
+        {label}
       </span>
     </div>
   );
@@ -100,24 +106,28 @@ export function HostelKycBanner() {
   const workspaceHref = useWorkspaceHref();
   const resource = usePortalResource<{ kyc: Kyc }>(ENDPOINT);
   const kyc = resource.data?.kyc;
+  const t = useKycText();
+
+  if (!kyc) return null;
+
+  const { done, left, pending, percent, steps } = kycProgress(kyc);
 
   // A quick sign-up's banner stays until our team approves it.
-  if (!kyc || ((!kyc.review || kyc.review.status === "APPROVED") && kyc.percent >= 100)) {
-    return null;
-  }
+  if (!pending && !left) return null;
 
   const inReview = kyc.review?.status === "SUBMITTED";
+  const next = steps.find((item) => !item.done);
 
   return (
     <Link
       className="group flex items-center gap-4 rounded-2xl border border-brand-teal/30 bg-brand-teal/5 p-4 transition hover:bg-brand-teal/10"
       href={workspaceHref("/hostel-admin/kyc")}
     >
-      <Ring percent={kyc.percent} size={56} />
+      <Ring label={`${done}/${steps.length}`} percent={percent} size={56} />
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-foreground">{inReview ? "KYC in review" : "Complete hostel KYC"}</p>
+        <p className="font-bold text-foreground">{inReview ? "KYC in review" : !pending ? "Finish setting up" : left ? `KYC: ${t(stepsLeft(left))}` : t("Send your KYC")}</p>
         <p className="text-sm text-muted-foreground">
-          {inReview ? "We check it within 24 hours" : "Send it for review to open every feature"}
+          {inReview ? "We check it within 24 hours" : next ? `${t("Next")}: ${t(STEPS[next.key]?.title ?? next.key)}` : "Then every feature opens"}
         </p>
       </div>
       <ChevronRight className="size-5 text-brand-teal transition group-hover:translate-x-0.5" />
@@ -125,8 +135,39 @@ export function HostelKycBanner() {
   );
 }
 
+/** Stuck on the form: a person on the phone, or the film. */
+function KycHelp() {
+  const t = useKycText();
+  const { identity } = useSiteConfig();
+  const [watching, setWatching] = useState(false);
+  const phone = identity.supportLines?.[0]?.phone || identity.supportPhone;
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {phone ? (
+          <a className={cn(OUTLINE, "sm:w-auto")} href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+            <Phone className="mr-2 size-4 text-brand-teal" />
+            {t("Call us, we'll do it with you")}
+          </a>
+        ) : null}
+        <button aria-expanded={watching} className={cn(OUTLINE, "sm:w-auto")} onClick={() => setWatching(!watching)} type="button">
+          <PlayCircle className="mr-2 size-4 text-brand-teal" />
+          {t("Watch how")}
+        </button>
+      </div>
+      {watching ? (
+        <div className="max-w-xl">
+          <GuideVideoPlayer title="Hostel KYC" video={KYC_VIDEO} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * Hostel KYC — a guided walk through what a hostel still has to finish. Every
+ * Hostel KYC — a guided walk through what a hostel still has to finish: the six
+ * required steps until our team approves it, every section after. Each
  * section sits in the list; one opens at a time with Back / Next. Small forms
  * save in place; the heavy editors (menu, map, rate card) open with their spot
  * ringed and come back here once it is saved (`kyc-focus.tsx`).
@@ -141,6 +182,7 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
   const [index, setIndex] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const { refresh } = resource;
+  const t = useKycText();
 
   // A save in any step — the embedded editors included — re-reads, so the tick lands.
   useEffect(() => {
@@ -164,9 +206,8 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
     );
   }
 
-  const steps = kyc.steps;
+  const { done, left, pending, percent, steps } = kycProgress(kyc);
   const review = kyc.review ?? null;
-  const doneCount = steps.filter((item) => item.done).length;
   const firstOpen = steps.findIndex((item) => !item.done);
   const current = index ?? Math.max(0, firstOpen);
   const showFinish = finished || (index === null && firstOpen === -1);
@@ -195,21 +236,21 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
         ? { label: "In review", tone: "muted" }
         : review.status === "REJECTED"
           ? { label: "Sent back", tone: "danger" }
-          : review.missing.length > 0
-            ? { label: `${review.missing.length} required left`, tone: "warning" }
+          : left > 0
+            ? { label: stepsLeft(left), tone: "warning" }
             : { label: "Ready to send", tone: "success" };
 
   const Icon = step.done ? Check : meta.icon;
 
   return (
     <div className="space-y-4">
-      <PortalPageHeader description={`${doneCount} of ${steps.length} sections done`} title="Hostel KYC" />
+      <PortalPageHeader actions={<div className="rounded-full bg-background"><GuideLangSwitch /></div>} title="Hostel KYC" />
 
       <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
         <aside className="rounded-2xl border border-border bg-card p-2 lg:sticky lg:top-4">
           <div className="space-y-2 px-3 pb-3 pt-2">
             <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="font-semibold text-foreground">{kyc.percent}% done</span>
+              <span className="font-semibold text-foreground">{done} / {steps.length}</span>
               {status ? (
                 <span
                   className={cn(
@@ -220,14 +261,14 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
                     status.tone === "muted" && "bg-muted text-muted-foreground",
                   )}
                 >
-                  {status.label}
+                  {t(status.label)}
                 </span>
               ) : null}
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full rounded-full bg-brand-teal transition-[width] duration-700 ease-out"
-                style={{ width: `${kyc.percent}%` }}
+                style={{ width: `${percent}%` }}
               />
             </div>
           </div>
@@ -257,11 +298,8 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
                       {item.done ? <Check className="size-4" strokeWidth={3} /> : <StepIcon className="size-4" />}
                     </span>
                     <span className={cn("min-w-0 flex-1 truncate text-foreground", active && "font-semibold")}>
-                      {STEPS[item.key]?.title ?? item.key}
+                      {t(STEPS[item.key]?.title ?? item.key)}
                     </span>
-                    {!item.done && item.required ? (
-                      <span aria-label="Required" className="size-1.5 shrink-0 rounded-full bg-warning" title="Required" />
-                    ) : null}
                   </button>
                 </li>
               );
@@ -271,7 +309,7 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
           {review && !showFinish && (review.canSubmit || review.status === "SUBMITTED") ? (
             <div className="px-1 pb-1 pt-2">
               <button className={review.canSubmit ? PRIMARY : OUTLINE} onClick={() => setFinished(true)} type="button">
-                {review.canSubmit ? "Review & send" : "See status"}
+                {review.canSubmit ? t("Send KYC") : "See status"}
               </button>
             </div>
           ) : null}
@@ -283,6 +321,7 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
             onDashboard={() => router.push(workspaceHref("/hostel-admin/dashboard"))}
             onGo={go}
             onSubmitted={() => void resource.refreshAsync()}
+            steps={steps}
           />
         ) : (
           <StepFlow className="rounded-3xl border border-border bg-card" stepKey={current}>
@@ -292,11 +331,10 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
               </span>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  Step {current + 1} of {steps.length}
-                  {step.required ? " · Required" : ""}
+                  {current + 1} / {steps.length}
                 </p>
-                <h2 className="mt-1 text-xl font-bold text-foreground">{meta.title}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{step.done ? "Saved — change anything below." : meta.hint}</p>
+                <h2 className="mt-1 text-xl font-bold text-foreground">{t(meta.title)}</h2>
+                {meta.hint ? <p className="mt-1 text-sm text-muted-foreground">{meta.hint}</p> : null}
               </div>
             </div>
 
@@ -312,17 +350,18 @@ export const HostelAdminKycPageContent = memo(function HostelAdminKycPageContent
 
             <div className="flex items-center justify-between gap-3 border-t border-border px-6 py-4">
               <button className={FOOT_GHOST} disabled={current === 0} onClick={() => setIndex(current - 1)} type="button">
-                Back
+                {t("Back")}
               </button>
               <button className={step.done ? FOOT_PRIMARY : FOOT_GHOST} onClick={advance} type="button">
-                {step.done ? "Next" : "Skip for now"}
+                {t(step.done ? "Next" : "Do it later")}
               </button>
             </div>
           </StepFlow>
         )}
       </div>
 
-      <LeavePromise className="mx-auto max-w-5xl" />
+      {pending ? <KycHelp /> : null}
+      {!pending || review?.canSubmit ? <LeavePromise className="mx-auto max-w-5xl" /> : null}
     </div>
   );
 });
@@ -343,18 +382,23 @@ function FinishCard({
   onDashboard,
   onGo,
   onSubmitted,
+  steps,
 }: {
   kyc: Kyc;
   onDashboard: () => void;
   onGo: (at: number) => void;
   onSubmitted: () => void;
+  /** The steps on screen; `onGo` counts in these. */
+  steps: Kyc["steps"];
 }) {
+  const t = useKycText();
   const { confirm, confirmDialog } = useConfirm();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const review = kyc.review ?? null;
-  const firstOpen = kyc.steps.findIndex((item) => !item.done);
-  const firstMissing = review ? kyc.steps.findIndex((item) => review.missing.includes(item.key)) : -1;
+  const { done, left, percent } = kycProgress(kyc);
+  const firstOpen = steps.findIndex((item) => !item.done);
+  const next = steps[firstOpen];
 
   async function submit() {
     const ok = await confirm({
@@ -390,21 +434,22 @@ function FinishCard({
     </button>
   );
 
-  let icon: ReactNode = <Ring percent={kyc.percent} size={120} />;
-  let title = `${kyc.percent}% done`;
-  let line = "Finish the rest any time.";
+  let icon: ReactNode = <Ring label={`${done}/${steps.length}`} percent={percent} size={120} />;
+  let title = t(stepsLeft(left));
+  let line = "";
   let benefits = false;
   let actions: ReactNode = (
     <>
       <button className={PRIMARY} onClick={() => onGo(Math.max(0, firstOpen))} type="button">
-        Continue
+        {t("Continue")}
+        {next ? `: ${t(STEPS[next.key]?.title ?? next.key)}` : ""}
       </button>
       {dashboard(GHOST)}
     </>
   );
 
   if (!review) {
-    if (kyc.percent >= 100) {
+    if (!left) {
       icon = badge(Check);
       title = "All sections done";
       line = "Your hostel is set up.";
@@ -423,27 +468,12 @@ function FinishCard({
     actions = dashboard(GHOST);
   } else if (review.canSubmit) {
     icon = badge(Send);
-    title = "Send for submission";
-    line = "Every required section is done. Once our team approves it you get:";
+    title = t("Ready to send");
+    line = "Once our team approves it you get:";
     benefits = true;
     actions = (
-      <>
-        <button className={PRIMARY} disabled={busy} onClick={() => void submit()} type="button">
-          {busy ? "Sending…" : "Send for submission"}
-        </button>
-        {firstOpen >= 0 ? (
-          <button className={GHOST} onClick={() => onGo(firstOpen)} type="button">
-            Finish the optional sections first
-          </button>
-        ) : null}
-      </>
-    );
-  } else {
-    title = "Almost there";
-    line = `Finish ${review.missing.map((key) => STEPS[key]?.title ?? key).join(", ")} to send it for review.`;
-    actions = (
-      <button className={PRIMARY} onClick={() => onGo(Math.max(0, firstMissing))} type="button">
-        Continue
+      <button className={PRIMARY} disabled={busy} onClick={() => void submit()} type="button">
+        {busy ? "Sending…" : t("Send KYC")}
       </button>
     );
   }
@@ -454,7 +484,7 @@ function FinishCard({
       {icon}
       <div className="space-y-1">
         <h2 className="text-2xl font-bold text-foreground">{title}</h2>
-        <p className="mx-auto max-w-sm text-sm text-muted-foreground">{line}</p>
+        {line ? <p className="mx-auto max-w-sm text-sm text-muted-foreground">{line}</p> : null}
       </div>
       {review?.status === "REJECTED" ? (
         <p className="w-full max-w-sm rounded-xl bg-destructive/10 px-4 py-3 text-left text-sm text-destructive">

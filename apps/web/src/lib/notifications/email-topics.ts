@@ -45,6 +45,12 @@ export const EMAIL_TOPICS = [
     label: "Attendance alerts",
     value: "ATTENDANCE_ALERTS",
   },
+  {
+    audience: "staff",
+    description: "The next step, until your hostel KYC is sent",
+    label: "KYC reminders",
+    value: "KYC_REMINDERS",
+  },
 ] as const;
 
 export type EmailTopic = (typeof EMAIL_TOPICS)[number]["value"];

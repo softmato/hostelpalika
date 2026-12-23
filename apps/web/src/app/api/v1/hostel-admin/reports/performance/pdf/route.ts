@@ -6,6 +6,7 @@ import {
   performancePdfFilename,
   renderPerformanceReportPdf,
 } from "@/modules/reports/performance-report-pdf";
+import { documentBrand } from "@/modules/hostels/document-brand.service";
 import { getPerformanceDetails } from "@/modules/reports/performance-details.service";
 import { getHostelPerformanceReport } from "@/modules/reports/performance-report.service";
 import { hostelFilter } from "@/modules/reports/report.service";
@@ -22,7 +23,11 @@ export async function GET(request: NextRequest) {
     );
     const report = await getHostelPerformanceReport(query, principal);
     const details = await getPerformanceDetails(hostelFilter(principal, query.hostelId), report.period.month);
-    const bytes = await renderPerformanceReportPdf(report, details);
+    const bytes = await renderPerformanceReportPdf(
+      report,
+      details,
+      await documentBrand(query.hostelId ?? principal.hostelIds[0], report.hostelName),
+    );
 
     return new Response(bytes as BodyInit, {
       headers: {

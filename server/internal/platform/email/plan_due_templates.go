@@ -72,6 +72,26 @@ func PlanOverdue(in PlanDue) Content {
 				CTAButton(in.PayURL, "Pay now"), payOnWebsite(in.PayURL), in.attachedLine(), SmallPrint(planAlreadyPaid))})}
 }
 
+// HostelKycReminder is hostelKycReminderEmail: the one next step of a KYC not sent yet.
+func HostelKycReminder(hostelName, kycURL, nextStep, ownerName string, stepsLeft int, supportPhone string) Content {
+	left := strconv.Itoa(stepsLeft) + " steps left"
+	if stepsLeft == 1 {
+		left = "1 step left"
+	}
+	subject, heading, button := hostelName+": "+left+" in your KYC", "Next: "+nextStep, "Continue KYC"
+	line := "<strong>" + EscapeHTML(hostelName) + "</strong> has " + left + ". After our team approves it, every feature opens and people can find your hostel."
+	if nextStep == "" {
+		subject, heading, button = hostelName+": your KYC is ready to send", "Your KYC is ready to send", "Send KYC"
+		line = "Every step for <strong>" + EscapeHTML(hostelName) + "</strong> is done. Open KYC and send it to us."
+	}
+	help := ""
+	if supportPhone != "" {
+		help = Paragraph("Need help? Call " + EscapeHTML(supportPhone) + " and we will do it with you.")
+	}
+	return Content{Category: Info, Subject: subject, HTML: EmailLayout(Layout{Heading: heading,
+		BodyHTML: joinNonEmpty(hello(ownerName), Paragraph(line), help, CTAButton(kycURL, button))})}
+}
+
 // HostelTrialEnding is hostelTrialEndingEmail: the trial runs out soon; KYC first when it is not approved.
 func HostelTrialEnding(billingURL string, daysLeft int, hostelName string, kycPending bool, kycURL, ownerName, supportPhone, trialEndsOn string) Content {
 	when := "ends today"

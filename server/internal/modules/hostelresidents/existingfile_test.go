@@ -3,8 +3,10 @@ package hostelresidents
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -77,6 +79,54 @@ func TestReadFormColumns(t *testing.T) {
 	}
 	if g, e := detailsContacts(rows[0].Details); len(g) != 1 || g[0].First != "Hari" || !g[0].IsPrimary || e != nil {
 		t.Errorf("contacts %+v %+v", g, e)
+	}
+}
+
+// MV-16: the example was two columns off, so a hostel copying it wrote the months due
+// under "Deposit due". It has to read back as what it says.
+func TestTemplateExampleReadsBack(t *testing.T) {
+	rent := int64(12000)
+	raw, err := buildTemplate("Mangsir 2083", "Test Hostel", []string{"101", "102"}, []templateRoom{{MonthlyRent: &rent, RoomType: "Double"}, {MonthlyRent: &rent, RoomType: "Triple"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	help, err := f.GetRows("How to fill")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(help, func(r []string) bool { return len(r) > 0 && r[0] == "Example" })
+	filled := excelize.NewFile()
+	for i, row := range help[at+1 : at+4] {
+		if err := filled.SetSheetRow("Sheet1", "A"+strconv.Itoa(i+1), &row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	buf, err := filled.WriteToBuffer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, notes, err := readExistingFile(buf.Bytes(), "2083-08")
+	if err != nil || len(rows) != 2 || len(notes) != 0 {
+		t.Fatalf("%d rows, notes %q, %v", len(rows), notes, err)
+	}
+	if r := rows[0]; r.DepositPaid != 10000 || r.DepositDue != 0 || r.AdmissionDue != 0 || r.OldDues != 2500 || r.PaidTill != "2083-07" || r.JoinedDate == nil || r.RoomNumber != "101" {
+		t.Errorf("Ram reads back as %+v", r)
+	}
+	if r := rows[1]; r.OldDues != 0 || r.PaidTill != "2083-08" || r.RoomNumber != "102" {
+		t.Errorf("Sita reads back as %+v", r)
+	}
+
+	rules, err := f.GetDataValidations("Residents")
+	if err != nil || len(rules) != 2 {
+		t.Fatalf("%d typing rules, %v", len(rules), err)
+	}
+	var from, to int
+	if _, err := fmt.Sscanf(rules[0].Formula1, "'How to fill'!$A$%d:$A$%d", &from, &to); err != nil || help[from-1][0] != "Double" || help[to-1][0] != "Triple" {
+		t.Errorf("the room type list is %q", rules[0].Formula1)
 	}
 }
 

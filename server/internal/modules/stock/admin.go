@@ -3,6 +3,7 @@ package stock
 import (
 	"context"
 	"errors"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -20,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/expenses"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
 	"github.com/softmato/hostelpalika/server/internal/platform/export"
@@ -437,30 +439,6 @@ type paymentDoc struct {
 	SupplierID bson.ObjectID  `bson:"supplierId"`
 }
 
-func (a *Admin) readAll(ctx context.Context, s *storeActor) ([]item, []entry, map[bson.ObjectID]string, error) {
-	cur, err := a.DB.Collection("stockitems").Find(ctx, bson.D{{Key: "groupHostelId", Value: s.group}}, options.Find().SetSort(bson.D{{Key: "active", Value: -1}, {Key: "name", Value: 1}}))
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	var items []item
-	if err := cur.All(ctx, &items); err != nil {
-		return nil, nil, nil, err
-	}
-	cur, err = a.DB.Collection("stockentries").Find(ctx, bson.D{{Key: "groupHostelId", Value: s.group}}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: 1}}))
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	var docs []entry
-	if err := cur.All(ctx, &docs); err != nil {
-		return nil, nil, nil, err
-	}
-	kinds := make(map[bson.ObjectID]string, len(items))
-	for i := range items {
-		kinds[items[i].ID] = items[i].Kind
-	}
-	return items, docs, kinds, nil
-}
-
 func (a *Admin) suppliersOf(ctx context.Context, s *storeActor) ([]supplierDoc, error) {
 	cur, err := a.DB.Collection("stocksuppliers").Find(ctx, bson.D{{Key: "groupHostelId", Value: s.group}}, options.Find().SetSort(bson.D{{Key: "active", Value: -1}, {Key: "name", Value: 1}}))
 	if err != nil {
@@ -468,6 +446,28 @@ func (a *Admin) suppliersOf(ctx context.Context, s *storeActor) ([]supplierDoc, 
 	}
 	var rows []supplierDoc
 	return rows, cur.All(ctx, &rows)
+}
+
+// paidToSuppliers is what was paid to each supplier later, off the bill itself.
+func (a *Admin) paidToSuppliers(ctx context.Context, group bson.ObjectID) (map[bson.ObjectID]float64, error) {
+	cur, err := a.DB.Collection("stockpayments").Aggregate(ctx, bson.A{
+		bson.D{{Key: "$match", Value: bson.D{{Key: "groupHostelId", Value: group}, {Key: "status", Value: "DONE"}}}},
+		bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$supplierId"}, {Key: "paid", Value: bson.D{{Key: "$sum", Value: "$amount"}}}}}}})
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		ID   bson.ObjectID `bson:"_id"`
+		Paid float64       `bson:"paid"`
+	}
+	if err := cur.All(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[bson.ObjectID]float64, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r.Paid
+	}
+	return out, nil
 }
 
 func (a *Admin) residentsAt(ctx context.Context, id bson.ObjectID) (int64, error) {
@@ -611,33 +611,36 @@ func (a *Admin) home2(ctx context.Context, s *storeActor, requested string) (ord
 	now := time.Now()
 	period := resolvePeriod(requested, now)
 	current, _ := bs.CurrentPeriod(now)
-	items, docs, kinds, err := a.readAll(ctx, s)
-	if err != nil {
-		return nil, err
-	}
-	f := foldStock(docs, kinds, s.mineIDs, period, period)
-	suppliers, err := a.suppliersOf(ctx, s)
-	if err != nil {
-		return nil, err
-	}
 	money := s.rights.Money
-	var payments []paymentDoc
-	if money {
-		cur, err := a.DB.Collection("stockpayments").Find(ctx, bson.D{{Key: "groupHostelId", Value: s.group}, {Key: "status", Value: "DONE"}})
-		if err != nil {
-			return nil, err
-		}
-		if err := cur.All(ctx, &payments); err != nil {
-			return nil, err
-		}
+	var b *book
+	var suppliers []supplierDoc
+	paidTo := map[bson.ObjectID]float64{}
+	residents := make([]int64, len(s.mineIDs))
+	unread := errors.New("stock was not read") // stands only if a read panics
+	bookErr, suppliersErr, paidErr := unread, unread, unread
+	residentErrs := make([]error, len(s.mineIDs))
+	reads := []func(){
+		func() { b, bookErr = readBook(ctx, a.DB, s.group, period) },
+		func() { suppliers, suppliersErr = a.suppliersOf(ctx, s) },
+		func() {
+			if paidErr = nil; money {
+				paidTo, paidErr = a.paidToSuppliers(ctx, s.group)
+			}
+		},
 	}
+	for i, id := range s.mineIDs {
+		residentErrs[i] = unread
+		reads = append(reads, func() { residents[i], residentErrs[i] = a.residentsAt(ctx, id) })
+	}
+	background.Parallel(ctx, reads...)
+	if err := errors.Join(append(residentErrs, bookErr, suppliersErr, paidErr)...); err != nil {
+		return nil, err
+	}
+	items, docs, kinds := b.items, b.docs, b.kinds
+	f := foldStock(docs, kinds, s.mineIDs, period, period, b.open)
 	residentsBy := map[string]int64{}
 	var residentsTotal int64
-	for i, id := range s.mineIDs {
-		n, err := a.residentsAt(ctx, id)
-		if err != nil {
-			return nil, err
-		}
+	for i, n := range residents {
 		residentsBy[s.mine[i]] = n
 		residentsTotal += n
 	}
@@ -712,41 +715,21 @@ func (a *Admin) home2(ctx context.Context, s *storeActor, requested string) (ord
 			{Key: "name", Value: x.Name}, {Key: "packSize", Value: numOrNil(x.PackSize)}, {Key: "packUnit", Value: ptrAny(x.PackUnit)}, {Key: "unit", Value: x.Unit}, {Key: "value", Value: value}}
 	}
 	var dueTotal float64
+	bills := billsBySupplier(docs, b.open)
 	supplierRows := make([]ordered.Map, len(suppliers))
 	for i := range suppliers {
 		x := &suppliers[i]
-		var bills []ledgerBill
-		count := 0
-		var last *time.Time
-		for j := range docs {
-			e := &docs[j]
-			if e.Kind != "BUY" || e.Status == "CANCELLED" || e.SupplierID == nil || *e.SupplierID != x.ID {
-				continue
-			}
-			count++
-			paid, total, _ := billMoney(e)
-			bills = append(bills, ledgerBill{createdAt: e.CreatedAt, id: e.ID.Hex(), on: e.On, paid: paid, status: e.Status, total: total})
-			if last == nil || e.On.After(*last) {
-				on := e.On
-				last = &on
-			}
-		}
-		var pays []ledgerPayment
-		for _, y := range payments {
-			if y.SupplierID == x.ID {
-				pays = append(pays, ledgerPayment{amount: y.Amount, createdAt: y.CreatedAt, id: y.ID.Hex(), on: y.On, status: y.Status})
-			}
-		}
-		ledger := supplierLedger(x.OpeningDue, bills, pays, x.CreatedAt)
+		bill := bills[x.ID]
 		var billed, due, opening, lastOn any
 		if money {
-			billed, due, opening = ledger.billed, ledger.due, x.OpeningDue
-			dueTotal += math.Max(0, ledger.due)
+			owed := x.OpeningDue + bill.owed - paidTo[x.ID]
+			billed, due, opening = bill.billed, owed, x.OpeningDue
+			dueTotal += math.Max(0, owed)
 		}
-		if last != nil {
-			lastOn = dayKey(*last)
+		if bill.count > 0 {
+			lastOn = dayKey(bill.last)
 		}
-		supplierRows[i] = ordered.Map{{Key: "active", Value: x.Active}, {Key: "bills", Value: count}, {Key: "billed", Value: billed}, {Key: "due", Value: due}, {Key: "id", Value: x.ID.Hex()}, {Key: "lastBillOn", Value: lastOn}, {Key: "name", Value: x.Name}, {Key: "note", Value: x.Note}, {Key: "openingDue", Value: opening}, {Key: "phone", Value: x.Phone}}
+		supplierRows[i] = ordered.Map{{Key: "active", Value: x.Active}, {Key: "bills", Value: bill.count}, {Key: "billed", Value: billed}, {Key: "due", Value: due}, {Key: "id", Value: x.ID.Hex()}, {Key: "lastBillOn", Value: lastOn}, {Key: "name", Value: x.Name}, {Key: "note", Value: x.Note}, {Key: "openingDue", Value: opening}, {Key: "phone", Value: x.Phone}}
 	}
 	inPeriod := []*entry{}
 	for _, e := range visible {
@@ -1297,16 +1280,12 @@ func (a *Admin) createEntry(ctx context.Context, s *storeActor, in *entryIn) (or
 	hostelID, _ := bson.ObjectIDFromHex(hostel)
 	var bookLeft map[bson.ObjectID]float64
 	if needsBook {
-		_, docs, kinds, err := a.readAll(ctx, s)
+		current, _ := bs.CurrentPeriod(time.Now())
+		b, err := readBook(ctx, a.DB, s.group, current)
 		if err != nil {
 			return nil, false, err
 		}
-		current, _ := bs.CurrentPeriod(time.Now())
-		f := foldStock(docs, kinds, []bson.ObjectID{hostelID}, current, current)
-		bookLeft = map[bson.ObjectID]float64{}
-		for id := range kinds {
-			bookLeft[id] = f.figures(id, hostelID).Left
-		}
+		bookLeft = b.leftAt(hostelID, current)
 	}
 	lines := make([]line, len(order))
 	docLines := bson.A{}
@@ -1697,18 +1676,14 @@ func (a *Admin) approve(c *gin.Context) {
 		httpx.Fail(c, fail(403, "CAPABILITY_DENIED", "You cannot approve this count."))
 		return
 	}
-	items, docs, kinds, err := a.readAll(c, s)
+	current, _ := bs.CurrentPeriod(time.Now())
+	b, err := readBook(c, a.DB, s.group, current)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	current, _ := bs.CurrentPeriod(time.Now())
-	f := foldStock(docs, kinds, []bson.ObjectID{e.HostelID}, current, current)
-	before, after := map[bson.ObjectID]float64{}, map[bson.ObjectID]float64{}
-	for k := range kinds {
-		before[k] = f.figures(k, e.HostelID).Left
-		after[k] = before[k]
-	}
+	items, before := b.items, b.leftAt(e.HostelID, current)
+	after := maps.Clone(before)
 	me, err := httpx.OID(s.p.UserID, "user id")
 	if err != nil {
 		httpx.Fail(c, err)
@@ -2688,12 +2663,14 @@ func (a *Admin) usage(c *gin.Context) {
 			}
 			from = dayKey(bounds.Start)
 		}
-		items, docs, kinds, err := a.readAll(c, s)
+		current, _ := bs.CurrentPeriod(now)
+		first, _ := time.Parse("2006-01-02", from) // a week can begin in last month
+		b, err := readBook(c, a.DB, s.group, min(periodOf(first), current))
 		if err != nil {
 			return nil, err
 		}
-		current, _ := bs.CurrentPeriod(now)
-		f := foldStock(docs, kinds, s.mineIDs, current, current)
+		items, docs, kinds := b.items, b.docs, b.kinds
+		f := foldStock(docs, kinds, s.mineIDs, current, current, b.open)
 		usage := make([]usageEntry, len(docs))
 		for i := range docs {
 			e := &docs[i]
@@ -2794,11 +2771,12 @@ func (a *Admin) buildReport(ctx context.Context, s *storeActor, rng string) (*Re
 	}
 	days := max(1, int(math.Floor(bs.Today(now).Sub(fromBounds.Start).Hours()/24))+1)
 	money := s.rights.Money
-	items, docs, kinds, err := a.readAll(ctx, s)
+	b, err := readBook(ctx, a.DB, s.group, from)
 	if err != nil {
 		return nil, err
 	}
-	f := foldStock(docs, kinds, s.mineIDs, from, to)
+	items, docs, kinds := b.items, b.docs, b.kinds
+	f := foldStock(docs, kinds, s.mineIDs, from, to, b.open)
 	var suppliers []supplierDoc
 	if money {
 		if suppliers, err = a.suppliersOf(ctx, s); err != nil {

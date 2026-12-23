@@ -25,6 +25,7 @@
  */
 
 import type { ResidentHistoryEntry } from "@hostel/constants/resident-history";
+import type { FonepaySharing } from "@hostel/shared/utils/fonepay-setup";
 import { api } from "@/lib/api";
 import type { AdminSubscription } from "@/lib/admin-api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
@@ -907,15 +908,8 @@ export async function getFoodAnalytics(days?: number) {
   return unwrap(response);
 }
 
-/** The four CSVs the portal offers. Aggregates — no phone numbers, no addresses. */
-export const REPORT_EXPORTS = [
-  { label: "Residents", report: "residents" },
-  { label: "Collection", report: "payments" },
-  { label: "Complaints", report: "complaints" },
-  { label: "Occupancy", report: "occupancy" },
-] as const;
-
-export type ReportExport = (typeof REPORT_EXPORTS)[number]["report"];
+/** The four lists the export route prints. Aggregates — no phone numbers, no addresses. */
+export type ReportExport = "complaints" | "occupancy" | "payments" | "residents";
 
 /** A figure beside the same figure last month. `change` is a percent; `null` when last month was 0. */
 export type MonthCompare = {
@@ -2925,6 +2919,8 @@ export type GatewayConfig = {
   /** Fonepay's public key (base64), for the owner to send their bank. */
   publicKey: string | null;
   secret: GatewaySecretView;
+  /** Fonepay only: one setup used by several of the owner's branches. Absent from an older server. */
+  sharing?: FonepaySharing | null;
   /** Fonepay's API username, described never returned. Null for other providers. */
   username: GatewaySecretView | null;
   webhookSecret: GatewaySecretView;
@@ -2960,6 +2956,8 @@ export async function saveGateway(input: {
   pin?: string;
   provider: GatewayProviderName;
   secret?: string;
+  /** Fonepay: use the setup of another of the owner's branches (its hostel id). */
+  useFrom?: string;
   username?: string;
   webhookSecret?: string;
 }) {

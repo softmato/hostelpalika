@@ -678,13 +678,13 @@ export function claimChecks(
 async function findClaim(
   eventId: Types.ObjectId | string,
   hostelIds: string[],
-): Promise<QueueEventRow & { hostelId: Types.ObjectId; source?: string }> {
+): Promise<QueueEventRow & { evidenceHash?: string | null; hostelId: Types.ObjectId; source?: string }> {
   const event = await PaymentEventModel.findOne({
     _id: Types.ObjectId.isValid(String(eventId)) ? eventId : new Types.ObjectId(),
     hostelId: { $in: hostelIds },
     // Cash above the threshold is approved here too (FIN-2).
     source: { $in: ["RESIDENT_CLAIM", "CASH_ENTRY"] },
-  }).lean<(QueueEventRow & { hostelId: Types.ObjectId; source?: string }) | null>();
+  }).lean<(QueueEventRow & { evidenceHash?: string | null; hostelId: Types.ObjectId; source?: string }) | null>();
 
   if (!event) {
     // Out-of-scope and non-existent answer identically (RULES.md §3).
@@ -778,8 +778,9 @@ export async function approveClaim(
     principal,
   });
 
-  const invoice = claim.invoiceId
-    ? await InvoiceModel.findOne({ _id: claim.invoiceId })
+  // The bill it settled on, which is not the claim's when that one was cancelled (MV-5).
+  const invoice = event.invoiceId
+    ? await InvoiceModel.findOne({ _id: event.invoiceId })
         .select("period totalAmount")
         .lean<{ period?: string; totalAmount: number } | null>()
     : null;
@@ -790,13 +791,13 @@ export async function approveClaim(
   if (event.residentId && !isCash) {
     await markReferralConverted({
       hostelId: claim.hostelId,
-      paymentId: claim.invoiceId ?? claim._id,
+      paymentId: event.invoiceId ?? claim._id,
       residentId: event.residentId,
     });
 
     await notifyClaimReviewed({
       hostelId: claim.hostelId,
-      invoiceId: claim.invoiceId?.toString() ?? null,
+      invoiceId: event.invoiceId?.toString() ?? null,
       outcome: {
         kind: "verified",
         certificationCode: receipt?.certificationCode ?? null,
@@ -842,6 +843,15 @@ export async function rejectClaim(
     { _id: claim._id, status: "PENDING" },
     {
       $set: {
+        // Let go of the receipt, so they can send the same one again with the mistake
+        // put right (MV-14). The hash stays noted: nobody else may send it.
+        ...(claim.source === "RESIDENT_CLAIM"
+          ? {
+              evidenceHash: null,
+              idempotencyKey: `rejected:${claim._id.toString()}`,
+              "rawPayload.rejectedEvidenceHash": claim.evidenceHash ?? null,
+            }
+          : {}),
         rejectionReason,
         reviewedAt: new Date(),
         reviewedBy: principal.userId,

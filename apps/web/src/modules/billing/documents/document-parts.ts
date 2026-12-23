@@ -1,4 +1,4 @@
-import { StandardFonts, type PDFDocument } from "pdf-lib";
+import { rgb, StandardFonts, type PDFDocument } from "pdf-lib";
 
 import { bsFiscalYear, bsMonthName, toBs } from "@hostel/shared/calendar/bs";
 
@@ -28,7 +28,10 @@ export type Issuer = {
   vatRegistered: boolean;
 };
 
-export async function loadInk(pdf: PDFDocument): Promise<Ink> {
+/** What a hostel's Custom Branding puts at the top of its papers; `logo` is PNG bytes. */
+export type DocumentBrand = { accent: string; logo: Uint8Array | null; name: string };
+
+export async function loadInk(pdf: PDFDocument, brand?: DocumentBrand | null): Promise<Ink> {
   const [bold, mono, monoBold, regular] = await Promise.all([
     pdf.embedFont(StandardFonts.HelveticaBold),
     pdf.embedFont(StandardFonts.Courier),
@@ -36,7 +39,21 @@ export async function loadInk(pdf: PDFDocument): Promise<Ink> {
     pdf.embedFont(StandardFonts.Helvetica),
   ]);
 
-  return { bold, mono, monoBold, regular };
+  const ink: Ink = { bold, mono, monoBold, regular };
+
+  if (brand) {
+    const part = (at: number) => parseInt(brand.accent.slice(at, at + 2), 16) / 255;
+
+    ink.brand = {
+      accent: rgb(part(1), part(3), part(5)),
+      // A logo that cannot be drawn never costs somebody their document.
+      logo: brand.logo ? await pdf.embedPng(brand.logo).catch(() => null) : null,
+      // The standard fonts throw outside WinAnsi.
+      name: brand.name.replace(/[^\x20-\x7E]/g, "").trim(),
+    };
+  }
+
+  return ink;
 }
 
 /* ── Dates ─────────────────────────────────────────────────────────────── */

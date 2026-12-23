@@ -306,15 +306,16 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 		}
 	}
 	filter := bson.D{{Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "MOVED_OUT"}}}}
+	samePhone := bson.E{Key: "phone", Value: bson.D{{Key: "$in", Value: residents.PhoneVariants(in.Phone)}}}
 	if addr != "" {
-		filter = append(filter, bson.E{Key: "$or", Value: bson.A{bson.D{{Key: "phone", Value: in.Phone}}, bson.D{{Key: "email", Value: addr}}}})
+		filter = append(filter, bson.E{Key: "$or", Value: bson.A{bson.D{samePhone}, bson.D{{Key: "email", Value: addr}}}})
 	} else {
-		filter = append(filter, bson.E{Key: "phone", Value: in.Phone})
+		filter = append(filter, samePhone)
 	}
 	var dup Resident
 	err = s.DB.Collection("residents").FindOne(ctx, filter).Decode(&dup)
 	if err == nil {
-		if dup.Phone == in.Phone {
+		if residents.PhoneKey(dup.Phone) == residents.PhoneKey(in.Phone) {
 			return nil, rerr(fmt.Sprintf("%s %s is already registered here with the phone %s.", dup.FirstName, dup.LastName, in.Phone), "RESIDENT_PHONE_TAKEN", http.StatusConflict)
 		}
 		return nil, rerr(fmt.Sprintf("%s %s is already registered here with the email %s. Use a different address, or edit the resident that already exists.", dup.FirstName, dup.LastName, addr), "RESIDENT_EMAIL_TAKEN", http.StatusConflict)

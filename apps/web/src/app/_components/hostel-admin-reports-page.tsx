@@ -1,12 +1,13 @@
 "use client";
 
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
-import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
+import { addBsMonths, currentBsPeriod, formatBsPeriod, formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
-import React, { useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, BedDouble, Percent, Wallet } from "@/components/icons";
+import React, { useState } from "react";
+import { AlertTriangle, BarChart3, BedDouble, Download, Percent, Wallet } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { ExportMenu } from "@/components/export-menu";
-import { EmptyState, LoadingRows, Panel, StatusBadge } from "@/app/_components/shared-ui";
+import { EmptyState, LoadingRows, Panel, RefreshButton, StatusBadge } from "@/app/_components/shared-ui";
 import { downloadFile } from "@/lib/downloads/downloader";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
@@ -29,10 +30,10 @@ import { PageHeader } from "./core-portal-shared";
 const HOSTEL_ADMIN_REPORT_EXPORT = "/api/v1/hostel-admin/reports/export";
 
 const REPORT_EXPORTS = [
-  { id: "payments", label: "Collection" },
-  { id: "residents", label: "Residents" },
+  { id: "payments", label: "Rent by month" },
+  { id: "residents", label: "New residents" },
   { id: "complaints", label: "Complaints" },
-  { id: "occupancy", label: "Occupancy (today)" },
+  { id: "occupancy", label: "Beds (today)" },
 ];
 
 type Overview = {
@@ -122,6 +123,15 @@ function shortDate(value: string | null) {
     : "—";
 }
 
+/** `2083-05` reads "Bhadra 2083"; a bill of no month is a one-off. */
+function monthLabel(month: string | null | undefined) {
+  return month ? formatBsPeriod(month).replace(/ BS$/, "") || month : "One-off";
+}
+
+function days(value: number) {
+  return `${value} ${value === 1 ? "day" : "days"}`;
+}
+
 function rateTone(rate: number) {
   if (rate >= 85) return "good" as const;
   if (rate >= 60) return "warn" as const;
@@ -137,13 +147,16 @@ export const HostelAdminReportsPageContent = React.memo(
     );
 
     const data = resource.data?.overview ?? null;
-    const months = useMemo(() => data?.months ?? [], [data]);
+    // The last twelve months from today, newest first. Not the payload's own
+    // list: that one ends at the chosen month, so it could not lead back.
+    const thisMonth = currentBsPeriod();
+    const pickerMonths = Array.from({ length: 12 }, (_, index) => addBsMonths(thisMonth, -index));
 
     if (resource.state === "loading" && !data) {
       return (
         <div className="mx-auto max-w-[1448px] space-y-5">
           <PageHeader
-            description="Every service in the hostel, from its live records."
+            description="How your hostel is doing."
             icon={BarChart3}
             title="Reports"
           />
@@ -158,13 +171,16 @@ export const HostelAdminReportsPageContent = React.memo(
       return (
         <div className="mx-auto max-w-[1448px] space-y-5">
           <PageHeader
-            description="Every service in the hostel, from its live records."
+            description="How your hostel is doing."
             icon={BarChart3}
             title="Reports"
           />
-          <Message value={resource.message} />
           <Panel>
-            <EmptyState label="Reports could not be loaded." />
+            <EmptyState
+              action={<RefreshButton onClick={resource.refresh} />}
+              glyph="bar-chart"
+              label={resource.message || "Reports could not be loaded."}
+            />
           </Panel>
         </div>
       );
@@ -181,6 +197,13 @@ export const HostelAdminReportsPageContent = React.memo(
       visibility,
     } = data;
     const selected = payments.selectedMonth;
+    // A new hostel: one line that says so, not a wall of zeros.
+    const nothingYet =
+      occupancy.residents === 0 &&
+      payments.totalDue === 0 &&
+      payments.recent.length === 0 &&
+      complaints.total === 0 &&
+      maintenance.total === 0;
 
     return (
       <div className="mx-auto max-w-[1448px] space-y-5">
@@ -188,18 +211,35 @@ export const HostelAdminReportsPageContent = React.memo(
           action={
             <>
               <select
-                aria-label="Billing month"
+                aria-label="Report month"
                 className="h-9 rounded-xl border border-input bg-input/30 px-3 text-[13px] text-foreground outline-none"
-                onChange={(event) => setMonth(event.target.value)}
-                value={month}
+                onChange={(event) => setMonth(event.target.value === thisMonth ? "" : event.target.value)}
+                value={month || thisMonth}
               >
-                <option value="">Latest ({months[months.length - 1] ?? "—"})</option>
-                {[...months].reverse().map((option) => (
+                {pickerMonths.map((option) => (
                   <option key={option} value={option}>
-                    {option}
+                    {monthLabel(option)}
                   </option>
                 ))}
               </select>
+              <Button
+                className="h-9 gap-2 rounded-xl"
+                onClick={() => {
+                  const period = month || thisMonth;
+
+                  void downloadFile({
+                    fileName: `performance-${period}.pdf`,
+                    label: `${monthLabel(period)} report`,
+                    mimeType: "application/pdf",
+                    scope: "hostel-admin-reports",
+                    url: `/api/v1/hostel-admin/reports/performance/pdf?month=${period}`,
+                  });
+                }}
+                type="button"
+              >
+                <Download className="size-4" />
+                Monthly report
+              </Button>
               {/* Aggregates only — no CSV here carries a resident's name or phone. */}
               {/*
                 Buttons, not links. An `<a href>` to an API route gives no feedback at
@@ -211,6 +251,7 @@ export const HostelAdminReportsPageContent = React.memo(
               */}
               <ExportMenu
                 choices={REPORT_EXPORTS}
+                label="Lists"
                 onExport={({ choice, format, months }) =>
                   void downloadFile({
                     fileName: `${choice}-report.${format}`,
@@ -224,86 +265,96 @@ export const HostelAdminReportsPageContent = React.memo(
               />
             </>
           }
-          description="Every service in the hostel, from its live records."
+          description="How your hostel is doing."
           icon={BarChart3}
           title="Reports"
         />
         <Message value={resource.message} />
 
-        {/* ---- Headline health of the hostel ---- */}
+        {nothingYet ? (
+          <Panel>
+            <EmptyState glyph="bar-chart" label="No figures yet. Add residents and send the first bill." />
+          </Panel>
+        ) : (
+          <>
+        {/* ---- How the hostel is doing: money, people, problems ---- */}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatTile
-            hint={`${occupancy.occupiedBeds} of ${occupancy.totalBeds} beds filled`}
-            icon={BedDouble}
-            label="Occupancy"
-            tone={rateTone(occupancy.occupancyRate)}
-            value={`${occupancy.occupancyRate}%`}
-          />
-          <StatTile
-            hint={`${money(payments.totalPaid)} collected of ${money(payments.totalDue)} billed`}
-            icon={Percent}
-            label="Collection rate"
-            tone={rateTone(payments.collectionRate)}
-            value={`${payments.collectionRate}%`}
-          />
-          <StatTile
-            hint={`${payments.pendingProofs} payment proof(s) awaiting review`}
+            hint={
+              payments.pendingProofs > 0
+                ? `${payments.pendingProofs} ${payments.pendingProofs === 1 ? "payment" : "payments"} to check`
+                : "All months"
+            }
             icon={Wallet}
-            label="Outstanding dues"
+            label="Still owed"
             tone={payments.outstanding > 0 ? "warn" : "good"}
             value={money(payments.outstanding)}
           />
           <StatTile
-            hint={`${complaints.open} complaints and ${maintenance.open} repairs open`}
+            hint={`${money(payments.totalPaid)} of ${money(payments.totalDue)}`}
+            icon={Percent}
+            label="Rent collected"
+            tone={rateTone(payments.collectionRate)}
+            value={`${payments.collectionRate}%`}
+          />
+          <StatTile
+            hint={`${occupancy.occupiedBeds} of ${occupancy.totalBeds} beds`}
+            icon={BedDouble}
+            label="Beds full"
+            tone={rateTone(occupancy.occupancyRate)}
+            value={`${occupancy.occupancyRate}%`}
+          />
+          <StatTile
+            hint={`Complaints ${complaints.open}, repairs ${maintenance.open}`}
             icon={AlertTriangle}
-            label="Open issues"
+            label="Open problems"
             tone={complaints.slaBreached > 0 ? "bad" : "default"}
             value={complaints.open + maintenance.open}
           />
         </div>
 
         {/* ---- Payments: sourced from the Payment ledger the Payments tab writes ---- */}
-        <Panel title="Payments Flow">
+        <Panel title="Rent">
           <div className="grid gap-5 xl:grid-cols-[1.15fr_1fr]">
             {/* Billed vs collected per month, taken from the payment records
                 residents and admins have actually settled. */}
             <div>
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                Billed vs collected
+                Billed and collected
               </p>
               <CollectionChart points={payments.monthly} />
             </div>
             <div className="grid content-start gap-5">
               <p className="text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">{selected.month}</span>
+                <span className="font-semibold text-foreground">{monthLabel(selected.month)}</span>
                 {" · "}
-                {money(selected.totalDue)} billed, {money(selected.totalPaid)} collected ({selected.collectionRate}%)
+                {money(selected.totalPaid)} of {money(selected.totalDue)} collected ({selected.collectionRate}%)
               </p>
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Payment status
+                  Bills
                 </p>
-                <Breakdown emptyLabel="No payment records yet."
+                <Breakdown emptyLabel="No bills yet."
                 glyph="receipt" map={payments.byStatus} />
               </div>
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Payment method
+                  Paid by
                 </p>
-                <Breakdown emptyLabel="No method recorded yet."
+                <Breakdown emptyLabel="No payments yet."
                 glyph="card" map={payments.byMethod} />
               </div>
             </div>
           </div>
           <details className="group mt-5 border-t border-border pt-4">
             <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground">
-              Latest ledger entries
+              Latest bills
               <span className="text-[11px] normal-case group-open:hidden">Show</span>
               <span className="hidden text-[11px] normal-case group-open:inline">Hide</span>
             </summary>
             <div className="mt-3">
             <DataTable
-              columns={["Resident", "Month", "Billed", "Paid", "Method", "Due", "Status"]}
+              columns={["Resident", "Month", "Billed", "Paid", "Paid by", "Pay by", "Status"]}
               emptyLabel="No payments recorded yet."
               rows={payments.recent.map((row) => [
                 <span key="name">
@@ -312,10 +363,10 @@ export const HostelAdminReportsPageContent = React.memo(
                     {roomTypeLabel(row.roomType)}
                   </span>
                 </span>,
-                row.month,
+                monthLabel(row.month),
                 money(row.dueAmount),
                 money(row.paidAmount),
-                row.method ? row.method.replaceAll("_", " ") : "—",
+                row.method ? <span className="capitalize" key="method">{row.method.replaceAll("_", " ").toLowerCase()}</span> : "—",
                 shortDate(row.dueDate),
                 <StatusBadge key="status">{row.status}</StatusBadge>,
               ])}
@@ -327,7 +378,7 @@ export const HostelAdminReportsPageContent = React.memo(
         {/* ---- Service-by-service reports ---- */}
         <div className="grid gap-5 xl:grid-cols-3">
           <Panel title="Complaints">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <StatTile label="Total" value={complaints.total} />
               <StatTile
                 label="Open"
@@ -335,17 +386,17 @@ export const HostelAdminReportsPageContent = React.memo(
                 value={complaints.open}
               />
               <StatTile
-                label="SLA breached"
+                label="Past due"
                 tone={complaints.slaBreached > 0 ? "bad" : "good"}
                 value={complaints.slaBreached}
               />
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              Average resolution:{" "}
+              Time to fix:{" "}
               <span className="font-semibold text-foreground">
                 {complaints.averageResolutionDays === null
-                  ? "no resolved complaints yet"
-                  : `${complaints.averageResolutionDays} days`}
+                  ? "none fixed yet"
+                  : `${days(complaints.averageResolutionDays)} on average`}
               </span>
             </p>
             <div className="mt-4 grid gap-4">
@@ -357,45 +408,45 @@ export const HostelAdminReportsPageContent = React.memo(
               </div>
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  By category
+                  By type
                 </p>
                 <Breakdown emptyLabel="No complaints yet." map={complaints.byCategory} glyph="flag" />
               </div>
             </div>
           </Panel>
 
-          <Panel title="Maintenance">
-            <div className="grid grid-cols-3 gap-2">
+          <Panel title="Repairs">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <StatTile label="Total" value={maintenance.total} />
               <StatTile
                 label="Open"
                 tone={maintenance.open > 0 ? "warn" : "good"}
                 value={maintenance.open}
               />
-              <StatTile label="Completed" tone="good" value={maintenance.completed} />
+              <StatTile label="Fixed" tone="good" value={maintenance.completed} />
             </div>
             <div className="mt-4 grid gap-4">
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   By status
                 </p>
-                <Breakdown emptyLabel="No requests yet." map={maintenance.byStatus} glyph="build" />
+                <Breakdown emptyLabel="No repairs yet." map={maintenance.byStatus} glyph="build" />
               </div>
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  By trade
+                  By type
                 </p>
-                <Breakdown emptyLabel="No requests yet." map={maintenance.byCategory} glyph="hammer" />
+                <Breakdown emptyLabel="No repairs yet." map={maintenance.byCategory} glyph="hammer" />
               </div>
             </div>
           </Panel>
 
-          <Panel title="Residents & Food">
-            <div className="grid grid-cols-3 gap-2">
+          <Panel title="Residents and food">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <StatTile label="Residents" value={occupancy.residents} />
-              <StatTile label="Vacant beds" value={occupancy.vacantBeds} />
+              <StatTile label="Empty beds" value={occupancy.vacantBeds} />
               <StatTile
-                hint={`${food.feedbackCount} response(s)`}
+                hint={`${food.feedbackCount} ${food.feedbackCount === 1 ? "answer" : "answers"}`}
                 label="Food rating"
                 tone={
                   food.averageRating === null
@@ -419,10 +470,10 @@ export const HostelAdminReportsPageContent = React.memo(
               </div>
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Night attendance
+                  Nights
                 </p>
                 <Breakdown
-                  emptyLabel="No attendance recorded yet."
+                  emptyLabel="No night answers yet."
                   glyph="moon"
                   map={data.nightStatus}
                 />
@@ -434,11 +485,11 @@ export const HostelAdminReportsPageContent = React.memo(
         {/* ---- Growth ---- */}
         <div className="grid gap-5 xl:grid-cols-3">
           <Panel title="Inquiries">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <StatTile label="Total" value={inquiries.total} />
-              <StatTile label="Converted" tone="good" value={inquiries.converted} />
+              <StatTile label="Checked in" tone="good" value={inquiries.converted} />
               <StatTile
-                label="Conversion"
+                label="Share"
                 tone={rateTone(inquiries.conversionRate)}
                 value={`${inquiries.conversionRate}%`}
               />
@@ -450,7 +501,7 @@ export const HostelAdminReportsPageContent = React.memo(
           </Panel>
 
           <Panel title="Referrals">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <StatTile label="Total" value={referrals.total} />
               <StatTile label="Joined" tone="good" value={referrals.joined} />
               <StatTile
@@ -465,15 +516,12 @@ export const HostelAdminReportsPageContent = React.memo(
             </div>
           </Panel>
 
-          <Panel title="Public Listing">
-            <div className="grid grid-cols-3 gap-2">
-              <StatTile label="Views (30d)" value={visibility.publicViewsLast30Days} />
-              <StatTile label="Total views" value={visibility.totalPublicViews} />
-              <StatTile label="Unique visitors" value={visibility.uniquePublicVisitors} />
+          <Panel title="Public listing">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <StatTile label="Last 30 days" value={visibility.publicViewsLast30Days} />
+              <StatTile label="All views" value={visibility.totalPublicViews} />
+              <StatTile label="Visitors" value={visibility.uniquePublicVisitors} />
             </div>
-            <p className="mt-4 text-xs text-muted-foreground">
-              Generated {formatHostelDateTime(data.generatedAt)}.
-            </p>
           </Panel>
         </div>
 
@@ -481,6 +529,12 @@ export const HostelAdminReportsPageContent = React.memo(
             tracking still gets the rest of the page. */}
         <HostelAdminFoodAnalyticsPanel />
         <HostelAdminAttendanceAnalyticsPanel />
+          </>
+        )}
+
+        <p className="text-center text-xs text-muted-foreground">
+          Figures as of {formatHostelDateTime(data.generatedAt)}
+        </p>
       </div>
     );
   },

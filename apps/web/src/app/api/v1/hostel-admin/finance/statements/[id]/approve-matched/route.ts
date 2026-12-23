@@ -5,6 +5,8 @@ import { handleRouteError, successResponse } from "@/lib/api-response";
 import { approveMatchedRows } from "@/modules/finance/statements/reconcile.service";
 
 export const runtime = "nodejs";
+/** A month's export, one row at a time (MV-12). */
+export const maxDuration = 300;
 
 /**
  * `Approve all` on the matched bucket (target §11.5).

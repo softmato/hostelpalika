@@ -36,6 +36,12 @@
    "description": "Residents away longer than your alert limit",
    "label": "Attendance alerts",
    "value": "ATTENDANCE_ALERTS"
+  },
+  {
+   "audience": "staff",
+   "description": "The next step, until your hostel KYC is sent",
+   "label": "KYC reminders",
+   "value": "KYC_REMINDERS"
   }
  ],
  "tokens": [

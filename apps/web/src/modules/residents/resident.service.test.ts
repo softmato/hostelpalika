@@ -608,7 +608,7 @@ describe("resident management service behavior", () => {
 
     expect(serviceMocks.residentFindOne).toHaveBeenCalledWith(
       expect.objectContaining({
-        $or: [{ phone: "9800000000" }, { email: "asha@example.com" }],
+        $or: [{ phone: { $in: expect.arrayContaining(["9800000000", "+9779800000000"]) } }, { email: "asha@example.com" }],
       }),
     );
   });

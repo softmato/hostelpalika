@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { useKycText } from "@/components/kyc/kyc-lang";
 import { Glyph } from "@/components/ui/glyph";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -218,6 +219,7 @@ export function PhotoStrip({
   photos: ManagedHostel["photos"];
 }) {
   const { colors } = useAppTheme();
+  const t = useKycText();
   const full = photos.length >= limit;
   const height = large ? 120 : 88;
 
@@ -250,7 +252,7 @@ export function PhotoStrip({
               onPress={() => onAdd(source)}
             >
               <Glyph color={colors.primary} name={source === "camera" ? "camera" : "images"} size={18} />
-              <Text className="text-primary" variant="label">{source === "camera" ? "Camera" : "Upload"}</Text>
+              <Text className="text-primary" variant="label">{t(source === "camera" ? "Camera" : "Gallery")}</Text>
             </Pressable>
           ))
         )}

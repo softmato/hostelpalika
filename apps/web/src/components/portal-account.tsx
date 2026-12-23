@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { checkAuthWithRefresh } from "@/lib/auth-check";
 import { cn } from "@/lib/utils";
 import { disableBrowserPush } from "@/lib/web-push-client";
-import { type SessionUser, useSessionStore } from "@/stores/session-store";
+import { type SessionUser, type SupportSession, useSessionStore } from "@/stores/session-store";
 import { signOutRequest } from "@/lib/sign-out";
 import { GetAppDialog } from "@/components/get-app-dialog";
 import { PinSetupDialog } from "@/components/pin-setup-dialog";
@@ -30,6 +30,8 @@ type CurrentUser = {
   /** The account has an app-lock PIN this browser has not typed yet. */
   pinLocked?: boolean;
   role: string;
+  /** A superadmin's support session: the account is theirs, not the hostel's. */
+  supportSession?: SupportSession | null;
   /** Null until they save their resident profile for the first time. */
   userResidentId?: string | null;
   viaTemporaryCredential?: boolean;
@@ -180,6 +182,8 @@ export function PortalAccount({
   // The platform header is not a "clean" one, but it holds every hostel's data:
   // its PIN lock is offered and set from here too (owner, 2026-11-09).
   const pinActions = showPortalActions || tone === "platform";
+  // In a support session the password, PIN, card and sign-out are not this hostel's.
+  const isSupport = Boolean(user?.supportSession);
   const pathname = usePathname();
   /*
    * A resident's portal opens once their ID card is complete. SOS never waits
@@ -216,6 +220,7 @@ export function PortalAccount({
         pinActions &&
         !payload.data.user.hasLockPin &&
         !payload.data.user.viaTemporaryCredential &&
+        !payload.data.user.supportSession &&
         !readSessionFlag(PIN_OFFER_KEY)
       ) {
         writeSessionFlag(PIN_OFFER_KEY);
@@ -399,18 +404,20 @@ export function PortalAccount({
           ) : null}
           {/* Shown to everyone: with no profile yet, the QR modal opens the
               create form instead. */}
-          <button
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
-            onClick={() => {
-              setMenuOpen(false);
-              requestResidentQr();
-            }}
-            type="button"
-          >
-            <QrCode className="size-4" />
-            Resident ID card
-          </button>
-          {!user?.userResidentId && (
+          {isSupport ? null : (
+            <button
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+              onClick={() => {
+                setMenuOpen(false);
+                requestResidentQr();
+              }}
+              type="button"
+            >
+              <QrCode className="size-4" />
+              Resident ID card
+            </button>
+          )}
+          {!isSupport && !user?.userResidentId && (
             <button
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-brand-teal transition hover:bg-brand-teal/10"
               onClick={() => {
@@ -423,7 +430,7 @@ export function PortalAccount({
               Create resident ID
             </button>
           )}
-          {pinActions && user && !user.hasLockPin && !user.viaTemporaryCredential ? (
+          {pinActions && user && !user.hasLockPin && !user.viaTemporaryCredential && !isSupport ? (
             <button
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
               onClick={() => {
@@ -441,15 +448,18 @@ export function PortalAccount({
               <ThemeToggle menu onToggle={() => setMenuOpen(false)} />
             </div>
           ) : null}
-          <button
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-950/30"
-            disabled={isLoggingOut}
-            onClick={handleLogout}
-            type="button"
-          >
-            <LogOut className="size-4" />
-            {isLoggingOut ? "Signing out…" : "Logout"}
-          </button>
+          {/* It would sign the superadmin out everywhere; the banner ends the session. */}
+          {isSupport ? null : (
+            <button
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-950/30"
+              disabled={isLoggingOut}
+              onClick={handleLogout}
+              type="button"
+            >
+              <LogOut className="size-4" />
+              {isLoggingOut ? "Signing out…" : "Logout"}
+            </button>
+          )}
         </div>
       ) : null}
 

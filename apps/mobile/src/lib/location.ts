@@ -104,8 +104,12 @@ export async function hasLocationPermission(): Promise<boolean> {
  * Every failure path returns an outcome rather than throwing: the caller is a
  * chip on a screen full of working content, and a rejected promise there turns
  * "we could not find you" into a red error state over the whole list.
+ *
+ * `precise` is for a pin somebody else will navigate to: a street-level fix
+ * taken now. The default answers from a reading up to half an hour old and a
+ * kilometre wide, which put hostels where the owner had been that morning.
  */
-export async function requestDeviceLocation(): Promise<LocationOutcome> {
+export async function requestDeviceLocation({ precise = false } = {}): Promise<LocationOutcome> {
   let permission: Location.LocationPermissionResponse;
 
   try {
@@ -142,10 +146,10 @@ export async function requestDeviceLocation(): Promise<LocationOutcome> {
     return { canAskAgain: permission.canAskAgain, kind: "denied" };
   }
 
-  return readPosition();
+  return readPosition(precise);
 }
 
-async function readPosition(): Promise<LocationOutcome> {
+async function readPosition(precise: boolean): Promise<LocationOutcome> {
   try {
     /*
      * The last known fix first: it is instant, it is usually minutes old at
@@ -154,14 +158,16 @@ async function readPosition(): Promise<LocationOutcome> {
      * indoors, which is 30 seconds of a spinner on a list that was already
      * usable.
      */
-    const cached = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 });
+    const cached = await Location.getLastKnownPositionAsync(
+      precise ? { maxAge: 60 * 1000, requiredAccuracy: 50 } : { maxAge: 30 * 60 * 1000 },
+    );
 
     if (cached && isUsableCoordinate(toCoordinates(cached))) {
       return { coordinates: toCoordinates(cached), kind: "granted" };
     }
 
     const fresh = await withTimeout(
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
+      Location.getCurrentPositionAsync({ accuracy: precise ? Location.Accuracy.High : Location.Accuracy.Low }),
       FIX_TIMEOUT_MS,
     );
 

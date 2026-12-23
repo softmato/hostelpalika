@@ -67,5 +67,9 @@ func GetOrCreateSubscription(ctx context.Context, db *mongo.Database, hostelID b
 		{Key: "source", Value: source}, {Key: "agentId", Value: agent}, {Key: "activatedAt", Value: nil}, {Key: "currentPeriodEnd", Value: nil}, {Key: "dueBy", Value: nil},
 		{Key: "cancelledAt", Value: nil}, {Key: "cancelledReason", Value: nil}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0},
 	})
+	if mongo.IsDuplicateKeyError(err) { // a second tap made it a moment ago (MV-17)
+		sub = Subscription{}
+		err = coll.FindOne(ctx, bson.D{{Key: "hostelId", Value: id}}).Decode(&sub)
+	}
 	return sub, err
 }

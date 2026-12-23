@@ -309,8 +309,11 @@ func (p *Platform) approveHostel(ctx context.Context, id, actor bson.ObjectID, r
 	return result, nil
 }
 
-func (p *Platform) supportPhone(ctx context.Context) string {
-	raw, err := p.Config.Section(ctx, "identity")
+func (a *Admin) supportPhone(ctx context.Context) string {
+	if a.Config == nil {
+		return ""
+	}
+	raw, err := a.Config.Section(ctx, "identity")
 	if err != nil {
 		return ""
 	}

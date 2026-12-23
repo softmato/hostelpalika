@@ -35,6 +35,7 @@ var Topics = []TopicInfo{
 	{"staff", "Morning summary of payments to verify and received, and unpaid fees", "Payment summaries", "PAYMENT_SUMMARY"},
 	{"staff", "New complaints, and ones past their deadline", "Complaint alerts", "COMPLAINT_ALERTS"},
 	{"staff", "Residents away longer than your alert limit", "Attendance alerts", "ATTENDANCE_ALERTS"},
+	{"staff", "The next step, until your hostel KYC is sent", "KYC reminders", "KYC_REMINDERS"},
 }
 
 func IsTopic(v string) bool {

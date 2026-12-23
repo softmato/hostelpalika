@@ -106,8 +106,12 @@ function tooMany(resetAt: number, now: number) {
   );
 }
 
-/** PHASES.md §1.1/§5.1: 5 attempts per 15 minutes per client, per endpoint. */
-export const AUTH_ATTEMPT_LIMIT = 5;
+/**
+ * 20 attempts per 15 minutes per client, per endpoint. It was 5, and one hostel's
+ * Wi-Fi is one client (MV-4). What each door guards has its own limit: login counts
+ * per account, mail per inbox, and the links are signed tokens.
+ */
+export const AUTH_ATTEMPT_LIMIT = 20;
 export const AUTH_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
 /**
@@ -115,8 +119,7 @@ export const AUTH_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
  * surface gets the same budget.
  *
  * Each endpoint passes its own namespace, so exhausting password resets does
- * not also lock someone out of verifying their email — but a token guesser gets
- * five tries per quarter hour at whichever door they picked.
+ * not also lock someone out of verifying their email.
  */
 export function rateLimitAuthAttempts(request: NextRequest, namespace: string) {
   return rateLimitPublicForm(request, {

@@ -304,11 +304,13 @@ func (s *Service) SaveMoveOut(ctx context.Context, id, hostelID string, in MoveO
 		options.UpdateOne().SetUpsert(true)); err != nil {
 		return nil, err
 	}
-	if _, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "leavingOn", Value: nil}, {Key: "status", Value: "MOVED_OUT"}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: at}}}}); err != nil {
+	res, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "MOVED_OUT"}}}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "leavingOn", Value: nil}, {Key: "status", Value: "MOVED_OUT"}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: at}}}})
+	if err != nil {
 		return nil, err
 	}
-	if leavingNow {
+	// The save that moved them out frees the bed; a second tap finds them gone (MV-13).
+	if res.MatchedCount > 0 {
 		if err := s.Cap.Release(ctx, r.HostelID, r.RoomType); err != nil {
 			return nil, err
 		}

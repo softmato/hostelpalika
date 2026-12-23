@@ -5,6 +5,7 @@ import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { afterResponse } from "@/lib/after-response";
 import { logger } from "@/lib/logger";
+import { phoneKey, phoneVariants } from "@/lib/phone-key";
 import { bsPeriodBounds, hostelPeriodOf } from "@/lib/hostel-day";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { runBillingCycle } from "@/modules/finance/billing.service";
@@ -255,7 +256,7 @@ export async function contextFor(
   numberedRooms?: NumberedRoom[] | null,
 ): Promise<CheckContext> {
   const pending = rows.filter((row) => !row.residentId);
-  const phones = [...new Set(pending.map((row) => row.phone).filter(Boolean))];
+  const phones = [...new Set(pending.flatMap((row) => (row.phone ? phoneVariants(row.phone) : [])))];
   const emails = [
     ...new Set(pending.map((row) => row.email.trim().toLowerCase()).filter(Boolean)),
   ];
@@ -296,7 +297,7 @@ export async function contextFor(
   for (const resident of own) {
     const name = `${resident.firstName ?? ""} ${resident.lastName ?? ""}`.trim() || "A resident";
 
-    if (resident.phone) takenPhones.set(resident.phone, name);
+    if (resident.phone) takenPhones.set(phoneKey(resident.phone), name);
     if (resident.email) takenEmails.set(resident.email.toLowerCase(), name);
   }
 
@@ -467,6 +468,24 @@ async function writeRows(
   await connectToDatabase();
   await loadHostel(hostelId);
 
+  // Built again from the newer rows when somebody else saved in between.
+  for (let tries = 0; tries < 3; tries += 1) {
+    if (await writeRowsOnce(hostelId, principal, build)) return;
+  }
+
+  throw new ExistingResidentsError(
+    "Somebody else changed this list just now. Open it again.",
+    "EXISTING_RESIDENTS_BUSY",
+    409,
+  );
+}
+
+/** False when the list moved under this save and nothing was written. */
+async function writeRowsOnce(
+  hostelId: Types.ObjectId,
+  principal: ApiPrincipal,
+  build: (current: StoredRow[]) => object[],
+): Promise<boolean> {
   const list = await findOpenList(hostelId);
 
   assertNotAdding(list);
@@ -482,11 +501,15 @@ async function writeRows(
   }
 
   if (list) {
-    await ExistingResidentListModel.updateOne(
-      { _id: list._id, status: "OPEN" },
+    // Only over the rows this save was built on: a colleague's save, or an "Add all"
+    // that began meanwhile, was overwritten and lost which rows were in (MV-7).
+    const saved = await ExistingResidentListModel.updateOne(
+      { _id: list._id, addingSince: list.addingSince ?? null, status: "OPEN", updatedAt: list.updatedAt },
       { $set: { rows: next, updatedBy: principal.userId } },
       { runValidators: true },
     );
+
+    return saved.matchedCount > 0;
   } else {
     try {
       await ExistingResidentListModel.create({
@@ -506,6 +529,8 @@ async function writeRows(
         { $push: { rows: { $each: next } }, $set: { updatedBy: principal.userId } },
       );
     }
+
+    return true;
   }
 }
 

@@ -1,8 +1,9 @@
 import { PDFDocument, type PDFFont, type RGB } from "pdf-lib";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import { bsMonthName, formatBsPeriod, periodParts, toBs } from "@hostel/shared/calendar/bs";
-import { documentBsDate, documentInstant, loadInk } from "@/modules/billing/documents/document-parts";
+import { bsMonthName, formatBsPeriod, formatHostelDate, formatHostelDateTime, periodParts, toBs } from "@hostel/shared/calendar/bs";
+import { roomTypeLabel } from "@hostel/shared/constants/room-types";
+import { type DocumentBrand, loadInk } from "@/modules/billing/documents/document-parts";
 import { band, Form, FORM_INK, ROW_RULE, runningHead } from "@/lib/reports/pdf-form";
 import type { PerformanceDetails } from "@/modules/reports/performance-details.service";
 import { Cursor } from "@/modules/billing/documents/layout";
@@ -18,10 +19,10 @@ import type { PerformanceReport } from "@/modules/reports/performance-report.ser
 import { sanitize } from "@/lib/reports/report-pdf";
 
 /**
- * The monthly performance report, as two pages of A4.
+ * The monthly report on A4. Go draws the live copy, under the hostel's letterhead.
  *
  * Page one is money: four headline figures, then rent billed against rent
- * collected for the month and the five before it. Page two is people and
+ * collected for the month and the five before it, and behind it every resident who still owes. Then people and
  * reach: who lives here and who is in tonight, who moved in and out, how many
  * beds are taken, how often the public listing was seen, and what is still open.
  *
@@ -104,7 +105,7 @@ function rangeLabel(start: Date, end: Date): string {
 
 function methodLabel(method: string): string {
   const known: Record<string, string> = {
-    BANK_TRANSFER: "Bank transfer",
+    BANK_TRANSFER: "Bank",
     CASH: "Cash",
     ESEWA: "eSewa",
     FONEPAY: "Fonepay",
@@ -129,9 +130,14 @@ function signedRupees(value: number): string {
   return Math.round(value) < 0 ? `-${rupees(-value)}` : rupees(value);
 }
 
-/** A BS date without the year when it is the report's own year: "16 Bhadra", or "28 Chaitra 2082". */
+/** The platform's date, without the year when it is the report's own: "Bhadra 16", or "Chaitra 28, 2082". */
 function shortDay(date: Date, year: string): string {
-  return documentBsDate(date).replace(/ BS$/, "").replace(new RegExp(` ${year}$`), "");
+  return formatHostelDate(date).replace(/ BS$/, "").replace(new RegExp(`, ${year}$`), "");
+}
+
+/** A settled bill stays quiet, so the ones still owed stand out. */
+function owedCell(value: number): string {
+  return value > 0 ? rupees(value) : "-";
 }
 
 /* ── Drawing helpers ───────────────────────────────────────────────────── */
@@ -423,7 +429,7 @@ function masthead(cursor: Cursor, report: PerformanceReport, hostelName: string)
   const range = `${rangeLabel(new Date(report.period.start), new Date(report.period.end))}${
     report.period.isCurrent ? " (so far)" : ""
   }`;
-  const form = new Form(cursor.page.doc, cursor.page, cursor.ink, MARGIN.left, "Performance report", hostelName);
+  const form = new Form(cursor.page.doc, cursor.page, cursor.ink, MARGIN.left, "Monthly report", hostelName);
 
   form.fields(false, { label: "Month", value: periodName(report.period.month) }, { label: "Covers", value: range });
   cursor.to(form.y - 6);
@@ -441,30 +447,22 @@ function moneyPage(cursor: Cursor, report: PerformanceReport) {
   figureRow(cursor, [
     {
       label: "Collected",
-      sub: finance.billed > 0 ? `of ${rupees(finance.billed)} billed` : "Nothing billed yet",
+      sub: finance.billed > 0 ? `${percent(finance.collectionRate)} of ${rupees(finance.billed)}` : "Nothing billed yet",
       value: rupees(finance.collected),
     },
-    {
-      label: "Collection rate",
-      sub:
-        finance.previous.collectionRate === null
-          ? `${previousName}: nothing billed`
-          : `${previousName}: ${percent(finance.previous.collectionRate)}`,
-      value: percent(finance.collectionRate),
-    },
+    { label: "Still owed", sub: `For ${monthName}`, value: rupees(finance.outstanding) },
     {
       label: "Residents",
       sub: `${residents.movedIn} in, ${residents.movedOut} out in ${monthName}`,
       value: count(residents.now.total),
     },
     {
-      label: "Occupancy",
+      label: "Beds full",
       sub: `${count(beds.occupied)} of ${count(beds.total)} beds`,
       value: percent(beds.occupancyRate),
     },
   ]);
-
-  cursor.rule();
+  cursor.down(8);
 
   sectionTitle(cursor, "Money", `Rent for ${monthName}`);
 
@@ -474,13 +472,7 @@ function moneyPage(cursor: Cursor, report: PerformanceReport) {
   const rightEnd = PAGE.width - MARGIN.right;
   const rows: [string, string, string, string][] = [
     ["Billed", rupees(finance.billed), "Owed across all months", rupees(finance.outstandingAllTime)],
-    ["Collected", rupees(finance.collected), "Payment proofs to check", count(finance.pendingProofs)],
-    [
-      "Still owed",
-      rupees(finance.outstanding),
-      `Collected for ${previousName}`,
-      rupees(finance.previous.collected),
-    ],
+    [`Collected for ${previousName}`, rupees(finance.previous.collected), "Payments to check", count(finance.pendingProofs)],
   ];
 
   for (const [leftLabel, leftValue, rightLabel, rightValue] of rows) {
@@ -501,14 +493,14 @@ function moneyPage(cursor: Cursor, report: PerformanceReport) {
       { align: "right", label: "Billed", width: 2.5 },
       { align: "right", label: "Collected", width: 2.5 },
       { align: "right", label: "Still owed", width: 2.5 },
-      { align: "right", label: "Rate", width: 1.5 },
+      { align: "right", label: "Collected %", width: 1.7 },
     ],
     finance.trend.map((point, index) => ({
       cells: [
         periodName(point.month),
         rupees(point.billed),
         rupees(point.collected),
-        rupees(Math.max(point.billed - point.collected, 0)),
+        owedCell(point.billed - point.collected),
         percent(point.collectionRate),
       ],
       strong: index === finance.trend.length - 1,
@@ -521,7 +513,7 @@ function moneyPage(cursor: Cursor, report: PerformanceReport) {
     cursor.text(
       MARGIN.left + 120,
       finance.methods
-        .map((entry) => `${methodLabel(entry.method)} (${plural(entry.count, "invoice")})`)
+        .map((entry) => `${methodLabel(entry.method)} (${plural(entry.count, "bill")})`)
         .join(",   "),
       { size: SIZE.label },
     );
@@ -533,7 +525,7 @@ function peoplePage(cursor: Cursor, report: PerformanceReport) {
   const monthName = monthOnly(report.period.month);
   const previousName = monthOnly(report.period.previousMonth);
 
-  sectionTitle(cursor, "People", "Residents", "Living here and tonight: as of when this was generated");
+  sectionTitle(cursor, "People", "Residents", "Living here, tonight and beds: when this was made");
 
   const { now } = residents;
 
@@ -574,8 +566,8 @@ function peoplePage(cursor: Cursor, report: PerformanceReport) {
   splitBar(
     cursor,
     [
-      { color: COLORS.accent, label: "Occupied", value: beds.occupied },
-      { color: COLORS.rule, label: "Free", value: beds.vacant },
+      { color: COLORS.accent, label: "Full", value: beds.occupied },
+      { color: COLORS.rule, label: "Empty", value: beds.vacant },
     ],
     beds.total,
   );
@@ -586,9 +578,9 @@ function peoplePage(cursor: Cursor, report: PerformanceReport) {
   sectionTitle(cursor, "Reach", "Public listing");
 
   const reach: [string, { current: number; previous: number }][] = [
-    ["Appeared in search results", listing.appearances],
+    ["Seen in search", listing.appearances],
     ["Page views", listing.views],
-    ["Unique visitors", listing.visitors],
+    ["Visitors", listing.visitors],
     ["Inquiries", listing.inquiries],
   ];
 
@@ -695,22 +687,17 @@ function moneyOutPages(
 
   sectionTitle(cursor, "MONEY OUT", "Where the money went", monthOnly(report.period.month));
   const spent = out.rows.filter((row) => !row.cashTo).length;
+  const spentFigure = { label: "Spent", sub: plural(spent, "expense"), value: rupees(out.out) };
   if (details) {
     const received = details.received.reduce((sum, row) => sum + row.amount, 0);
     figureRow(cursor, [
-      { label: "Received", sub: `${details.received.length} payments came in`, value: rupees(received) },
-      { label: "Spent", sub: "Expenses this month", value: rupees(out.out) },
-      { label: "Net", sub: "Received less spent", value: signedRupees(received - out.out) },
+      { label: "Received", sub: plural(details.received.length, "payment"), value: rupees(received) },
+      spentFigure,
+      { label: "Left", sub: "Received less spent", value: signedRupees(received - out.out) },
     ]);
-    cursor.down(SPACE.line);
+  } else {
+    figureRow(cursor, [spentFigure]);
   }
-  figureRow(cursor, [
-    details
-      ? { label: "Expenses", sub: "Recorded this month", value: count(spent) }
-      : { label: "Spent", sub: plural(spent, "expense"), value: rupees(out.out) },
-    { label: "With wardens", sub: "Cash they still hold", value: rupees(withStaff) },
-    { label: "Owed to wardens", sub: "Paid from their pocket", value: rupees(owed) },
-  ]);
   cursor.down(SPACE.line);
 
   if (out.byCategory.length > 0) {
@@ -733,9 +720,14 @@ function moneyOutPages(
   }
 
   if (out.staff.length > 0) {
-    if (cursor.top - (out.staff.length + 3) * ROW < FLOOR) cursor = page();
+    if (cursor.top - (out.staff.length + 7) * ROW < FLOOR) cursor = page();
 
     sectionTitle(cursor, "STAFF CASH", "Each warden's cash box");
+    figureRow(cursor, [
+      { label: "With wardens", sub: "Cash they still hold", value: rupees(withStaff) },
+      { label: "Owed to wardens", sub: "Paid from their pocket", value: rupees(owed) },
+    ]);
+    cursor.down(SPACE.tight);
     table(
       cursor,
       [
@@ -788,14 +780,20 @@ function moneyOutPages(
     if (cursor.top - 5 * ROW < FLOOR) cursor = page();
 
     if (title) {
-      sectionTitle(cursor, "EVERY EXPENSE", "Line by line", "Cash to a warden is not counted as spent");
+      sectionTitle(cursor, "EVERY EXPENSE", "Every expense", "Cash to a warden is not counted as spent");
       title = false;
     }
 
     const fits = Math.max(1, Math.floor((cursor.top - FLOOR) / ROW) - 1);
 
-    table(cursor, columns, lines.slice(start, start + fits));
-    start += fits;
+    let end = Math.min(start + fits, lines.length);
+    const rest = lines.length - end;
+
+    // Never one or two lines alone on the last page.
+    if (rest > 0 && rest < 3 && end - start > 3) end -= 3 - rest;
+
+    table(cursor, columns, lines.slice(start, end));
+    start = end;
   }
 
   return pages;
@@ -804,14 +802,15 @@ function moneyOutPages(
 export async function renderPerformanceReportPdf(
   report: PerformanceReport,
   details?: PerformanceDetails,
+  brand?: DocumentBrand | null,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  const ink: Ink = await loadInk(pdf);
+  const ink: Ink = await loadInk(pdf, brand);
   const hostelName = sanitize(report.hostelName).trim() || "Your hostel";
   const generatedAt = new Date(report.generatedAt);
-  const note = sanitize(`${PLATFORM_NAME} - generated ${documentInstant(generatedAt)} from live records`);
+  const note = sanitize(`${PLATFORM_NAME} - made ${formatHostelDateTime(generatedAt)} from live records`);
 
-  pdf.setTitle(`${hostelName} - ${periodName(report.period.month)} performance report`);
+  pdf.setTitle(`${hostelName} - ${periodName(report.period.month)} monthly report`);
   pdf.setCreator(PLATFORM_NAME);
 
   const first = new Cursor(pdf.addPage([PAGE.width, PAGE.height]), ink);
@@ -819,13 +818,15 @@ export async function renderPerformanceReportPdf(
   masthead(first, report, hostelName);
   moneyPage(first, report);
 
-  const second = new Cursor(pdf.addPage([PAGE.width, PAGE.height]), ink);
-
-  runningHeader(second, report, hostelName);
-  peoplePage(second, report);
-
+  // The money and who still owes first, then where it went, then the people.
+  if (details) moneyDetailPages(pdf, ink, report, hostelName, details);
   moneyOutPages(pdf, ink, report, hostelName, details);
-  if (details) detailPages(pdf, ink, report, hostelName, details);
+
+  const people = new Cursor(pdf.addPage([PAGE.width, PAGE.height]), ink);
+
+  runningHeader(people, report, hostelName);
+  peoplePage(people, report);
+  if (details) peopleDetailPages(pdf, ink, report, hostelName, details);
 
   const pages = pdf.getPages();
   pages.forEach((page, index) => {
@@ -838,77 +839,11 @@ export async function renderPerformanceReportPdf(
   return pdf.save();
 }
 
-/**
- * The people and bills behind the figures: who paid and who still owes, every
- * payment that came in, who checked in and out, every room type, and what is
- * still open.
- */
-function detailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, hostelName: string, x: PerformanceDetails) {
+/** The people behind the money: who still owes, before anything else, then every bill and every payment that came in. */
+function moneyDetailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, hostelName: string, x: PerformanceDetails) {
   const month = monthOnly(report.period.month);
-  const year = report.period.month.split("-")[0] ?? "";
-  const day = (date: Date | string | null) => (date ? shortDay(new Date(date), year) : "-");
+  const day = (date: Date | string | null) => (date ? shortDay(new Date(date), report.period.month.split("-")[0] ?? "") : "-");
   const f = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), ink, MARGIN.left, sanitize(`${hostelName} - ${periodName(report.period.month)}`), "", true);
-
-  f.section(`Rent for ${month} by resident`);
-  if (x.rent.length === 0) {
-    f.note(`No bills for ${month}.`);
-  } else {
-    const t = f.openTable(
-      { label: "Resident", weight: 112 },
-      { label: "Room", weight: 112 },
-      { label: "Billed", right: true, weight: 62 },
-      { label: "Paid", right: true, weight: 62 },
-      { label: "Still owed", right: true, weight: 62 },
-      { label: "Last paid", weight: 81 },
-    );
-    let billed = 0;
-    let paid = 0;
-    for (const row of x.rent) {
-      billed += row.billed;
-      paid += row.paid;
-      const last = row.paidOn ? `${day(row.paidOn)}${row.method ? `, ${methodLabel(row.method)}` : ""}` : "-";
-      t.row(sanitize(row.name), sanitize(row.room), rupees(row.billed), rupees(row.paid), rupees(Math.max(row.billed - row.paid, 0)), last);
-    }
-    t.total(plural(x.rent.length, "resident"), "", rupees(billed), rupees(paid), rupees(Math.max(billed - paid, 0)), "");
-  }
-
-  f.section(`Money received in ${month}`);
-  if (x.received.length === 0) {
-    f.note(`No payments came in during ${month}.`);
-  } else {
-    f.note(`Every payment that came in during ${month}, whichever month's bill it paid.`);
-    const t = f.openTable(
-      { label: "Date (BS)", weight: 52 },
-      { label: "Resident", weight: 100 },
-      { label: "Room", weight: 100 },
-      { label: "Method", weight: 46 },
-      { label: "Receipt", weight: 118 },
-      { label: "Amount", right: true, weight: 62 },
-    );
-    let total = 0;
-    const byMethod = new Map<string, { amount: number; count: number }>();
-    for (const row of x.received) {
-      total += row.amount;
-      t.row(day(row.at), sanitize(row.name), sanitize(row.room), methodLabel(row.method), sanitize(row.receipt), rupees(row.amount));
-      const label = methodLabel(row.method);
-      const tally = byMethod.get(label) ?? { amount: 0, count: 0 };
-      tally.amount += row.amount;
-      tally.count += 1;
-      byMethod.set(label, tally);
-    }
-    t.total("Total", plural(x.received.length, "payment"), "", "", "", rupees(total));
-    f.section("Received by method");
-    const mt = f.openTable(
-      { label: "Method", weight: 3 },
-      { label: "Payments", right: true, weight: 1.5 },
-      { label: "Amount", right: true, weight: 2 },
-      { label: "Share", right: true, weight: 1.2 },
-    );
-    for (const [label, tally] of [...byMethod.entries()].sort((a, b) => b[1].amount - a[1].amount)) {
-      mt.row(label, count(tally.count), rupees(tally.amount), total > 0 ? `${Math.round((tally.amount / total) * 100)}%` : "-");
-    }
-    mt.total("Total", count(x.received.length), rupees(total), "");
-  }
 
   f.section("Still owed, all months");
   if (x.owing.length === 0) {
@@ -930,6 +865,77 @@ function detailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, host
     }
     t.total(plural(x.owing.length, "resident"), "", String(bills), "", rupees(owed));
   }
+
+  f.section(`Rent for ${month} by resident`);
+  if (x.rent.length === 0) {
+    f.note(`No bills for ${month}.`);
+  } else {
+    const t = f.openTable(
+      { label: "Resident", weight: 108 },
+      { label: "Room", weight: 107 },
+      { label: "Billed", right: true, weight: 62 },
+      { label: "Paid", right: true, weight: 62 },
+      { label: "Still owed", right: true, weight: 62 },
+      { label: "Last paid", weight: 90 },
+    );
+    let billed = 0;
+    let paid = 0;
+    for (const row of x.rent) {
+      billed += row.billed;
+      paid += row.paid;
+      const last = row.paidOn ? `${day(row.paidOn)}${row.method ? `, ${methodLabel(row.method)}` : ""}` : "-";
+      t.row(sanitize(row.name), sanitize(row.room), rupees(row.billed), rupees(row.paid), owedCell(row.billed - row.paid), last);
+    }
+    t.total(plural(x.rent.length, "resident"), "", rupees(billed), rupees(paid), rupees(Math.max(billed - paid, 0)), "");
+  }
+
+  f.section(`Money received in ${month}`);
+  if (x.received.length === 0) {
+    f.note(`No payments came in during ${month}.`);
+  } else {
+    let total = 0;
+    const byMethod = new Map<string, { amount: number; count: number }>();
+    for (const row of x.received) {
+      total += row.amount;
+      const label = methodLabel(row.method);
+      const tally = byMethod.get(label) ?? { amount: 0, count: 0 };
+      tally.amount += row.amount;
+      tally.count += 1;
+      byMethod.set(label, tally);
+    }
+    const mt = f.openTable(
+      { label: "Method", weight: 3 },
+      { label: "Payments", right: true, weight: 1.5 },
+      { label: "Amount", right: true, weight: 2 },
+      { label: "Share", right: true, weight: 1.2 },
+    );
+    for (const [label, tally] of [...byMethod.entries()].sort((a, b) => b[1].amount - a[1].amount)) {
+      mt.row(label, count(tally.count), rupees(tally.amount), total > 0 ? `${Math.round((tally.amount / total) * 100)}%` : "-");
+    }
+    mt.total("Total", count(x.received.length), rupees(total), "");
+    f.section(`Every payment in ${month}`);
+    f.note("Whichever month's bill it paid.");
+    const t = f.openTable(
+      { label: "Date (BS)", weight: 50 },
+      { label: "Resident", weight: 122 },
+      { label: "Room", weight: 68 },
+      { label: "Method", weight: 46 },
+      { label: "Receipt", weight: 132 },
+      { label: "Amount", right: true, weight: 62 },
+    );
+    // The room's number alone; the rent list above names its type.
+    for (const row of x.received) {
+      t.row(day(row.at), sanitize(row.name), sanitize(row.room.split(", ")[0] ?? ""), methodLabel(row.method), sanitize(row.receipt), rupees(row.amount));
+    }
+    t.total("Total", plural(x.received.length, "payment"), "", "", "", rupees(total));
+  }
+}
+
+/** Who checked in and out, every room type, and what is still open. */
+function peopleDetailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, hostelName: string, x: PerformanceDetails) {
+  const month = monthOnly(report.period.month);
+  const day = (date: Date | string | null) => (date ? shortDay(new Date(date), report.period.month.split("-")[0] ?? "") : "-");
+  const f = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), ink, MARGIN.left, sanitize(`${hostelName} - ${periodName(report.period.month)}`), "", true);
 
   const moves = (title: string, empty: string, rows: PerformanceDetails["movedIn"]) => {
     f.section(title);
@@ -954,9 +960,9 @@ function detailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, host
       { label: "Room type", weight: 3 },
       { label: "Rooms", right: true, weight: 1 },
       { label: "Beds", right: true, weight: 1 },
-      { label: "Occupied", right: true, weight: 1.2 },
-      { label: "Free", right: true, weight: 1 },
-      { label: "Occupancy", right: true, weight: 1.3 },
+      { label: "Full", right: true, weight: 1.2 },
+      { label: "Empty", right: true, weight: 1 },
+      { label: "Full %", right: true, weight: 1.3 },
     );
     const sum = { beds: 0, free: 0, occupied: 0, rooms: 0 };
     for (const row of x.rooms) {
@@ -964,7 +970,7 @@ function detailPages(pdf: PDFDocument, ink: Ink, report: PerformanceReport, host
       sum.beds += row.beds;
       sum.occupied += row.occupied;
       sum.free += row.free;
-      const cells = [human(row.type), count(row.rooms), count(row.beds), count(row.occupied), count(row.free), rate(row.occupied, row.beds)];
+      const cells = [sanitize(roomTypeLabel(row.type) || "Unknown"), count(row.rooms), count(row.beds), count(row.occupied), count(row.free), rate(row.occupied, row.beds)];
       t.row(...(multi ? [sanitize(row.hostel), ...cells] : cells));
     }
     const total = [count(sum.rooms), count(sum.beds), count(sum.occupied), count(sum.free), rate(sum.occupied, sum.beds)];

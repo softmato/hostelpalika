@@ -457,22 +457,30 @@ export async function getOrCreateSubscription(
   // A branch has no subscription of its own: its main hostel's is the one.
   const objectId = await billingHostelId(hostelId);
 
-  const existing = await HostelSubscriptionModel.findOne({
-    hostelId: objectId,
-  }).lean<SubscriptionRecord | null>();
+  const find = () =>
+    HostelSubscriptionModel.findOne({ hostelId: objectId }).lean<SubscriptionRecord | null>();
+  const existing = await find();
 
   if (existing) {
     return existing;
   }
 
-  const created = await HostelSubscriptionModel.create({
-    agentId: seed.agentId ?? null,
-    hostelId: objectId,
-    source: seed.source ?? "PUBLIC",
-    status: "PENDING_SELECTION",
-  });
+  try {
+    const created = await HostelSubscriptionModel.create({
+      agentId: seed.agentId ?? null,
+      hostelId: objectId,
+      source: seed.source ?? "PUBLIC",
+      status: "PENDING_SELECTION",
+    });
 
-  return created.toObject() as SubscriptionRecord;
+    return created.toObject() as SubscriptionRecord;
+  } catch (error) {
+    // A second tap made it a moment ago (MV-17).
+    const made = (error as { code?: number }).code === 11000 ? await find() : null;
+
+    if (!made) throw error;
+    return made;
+  }
 }
 
 /**

@@ -2,6 +2,7 @@ package export
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
+	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 )
 
@@ -22,6 +24,24 @@ type Report struct {
 	Period         string
 	// Head is the hostel's letterhead (pdf.HeadFor); nil keeps the platform look.
 	Head *pdf.Letterhead
+	// Tiles are the headline figures above the PDF's table; Total its last row.
+	Tiles []pdf.Field
+	Total map[string]any
+}
+
+// pdfCell is a cell as a person reads it.
+func pdfCell(c Column, v any) string {
+	if c.Count {
+		switch n := v.(type) {
+		case int:
+			return money.GroupIN(int64(n))
+		case int64:
+			return money.GroupIN(n)
+		case float64:
+			return money.GroupIN(int64(math.Round(n)))
+		}
+	}
+	return CellText(v)
 }
 
 const (
@@ -74,7 +94,7 @@ func RenderPDF(r Report, scopeName string, at time.Time) ([]byte, error) {
 	for i, row := range r.Rows {
 		cells := make([]string, len(r.Columns))
 		for j, col := range r.Columns {
-			cells[j] = clean(CellText(row[col.Key]))
+			cells[j] = clean(pdfCell(col, row[col.Key]))
 		}
 		rows[i] = cells
 	}
@@ -84,7 +104,7 @@ func RenderPDF(r Report, scopeName string, at time.Time) ([]byte, error) {
 		filled, allNumbers := 0, true
 		widest := d.Width(label, pdf.Bold, bodySize)
 		for i, row := range rows {
-			if row[j] != "" {
+			if row[j] != "" && row[j] != "—" {
 				filled++
 				allNumbers = allNumbers && numericCell.MatchString(row[j])
 			}
@@ -104,14 +124,23 @@ func RenderPDF(r Report, scopeName string, at time.Time) ([]byte, error) {
 			heading += " — " + r.Period
 		}
 		f := pdf.NewForm(d, margin, "Report", heading)
-		f.Note("Made " + bs.FormatHostelDateTime(at, "") + " · " + strconv.Itoa(len(rows)) + " " + noun)
-		f.Gap(6)
+		f.Gap(-10)
+		f.Note("Made " + bs.FormatHostelDateTime(at, ""))
+		f.Gap(10)
+		f.Tiles(r.Tiles...)
 		t := f.Table(cols...)
 		if len(rows) == 0 {
 			f.Note("Nothing to report for this period.")
 		}
 		for _, row := range rows {
 			t.Row(row...)
+		}
+		if r.Total != nil && len(rows) > 1 {
+			cells := make([]string, len(r.Columns))
+			for j, col := range r.Columns {
+				cells[j] = pdfCell(col, r.Total[col.Key])
+			}
+			t.Total(cells...)
 		}
 		f.Finish("Snapshot of " + r.Head.Name + "'s figures at the time it was made. Issued by HostelPalika on behalf of " + r.Head.Name + ".")
 		return d.Bytes()

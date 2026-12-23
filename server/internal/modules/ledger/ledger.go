@@ -334,6 +334,16 @@ func (e *Engine) SettleEvent(ctx context.Context, eventID bson.ObjectID, o Settl
 		}
 		out.Event = event
 		if event.InvoiceID != nil {
+			if err := e.followCancelledBill(ctx, event); err != nil {
+				return err
+			}
+			if event.InvoiceID == nil && event.Direction == "CREDIT" && event.ResidentID != nil {
+				if err := e.creditOverpayment(ctx, event, event.Amount, at); err != nil {
+					return err
+				}
+			}
+		}
+		if event.InvoiceID != nil {
 			if out.Balance, err = e.RecomputeInvoiceBalance(ctx, *event.InvoiceID); err != nil {
 				return err
 			}
@@ -353,6 +363,40 @@ func (e *Engine) SettleEvent(ctx context.Context, eventID bson.ObjectID, o Settl
 	}
 	e.afterSettle(ctx, &out, o.Principal)
 	return &out, nil
+}
+
+// followCancelledBill moves a payment off a bill cancelled while the payment waited: to
+// the bill that replaced it, or to no bill at all, which the caller turns into credit.
+// Left there, the money counted nowhere and the new bill still asked for it (MV-5).
+// The bill it was sent for stays on the event as rawPayload.cancelledInvoiceId.
+func (e *Engine) followCancelledBill(ctx context.Context, ev *Event) error {
+	live := ev.InvoiceID
+	for live != nil {
+		var inv struct {
+			Status    string         `bson:"status"`
+			AmendedTo *bson.ObjectID `bson:"amendedToId"`
+		}
+		err := e.DB.Collection("invoices").FindOne(ctx, bson.D{{Key: "_id", Value: *live}}, options.FindOne().SetProjection(bson.D{{Key: "status", Value: 1}, {Key: "amendedToId", Value: 1}})).Decode(&inv)
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return finance.Err("INVOICE_NOT_FOUND", "Invoice was not found.")
+		}
+		if err != nil {
+			return err
+		}
+		if inv.Status != "VOID" {
+			break
+		}
+		live = inv.AmendedTo
+	}
+	if live == ev.InvoiceID {
+		return nil
+	}
+	if _, err := e.DB.Collection("paymentevents").UpdateOne(ctx, bson.D{{Key: "_id", Value: ev.ID}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "invoiceId", Value: idOrNil(live)}, {Key: "rawPayload.cancelledInvoiceId", Value: ev.InvoiceID.Hex()}}}}); err != nil {
+		return err
+	}
+	ev.InvoiceID = live
+	return nil
 }
 
 // afterSettle runs once the money is committed: audit, staff and resident notices,

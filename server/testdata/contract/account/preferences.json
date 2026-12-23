@@ -66,12 +66,12 @@
           "formErrors": [],
           "fieldErrors": {
             "mutedTopics": [
-              "Invalid option: expected one of \"RENT_REMINDERS\"|\"NOTICES\"|\"COMPLAINT_UPDATES\"|\"PAYMENT_SUMMARY\"|\"COMPLAINT_ALERTS\"|\"ATTENDANCE_ALERTS\""
+              "Invalid option: expected one of \"RENT_REMINDERS\"|\"NOTICES\"|\"COMPLAINT_UPDATES\"|\"PAYMENT_SUMMARY\"|\"COMPLAINT_ALERTS\"|\"ATTENDANCE_ALERTS\"|\"KYC_REMINDERS\""
             ]
           },
           "issues": [
             {
-              "message": "Invalid option: expected one of \"RENT_REMINDERS\"|\"NOTICES\"|\"COMPLAINT_UPDATES\"|\"PAYMENT_SUMMARY\"|\"COMPLAINT_ALERTS\"|\"ATTENDANCE_ALERTS\"",
+              "message": "Invalid option: expected one of \"RENT_REMINDERS\"|\"NOTICES\"|\"COMPLAINT_UPDATES\"|\"PAYMENT_SUMMARY\"|\"COMPLAINT_ALERTS\"|\"ATTENDANCE_ALERTS\"|\"KYC_REMINDERS\"",
               "path": "mutedTopics.0"
             }
           ]

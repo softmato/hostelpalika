@@ -380,7 +380,7 @@ export async function createMoveOutChecklist(
     );
   }
 
-  await Promise.all([
+  const [, movedOut] = await Promise.all([
     // One refund row per move-out: settling the deposit later updates it
     // rather than adding a second refund beside the first.
     DepositRefundModel.updateOne(
@@ -398,14 +398,14 @@ export async function createMoveOutChecklist(
       { upsert: true },
     ),
     ResidentModel.updateOne(
-      { _id: resident._id },
+      { _id: resident._id, status: { $ne: "MOVED_OUT" } },
       // The notice (E5) is done with once they are out.
       { $set: { leavingOn: null, status: "MOVED_OUT", updatedBy: principal.userId } },
     ),
   ]);
   // Moving out hands the bed back to that room type's vacancy count — once.
   // Settling the deposit of somebody already gone must not free a second bed.
-  if (resident.status !== "MOVED_OUT") {
+  if (movedOut.matchedCount > 0) {
     await releaseBedForRoomType(resident.hostelId, resident.roomType);
     await releaseResidentAccount(resident.userId, resident.hostelId);
   }

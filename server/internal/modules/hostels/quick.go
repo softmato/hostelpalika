@@ -24,6 +24,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
@@ -168,39 +169,10 @@ func (q *Quick) quickRegister(ctx context.Context, in quickIn, userID string) (o
 			return nil, hostelErr(http.StatusConflict, "PHONE_IN_USE", in.phone+" is already on another HostelPalika account. Use a different phone number.")
 		}
 	}
-	// A retry after a half-finished attempt picks the same hostel up.
-	var hostel struct {
-		ID   bson.ObjectID `bson:"_id"`
-		Name string        `bson:"name"`
-		Slug string        `bson:"slug"`
-	}
-	err = hostels.FindOne(ctx, bson.D{{Key: "kyc.required", Value: true}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "ownerId", Value: user.ID}},
-		options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "slug", Value: 1}})).Decode(&hostel)
-	existing := err == nil
-	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, err
-	}
-	if !existing && !in.confirmDifferent {
-		if err := q.refuseListedLookalike(ctx, in.hostelName); err != nil {
-			return nil, err
-		}
-	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
-	if !existing {
-		slug, err := UniqueSlug(ctx, q.DB, in.hostelName, "")
-		if err != nil {
-			return nil, err
-		}
-		hostel.ID, hostel.Name, hostel.Slug = bson.NewObjectID(), in.hostelName, slug
-		doc := NewHostelDoc(hostel.ID, bson.D{
-			{Key: "name", Value: in.hostelName}, {Key: "slug", Value: slug}, {Key: "ownerId", Value: user.ID},
-			{Key: "contact", Value: bson.D{{Key: "phone", Value: in.phone}, {Key: "email", Value: user.Email}}},
-			{Key: "status", Value: "DRAFT"}, {Key: "verificationStatus", Value: "UNVERIFIED"}, {Key: "createdBy", Value: user.ID}, {Key: "updatedBy", Value: user.ID},
-			{Key: "kyc", Value: bson.D{{Key: "required", Value: true}, {Key: "status", Value: "DRAFT"}}},
-		}, now)
-		if _, err := hostels.InsertOne(ctx, doc); err != nil {
-			return nil, err
-		}
+	hostel, existing, err := q.draftHostel(ctx, in, user.ID, user.Email, now)
+	if err != nil {
+		return nil, err
 	}
 	sub, err := billing.GetOrCreateSubscription(ctx, q.DB, hostel.ID, "PUBLIC", nil)
 	if err != nil {
@@ -274,6 +246,52 @@ func (q *Quick) quickRegister(ctx context.Context, in quickIn, userID string) (o
 }
 
 // tellOwner is notifyHostelOwnerOf: a failure is swallowed.
+type draft struct {
+	ID   bson.ObjectID `bson:"_id"`
+	Name string        `bson:"name"`
+	Slug string        `bson:"slug"`
+}
+
+// draftHostel is the owner's one draft: the hostel a half-finished attempt or a second
+// tap already made, or a new one. Writing the owner's own row first makes two taps at
+// once wait for each other, so the second finds the first one's hostel (MV-17). It has
+// to be a real change: Mongo skips a write that alters nothing, and nobody waits.
+func (q *Quick) draftHostel(ctx context.Context, in quickIn, owner bson.ObjectID, mail string, now time.Time) (hostel draft, existing bool, err error) {
+	hostels := q.DB.Collection("hostels")
+	err = appmongo.InTx(ctx, q.DB, func(ctx context.Context) error {
+		hostel, existing = draft{}, false
+		if _, err := q.DB.Collection("users").UpdateOne(ctx, bson.D{{Key: "_id", Value: owner}}, bson.D{{Key: "$inc", Value: bson.D{{Key: "__v", Value: 1}}}}); err != nil {
+			return err
+		}
+		err := hostels.FindOne(ctx, bson.D{{Key: "kyc.required", Value: true}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}, {Key: "ownerId", Value: owner}},
+			options.FindOne().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "slug", Value: 1}})).Decode(&hostel)
+		if existing = err == nil; existing {
+			return nil
+		}
+		if !errors.Is(err, mongo.ErrNoDocuments) {
+			return err
+		}
+		if !in.confirmDifferent {
+			if err := q.refuseListedLookalike(ctx, in.hostelName); err != nil {
+				return err
+			}
+		}
+		slug, err := UniqueSlug(ctx, q.DB, in.hostelName, "")
+		if err != nil {
+			return err
+		}
+		hostel = draft{bson.NewObjectID(), in.hostelName, slug}
+		_, err = hostels.InsertOne(ctx, NewHostelDoc(hostel.ID, bson.D{
+			{Key: "name", Value: in.hostelName}, {Key: "slug", Value: slug}, {Key: "ownerId", Value: owner},
+			{Key: "contact", Value: bson.D{{Key: "phone", Value: in.phone}, {Key: "email", Value: mail}}},
+			{Key: "status", Value: "DRAFT"}, {Key: "verificationStatus", Value: "UNVERIFIED"}, {Key: "createdBy", Value: owner}, {Key: "updatedBy", Value: owner},
+			{Key: "kyc", Value: bson.D{{Key: "required", Value: true}, {Key: "status", Value: "DRAFT"}}},
+		}, now))
+		return err
+	})
+	return hostel, existing, err
+}
+
 func (q *Quick) tellOwner(ctx context.Context, userID, hostelID bson.ObjectID, actionURL, body, title, kind string) {
 	_, _ = q.Notify.CreateInApp(ctx, notifications.Input{ActionURL: actionURL, Body: body, Category: "GENERAL",
 		Data: ordered.Map{{Key: "hostelId", Value: hostelID.Hex()}, {Key: "type", Value: kind}}, HostelID: hostelID.Hex(), Priority: "HIGH", Title: title, UserID: userID.Hex()})

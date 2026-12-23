@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 /** Send the form. No account needed — it is the paper form, on their phone. */
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
-    const limited = rateLimitPublicForm(request, { limit: 8, namespace: "admission-form-send" });
+    const limited = rateLimitPublicForm(request, { limit: 30, namespace: "admission-form-send" });
 
     if (limited) return limited;
 

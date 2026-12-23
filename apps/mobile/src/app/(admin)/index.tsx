@@ -22,7 +22,6 @@ import {
 } from "@/components/admin-home";
 import { useIsOverall } from "@/components/hostel-switcher";
 import { KycCard } from "@/components/manage/kyc-card";
-import { TrialWelcome } from "@/components/trial-welcome";
 import { Badge } from "@/components/ui/badge";
 import { REALTIME_TOPIC } from "@/constants/topics";
 import { listHostelBookings } from "@/lib/admin-bookings-api";
@@ -413,7 +412,6 @@ function BranchAdminHomeScreen() {
 
         <View className="gap-6 px-5 pt-6">
           <KycCard />
-          <TrialWelcome />
 
           {/*
             Floor & room is on and somebody has no room yet — usually residents

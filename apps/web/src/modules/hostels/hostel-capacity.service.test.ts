@@ -23,20 +23,41 @@ import {
 
 const hostelId = new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0f4");
 
+type Row = { roomType: string; vacantBeds: number };
+type Match = { $gt?: number; $not?: { $gte: number } };
+
+let rows: Row[] = [];
+
+/** One hostel, read and moved the way Mongo does it: match a row, then `$inc` that row. */
 function withConfigurations(roomConfigurations: unknown[]) {
-  capacityMocks.hostelFindOne.mockReturnValue({
-    select: vi.fn().mockReturnValue({
-      lean: vi.fn().mockResolvedValue({ roomConfigurations }),
-    }),
-  });
+  rows = structuredClone(roomConfigurations) as Row[];
+  capacityMocks.hostelFindOne.mockImplementation(() => ({
+    select: () => ({ lean: async () => ({ roomConfigurations: structuredClone(rows) }) }),
+  }));
+  capacityMocks.hostelUpdateOne.mockImplementation(
+    async (
+      filter: { roomConfigurations?: { $elemMatch: { roomType: string; vacantBeds: Match } } },
+      update: { $inc?: Record<string, number>; $set?: { roomConfigurations?: Row[] } },
+    ) => {
+      if (update.$set?.roomConfigurations) rows = update.$set.roomConfigurations;
+      if (!update.$inc) return { matchedCount: 1 };
+
+      const { roomType, vacantBeds: want } = filter.roomConfigurations!.$elemMatch;
+      const row = rows.find(
+        (each) =>
+          each.roomType === roomType &&
+          (want.$gt === undefined || each.vacantBeds > want.$gt) &&
+          (want.$not === undefined || each.vacantBeds < want.$not.$gte),
+      );
+      if (row) row.vacantBeds += update.$inc["roomConfigurations.$.vacantBeds"]!;
+
+      return { matchedCount: row ? 1 : 0 };
+    },
+  );
 }
 
-/** The roomConfigurations array as it was written back to the hostel. */
-function writtenConfigurations() {
-  const lastCall = capacityMocks.hostelUpdateOne.mock.calls.at(-1)!;
-
-  return lastCall[1].$set.roomConfigurations;
-}
+/** The roomConfigurations array as the hostel holds it now. */
+const writtenConfigurations = () => rows;
 
 describe("hostel capacity counts", () => {
   beforeEach(() => {
@@ -84,6 +105,19 @@ describe("hostel capacity counts", () => {
         totalRooms: 3,
         vacantBeds: 5,
       });
+    });
+
+    // MV-11: both read "1 free", and both used to get it.
+    it("gives the last bed to one of two people claiming it at once", async () => {
+      withConfigurations([{ bedsPerRoom: 2, rooms: 1, roomType: "Two Sharing", vacantBeds: 1 }]);
+
+      const claims = await Promise.allSettled([
+        claimBedForRoomType(hostelId, "Two Sharing"),
+        claimBedForRoomType(hostelId, "Two Sharing"),
+      ]);
+
+      expect(claims.map((claim) => claim.status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(writtenConfigurations()).toEqual([expect.objectContaining({ vacantBeds: 0 })]);
     });
 
     it("refuses when the room type has no vacancy left", async () => {

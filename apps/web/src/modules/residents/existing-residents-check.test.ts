@@ -187,7 +187,8 @@ describe("problems, in plain words", () => {
     const result = checkExistingResidents(
       [
         row({ email: "ram@example.com" }),
-        row({ email: "RAM@example.com", fullName: "Hari Thapa", id: "r2" }),
+        // The same number, written the other way (MV-10).
+        row({ email: "RAM@example.com", fullName: "Hari Thapa", id: "r2", phone: "+977 984-1234567" }),
       ],
       context(),
     );

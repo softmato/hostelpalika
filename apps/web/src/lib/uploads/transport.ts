@@ -1,4 +1,4 @@
-import { apiUrl } from "@/lib/api-url";
+import { apiUrl, workspaceSlug } from "@/lib/api-url";
 import { refreshSession } from "@/lib/auth-refresh";
 import { browserApi } from "@/lib/browser-api";
 import type { FileAssetKind } from "@/lib/file-asset-kinds";
@@ -81,6 +81,10 @@ export function sendWithProgress(options: XhrOptions) {
     for (const [name, value] of Object.entries(options.headers ?? {})) {
       xhr.setRequestHeader(name, value);
     }
+
+    // Our API only: a presigned storage URL refuses a header it was not signed for.
+    const slug = options.url.startsWith("/api/") ? workspaceSlug() : null;
+    if (slug) xhr.setRequestHeader("x-hostel-id", decodeURIComponent(slug));
 
     const onAbort = () => xhr.abort();
     options.signal?.addEventListener("abort", onAbort, { once: true });

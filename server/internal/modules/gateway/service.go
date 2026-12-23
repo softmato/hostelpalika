@@ -455,7 +455,12 @@ func (s *Service) notify(ctx context.Context, in *intentRow, amount int64, settl
 		Period *string `bson:"period"`
 		Total  int64   `bson:"totalAmount"`
 	}
-	if err := s.DB.Collection("invoices").FindOne(ctx, bson.D{{Key: "_id", Value: in.InvoiceID}}).Decode(&inv); err != nil {
+	invoice := settled.Event.InvoiceID // not in.InvoiceID: that bill may have been changed since
+	if invoice == nil {
+		s.Ledger.NotifyClaimReviewed(ctx, ledger.ClaimReview{HostelID: in.HostelID, ResidentID: in.ResidentID, Kind: "verified", Receipt: settled.Receipt, Verified: amount})
+		return
+	}
+	if err := s.DB.Collection("invoices").FindOne(ctx, bson.D{{Key: "_id", Value: *invoice}}).Decode(&inv); err != nil {
 		slog.WarnContext(ctx, "gateway_payment_notification_failed", "intentId", in.ID.Hex(), "message", err.Error())
 		return
 	}
@@ -463,8 +468,7 @@ func (s *Service) notify(ctx context.Context, in *intentRow, amount int64, settl
 	if settled.Balance != nil {
 		paid = settled.Balance.SettledAmount
 	}
-	invoice := in.InvoiceID
-	s.Ledger.NotifyClaimReviewed(ctx, ledger.ClaimReview{HostelID: in.HostelID, ResidentID: in.ResidentID, InvoiceID: &invoice, Kind: "verified", Period: inv.Period,
+	s.Ledger.NotifyClaimReviewed(ctx, ledger.ClaimReview{HostelID: in.HostelID, ResidentID: in.ResidentID, InvoiceID: invoice, Kind: "verified", Period: inv.Period,
 		Receipt: settled.Receipt, Remaining: max(inv.Total-paid, 0), Verified: amount})
 }
 

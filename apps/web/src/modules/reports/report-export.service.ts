@@ -1,7 +1,8 @@
 import { Types } from "mongoose";
 import type { z } from "zod";
 
-import { addBsMonths, bsPeriodBounds, currentBsPeriod } from "@hostel/shared/calendar/bs";
+import { addBsMonths, bsPeriodBounds, bsPeriodOf, currentBsPeriod, formatBsPeriod } from "@hostel/shared/calendar/bs";
+import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
@@ -226,8 +227,9 @@ export async function buildHostelAdminReportExport(
   const window = exportWindow(input.months);
 
   if (input.report === "residents") {
-    // Resident count over time — grouped by move-in month, never per person.
-    const rows = await ResidentModel.aggregate<{ _id: string; count: number }>([
+    // Resident count over time — never per person. By day here, by Nepali month
+    // below: Mongo only knows the English ones.
+    const days = await ResidentModel.aggregate<{ _id: Date | null; count: number }>([
       {
         $match: {
           ...scope,
@@ -236,10 +238,7 @@ export async function buildHostelAdminReportExport(
         },
       },
       {
-        $group: {
-          _id: { $dateToString: { date: "$moveInDate", format: "%Y-%m" } },
-          count: { $sum: 1 },
-        },
+        $group: { _id: "$moveInDate", count: { $sum: 1 } },
       },
       { $sort: { _id: 1 } },
       { $limit: EXPORT_ROW_CAP },
@@ -247,12 +246,12 @@ export async function buildHostelAdminReportExport(
 
     return {
       columns: [
-        { key: "month", label: "Check-in month" },
-        { key: "count", label: "Residents" },
+        { key: "month", label: "Month" },
+        { count: true, key: "count", label: "Residents checked in" },
       ],
       filenamePrefix: "residents-over-time",
       period: window.label,
-      rows: rows.map((row) => ({ count: row.count, month: row._id ?? "Unknown" })),
+      rows: checkInMonths(days),
     };
   }
 
@@ -264,18 +263,20 @@ export async function buildHostelAdminReportExport(
     return {
       columns: [
         { key: "month", label: "Month" },
-        { key: "payments", label: "Payment records" },
-        { key: "dueAmount", label: "Billed (NPR)" },
-        { key: "paidAmount", label: "Collected (NPR)" },
-        { key: "collectionRatePercent", label: "Collection rate (%)" },
+        { count: true, key: "payments", label: "Bills" },
+        { count: true, key: "dueAmount", label: "Billed (Rs)" },
+        { count: true, key: "paidAmount", label: "Collected (Rs)" },
+        { count: true, key: "leftAmount", label: "Still owed (Rs)" },
+        { key: "collectionRatePercent", label: "Collected (%)" },
       ],
       filenamePrefix: "payment-collection",
       period: window.label,
       rows: rows.map((row) => ({
-        collectionRatePercent:
-          row.dueAmount > 0 ? ((row.paidAmount / row.dueAmount) * 100).toFixed(1) : "0.0",
+        collectionRatePercent: shareText(row.paidAmount, row.dueAmount),
         dueAmount: row.dueAmount,
-        month: row.period,
+        leftAmount: Math.max(row.dueAmount - row.paidAmount, 0),
+        // Admission fees and deposits are bills of no month.
+        month: row.period ? monthName(row.period) : "One-off charges",
         paidAmount: row.paidAmount,
         payments: row.invoiceCount,
       })),
@@ -315,8 +316,8 @@ export async function buildHostelAdminReportExport(
       columns: [
         { key: "category", label: "Category" },
         { key: "status", label: "Status" },
-        { key: "count", label: "Complaints" },
-        { key: "avgResolutionDays", label: "Avg resolution (days)" },
+        { count: true, key: "count", label: "Complaints" },
+        { key: "avgResolutionDays", label: "Days to fix (average)" },
       ],
       filenamePrefix: "complaint-resolution",
       period: window.label,
@@ -324,9 +325,9 @@ export async function buildHostelAdminReportExport(
         avgResolutionDays: row.avgResolutionMs
           ? (row.avgResolutionMs / 86_400_000).toFixed(1)
           : "—",
-        category: row._id.category ?? "UNKNOWN",
+        category: words(row._id.category),
         count: row.count,
-        status: row._id.status ?? "UNKNOWN",
+        status: words(row._id.status),
       })),
     };
   }
@@ -349,13 +350,15 @@ export async function buildHostelAdminReportExport(
 
   return {
     columns: [
-      { key: "hostel", label: "Hostel" },
+      ...(hostels.length > 1 ? [{ key: "hostel", label: "Hostel" }] : []),
       { key: "roomType", label: "Room type" },
-      { key: "totalBeds", label: "Total beds" },
-      { key: "occupiedBeds", label: "Occupied beds" },
-      { key: "occupancyRatePercent", label: "Occupancy rate (%)" },
+      { count: true, key: "totalBeds", label: "Beds" },
+      { count: true, key: "occupiedBeds", label: "Full" },
+      { count: true, key: "emptyBeds", label: "Empty" },
+      { key: "occupancyRatePercent", label: "Full (%)" },
     ],
     filenamePrefix: "room-occupancy",
+    period: "Today",
     rows: hostels.flatMap((hostel) =>
       (hostel.roomConfigurations ?? []).map((config) => {
         // Beds are not documents; each room type carries rooms × bedsPerRoom
@@ -364,14 +367,46 @@ export async function buildHostelAdminReportExport(
         const occupiedBeds = Math.max(totalBeds - (config.vacantBeds ?? 0), 0);
 
         return {
+          emptyBeds: Math.max(totalBeds - occupiedBeds, 0),
           hostel: hostel.name,
-          occupancyRatePercent:
-            totalBeds > 0 ? ((occupiedBeds / totalBeds) * 100).toFixed(1) : "0.0",
+          occupancyRatePercent: shareText(occupiedBeds, totalBeds),
           occupiedBeds,
-          roomType: config.roomType ?? "Unknown",
+          roomType: roomTypeLabel(config.roomType) || "Unknown",
           totalBeds,
         };
       }),
     ),
   };
+}
+
+/** `2083-05` reads "Bhadra 2083". */
+function monthName(period: string) {
+  return formatBsPeriod(period).replace(/ BS$/, "") || period;
+}
+
+/** A stored code as words: IN_PROGRESS reads "In progress". */
+function words(code: string | null | undefined) {
+  const text = (code ?? "unknown").replaceAll("_", " ").toLowerCase();
+
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Part of whole as a percent with one decimal; "0.0" of nothing. */
+function shareText(part: number, whole: number) {
+  return whole > 0 ? ((part / whole) * 100).toFixed(1) : "0.0";
+}
+
+/** Check-in days, oldest first, folded into Nepali months. */
+export function checkInMonths(days: Array<{ _id: Date | null; count: number }>) {
+  const rows: Array<{ count: number; month: string }> = [];
+
+  for (const day of days) {
+    const month = day._id ? monthName(bsPeriodOf(day._id)) : "Unknown";
+    const last = rows.at(-1);
+
+    if (last?.month === month) last.count += day.count;
+    else rows.push({ count: day.count, month });
+  }
+
+  return rows;
 }

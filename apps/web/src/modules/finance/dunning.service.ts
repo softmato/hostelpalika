@@ -347,7 +347,8 @@ export async function runPaymentReminders(now = new Date()): Promise<PaymentRemi
             stage: invoice.dunning?.stage ?? "NONE",
           });
 
-          if (!action) {
+          // Nothing to pay, nothing to say (MV-6).
+          if (!action || (settledByInvoice.get(invoice._id.toString()) ?? 0) >= invoice.totalAmount) {
             continue;
           }
 

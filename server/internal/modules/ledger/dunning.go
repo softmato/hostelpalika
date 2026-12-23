@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
@@ -197,17 +198,15 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 			}
 
 			var planned []dunningItem
+			late := bson.A{}
 			for _, inv := range batch {
 				res, ok := byID[inv.Resident]
-				if !ok {
+				if !ok || settled[inv.ID] >= inv.Total { // nothing to pay, nothing to say (MV-6)
 					continue
 				}
 				untilDue := bs.DaysBetween(now, inv.DueDate)
 				if untilDue < 0 && inv.Status != "OVERDUE" {
-					if _, err := invoices.UpdateOne(ctx, bson.D{{Key: "_id", Value: inv.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "OVERDUE"}, {Key: "updatedAt", Value: now.UTC().Truncate(time.Millisecond)}}}}); err != nil {
-						return err
-					}
-					markedOverdue++
+					late = append(late, inv.ID)
 				}
 				chases, since, stage := 0, -1, stageNone
 				if d := inv.Dunning; d != nil {
@@ -224,6 +223,15 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 					continue
 				}
 				planned = append(planned, dunningItem{action: *a, inv: inv, outstanding: max(inv.Total-settled[inv.ID], 0), res: res})
+			}
+			if len(late) > 0 {
+				// Only what is still open: a payment may have landed since the read.
+				res, err := invoices.UpdateMany(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: late}}}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}},
+					bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "OVERDUE"}, {Key: "updatedAt", Value: now.UTC().Truncate(time.Millisecond)}}}})
+				if err != nil {
+					return err
+				}
+				markedOverdue += int(res.ModifiedCount)
 			}
 			for _, it := range planned {
 				if _, ok := hostelNames[it.inv.HostelID]; !ok {
@@ -263,6 +271,7 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 				e.Mail.NotifyBatch(ctx, mails)
 			}
 
+			var stages []mongo.WriteModel
 			for i, it := range planned {
 				if !delivered[i] {
 					rec.Count("errors", 1)
@@ -281,9 +290,7 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 				if it.action.Kind == "chase" {
 					upd = append(upd, bson.E{Key: "$inc", Value: bson.D{{Key: "dunning.chaseCount", Value: 1}}})
 				}
-				if _, err := invoices.UpdateOne(ctx, bson.D{{Key: "_id", Value: it.inv.ID}}, upd); err != nil {
-					return err
-				}
+				stages = append(stages, mongo.NewUpdateOneModel().SetFilter(bson.D{{Key: "_id", Value: it.inv.ID}}).SetUpdate(upd))
 				switch it.action.Kind {
 				case "reminder":
 					reminded++
@@ -307,6 +314,16 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 				default:
 					stopped++
 					rec.Count("stopped", 1)
+				}
+			}
+			if len(stages) > 0 {
+				// They are told by now, so it is written down whatever the job's clock says:
+				// a stage lost here is the same mail again tomorrow (MV-8).
+				wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+				_, err := invoices.BulkWrite(wctx, stages, options.BulkWrite().SetOrdered(false))
+				cancel()
+				if err != nil {
+					return err
 				}
 			}
 			if len(batch) < dunningBatch {

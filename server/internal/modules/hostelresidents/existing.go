@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -19,6 +20,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/residents"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
@@ -417,11 +419,22 @@ func (s *Service) assertNotAdding(l *storedList) error {
 	return nil
 }
 
-// writeRows is writeRows: replace the open list's rows with what build returns.
+var errListMoved = existingErr("Somebody else changed this list just now. Open it again.", "EXISTING_RESIDENTS_BUSY", http.StatusConflict)
+
+// writeRows is writeRows: replace the open list's rows with what build returns, built
+// again from the newer rows when somebody else saved in between.
 func (s *Service) writeRows(ctx context.Context, hostel bson.ObjectID, p *authz.Principal, build func(current []storedRow) []any) error {
 	if _, err := s.loadListHostel(ctx, hostel); err != nil {
 		return err
 	}
+	err := error(errListMoved)
+	for try := 0; try < 3 && errors.Is(err, errListMoved); try++ {
+		err = s.writeRowsOnce(ctx, hostel, p, build)
+	}
+	return err
+}
+
+func (s *Service) writeRowsOnce(ctx context.Context, hostel bson.ObjectID, p *authz.Principal, build func(current []storedRow) []any) error {
 	list, err := s.openList(ctx, hostel)
 	if err != nil {
 		return err
@@ -440,7 +453,12 @@ func (s *Service) writeRows(ctx context.Context, hostel bson.ObjectID, p *authz.
 	by, at := bsonUser(p), now()
 	coll := s.DB.Collection("existingresidentlists")
 	if list != nil {
-		_, err := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: list.ID}, {Key: "status", Value: "OPEN"}}, bson.D{{Key: "$set", Value: bson.D{{Key: "rows", Value: next}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: at}}}})
+		// Only over the rows this save was built on: a colleague's save, or an "Add all"
+		// that began meanwhile, was overwritten and lost which rows were in (MV-7).
+		res, err := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: list.ID}, {Key: "status", Value: "OPEN"}, {Key: "addingSince", Value: list.AddingSince}, {Key: "updatedAt", Value: list.UpdatedAt}}, bson.D{{Key: "$set", Value: bson.D{{Key: "rows", Value: next}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: at}}}})
+		if err == nil && res.MatchedCount == 0 {
+			return errListMoved
+		}
 		return err
 	}
 	_, err = coll.InsertOne(ctx, bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "createdBy", Value: by}, {Key: "hostelId", Value: hostel}, {Key: "rows", Value: next}, {Key: "status", Value: "OPEN"}, {Key: "updatedBy", Value: by},
@@ -665,6 +683,48 @@ func (s *Service) Template(ctx context.Context, hostel bson.ObjectID) ([]byte, s
 	return body, slug + "-existing-residents.xlsx", err
 }
 
+// linkOrphans finishes a run that died between saving a resident and marking their
+// row: left alone, the row answered "phone already used" on every later try (MV-2).
+func (s *Service) linkOrphans(ctx context.Context, hostel bson.ObjectID, list *storedList) ([]bson.ObjectID, error) {
+	rowOf := map[string]int{}
+	taken := bson.A{}
+	for i, r := range list.Rows {
+		if r.ResidentID == nil {
+			rowOf[r.Phone] = i
+		} else {
+			taken = append(taken, *r.ResidentID)
+		}
+	}
+	if len(rowOf) == 0 {
+		return nil, nil
+	}
+	cur, err := s.DB.Collection("residents").Find(ctx, bson.D{{Key: "existingListId", Value: list.ID}, {Key: "_id", Value: bson.D{{Key: "$nin", Value: taken}}}, {Key: "hostelId", Value: hostel}, {Key: "isDeleted", Value: false}},
+		options.Find().SetProjection(bson.D{{Key: "phone", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var found []struct {
+		ID    bson.ObjectID `bson:"_id"`
+		Phone string        `bson:"phone"`
+	}
+	if err := cur.All(ctx, &found); err != nil {
+		return nil, err
+	}
+	var out []bson.ObjectID
+	for _, f := range found {
+		i, ok := rowOf[f.Phone]
+		if !ok {
+			continue
+		}
+		if _, err := s.DB.Collection("existingresidentlists").UpdateOne(ctx, bson.D{{Key: "_id", Value: list.ID}, {Key: "rows._id", Value: list.Rows[i].ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "rows.$.residentId", Value: f.ID}}}}); err != nil {
+			return nil, err
+		}
+		list.Rows[i].ResidentID = &f.ID
+		out = append(out, f.ID)
+	}
+	return out, nil
+}
+
 // AddAll is addExistingResidents; onlyRow limits it to one row of the list.
 // AddAll adds the open list, or only onlyRow. terms, with onlyRow, are the staff's
 // Check-screen money for that one person (FormTerms).
@@ -698,6 +758,21 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		}
 	}()
 	res = AddResult{Problems: []addedProblem{}}
+	type addedNow struct {
+		rent     *int64
+		resident bson.ObjectID
+	}
+	var added []addedNow
+	if onlyRow == "" {
+		orphans, lerr := s.linkOrphans(ctx, hostel, &list)
+		if err = lerr; err != nil {
+			return res, nil, err
+		}
+		for _, id := range orphans {
+			added = append(added, addedNow{resident: id})
+			res.Added++
+		}
+	}
 	var rows []residents.ListRow
 	billFromByRow := map[string]time.Time{}
 	for _, r := range list.Rows {
@@ -753,15 +828,16 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 	for _, r := range list.Rows {
 		lines[r.ID.Hex()] = r
 	}
-	type addedNow struct {
-		rent     *int64
-		resident bson.ObjectID
-	}
-	var added []addedNow
-	for _, row := range rows {
-		if row.ResidentID != "" {
-			residentIDs[row.ID], _ = bson.ObjectIDFromHex(row.ResidentID)
-			continue
+	// Several at a time: one by one, eight trips over the border each, a hostel of 200
+	// outlasted every deadline (MV-3). Results are kept in the list's order.
+	var mu sync.Mutex
+	var linkErr error
+	// So are the people: ids and times are given out first, or the roll shuffles.
+	news, refused, ids := make([]*addedNow, len(rows)), make([]*addedProblem, len(rows)), make([]bson.ObjectID, len(rows))
+	var work []func()
+	addRow := func(i int, row residents.ListRow) {
+		if ctx.Err() != nil {
+			return
 		}
 		var checked residents.CheckedRow
 		for _, c := range check.Rows {
@@ -779,8 +855,8 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		}
 		first, last := residents.SplitName(row.FullName)
 		if err2 := s.Cap.Claim(ctx, hostel, room.RoomType); err2 != nil {
-			res.Problems = append(res.Problems, addedProblem{Message: err2.Error(), Name: row.FullName})
-			continue
+			refused[i] = &addedProblem{Message: err2.Error(), Name: row.FullName}
+			return
 		}
 		if strings.EqualFold(row.Email, residents.DemoResidentEmail) {
 			if err2 := s.removeDemoResident(ctx, p); err2 != nil {
@@ -799,7 +875,7 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 		if kind == "" {
 			kind = "STUDENT"
 		}
-		id := bson.NewObjectID()
+		id, made := ids[i], at.Add(time.Duration(i)*time.Millisecond)
 		doc := bson.D{{Key: "_id", Value: id}, {Key: "admissionFee", Value: nil}, {Key: "bedType", Value: nilIfEmpty(finance.NormalizeBedType(room.RoomType))}, {Key: "createdBy", Value: bsonUser(p)},
 			// The whole deposit agreed: what is still due is billed below.
 			{Key: "depositAmount", Value: float64(row.DepositPaid + row.DepositDue)}}
@@ -838,23 +914,25 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 			bson.E{Key: "detailsData", Value: details}, bson.E{Key: "photoAssetId", Value: photo}, bson.E{Key: "admissionFormId", Value: nil}, bson.E{Key: "stayEndsAt", Value: nil}, bson.E{Key: "moveOutDate", Value: nil},
 			bson.E{Key: "lastMonthCharge", Value: nil}, bson.E{Key: "leavingOn", Value: nil}, bson.E{Key: "leavingReason", Value: nil}, bson.E{Key: "leavingNoticeAt", Value: nil},
 			bson.E{Key: "accountLinkDeclinedAt", Value: nil}, bson.E{Key: "accountLinkDeclinedBy", Value: nil}, bson.E{Key: "isDemoData", Value: false},
-			bson.E{Key: "createdAt", Value: now()}, bson.E{Key: "updatedAt", Value: now()}, bson.E{Key: "__v", Value: 0})
+			bson.E{Key: "createdAt", Value: made}, bson.E{Key: "updatedAt", Value: made}, bson.E{Key: "__v", Value: 0})
 		if _, err2 := s.DB.Collection("residents").InsertOne(ctx, doc); err2 != nil {
-			nonFatal(ctx, s.Cap.Release(ctx, hostel, room.RoomType))
+			nonFatal(ctx, s.Cap.Release(context.WithoutCancel(ctx), hostel, room.RoomType))
 			msg := err2.Error()
 			if mongo.IsDuplicateKeyError(err2) {
 				msg = "Phone or email is already used in this hostel."
 			}
-			res.Problems = append(res.Problems, addedProblem{Message: msg, Name: row.FullName})
-			continue
+			refused[i] = &addedProblem{Message: msg, Name: row.FullName}
+			return
 		}
 		rowID, _ := bson.ObjectIDFromHex(row.ID)
-		if _, err2 := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: list.ID}, {Key: "rows._id", Value: rowID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "rows.$.residentId", Value: id}}}}); err2 != nil {
-			return res, nil, err2
+		_, err2 := coll.UpdateOne(context.WithoutCancel(ctx), bson.D{{Key: "_id", Value: list.ID}, {Key: "rows._id", Value: rowID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "rows.$.residentId", Value: id}}}})
+		mu.Lock()
+		if err2 != nil {
+			linkErr = err2
 		}
 		residentIDs[row.ID] = id
-		added = append(added, addedNow{rent: checked.Rent, resident: id})
-		res.Added++
+		mu.Unlock()
+		news[i] = &addedNow{rent: checked.Rent, resident: id}
 		nonFatal(ctx, s.auditResident(ctx, p, hostel, id, "RESIDENT_CREATED", bson.D{{Key: "existingListId", Value: list.ID.Hex()}, {Key: "roomType", Value: room.RoomType}, {Key: "source", Value: "EXISTING_RESIDENTS"}}))
 		if terms != nil && terms.RentOverride != nil {
 			std := 0.0
@@ -867,6 +945,27 @@ func (s *Service) AddAll(ctx context.Context, hostel bson.ObjectID, p *authz.Pri
 			nonFatal(ctx, s.saveDocuments(ctx, id, hostel, []formUpload{{FileAssetID: *line.IDDocumentAssetID, Kind: "APPLICANT_ID"}}, bsonUser(p)))
 		}
 		nonFatal(ctx, s.saveContacts(ctx, hostel, id, s.openDetails(line.DetailsData)))
+	}
+	for i, row := range rows {
+		if row.ResidentID != "" {
+			residentIDs[row.ID], _ = bson.ObjectIDFromHex(row.ResidentID)
+			continue
+		}
+		ids[i] = bson.NewObjectID()
+		work = append(work, func() { addRow(i, row) })
+	}
+	background.Parallel(ctx, work...)
+	for i := range rows {
+		if news[i] != nil {
+			added = append(added, *news[i])
+			res.Added++
+		}
+		if refused[i] != nil {
+			res.Problems = append(res.Problems, *refused[i])
+		}
+	}
+	if err = errors.Join(linkErr, ctx.Err()); err != nil {
+		return res, nil, err
 	}
 	period := currentPeriod()
 	bounds, _ := bs.PeriodBounds(period)
@@ -1144,9 +1243,17 @@ func (s *Service) notifyAdded(ctx context.Context, added []addedResident, billsR
 	}
 	name := s.hostelName(ctx, hostel)
 	counts := map[string]int{}
-	for _, a := range added {
-		counts[s.tellOne(ctx, a, hostel, name, p)]++
+	var mu sync.Mutex
+	tell := make([]func(), len(added))
+	for i, a := range added {
+		tell[i] = func() {
+			how := s.tellOne(ctx, a, hostel, name, p)
+			mu.Lock()
+			counts[how]++
+			mu.Unlock()
+		}
 	}
+	background.Parallel(ctx, tell...)
 	staff, err := residents.HostelStaffUserIDs(ctx, s.DB, hostel, false)
 	if err != nil {
 		slog.WarnContext(ctx, "Existing residents: staff summary failed", "error", err)

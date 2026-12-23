@@ -64,6 +64,11 @@ type Service struct {
 // rerr is ResidentServiceError.
 func rerr(msg, code string, status int) *httpx.Error { return httpx.NewError(status, code, msg, nil) }
 
+// errChanged: somebody else changed this resident between the read and the write.
+func errChanged() error {
+	return rerr("This resident was just changed by someone else. Open them again.", "RESIDENT_CHANGED", http.StatusConflict)
+}
+
 var errNotFound = func() error { return rerr("Resident was not found.", "RESIDENT_NOT_FOUND", http.StatusNotFound) }
 
 func objectID(v, label string) (bson.ObjectID, error) {

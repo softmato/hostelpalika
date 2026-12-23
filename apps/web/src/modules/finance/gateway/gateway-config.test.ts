@@ -20,11 +20,15 @@ const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
   confirmPin: vi.fn(),
   describeSecret: vi.fn(),
+  hostelFind: vi.fn(),
   notifyChanged: vi.fn(),
+  profileFind: vi.fn(),
   profileFindOne: vi.fn(),
   profileUpdateOne: vi.fn(),
   putSecret: vi.fn(),
+  readSecret: vi.fn(),
   secretDeleteMany: vi.fn(),
+  testLogin: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
@@ -40,8 +44,15 @@ vi.mock("@/modules/finance/gateway/secret-store", async () => {
     ...actual,
     describeSecret: mocks.describeSecret,
     putSecret: mocks.putSecret,
+    readSecret: mocks.readSecret,
   };
 });
+vi.mock("@/lib/transaction", () => ({ inTransaction: (fn: () => unknown) => fn() }));
+vi.mock("@/modules/finance/gateway/fonepay.provider", async () => ({
+  ...(await vi.importActual<object>("@/modules/finance/gateway/fonepay.provider")),
+  testFonepayLogin: mocks.testLogin,
+}));
+vi.mock("@hostel/db/models/Hostel", () => ({ HostelModel: { find: mocks.hostelFind } }));
 vi.mock("@hostel/db/models/EncryptedSecret", () => ({
   EncryptedSecretModel: { deleteMany: mocks.secretDeleteMany },
 }));
@@ -53,6 +64,7 @@ vi.mock("@hostel/db/models/HostelPaymentProfile", async () => {
   return {
     ...actual,
     HostelPaymentProfileModel: {
+      find: mocks.profileFind,
       findOne: mocks.profileFindOne,
       updateOne: mocks.profileUpdateOne,
     },
@@ -72,7 +84,7 @@ const principal = {
 const SECRET = "esewa_live_9f3c1a7e2b8d4056";
 
 function chain<T>(value: T) {
-  return { lean: vi.fn().mockResolvedValue(value), select: vi.fn().mockReturnThis() };
+  return { lean: vi.fn().mockResolvedValue(value), select: vi.fn().mockReturnThis(), sort: vi.fn().mockReturnThis() };
 }
 
 /** No secret stored, which is where every hostel starts. */
@@ -82,6 +94,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NODE_ENV", "development");
   mocks.profileFindOne.mockReturnValue(chain(null));
+  mocks.profileFind.mockReturnValue(chain([]));
+  mocks.hostelFind.mockReturnValue(chain([]));
   mocks.profileUpdateOne.mockResolvedValue({ matchedCount: 0, modifiedCount: 0 });
   mocks.describeSecret.mockResolvedValue(noSecret);
   mocks.putSecret.mockResolvedValue({ fingerprint: "abc123def456" });
@@ -476,5 +490,96 @@ describe("Fonepay setup", () => {
     await expect(
       saveGatewayConfig(hostelId, { ...fonepay, enabled: true, pin: undefined, merchantCode: undefined }, principal),
     ).rejects.toThrow("Fonepay username");
+  });
+});
+
+describe("one Fonepay for several branches", () => {
+  const main = new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0c1");
+  const owner = { ...principal, allHostelIds: [hostelId.toString(), main.toString()] } as ApiPrincipal;
+  const live = { enabledAt: new Date(), merchantCode: "T1", mode: "LIVE", provider: "FONEPAY", publicKey: "PUB" };
+  const input = { accountKind: "MERCHANT" as const, mode: "SANDBOX" as const, provider: "FONEPAY" as const };
+  const stored: Record<string, unknown> = {};
+
+  beforeEach(() => {
+    for (const key of Object.keys(stored)) delete stored[key];
+    stored[main.toString()] = live;
+    mocks.profileFindOne.mockImplementation(({ hostelId: id }: { hostelId: unknown }) =>
+      chain(stored[String(id)] ? { gateways: [stored[String(id)]] } : null),
+    );
+    mocks.readSecret.mockImplementation(async (id: unknown, _provider: unknown, purpose: string) =>
+      String(id) === main.toString() ? `main ${purpose}` : null,
+    );
+  });
+
+  it("copies the terminal, key and login after Fonepay accepts them", async () => {
+    await saveGatewayConfig(hostelId, { ...input, pin: "1234", useFrom: main.toString() }, owner);
+
+    expect(mocks.testLogin).toHaveBeenCalledWith(expect.objectContaining({ merchantCode: "T1" }));
+    expect(mocks.putSecret.mock.calls.map(([call]) => [String(call.hostelId), call.purpose, call.plaintext])).toEqual(
+      ["GATEWAY_SECRET", "GATEWAY_USERNAME", "GATEWAY_PASSWORD"].map((purpose) => [
+        hostelId.toString(),
+        purpose,
+        `main ${purpose}`,
+      ]),
+    );
+    expect(mocks.profileUpdateOne.mock.calls[0]![1].$set).toMatchObject({
+      "gateways.$.merchantCode": "T1",
+      "gateways.$.sharedFrom": main,
+    });
+    expect(mocks.notifyChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes nothing when Fonepay refuses the login", async () => {
+    mocks.testLogin.mockRejectedValueOnce(new Error("refused"));
+
+    await expect(
+      saveGatewayConfig(hostelId, { ...input, pin: "1234", useFrom: main.toString() }, owner),
+    ).rejects.toThrow("refused");
+    expect(mocks.putSecret).not.toHaveBeenCalled();
+  });
+
+  it("needs the PIN, and a hostel the owner runs", async () => {
+    await expect(saveGatewayConfig(hostelId, { ...input, useFrom: main.toString() }, owner)).rejects.toMatchObject({
+      errorCode: "LOCK_PIN_REQUIRED",
+    });
+    await expect(
+      saveGatewayConfig(hostelId, { ...input, pin: "1234", useFrom: main.toString() }, principal),
+    ).rejects.toMatchObject({ errorCode: "GATEWAY_NOT_CONFIGURED" });
+    await expect(
+      saveGatewayConfig(hostelId, { ...input, pin: "1234", useFrom: main.toString() }, { ...owner, role: Role.WARDEN }),
+    ).rejects.toMatchObject({ errorCode: "GATEWAY_NOT_CONFIGURED" });
+    expect(mocks.putSecret).not.toHaveBeenCalled();
+  });
+
+  // MV-15: the change is copied on, so rights on the source alone are not enough.
+  it("is changed or removed at the source only by someone who runs every branch using it", async () => {
+    stored[hostelId.toString()] = { ...live, sharedFrom: main };
+    mocks.profileFind.mockReturnValue(chain([{ gateways: [stored[hostelId.toString()]], hostelId }]));
+    mocks.hostelFind.mockReturnValue(chain([{ _id: hostelId, name: "Koteshwor" }]));
+
+    const warden = { ...owner, hostelIds: [main.toString()], role: Role.WARDEN };
+    const change = { ...input, enabled: false, merchantCode: "MINE", mode: "LIVE" as const, pin: "1234" };
+
+    await expect(saveGatewayConfig(main, change, warden)).rejects.toMatchObject({ errorCode: "GATEWAY_SHARED" });
+    await expect(deleteGatewayConfig(main, "FONEPAY", warden)).rejects.toMatchObject({ errorCode: "GATEWAY_SHARED" });
+    expect(mocks.profileUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.putSecret).not.toHaveBeenCalled();
+  });
+
+  it("is edited only at the source, which carries a switch-off along", async () => {
+    stored[hostelId.toString()] = { ...live, sharedFrom: main };
+    await expect(saveGatewayConfig(hostelId, { ...input, enabled: false }, owner)).rejects.toMatchObject({
+      errorCode: "GATEWAY_SHARED",
+    });
+
+    mocks.profileFind.mockReturnValue(chain([{ gateways: [stored[hostelId.toString()]], hostelId }]));
+    mocks.profileUpdateOne.mockImplementation(async ({ hostelId: id }: { hostelId: unknown }, update: { $set: Record<string, unknown> }) => {
+      const row = stored[String(id)] as Record<string, unknown>;
+      stored[String(id)] = { ...row, enabledAt: update.$set["gateways.$.enabledAt"] };
+      return { matchedCount: 1 };
+    });
+    await saveGatewayConfig(main, { ...input, enabled: false, mode: "LIVE" }, owner);
+
+    expect(stored[hostelId.toString()]).toMatchObject({ enabledAt: null });
   });
 });

@@ -1,12 +1,12 @@
 import { useManagedHostel } from "@/components/kyc/use-managed-hostel";
 import { bedsLabel, bedsOfType, ROOM_TYPE_OPTIONS, roomTypeLabel } from "@hostel/constants/room-types";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { BedFields, type Beds, bedsToSave, guessBeds } from "@/components/manage/bed-fields";
+import { useKycText } from "@/components/kyc/kyc-lang";
 import { useKycDraft } from "@/components/manage/kyc-draft";
 import { Glyph, type GlyphName } from "@/components/ui/glyph";
 import { Sheet } from "@/components/ui/sheet";
-import { PHOTO_LIMITS, PhotoStrip, targetKey, useHostelPhotoActions } from "@/components/manage/hostel-photos";
 import { StepSection } from "@/components/step-flow";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
@@ -33,14 +33,15 @@ const FEE_FIELDS = [
 type FeeField = (typeof FEE_FIELDS)[number]["field"];
 
 /**
- * Room type setup: pick the types, then each one's rent and photos, and the
- * joining fees once for the hostel. Beds start from the type's name and a tap changes them; how many
- * rooms is the next step's. A type is added or removed at once (like photos);
+ * Room type setup: pick the types, then each one's rent, and the joining fees
+ * once for the hostel. Photos are the next step's, so this one is only money. Beds start from the type's name and a tap changes them; how many
+ * rooms is asked after approval. A type is added or removed at once;
  * the prices are the step's draft and go to the rate card through the
  * wizard's save.
  */
 export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) {
   const { colors } = useAppTheme();
+  const t = useKycText();
   const hostel = useManagedHostel();
   const feeQuery = adminQuery.feeSchedules();
   const fees = useResource<FeeScheduleData>(feeQuery.load, { cacheKey: feeQuery.key, topics: feeQuery.topics });
@@ -51,13 +52,9 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
   // Beds typed for the new type, over our guess; and the added type whose beds are open.
   const [ownBeds, setOwnBeds] = useState<Partial<Beds>>({});
   const [bedsFor, setBedsFor] = useState<{ beds: Beds; roomType: string } | null>(null);
-  const { refresh } = hostel;
-  const reread = useCallback(async () => {
-    await Promise.all([refresh(), onSaved()]);
-  }, [onSaved, refresh]);
-  const { addPhotos, removePhoto, uploadingFor } = useHostelPhotoActions({ hostelName: hostel.data?.name, refresh: reread });
+  // The plain types first; the "attached bathroom" ones behind More.
+  const [more, setMore] = useState(false);
   const types = hostel.data?.roomConfigurations ?? [];
-  const photos = hostel.data?.photos ?? [];
   const card = fees.data?.schedules.find((item) => item.standing === "upcoming") ?? fees.data?.schedules.find((item) => item.standing === "current");
   const savedRent = (roomType: string) => card?.rates.find((item) => (item.roomType ?? "").toLowerCase() === roomType.toLowerCase())?.monthlyAmount;
   const rentOf = (roomType: string) => rents[roomType] ?? String(savedRent(roomType) ?? "");
@@ -84,7 +81,7 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
     } catch (error) { toastError("Not saved", readApiError(error)); return false; }
     finally { setSaving(false); }
   };
-  useKycDraft({ dirty: Object.keys(rents).length + Object.keys(feeDraft).length > 0, busy: saving || Boolean(uploadingFor), save });
+  useKycDraft({ dirty: Object.keys(rents).length + Object.keys(feeDraft).length > 0, busy: saving, save });
   const writeTypes = async (next: ManagedHostel["roomConfigurations"]) => {
     setSaving(true);
     try {
@@ -125,33 +122,31 @@ export function RatesStep({ onSaved }: { onSaved: () => Promise<void> | void }) 
   if (hostel.loading || fees.loading) return <SkeletonCard rows={3} />;
   if (hostel.error || !hostel.data) return <ErrorState message={hostel.error ?? "Could not load your room types."} onRetry={hostel.reload} />;
 
-  const unpicked = ROOM_TYPE_OPTIONS.filter((option) => !types.some((type) => type.roomType === option));
+  const unpicked = ROOM_TYPE_OPTIONS.filter((option) => (more || !option.includes(" — ")) && !types.some((type) => type.roomType === option));
 
   return <View className="gap-4">
     <View className="flex-row flex-wrap gap-2">
       {unpicked.map((option) => <Pressable accessibilityLabel={`Add ${roomTypeLabel(option)}`} accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-border px-3 active:opacity-70" disabled={saving} key={option} onPress={() => void addType(option)}><Glyph color={colors.primary} name="add" size={16} /><Text variant="label">{roomTypeLabel(option)}</Text></Pressable>)}
-      <Pressable accessibilityLabel="Add another room type" accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-dashed border-border px-3 active:opacity-70" disabled={saving} onPress={() => { setOwnBeds({}); setNaming(""); }}><Glyph color={colors.primary} name="create" size={16} /><Text variant="label">Other</Text></Pressable>
+      {more ? null : <Pressable accessibilityLabel="More room types" accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-dashed border-border px-3 active:opacity-70" onPress={() => setMore(true)}><Glyph color={colors.primary} name="chevron-down" size={16} /><Text variant="label">{t("More")}</Text></Pressable>}
+      <Pressable accessibilityLabel="Add another room type" accessibilityRole="button" className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-dashed border-border px-3 active:opacity-70" disabled={saving} onPress={() => { setOwnBeds({}); setNaming(""); }}><Glyph color={colors.primary} name="create" size={16} /><Text variant="label">{t("Other")}</Text></Pressable>
     </View>
     {types.map((type) => {
-      const target = { kind: "ROOM", roomType: type.roomType } as const;
-      const shots = photos.filter((photo) => photo.kind === "ROOM" && photo.roomType === type.roomType);
       return <Card className="gap-3" key={type.roomType}>
         <View className="flex-row items-center gap-3">
           <View className="h-10 w-10 items-center justify-center rounded-xl bg-brand-soft"><Glyph color={colors.primary} name="bed" size={20} /></View>
           <View className="flex-1"><Text variant="label">{roomTypeLabel(type.roomType)}</Text><Text variant="caption">{bedsLabel(type)}{type.unit ? "" : " a room"}</Text></View>
-          {savedRent(type.roomType) ? null : <Badge label="Not priced" tone="warning" />}
+          {Number(rentOf(type.roomType)) > 0 ? null : <Badge label={t("No price")} tone="warning" />}
           <IconButton label={`Beds in ${roomTypeLabel(type.roomType)}`} name="create" onPress={() => setBedsFor({ beds: { ...guessBeds(type.roomType), bedName: type.bedName ?? "", unit: Boolean(type.unit), ...(type.unit ? {} : { beds: String(bedsOfType(type)) }) }, roomType: type.roomType })} size="sm" />
           <IconButton label={`Remove ${roomTypeLabel(type.roomType)}`} name="trash" onPress={() => removeType(type.roomType)} size="sm" />
         </View>
-        <Input accessibilityLabel={`${roomTypeLabel(type.roomType)} rent`} keyboardType="number-pad" label="Rent / month" leading={<Glyph color={colors.mutedForeground} name="cash" size={18} />} onChangeText={(text) => setRents((current) => ({ ...current, [type.roomType]: digits(text) }))} placeholder="12000" value={rentOf(type.roomType)} />
-        <PhotoStrip busy={uploadingFor === targetKey(target)} disabled={Boolean(uploadingFor)} limit={PHOTO_LIMITS.ROOM} name={roomTypeLabel(type.roomType)} onAdd={(source) => void addPhotos(target, shots.length, source)} onRemove={removePhoto} photos={shots} />
+        <Input accessibilityLabel={`${roomTypeLabel(type.roomType)} rent`} keyboardType="number-pad" label={t("Rent / month")} leading={<Glyph color={colors.mutedForeground} name="cash" size={18} />} onChangeText={(text) => setRents((current) => ({ ...current, [type.roomType]: digits(text) }))} placeholder="12000" value={rentOf(type.roomType)} />
       </Card>;
     })}
     {types.length ? <>
-      <StepSection caption="Same for every room" title="Joining fees">
+      <StepSection title={t("Joining fees")}>
         <View className="flex-row gap-2">
           {FEE_FIELDS.map((item) => <View className="flex-1" key={item.field}>
-            <Input keyboardType="number-pad" label={item.label} leading={<Glyph color={colors.mutedForeground} name={item.icon} size={18} />} onChangeText={(text) => setFeeDraft((current) => ({ ...current, [item.field]: digits(text) }))} placeholder="0" value={feeOf(item.field)} />
+            <Input keyboardType="number-pad" label={t(item.label)} leading={<Glyph color={colors.mutedForeground} name={item.icon} size={18} />} onChangeText={(text) => setFeeDraft((current) => ({ ...current, [item.field]: digits(text) }))} placeholder="0" value={feeOf(item.field)} />
           </View>)}
         </View>
       </StepSection>

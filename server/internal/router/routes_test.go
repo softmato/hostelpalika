@@ -5,8 +5,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/contract/fixture"
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
+	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 )
 
 var (
@@ -155,6 +158,12 @@ var goOnlyAllowed = map[string]bool{
 	// The Cron tab (PHASES.md Phase 9): run history only Go's runner writes.
 	"GET /api/v1/platform/system/cron":      true,
 	"GET /api/v1/platform/system/cron/runs": true,
+	// Support sessions (modules/support) live in Go only: on the TS standby a
+	// superadmin stays a superadmin, so hostel portals simply stay closed to them.
+	"GET /api/v1/platform/support-sessions":        true,
+	"POST /api/v1/platform/support-sessions":       true,
+	"POST /api/v1/platform/support-sessions/:/end": true,
+	"GET /api/v1/hostel-admin/support-sessions":    true,
 }
 
 // TestRouteBudgetsAreRoutes: a typo in routeBudgets would silently leave a long
@@ -180,5 +189,48 @@ func TestRouteBudgetsAreRoutes(t *testing.T) {
 		if !have[path] {
 			t.Errorf("routeBudgets names %s, which no route serves", path)
 		}
+	}
+}
+
+var tsMaxDuration = regexp.MustCompile(`export const maxDuration = (\d+)`)
+
+// TestRouteBudgetsCoverTS: ten routes TS lets run past 30 s were cut off at 30 s here,
+// "Add all" among them, because nobody copied their maxDuration (MV-1).
+func TestRouteBudgetsCoverTS(t *testing.T) {
+	root := "../../../apps/web/src/app/api/v1"
+	if _, err := os.Stat(root); err != nil {
+		t.Skip("no TS routes:", err)
+	}
+	budgets := map[string]time.Duration{}
+	for path, d := range routeBudgets {
+		budgets[ginParam.ReplaceAllString(path, ":")] = d
+	}
+	param := regexp.MustCompile(`\[[^\]]+\]`)
+	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || d.Name() != "route.ts" {
+			return err
+		}
+		src, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		m := tsMaxDuration.FindSubmatch(src)
+		rel, _ := filepath.Rel(root, filepath.Dir(p))
+		path := "/api/v1/" + param.ReplaceAllString(filepath.ToSlash(rel), ":")
+		if m == nil || strings.HasPrefix(path, "/api/v1/cron/") { // the jobs carry their own
+			return nil
+		}
+		n, _ := strconv.Atoi(string(m[1]))
+		want, have := time.Duration(n)*time.Second, budgets[path]
+		if have == 0 {
+			have = httpx.DefaultDeadline
+		}
+		if have < want {
+			t.Errorf("%s may run %s in TS and only %s here", path, want, have)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

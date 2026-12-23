@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useKycText } from "@/components/kyc/kyc-lang";
 import { useKycDraft } from "@/components/manage/kyc-draft";
 import { Glyph } from "@/components/ui/glyph";
 import { isPdfReceipt, PdfPreview, readRemotePdf } from "@/components/receipt-preview";
@@ -42,12 +43,18 @@ const DOCUMENT_STATUS: Record<HostelKyc["documents"][number]["status"], { label:
   REJECTED: { label: "Add again", tone: "danger" },
 };
 
+/** Nobody is looking at a document until the KYC is sent: until then it is only "Added". */
+const documentStatus = (status: HostelKyc["documents"][number]["status"], sent: boolean) =>
+  status === "PENDING" && !sent ? { label: "Added", tone: "success" as BadgeTone } : (DOCUMENT_STATUS[status] ?? DOCUMENT_STATUS.PENDING);
+
 export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () => Promise<void> | void }) {
   const { colors } = useAppTheme();
+  const t = useKycText();
+  const sent = !data.review || data.review.status === "SUBMITTED" || data.review.status === "APPROVED";
   const [busy, setBusy] = useState("");
   useKycDraft({ dirty: false, busy: Boolean(busy), save: async () => true });
 
-  async function upload(type: string, label: string, source: "camera" | "file") {
+  async function upload(type: string, label: string, source: "camera" | "file" | "gallery") {
     let asset: PickedDocument | null = null;
 
     try {
@@ -56,8 +63,11 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
         if (!permission.granted) { toastError("Permission needed", "Allow the camera to photograph the document."); return; }
         const picked = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
         asset = picked.canceled ? null : picked.assets[0];
+      } else if (source === "gallery") {
+        const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+        asset = picked.canceled ? null : picked.assets[0];
       } else {
-        asset = await pickDocument();
+        asset = await pickDocument(["application/pdf"]);
       }
     } catch (error) {
       toastError("Could not open that", readApiError(error));
@@ -94,7 +104,7 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
         const viewable = rows.filter((row) => row.fileAssetId);
 
         return (
-          <StepSection caption={doc.caption} key={doc.type} title={doc.label}>
+          <StepSection caption={t(doc.caption)} key={doc.type} title={t(doc.label)}>
             <View className="gap-3">
               {rows.map((row, at) => (
                 <DocumentRow
@@ -113,7 +123,7 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
                     openAssetViewer(
                       viewable.map((item) => ({
                         assetId: item.fileAssetId ?? undefined,
-                        caption: DOCUMENT_STATUS[item.status]?.label,
+                        caption: documentStatus(item.status, sent).label,
                         mimeType: item.mimeType ?? undefined,
                         title: item.fileName ?? item.type,
                       })),
@@ -121,12 +131,14 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
                     )
                   }
                   row={row}
+                  sent={sent}
                 />
               ))}
               <View className="flex-row gap-2">
-                <Button className="flex-1" disabled={Boolean(busy)} icon="camera" label={busy === doc.type ? "Uploading…" : "Camera"} onPress={() => void upload(doc.type, doc.label, "camera")} variant="secondary" />
-                <Button className="flex-1" disabled={Boolean(busy)} icon="document-upload" label="Upload file" onPress={() => void upload(doc.type, doc.label, "file")} variant="ghost" />
+                <Button className="flex-1" disabled={Boolean(busy)} icon="camera" label={busy === doc.type ? "Uploading…" : t("Camera")} onPress={() => void upload(doc.type, doc.label, "camera")} variant="secondary" />
+                <Button className="flex-1" disabled={Boolean(busy)} icon="images" label={t("Gallery")} onPress={() => void upload(doc.type, doc.label, "gallery")} variant="secondary" />
               </View>
+              <Button disabled={Boolean(busy)} label={t("PDF file")} onPress={() => void upload(doc.type, doc.label, "file")} size="sm" variant="ghost" />
             </View>
           </StepSection>
         );
@@ -134,17 +146,18 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
 
       <View className="flex-row items-center gap-2">
         <Glyph color={colors.mutedForeground} name="lock-closed" size={18} />
-        <Text variant="muted">Only you and our team see these</Text>
+        <Text variant="muted">{t("Only you and our team see these")}</Text>
       </View>
     </View>
   );
 }
 
 /** One file across the whole row: the page itself, big enough to read, then where it stands. */
-function DocumentRow({ onOpen, onRemove, row }: { onOpen: () => void; onRemove?: () => void; row: HostelKyc["documents"][number] }) {
+function DocumentRow({ onOpen, onRemove, row, sent }: { onOpen: () => void; onRemove?: () => void; row: HostelKyc["documents"][number]; sent: boolean }) {
   const { colors } = useAppTheme();
+  const t = useKycText();
   const token = useAppSelector((state) => state.auth.accessToken);
-  const status = DOCUMENT_STATUS[row.status] ?? DOCUMENT_STATUS.PENDING;
+  const status = documentStatus(row.status, sent);
   const pdf = isPdfReceipt(row.mimeType ?? undefined);
   const source =
     row.fileAssetId && !pdf
@@ -177,7 +190,7 @@ function DocumentRow({ onOpen, onRemove, row }: { onOpen: () => void; onRemove?:
         </Pressable>
       )}
       <View className="flex-row items-center gap-2">
-        <Badge label={status.label} tone={status.tone} />
+        <Badge label={t(status.label)} tone={status.tone} />
         <Text className={`flex-1 ${row.status === "REJECTED" ? "text-destructive" : ""}`} numberOfLines={2} variant="caption">
           {row.status === "REJECTED" && row.rejectionReason ? row.rejectionReason : row.fileName ?? row.type}
         </Text>

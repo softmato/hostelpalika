@@ -6,12 +6,15 @@ import { Glyph } from "@/components/ui/glyph";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
+import { useGuideLang } from "@/hooks/use-guide";
 import { getHostelKyc } from "@/lib/admin-api";
+import { kycProgress } from "@/lib/kyc-order";
+import { kycText, stepsLeft } from "@hostel/constants/kyc-ne";
 
 export const KYC_CACHE_KEY = "admin:kyc";
 
 /** Progress as a ring — read before it is counted. */
-export function KycRing({ percent, size = 96 }: { percent: number; size?: number }) {
+export function KycRing({ label, percent, size = 96 }: { /** Inside the ring, over the percent: "2/6". */ label?: string; percent: number; size?: number }) {
   const { colors } = useAppTheme();
   const stroke = size / 10;
   const radius = (size - stroke) / 2;
@@ -35,7 +38,7 @@ export function KycRing({ percent, size = 96 }: { percent: number; size?: number
       </Svg>
       <View className="absolute inset-0 items-center justify-center">
         <Text className="font-bold text-foreground" style={{ fontSize: size / 4.5 }}>
-          {percent}%
+          {label ?? `${percent}%`}
         </Text>
       </View>
     </View>
@@ -53,31 +56,41 @@ export function KycCard() {
   const review = kyc.data?.review;
   const pending = Boolean(review) && review?.status !== "APPROVED";
 
-  if (!kyc.data || (!pending && kyc.data.percent >= 100)) {
-    return null;
-  }
+  const [lang] = useGuideLang();
+
+  if (!kyc.data) return null;
+
+  const { done, left, percent, total } = kycProgress(kyc.data);
+
+  if (!pending && !left) return null;
 
   const title =
     review?.status === "SUBMITTED"
       ? "KYC in review"
       : review?.status === "REJECTED"
         ? "KYC needs a change"
-        : "Complete hostel KYC";
+        : !pending
+          ? "Finish setting up"
+          : left
+            ? `KYC: ${kycText(lang, stepsLeft(left))}`
+            : "Send your KYC";
   const line =
     review?.status === "SUBMITTED"
-      ? "We check it within 24 hours. You can still edit it."
+      ? "We check it within 24 hours"
       : review?.status === "REJECTED"
         ? (review.note ?? "Fix it and submit again")
-        : "Unlock every feature";
+        : pending
+          ? "Unlock every feature"
+          : "Food, rules, rooms and more";
 
   return (
     <Pressable
-      accessibilityLabel={`${title}, ${kyc.data.percent}% done`}
+      accessibilityLabel={`${title}, ${done} of ${total} done`}
       accessibilityRole="button"
       className="flex-row items-center gap-4 rounded-3xl border border-border bg-brand-soft p-4 active:opacity-70"
       onPress={() => router.push("/manage/kyc")}
     >
-      <KycRing percent={kyc.data.percent} size={52} />
+      <KycRing label={`${done}/${total}`} percent={percent} size={52} />
       <View className="flex-1">
         <Text className="font-bold text-foreground">{title}</Text>
         <Text className="text-muted-foreground" numberOfLines={2} variant="caption">

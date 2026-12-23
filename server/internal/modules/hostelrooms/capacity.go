@@ -123,8 +123,7 @@ func (k *Capacity) Write(ctx context.Context, hostel bson.ObjectID, cs []Config)
 	if err != nil {
 		return err
 	}
-	realtime.PublishResourceChange(ctx, k.RT, k.Bump, realtime.Change{HostelIDs: []string{hostel.Hex()}, Topics: []realtime.Topic{realtime.Rooms, realtime.Residents}})
-	cache.HostelChangedOn(ctx, k.Bump, hostel.Hex()) // free beds show on the listing
+	k.changed(ctx, hostel)
 	return nil
 }
 
@@ -185,13 +184,29 @@ func (k *Capacity) Claim(ctx context.Context, hostel bson.ObjectID, roomType str
 	return k.resum(ctx, hostel)
 }
 
-// resum recomputes capacitySummary after a counter moved, and tells clients.
+// resum recomputes capacitySummary after a counter moved, and tells clients. The
+// database adds it up from its own rows: reading them and writing them back put an
+// older count over a bed somebody else had just taken (MV-11).
 func (k *Capacity) resum(ctx context.Context, hostel bson.ObjectID) error {
-	cs, err := k.Load(ctx, hostel)
+	n := func(f string) bson.D { return bson.D{{Key: "$ifNull", Value: bson.A{f, 0}}} }
+	total := func(each any) bson.D {
+		return bson.D{{Key: "$sum", Value: bson.D{{Key: "$map", Value: bson.D{{Key: "input", Value: bson.D{{Key: "$ifNull", Value: bson.A{"$roomConfigurations", bson.A{}}}}}, {Key: "as", Value: "r"}, {Key: "in", Value: each}}}}}}
+	}
+	_, err := k.DB.Collection("hostels").UpdateOne(ctx, bson.D{{Key: "_id", Value: hostel}, {Key: "isDeleted", Value: false}}, mongo.Pipeline{{{Key: "$set", Value: bson.D{
+		{Key: "capacitySummary", Value: bson.D{{Key: "totalRooms", Value: total(n("$$r.rooms"))},
+			{Key: "totalBeds", Value: total(bson.D{{Key: "$multiply", Value: bson.A{n("$$r.rooms"), bson.D{{Key: "$max", Value: bson.A{1, n("$$r.bedsPerRoom")}}}}}})},
+			{Key: "vacantBeds", Value: total(n("$$r.vacantBeds"))}}},
+		{Key: "updatedAt", Value: time.Now().UTC()}}}}})
 	if err != nil {
 		return err
 	}
-	return k.Write(ctx, hostel, cs)
+	k.changed(ctx, hostel)
+	return nil
+}
+
+func (k *Capacity) changed(ctx context.Context, hostel bson.ObjectID) {
+	realtime.PublishResourceChange(ctx, k.RT, k.Bump, realtime.Change{HostelIDs: []string{hostel.Hex()}, Topics: []realtime.Topic{realtime.Rooms, realtime.Residents}})
+	cache.HostelChangedOn(ctx, k.Bump, hostel.Hex()) // free beds show on the listing
 }
 
 // Release is releaseBedForRoomType: capped at the type's total beds, and a type
@@ -203,8 +218,13 @@ func (k *Capacity) Release(ctx context.Context, hostel bson.ObjectID, roomType s
 	}
 	for i := range cs {
 		if cs[i].RoomType() == roomType {
-			cs[i].set("vacantBeds", jsNum(math.Min(cs[i].vacant()+1, cs[i].totalBeds())))
-			return k.Write(ctx, hostel, cs)
+			// Already all free: nothing to give back.
+			if _, err := k.DB.Collection("hostels").UpdateOne(ctx, bson.D{{Key: "_id", Value: hostel}, {Key: "isDeleted", Value: false},
+				{Key: "roomConfigurations", Value: bson.D{{Key: "$elemMatch", Value: bson.D{{Key: "roomType", Value: roomType}, {Key: "vacantBeds", Value: bson.D{{Key: "$not", Value: bson.D{{Key: "$gte", Value: cs[i].totalBeds()}}}}}}}}}},
+				bson.D{{Key: "$inc", Value: bson.D{{Key: "roomConfigurations.$.vacantBeds", Value: 1}}}}); err != nil {
+				return err
+			}
+			return k.resum(ctx, hostel)
 		}
 	}
 	return nil

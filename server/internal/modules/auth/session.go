@@ -13,8 +13,10 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/residents"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	platauth "github.com/softmato/hostelpalika/server/internal/platform/auth"
+	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
+	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 )
 
 // Service holds what the auth flows read and write.
@@ -302,6 +304,19 @@ func (s *Service) Me(ctx context.Context, accessToken, activeHostel string) (*Me
 	stale := claims.Role != u.Role || !sameIDs(claims.HostelIDs, safe.HostelIDs) || claims.LockPin != (safe.HasLockPin && !via)
 	return &MeUser{PublicUser: safe, CookFingerprintLock: cook, HostelKyc: kyc, HostelSuspension: susp,
 		IsServiceProvider: sp, SessionStale: stale, ViaTemporaryCredential: via}, claims, nil
+}
+
+// inSupport answers /auth/me as the admin of the hostel a support session is
+// open in. Name, email and PIN stay the superadmin's own.
+func (s *Service) inSupport(ctx context.Context, u *MeUser, sup *authz.Support) (err error) {
+	id := sup.HostelID.Hex()
+	u.Role, u.HostelIDs, u.RedirectPath = string(authz.HostelAdmin), []string{id}, authz.LandingPath(authz.HostelAdmin)
+	u.SupportSession = &supportOut{sup.ID.Hex(), sup.AdminName, id, sup.HostelName, sup.HostelSlug, httpx.ISO(sup.ExpiresAt)}
+	if u.HostelKyc, err = hostels.KycForAccount(ctx, s.db, u.HostelIDs, id); err != nil {
+		return err
+	}
+	u.HostelSuspension, err = hostels.SuspensionForAccount(ctx, s.db, u.HostelIDs, s.now())
+	return err
 }
 
 // sameIDs: set equality, order and duplicates ignored.

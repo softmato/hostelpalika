@@ -3,6 +3,21 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Whole-system audit: a running hostel moving in] — 2026-12-23
+
+### Changed (Go and TS; findings MV-1 to MV-19 in `review_fixes_needed.md`)
+- Rate limits: a signed-in caller is counted by account, not by address. Sign-in doors 20 per 15 minutes, public uploads
+  40 a minute and 300 a day, Form QR 30, and at most 20 form bells an hour per hostel.
+- A payment for a cancelled bill settles on the bill that replaced it, else as credit; the event keeps
+  `rawPayload.cancelledInvoiceId`. A bill of Rs 0 is PAID.
+- A rejected proof frees its screenshot for the same resident (`rawPayload.rejectedEvidenceHash` keeps it from others).
+- 409 `GATEWAY_SHARED` also when a shared Fonepay is changed or removed by someone who does not run every branch using it.
+- 409 `RESIDENT_CHANGED` when a resident's status moved between the read and the write.
+- A second quick sign-up tap, or a second request for a branch of the same name and label, answers with the first draft (201).
+- Stock screens read the slips since last month plus an opening added up once a day. Run `npm --prefix apps/web run db:indexes`
+  once: new `StockEntry {groupHostelId, updatedAt}`.
+- The billing cycle closes open bills of Rs 0.
+
 ## [Personal data key rotation] — 2026-12-22
 
 ### Added (Go and TS)
@@ -11,6 +26,23 @@ these docs.
 - `ops rotate-personal-key [-apply]` (Go only): re-encrypts every value sealed under the previous key,
   wherever it is stored, and makes the lookup hashes again. Counts only without `-apply`, safe to repeat,
   never overwrites a row saved meanwhile (`RUNBOOK.md` §6).
+
+## [Support sessions] — 2026-12-22
+
+### Added (Go only; on the TS standby hostel portals stay closed to a superadmin)
+- `/platform/support-sessions` (GET, POST, POST `/:id/end`) and `GET /hostel-admin/support-sessions`: with their own PIN a superadmin works inside one hostel's portal as its admin for an hour; the hostel's admins are notified, and every write is an audit row they can read.
+
+## [One Fonepay for several branches] — 2026-12-22
+
+### Added (Go and TS)
+- `PUT /hostel-admin/finance/payment-gateways` takes `useFrom` (Fonepay only): the hostel id of another
+  of the owner's branches whose own Fonepay is live. Owner only, with the PIN, and after Fonepay accepts
+  the login. The terminal, key and login are copied, sealed again for this branch, in one transaction, and
+  marked `gateways[].sharedFrom`. The private key is never shown.
+- The source is the only place it is edited: every save there (on/off included) is copied to the branches
+  using it, and removing it there removes it from them. A sharing branch can only stop (`DELETE`); any
+  other save answers 409 `GATEWAY_SHARED`.
+- The Fonepay row of the GET has `sharing`: `from`, `sources`, `usedBy`; other providers have null.
 
 ## [Resident edit history; hostel documents under the hostel's letterhead] — 2026-12-18
 

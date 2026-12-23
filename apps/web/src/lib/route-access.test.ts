@@ -35,6 +35,7 @@ describe("route access", () => {
       "/platform/config/site",
       "/platform/config",
       "/platform/settings",
+      "/platform/support",
     ]) {
       expect(protectedRouteRuleForPath(path)?.roles).toEqual([Role.SUPERADMIN]);
     }

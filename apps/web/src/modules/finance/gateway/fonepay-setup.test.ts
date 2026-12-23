@@ -1,6 +1,6 @@
 import { createPublicKey } from "node:crypto";
 
-import { fonepayProgress, keyPasteProblem, publicKeyPem } from "@hostel/shared/utils/fonepay-setup";
+import { fonepayKeyFile, fonepayProgress, keyPasteProblem, publicKeyPem } from "@hostel/shared/utils/fonepay-setup";
 import { describe, expect, it } from "vitest";
 
 import { generateFonepayKey } from "./fonepay.provider";
@@ -15,6 +15,11 @@ describe("Fonepay setup", () => {
     const key = createPublicKey(publicKeyPem(publicKey));
 
     expect(key.export({ format: "der", type: "spki" }).toString("base64")).toBe(publicKey);
+  });
+
+  it("names the key file after its own branch", () => {
+    expect(fonepayKeyFile("sunrise-koteshwor")).toBe("fonepay-public-key-sunrise-koteshwor.pem");
+    expect(fonepayKeyFile(null)).toBe("fonepay-public-key.pem");
   });
 
   it("is ready only with the key and the whole bank login", () => {

@@ -42,7 +42,14 @@ func (r *RegistrationBilling) owned(c *gin.Context) (*authz.Principal, *owned, b
 		httpx.Fail(c, err)
 		return nil, nil, false
 	}
-	h, err := ResolveOwned(c, r.DB, c.Param("hostelId"), p.UserID)
+	id := c.Param("hostelId")
+	if p.Support != nil { // one hostel, though its owner may have more
+		if err := authz.AssertHostelScoped(p, id); err != nil {
+			httpx.Fail(c, err)
+			return nil, nil, false
+		}
+	}
+	h, err := ResolveOwned(c, r.DB, id, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return nil, nil, false
@@ -156,7 +163,7 @@ func (r *RegistrationBilling) returned(c *gin.Context) {
 	}
 	role, userID := "OWNER", ""
 	if p != nil {
-		role, userID = string(p.Role), p.UserID
+		role, userID = string(p.Role), p.OwnerUserID()
 	} else if userID, err = r.Settler.CheckoutOwner(token); err != nil {
 		httpx.Fail(c, err)
 		return

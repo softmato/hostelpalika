@@ -10,8 +10,8 @@ the code is the source of truth where they disagree.
 - It creates a **DRAFT** hostel with `kyc.required`, makes the account HOSTEL_ADMIN in
   place (no password rotation), and starts the trial. One unapproved hostel per account.
 - **No defaults for the owner's choices.** Hostel type is not set (`hostelType` absent,
-  API returns `null`); the dashboard shows "Choose hostel type", and the KYC details step
-  cannot be saved until it is picked.
+  API returns `null`); the dashboard shows "Choose hostel type", and KYC step 1 asks it.
+  The city is empty too (it used to say Kathmandu); the map pin fills it in.
 
 ## 2. The free trial
 
@@ -26,15 +26,30 @@ the code is the source of truth where they disagree.
   Reports, Bookings, Attendance, Night status, Wardens, Cooks, Push notices, Join link,
   Branches, Invite hostels. The server refuses frozen writes with 423 `KYC_REQUIRED`.
   The listing stays hidden until approval.
-- **Welcome** (once per hostel per device, web + app) + bell/push + email say the same
-  thing, from `trialTerms()` in `packages/shared/src/plans/catalog.ts`: trial end date,
-  Max included, buy or stay on Free after, KYC unlocks the locked features. The guide's
-  "Your plan at the start" chapter says the same.
+- **The KYC sheet**: the portal opens first, then a sheet dressed like "Update available":
+  "Complete KYC: N steps", one line, Later / Start. App: once per cold open; website: once
+  per browser session; both stop once the KYC is sent. The lock and notification offers wait
+  for it. The trial's terms are in the welcome bell + email and in the guide.
 
 ## 3. KYC
 
-- Required to submit: details (type, area, city), photos, rates, documents, location,
-  agreement. Submit → SUBMITTED, hostel PENDING_APPROVAL; editing stays open.
+- **Six required steps, in this order**, and until approval nothing else is on screen:
+  `details` (who lives here, one tap) → `location` (pin + area + city) → `rates` → `photos`
+  (3) → `documents` → `agreement`. The server sends them in this order and `percent` counts
+  only these six. Facilities, rooms, food, rules, payments, payout and opening balance open
+  after approval.
+- One green button at a time: "Continue: <next step>", then "Send KYC". A required step left
+  empty says what it wants; "Do it later" moves on.
+- The pin: the map opens at the phone's own position (precise), the pin can only be put down
+  zoomed in to the street, and it fills in area and city. A pin the server guessed from an
+  address is only where the map opens; it does not count.
+- English / नेपाली on every KYC screen: `packages/shared/src/constants/kyc-ne.ts`. The signed
+  agreement is the English one. Changing its text fails `hostel-agreement-ne.test.ts` until
+  the Nepali is updated too; meanwhile that section shows in English.
+- Help on every step: call us (first number in Website Config), and the KYC film.
+- Reminders until it is sent: bell + push, and email on day 1, day 3, then weekly
+  (`kycEmailDue`), each naming only the next step. Opt-out topic `KYC_REMINDERS`.
+- Submit → SUBMITTED, hostel PENDING_APPROVAL; editing stays open.
 - Approve → APPROVED, VERIFIED, PUBLISHED (listing goes live already Verified), cook
   login + owner ID card, email + push. Reject / request documents → back to DRAFT with a note.
 
@@ -58,4 +73,5 @@ carries the signed 14-day pay link (`plan-pay-link.ts`) — it pays, it never si
 
 - ☐ Device pass (adb) for the app side: Register tile, quick form, welcome sheet, frozen
   lock, KYC screen, Billing trial line, KYC ✕ exit.
-- ☐ Device + browser check of the 2026-11-18 change: no default hostel type, new trial welcome.
+- ☐ Device + browser check of the 2026-12-23 change: six steps, map pin, KYC sheet, नेपाली.
+- ☐ A lawyer reads the Nepali agreement text (`AGREEMENT_NE` in `kyc-ne.ts`).

@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
@@ -164,7 +165,7 @@ func (a *Admin) branchList(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	main, err := ResolveOwned(c, a.DB, mainID, p.UserID)
+	main, err := ResolveOwned(c, a.DB, mainID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -217,7 +218,7 @@ func (a *Admin) branchDetails(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	main, err := ResolveOwned(c, a.DB, mainID, p.UserID)
+	main, err := ResolveOwned(c, a.DB, mainID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -647,7 +648,7 @@ type requestedOut struct {
 // unlisted and KYC-locked until a superadmin approves the branch's own KYC. It
 // rides the main hostel's plan, so it has no trial of its own.
 func (a *Admin) requestBranch(c *gin.Context, mainHostelID string, in Branch, p *authz.Principal) (*requestedOut, error) {
-	owned, err := ResolveOwned(c, a.DB, mainHostelID, p.UserID)
+	owned, err := ResolveOwned(c, a.DB, mainHostelID, p.OwnerUserID())
 	if err != nil {
 		return nil, err
 	}
@@ -670,31 +671,6 @@ func (a *Admin) requestBranch(c *gin.Context, mainHostelID string, in Branch, p 
 	if main.Parent != nil {
 		return nil, branchErr(409, "BRANCH_OF_BRANCH", "This hostel is itself a branch. Add branches from the main hostel.")
 	}
-	allowance, err := a.allowance(c, main.ID)
-	if err != nil {
-		return nil, err
-	}
-	planName := "This plan"
-	if s, ok := allowance.PlanName.(string); ok {
-		planName = s
-	}
-	if allowance.Cap == 0 {
-		return nil, branchErr(409, "PLAN_HAS_NO_BRANCHES", "Branches come with the plan that includes them. "+planName+" has none.")
-	}
-	if !allowance.Active {
-		return nil, branchErr(409, "PLAN_NOT_ACTIVE", "The main hostel's plan has to be active — clear any due first.")
-	}
-	if allowance.Used >= int64(allowance.Cap) {
-		noun := "branches"
-		if allowance.Cap == 1 {
-			noun = "branch"
-		}
-		return nil, branchErr(409, "BRANCH_LIMIT_REACHED", planName+" includes "+strconv.Itoa(allowance.Cap)+" "+noun+", and you have "+strconv.Itoa(int(allowance.Used))+".")
-	}
-	slug, err := a.uniqueBranchSlug(c, in.Name, "")
-	if err != nil {
-		return nil, err
-	}
 	actor, err := httpx.OID(p.UserID, "user id")
 	if err != nil {
 		return nil, err
@@ -707,7 +683,7 @@ func (a *Admin) requestBranch(c *gin.Context, mainHostelID string, in Branch, p 
 	if main.Contact.Phone != nil {
 		contact = append(contact, bson.E{Key: "phone", Value: *main.Contact.Phone})
 	}
-	fields := bson.D{{Key: "name", Value: in.Name}, {Key: "slug", Value: slug}, {Key: "ownerId", Value: main.OwnerID}, {Key: "parentHostelId", Value: main.ID},
+	fields := bson.D{{Key: "name", Value: in.Name}, {Key: "ownerId", Value: main.OwnerID}, {Key: "parentHostelId", Value: main.ID},
 		{Key: "branchLabel", Value: in.Label}, {Key: "contact", Value: contact}, {Key: "status", Value: "DRAFT"}, {Key: "verificationStatus", Value: "UNVERIFIED"},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "kyc", Value: bson.D{{Key: "required", Value: true}, {Key: "status", Value: "DRAFT"}}}}
 	if len(main.Suspension) > 0 {
@@ -715,8 +691,8 @@ func (a *Admin) requestBranch(c *gin.Context, mainHostelID string, in Branch, p 
 		fields = append(fields, bson.E{Key: "suspension", Value: main.Suspension})
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
-	branchID := bson.NewObjectID()
-	if _, err := a.DB.Collection("hostels").InsertOne(c, NewHostelDoc(branchID, fields, now)); err != nil {
+	branchID, twin, err := a.draftBranch(c, main.ID, in, fields, now)
+	if err != nil {
 		return nil, err
 	}
 	// The owner works in the branch from now on — its KYC is done from inside it —
@@ -724,11 +700,68 @@ func (a *Admin) requestBranch(c *gin.Context, mainHostelID string, in Branch, p 
 	if _, err := a.DB.Collection("users").UpdateOne(c, bson.D{{Key: "_id", Value: main.OwnerID}}, bson.D{{Key: "$addToSet", Value: bson.D{{Key: "hostelIds", Value: branchID}}}}); err != nil {
 		return nil, err
 	}
+	out := &requestedOut{}
+	out.Branch.ID, out.Branch.Name, out.Branch.Status = branchID.Hex(), in.Name, "DRAFT"
+	if twin {
+		return out, nil
+	}
 	if err := a.Audit.Write(c, audit.Entry{Action: "HOSTEL_BRANCH_REQUESTED", ActorID: actor, EntityID: branchID.Hex(), EntityType: "Hostel", HostelID: branchID,
 		Metadata: bson.D{{Key: "mainHostelId", Value: main.ID.Hex()}}}); err != nil {
 		return nil, err
 	}
-	out := &requestedOut{}
-	out.Branch.ID, out.Branch.Name, out.Branch.Status = branchID.Hex(), in.Name, "DRAFT"
 	return out, nil
+}
+
+// draftBranch adds the branch, or hands back the draft a first tap already made: same
+// name and label, still a draft (twin). Writing the main hostel's row first makes two
+// requests at once wait for each other, so neither a twin nor one branch more than the
+// plan allows gets in between the checks and the insert (MV-17; $inc: see draftHostel).
+func (a *Admin) draftBranch(ctx context.Context, main bson.ObjectID, in Branch, fields bson.D, now time.Time) (id bson.ObjectID, twin bool, err error) {
+	hostels := a.DB.Collection("hostels")
+	err = appmongo.InTx(ctx, a.DB, func(ctx context.Context) error {
+		id, twin = bson.NewObjectID(), false
+		if _, err := hostels.UpdateOne(ctx, bson.D{{Key: "_id", Value: main}}, bson.D{{Key: "$inc", Value: bson.D{{Key: "__v", Value: 1}}}}); err != nil {
+			return err
+		}
+		var first struct {
+			ID bson.ObjectID `bson:"_id"`
+		}
+		err := hostels.FindOne(ctx, bson.D{{Key: "parentHostelId", Value: main}, {Key: "name", Value: in.Name}, {Key: "branchLabel", Value: in.Label}, {Key: "status", Value: "DRAFT"}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}},
+			options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Decode(&first)
+		if err == nil {
+			id, twin = first.ID, true
+			return nil
+		}
+		if !errors.Is(err, mongo.ErrNoDocuments) {
+			return err
+		}
+		allowance, err := a.allowance(ctx, main)
+		if err != nil {
+			return err
+		}
+		planName := "This plan"
+		if s, ok := allowance.PlanName.(string); ok {
+			planName = s
+		}
+		if allowance.Cap == 0 {
+			return branchErr(409, "PLAN_HAS_NO_BRANCHES", "Branches come with the plan that includes them. "+planName+" has none.")
+		}
+		if !allowance.Active {
+			return branchErr(409, "PLAN_NOT_ACTIVE", "The main hostel's plan has to be active — clear any due first.")
+		}
+		if allowance.Used >= int64(allowance.Cap) {
+			noun := "branches"
+			if allowance.Cap == 1 {
+				noun = "branch"
+			}
+			return branchErr(409, "BRANCH_LIMIT_REACHED", planName+" includes "+strconv.Itoa(allowance.Cap)+" "+noun+", and you have "+strconv.Itoa(int(allowance.Used))+".")
+		}
+		slug, err := a.uniqueBranchSlug(ctx, in.Name, "")
+		if err != nil {
+			return err
+		}
+		_, err = hostels.InsertOne(ctx, NewHostelDoc(id, append(bson.D{{Key: "slug", Value: slug}}, fields...), now))
+		return err
+	})
+	return id, twin, err
 }

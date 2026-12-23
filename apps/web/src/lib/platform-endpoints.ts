@@ -84,5 +84,9 @@ export const platformEndpoints = {
   subscriptionCash: "/api/v1/platform/subscriptions/cash",
   subscriptionCashCheck: (paymentId: string) =>
     `/api/v1/platform/subscriptions/cash/${paymentId}/check`,
+  /** Support: a hostel's own portal, opened for an hour. Go-only (server/internal/modules/support). */
+  supportSessions: "/api/v1/platform/support-sessions",
+  supportSessionEnd: (sessionId: string) =>
+    `/api/v1/platform/support-sessions/${sessionId}/end`,
   users: "/api/v1/platform/users",
 } as const;

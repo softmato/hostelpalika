@@ -171,7 +171,8 @@ export async function creditOverpayment(input: {
   eventId: Types.ObjectId | string;
   excess: number;
   hostelId: Types.ObjectId | string;
-  invoiceId: Types.ObjectId | string;
+  /** Null when the bill it was sent for was cancelled (MV-5). */
+  invoiceId: Types.ObjectId | string | null;
   occurredAt?: Date;
   residentId: Types.ObjectId | string;
 }): Promise<{ amount: number; created: boolean }> {

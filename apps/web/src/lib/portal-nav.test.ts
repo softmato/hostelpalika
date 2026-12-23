@@ -23,6 +23,8 @@ describe("platform moderator navigation", () => {
       false,
     );
     expect(moderatorHrefs).not.toContain("/platform/settings");
+    expect(hrefs(PLATFORM_NAV)).toContain("/platform/support");
+    expect(moderatorHrefs).not.toContain("/platform/support");
   });
 
   it("keeps the moderation and approval work", () => {

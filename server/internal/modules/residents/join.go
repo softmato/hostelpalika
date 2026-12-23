@@ -263,7 +263,7 @@ func (p *Public) checkContext(ctx context.Context, rows []ListRow, types []RoomT
 		}
 		if r.Phone != "" && !seenP[r.Phone] {
 			seenP[r.Phone] = true
-			phones = append(phones, r.Phone)
+			phones = append(phones, PhoneVariants(r.Phone)...)
 		}
 		if e := strings.ToLower(valid.Trim(r.Email)); e != "" && !seenE[e] {
 			seenE[e] = true
@@ -302,7 +302,7 @@ func (p *Public) checkContext(ctx context.Context, rows []ListRow, types []RoomT
 				name = "A resident"
 			}
 			if r.Phone != "" {
-				out.TakenPhones[r.Phone] = name
+				out.TakenPhones[PhoneKey(r.Phone)] = name
 			}
 			if r.Email != "" {
 				out.TakenEmails[strings.ToLower(r.Email)] = name

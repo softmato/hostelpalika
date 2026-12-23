@@ -111,6 +111,8 @@ const stockEntrySchema = new Schema(
 );
 
 stockEntrySchema.index({ groupHostelId: 1, createdAt: 1 });
+// Old slips changed lately: the Go server carries an opening balance and asks for these (MV-18).
+stockEntrySchema.index({ groupHostelId: 1, updatedAt: 1 });
 stockEntrySchema.index({ groupHostelId: 1, on: -1 });
 stockEntrySchema.index({ groupHostelId: 1, supplierId: 1, on: -1 });
 stockEntrySchema.index(

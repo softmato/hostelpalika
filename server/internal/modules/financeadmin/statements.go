@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -21,6 +22,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/opsscope"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
@@ -155,6 +157,10 @@ func (h *Handler) loadStatementAsset(ctx context.Context, raw string, hostel bso
 	return a, nil
 }
 
+// errRowUnsaved is what a row says until it is saved: one lost to a panic is
+// reported, never counted as money that went in.
+var errRowUnsaved = errors.New("the row could not be saved")
+
 // runRecorder is withRun's recorder: counters in first-seen order and the findings.
 type runRecorder struct {
 	counts   bson.D
@@ -269,6 +275,7 @@ func (h *Handler) runImport(ctx context.Context, p *authz.Principal, hostel bson
 	}
 	// fail closes the import so it never sits in PARSING (TS left it there when a row threw).
 	fail := func(err error) error {
+		ctx := background.Detach(ctx) // a request out of time still has to close it
 		done := nowMS()
 		if _, uerr := imports.UpdateOne(ctx, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$set", Value: bson.D{{Key: "completedAt", Value: done}, {Key: "errorDetail", Value: parseFailure(err)}, {Key: "status", Value: "FAILED"}, {Key: "updatedAt", Value: done}}}}); uerr != nil {
 			slog.ErrorContext(ctx, "could not mark statement import failed", "id", id.Hex(), "error", uerr)
@@ -322,6 +329,7 @@ func (h *Handler) runImport(ctx context.Context, p *authz.Principal, hostel bson
 	}
 	rec := &runRecorder{}
 	closeRun := func(status, detail string) {
+		ctx := background.Detach(ctx)
 		finished := nowMS()
 		set := bson.D{{Key: "counters", Value: jsCounts(rec.counts)}, {Key: "findings", Value: orEmpty(rec.findings)}, {Key: "finishedAt", Value: finished}, {Key: "status", Value: status}, {Key: "updatedAt", Value: finished}}
 		if detail != "" {
@@ -351,13 +359,38 @@ func (h *Handler) runImport(ctx context.Context, p *authz.Principal, hostel bson
 		closeRun("FAIL", err.Error())
 		return nil, fail(err)
 	}
+	// Rows are saved side by side: one at a time, a month's export outlived the
+	// request (MV-12). Rows paying the same bill stay in order, on one goroutine.
+	class := make([]finance.Classification, len(fresh))
+	failed := make([]error, len(fresh))
+	groups := map[string][]int{}
+	keys := []string{}
+	for i := range fresh {
+		class[i], failed[i] = finance.ClassifyCredit(&fresh[i], mc), errRowUnsaved
+		key := "row:" + strconv.Itoa(i)
+		if class[i].Tier == "B" {
+			key = class[i].Invoice.InvoiceID
+		}
+		if groups[key] == nil {
+			keys = append(keys, key)
+		}
+		groups[key] = append(groups[key], i)
+	}
+	fns := make([]func(), len(keys))
+	for g, key := range keys {
+		fns[g] = func() {
+			for _, i := range groups[key] {
+				failed[i] = h.ingestRow(ctx, p, hostel, id, provider, &fresh[i], class[i])
+			}
+		}
+	}
+	background.Parallel(ctx, fns...)
 	var matched, orphan, suggested int
 	for i := range fresh {
-		row := &fresh[i]
-		cl := finance.ClassifyCredit(row, mc)
+		row, cl := &fresh[i], class[i]
 		// One bad row must not strand the rest of the file: it is a finding, and an
 		// event already written stays PENDING for "Approve all" to finish.
-		if err := h.ingestRow(ctx, p, hostel, id, provider, row, cl); err != nil {
+		if err := failed[i]; err != nil {
 			rec.count("failed", 1)
 			rec.finding("ERROR", "ROW_FAILED", "row "+itoa(row.RowNumber)+" ("+row.ProviderTxnID+"): "+parseFailure(err))
 			slog.ErrorContext(ctx, "statement row failed", "statement", id.Hex(), "row", row.RowNumber, "error", err)
@@ -913,10 +946,9 @@ func (h *Handler) approveMatched(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	approved, skipped := 0, 0
+	approved := 0
 	for _, m := range pending {
 		if m.ClaimEventID != nil && settled[*m.ClaimEventID] {
-			skipped++
 			continue
 		}
 		id, err := bson.ObjectIDFromHex(m.EventID)
@@ -924,7 +956,6 @@ func (h *Handler) approveMatched(c *gin.Context) {
 			_, err = h.Ledger.SettleEvent(c, id, ledger.SettleOptions{Confirmation: "STATEMENT_MATCH", Principal: p})
 		}
 		if err != nil {
-			skipped++
 			if !errors.Is(err, ledger.ErrNotPending) {
 				slog.WarnContext(c, "approve-matched skipped a row", "event", m.EventID, "error", err)
 			}
@@ -932,6 +963,7 @@ func (h *Handler) approveMatched(c *gin.Context) {
 		}
 		approved++
 	}
+	skipped := len(pending) - approved
 	httpx.OK(c, struct {
 		Approved int `json:"approved"`
 		Skipped  int `json:"skipped"`

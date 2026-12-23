@@ -20,9 +20,11 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/obs"
 )
 
-// Auth endpoints: 5 attempts per 15 minutes per client, per endpoint.
+// Auth endpoints: 20 attempts per 15 minutes per client, per endpoint. It was 5, and
+// one hostel's Wi-Fi is one client (MV-4). What each door guards has its own limit:
+// login counts per account, mail per inbox, and the links are signed tokens.
 const (
-	AuthAttemptLimit  = 5
+	AuthAttemptLimit  = 20
 	AuthAttemptWindow = 15 * time.Minute
 	// redisWait matches cache.Timeout: Redis is a same-host hop.
 	redisWait      = 150 * time.Millisecond
@@ -35,6 +37,8 @@ type Limiter struct {
 	// PUBLIC_FORM_RATE_LIMIT_MAX / _WINDOW_SECONDS (config.Limits).
 	FormMax    int
 	FormWindow time.Duration
+	// User is the signed-in caller's id, "" for none; nil counts everyone by client.
+	User func(*gin.Context) string
 
 	mu      sync.Mutex
 	buckets map[string]*bucket
@@ -85,7 +89,16 @@ func (l *Limiter) AuthAttempts(c *gin.Context, namespace string) error {
 // user-agent keeps one hostel's Wi-Fi from sharing one budget, but a client picks
 // its own, so one IP also has a total across every user-agent (TS's bug: rotate
 // the header and the limit was gone). Same ratio as lib/auth-attempts.ts.
+//
+// Somebody signed in is counted by their account instead. Every phone on a hostel's
+// Wi-Fi has the same IP and the app one user-agent, so on rent day the ninth resident's
+// payment proof was refused for the eight before it (MV-4).
 func (l *Limiter) Check(c *gin.Context, namespace string, limit int, window time.Duration) error {
+	if l.User != nil {
+		if id := l.User(c); id != "" {
+			return l.Subject(c, namespace, id, limit, window)
+		}
+	}
 	ttl, over := l.hit(c, "rl:"+namespace+":"+clientKey(c), limit, window)
 	if ttlIP, overIP := l.hit(c, "rl:"+namespace+":ip:"+clientIP(c), limit*ipBudgetFactor, window); overIP {
 		ttl, over = ttlIP, true

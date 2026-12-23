@@ -1,6 +1,7 @@
 "use client";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
+import type { FonepaySharing } from "@hostel/shared/utils/fonepay-setup";
 
 import { AlertTriangle, KeyRound, Pencil, ShieldCheck, Trash2, Zap } from "@/components/icons";
 import { memo, useCallback, useState, type FormEvent } from "react";
@@ -66,6 +67,8 @@ export type GatewayConfig = {
   /** Fonepay's public key (base64 SPKI), for the owner to send their bank. */
   publicKey: string | null;
   secret: SecretView;
+  /** Fonepay only: one setup used by several of the owner's branches. */
+  sharing?: FonepaySharing | null;
   /** Fonepay's API username, described never returned. Null for other providers. */
   username: SecretView | null;
 };

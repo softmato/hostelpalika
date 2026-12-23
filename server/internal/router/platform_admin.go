@@ -29,6 +29,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/reports"
 	"github.com/softmato/hostelpalika/server/internal/modules/reviews"
 	"github.com/softmato/hostelpalika/server/internal/modules/serviceproviders"
+	"github.com/softmato/hostelpalika/server/internal/modules/support"
 	"github.com/softmato/hostelpalika/server/internal/modules/users"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 	"github.com/softmato/hostelpalika/server/internal/platform/maps"
@@ -85,6 +86,7 @@ func mountPlatform(v1 *gin.RouterGroup, s *shared, settler *billing.Settler) {
 		FinanceKeys: financeKeys, SoftmatoOn: s.Cfg.Softmato.BaseURL != "" && s.Cfg.Softmato.Secret != "" && s.Cfg.Softmato.WebhookSecret != ""}
 	(&bookings.Platform{Signed: bookingDesk, Settings: configAdmin, Payouts: &hostels.Admin{DB: s.D.DB, Audit: s.Audit, Mail: s.Mail, Notify: s.Notify, Outbound: s.Outbound,
 		FinanceKey: s.Cfg.Crypto.FinanceMasterKey, FinancePrev: s.Cfg.Crypto.FinanceMasterKeyPrev}}).Register(v1)
+	(&support.Handler{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, Notify: s.Notify, Limiter: s.Limiter, ConfirmPin: s.Auth.ConfirmLockPin, Now: time.Now}).Register(v1)
 	settler.GrantOwnerAccess = func(ctx context.Context, hostelID bson.ObjectID, actorID string) error {
 		return platform.GrantOwnerAccess(ctx, hostelID, actorID)
 	}

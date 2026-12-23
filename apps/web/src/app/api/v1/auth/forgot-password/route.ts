@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   try {
     const limited = rateLimitPublicForm(request, {
-      limit: 5,
+      limit: 20,
       namespace: "auth-forgot-password",
       windowMs: 15 * 60 * 1000,
     });

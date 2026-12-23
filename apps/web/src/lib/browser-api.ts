@@ -1,5 +1,7 @@
-import { apiUrl, standbyMissUrl } from "@/lib/api-url";
+import { apiUrl, standbyMissUrl, workspaceSlug } from "@/lib/api-url";
 import { refreshSession } from "@/lib/auth-refresh";
+
+export { workspaceSlug };
 
 type ApiPayload<T> =
   | {
@@ -111,18 +113,6 @@ export function resetRoleHealForTests() {
 }
 
 /**
- * The hostel this page is working in, for staff with more than one (an owner
- * and their branches): the slug in `/{slug}/admin`. The server narrows every
- * request to it (`x-hostel-id`, see `activeHostel` in `api-auth.ts`); a page
- * outside a workspace sends nothing and gets the main hostel.
- */
-export function workspaceSlug() {
-  if (typeof window === "undefined") return null;
-
-  return /^\/([^/]+)\/admin(?:\/|$)/.exec(window.location.pathname)?.[1] ?? null;
-}
-
-/**
  * The last body of each GET, by URL and workspace, with its ETag
  * (`lib/etag.ts`). Sent back as `If-None-Match`; a 304 replays the body, so an
  * unchanged answer does not travel twice. Memory only, and capped — it dies
@@ -216,6 +206,11 @@ async function parseResponse<T>(
     ) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.assign(`/unlock?next=${next}`);
+    }
+
+    // A support tab past its hour: back to where the superadmin opens one.
+    if (errorCode === "SUPPORT_SESSION_ENDED" && typeof window !== "undefined") {
+      window.location.assign("/platform/support");
     }
 
     // A plan cap or the over-limit read-only: one dialog with the way out, wherever it was hit.

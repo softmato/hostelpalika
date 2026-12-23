@@ -213,6 +213,35 @@ export async function appendEvent(input: AppendEventInput): Promise<AppendEventR
 }
 
 /**
+ * Where a payment goes when its bill was cancelled while it waited: the bill that
+ * replaced it, or none. Left on the cancelled one the money counted nowhere and the
+ * new bill still asked for it (MV-5). Null when the bill still stands.
+ */
+async function offCancelledBill(eventId: Types.ObjectId | string) {
+  const sent = (
+    await PaymentEventModel.findOne({ _id: eventId, status: "PENDING" })
+      .select("invoiceId")
+      .lean<{ invoiceId?: Types.ObjectId | null } | null>()
+  )?.invoiceId;
+  let live = sent ?? null;
+
+  while (live) {
+    const invoice: { amendedToId?: Types.ObjectId | null; status: string } | null = await InvoiceModel.findOne({
+      _id: live,
+    })
+      .select("amendedToId status")
+      .lean<{ amendedToId?: Types.ObjectId | null; status: string } | null>();
+
+    if (invoice?.status !== "VOID") break;
+    live = invoice.amendedToId ?? null;
+  }
+
+  return sent && String(live) !== String(sent)
+    ? { invoiceId: live, "rawPayload.cancelledInvoiceId": String(sent) }
+    : null;
+}
+
+/**
  * Moves a PENDING event to SETTLED, then recomputes the invoice balance.
  *
  * The claim is a `findOneAndUpdate` filtered on `status: "PENDING"`, which is
@@ -236,10 +265,12 @@ export async function settleEvent(
   await connectToDatabase();
 
   const settledAt = options.settledAt ?? new Date();
+  const moved = await offCancelledBill(eventId);
   const event = await PaymentEventModel.findOneAndUpdate(
     { _id: eventId, status: "PENDING" },
     {
       $set: {
+        ...moved,
         confirmation: options.confirmation,
         reviewedAt: settledAt,
         reviewedBy: options.principal?.userId,
@@ -258,6 +289,18 @@ export async function settleEvent(
   }
 
   const balance = event.invoiceId ? await recomputeInvoiceBalance(event.invoiceId) : null;
+
+  // Its bill was cancelled and nothing replaced it: all of it is credit.
+  if (moved && !moved.invoiceId && event.direction === "CREDIT" && event.residentId) {
+    await creditOverpayment({
+      eventId: event._id,
+      excess: event.amount,
+      hostelId: event.hostelId,
+      invoiceId: null,
+      occurredAt: settledAt,
+      residentId: event.residentId,
+    });
+  }
 
   // Target §9.4: an event that exceeds what the invoice owes settles **in full**
   // and the excess becomes credit. Never destroy money — the alternative this

@@ -4,6 +4,7 @@ import { Crosshair, Link2, Loader2, MapPin, Search } from "@/components/icons";
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 
+import { useKycText } from "@/app/_components/guide/guide-lang";
 import { Button } from "@/components/ui/button";
 import { browserApi } from "@/lib/browser-api";
 import { parseMapLink } from "@/lib/maps/map-links";
@@ -11,6 +12,9 @@ import type { AddressParts, Coordinates, GeocodeResult } from "@/lib/maps/types"
 
 /** Kathmandu — only used when a hostel has no pin and no address to geocode. */
 const FALLBACK_CENTER: Coordinates = { lat: 27.7172, lng: 85.324 };
+
+/** The whole country, for an owner's first pin: no city is anybody's default. */
+const NEPAL: Coordinates = { lat: 28.25, lng: 84 };
 
 const DraggablePinMap = dynamic(
   () => import("./draggable-pin-map").then((mod) => mod.DraggablePinMap),
@@ -57,6 +61,7 @@ export function LocationPicker({
   lookupPath = "/api/v1/hostel-admin/profile/geocode",
   onChange,
   onResolvedAddress,
+  simple = false,
   value,
 }: {
   /** Current address fields — seeds the box and disambiguates bare names. */
@@ -72,13 +77,21 @@ export function LocationPicker({
   onChange: (next: LocationPickerValue) => void;
   /** Called when a lookup produced an address for the placed pin. */
   onResolvedAddress?: (parts: AddressParts) => void;
+  /**
+   * The Hostel KYC's look, for an owner who has never placed a pin: find me,
+   * search, the map, in their language, with none of the notes. A drag reports
+   * its address too, so the fields under the map always follow the pin.
+   */
+  simple?: boolean;
   value: LocationPickerValue;
 }) {
+  const kyc = useKycText();
+  const t = (text: string) => (simple ? kyc(text) : text);
   // null means "the admin has not typed yet", so the box shows the address
   // fields. Derived rather than synced in an effect — the hint arrives after
   // the profile loads, and copying it into state would fight the admin's typing.
   const [typedQuery, setTypedQuery] = useState<string | null>(null);
-  const query = typedQuery ?? initialQuery ?? addressHint;
+  const query = typedQuery ?? initialQuery ?? (simple ? "" : addressHint);
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -101,14 +114,14 @@ export function LocationPicker({
     (parts: AddressParts | undefined, prefix: string) => {
       const filled = parts ? describeParts(parts) : "";
       if (!parts || !filled) {
-        setNote(prefix);
+        setNote(simple ? "" : prefix);
         return;
       }
 
       onResolvedAddress?.(parts);
-      setNote(`${prefix} Address fields updated (${filled}).`);
+      setNote(simple ? "" : `${prefix} Address fields updated (${filled}).`);
     },
-    [onResolvedAddress],
+    [onResolvedAddress, simple],
   );
 
   const search = useCallback(
@@ -274,7 +287,7 @@ export function LocationPicker({
               setTypedQuery(pasted);
               void search(pasted);
             }}
-            placeholder="Paste a Google Maps link, or search a place or landmark"
+            placeholder={simple ? t("Search a place") : "Paste a Google Maps link, or search a place or landmark"}
             value={query}
           />
         </div>
@@ -285,21 +298,21 @@ export function LocationPicker({
           type="button"
           variant="outline"
         >
-          Search
+          {t("Search")}
         </Button>
         <Button
           className="h-11"
           disabled={locating}
           onClick={useDeviceLocation}
           type="button"
-          variant="outline"
+          variant={simple && value.source !== "MANUAL" ? "default" : "outline"}
         >
           {locating ? (
             <Loader2 className="mr-2 size-4 animate-spin" />
           ) : (
             <Crosshair className="mr-2 size-4" />
           )}
-          Use my location
+          {t("Use my location")}
         </Button>
       </div>
 
@@ -311,14 +324,14 @@ export function LocationPicker({
         </p>
       ) : null}
 
-      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+      {simple ? null : <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <Link2 className="mt-0.5 size-3.5 shrink-0" />
         <span>
           On Google Maps, find your hostel, tap <strong>Share</strong> →{" "}
           <strong>Copy link</strong>, and paste it above. Short{" "}
           <code className="font-mono">maps.app.goo.gl</code> links work too.
         </span>
-      </p>
+      </p>}
 
       {results.length > 0 ? (
         <ul className="divide-y divide-border overflow-hidden rounded-md border border-border">
@@ -339,12 +352,16 @@ export function LocationPicker({
 
       <div className="h-72 overflow-hidden rounded-lg border border-border">
         <DraggablePinMap
-          onChange={(next) => onChange({ coordinates: next, source: "MANUAL" })}
-          value={coordinates ?? FALLBACK_CENTER}
+          onChange={(next) => {
+            onChange({ coordinates: next, source: "MANUAL" });
+            if (simple) void describePin(next, "");
+          }}
+          startZoom={simple && !coordinates ? 7 : undefined}
+          value={coordinates ?? (simple ? NEPAL : FALLBACK_CENTER)}
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      {simple ? null : <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <p className="font-medium text-muted-foreground">
           {coordinates ? (
             <>
@@ -375,7 +392,7 @@ export function LocationPicker({
             Let the address decide again
           </button>
         ) : null}
-      </div>
+      </div>}
     </div>
   );
 }

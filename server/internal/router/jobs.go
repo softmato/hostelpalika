@@ -147,6 +147,9 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 			if err != nil {
 				return nil, err
 			}
+			if err := j.Engine.CloseNothingToPay(ctx, only); err != nil {
+				return nil, err
+			}
 			accrue := func() (ordered.Map, error) { return j.Finance.AccrueLateFines(ctx, s.Push, now) }
 			if only != nil {
 				accrue = func() (ordered.Map, error) { return j.Finance.AccrueLateFinesFor(ctx, s.Push, now, *only) }
@@ -246,7 +249,7 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 				job.Run = billingCycle(c.Query("period"), only)
 				return &job, nil
 			}},
-		&jobs.Job{Name: "payment-reminders", Schedule: "45 7 * * *", Deadline: minute, Message: "Payment reminders processed",
+		&jobs.Job{Name: "payment-reminders", Schedule: "45 7 * * *", Deadline: 5 * minute, Message: "Payment reminders processed",
 			// ?hostelId= runs the plan renewals, trial reminders and rent reminders for
 			// that hostel alone (no digest, no leaving reminders): dev demo's door.
 			Prepare: func(c *gin.Context) (*jobs.Job, error) {
@@ -293,7 +296,7 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 					slog.WarnContext(ctx, "leaving reminders failed", "category", "jobs", "error", err.Error())
 					leaving = ordered.Map{{Key: "leavingReminders", Value: 0}}
 				}
-				kycSent, err := (&hostels.Admin{DB: db}).KycReminders(ctx, s.Notify, now)
+				kycSent, err := (&hostels.Admin{DB: db, Config: s.Config, Mail: s.Mail, Outbound: site}).KycReminders(ctx, s.Notify, now)
 				kyc := soft(ctx, "KYC reminders failed.", kycSent, err)
 				return append(append(out, leaving...), ordered.Map{{Key: "digest", Value: digest}, {Key: "kycReminders", Value: kyc}, {Key: "renewals", Value: renewals}, {Key: "trials", Value: trials}}...), nil
 			}},

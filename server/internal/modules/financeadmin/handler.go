@@ -138,6 +138,7 @@ type claim struct {
 	Provider   string         `bson:"provider"`
 	Source     string         `bson:"source"`
 	Status     string         `bson:"status"`
+	Hash       string         `bson:"evidenceHash"`
 	Raw        struct {
 		RecordedBy *string `bson:"recordedBy"`
 	} `bson:"rawPayload"`
@@ -211,15 +212,15 @@ func (h *Handler) approveClaim(ctx context.Context, raw string, p *authz.Princip
 	}
 	if ev := s.Event; ev.ResidentID != nil {
 		paymentID := cl.ID
-		if cl.InvoiceID != nil {
-			paymentID = *cl.InvoiceID
+		if ev.InvoiceID != nil {
+			paymentID = *ev.InvoiceID
 		}
 		referrals.MarkConverted(ctx, h.DB, cl.HostelID, *ev.ResidentID, paymentID)
 		var remaining int64
 		if s.Balance != nil {
 			remaining = max(s.Balance.TotalAmount-s.Balance.SettledAmount, 0)
 		}
-		h.Ledger.NotifyClaimReviewed(ctx, ledger.ClaimReview{HostelID: cl.HostelID, InvoiceID: cl.InvoiceID, Kind: "verified", Period: h.Ledger.PeriodOf(ctx, cl.InvoiceID), Receipt: s.Receipt, Remaining: remaining, ResidentID: *ev.ResidentID, Verified: ev.Amount, EventID: &ev.ID})
+		h.Ledger.NotifyClaimReviewed(ctx, ledger.ClaimReview{HostelID: cl.HostelID, InvoiceID: ev.InvoiceID, Kind: "verified", Period: h.Ledger.PeriodOf(ctx, ev.InvoiceID), Receipt: s.Receipt, Remaining: remaining, ResidentID: *ev.ResidentID, Verified: ev.Amount, EventID: &ev.ID})
 	}
 	realtime.PublishResourceChange(ctx, h.RT, h.Cache, realtime.Change{HostelIDs: []string{cl.HostelID.Hex()}, Topics: []realtime.Topic{realtime.Payments}})
 	return out, nil
@@ -268,8 +269,14 @@ func (h *Handler) reject(c *gin.Context) {
 		return
 	}
 	at := nowMS()
-	res, err := h.DB.Collection("paymentevents").UpdateOne(c, bson.D{{Key: "_id", Value: cl.ID}, {Key: "status", Value: "PENDING"}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "rejectionReason", Value: reason}, {Key: "reviewedAt", Value: at}, {Key: "reviewedBy", Value: me}, {Key: "status", Value: "REJECTED"}, {Key: "updatedAt", Value: at}}}})
+	set := bson.D{{Key: "rejectionReason", Value: reason}, {Key: "reviewedAt", Value: at}, {Key: "reviewedBy", Value: me}, {Key: "status", Value: "REJECTED"}, {Key: "updatedAt", Value: at}}
+	if cl.Source == "RESIDENT_CLAIM" {
+		// Let go of the receipt, so they can send the same one again with the mistake
+		// put right (MV-14). The hash stays noted: nobody else may send it.
+		set = append(set, bson.E{Key: "evidenceHash", Value: nil}, bson.E{Key: "idempotencyKey", Value: "rejected:" + cl.ID.Hex()},
+			bson.E{Key: "rawPayload.rejectedEvidenceHash", Value: cl.Hash})
+	}
+	res, err := h.DB.Collection("paymentevents").UpdateOne(c, bson.D{{Key: "_id", Value: cl.ID}, {Key: "status", Value: "PENDING"}}, bson.D{{Key: "$set", Value: set}})
 	if err != nil {
 		httpx.Fail(c, err)
 		return

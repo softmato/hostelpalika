@@ -655,6 +655,41 @@ func firstRunes(s string, n int) string {
 	return s
 }
 
+// guideTyping stops the mistakes a filled file came back with (MV-10): a room type
+// spelled its own way, a word for the months due, and a phone Excel took for a number.
+func guideTyping(f *excelize.File, columns []fileColumn, roomsFrom, roomsTo int) error {
+	text, err := f.NewStyle(&excelize.Style{NumFmt: 49})
+	if err != nil {
+		return err
+	}
+	for i, column := range columns {
+		col, _ := excelize.ColumnNumberToName(i + 1)
+		rule := excelize.NewDataValidation(true)
+		rule.Sqref = fmt.Sprintf("%[1]s2:%[1]s%[2]d", col, maxFileRows+1)
+		switch {
+		case strings.HasSuffix(strings.ToLower(column.key), "phone"):
+			if err := f.SetColStyle("Residents", col, text); err != nil {
+				return err
+			}
+			continue
+		case column.key == "roomType" && roomsTo >= roomsFrom:
+			rule.SetSqrefDropList(fmt.Sprintf("'How to fill'!$A$%d:$A$%d", roomsFrom, roomsTo))
+			rule.SetError(excelize.DataValidationErrorStyleStop, "Room type", "Pick a room type from the list.")
+		case column.key == "monthsDue":
+			if err := rule.SetRange(0, 99, excelize.DataValidationTypeWhole, excelize.DataValidationOperatorBetween); err != nil {
+				return err
+			}
+			rule.SetError(excelize.DataValidationErrorStyleStop, "Months due", "Write a number: 0 if this month is paid, 1 if only this month is not.")
+		default:
+			continue
+		}
+		if err := f.AddDataValidation("Residents", rule); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 type templateRoom struct {
 	MonthlyRent *int64
 	RoomType    string
@@ -719,8 +754,8 @@ func buildTemplate(currentMonth, hostelName string, roomNumbers []string, roomTy
 		[]any{"Food", "Vegetarian, Only egg or Non-veg", "No"},
 		[]any{"All other columns", "The same as your admission form", "No"},
 		[]any{"Photo and ID document", "Not in this file. Add them in the sheet on the website, or the resident adds them", "No"})
-	ex1 := []any{"Ram Thapa", "9841234567", firstType, firstRent, "10000", "1", "2500", "2082-04-15", ""}
-	ex2 := []any{"Sita KC", "9801234567", firstType, firstRent, "10000", "0", "", "", ""}
+	ex1 := []any{"Ram Thapa", "9841234567", firstType, firstRent, "10000", "", "", "1", "2500", "2082-04-15", ""}
+	ex2 := []any{"Sita KC", "9801234567", firstType, firstRent, "10000", "", "", "0", "", "", ""}
 	if withRooms {
 		ex1, ex2 = append(ex1, exampleRooms[0]), append(ex2, exampleRooms[1])
 	}
@@ -752,7 +787,7 @@ func buildTemplate(currentMonth, hostelName string, roomNumbers []string, roomTy
 			}
 		}
 	}
-	widths := []float64{26, 15, 18, 18, 18, 16, 15, 14, 28}
+	widths := []float64{26, 15, 18, 18, 18, 18, 22, 14, 16, 15, 28}
 	if withRooms {
 		widths = append(widths, 10)
 	}
@@ -775,6 +810,9 @@ func buildTemplate(currentMonth, hostelName string, roomNumbers []string, roomTy
 	for i, w := range []float64{26, 60, 10} {
 		col, _ := excelize.ColumnNumberToName(i + 1)
 		_ = f.SetColWidth("How to fill", col, col, w)
+	}
+	if err := guideTyping(f, columns, roomsFrom, roomsTo); err != nil {
+		return nil, err
 	}
 	buf, err := f.WriteToBuffer()
 	if err != nil {

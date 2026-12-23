@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,14 +21,15 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
 
-// kycSteps is KYC_STEPS, in the order the ring shows them.
-var kycSteps = []string{"details", "photos", "rates", "rooms", "documents", "payout", "payments", "opening", "food", "rules", "facilities", "location", "agreement"}
+// kycSteps is KYC_STEPS, in the order the screens walk them: the required six
+// first (one tap, the map, room types before their photos), then the rest.
+var kycSteps = []string{"details", "location", "rates", "photos", "documents", "agreement", "facilities", "rooms", "food", "rules", "payments", "payout", "opening"}
 
 // kycRequired is KYC_REQUIRED_STEPS: what must be done before Submit.
 // panVat is the PAN / VAT document (`kyc-steps.tsx` DOCUMENTS); every other type is the owner's ID.
 var panVat = regexp.MustCompile(`(?i)pan|vat`)
 
-var kycRequired = []string{"details", "photos", "rates", "documents", "location", "agreement"}
+var kycRequired = kycSteps[:6]
 
 // kycMinPhotos is enough to fill the listing's cover and a first look inside.
 const kycMinPhotos = 3
@@ -146,7 +148,7 @@ func (a *Admin) exists(ctx context.Context, coll string, filter bson.D) (bool, e
 
 // kycOf is getHostelKyc: everything is read from where it already lives, so filling
 // it in anywhere ticks it off.
-func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewerID string) (*kycOut, error) {
+func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewers ...string) (*kycOut, error) {
 	var h kycHostel
 	err := a.DB.Collection("hostels").FindOne(ctx, bson.D{{Key: "_id", Value: id}}, options.FindOne().SetProjection(bson.D{
 		{Key: "photos", Value: 1}, {Key: "rules", Value: 1}, {Key: "facilities", Value: 1}, {Key: "location", Value: 1}, {Key: "hostelType", Value: 1}, {Key: "kyc", Value: 1}, {Key: "status", Value: 1}, {Key: "verificationStatus", Value: 1}})).Decode(&h)
@@ -253,13 +255,14 @@ func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewerID string) (*
 	}
 	bothDocs := idDoc && panDoc
 	done := map[string]bool{
-		"agreement":  signed,
-		"details":    h.HostelType != "" && strings.TrimSpace(h.Location.Area) != "" && strings.TrimSpace(h.Location.City) != "",
+		"agreement": signed,
+		// Boys, girls or co-living: one tap. The address belongs to the map step, where the pin fills it in.
+		"details":    h.HostelType != "",
 		"documents":  bothDocs,
 		"facilities": len(h.Facilities) > 0,
 		"food":       food,
 		// A geocoded point is a guess at the neighbourhood; only a placed pin counts.
-		"location": h.Location.Lat != nil && h.Location.LocationSource == "MANUAL",
+		"location": h.Location.Lat != nil && h.Location.LocationSource == "MANUAL" && strings.TrimSpace(h.Location.Area) != "" && strings.TrimSpace(h.Location.City) != "",
 		"payments": usable,
 		"payout":   payout,
 		"photos":   photoCount >= kycMinPhotos,
@@ -291,7 +294,7 @@ func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewerID string) (*
 	for _, d := range docs {
 		row := kycDocument{ID: d.ID.Hex(), RejectionReason: d.Rejection, Status: d.Status, Type: d.Type,
 			// Only the uploader, and only until a platform admin approves it.
-			CanRemove: viewerID != "" && d.CreatedBy != nil && d.CreatedBy.Hex() == viewerID && d.Status != "APPROVED"}
+			CanRemove: d.CreatedBy != nil && slices.Contains(viewers, d.CreatedBy.Hex()) && d.Status != "APPROVED"}
 		if d.FileAsset != nil {
 			hex := d.FileAsset.Hex()
 			row.FileAssetID = &hex
@@ -305,11 +308,7 @@ func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewerID string) (*
 	// verified, so a branch or an admin-created hostel can send its KYC too.
 	isRequired := h.Kyc != nil && h.Kyc.Required
 	needsReview := isRequired || (h.VerificationStatus != "" && h.VerificationStatus != "VERIFIED")
-	doneCount := 0
 	for _, key := range kycSteps {
-		if done[key] {
-			doneCount++
-		}
 		required := false
 		if needsReview {
 			for _, r := range kycRequired {
@@ -318,7 +317,6 @@ func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewerID string) (*
 		}
 		out.Steps = append(out.Steps, kycStep{done[key], key, required})
 	}
-	out.Percent = int(math.Round(100 * float64(doneCount) / float64(len(kycSteps))))
 	if needsReview {
 		status := "DRAFT"
 		if h.Kyc != nil && h.Kyc.Status != nil {
@@ -343,6 +341,18 @@ func (a *Admin) kycOf(ctx context.Context, id bson.ObjectID, viewerID string) (*
 		}
 		out.Review = r
 	}
+	// Until our team approves it, the ring counts only what is needed to send it.
+	counted := kycSteps
+	if out.Review != nil && out.Review.Status != "APPROVED" {
+		counted = kycRequired
+	}
+	doneCount := 0
+	for _, key := range counted {
+		if done[key] {
+			doneCount++
+		}
+	}
+	out.Percent = int(math.Round(100 * float64(doneCount) / float64(len(counted))))
 	return out, nil
 }
 
@@ -355,7 +365,7 @@ func (a *Admin) kycGet(c *gin.Context) {
 	id, err := AdminHostel(p, c.Query("hostelId"))
 	if err == nil {
 		var kyc *kycOut
-		if kyc, err = a.kycOf(c, id, p.UserID); err == nil {
+		if kyc, err = a.kycOf(c, id, p.UserID, p.OwnerUserID()); err == nil {
 			httpx.OK(c, kycWrap{kyc}, "Hostel KYC")
 			return
 		}
@@ -412,7 +422,7 @@ func (a *Admin) kycAddDocuments(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	kyc, err := a.kycOf(c, id, p.UserID)
+	kyc, err := a.kycOf(c, id, p.UserID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -437,8 +447,9 @@ func (a *Admin) kycRemoveDocument(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	owner, _ := bson.ObjectIDFromHex(p.OwnerUserID()) // the caller, unless this is a support session
 	now := time.Now().UTC().Truncate(time.Millisecond)
-	res, err := a.DB.Collection("hosteldocuments").UpdateOne(c, bson.D{{Key: "_id", Value: docID}, {Key: "createdBy", Value: actor}, {Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "APPROVED"}}}},
+	res, err := a.DB.Collection("hosteldocuments").UpdateOne(c, bson.D{{Key: "_id", Value: docID}, {Key: "createdBy", Value: bson.D{{Key: "$in", Value: bson.A{actor, owner}}}}, {Key: "hostelId", Value: id}, {Key: "isDeleted", Value: false}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "APPROVED"}}}},
 		bson.D{{Key: "$set", Value: bson.D{{Key: "deletedAt", Value: now}, {Key: "deletedBy", Value: actor}, {Key: "isDeleted", Value: true}, {Key: "updatedBy", Value: actor}, {Key: "updatedAt", Value: now}}}})
 	if err == nil && res.MatchedCount == 0 {
 		err = httpx.NewError(404, "DOCUMENT_NOT_REMOVABLE", "Only your own document can be removed, and only before it is approved.", nil)
@@ -447,7 +458,7 @@ func (a *Admin) kycRemoveDocument(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	kyc, err := a.kycOf(c, id, p.UserID)
+	kyc, err := a.kycOf(c, id, p.UserID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -466,7 +477,7 @@ func (a *Admin) kycSubmit(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	kyc, err := a.submitKyc(c, id, p.UserID)
+	kyc, err := a.submitKyc(c, id, p)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -474,8 +485,8 @@ func (a *Admin) kycSubmit(c *gin.Context) {
 	httpx.OK(c, kycWrap{kyc}, "KYC submitted")
 }
 
-func (a *Admin) submitKyc(ctx context.Context, id bson.ObjectID, userID string) (*kycOut, error) {
-	kyc, err := a.kycOf(ctx, id, userID)
+func (a *Admin) submitKyc(ctx context.Context, id bson.ObjectID, p *authz.Principal) (*kycOut, error) {
+	kyc, err := a.kycOf(ctx, id, p.UserID, p.OwnerUserID())
 	if err != nil {
 		return nil, err
 	}
@@ -489,7 +500,7 @@ func (a *Admin) submitKyc(ctx context.Context, id bson.ObjectID, userID string) 
 	case len(kyc.Review.Missing) > 0:
 		return nil, httpx.NewError(422, "KYC_INCOMPLETE", "Finish every required section before you submit.", nil)
 	}
-	actor, err := httpx.OID(userID, "user id")
+	actor, err := httpx.OID(p.UserID, "user id")
 	if err != nil {
 		return nil, err
 	}
@@ -556,7 +567,7 @@ func (a *Admin) submitKyc(ctx context.Context, id bson.ObjectID, userID string) 
 		return nil, err
 	}
 	(&Registration{DB: a.DB, Mail: a.Mail, Notify: a.Notify, RT: a.RT, Cache: a.Cache, Outbound: a.Outbound}).notifyPlatform(ctx, id, h.Name, h.Location.City, Applicant{Email: &owner.Email, Name: owner.Name})
-	return a.kycOf(ctx, id, userID)
+	return a.kycOf(ctx, id, p.UserID, p.OwnerUserID())
 }
 
 // kycCopyDocuments is POST /hostel-admin/kyc/copy-documents: the Owner ID or the
@@ -674,7 +685,7 @@ func (a *Admin) kycCopyDocuments(c *gin.Context) {
 			return
 		}
 	}
-	kyc, err := a.kycOf(c, id, p.UserID)
+	kyc, err := a.kycOf(c, id, p.UserID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return

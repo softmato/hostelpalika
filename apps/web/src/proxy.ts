@@ -63,6 +63,19 @@ function redirectHome(request: NextRequest) {
   return NextResponse.redirect(homeUrl);
 }
 
+/** The hostel workspace this navigation was made from, on this site only. */
+function workspaceOfReferer(request: NextRequest) {
+  try {
+    const from = new URL(request.headers.get("referer") ?? "");
+
+    return from.host === request.nextUrl.host && isHostelWorkspacePath(from.pathname)
+      ? from.pathname.split("/")[1]
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // App/PWA API requests authorize their explicit bearer token, independently
@@ -116,30 +129,52 @@ export async function proxy(request: NextRequest) {
   }
 
   const { role } = claims;
+  /*
+   * A superadmin helping a hostel opens its own portal in another tab. Whether a
+   * support session is really open is the API's to say (the layout asks it); here
+   * the render only learns which hostel, overwriting anything the client sent.
+   */
+  const supportSlug = role === Role.SUPERADMIN && isHostelWorkspacePath(pathname) ? pathname.split("/")[1] : null;
   const withSession = (response: NextResponse) =>
     refreshed ? withRotatedCookies(response, refreshed) : response;
 
   // `roles: null` means the route only asks that somebody is signed in, which
   // the valid token above has already established.
-  if (!rule.roles || rule.roles.includes(role)) {
+  if (!rule.roles || rule.roles.includes(role) || supportSlug) {
     // Before anything of the portal renders: the PIN, once per browser session.
     if (claims.lockPin && !(await isPinUnlocked(request.cookies, claims.userId, claims.sessionId))) {
       return withSession(redirectToUnlock(request));
     }
 
-    if (!refreshed) {
+    if (!refreshed && !supportSlug) {
       return NextResponse.next();
     }
 
     // Hand the new token to this same request too, so server components that
     // read the access cookie don't render signed-out.
-    request.cookies.set(ACCESS_TOKEN_COOKIE, refreshed.accessToken);
+    if (refreshed) request.cookies.set(ACCESS_TOKEN_COOKIE, refreshed.accessToken);
 
-    return withSession(NextResponse.next({ request: { headers: request.headers } }));
+    const headers = new Headers(request.headers);
+    if (supportSlug) headers.set("x-hostel-id", supportSlug);
+
+    return withSession(NextResponse.next({ request: { headers } }));
   }
 
   if (rule.refuseTo === "home") {
     return withSession(redirectHome(request));
+  }
+
+  // A link inside a support tab that still says `/hostel-admin/…` (a bell row):
+  // the page it was clicked on names the hostel. Owners get this from the page itself.
+  if (role === Role.SUPERADMIN && rule.prefix === "/hostel-admin") {
+    const from = workspaceOfReferer(request);
+
+    if (from) {
+      const target = request.nextUrl.clone();
+      target.pathname = `/${from}/admin${pathname.slice(rule.prefix.length)}`;
+
+      return withSession(NextResponse.redirect(target));
+    }
   }
 
   // An owner whose hostel left the platform is PUBLIC again; their old portal

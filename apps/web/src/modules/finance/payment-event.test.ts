@@ -277,6 +277,40 @@ describe("settleEvent", () => {
     );
   });
 
+  // MV-5: the bill was cancelled and remade while the money waited.
+  it.each([
+    ["the bill that replaced it", new Types.ObjectId("64f0f0f0f0f0f0f0f0f0f0e9")],
+    ["credit when nothing did", null],
+  ])("settles money sent for a cancelled bill onto %s", async (_to, amendedToId) => {
+    mocks.eventFindOne.mockReturnValue(leanResult({ invoiceId }));
+    mocks.invoiceFindOne.mockImplementation(({ _id }: { _id: unknown }) =>
+      leanResult(
+        String(_id) === String(invoiceId)
+          ? { _id, amendedToId, status: "VOID", totalAmount: 12000 }
+          : { _id, status: "OPEN", totalAmount: 12000 },
+      ),
+    );
+    mocks.eventFindOneAndUpdate.mockReturnValue(
+      leanResult({
+        _id: eventId,
+        amount: 12000,
+        direction: "CREDIT",
+        hostelId,
+        invoiceId: amendedToId,
+        residentId: hostelId,
+        status: "SETTLED",
+      }),
+    );
+
+    await settleEvent(eventId, { confirmation: "MANUAL_REVIEW", principal });
+
+    expect(mocks.eventFindOneAndUpdate.mock.calls[0]![1].$set).toMatchObject({
+      invoiceId: amendedToId,
+      "rawPayload.cancelledInvoiceId": String(invoiceId),
+    });
+    expect(mocks.creditOverpayment.mock.calls.map(([call]) => call.excess)).toEqual(amendedToId ? [] : [12000]);
+  });
+
   it("refuses to settle an event that is no longer pending", async () => {
     mocks.eventFindOneAndUpdate.mockReturnValue(leanResult(null));
 

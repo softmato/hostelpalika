@@ -46,6 +46,7 @@ var templateTable = map[string]struct {
 	"hostelDocumentsRequested":            {HostelDocumentsRequested, []string{"docs", "hostelName", "note", "ownerName", "statusURL"}},
 	"hostelInquiryReceived":               {HostelInquiryReceived, []string{"dashboardURL", "hostelName", "message", "preferredVisitDate", "visitorEmail", "visitorName", "visitorPhone"}},
 	"hostelKycApproved":                   {HostelKycApproved, []string{"agreementRef", "cook", "hostelName", "listingURL", "ownerName", "planURL", "supportPhone", "trialEnded", "trialEndsOn"}},
+	"hostelKycReminder":                   {HostelKycReminder, []string{"hostelName", "kycURL", "nextStep", "ownerName", "stepsLeft", "supportPhone"}},
 	"hostelKycSentBack":                   {HostelKycSentBack, []string{"hostelName", "kycURL", "note", "ownerName"}},
 	"hostelLeaveApproved":                 {HostelLeaveApproved, []string{"claimURL", "files", "filesUntil", "holdUntil", "hostelName", "ownerName", "sheets"}},
 	"hostelLeavePending":                  {HostelLeavePending, []string{"holdDays", "hostelName", "ownerEmail", "ownerName", "queueURL", "reason", "hostelStatus", "residents", "since"}},

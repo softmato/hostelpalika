@@ -85,10 +85,10 @@ export const HostelAdminFoodAnalyticsPanel = React.memo(
     const data = resource.data ?? null;
 
     return (
-      <Panel title="Food service timing">
+      <Panel title="Meal timing">
         {resource.state === "loading" ? <LoadingRows /> : null}
         {resource.state === "error" ? (
-          <EmptyState label="Food analytics could not be loaded." />
+          <EmptyState label="Meal timing could not be loaded." />
         ) : null}
 
         {data ? (
@@ -96,23 +96,23 @@ export const HostelAdminFoodAnalyticsPanel = React.memo(
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatTile
                 hint={`Last ${data.summary.windowDays} days`}
-                label="Announcements"
+                label="Meals called"
                 value={data.summary.totalAnnouncements}
               />
               <StatTile
-                hint="Within 15 minutes of the published time"
+                hint="Within 15 minutes"
                 label="On time"
                 tone="good"
                 value={data.summary.onTimeAnnouncements}
               />
               <StatTile
-                hint="More than 15 minutes late"
+                hint="Over 15 minutes"
                 label="Late"
                 tone={data.summary.lateAnnouncements > 0 ? "warn" : "default"}
                 value={data.summary.lateAnnouncements}
               />
               <StatTile
-                hint="Across meals with a published timing"
+                hint="Meals with a set time"
                 label="Average delay"
                 value={delayLabel(data.summary.averageDelayMinutes)}
               />
@@ -206,50 +206,50 @@ export const HostelAdminAttendanceAnalyticsPanel = React.memo(
     const data = resource.data ?? null;
 
     return (
-      <Panel title="Attendance patterns">
+      <Panel title="Nights">
         {resource.state === "loading" ? <LoadingRows /> : null}
         {resource.state === "error" ? (
-          <EmptyState label="Attendance analytics could not be loaded." />
+          <EmptyState label="Nights could not be loaded." />
         ) : null}
 
         {data ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatTile
-                hint="Inside or nearby, across all readings"
-                label="Attendance rate"
+                hint="Of all answers"
+                label="Inside or nearby"
                 tone={data.summary.averageAttendanceRate >= 0.7 ? "good" : "warn"}
                 value={percent(data.summary.averageAttendanceRate)}
               />
               <StatTile
                 hint={`Last ${data.summary.windowDays} days`}
-                label="Residents tracked"
+                label="Residents"
                 value={data.summary.residentsTracked}
               />
               <StatTile
                 hint="Away from the hostel"
-                label="Outside readings"
+                label="Outside"
                 value={data.summary.zones.outside}
               />
               <StatTile
                 hint="Phone off or no signal"
-                label="Unknown readings"
+                label="Not known"
                 value={data.summary.zones.unknown}
               />
             </div>
 
             <div className="mt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Frequently absent
+                Most often away
               </p>
               {data.frequentlyAbsent.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Nobody is below half attendance in this window.
+                  Nobody was away more than half the nights.
                 </p>
               ) : (
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full min-w-[460px] text-sm">
-                    <caption className="sr-only">Residents below 50% attendance</caption>
+                    <caption className="sr-only">Residents away more than half the time</caption>
                     <thead>
                       <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                         <th className="py-2 pr-3 font-medium" scope="col">
@@ -259,10 +259,10 @@ export const HostelAdminAttendanceAnalyticsPanel = React.memo(
                           Room type
                         </th>
                         <th className="py-2 pr-3 text-right font-medium" scope="col">
-                          Readings
+                          Answers
                         </th>
                         <th className="py-2 text-right font-medium" scope="col">
-                          Attendance
+                          Inside
                         </th>
                       </tr>
                     </thead>

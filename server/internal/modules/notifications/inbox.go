@@ -109,7 +109,7 @@ func (h *Handler) list(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	uid, err := httpx.OID(p.UserID, "user id")
+	uid, err := httpx.OID(p.OwnerUserID(), "user id")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -170,7 +170,8 @@ const OverallHostel = "overall"
 // Overall sees all of them. Feed, both counts and read-all share it, so a badge
 // never counts a row its list does not show.
 func feedScope(c *gin.Context, p *authz.Principal) bson.D {
-	if len(p.AllHostelIDs) <= 1 || strings.EqualFold(strings.TrimSpace(c.GetHeader(authz.ActiveHostelHeader)), OverallHostel) {
+	// A support session is in one hostel, though the owner whose feed it reads may have more.
+	if p.Support == nil && len(p.AllHostelIDs) <= 1 || strings.EqualFold(strings.TrimSpace(c.GetHeader(authz.ActiveHostelHeader)), OverallHostel) {
 		return nil
 	}
 	ids := make([]bson.ObjectID, 0, len(p.HostelIDs))
@@ -199,13 +200,20 @@ func (h *Handler) updateOwn(c *gin.Context, p *authz.Principal, extra bson.D, se
 	if err != nil {
 		return oneNotification{}, err
 	}
-	uid, err := httpx.OID(p.UserID, "user id")
+	uid, err := httpx.OID(p.OwnerUserID(), "user id")
 	if err != nil {
 		return oneNotification{}, err
 	}
 	filter := append(bson.D{{Key: "_id", Value: id}}, extra...)
 	filter = append(filter, bson.E{Key: "userId", Value: uid})
 	var raw bson.Raw
+	if p.Support != nil { // the owner's bell: looked at, never marked read or answered for them
+		err := h.db.Collection("notifications").FindOne(c, append(filter, feedScope(c, p)...)).Decode(&raw)
+		if err == mongo.ErrNoDocuments {
+			return oneNotification{}, notFound()
+		}
+		return oneNotification{serializeStored(raw)}, err
+	}
 	err = h.db.Collection("notifications").FindOneAndUpdate(c, filter,
 		bson.D{{Key: "$set", Value: append(set, bson.E{Key: "updatedBy", Value: uid}, bson.E{Key: "updatedAt", Value: time.Now().UTC()})}},
 		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&raw)
@@ -272,6 +280,10 @@ func (h *Handler) readAll(c *gin.Context) {
 	uid, err := httpx.OID(p.UserID, "user id")
 	if err != nil {
 		httpx.Fail(c, err)
+		return
+	}
+	if p.Support != nil {
+		httpx.OK(c, markedRead{0}, "Notifications marked as read")
 		return
 	}
 	now := time.Now().UTC()
@@ -349,6 +361,10 @@ func (h *Handler) pushSubscribe(c *gin.Context) {
 	app, _ := f.Bool("app", true, nil)
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
+		return
+	}
+	if p.Support != nil {
+		httpx.Write(c, http.StatusCreated, subscribed{true}, "Browser notifications are on")
 		return
 	}
 	uid, err := httpx.OID(p.UserID, "user id")
@@ -700,6 +716,9 @@ func (h *Handler) getEmailPref(c *gin.Context) {
 
 func (h *Handler) patchEmailPref(c *gin.Context) {
 	p, err := h.guards.Require(c)
+	if err == nil && p.Support != nil {
+		err = authz.AssertOwnAccount(p)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -801,6 +820,9 @@ func normalPref(p notifPref) notifPref {
 
 func (h *Handler) patchNotifPref(c *gin.Context) {
 	p, err := h.guards.Require(c)
+	if err == nil && p.Support != nil {
+		err = authz.AssertOwnAccount(p)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return

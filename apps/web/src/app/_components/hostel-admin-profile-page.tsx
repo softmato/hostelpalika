@@ -1337,7 +1337,7 @@ export const HostelAdminProfilePageContent = memo(
                                   </div>
                                 ) : (
                                   <Button
-                                    className="absolute right-1.5 top-1.5 size-7 opacity-0 transition group-hover:opacity-100"
+                                    className="absolute right-1.5 top-1.5 size-7"
                                     onClick={() => void deletePhoto(photo.id)}
                                     size="icon"
                                     type="button"

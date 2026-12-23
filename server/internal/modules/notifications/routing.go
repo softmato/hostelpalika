@@ -146,6 +146,8 @@ const (
 	PlanDueType      = "PLAN_DUE"
 	JoinRequestType  = "JOIN_REQUEST"
 	AdmissionFormTyp = "ADMISSION_FORM"
+	// SupportSessionType: HostelPalika support opened or left the hostel's portal.
+	SupportSessionType = "SUPPORT_SESSION"
 )
 
 func readID(data map[string]any, key string) string {
@@ -182,6 +184,8 @@ func DeepLink(actionURL, category string, data map[string]any) string {
 		return planBillingPath
 	case t == "HOSTEL_PORTAL_OPEN" || t == "HOSTEL_KYC_APPROVED":
 		return "/(admin)"
+	case t == SupportSessionType:
+		return "/manage/support-access"
 	case t == "ROOM_CHANGE_REQUEST":
 		return "/manage/floors"
 	case t == "ROOM_CHANGE_ANSWERED":
@@ -301,6 +305,12 @@ func WebLink(actionURL, category string, data map[string]any, role string) strin
 			return "/" + httpx.EncodeURIComponent(slug) + "/admin/billing"
 		}
 		return "/hostel-admin/billing"
+	}
+	// The hostel's own address: an owner of several must land in the one that was opened.
+	if str(data, "type") == SupportSessionType {
+		if slug := readID(data, "hostelSlug"); slug != "" {
+			return "/" + httpx.EncodeURIComponent(slug) + "/admin/support-access"
+		}
 	}
 	if category != "STORE_ORDER" && localPath(actionURL) {
 		return actionURL

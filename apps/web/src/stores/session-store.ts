@@ -39,6 +39,16 @@ export type HostelSuspension = {
   startedAt: string;
 };
 
+/** A superadmin working inside this hostel's portal for a limited time; `role` is then HOSTEL_ADMIN. */
+export type SupportSession = {
+  adminName: string;
+  expiresAt: string;
+  hostelId: string;
+  hostelName: string;
+  hostelSlug: string;
+  id: string;
+};
+
 export type SessionUser = {
   email: string | null;
   hostelKyc?: HostelKyc | null;
@@ -50,6 +60,7 @@ export type SessionUser = {
   isServiceProvider: boolean;
   name: string;
   role: Role;
+  supportSession?: SupportSession | null;
   userResidentId: string | null;
 };
 
@@ -108,7 +119,8 @@ export function clearHeaderSnapshot() {
 
 if (typeof window !== "undefined") {
   useSessionStore.subscribe(({ status, user }) => {
-    if (status !== "resolved") return;
+    // A support tab is not who this browser is signed in as.
+    if (status !== "resolved" || user?.supportSession) return;
     try {
       const snapshot: HeaderSnapshot | null = user && {
         email: user.email,

@@ -35,6 +35,11 @@ describe("resolvePushPath", () => {
     expect(resolvePushPath("/manage/billing")).toBe("/manage/billing");
   });
 
+  it("opens the support access log from the app's own path and the website's", () => {
+    expect(resolvePushPath("/manage/support-access")).toBe("/manage/support-access");
+    expect(resolvePushPath("/hostel-admin/support-access")).toBe("/manage/support-access");
+  });
+
   /*
    * The one the server gets wrong rather than early: M3 put invoice detail on
    * the root stack, because a folder under a `<Tabs>` layout becomes a tab.

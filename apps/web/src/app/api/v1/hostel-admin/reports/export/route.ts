@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
     // principal does not hold throws before any read.
     const report = await buildHostelAdminReportExport(input, principal);
 
-    return await reportExportResponse(report, { format: input.format });
+    return await reportExportResponse(report, {
+      brandOf: input.hostelId ?? principal.hostelIds[0],
+      format: input.format,
+    });
   } catch (error) {
     return handleRouteError(error);
   }

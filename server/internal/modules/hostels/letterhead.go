@@ -104,7 +104,7 @@ func (a *Admin) logoPNG(ctx context.Context, id bson.ObjectID) []byte {
 	if len(raw) == 0 {
 		return nil
 	}
-	png, _, err := images.PrepareForVision(raw, 360)
+	png, err := images.LogoPNG(raw, 360)
 	if err != nil {
 		slog.WarnContext(ctx, "letterhead: logo", "err", err)
 		return nil

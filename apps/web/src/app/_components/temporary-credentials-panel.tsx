@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { usePortalResource } from "@/lib/portal-query";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { useConfirm } from "@/app/_components/confirm-dialog";
+import type { SupportSession } from "@/stores/session-store";
 
 const ENDPOINT = "/api/v1/users/temporary-credentials";
 const SESSION_ENDPOINT = "/api/v1/auth/me";
@@ -42,7 +43,7 @@ type CredentialList = { credentials: TemporaryCredential[]; limit: number };
  * session was opened with a temporary credential rather than the account's own
  * password.
  */
-type SessionSummary = { user: { viaTemporaryCredential?: boolean } };
+type SessionSummary = { user: { supportSession?: SupportSession | null; viaTemporaryCredential?: boolean } };
 
 type IssuedCredential = { password: string; username: string };
 
@@ -163,7 +164,8 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
   const session = usePortalResource<SessionSummary>(SESSION_ENDPOINT, {
     errorMessage: "Could not confirm which login you are using.",
   });
-  const borrowedSession = session.data?.user.viaTemporaryCredential === true;
+  const isSupport = Boolean(session.data?.user.supportSession);
+  const borrowedSession = isSupport || session.data?.user.viaTemporaryCredential === true;
 
   // Idle while the session is still resolving, and never asked for at all on a
   // borrowed login — that request could only 403, and it would light up the
@@ -286,8 +288,9 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
         <div className={cn("flex items-start gap-2 rounded-lg border p-3", styles.soft)}>
           <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <p className="text-sm text-muted-foreground">
-            You are signed in with a temporary access login. Sign in with the
-            account&apos;s own email and password to create or revoke these.
+            {isSupport
+              ? "These belong to the hostel owner's own account."
+              : "You are signed in with a temporary access login. Sign in with the account's own email and password to create or revoke these."}
           </p>
         </div>
       </Panel>

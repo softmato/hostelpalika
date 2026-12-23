@@ -4,6 +4,7 @@ import * as Updates from "expo-updates";
 import { useEffect, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 
+import { useKycNudgeDue } from "@/components/kyc-nudge";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Sheet } from "@/components/ui/sheet";
@@ -58,11 +59,14 @@ export function UpdateSheet() {
 
   const available = store !== null || ota.isUpdateAvailable || ota.isUpdatePending;
 
+  // Never two sheets at once: a new hostel's KYC goes first.
+  const kycFirst = useKycNudgeDue();
+
   useEffect(() => {
-    if (!available || dismissed) return;
+    if (!available || dismissed || kycFirst) return;
     const timer = setTimeout(() => setOpen(true), 1200);
     return () => clearTimeout(timer);
-  }, [available]);
+  }, [available, kycFirst]);
 
   function later() {
     dismissed = true;

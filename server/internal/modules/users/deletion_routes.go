@@ -169,6 +169,9 @@ type requestOut struct {
 
 func (d *Deletion) request(c *gin.Context) {
 	p, err := d.Guards.Require(c)
+	if err == nil && p.Support != nil {
+		err = authz.AssertOwnAccount(p)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return

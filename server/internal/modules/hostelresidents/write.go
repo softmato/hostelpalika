@@ -15,6 +15,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/modules/hostelrooms"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
+	"github.com/softmato/hostelpalika/server/internal/modules/residents"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
@@ -81,9 +82,13 @@ func (s *Service) Delete(ctx context.Context, id, hostelID string, p *authz.Prin
 	}
 	by := hostelrooms.UserID(p)
 	t := now()
-	if _, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}, {Key: "isDeleted", Value: false}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "deletedAt", Value: t}, {Key: "deletedBy", Value: by}, {Key: "isDeleted", Value: true}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: t}}}}); err != nil {
+	res, err := s.DB.Collection("residents").UpdateOne(ctx, bson.D{{Key: "_id", Value: r.ID}, {Key: "isDeleted", Value: false}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "deletedAt", Value: t}, {Key: "deletedBy", Value: by}, {Key: "isDeleted", Value: true}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: t}}}})
+	if err != nil {
 		return nil, err
+	}
+	if res.MatchedCount == 0 {
+		return nil, errNotFound() // removed by another tap, which freed the bed
 	}
 	if r.Status != "MOVED_OUT" {
 		if err := s.Cap.Release(ctx, r.HostelID, r.RoomType); err != nil {
@@ -280,7 +285,7 @@ func (s *Service) Update(ctx context.Context, id, hostelID string, in UpdateIn, 
 	}
 	live := bson.E{Key: "status", Value: bson.D{{Key: "$ne", Value: "MOVED_OUT"}}}
 	if in.Phone != nil && *in.Phone != r.Phone {
-		yes, err := s.taken(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$ne", Value: r.ID}}}, {Key: "hostelId", Value: r.HostelID}, {Key: "isDeleted", Value: false}, {Key: "phone", Value: *in.Phone}, live})
+		yes, err := s.taken(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$ne", Value: r.ID}}}, {Key: "hostelId", Value: r.HostelID}, {Key: "isDeleted", Value: false}, {Key: "phone", Value: bson.D{{Key: "$in", Value: residents.PhoneVariants(*in.Phone)}}}, live})
 		if err != nil {
 			return nil, err
 		}

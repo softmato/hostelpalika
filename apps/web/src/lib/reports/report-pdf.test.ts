@@ -47,6 +47,20 @@ describe("renderReportPdf", () => {
     ).resolves.toBeInstanceOf(Uint8Array);
   });
 
+  // Custom Branding: the hostel's logo and name head the paper, and a logo that
+  // cannot be drawn never costs somebody the document.
+  it("prints under the hostel's own logo and name when it has them", async () => {
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const render = (brand?: { accent: string; logo: Uint8Array | null; name: string } | null) =>
+      renderReportPdf({ brand, columns, generatedAt: new Date(), rows: [{ collected: 1, month: "Bhadra 2083" }], scopeName: "", title: "Collection" });
+    const images = async (pdf: Uint8Array) =>
+      (await PDFDocument.load(pdf)).context.enumerateIndirectObjects().filter(([, object]) => String((object as { dict?: unknown }).dict ?? "").includes("/Image")).length;
+
+    expect(await images(await render())).toBe(0);
+    expect(await images(await render({ accent: "#c0265a", logo: png, name: "Wow Residency" }))).toBeGreaterThan(0);
+    expect(await images(await render({ accent: "#c0265a", logo: Buffer.from("RIFF....WEBP"), name: "शान्ति" }))).toBe(0);
+  });
+
   it("paginates rather than dropping the rows that do not fit", async () => {
     const many = Array.from({ length: 400 }, (_, index) => ({
       collected: index,

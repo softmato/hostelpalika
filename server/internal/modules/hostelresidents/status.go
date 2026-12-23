@@ -17,6 +17,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
+	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"time"
 )
@@ -113,6 +114,16 @@ func (s *Service) UpdateStatus(ctx context.Context, id, hostelID, status string,
 			return nil, err
 		}
 	}
+	// Back from a check-out: their bed was given up then, so it is taken again (MV-13).
+	// A room type that is gone does not keep them out, as it does not on the way out.
+	back := r.Status == "MOVED_OUT" && status != "MOVED_OUT"
+	if back {
+		if err := s.Cap.Claim(ctx, r.HostelID, r.RoomType); httpx.Code(err) == "ROOM_TYPE_NOT_FOUND" {
+			back = false
+		} else if err != nil {
+			return nil, err
+		}
+	}
 	by := bsonUser(p)
 	set := bson.D{{Key: "status", Value: status}, {Key: "updatedBy", Value: by}, {Key: "updatedAt", Value: now()}}
 	// Checked in ahead of their date: they came today, so today is the date.
@@ -121,13 +132,17 @@ func (s *Service) UpdateStatus(ctx context.Context, id, hostelID, status string,
 		set = append(set, bson.E{Key: "moveInDate", Value: bs.Today(time.Now())})
 	}
 	var updated Resident
-	err = coll.FindOneAndUpdate(ctx, bson.D{{Key: "_id", Value: r.ID}, {Key: "isDeleted", Value: false}},
+	// Only from the status read above: two taps at once must not free one bed twice.
+	err = coll.FindOneAndUpdate(ctx, bson.D{{Key: "_id", Value: r.ID}, {Key: "isDeleted", Value: false}, {Key: "status", Value: r.Status}},
 		bson.D{{Key: "$set", Value: set}},
 		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&updated)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return nil, errNotFound()
-	}
 	if err != nil {
+		if back {
+			nonFatal(ctx, s.Cap.Release(context.WithoutCancel(ctx), r.HostelID, r.RoomType))
+		}
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, errChanged()
+		}
 		return nil, err
 	}
 	if status == "MOVED_OUT" && r.Status != "MOVED_OUT" {

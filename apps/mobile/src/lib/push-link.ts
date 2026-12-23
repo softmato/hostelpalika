@@ -96,6 +96,8 @@ const KNOWN_PATHS = new Set([
   "/manage/applications",
   /* Floors and rooms; room change requests wait here (`ROOM_CHANGE_REQUEST`). */
   "/manage/floors",
+  /* Every time the platform's support opened this hostel's portal, and what was changed. */
+  "/manage/support-access",
   /* A resident's own room and their room change request (`ROOM_CHANGE_ANSWERED`). */
   "/my-room",
   /*
@@ -180,6 +182,7 @@ const REWRITES: { prefix: string; to: string }[] = [
   { prefix: "/platform/dashboard", to: "/(platform)" },
   // A request to leave the platform that our team did not approve (docs/HOSTEL_LEAVE_PLATFORM.md).
   { prefix: "/hostel-admin/leave", to: "/manage/leave" },
+  { prefix: "/hostel-admin/support-access", to: "/manage/support-access" },
   { prefix: "/hostel-admin/complaints", to: "/manage/complaints" },
   { prefix: "/hostel-admin/food", to: "/manage/food" },
   // "Stock on the way" / "Stock received" — the website's stock page, the app's own.

@@ -19,6 +19,7 @@ function fake(exportName: string) {
 }
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
+vi.mock("@/lib/transaction", () => ({ inTransaction: (fn: () => unknown) => fn() }));
 vi.mock("@hostel/db/models/AuditLog", fake("AuditLogModel"));
 vi.mock("@hostel/db/models/Hostel", fake("HostelModel"));
 vi.mock("@hostel/db/models/HostelDocument", fake("HostelDocumentModel"));
@@ -116,6 +117,18 @@ describe("requestBranch", () => {
     expect((users.docs[0].hostelIds as unknown[]).map(String)).toEqual([String(mainId), result.branch.id]);
     // The main hostel's slug is taken: the branch gets its own.
     expect(saved?.slug).toBe("study-sanjal-2");
+  });
+
+  it("hands the first draft back to a second tap, even at the plan's limit (MV-17)", async () => {
+    state.plan.maxBranches = 1;
+    const first = await requestBranch(mainId.toString(), input, principal);
+    const second = await requestBranch(mainId.toString(), input, principal);
+
+    expect(second).toEqual(first);
+    expect(hostels.docs).toHaveLength(2);
+    await expect(
+      requestBranch(mainId.toString(), { ...input, branchLabel: "Block C" }, principal),
+    ).rejects.toThrow("includes 1 branch");
   });
 
   it("rejects inactive plans", async () => {

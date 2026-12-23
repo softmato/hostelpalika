@@ -75,7 +75,12 @@ func Cell(v any) string {
 }
 
 // Column is one CSV column.
-type Column struct{ Key, Label string }
+type Column struct {
+	Key, Label string
+	// Count is a whole number of rupees or things: the PDF groups its digits
+	// (4,08,000), a spreadsheet gets it bare.
+	Count bool
+}
 
 // CSV is toCsv: CRLF rows, a trailing CRLF.
 func CSV(columns []Column, rows []map[string]any) string {

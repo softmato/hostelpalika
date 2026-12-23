@@ -180,7 +180,7 @@ func (r credentialRow) out(now time.Time) ordered.Map {
 func (s *SelfService) primary(c *gin.Context) (*authz.Principal, bool) {
 	p, err := s.Guards.Require(c)
 	if err == nil {
-		err = authz.AssertPrimaryCredential(p)
+		err = authz.AssertOwnAccount(p)
 	}
 	if err != nil {
 		httpx.Fail(c, err)

@@ -1,8 +1,8 @@
 import { PDFDocument } from "pdf-lib";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import { formatBsPeriod } from "@hostel/shared/calendar/bs";
-import { documentBsDate, documentInstant, loadInk } from "@/modules/billing/documents/document-parts";
+import { formatBsPeriod, formatHostelDateTime } from "@hostel/shared/calendar/bs";
+import { type DocumentBrand, loadInk } from "@/modules/billing/documents/document-parts";
 import { MARGIN, PAGE } from "@/modules/billing/documents/theme";
 import { Form } from "@/lib/reports/pdf-form";
 import { sanitize } from "@/lib/reports/report-pdf";
@@ -80,6 +80,7 @@ export function overallTable(kind: OverallKind, branches: OverallBranchFigures[]
 
 /** The cover, then every branch's own PDF appended page for page. */
 export async function renderOverallPdf(input: {
+  brand?: DocumentBrand | null;
   generatedAt?: Date;
   kind: OverallKind;
   parts: Uint8Array[];
@@ -94,9 +95,7 @@ export async function renderOverallPdf(input: {
   pdf.setTitle(`${PLATFORM_NAME} - all branches ${input.kind} ${period}`);
   pdf.setCreator(PLATFORM_NAME);
 
-  const form = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), await loadInk(pdf), MARGIN.left, title, `${input.table.rows.length} branches`);
-  form.section("Report details");
-  form.fields(false, { label: "Period", value: period }, { label: "Generated on", value: documentBsDate(generatedAt) });
+  const form = new Form(pdf, pdf.addPage([PAGE.width, PAGE.height]), await loadInk(pdf, input.brand), MARGIN.left, title, `${period.replace(/ BS$/, "")} - ${input.table.rows.length} branches`);
   form.section("Branches");
   const [first = "Branch", ...money] = input.table.headers;
   const table = form.openTable({ label: first, weight: 2.4 }, ...money.map((label) => ({ label, right: true, weight: 1 })));
@@ -104,7 +103,7 @@ export async function renderOverallPdf(input: {
   table.total(...input.table.total);
   form.gap(8);
   form.note("Each branch's own pages follow, in this order.");
-  form.finish(sanitize(`Generated ${documentInstant(generatedAt)} from live records.`));
+  form.finish(sanitize(`Made ${formatHostelDateTime(generatedAt)} from live records.`));
 
   for (const part of input.parts) {
     const source = await PDFDocument.load(part);

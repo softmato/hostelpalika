@@ -8,6 +8,7 @@ import { HostelPhotoReminder } from "@/app/_components/hostel-photo-reminder";
 import { KycFocus } from "@/app/_components/kyc-focus";
 import { HostelWorkspaceSwitcher } from "@/app/_components/hostel-workspace-switcher";
 import { PortalShell } from "@/components/portal-shell";
+import { SupportSessionBanner } from "@/components/support-session-banner";
 import { OVERALL_SLUG } from "@/lib/branch-cache";
 import {
   branchesLock,
@@ -19,7 +20,9 @@ import {
 } from "@/lib/hostel-workspace";
 import { hostelAdminNavForSlug, overallAdminNav, searchEntriesFromNav } from "@/lib/portal-nav";
 import { PORTAL_ROBOTS } from "@/lib/seo";
+import { Role } from "@/lib/roles";
 import { PORTAL_DELETED_HOME } from "@/lib/route-access";
+import { sessionRole } from "@/lib/server-session";
 
 type HostelAdminWorkspaceLayoutProps = Readonly<{
   children: React.ReactNode;
@@ -70,6 +73,9 @@ export default async function HostelAdminWorkspaceLayout({
   // A slug outside the signed-in staff member's hostels is a 404, not a 403 —
   // we never confirm that another hostel's workspace exists (API.md §5).
   if (!(await canAccessWorkspace(hostelSlug))) {
+    // Our own superadmin with no support session open here (ended, or timed out).
+    if ((await sessionRole()) === Role.SUPERADMIN) redirect("/platform/support");
+
     // Its own owner, after leaving the platform: home, where the header opens
     // the claim-back modal. Anyone else still gets the 404.
     if (await isHeldWorkspace(hostelSlug)) redirect(PORTAL_DELETED_HOME);
@@ -81,6 +87,8 @@ export default async function HostelAdminWorkspaceLayout({
   const navGroups = hostelAdminNavForSlug(hostelSlug, { branches: !lock });
 
   return (
+    <>
+    <SupportSessionBanner />
     <PortalShell
       key={hostelSlug}
       navGroups={navGroups}
@@ -112,5 +120,6 @@ export default async function HostelAdminWorkspaceLayout({
       </Suspense>
       {children}
     </PortalShell>
+    </>
   );
 }

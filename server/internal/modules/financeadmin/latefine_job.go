@@ -38,7 +38,7 @@ func lateFineLine(base int64, due time.Time, enabledAt *time.Time, mode string, 
 	} else {
 		perDay = int64(math.Round(float64(max(base, 0)) * rate / 100))
 	}
-	if days <= 0 || perDay <= 0 {
+	if days <= 0 || perDay <= 0 || base <= 0 { // no fine on a bill of Rs 0 (MV-6)
 		return fineLine{}, false
 	}
 	dayWord := strconv.FormatInt(days, 10) + " days"

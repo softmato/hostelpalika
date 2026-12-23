@@ -200,6 +200,10 @@ export const FINANCE_ERROR_STATUS = {
    * the fix is different: this one cannot be fixed by finishing the form.
    */
   GATEWAY_NOT_ELIGIBLE: 422,
+  /** This branch uses another branch's Fonepay, or others use this one's. */
+  GATEWAY_SHARED: 409,
+  /** Saved, but a branch using this Fonepay did not get the change. Saving again retries. */
+  GATEWAY_SHARE_FAILED: 500,
   /**
    * A sandbox-mode entry was reached in production. Sandbox entries are hidden
    * from residents there, so this is a direct hit on the intent route rather

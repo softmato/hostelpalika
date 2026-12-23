@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useResidents } from "@/hooks/use-hostel-admin";
+import { workspaceImage } from "@/lib/api-url";
 import { browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
@@ -145,7 +146,7 @@ function Initial({ name, photo, size = "size-9" }: { name: string; photo?: strin
     <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-teal/10 text-[12px] font-bold text-brand-teal", size)}>
       {photo && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element -- small resident avatar
-        <img alt="" className="size-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" src={photo} />
+        <img alt="" className="size-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" src={workspaceImage(photo)} />
       ) : (
         name.trim().charAt(0).toUpperCase()
       )}

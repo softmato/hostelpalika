@@ -18,7 +18,7 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   try {
     const limited = rateLimitPublicForm(request, {
-      limit: 10,
+      limit: 60,
       namespace: "auth-google",
       windowMs: 15 * 60 * 1000,
     });

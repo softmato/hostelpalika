@@ -112,7 +112,8 @@ export function lateFineLine(input: {
       ? Math.round(input.rate)
       : Math.round((Math.max(input.baseAmount, 0) * input.rate) / 100);
 
-  if (days <= 0 || perDay <= 0) {
+  // No fine on a bill of Rs 0 (MV-6).
+  if (days <= 0 || perDay <= 0 || input.baseAmount <= 0) {
     return null;
   }
 

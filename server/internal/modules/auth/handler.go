@@ -154,7 +154,7 @@ func (h *Handler) register(c *gin.Context) {
 }
 
 func (h *Handler) google(c *gin.Context) {
-	if err := h.limiter.Check(c, "auth-google", 10, fifteenMin); err != nil {
+	if err := h.limiter.Check(c, "auth-google", 60, fifteenMin); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
@@ -260,6 +260,17 @@ func (h *Handler) me(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	if claims.Role == string(authz.Superadmin) && u.Role == claims.Role {
+		if s, err := h.guards.SupportFor(c, u.ID, claims.SessionID, authz.SupportRef(c)); err != nil {
+			httpx.Fail(c, err)
+			return
+		} else if s != nil {
+			if err := h.svc.inSupport(c, u, s); err != nil {
+				httpx.Fail(c, err)
+				return
+			}
+		}
+	}
 	// A browser that still owes the PIN; the app (bearer) draws its own lock.
 	u.PinLocked = !isBearer && u.HasLockPin && !u.ViaTemporaryCredential && !h.cookies.PinUnlocked(c.Request, u.ID, claims.SessionID)
 	httpx.Write(c, http.StatusOK, gin.H{"user": u}, "Authenticated user loaded")
@@ -317,7 +328,7 @@ func (h *Handler) otpVerify(c *gin.Context) {
 func (h *Handler) primary(c *gin.Context) (*authz.Principal, bool) {
 	p, err := h.guards.Require(c)
 	if err == nil {
-		err = authz.AssertPrimaryCredential(p)
+		err = authz.AssertOwnAccount(p)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -506,6 +517,17 @@ func (h *Handler) changePassword(c *gin.Context) {
 		httpx.Fail(c, fail(http.StatusForbidden, "TEMPORARY_CREDENTIAL_FORBIDDEN", "A temporary login cannot change the account password."))
 		return
 	}
+	// From a hostel's portal this form reads as the owner's password; it would change the superadmin's.
+	if claims.Role == string(authz.Superadmin) {
+		p, err := h.guards.Load(c) // refuses a portal tab whose session has ended, too
+		if err == nil && p != nil && p.Support != nil {
+			err = authz.AssertOwnAccount(p)
+		}
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
 	release, err := h.svc.refuseIfTooManyFailures(c, "auth-change-password", claims.Subject)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -534,7 +556,7 @@ func (h *Handler) changePassword(c *gin.Context) {
 }
 
 func (h *Handler) forgotPassword(c *gin.Context) {
-	if err := h.limiter.Check(c, "auth-forgot-password", 5, fifteenMin); err != nil {
+	if err := h.limiter.AuthAttempts(c, "auth-forgot-password"); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
@@ -542,7 +564,7 @@ func (h *Handler) forgotPassword(c *gin.Context) {
 }
 
 func (h *Handler) resendVerification(c *gin.Context) {
-	if err := h.limiter.Check(c, "auth-resend-verification", 5, fifteenMin); err != nil {
+	if err := h.limiter.AuthAttempts(c, "auth-resend-verification"); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
@@ -576,7 +598,7 @@ func (h *Handler) emailForm(c *gin.Context, namespace string, run func(context.C
 }
 
 func (h *Handler) signup(c *gin.Context) {
-	if err := h.limiter.Check(c, "auth-signup", 10, fifteenMin); err != nil {
+	if err := h.limiter.AuthAttempts(c, "auth-signup"); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

@@ -333,20 +333,29 @@ func rangeTitle(s *hostelStatement) string {
 // page being the page d is on: the totals first, then every line, then the
 // month-by-month and staff cash tables.
 func drawStatement(d *pdf.Doc, s *hostelStatement, hostelName string, generated time.Time) {
-	name := strings.TrimSpace(export.Sanitize(hostelName))
-	if name == "" {
-		name = "Your hostel"
+	clean := export.Sanitize
+	var f *pdf.Form
+	if d.Head() != nil {
+		// The letterhead names the hostel already; the heading says what is covered.
+		clean = func(s string) string { return s }
+		f = pdf.NewForm(d, stMargin, "Statement", strings.ReplaceAll(rangeTitle(s), " BS", ""))
+		f.Gap(-6)
+		f.Tiles(pdf.Field{Label: "Opening balance", Value: rupees(s.opening)}, pdf.Field{Label: "Money in", Value: rupees(s.credit)},
+			pdf.Field{Label: "Money out", Value: rupees(s.debit)}, pdf.Field{Label: "Closing balance", Value: rupees(s.closing), Big: true})
+	} else {
+		name := strings.TrimSpace(clean(hostelName))
+		if name == "" {
+			name = "Your hostel"
+		}
+		f = pdf.NewForm(d, stMargin, "Statement", name)
+		f.Section("Summary")
+		f.Fields(true, pdf.Field{Label: "Period", Value: rangeTitle(s)})
+		f.Fields(false, pdf.Field{Label: "Opening balance", Value: rupees(s.opening)}, pdf.Field{Label: "Closing balance", Value: rupees(s.closing), Big: true})
+		f.Fields(false, pdf.Field{Label: "Money in", Value: rupees(s.credit)}, pdf.Field{Label: "Money out", Value: rupees(s.debit)})
 	}
-	f := pdf.NewForm(d, stMargin, "Account statement", name)
-	f.Section("Statement details")
-	f.Fields(false, pdf.Field{Label: "Period", Value: rangeTitle(s)}, pdf.Field{Label: "Generated on", Value: bs.DocumentBsDate(generated)})
-	f.Section("Summary")
-	f.Fields(false, pdf.Field{Label: "Opening balance", Value: rupees(s.opening)}, pdf.Field{Label: "Closing balance", Value: rupees(s.closing), Big: true})
-	f.Fields(false, pdf.Field{Label: "Money in (credit)", Value: rupees(s.credit)}, pdf.Field{Label: "Money out (debit)", Value: rupees(s.debit)})
-	f.Fields(true, pdf.Field{Label: "Net for the period", Value: rupees(s.credit - s.debit)})
 	f.Section("Transactions")
 	t := f.Table(pdf.Column{Label: "S.N.", Weight: 26}, pdf.Column{Label: "Date (BS)", Weight: 104}, pdf.Column{Label: "Particulars", Weight: 169},
-		pdf.Column{Label: "Debit", Weight: 70, Right: true}, pdf.Column{Label: "Credit", Weight: 70, Right: true}, pdf.Column{Label: "Balance", Weight: 75, Right: true})
+		pdf.Column{Label: "Money out", Weight: 70, Right: true}, pdf.Column{Label: "Money in", Weight: 70, Right: true}, pdf.Column{Label: "Balance", Weight: 75, Right: true})
 	t.Row("", "", "Balance brought forward", "", "", rupees(s.opening))
 	balance := s.opening
 	for i, ln := range s.lines {
@@ -358,7 +367,7 @@ func drawStatement(d *pdf.Doc, s *hostelStatement, hostelName string, generated 
 		case "debit":
 			debit = rupees(ln.amount)
 		}
-		t.Row(fmt.Sprint(i+1), bs.DocumentBsDate(ln.at), export.Sanitize(ln.particulars), debit, credit, rupees(balance))
+		t.Row(fmt.Sprint(i+1), strings.TrimSuffix(bs.FormatDate(ln.at), " BS"), clean(ln.particulars), debit, credit, rupees(balance))
 	}
 	if len(s.lines) == 0 {
 		f.Note("No money moved in this period.")
@@ -366,9 +375,9 @@ func drawStatement(d *pdf.Doc, s *hostelStatement, hostelName string, generated 
 	t.Total("", "", "Total", rupees(s.debit), rupees(s.credit), rupees(s.closing))
 	if len(s.months) > 1 {
 		f.Section("Month by month")
-		mt := f.Table(pdf.Column{Label: "Month", Weight: 3}, pdf.Column{Label: "Debit", Weight: 2, Right: true}, pdf.Column{Label: "Credit", Weight: 2, Right: true}, pdf.Column{Label: "Net", Weight: 2, Right: true})
+		mt := f.Table(pdf.Column{Label: "Month", Weight: 3}, pdf.Column{Label: "Money out", Weight: 2, Right: true}, pdf.Column{Label: "Money in", Weight: 2, Right: true}, pdf.Column{Label: "Left", Weight: 2, Right: true})
 		for _, m := range s.months {
-			mt.Row(bs.FormatPeriod(m.month), rupees(m.debit), rupees(m.credit), rupees(m.credit-m.debit))
+			mt.Row(strings.TrimSuffix(bs.FormatPeriod(m.month), " BS"), rupees(m.debit), rupees(m.credit), rupees(m.credit-m.debit))
 		}
 	}
 	if len(s.staff) > 0 {
@@ -383,10 +392,10 @@ func drawStatement(d *pdf.Doc, s *hostelStatement, hostelName string, generated 
 			if l.left < 0 {
 				left = "Hostel owes " + rupees(-l.left)
 			}
-			st.Row(export.Sanitize(l.name+waiting), rupees(l.given), rupees(l.spent), left)
+			st.Row(clean(l.name+waiting), rupees(l.given), rupees(l.spent), left)
 		}
 	}
-	f.Finish(export.Sanitize("Generated "+bs.DocumentInstant(generated)+" from live records."), "Debit is money out, credit is money in.")
+	f.Finish(clean("Made " + bs.FormatHostelDateTime(generated, "") + " from live records."))
 }
 
 func statementFilename(from, to string) string {
@@ -627,7 +636,7 @@ func (h *Handler) overallPDF(c *gin.Context) {
 					due = jsRound(toFloat(v))
 				}
 			}
-			body, _, err := reports.RenderPerformancePDF(report)
+			body, _, err := reports.RenderPerformancePDF(report, export.HeadFor(c, b.ID))
 			if err != nil {
 				httpx.Fail(c, err)
 				return
@@ -682,9 +691,11 @@ func drawOverallCover(d *pdf.Doc, kind, month string, headers []string, rows [][
 	}
 	period := bs.FormatPeriod(month)
 	d.SetMeta("HostelPalika - all branches "+kind+" "+period, "HostelPalika", "HostelPalika")
-	f := pdf.NewForm(d, stMargin, title, fmt.Sprintf("%d branches", len(rows)))
-	f.Section("Report details")
-	f.Fields(false, pdf.Field{Label: "Period", Value: period}, pdf.Field{Label: "Generated on", Value: bs.DocumentBsDate(generated)})
+	clean := export.Sanitize
+	if d.Head() != nil {
+		clean = func(s string) string { return s }
+	}
+	f := pdf.NewForm(d, stMargin, title, fmt.Sprintf("%s - %d branches", strings.TrimSuffix(period, " BS"), len(rows)))
 	f.Section("Branches")
 	cols := []pdf.Column{{Label: headers[0], Weight: 2.4}}
 	for _, h := range headers[1:] {
@@ -692,11 +703,11 @@ func drawOverallCover(d *pdf.Doc, kind, month string, headers []string, rows [][
 	}
 	t := f.Table(cols...)
 	for _, cells := range rows {
-		cells[0] = export.Sanitize(cells[0])
+		cells[0] = clean(cells[0])
 		t.Row(cells...)
 	}
 	t.Total(total...)
 	f.Gap(8)
 	f.Note("Each branch's own pages follow, in this order.")
-	f.Finish(export.Sanitize("Generated " + bs.DocumentInstant(generated) + " from live records."))
+	f.Finish(clean("Made " + bs.FormatHostelDateTime(generated, "") + " from live records."))
 }

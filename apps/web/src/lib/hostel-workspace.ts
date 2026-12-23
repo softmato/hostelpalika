@@ -98,7 +98,8 @@ export const canOpenOverall = cache(
 /**
  * Why Branches is closed in this workspace, or null when it is open. Branches
  * come with Max and only the owner runs them — the nav hides the screen, the
- * switcher's "Manage branches" toasts this, and the screen says it.
+ * switcher's "Manage branches" toasts this, and the screen says it. A
+ * superadmin is only ever in here through a support session, as the owner.
  */
 export const branchesLock = cache(async (slug: string): Promise<string | null> => {
   const hostel = (await listWorkspaceHostels()).find((entry) => entry.slug === slug);
@@ -106,5 +107,7 @@ export const branchesLock = cache(async (slug: string): Promise<string | null> =
   if (!hostel) return null;
   if (hostel.branchCap === 0) return "You need the Max plan to use branches.";
 
-  return (await sessionRole()) === Role.HOSTEL_ADMIN ? null : "Only the hostel owner can manage branches.";
+  const role = await sessionRole();
+
+  return role === Role.HOSTEL_ADMIN || role === Role.SUPERADMIN ? null : "Only the hostel owner can manage branches.";
 });

@@ -1,9 +1,11 @@
 "use client";
 
-import { Lock } from "@/components/icons";
+import { Lock, ShieldCheck } from "@/components/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { useGuideLang } from "@/app/_components/guide/guide-lang";
+import { type Kyc, kycProgress } from "@/app/_components/kyc-steps";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
-import { trialTerms } from "@hostel/shared/plans/catalog";
+import { kycNudgeText } from "@hostel/shared/constants/kyc-ne";
+import { usePortalResource } from "@/lib/portal-query";
 import { useSessionStore } from "@/stores/session-store";
 
 /**
@@ -154,8 +157,7 @@ export function KycFrozenPage() {
       </div>
       <h2 className="mt-4 text-lg font-semibold text-foreground">Please complete KYC</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        This opens once our team has approved your hostel KYC. Finish it and submit — we check it within 24
-        hours.
+        This opens after our team approves your KYC.
       </p>
       <Button asChild className="mt-5">
         <Link href="/hostel-admin/kyc">Open KYC</Link>
@@ -164,55 +166,64 @@ export function KycFrozenPage() {
   );
 }
 
-/** "Congratulations — you got N days", once per hostel per browser. */
-export function TrialWelcomeDialog({ tone }: { tone: string }) {
-  const { kyc } = useKycPortalLock(tone);
-  const { plans } = useSiteConfig();
+const NUDGED = "hostelpalika.kycNudge";
+
+/**
+ * Over a new hostel's portal, once it is on screen: the steps left and what
+ * they open, the app's KYC sheet on the website. Once per browser session,
+ * until the KYC is sent.
+ */
+export function KycNudgeDialog({ pathname, tone }: { pathname: string; tone: string }) {
+  const { kyc, locked } = useKycPortalLock(tone);
+  const unsent = locked && (kyc?.status === "DRAFT" || kyc?.status === "REJECTED");
+  const quiet = canonicalPath(pathname).startsWith("/hostel-admin/kyc");
+
+  return unsent && !quiet ? <NudgeDialog hostelId={kyc.hostelId} trialEndsAt={kyc.trialEndsAt} /> : null;
+}
+
+function NudgeDialog({ hostelId, trialEndsAt }: { hostelId: string; trialEndsAt: string | null }) {
+  const lang = useGuideLang();
+  const resource = usePortalResource<{ kyc: Kyc }>("/api/v1/hostel-admin/kyc");
   const [open, setOpen] = useState(false);
-  const key = kyc && tone === "admin" ? `hostelpalika.trialWelcome.${kyc.hostelId}` : null;
+  const data = resource.data?.kyc;
+  const ready = Boolean(data);
 
   useEffect(() => {
-    if (!key || !kyc?.trialDays) return;
+    if (!ready) return;
 
-    let live = true;
-
-    // Read after paint; storage can throw (private mode), and then it simply stays shut.
-    void Promise.resolve().then(() => {
+    const timer = window.setTimeout(() => {
       try {
-        if (!live || window.localStorage.getItem(key)) return;
-        window.localStorage.setItem(key, "1");
+        const key = `${NUDGED}.${hostelId}`;
+        if (window.sessionStorage.getItem(key)) return;
+        window.sessionStorage.setItem(key, "1");
         setOpen(true);
       } catch {
-        // Not shown rather than shown on every visit.
+        // Storage can throw (private mode): not shown rather than shown on every page.
       }
-    });
+    }, 900);
 
-    return () => {
-      live = false;
-    };
-  }, [key, kyc?.trialDays]);
+    return () => window.clearTimeout(timer);
+  }, [hostelId, ready]);
 
-  if (!kyc?.trialDays) return null;
+  if (!data) return null;
+
+  const text = kycNudgeText(lang, kycProgress(data).left);
 
   return (
     <AlertDialog onOpenChange={setOpen} open={open}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Congratulations! {kyc.trialDays}-day free trial</AlertDialogTitle>
-          <AlertDialogDescription>
-            {kyc.hostelName || "Your hostel"} is on the Free trial until {formatHostelDate(kyc.trialEndsAt)}. No payment
-            needed now.
-          </AlertDialogDescription>
-          <ul className="list-disc space-y-1.5 pl-5 text-left text-sm text-muted-foreground">
-            {trialTerms(plans, formatHostelDate(kyc.trialEndsAt)).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+      <AlertDialogContent className="max-w-sm">
+        <AlertDialogHeader className="items-center text-center sm:text-center">
+          <span className="mx-auto flex size-20 items-center justify-center rounded-full bg-brand-teal/10 text-brand-teal">
+            <ShieldCheck className="size-10" />
+          </span>
+          <AlertDialogTitle>{text.title}</AlertDialogTitle>
+          <AlertDialogDescription>{text.line}</AlertDialogDescription>
+          {trialEndsAt ? <p className="text-xs text-muted-foreground">Free trial until {formatHostelDate(trialEndsAt)}</p> : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Start exploring</AlertDialogCancel>
+          <AlertDialogCancel>{text.later}</AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Link href="/hostel-admin/kyc">Complete KYC</Link>
+            <Link href="/hostel-admin/kyc">{text.start}</Link>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

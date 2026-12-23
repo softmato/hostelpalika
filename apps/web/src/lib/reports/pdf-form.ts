@@ -1,5 +1,6 @@
 import { rgb, type PDFDocument, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 
+import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import type { Ink } from "@/modules/billing/documents/layout";
 
 /**
@@ -41,18 +42,51 @@ function line(page: PDFPage, x1: number, y1: number, x2: number, y2: number, thi
   page.drawLine({ color, end: { x: x2, y: y2 }, start: { x: x1, y: y1 }, thickness });
 }
 
-function wordmark(page: PDFPage, ink: Ink, x: number, y: number, size: number) {
+function wordmark(page: PDFPage, ink: Ink, x: number, y: number, size: number, width: number) {
+  if (ink.brand?.name) {
+    write(page, fit(ink.brand.name, width, ink.bold, size), x, y, ink.bold, size, ink.brand.accent);
+    return;
+  }
   write(page, "Hostel", x, y, ink.bold, size);
   write(page, "Palika", x + ink.bold.widthOfTextAtSize("Hostel", size), y, ink.bold, size, FORM_BRAND);
+}
+
+const LOGO = 42;
+
+/**
+ * The top of a document's first page: the platform's wordmark — or, with Custom
+ * Branding on, the hostel's logo and name in its colour — the title flush
+ * right, the subtitle under it, over a strong rule. Returns the y below it.
+ */
+export function letterhead(page: PDFPage, ink: Ink, left: number, right: number, title: string, subtitle: string): number {
+  const top = page.getHeight() - TOP;
+  const titleWidth = ink.bold.widthOfTextAtSize(title, 10);
+  const { brand } = ink;
+  let x = left;
+
+  if (brand?.logo) {
+    const { height, width } = brand.logo.scaleToFit(LOGO, LOGO);
+
+    page.drawImage(brand.logo, { height, width, x: left + (LOGO - width) / 2, y: top - 28 + (LOGO - height) / 2 });
+    x = left + LOGO + 12;
+  }
+  // A logo with no name typed stands alone: the platform's wordmark beside it would be wrong.
+  if (!brand?.logo || brand.name) wordmark(page, ink, x, top, 20, right - titleWidth - 16 - x);
+  write(page, title, right - titleWidth, top + 4, ink.bold, 10);
+  if (subtitle && subtitle !== brand?.name) write(page, fit(subtitle, right - x, ink.regular, 12), x, top - 20, ink.regular, 12);
+  line(page, left, top - 42, right, top - 42, 1.5, brand?.accent ?? FORM_INK);
+
+  return top - 68;
 }
 
 /** The short head on a document's later pages; returns the y below it. */
 export function runningHead(page: PDFPage, ink: Ink, left: number, right: number, title: string): number {
   const upper = title.toUpperCase();
   const top = page.getHeight() - TOP + 6;
-  wordmark(page, ink, left, top, 11);
-  write(page, upper, right - ink.bold.widthOfTextAtSize(upper, 8), top, ink.bold, 8);
-  line(page, left, top - 10, right, top - 10, 0.8, FORM_INK);
+  const upperWidth = ink.bold.widthOfTextAtSize(upper, 8);
+  wordmark(page, ink, left, top, 11, right - upperWidth - 16 - left);
+  write(page, upper, right - upperWidth, top, ink.bold, 8);
+  line(page, left, top - 10, right, top - 10, 0.8, ink.brand?.accent ?? FORM_INK);
   return top - 34;
 }
 
@@ -97,12 +131,7 @@ export class Form {
       this.bodyTop = this.y;
       return;
     }
-    const top = page.getHeight() - TOP;
-    wordmark(page, ink, this.left, top, 20);
-    write(page, this.title, this.right - ink.bold.widthOfTextAtSize(this.title, 10), top + 4, ink.bold, 10);
-    if (subtitle) write(page, fit(subtitle, this.width, ink.regular, 12), this.left, top - 20, ink.regular, 12);
-    line(page, this.left, top - 42, this.right, top - 42, 1.5, FORM_INK);
-    this.y = top - 68;
+    this.y = letterhead(page, ink, this.left, this.right, this.title, subtitle);
     this.bodyTop = this.y;
   }
 
@@ -168,6 +197,10 @@ export class Form {
 
   /** The footer on every page the form drew: lines bottom left, page number when there is more than one. */
   finish(...lines: string[]) {
+    // Under a hostel's own name, the foot is where the platform is named.
+    if (this.ink.brand && !lines.some((text) => text.includes(PLATFORM_NAME))) {
+      lines.push(`Issued by ${PLATFORM_NAME}${this.ink.brand.name ? ` on behalf of ${this.ink.brand.name}` : ""}.`);
+    }
     const count = this.pages.length;
     this.pages.forEach((page, n) => {
       lines.forEach((text, i) => {

@@ -7,6 +7,7 @@ import type { z } from "zod";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { phoneKey, phoneVariants } from "@/lib/phone-key";
 import { escapeRegex } from "@/lib/validators";
 import { paginationMeta, paginationRange } from "@/lib/pagination";
 import { assertHostelAccess } from "@/lib/tenant";
@@ -87,6 +88,7 @@ import {
 import { stayEndsAt } from "@/modules/bookings/short-stay";
 import { getHostelPayMethods } from "@/modules/finance/pay-instructions.service";
 import {
+  CapacityError,
   claimBedForRoomType,
   moveBedBetweenRoomTypes,
   releaseBedForRoomType,
@@ -1076,6 +1078,7 @@ export async function createResident(
    * One query, not two: this runs on the slowest path in the portal and a second
    * round trip for the second field would be paid on every intake.
    */
+  const samePhone = { $in: phoneVariants(input.phone) };
   const existing = await ResidentModel.findOne({
     hostelId,
     /*
@@ -1094,11 +1097,11 @@ export async function createResident(
     // A moved-out row is history, not a holder of the number: the same person
     // coming back is a new stay on a new row.
     status: { $ne: "MOVED_OUT" },
-    ...(email ? { $or: [{ phone: input.phone }, { email }] } : { phone: input.phone }),
+    ...(email ? { $or: [{ phone: samePhone }, { email }] } : { phone: samePhone }),
   }).lean<ResidentRecord>();
 
   if (existing) {
-    const onPhone = existing.phone === input.phone;
+    const onPhone = phoneKey(existing.phone) === phoneKey(input.phone);
 
     throw new ResidentServiceError(
       onPhone
@@ -1797,7 +1800,7 @@ export async function updateResident(
       _id: { $ne: resident._id },
       hostelId: resident.hostelId,
       isDeleted: false,
-      phone: input.phone,
+      phone: { $in: phoneVariants(input.phone) },
       status: { $ne: "MOVED_OUT" },
     });
 
@@ -2034,8 +2037,22 @@ export async function updateResidentStatus(
   // Checked in ahead of their date: they came today, so today is the date.
   const early = input.status === "ACTIVE" && arrivesLater(resident.moveInDate);
 
+  // Back from a check-out: their bed was given up then, so it is taken again (MV-13).
+  // A room type that is gone does not keep them out, as it does not on the way out.
+  const tookBed =
+    resident.status === "MOVED_OUT" && input.status !== "MOVED_OUT"
+      ? await claimBedForRoomType(resident.hostelId, resident.roomType).then(
+          () => true,
+          (error: unknown) => {
+            if (error instanceof CapacityError && error.errorCode === "ROOM_TYPE_NOT_FOUND") return false;
+            throw error;
+          },
+        )
+      : false;
+
+  // Only from the status read above: two taps at once must not free one bed twice.
   const updatedResident = await ResidentModel.findOneAndUpdate(
-    { _id: resident._id, isDeleted: false },
+    { _id: resident._id, isDeleted: false, status: resident.status },
     {
       $set: {
         ...(early ? { moveInDate: hostelToday() } : {}),
@@ -2047,7 +2064,13 @@ export async function updateResidentStatus(
   ).lean<ResidentRecord | null>();
 
   if (!updatedResident) {
-    throw new ResidentServiceError("Resident was not found.", "RESIDENT_NOT_FOUND", 404);
+    if (tookBed) await releaseBedForRoomType(resident.hostelId, resident.roomType);
+
+    throw new ResidentServiceError(
+      "This resident was just changed by someone else. Open them again.",
+      "RESIDENT_CHANGED",
+      409,
+    );
   }
 
   // Moving out frees their bed. Guarded on the previous status so re-saving an
@@ -2205,7 +2228,7 @@ export async function deleteResident(
 
   const resident = await findResidentForPrincipal(residentId, principal, query.hostelId);
 
-  await ResidentModel.updateOne(
+  const removed = await ResidentModel.updateOne(
     { _id: resident._id, isDeleted: false },
     {
       $set: {
@@ -2216,6 +2239,11 @@ export async function deleteResident(
       },
     },
   );
+
+  // Removed by another tap, which freed the bed.
+  if (removed.matchedCount === 0) {
+    throw new ResidentServiceError("Resident was not found.", "RESIDENT_NOT_FOUND", 404);
+  }
 
   // A resident who already moved out gave their bed back then; releasing again
   // would invent a unit of vacancy.

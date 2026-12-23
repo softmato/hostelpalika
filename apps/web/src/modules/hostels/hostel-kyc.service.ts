@@ -25,25 +25,23 @@ import { HostelServiceError } from "@/modules/hostels/hostel.service";
  * from where it already lives, so filling it in anywhere ticks it off.
  */
 export const KYC_STEPS = [
-  // Added 2026-10-11 for the quick sign-up, which files a name only
-  // (docs/QUICK_SIGNUP_KYC_TRIAL.md): its address and its room types + rent.
+  // In the order the screens walk them. The required six come first: one tap
+  // (boys, girls, co-living), the map, room types before their photos, and last
+  // the agreement, emailed as a PDF on approval (`hostel-agreement.service.ts`).
   "details",
-  "photos",
+  "location",
   "rates",
-  // Added 2026-10 (docs/FIELD_FIXES_2026_10.md §5): hostels already at 100%
-  // see the banner again until their floors and opening balance are in.
-  "rooms",
+  "photos",
   "documents",
-  "payout",
-  "payments",
-  "opening",
+  "agreement",
+  // Asked after approval: none of these holds back Submit.
+  "facilities",
+  "rooms",
   "food",
   "rules",
-  "facilities",
-  "location",
-  // Last, once the owner has seen everything else: the service agreement they
-  // sign, emailed as a PDF on approval (`hostel-agreement.service.ts`).
-  "agreement",
+  "payments",
+  "payout",
+  "opening",
 ] as const;
 
 export type KycStep = (typeof KYC_STEPS)[number];
@@ -51,9 +49,9 @@ export type KycStep = (typeof KYC_STEPS)[number];
 /**
  * What our team needs to check a quick sign-up is a real hostel before it is
  * listed: where it is, what it looks like, what it charges, and who owns it.
- * The rest still counts toward the ring but does not hold back Submit.
+ * The rest joins the ring only after approval.
  */
-export const KYC_REQUIRED_STEPS: readonly KycStep[] = ["details", "photos", "rates", "documents", "location", "agreement"];
+export const KYC_REQUIRED_STEPS: readonly KycStep[] = KYC_STEPS.slice(0, 6);
 
 /** Enough to fill the listing's cover and a first look inside. */
 const MIN_PHOTOS = 3;
@@ -65,8 +63,9 @@ export function hasBothKycDocuments(documents: { documentType: string; status?: 
   return sent.includes(true) && sent.includes(false);
 }
 
-export function kycPercent(done: Record<KycStep, boolean>) {
-  return Math.round((100 * KYC_STEPS.filter((key) => done[key]).length) / KYC_STEPS.length);
+/** Share of `steps` done: the required six until approval, all of them after. **Pure.** */
+export function kycPercent(done: Record<KycStep, boolean>, steps: readonly KycStep[] = KYC_STEPS) {
+  return Math.round((100 * steps.filter((key) => done[key]).length) / steps.length);
 }
 
 export async function getHostelKyc(hostelId: string | Types.ObjectId, viewerId?: string) {
@@ -125,13 +124,17 @@ export async function getHostelKyc(hostelId: string | Types.ObjectId, viewerId?:
 
   const done: Record<KycStep, boolean> = {
     agreement: signed,
-    details: Boolean(hostel.hostelType && hostel.location?.area?.trim() && hostel.location?.city?.trim()),
+    // Boys, girls or co-living: one tap. The address belongs to the map step, where the pin fills it in.
+    details: Boolean(hostel.hostelType),
     // Both of them (`kyc-steps.tsx` DOCUMENTS): the owner's ID and the business's PAN / VAT. A rejected one is sent again.
     documents: hasBothKycDocuments(documents),
     facilities: (hostel.facilities ?? []).length > 0,
     food: (routine?.meals ?? []).length > 0,
     // A geocoded point is a guess at the neighbourhood; only a placed pin counts.
-    location: hostel.location?.lat != null && hostel.location.locationSource === "MANUAL",
+    location:
+      hostel.location?.lat != null &&
+      hostel.location.locationSource === "MANUAL" &&
+      Boolean(hostel.location.area?.trim() && hostel.location.city?.trim()),
     // The same test the resident pay screen uses, so the tick and "can pay" agree.
     payments: isPaymentProfileUsable(profile),
     payout: Boolean(payout),
@@ -181,7 +184,7 @@ export async function getHostelKyc(hostelId: string | Types.ObjectId, viewerId?:
     // What the inline steps pre-fill from.
     facilities: hostel.facilities ?? [],
     minPhotos: MIN_PHOTOS,
-    percent: kycPercent(done),
+    percent: kycPercent(done, needsReview && reviewStatus !== "APPROVED" ? KYC_REQUIRED_STEPS : KYC_STEPS),
     photoCount: (hostel.photos ?? []).filter((photo) => photo.url).length,
     /** The review. `null` for a hostel that never needed one (every one before the quick sign-up). */
     review: needsReview

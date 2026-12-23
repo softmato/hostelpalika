@@ -26,6 +26,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/export"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
@@ -1516,21 +1517,16 @@ func (a *Admin) buildExport(ctx context.Context, p *authz.Principal, hostel, rep
 			match = append(match, bson.E{Key: "moveInDate", Value: bson.D{{Key: "$gte", Value: *window.from}}})
 		}
 		cur, err := a.DB.Collection("residents").Aggregate(ctx, bson.A{bson.D{{Key: "$match", Value: match}},
-			bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: bson.D{{Key: "$dateToString", Value: bson.D{{Key: "date", Value: "$moveInDate"}, {Key: "format", Value: "%Y-%m"}}}}}, {Key: "count", Value: bson.D{{Key: "$sum", Value: 1}}}}}},
+			// By day here, by Nepali month below: Mongo only knows the English ones.
+			bson.D{{Key: "$group", Value: bson.D{{Key: "_id", Value: "$moveInDate"}, {Key: "count", Value: bson.D{{Key: "$sum", Value: 1}}}}}},
 			bson.D{{Key: "$sort", Value: bson.D{{Key: "_id", Value: 1}}}}, rowCap})
-		found, err := decodeAll[counted](ctx, cur, err)
+		found, err := decodeAll[movedInOn](ctx, cur, err)
 		if err != nil {
 			return export.Report{}, err
 		}
-		rows := make([]map[string]any, len(found))
-		for i, r := range found {
-			month := "Unknown"
-			if r.ID != nil {
-				month = *r.ID
-			}
-			rows[i] = map[string]any{"count": r.Count, "month": month}
-		}
-		return export.Report{Columns: []export.Column{{Key: "month", Label: "Check-in month"}, {Key: "count", Label: "Residents"}}, FilenamePrefix: "residents-over-time", Period: window.label, Rows: rows}, nil
+		rows, total := checkInMonths(found)
+		return export.Report{Columns: []export.Column{{Key: "month", Label: "Month"}, {Key: "count", Label: "Residents checked in", Count: true}}, FilenamePrefix: "residents-over-time", Period: window.label, Rows: rows,
+			Tiles: []pdf.Field{{Label: "Residents checked in", Value: pdfCount(float64(total)), Big: true}}, Total: map[string]any{"month": "Total", "count": total}}, nil
 	case "payments":
 		cur, err := a.invoices(ctx, ledgerScope{hostel: in, joins: finance.JoinBalance}.stages(
 			sumGroup(bson.D{{Key: "period", Value: "$period"}}, bson.E{Key: "invoiceCount", Value: bson.D{{Key: "$sum", Value: 1}}}),
@@ -1546,21 +1542,23 @@ func (a *Admin) buildExport(ctx context.Context, p *authz.Principal, hostel, rep
 			return export.Report{}, err
 		}
 		rows := []map[string]any{}
+		var bills int64
+		var due, paid float64
 		for _, r := range found {
-			var month any
+			month := "One-off charges" // admission, deposit: bills of no month
 			if r.ID.Period != nil {
-				month = *r.ID.Period
+				month = periodName(*r.ID.Period)
 			}
 			if window.fromPeriod != "" && (r.ID.Period == nil || *r.ID.Period < window.fromPeriod) {
 				continue
 			}
-			rate := "0.0"
-			if r.Due > 0 {
-				rate = toFixedText(r.Paid/r.Due*100, 1)
-			}
-			rows = append(rows, map[string]any{"collectionRatePercent": rate, "dueAmount": r.Due, "month": month, "paidAmount": r.Paid, "payments": r.Invoices})
+			bills, due, paid = bills+r.Invoices, due+r.Due, paid+r.Paid
+			rows = append(rows, map[string]any{"collectionRatePercent": shareText(r.Paid, r.Due), "dueAmount": r.Due, "leftAmount": math.Max(r.Due-r.Paid, 0), "month": month, "paidAmount": r.Paid, "payments": r.Invoices})
 		}
-		return export.Report{Columns: []export.Column{{Key: "month", Label: "Month"}, {Key: "payments", Label: "Payment records"}, {Key: "dueAmount", Label: "Billed (NPR)"}, {Key: "paidAmount", Label: "Collected (NPR)"}, {Key: "collectionRatePercent", Label: "Collection rate (%)"}}, FilenamePrefix: "payment-collection", Period: window.label, Rows: rows}, nil
+		left := math.Max(due-paid, 0)
+		return export.Report{Columns: []export.Column{{Key: "month", Label: "Month"}, {Key: "payments", Label: "Bills", Count: true}, {Key: "dueAmount", Label: "Billed (Rs)", Count: true}, {Key: "paidAmount", Label: "Collected (Rs)", Count: true}, {Key: "leftAmount", Label: "Still owed (Rs)", Count: true}, {Key: "collectionRatePercent", Label: "Collected (%)"}}, FilenamePrefix: "payment-collection", Period: window.label, Rows: rows,
+			Tiles: []pdf.Field{{Label: "Billed", Value: pdfRupees(due)}, {Label: "Collected", Value: pdfRupees(paid)}, {Label: "Still owed", Value: pdfRupees(left), Big: true}},
+			Total: map[string]any{"month": "Total", "payments": bills, "dueAmount": due, "paidAmount": paid, "leftAmount": left, "collectionRatePercent": shareText(paid, due)}}, nil
 	case "complaints":
 		match := in
 		if window.from != nil {
@@ -1583,41 +1581,82 @@ func (a *Admin) buildExport(ctx context.Context, p *authz.Principal, hostel, rep
 		}
 		orUnknown := func(v *string) string {
 			if v == nil {
-				return "UNKNOWN"
+				return "Unknown"
 			}
-			return *v
+			return human(*v)
 		}
+		var raised int64
 		rows := make([]map[string]any, len(found))
 		for i, r := range found {
 			days := "—"
 			if r.Avg != nil && *r.Avg != 0 {
 				days = toFixedText(*r.Avg/dayMillis, 1)
 			}
+			raised += r.Count
 			rows[i] = map[string]any{"avgResolutionDays": days, "category": orUnknown(r.ID.Category), "count": r.Count, "status": orUnknown(r.ID.Status)}
 		}
-		return export.Report{Columns: []export.Column{{Key: "category", Label: "Category"}, {Key: "status", Label: "Status"}, {Key: "count", Label: "Complaints"}, {Key: "avgResolutionDays", Label: "Avg resolution (days)"}}, FilenamePrefix: "complaint-resolution", Period: window.label, Rows: rows}, nil
+		return export.Report{Columns: []export.Column{{Key: "category", Label: "Category"}, {Key: "status", Label: "Status"}, {Key: "count", Label: "Complaints", Count: true}, {Key: "avgResolutionDays", Label: "Days to fix (average)"}}, FilenamePrefix: "complaint-resolution", Period: window.label, Rows: rows,
+			Tiles: []pdf.Field{{Label: "Complaints", Value: pdfCount(float64(raised)), Big: true}}, Total: map[string]any{"category": "Total", "count": raised}}, nil
 	}
 	var hostels []hostelBeds
 	if err := a.hostels(&hostels, s.ids)(ctx); err != nil {
 		return export.Report{}, err
 	}
 	rows := []map[string]any{}
+	var beds, full float64
 	for _, h := range hostels {
 		for _, r := range h.Rooms {
-			beds := r.BedsPerRoom * r.Rooms
-			occupied := math.Max(beds-r.VacantBeds, 0)
-			rate := "0.0"
-			if beds > 0 {
-				rate = toFixedText(occupied/beds*100, 1)
-			}
+			total := r.BedsPerRoom * r.Rooms
+			occupied := math.Max(total-r.VacantBeds, 0)
 			room := "Unknown"
 			if r.RoomType != nil {
-				room = *r.RoomType
+				room = finance.RoomLabel("", *r.RoomType)
 			}
-			rows = append(rows, map[string]any{"hostel": h.Name, "occupancyRatePercent": rate, "occupiedBeds": occupied, "roomType": room, "totalBeds": beds})
+			beds, full = beds+total, full+occupied
+			rows = append(rows, map[string]any{"emptyBeds": math.Max(total-occupied, 0), "hostel": h.Name, "occupancyRatePercent": shareText(occupied, total), "occupiedBeds": occupied, "roomType": room, "totalBeds": total})
 		}
 	}
-	return export.Report{Columns: []export.Column{{Key: "hostel", Label: "Hostel"}, {Key: "roomType", Label: "Room type"}, {Key: "totalBeds", Label: "Total beds"}, {Key: "occupiedBeds", Label: "Occupied beds"}, {Key: "occupancyRatePercent", Label: "Occupancy rate (%)"}}, FilenamePrefix: "room-occupancy", Rows: rows}, nil
+	empty := math.Max(beds-full, 0)
+	cols := []export.Column{{Key: "roomType", Label: "Room type"}, {Key: "totalBeds", Label: "Beds", Count: true}, {Key: "occupiedBeds", Label: "Full", Count: true}, {Key: "emptyBeds", Label: "Empty", Count: true}, {Key: "occupancyRatePercent", Label: "Full (%)"}}
+	if len(hostels) > 1 {
+		cols = append([]export.Column{{Key: "hostel", Label: "Hostel"}}, cols...)
+	}
+	return export.Report{Columns: cols, FilenamePrefix: "room-occupancy", Period: "Today", Rows: rows,
+		Tiles: []pdf.Field{{Label: "Beds", Value: pdfCount(beds)}, {Label: "Full", Value: pdfCount(full)}, {Label: "Empty", Value: pdfCount(empty), Big: true}},
+		Total: map[string]any{cols[0].Key: "Total", "totalBeds": beds, "occupiedBeds": full, "emptyBeds": empty, "occupancyRatePercent": shareText(full, beds)}}, nil
+}
+
+// shareText is part of whole as a percent with one decimal; "0.0" of nothing.
+func shareText(part, whole float64) string {
+	if whole <= 0 {
+		return "0.0"
+	}
+	return toFixedText(part/whole*100, 1)
+}
+
+type movedInOn struct {
+	At    *time.Time `bson:"_id"`
+	Count int64      `bson:"count"`
+}
+
+// checkInMonths folds check-in days, oldest first, into Nepali months.
+func checkInMonths(days []movedInOn) (rows []map[string]any, total int64) {
+	rows = []map[string]any{}
+	for _, d := range days {
+		month := "Unknown"
+		if d.At != nil {
+			if key, err := bs.PeriodOf(*d.At); err == nil {
+				month = periodName(key)
+			}
+		}
+		total += d.Count
+		if n := len(rows); n > 0 && rows[n-1]["month"] == month {
+			rows[n-1]["count"] = rows[n-1]["count"].(int64) + d.Count
+			continue
+		}
+		rows = append(rows, map[string]any{"count": d.Count, "month": month})
+	}
+	return rows, total
 }
 
 func sortStable[T any](rows []T, less func(a, b T) bool) {

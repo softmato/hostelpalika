@@ -14,6 +14,7 @@ import {
   normalizeCertificationCode,
 } from "@/modules/offer-program/offer-program.rules";
 import { HostelModel } from "@hostel/db/models/Hostel";
+import { documentBrand } from "@/modules/hostels/document-brand.service";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { PaymentEventModel } from "@hostel/db/models/PaymentEvent";
 import { ResidentModel } from "@hostel/db/models/Resident";
@@ -306,6 +307,7 @@ export async function renderReceiptById(
 
   const bytes = await renderReceiptPdf({
     amount: receipt.amount,
+    brand: await documentBrand(receipt.hostelId, hostel?.name),
     certificationCode: receipt.certificationCode ?? null,
     coversFrom: coverage?.from ?? null,
     coversTo: coverage?.to ?? null,
@@ -357,6 +359,7 @@ export async function renderStatementForResident(scope: {
   ]);
 
   return renderStatementPdf({
+    brand: await documentBrand(scope.hostelId, hostel?.name),
     generatedAt: new Date(),
     hostelName: hostel?.name ?? "Hostel",
     residentName: scope.residentName,
@@ -425,6 +428,7 @@ export async function renderBillById(
     : [];
 
   const bytes = await renderBillPdf({
+    brand: await documentBrand(invoice.hostelId, hostel?.name),
     dueDate: bill.dueDate ?? null,
     hostelName: hostel?.name ?? "Hostel",
     issuedAt: invoice.issuedAt ?? invoice.createdAt ?? new Date(),

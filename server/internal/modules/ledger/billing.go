@@ -17,6 +17,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
@@ -121,20 +122,50 @@ func MonthCode(personal, period string) string {
 // EnsureResidentPaymentCode is ensureResidentPaymentCode: the stored code, or a new one
 // from the hostel's RESIDENT_CODE counter. Lazy, so it is also the backfill.
 func (e *Engine) EnsureResidentPaymentCode(ctx context.Context, hostel, resident bson.ObjectID, prefix string) (string, error) {
-	col := e.DB.Collection("residents")
-	var r struct {
-		Code string `bson:"paymentCode"`
+	codes, err := e.paymentCodes(ctx, hostel, prefix, []bson.ObjectID{resident})
+	return codes[resident], err
+}
+
+// paymentCodes is EnsureResidentPaymentCode for many at once: new numbers go out in the
+// order given, in five trips however many there are (MV-3).
+func (e *Engine) paymentCodes(ctx context.Context, hostel bson.ObjectID, prefix string, ids []bson.ObjectID) (map[bson.ObjectID]string, error) {
+	col, codes := e.DB.Collection("residents"), map[bson.ObjectID]string{}
+	read := func() error {
+		cur, err := col.Find(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}}, options.Find().SetProjection(bson.D{{Key: "paymentCode", Value: 1}}))
+		if err != nil {
+			return err
+		}
+		var rows []struct {
+			ID   bson.ObjectID `bson:"_id"`
+			Code string        `bson:"paymentCode"`
+		}
+		if err := cur.All(ctx, &rows); err != nil {
+			return err
+		}
+		for _, r := range rows {
+			codes[r.ID] = r.Code
+		}
+		return nil
 	}
-	if err := col.FindOne(ctx, bson.D{{Key: "_id", Value: resident}}, options.FindOne().SetProjection(bson.D{{Key: "paymentCode", Value: 1}})).Decode(&r); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return "", err
+	if len(ids) == 0 {
+		return codes, nil
 	}
-	if r.Code != "" {
-		return r.Code, nil
+	if err := read(); err != nil {
+		return nil, err
+	}
+	var missing []bson.ObjectID
+	for _, id := range ids {
+		if codes[id] == "" {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		return codes, nil
 	}
 	if !validPrefix(prefix) {
 		p, err := e.ensurePrefix(ctx, hostel)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		prefix = p
 	}
@@ -143,36 +174,33 @@ func (e *Engine) EnsureResidentPaymentCode(ctx context.Context, hostel, resident
 		Sequence int64 `bson:"sequence"`
 	}
 	err := e.DB.Collection("receiptcounters").FindOneAndUpdate(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "kind", Value: "RESIDENT_CODE"}, {Key: "period", Value: "LIFETIME"}},
-		bson.D{{Key: "$inc", Value: bson.D{{Key: "sequence", Value: 1}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: at}}}, {Key: "$setOnInsert", Value: bson.D{{Key: "__v", Value: 0}, {Key: "createdAt", Value: at}}}},
+		bson.D{{Key: "$inc", Value: bson.D{{Key: "sequence", Value: len(missing)}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: at}}}, {Key: "$setOnInsert", Value: bson.D{{Key: "__v", Value: 0}, {Key: "createdAt", Value: at}}}},
 		options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)).Decode(&counter)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if counter.Sequence > refMaxPersonal {
-		return "", finance.Err("REFERENCE_PREFIX_MISSING", "This hostel has used all "+strconv.Itoa(refMaxPersonal)+" resident codes.")
+		return nil, finance.Err("REFERENCE_PREFIX_MISSING", "This hostel has used all "+strconv.Itoa(refMaxPersonal)+" resident codes.")
 	}
-	code := PersonalCode(prefix, counter.Sequence)
-	if _, err := col.UpdateOne(ctx, bson.D{{Key: "_id", Value: resident}, {Key: "paymentCode", Value: bson.D{{Key: "$in", Value: bson.A{nil, ""}}}}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "paymentCode", Value: code}}}}); err != nil {
-		return "", err
+	first := counter.Sequence - int64(len(missing)) + 1
+	writes := make([]mongo.WriteModel, len(missing))
+	for i, id := range missing {
+		writes[i] = mongo.NewUpdateOneModel().SetFilter(bson.D{{Key: "_id", Value: id}, {Key: "paymentCode", Value: bson.D{{Key: "$in", Value: bson.A{nil, ""}}}}}).
+			SetUpdate(bson.D{{Key: "$set", Value: bson.D{{Key: "paymentCode", Value: PersonalCode(prefix, first+int64(i))}}}})
 	}
-	if err := col.FindOne(ctx, bson.D{{Key: "_id", Value: resident}}, options.FindOne().SetProjection(bson.D{{Key: "paymentCode", Value: 1}})).Decode(&r); err != nil || r.Code == "" {
-		return "", finance.Err("RESIDENT_NOT_FOUND", "Resident was not found.")
+	if _, err := col.BulkWrite(ctx, writes, options.BulkWrite().SetOrdered(false)); err != nil {
+		return nil, err
 	}
-	return r.Code, nil
-}
-
-// AllocateMonthCode is allocateMonthCode: the resident's fixed code + BS month.
-func (e *Engine) AllocateMonthCode(ctx context.Context, hostel, resident bson.ObjectID, period, prefix string) (string, error) {
-	personal, err := e.EnsureResidentPaymentCode(ctx, hostel, resident, prefix)
-	if err != nil {
-		return "", err
+	// Read back: somebody else may have given one of them a code first.
+	if err := read(); err != nil {
+		return nil, err
 	}
-	code := MonthCode(personal, period)
-	if code == "" {
-		return "", finance.Err("REFERENCE_PREFIX_MISSING", "Cannot make a month code from "+personal+" and "+period+".")
+	for _, id := range missing {
+		if codes[id] == "" {
+			return nil, finance.Err("RESIDENT_NOT_FOUND", "Resident was not found.")
+		}
 	}
-	return code, nil
+	return codes, nil
 }
 
 // AllocateReferenceCode is allocateReferenceCode: the hostel's next lifetime code.
@@ -861,16 +889,25 @@ func (e *Engine) RunBillingCycle(ctx context.Context, in BillingInput, p *authz.
 	if err != nil {
 		return nil, err
 	}
-	billed := []BilledInvoice{}
+	var toBill []bson.ObjectID
 	for _, pl := range plans {
+		if !already[pl.resident.ID.Hex()] {
+			toBill = append(toBill, pl.resident.ID)
+		}
+	}
+	codes, err := e.paymentCodes(ctx, in.HostelID, hostel.Prefix, toBill)
+	if err != nil {
+		return nil, err
+	}
+	// bill raises one resident's; nil, nil = they have one already.
+	bill := func(id bson.ObjectID, pl billingPlan) (*BilledInvoice, error) {
 		rid := pl.resident.ID
 		if already[rid.Hex()] {
-			skipped = append(skipped, BillingSkip{Reason: "ALREADY_BILLED", ResidentID: rid.Hex()})
-			continue
+			return nil, nil
 		}
-		ref, err := e.AllocateMonthCode(ctx, in.HostelID, rid, in.Period, hostel.Prefix)
-		if err != nil {
-			return nil, err
+		ref := MonthCode(codes[rid], in.Period)
+		if ref == "" {
+			return nil, finance.Err("REFERENCE_PREFIX_MISSING", "Cannot make a month code from "+codes[rid]+" and "+in.Period+".")
 		}
 		kh := khata[rid.Hex()]
 		total := pl.amount - pl.discount
@@ -913,11 +950,10 @@ func (e *Engine) RunBillingCycle(ctx context.Context, in BillingInput, p *authz.
 		if kh != nil {
 			lines = append(lines, bson.D{{Key: "description", Value: kh.description}, {Key: "bedType", Value: nil}, {Key: "amount", Value: JSInt(kh.amount)}, {Key: "basis", Value: "KHATA"}})
 		}
-		id := bson.NewObjectID()
 		at := now()
 		doc := bson.D{{Key: "_id", Value: id}, {Key: "hostelId", Value: in.HostelID}, {Key: "residentId", Value: rid}, {Key: "period", Value: in.Period}, {Key: "kind", Value: "MONTHLY_RENT"},
 			{Key: "lines", Value: lines}, {Key: "totalAmount", Value: JSInt(total)}, {Key: "currency", Value: "NPR"}, {Key: "dueDate", Value: due}, {Key: "coversFrom", Value: pl.bounds.Start},
-			{Key: "coversTo", Value: pl.bounds.LastDay}, {Key: "issuedAt", Value: at}, {Key: "status", Value: "OPEN"}, {Key: "referenceCode", Value: strings.ToUpper(ref)}, {Key: "legacyPaymentId", Value: nil},
+			{Key: "coversTo", Value: pl.bounds.LastDay}, {Key: "issuedAt", Value: at}, {Key: "status", Value: billStatus(total)}, {Key: "referenceCode", Value: strings.ToUpper(ref)}, {Key: "legacyPaymentId", Value: nil},
 			{Key: "dunning", Value: bson.D{{Key: "lastNotifiedAt", Value: nil}, {Key: "chaseCount", Value: 0}, {Key: "stage", Value: "NONE"}}}, {Key: "fineWaived", Value: false}}
 		if p != nil {
 			if me, err := bson.ObjectIDFromHex(p.UserID); err == nil {
@@ -943,17 +979,38 @@ func (e *Engine) RunBillingCycle(ctx context.Context, in BillingInput, p *authz.
 			}
 			credit = applied
 			_, err = e.DB.Collection("invoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$push", Value: bson.D{{Key: "lines", Value: bson.D{{Key: "description", Value: "Credit from earlier overpayment"},
-				{Key: "bedType", Value: nil}, {Key: "amount", Value: JSInt(-applied)}, {Key: "basis", Value: "CREDIT"}}}}}, {Key: "$set", Value: bson.D{{Key: "totalAmount", Value: JSInt(total - applied)}, {Key: "updatedAt", Value: now()}}}})
+				{Key: "bedType", Value: nil}, {Key: "amount", Value: JSInt(-applied)}, {Key: "basis", Value: "CREDIT"}}}}}, {Key: "$set", Value: bson.D{{Key: "status", Value: billStatus(total - applied)}, {Key: "totalAmount", Value: JSInt(total - applied)}, {Key: "updatedAt", Value: now()}}}})
 			return err
 		})
 		if mongo.IsDuplicateKeyError(err) {
-			skipped = append(skipped, BillingSkip{Reason: "ALREADY_BILLED", ResidentID: rid.Hex()})
-			continue
+			return nil, nil
 		}
 		if err != nil {
 			return nil, err
 		}
-		billed = append(billed, BilledInvoice{total - credit, credit, httpx.ISO(due), id.Hex(), ref, rid.Hex()})
+		return &BilledInvoice{total - credit, credit, httpx.ISO(due), id.Hex(), ref, rid.Hex()}, nil
+	}
+	raised, errs := make([]*BilledInvoice, len(plans)), make([]error, len(plans))
+	work := make([]func(), len(plans))
+	for i, pl := range plans {
+		id := bson.NewObjectID() // here, so bills keep the plans' order
+		work[i] = func() {
+			errs[i] = errors.New("billing stopped unexpectedly") // stands only if bill panics
+			raised[i], errs[i] = bill(id, pl)
+		}
+	}
+	// Several at a time, six trips over the border each (MV-3).
+	background.Parallel(ctx, work...)
+	billed := []BilledInvoice{}
+	for i, pl := range plans {
+		if errs[i] != nil {
+			return nil, errs[i]
+		}
+		if raised[i] == nil {
+			skipped = append(skipped, BillingSkip{Reason: "ALREADY_BILLED", ResidentID: pl.resident.ID.Hex()})
+			continue
+		}
+		billed = append(billed, *raised[i])
 	}
 	if len(billed) > 0 {
 		ids := bson.A{}
@@ -994,6 +1051,27 @@ func (e *Engine) RunBillingCycle(ctx context.Context, in BillingInput, p *authz.
 		}
 	}
 	return &BillingResult{billed, failures, in.Period, skipped, totalBilled}, nil
+}
+
+// billStatus is a new bill's: with nothing to pay it is paid, or the resident is
+// reminded, chased and fined over Rs 0 (MV-6).
+func billStatus(total int64) string {
+	if total <= 0 {
+		return "PAID"
+	}
+	return "OPEN"
+}
+
+// CloseNothingToPay marks every open bill of Rs 0 paid: the ones made before billStatus,
+// and any brought to Rs 0 later (MV-6). No money moves. A Rs 0 bill that already carries
+// a fine has a total, so it stays: staff waive the fine, which closes it.
+func (e *Engine) CloseNothingToPay(ctx context.Context, only *bson.ObjectID) error {
+	filter := bson.D{{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL", "OVERDUE"}}}}, {Key: "totalAmount", Value: bson.D{{Key: "$lte", Value: 0}}}}
+	if only != nil {
+		filter = append(filter, bson.E{Key: "hostelId", Value: *only})
+	}
+	_, err := e.DB.Collection("invoices").UpdateMany(ctx, filter, bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "PAID"}, {Key: "updatedAt", Value: now()}}}})
+	return err
 }
 
 // NotifyInvoicesRaised is notifyInvoicesRaised: each billed resident with an

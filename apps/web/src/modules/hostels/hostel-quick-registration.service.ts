@@ -4,6 +4,7 @@ import { z } from "zod";
 import { connectToDatabase } from "@/lib/db";
 import { Role } from "@/lib/roles";
 import { siteUrl } from "@/lib/site";
+import { inTransaction } from "@/lib/transaction";
 import { escapeRegex, phoneSchema } from "@/lib/validators";
 import { trialWindow } from "@/modules/billing/subscription-payment.service";
 import { getOrCreateSubscription } from "@/modules/billing/subscription.service";
@@ -155,33 +156,38 @@ export async function quickRegisterHostel(input: QuickHostelRegistrationInput, u
 
   /*
    * A retry after a half-finished attempt (the hostel written, the role not
-   * yet raised) picks the same hostel up rather than filing a second one.
+   * yet raised) picks the same hostel up rather than filing a second one. So does
+   * a second tap: writing the owner's own row first makes two at once wait for
+   * each other (MV-17). A real change on purpose: Mongo skips one that alters nothing.
    */
-  const existing = await HostelModel.findOne({
-    "kyc.required": true,
-    isDeleted: { $ne: true },
-    ownerId: user._id,
-  })
-    .select("_id name slug")
-    .lean<{ _id: Types.ObjectId; name: string; slug: string } | null>();
+  const { existing, hostel } = await inTransaction(async () => {
+    await UserModel.updateOne({ _id: user._id }, { $inc: { __v: 1 } });
 
-  if (!existing && !input.confirmDifferent) await refuseListedLookalike(input.hostelName);
+    const existing = await HostelModel.findOne({
+      "kyc.required": true,
+      isDeleted: { $ne: true },
+      ownerId: user._id,
+    })
+      .select("_id name slug")
+      .lean<{ _id: Types.ObjectId; name: string; slug: string } | null>();
 
-  const hostel =
-    existing ??
-    (
-      await HostelModel.create({
-        contact: { email: user.email, phone: input.phone },
-        createdBy: user._id,
-        kyc: { required: true, status: "DRAFT" },
-        name: input.hostelName,
-        ownerId: user._id,
-        slug: await uniqueSlug(input.hostelName, ""),
-        status: "DRAFT",
-        updatedBy: user._id,
-        verificationStatus: "UNVERIFIED",
-      })
-    ).toObject();
+    if (existing) return { existing: true, hostel: existing };
+    if (!input.confirmDifferent) await refuseListedLookalike(input.hostelName);
+
+    const created = await HostelModel.create({
+      contact: { email: user.email, phone: input.phone },
+      createdBy: user._id,
+      kyc: { required: true, status: "DRAFT" },
+      name: input.hostelName,
+      ownerId: user._id,
+      slug: await uniqueSlug(input.hostelName, ""),
+      status: "DRAFT",
+      updatedBy: user._id,
+      verificationStatus: "UNVERIFIED",
+    });
+
+    return { existing: false, hostel: created.toObject() };
+  });
 
   const subscription = await getOrCreateSubscription(hostel._id, { source: "PUBLIC" });
   let trial = { days: subscription.trialDays ?? 0, endsAt: subscription.trialEndsAt ?? null };

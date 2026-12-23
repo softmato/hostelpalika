@@ -38,6 +38,21 @@ func exercise(t *testing.T, l *Limiter, ns string) {
 	}
 }
 
+// MV-4: a hostel's Wi-Fi is one address. Signed-in people are counted one by one.
+func TestSignedInCountedByAccount(t *testing.T) {
+	l := New(nil, 10, time.Minute)
+	who := ""
+	l.User = func(*gin.Context) string { return who }
+	for _, who = range []string{"asha", "bikash", ""} {
+		if hit(l, "claim", "same phone") != nil || hit(l, "claim", "same phone") != nil {
+			t.Fatalf("%q was stopped by somebody else's tries", who)
+		}
+		if hit(l, "claim", "same phone") == nil {
+			t.Fatalf("%q has no limit", who)
+		}
+	}
+}
+
 func TestMemoryFallback(t *testing.T) {
 	gin.SetMode(gin.ReleaseMode)
 	now := time.Unix(1_000_000, 0)

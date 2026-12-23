@@ -614,7 +614,7 @@ func (a *Assets) url(c *gin.Context) {
 			httpx.Fail(c, errResponse(401, "UNAUTHENTICATED", "Authentication required for private assets"))
 			return
 		}
-		allowed := row.OwnerID != nil && row.OwnerID.Hex() == p.UserID || slices.Contains(authz.PlatformRoles, p.Role) ||
+		allowed := row.OwnerID != nil && (row.OwnerID.Hex() == p.UserID || row.OwnerID.Hex() == p.OwnerUserID()) || slices.Contains(authz.PlatformRoles, p.Role) ||
 			row.HostelID != nil && slices.Contains(p.HostelIDs, row.HostelID.Hex()) && (!slices.Contains(staffOnlyKinds, row.Kind) || slices.Contains(authz.HostelStaffRoles, p.Role))
 		if !allowed {
 			if allowed, err = a.assignedProvider(c, row, p.UserID); err != nil {

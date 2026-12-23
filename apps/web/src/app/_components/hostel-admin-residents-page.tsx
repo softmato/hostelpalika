@@ -1,7 +1,7 @@
 "use client";
 
 import { MediaButton } from "@/components/media-lightbox";
-import { apiUrl } from "@/lib/api-url";
+import { apiUrl, workspaceImage } from "@/lib/api-url";
 import {
   detailsContacts,
   detailsFromAnswers,
@@ -289,9 +289,9 @@ function ImportedProfileSummary({
             <img
               alt={`Photo on ${photo.residentId}'s ID card`}
               className="size-28 shrink-0 rounded-xl border border-role-admin/25 bg-background object-cover"
-              src={apiUrl(`/api/v1/hostel-admin/resident-scan/photo?residentId=${encodeURIComponent(
+              src={apiUrl(workspaceImage(`/api/v1/hostel-admin/resident-scan/photo?residentId=${encodeURIComponent(
                 photo.residentId,
-              )}&v=${encodeURIComponent(photo.updatedAt ?? "1")}`)}
+              )}&v=${encodeURIComponent(photo.updatedAt ?? "1")}`))}
             />
           ) : null}
 
@@ -607,7 +607,7 @@ function ResidentDocuments({ resident }: { resident: Resident }) {
 
   return (
     <div className="grid grid-cols-2 gap-2.5">
-      {photo ? <FileTile href={apiUrl(photo)} label="Photo" src={apiUrl(photo)} /> : null}
+      {photo ? <FileTile href={apiUrl(workspaceImage(photo))} label="Photo" src={apiUrl(workspaceImage(photo))} /> : null}
       {data?.documents?.map((document) => (
         <FileTile
           href={apiUrl(`/api/v1/files/${document.assetId}/url`)}

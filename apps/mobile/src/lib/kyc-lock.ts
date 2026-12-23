@@ -70,8 +70,7 @@ export function promptKyc() {
   openConfirm({
     cancelLabel: "Not now",
     confirmLabel: "Open KYC",
-    message:
-      "This opens once our team has approved your hostel KYC. Finish it and submit — we check it within 24 hours.",
+    message: "This opens after our team approves your KYC.",
     onConfirm: () => router.push("/manage/kyc"),
     title: "Please complete KYC",
   });

@@ -1,6 +1,7 @@
 package stock
 
 import (
+	"maps"
 	"math"
 	"sort"
 	"time"
@@ -40,6 +41,11 @@ type event struct {
 type fold struct {
 	avg    map[bson.ObjectID]*float64
 	byItem map[bson.ObjectID]map[bson.ObjectID]*atPlace
+
+	// What the walk ended with, before rounding: an opening carries it on.
+	held map[bson.ObjectID]float64
+	left map[itemPlace]float64
+	raw  map[bson.ObjectID]*float64
 }
 
 func (f *fold) at(item bson.ObjectID, place bson.ObjectID) *atPlace {
@@ -72,7 +78,8 @@ func periodOf(t time.Time) string {
 
 // foldStock walks every building's movements (the average cost is the group's) and keeps
 // figures for `places`. `from`..`to` are BS periods, inclusive: the month on screen or a range.
-func foldStock(entries []entry, kinds map[bson.ObjectID]string, places []bson.ObjectID, from, to string) *fold {
+// `open` is what came before entries (nil = nothing); its cut must lie before `from`.
+func foldStock(entries []entry, kinds map[bson.ObjectID]string, places []bson.ObjectID, from, to string, open *opening) *fold {
 	wanted := map[bson.ObjectID]bool{}
 	for _, p := range places {
 		wanted[p] = true
@@ -131,12 +138,27 @@ func foldStock(entries []entry, kinds map[bson.ObjectID]string, places []bson.Ob
 	}
 	sort.SliceStable(events, func(i, j int) bool { return events[i].at.Before(events[j].at) })
 
-	type key struct{ item, place bson.ObjectID }
 	groupQty := map[bson.ObjectID]float64{}
-	left := map[key]float64{}
-	periodDelta := map[key]float64{}
+	left := map[itemPlace]float64{}
+	periodDelta := map[itemPlace]float64{}
+	if open != nil {
+		groupQty = maps.Clone(open.held)
+		for id, c := range open.avg {
+			f.avg[id] = &c
+		}
+		for k, row := range open.at {
+			left[k] = row.left
+			if _, known := kinds[k.item]; known && wanted[k.place] {
+				t := f.at(k.item, k.place)
+				t.Opening, t.Counted, t.CountedAt = row.left, row.counted, row.countedAt
+			}
+		}
+	}
 	for _, ev := range events {
-		k := key{ev.item, ev.place}
+		if open != nil && ev.at.Before(open.cut) {
+			continue // added up already
+		}
+		k := itemPlace{ev.item, ev.place}
 		before := left[k]
 		cost := f.avg[ev.item]
 		held := groupQty[ev.item]
@@ -213,6 +235,7 @@ func foldStock(entries []entry, kinds map[bson.ObjectID]string, places []bson.Ob
 			target.AdjustedValue += delta * unitCost
 		}
 	}
+	f.held, f.left, f.raw = groupQty, left, maps.Clone(f.avg)
 	for _, w := range onWay {
 		if wanted[w.place] {
 			f.at(w.item, w.place).OnWay += w.qty
@@ -225,7 +248,7 @@ func foldStock(entries []entry, kinds map[bson.ObjectID]string, places []bson.Ob
 			cost = *c
 		}
 		for place, t := range byPlace {
-			k := key{item, place}
+			k := itemPlace{item, place}
 			t.Left = left[k]
 			t.Closing = t.Opening + periodDelta[k]
 			if daily {

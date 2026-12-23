@@ -1,10 +1,10 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 import type { PDFDocument as PDFDocumentType } from "pdf-lib";
 
 import { formatNPR } from "@/modules/finance/money";
-import { loadInk } from "@/modules/billing/documents/document-parts";
-import { Form } from "@/lib/reports/pdf-form";
-import { PLATFORM_NAME, PLATFORM_NAME_PARTS, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
+import { type DocumentBrand, loadInk } from "@/modules/billing/documents/document-parts";
+import { Form, letterhead } from "@/lib/reports/pdf-form";
+import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 
 /**
  * Renders a receipt as a PDF (target §4.4, current §7.12).
@@ -109,6 +109,8 @@ function stampSystemDocument(pdf: PDFDocumentType, kind: SystemDocumentKind) {
 }
 
 export type ReceiptPdfInput = {
+  /** The hostel's Custom Branding; without it the platform's wordmark stands. */
+  brand?: DocumentBrand | null;
   amount: number;
   /**
    * Set only on a Resident Offer Program receipt: reference quoted, payment
@@ -192,7 +194,6 @@ function formatLongDate(date: Date): string {
 type Page = ReturnType<PDFDocumentType["addPage"]>;
 type Font = Awaited<ReturnType<PDFDocumentType["embedFont"]>>;
 
-const BRAND_GREEN = rgb(0.04, 0.54, 0.29); // #0a8a4b — the wordmark only
 /**
  * Every word on a receipt is pure black. A receipt is printed on office
  * printers, photographed and faxed; grey text is the first thing to vanish.
@@ -289,8 +290,8 @@ export const OFFER_PROGRAM_TITLE = "Resident Offer Program";
 export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595.28, 841.89]); // A4, points.
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const fonts = await loadInk(pdf, input.brand);
+  const { bold, regular } = fonts;
 
   const ink = INK;
   const muted = INK;
@@ -310,29 +311,9 @@ export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Uint8Arr
     });
   };
 
-  // HostelPalika issues the document; the hostel is who was paid. The wordmark
-  // is two-tone, as everywhere else the platform names itself.
-  page.drawText(PLATFORM_NAME_PARTS.head, { color: ink, font: bold, size: 20, x: margin, y: cursor });
-  page.drawText(PLATFORM_NAME_PARTS.tail, {
-    color: BRAND_GREEN,
-    font: bold,
-    size: 20,
-    x: margin + bold.widthOfTextAtSize(PLATFORM_NAME_PARTS.head, 20),
-    y: cursor,
-  });
-  const title = "PAYMENT RECEIPT";
-  page.drawText(title, {
-    color: muted,
-    font: bold,
-    size: 10,
-    x: 595.28 - margin - bold.widthOfTextAtSize(title, 10),
-    y: cursor + 4,
-  });
-  cursor -= 20;
-  write(`Issued on behalf of ${input.hostelName}`, { color: muted, size: 12 });
-  cursor -= 22;
-  page.drawLine({ color: ink, end: { x: 595.28 - margin, y: cursor }, start: { x: margin, y: cursor }, thickness: 1.5 });
-  cursor -= 26;
+  // The platform's wordmark, or the hostel's own logo and name when its Custom
+  // Branding is on; the foot says who issued it either way.
+  cursor = letterhead(page, fonts, margin, 595.28 - margin, "PAYMENT RECEIPT", sanitize(`Issued on behalf of ${input.hostelName}`));
 
   // Laid out like the hostel's paper form: a shaded band per section, then
   // label-over-value fields on a ruled line, two to a row. A reader finds a
@@ -451,6 +432,7 @@ export type StatementRow = {
 };
 
 export type StatementPdfInput = {
+  brand?: DocumentBrand | null;
   generatedAt: Date;
   hostelName: string;
   residentName: string;
@@ -471,7 +453,7 @@ export async function renderStatementPdf(
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595.28, 841.89]);
-  const form = new Form(pdf, page, await loadInk(pdf), 56, "Statement", sanitize(`Issued on behalf of ${input.hostelName}`));
+  const form = new Form(pdf, page, await loadInk(pdf, input.brand), 56, "Statement", sanitize(`Issued on behalf of ${input.hostelName}`));
   const billed = input.rows.reduce((sum, entry) => sum + entry.dueAmount, 0);
   const paid = input.rows.reduce((sum, entry) => sum + entry.paidAmount, 0);
 
@@ -502,6 +484,7 @@ export async function renderStatementPdf(
 }
 
 export type BillPdfInput = {
+  brand?: DocumentBrand | null;
   dueDate: Date | null;
   hostelName: string;
   issuedAt: Date;
@@ -523,7 +506,7 @@ export type BillPdfInput = {
 export async function renderBillPdf(input: BillPdfInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595.28, 841.89]);
-  const form = new Form(pdf, page, await loadInk(pdf), 56, "Bill", sanitize(input.hostelName));
+  const form = new Form(pdf, page, await loadInk(pdf, input.brand), 56, "Bill", sanitize(input.hostelName));
   const due = Math.max(input.total - input.paid, 0) + input.older;
 
   form.fields(false, { label: "Bill No.", value: sanitize(input.referenceCode ?? "-") }, { label: "Billed on", value: formatLongDate(input.issuedAt) });

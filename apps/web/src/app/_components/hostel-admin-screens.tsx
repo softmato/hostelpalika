@@ -42,6 +42,7 @@ import { HostelAdminRoomsPageContent } from "@/app/_components/hostel-admin-room
 import { PortalSettingsPage } from "@/app/_components/portal-settings";
 import { HostelAdminSOSAlertsPage } from "@/app/_components/hostel-admin-sos-alerts-page";
 import { HostelAdminStockPageContent } from "@/app/_components/hostel-admin-stock-page";
+import { HostelAdminSupportAccessPage } from "@/app/_components/hostel-admin-support-access-page";
 import { HostelAdminTransactionsPageContent } from "@/app/_components/hostel-admin-transactions-page";
 import { HostelAdminWardensPage } from "@/app/_components/hostel-admin-wardens-page";
 import { NotificationsPageContent } from "@/app/_components/notifications-page";
@@ -115,6 +116,8 @@ export const HOSTEL_ADMIN_SCREENS: Record<string, (slug: string) => ReactNode> =
   inventory: () => <HostelAdminStockPageContent />,
   // The old address, kept so bookmarks and pushes from before the rename still open it.
   stock: () => <HostelAdminStockPageContent />,
+  // When HostelPalika opened this portal, and what changed — owner only.
+  "support-access": () => <HostelAdminSupportAccessPage />,
   transactions: () => <HostelAdminTransactionsPageContent />,
   wardens: () => <HostelAdminWardensPage />,
 };

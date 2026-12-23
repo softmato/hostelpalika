@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 )
 
 func TestChangeLabelAndRupees(t *testing.T) {
@@ -32,7 +33,7 @@ func TestPerformancePDFRenders(t *testing.T) {
 		{Key: "generatedAt", Value: "2026-10-01T00:00:00.000Z"}, {Key: "hostelName", Value: "Test"},
 		{Key: "period", Value: ordered.Map{{Key: "month", Value: "2083-05"}, {Key: "previousMonth", Value: "2083-04"}, {Key: "start", Value: "2026-08-17T00:00:00.000Z"}, {Key: "end", Value: "2026-09-16T00:00:00.000Z"}}},
 		{Key: "moneyOut", Value: ordered.Map{{Key: "out", Value: 10000}, {Key: "rows", Value: rows}}},
-	})
+	}, nil)
 	if err != nil || name != "performance-2083-05.pdf" || !bytes.HasPrefix(body, []byte("%PDF")) {
 		t.Fatalf("name %q, err %v", name, err)
 	}
@@ -51,7 +52,7 @@ func TestPerformancePDFPrintsEveryDetailRow(t *testing.T) {
 			{Key: "generatedAt", Value: "2026-10-01T00:00:00.000Z"}, {Key: "hostelName", Value: "Test"},
 			{Key: "period", Value: ordered.Map{{Key: "month", Value: "2083-05"}, {Key: "previousMonth", Value: "2083-04"}, {Key: "start", Value: "2026-08-17T00:00:00.000Z"}, {Key: "end", Value: "2026-09-16T00:00:00.000Z"}}},
 			{Key: "details", Value: det},
-		})
+		}, pdf.NewLetterhead("Test", "", nil, nil, false))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -60,5 +61,15 @@ func TestPerformancePDFPrintsEveryDetailRow(t *testing.T) {
 	short, long := pages(2), pages(60)
 	if short < 3 || long <= short+1 {
 		t.Fatalf("pages: %d rows of 2, %d rows of 60", short, long)
+	}
+}
+
+// Check-ins are counted by Nepali month, whatever English month the day is in:
+// 20 Aug and 10 Sep 2026 are both Bhadra 2083, 20 Sep is Aswin.
+func TestCheckInMonthsAreNepali(t *testing.T) {
+	on := func(m time.Month, d int) *time.Time { x := time.Date(2026, m, d, 6, 0, 0, 0, time.UTC); return &x }
+	rows, total := checkInMonths([]movedInOn{{nil, 1}, {on(8, 20), 2}, {on(9, 10), 3}, {on(9, 20), 1}})
+	if total != 7 || len(rows) != 3 || rows[1]["month"] != "Bhadra 2083" || rows[1]["count"] != int64(5) || rows[2]["month"] != "Aswin 2083" {
+		t.Fatalf("total %d rows %v", total, rows)
 	}
 }

@@ -13,6 +13,7 @@ import { type GlyphName } from "@/components/ui/glyph";
 import { Screen } from "@/components/ui/screen";
 import { useAppSelector } from "@/hooks/redux";
 import { useResource } from "@/hooks/use-resource";
+import { verificationLabel } from "@/lib/admin-home";
 import type { AdminHostel } from "@/lib/admin-api";
 import { adminQuery, prefetchAdminRoute } from "@/lib/admin-queries";
 import { prefetchCommunity } from "@/lib/community-queries";
@@ -123,9 +124,7 @@ function BranchAdminMoreScreen() {
                 tone={hostel.data.status === "PUBLISHED" ? "success" : "warning"}
               />
               <Badge
-                label={
-                  hostel.data.verificationStatus === "VERIFIED" ? "Verified" : "Awaiting verification"
-                }
+                label={verificationLabel(hostel.data)}
                 tone={hostel.data.verificationStatus === "VERIFIED" ? "success" : "warning"}
               />
             </>

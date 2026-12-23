@@ -5,6 +5,7 @@ import { type ApiPrincipal, requireHostelAdminPrincipal } from "@/lib/api-auth";
 import { errorResponse, handleRouteError } from "@/lib/api-response";
 import { currentBsPeriod, isBsPeriod } from "@/lib/hostel-day";
 import { getHostelLedger } from "@/modules/finance/invoice-list.service";
+import { documentBrand } from "@/modules/hostels/document-brand.service";
 import { getBranchesSummary } from "@/modules/hostels/hostel-branch.service";
 import {
   type OverallBranchFigures,
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
     // One branch at a time: each is a full report, and a few at once is a spike nobody needs.
     for (const branch of branches) {
       const scoped: ApiPrincipal = { ...principal, hostelIds: [branch.id] };
+      const brand = await documentBrand(branch.id, branch.name);
       const ledger = await getHostelLedger(branch.id, { expensesFor: principal.userId });
       const statement = buildStatement(ledger, month, month);
       const staffCash = statement.staff.reduce((sum, line) => sum + line.left, 0);
@@ -66,9 +68,9 @@ export async function GET(request: NextRequest) {
         collected = report.finance.collected;
         due = report.finance.outstanding;
         const details = await getPerformanceDetails(hostelFilter(scoped), report.period.month);
-        parts.push(await renderPerformanceReportPdf(report, details));
+        parts.push(await renderPerformanceReportPdf(report, details, brand));
       } else {
-        parts.push(await renderStatementPdf(statement, branch.name));
+        parts.push(await renderStatementPdf(statement, branch.name, brand));
       }
 
       figures.push({
@@ -85,6 +87,7 @@ export async function GET(request: NextRequest) {
     }
 
     const bytes = await renderOverallPdf({
+      brand: await documentBrand(principal.hostelIds[0], summary.hostels[0]?.name),
       kind: query.kind,
       parts,
       period: month,

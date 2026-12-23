@@ -12,6 +12,8 @@ import {
 import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
 
 export const runtime = "nodejs";
+/** A month's export, one row at a time (MV-12). */
+export const maxDuration = 300;
 
 /** Past statement uploads, newest first (target §11.5). */
 export async function GET(request: NextRequest) {

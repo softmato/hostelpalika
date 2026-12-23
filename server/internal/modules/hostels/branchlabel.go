@@ -42,7 +42,7 @@ func (a *Admin) branchLabelPatch(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	main, err := ResolveOwned(c, a.DB, mainID, p.UserID)
+	main, err := ResolveOwned(c, a.DB, mainID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -100,7 +100,7 @@ func (a *Admin) branchDelete(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	main, err := ResolveOwned(c, a.DB, mainID, p.UserID)
+	main, err := ResolveOwned(c, a.DB, mainID, p.OwnerUserID())
 	if err != nil {
 		httpx.Fail(c, err)
 		return

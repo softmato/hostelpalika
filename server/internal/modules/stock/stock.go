@@ -210,110 +210,31 @@ type entry struct {
 	RecordedRole *string        `bson:"recordedRole"`
 	Status       string         `bson:"status"`
 	ToHostelID   *bson.ObjectID `bson:"toHostelId"`
+	UpdatedAt    time.Time      `bson:"updatedAt"`
 	UseFor       *string        `bson:"useFor"`
 	WasteReason  *string        `bson:"wasteReason"`
 }
 
 func roundQty(v float64) float64 { return math.Floor(v*100+0.5) / 100 }
 
-// foldLeft is foldStock's `left` at one place. The running total is what TS keeps;
-// the period columns wait for the store screens.
-func foldLeft(entries []entry, kinds map[bson.ObjectID]string, here bson.ObjectID) map[bson.ObjectID]float64 {
-	type event struct {
-		at     time.Time
-		item   bson.ObjectID
-		delta  float64
-		isCnt  bool
-		qty    float64
-		system *float64
-		place  bson.ObjectID
+// book is readBook for the kitchen: the slips lately and what is left in its building.
+func (h *Handler) book(ctx context.Context, a *actor) (*book, map[bson.ObjectID]float64, error) {
+	current, _ := bs.CurrentPeriod(time.Now())
+	b, err := readBook(ctx, h.DB, a.group, current)
+	if err != nil {
+		return nil, nil, err
 	}
-	events := []event{}
-	for i := range entries {
-		e := &entries[i]
-		if e.Status == "CANCELLED" || (e.Kind == "COUNT" && e.Status == "PENDING") {
-			continue
-		}
-		for _, l := range e.Lines {
-			if _, known := kinds[l.ItemID]; !known {
-				continue
-			}
-			ev := event{at: e.CreatedAt, item: l.ItemID, place: e.HostelID, qty: l.Qty}
-			switch e.Kind {
-			case "BUY", "OPENING":
-				ev.delta = l.Qty
-			case "USE", "WASTE":
-				ev.delta = -l.Qty
-			case "COUNT":
-				ev.isCnt, ev.system = true, l.SystemQty
-			case "SEND":
-				ev.delta = -l.Qty
-				if e.ToHostelID != nil && e.Status != "PENDING" {
-					got := l.Qty
-					if l.ReceivedQ != nil {
-						got = *l.ReceivedQ
-					}
-					at := e.CreatedAt
-					if e.ReceivedAt != nil {
-						at = *e.ReceivedAt
-					}
-					events = append(events, event{at: at, item: l.ItemID, place: *e.ToHostelID, delta: got})
-				}
-			default:
-				continue
-			}
-			events = append(events, ev)
-		}
-	}
-	sort.SliceStable(events, func(i, j int) bool { return events[i].at.Before(events[j].at) })
-	left := map[bson.ObjectID]float64{}
-	for _, ev := range events {
-		if ev.place != here {
-			continue
-		}
-		delta := ev.delta
-		if ev.isCnt {
-			if ev.system != nil {
-				delta = ev.qty - *ev.system
-			} else {
-				delta = ev.qty - left[ev.item]
-			}
-		}
-		left[ev.item] += delta
-	}
-	for id := range left {
-		if kinds[id] == "DAILY" {
-			left[id] = 0
-		} else {
-			left[id] = roundQty(left[id])
-		}
-	}
-	return left
+	return b, b.leftAt(a.active, current), nil
 }
 
-// book is readBook.
-func (h *Handler) book(ctx context.Context, a *actor) ([]item, []entry, map[bson.ObjectID]float64, error) {
-	cur, err := h.DB.Collection("stockitems").Find(ctx, bson.D{{Key: "groupHostelId", Value: a.group}}, options.Find().SetSort(bson.D{{Key: "active", Value: -1}, {Key: "name", Value: 1}}))
-	if err != nil {
-		return nil, nil, nil, err
+// leftAt is what one building has of every item now.
+func (b *book) leftAt(place bson.ObjectID, current string) map[bson.ObjectID]float64 {
+	f := foldStock(b.docs, b.kinds, []bson.ObjectID{place}, current, current, b.open)
+	left := make(map[bson.ObjectID]float64, len(b.kinds))
+	for id := range b.kinds {
+		left[id] = f.figures(id, place).Left
 	}
-	var items []item
-	if err := cur.All(ctx, &items); err != nil {
-		return nil, nil, nil, err
-	}
-	cur, err = h.DB.Collection("stockentries").Find(ctx, bson.D{{Key: "groupHostelId", Value: a.group}}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: 1}}))
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	var docs []entry
-	if err := cur.All(ctx, &docs); err != nil {
-		return nil, nil, nil, err
-	}
-	kinds := make(map[bson.ObjectID]string, len(items))
-	for i := range items {
-		kinds[items[i].ID] = items[i].Kind
-	}
-	return items, docs, foldLeft(docs, kinds, a.active), nil
+	return left
 }
 
 func dayKey(t time.Time) string { return t.UTC().Format("2006-01-02") }
@@ -393,11 +314,12 @@ func (h *Handler) home(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	items, docs, left, err := h.book(c, a)
+	b, left, err := h.book(c, a)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
+	items, docs := b.items, b.docs
 	ranks := map[string]int{}
 	recent := docs
 	if len(recent) > 300 {
@@ -715,7 +637,7 @@ func (h *Handler) create(c *gin.Context) {
 		seen[l.item] = m
 		order = append(order, m)
 	}
-	_, _, left, err := h.book(c, a)
+	_, left, err := h.book(c, a)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

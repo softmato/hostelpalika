@@ -261,6 +261,30 @@ func PrepareForVision(b []byte, maxEdge int) ([]byte, string, error) {
 	return out, "image/png", err
 }
 
+// LogoPNG is a logo as the PDF writer can draw it: upright, at most maxEdge, and
+// always an 8-bit sRGB PNG. PrepareForVision hands a small file through as it is,
+// and the writer refuses WebP, interlaced and 16-bit PNGs.
+func LogoPNG(b []byte, maxEdge int) ([]byte, error) {
+	img, err := load(b)
+	if err != nil {
+		return nil, err
+	}
+	defer img.Close()
+	if err := img.AutoRotate(); err != nil {
+		return nil, err
+	}
+	if long := max(img.Width(), img.Height()); long > maxEdge {
+		if err := img.Resize(float64(maxEdge)/float64(long), vips.KernelLanczos3); err != nil {
+			return nil, err
+		}
+	}
+	if err := img.ToColorSpace(vips.InterpretationSRGB); err != nil {
+		return nil, err
+	}
+	out, _, err := img.ExportPng(&vips.PngExportParams{Compression: 6, StripMetadata: true})
+	return out, err
+}
+
 // Rasterize decodes any supported image to PNG with its pixel size; nil input or
 // junk is an error, which an ID card treats as no image.
 func Rasterize(b []byte) ([]byte, int, int, error) {

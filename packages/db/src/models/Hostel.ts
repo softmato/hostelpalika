@@ -31,7 +31,8 @@ const hostelSchema = new Schema(
       // fills the address in KYC (docs/QUICK_SIGNUP_KYC_TRIAL.md). Such a
       // hostel is never published before its KYC — with the address — is approved.
       area: { type: String, default: "", trim: true },
-      city: { type: String, default: "Kathmandu", trim: true },
+      // Blank until the owner or their pin says: a default here put every new hostel in Kathmandu.
+      city: { type: String, default: "", trim: true },
       province: { type: String, trim: true },
       address: { type: String, trim: true },
       lat: Number,

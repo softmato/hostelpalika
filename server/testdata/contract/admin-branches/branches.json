@@ -644,7 +644,7 @@
             "contact": {
               "phone": "9800000170"
             },
-            "createdAt": "2026-12-11T05:18:11.324Z",
+            "createdAt": "2026-12-23T05:34:38.853Z",
             "demoDataLabel": "",
             "description": "",
             "facilities": [],
@@ -653,13 +653,13 @@
               "hasNonVeg": true
             },
             "hostelType": null,
-            "id": "6b1b87938a143fa94e49a196",
+            "id": "6b2b5d6e90a3c81a6926dd87",
             "isArchived": false,
             "isDemoData": false,
             "purgeScheduledAt": null,
             "location": {
               "area": "",
-              "city": "Kathmandu",
+              "city": "",
               "locationSource": "GEOCODED"
             },
             "name": "Main Hostel Koteshwor",
@@ -683,7 +683,7 @@
               "submittedAt": null
             },
             "totalFloors": 0,
-            "updatedAt": "2026-12-11T05:18:11.324Z",
+            "updatedAt": "2026-12-23T05:34:38.853Z",
             "verificationStatus": "UNVERIFIED",
             "yearEstablished": "",
             "shortStays": {
@@ -703,7 +703,7 @@
       }
     },
     "recorded": "http://localhost:3100 b5f874ec+wt",
-    "corrected": "branch details carry branchLabel 2026-12-11"
+    "corrected": "KY-1"
   },
   {
     "name": "list after request",
@@ -745,10 +745,10 @@
             {
               "area": "",
               "branchLabel": "Block B",
-              "city": "Kathmandu",
+              "city": "",
               "coverUrl": null,
-              "createdAt": "2026-11-18T14:51:10.302Z",
-              "id": "6afdbb5e908e3b4ae3362f8c",
+              "createdAt": "2026-12-23T05:34:38.853Z",
+              "id": "6b2b5d6e90a3c81a6926dd87",
               "name": "Main Hostel Koteshwor",
               "slug": "main-hostel-koteshwor",
               "status": "DRAFT"
@@ -768,7 +768,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 b5f874ec+wt"
+    "recorded": "http://localhost:3100 b5f874ec+wt",
+    "corrected": "KY-1"
   },
   {
     "name": "request again",

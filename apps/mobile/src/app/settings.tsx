@@ -613,6 +613,7 @@ function EmailSettings({ audience }: { audience: EmailAudience }) {
     ATTENDANCE_ALERTS: { bg: "#34C759", icon: "location" },
     COMPLAINT_ALERTS: { bg: "#FF9500", icon: "chatbox-ellipses" },
     COMPLAINT_UPDATES: { bg: "#FF9500", icon: "chatbox-ellipses" },
+    KYC_REMINDERS: { bg: "#0a8a4b", icon: "shield-checkmark" },
     NOTICES: { bg: "#007AFF", icon: "megaphone" },
     PAYMENT_SUMMARY: { bg: "#30D158", icon: "cash" },
     RENT_REMINDERS: { bg: "#30D158", icon: "calendar" },

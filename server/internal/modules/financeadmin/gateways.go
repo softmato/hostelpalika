@@ -58,6 +58,8 @@ type gatewayDoc struct {
 	// purpose: it is what the owner sends their bank, and showing it must not
 	// mean decrypting the private half.
 	PublicKey *string `bson:"publicKey"`
+	// SharedFrom is the branch this Fonepay setup is a copy of (gatewayshare.go).
+	SharedFrom *bson.ObjectID `bson:"sharedFrom"`
 }
 
 // credentialPurposes are the sealed values each provider takes, beyond the
@@ -139,7 +141,7 @@ func (h *Handler) describeSecret(ctx context.Context, hostel bson.ObjectID, prov
 }
 
 // gatewayViews is listGatewayConfigs: one row per provider, configured or not.
-func (h *Handler) gatewayViews(ctx context.Context, hostel bson.ObjectID) ([]ordered.Map, error) {
+func (h *Handler) gatewayViews(ctx context.Context, p *authz.Principal, hostel bson.ObjectID) ([]ordered.Map, error) {
 	list, err := h.gatewayDocs(ctx, hostel)
 	if err != nil {
 		return nil, err
@@ -157,8 +159,11 @@ func (h *Handler) gatewayViews(ctx context.Context, hostel bson.ObjectID) ([]ord
 		}
 		// Fonepay's login is described like its key: set or not, a fingerprint and
 		// a date. Other providers have none, and say so with null.
-		var username, password any
+		var username, password, sharing any
 		if provider == "FONEPAY" {
+			if sharing, err = h.sharingView(ctx, p, hostel, g); err != nil {
+				return nil, err
+			}
 			u, err := h.describeSecret(ctx, hostel, provider, "GATEWAY_USERNAME")
 			if err != nil {
 				return nil, err
@@ -187,7 +192,7 @@ func (h *Handler) gatewayViews(ctx context.Context, hostel bson.ObjectID) ([]ord
 		}
 		out = append(out, ordered.Map{{Key: "accountKind", Value: kind}, {Key: "blockedReason", Value: h.blockedReason(g)}, {Key: "enabled", Value: enabled}, {Key: "enabledAt", Value: enabledAt},
 			{Key: "health", Value: health}, {Key: "lastEventAt", Value: lastEvent}, {Key: "lastVerifiedAt", Value: lastVerified}, {Key: "merchantCode", Value: merchant}, {Key: "mode", Value: mode},
-			{Key: "password", Value: password}, {Key: "payable", Value: h.payable(g)}, {Key: "provider", Value: provider}, {Key: "publicKey", Value: publicKey}, {Key: "secret", Value: secret},
+			{Key: "password", Value: password}, {Key: "payable", Value: h.payable(g)}, {Key: "provider", Value: provider}, {Key: "publicKey", Value: publicKey}, {Key: "secret", Value: secret}, {Key: "sharing", Value: sharing},
 			{Key: "username", Value: username}, {Key: "webhookSecret", Value: webhook}})
 	}
 	return out, nil
@@ -204,7 +209,7 @@ func (h *Handler) listGateways(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	views, err := h.gatewayViews(c, hostel)
+	views, err := h.gatewayViews(c, p, hostel)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -222,17 +227,26 @@ func (h *Handler) auditProfile(ctx context.Context, p *authz.Principal, hostel b
 
 // putSecret is putSecret: the gateway key, sealed under the finance master key.
 func (h *Handler) putSecret(ctx context.Context, p *authz.Principal, hostel bson.ObjectID, provider, purpose, plaintext string) error {
+	action, fingerprint, err := h.storeSecret(ctx, p, hostel, provider, purpose, plaintext)
+	if err != nil {
+		return err
+	}
+	return h.auditProfile(ctx, p, hostel, audit.Finance{Action: action, EntityType: "EncryptedSecret", Reason: provider + " " + purpose + " fingerprint " + fingerprint, Source: "SECRET_STORE"})
+}
+
+// storeSecret is putSecret without its audit line, for writes inside a transaction.
+func (h *Handler) storeSecret(ctx context.Context, p *authz.Principal, hostel bson.ObjectID, provider, purpose, plaintext string) (action, fingerprint string, err error) {
 	trimmed := strings.TrimSpace(plaintext)
 	if trimmed == "" {
-		return finance.Err("GATEWAY_NOT_CONFIGURED", "A gateway secret cannot be blank.")
+		return "", "", finance.Err("GATEWAY_NOT_CONFIGURED", "A gateway secret cannot be blank.")
 	}
 	keys, err := crypto.MasterKeys(h.FinanceKey, h.FinancePrev)
 	if err != nil {
-		return err
+		return "", "", err
 	}
 	env, err := crypto.EncryptSecret(trimmed, crypto.Scope{HostelID: hostel.Hex(), Purpose: provider + ":" + purpose}, keys[0])
 	if err != nil {
-		return err
+		return "", "", err
 	}
 	key := bson.D{{Key: "hostelId", Value: hostel}, {Key: "provider", Value: provider}, {Key: "purpose", Value: purpose}}
 	col := h.DB.Collection("encryptedsecrets")
@@ -248,13 +262,27 @@ func (h *Handler) putSecret(ctx context.Context, p *authz.Principal, hostel bson
 		insert = append(insert, bson.E{Key: "createdBy", Value: me})
 	}
 	if _, err := col.UpdateOne(ctx, key, bson.D{{Key: "$set", Value: set}, {Key: "$setOnInsert", Value: insert}}, options.UpdateOne().SetUpsert(true)); err != nil {
-		return err
+		return "", "", err
 	}
-	action := "GATEWAY_SECRET_STORED"
+	action = "GATEWAY_SECRET_STORED"
 	if existing {
 		action = "GATEWAY_SECRET_ROTATED"
 	}
-	return h.auditProfile(ctx, p, hostel, audit.Finance{Action: action, EntityType: "EncryptedSecret", Reason: provider + " " + purpose + " fingerprint " + env.Fingerprint, Source: "SECRET_STORE"})
+	return action, env.Fingerprint, nil
+}
+
+// confirmPayoutPin guards every change to where online payments go.
+func (h *Handler) confirmPayoutPin(ctx context.Context, p *authz.Principal, pin string) error {
+	if p.TemporaryCredentialID != "" {
+		return httpx.NewError(http.StatusForbidden, "TEMPORARY_ACCESS_FORBIDDEN", "Temporary access cannot change where payments go.", nil)
+	}
+	if pin == "" {
+		return httpx.NewError(http.StatusBadRequest, "LOCK_PIN_REQUIRED", "Enter your PIN to change where payments go.", nil)
+	}
+	if h.LockPin == nil {
+		return errors.New("payment gateways: no PIN check wired")
+	}
+	return h.LockPin(ctx, p.UserID, pin)
 }
 
 func (h *Handler) saveGateway(c *gin.Context) {
@@ -286,8 +314,9 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	generateKey, _ := f.Bool("generateKey", true, nil)
 	pin, _ := f.Str("pin", valid.S{Opt: true, Re: pinRe, ReMsg: "Enter your 4-digit PIN."})
 	requested, _ := f.Str("hostelId", valid.S{Opt: true})
+	useFrom, _ := f.Str("useFrom", valid.S{Opt: true})
 	if provider != "FONEPAY" {
-		for key, set := range map[string]bool{"username": username != "", "password": password != "", "generateKey": generateKey} {
+		for key, set := range map[string]bool{"username": username != "", "password": password != "", "generateKey": generateKey, "useFrom": useFrom != ""} {
 			if set {
 				f.Is.Add(key, "Only Fonepay takes this.")
 			}
@@ -310,6 +339,29 @@ func (h *Handler) saveGateway(c *gin.Context) {
 		return
 	}
 	existing := findGateway(list, provider)
+	if useFrom != "" {
+		if err := h.useSharedGateway(c, p, hostel, useFrom, pin); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		views, err := h.gatewayViews(c, p, hostel)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		httpx.OK(c, ordered.Map{{Key: "gateways", Value: views}}, "Payment gateway saved")
+		return
+	}
+	if existing != nil && existing.SharedFrom != nil {
+		httpx.Fail(c, finance.Err("GATEWAY_SHARED", "This branch uses another branch's Fonepay. Change it there, or stop sharing first."))
+		return
+	}
+	if provider == fonepay {
+		if err := h.assertReachesFollowers(c, p, hostel); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
 	var publicKey *string
 	if existing != nil {
 		publicKey = existing.PublicKey
@@ -338,19 +390,7 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	merchantChanged := hasMerchant && (existing == nil || existing.MerchantCode == nil || *existing.MerchantCode != merchant) && merchant != ""
 	credentialsChanged := secret != "" || webhook != "" || username != "" || password != ""
 	if credentialsChanged || merchantChanged {
-		if p.TemporaryCredentialID != "" {
-			httpx.Fail(c, httpx.NewError(http.StatusForbidden, "TEMPORARY_ACCESS_FORBIDDEN", "Temporary access cannot change where payments go.", nil))
-			return
-		}
-		if pin == "" {
-			httpx.Fail(c, httpx.NewError(http.StatusBadRequest, "LOCK_PIN_REQUIRED", "Enter your PIN to change where payments go.", nil))
-			return
-		}
-		if h.LockPin == nil {
-			httpx.Fail(c, errors.New("payment gateways: no PIN check wired"))
-			return
-		}
-		if err := h.LockPin(c, p.UserID, pin); err != nil {
+		if err := h.confirmPayoutPin(c, p, pin); err != nil {
 			httpx.Fail(c, err)
 			return
 		}
@@ -414,7 +454,13 @@ func (h *Handler) saveGateway(c *gin.Context) {
 	if len(written) > 0 || merchantChanged {
 		h.alertPayoutChange(c, hostel, provider, p)
 	}
-	views, err := h.gatewayViews(c, hostel)
+	if provider == "FONEPAY" {
+		if err := h.syncFollowers(c, p, hostel); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
+	views, err := h.gatewayViews(c, p, hostel)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -453,7 +499,10 @@ func (h *Handler) assertEnablable(ctx context.Context, hostel bson.ObjectID, g *
 // saving a gateway unchanged tried to upsert a second profile for the hostel and
 // failed on its unique index (FIN-10). A matched slot is enough here.
 func (h *Handler) writeGateway(ctx context.Context, hostel bson.ObjectID, g *gatewayDoc, p *authz.Principal) error {
-	var enabled, merchant, publicKey any
+	var enabled, merchant, publicKey, sharedFrom any
+	if g.SharedFrom != nil {
+		sharedFrom = *g.SharedFrom
+	}
 	if g.EnabledAt != nil {
 		enabled = *g.EnabledAt
 	}
@@ -471,12 +520,12 @@ func (h *Handler) writeGateway(ctx context.Context, hostel bson.ObjectID, g *gat
 	at := nowMS()
 	res, err := col.UpdateOne(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "gateways.provider", Value: g.Provider}}, bson.D{{Key: "$set", Value: bson.D{{Key: "gateways.$.accountKind", Value: g.AccountKind},
 		{Key: "gateways.$.enabledAt", Value: enabled}, {Key: "gateways.$.merchantCode", Value: merchant}, {Key: "gateways.$.mode", Value: g.Mode},
-		{Key: "gateways.$.publicKey", Value: publicKey}, {Key: "gateways.$.updatedBy", Value: me}, {Key: "updatedAt", Value: at}}}})
+		{Key: "gateways.$.publicKey", Value: publicKey}, {Key: "gateways.$.sharedFrom", Value: sharedFrom}, {Key: "gateways.$.updatedBy", Value: me}, {Key: "updatedAt", Value: at}}}})
 	if err != nil || res.MatchedCount > 0 {
 		return err
 	}
 	entry := bson.D{{Key: "provider", Value: g.Provider}, {Key: "accountKind", Value: g.AccountKind}, {Key: "merchantCode", Value: merchant}, {Key: "mode", Value: g.Mode}, {Key: "enabledAt", Value: enabled},
-		{Key: "publicKey", Value: publicKey}, {Key: "healthStatus", Value: "UNKNOWN"}, {Key: "updatedBy", Value: me}}
+		{Key: "publicKey", Value: publicKey}, {Key: "sharedFrom", Value: sharedFrom}, {Key: "healthStatus", Value: "UNKNOWN"}, {Key: "updatedBy", Value: me}}
 	_, err = col.UpdateOne(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "gateways.provider", Value: bson.D{{Key: "$ne", Value: g.Provider}}}},
 		bson.D{{Key: "$push", Value: bson.D{{Key: "gateways", Value: entry}}}, {Key: "$set", Value: bson.D{{Key: "updatedAt", Value: at}}},
 			{Key: "$setOnInsert", Value: bson.D{{Key: "createdBy", Value: me}, {Key: "hostelId", Value: hostel}, {Key: "createdAt", Value: at}, {Key: "__v", Value: 0}}}}, options.UpdateOne().SetUpsert(true))
@@ -504,25 +553,47 @@ func (h *Handler) deleteGateway(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	if _, err := h.DB.Collection("hostelpaymentprofiles").UpdateOne(c, bson.D{{Key: "hostelId", Value: hostel}}, bson.D{{Key: "$pull", Value: bson.D{{Key: "gateways", Value: bson.D{{Key: "provider", Value: *provider}}}}},
-		{Key: "$set", Value: bson.D{{Key: "updatedAt", Value: nowMS()}}}}); err != nil {
-		httpx.Fail(c, err)
-		return
+	// Branches using this Fonepay lose it too: their copies are the same key, and
+	// nobody would be left to keep them right.
+	branches := []bson.ObjectID{hostel}
+	if *provider == "FONEPAY" {
+		if err := h.assertReachesFollowers(c, p, hostel); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		using, err := h.followers(c, hostel)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		branches = append(using, hostel)
 	}
-	if _, err := h.DB.Collection("encryptedsecrets").DeleteMany(c, bson.D{{Key: "hostelId", Value: hostel}, {Key: "provider", Value: *provider}}); err != nil {
-		httpx.Fail(c, err)
-		return
+	for _, id := range branches {
+		if err := h.removeGateway(c, p, id, *provider); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if id != hostel {
+			h.alertPayoutChange(c, id, *provider, p)
+		}
 	}
-	if err := h.auditProfile(c, p, hostel, audit.Finance{Action: "GATEWAY_CONFIG_REMOVED", Reason: *provider + " removed, stored keys deleted", Source: "GATEWAY_CONFIG_EDITOR"}); err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	views, err := h.gatewayViews(c, hostel)
+	views, err := h.gatewayViews(c, p, hostel)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 	httpx.OK(c, ordered.Map{{Key: "gateways", Value: views}}, "Payment gateway removed")
+}
+
+func (h *Handler) removeGateway(ctx context.Context, p *authz.Principal, hostel bson.ObjectID, provider string) error {
+	if _, err := h.DB.Collection("hostelpaymentprofiles").UpdateOne(ctx, bson.D{{Key: "hostelId", Value: hostel}}, bson.D{{Key: "$pull", Value: bson.D{{Key: "gateways", Value: bson.D{{Key: "provider", Value: provider}}}}},
+		{Key: "$set", Value: bson.D{{Key: "updatedAt", Value: nowMS()}}}}); err != nil {
+		return err
+	}
+	if _, err := h.DB.Collection("encryptedsecrets").DeleteMany(ctx, bson.D{{Key: "hostelId", Value: hostel}, {Key: "provider", Value: provider}}); err != nil {
+		return err
+	}
+	return h.auditProfile(ctx, p, hostel, audit.Finance{Action: "GATEWAY_CONFIG_REMOVED", Reason: provider + " removed, stored keys deleted", Source: "GATEWAY_CONFIG_EDITOR"})
 }
 
 // --- payment profile (payment-profile.service.ts) ---
