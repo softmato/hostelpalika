@@ -18,17 +18,19 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const answer = await requestBrand();
   if (!answer) return new Response("Not found", { status: 404 }); // our own address
 
-  const [wanted, maskable] = (await params).size.split("-");
+  const [wanted, kind] = (await params).size.split("-");
   const asked = Number(wanted);
   const size = [48, 180, 192, 512].includes(asked) ? asked : 192;
   const { color, iconUrl, logoUrl, name } = answer.brand ?? UNNAMED_BRAND;
-  const drawn = await picture(iconUrl, logoUrl, size, maskable === "maskable").catch(() => null);
+  // Android paints a badge in one colour from its shape alone, so a letter on nothing.
+  const badge = kind === "badge";
+  const drawn = badge ? null : await picture(iconUrl, logoUrl, size, kind === "maskable").catch(() => null);
 
   if (drawn) return new Response(new Uint8Array(drawn), { headers: { ...HEADERS, "Content-Type": "image/png" } });
 
   return new ImageResponse(
     (
-      <div style={{ alignItems: "center", background: color ?? "#1c1917", color: "#ffffff", display: "flex", fontSize: size * 0.55, height: "100%", justifyContent: "center", width: "100%" }}>
+      <div style={{ alignItems: "center", background: badge ? "transparent" : (color ?? "#1c1917"), color: "#ffffff", display: "flex", fontSize: size * (badge ? 0.9 : 0.55), fontWeight: 700, height: "100%", justifyContent: "center", width: "100%" }}>
         {[...name][0]?.toUpperCase() ?? "H"}
       </div>
     ),

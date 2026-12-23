@@ -24,7 +24,7 @@ it("a client's app is its five portals and a sign-in, in its name", async () => 
   const { CLIENT_LOGO, isHere, resolveHome } = await app(WOW);
 
   expect(CLIENT_LOGO).toEqual({ uri: WOW.logoUrl });
-  for (const ours of ["/hostels", "/hostel/wow", "/map?route=1&slug=x", "/community", "/community/p1", "/(store)", "/store/order/1", "/referrals", "/ref/HP1", "/manage/referrals", "/manage/platform/users", "/register", "/register-hostel", "/guide"]) {
+  for (const ours of ["/hostels", "/hostel/wow", "/map?route=1&slug=x", "/community", "/community/p1", "/(store)", "/store/order/1", "/referrals", "/ref/HP1", "/manage/referrals", "/manage/platform/users", "/register", "/register-hostel", "/guide", "/(browse)", "/(platform)", "/(provider)", "/hostel/[slug]/index", "/store"]) {
     expect(isHere(ours), ours).toBe(false);
   }
   for (const theirs of ["/", "/login", "/(resident)/payments", "/invoice/i1/pay", "/manage/bookings", "/manage/settings", "/profile", "/stock", "/review", "/resident", "/legal/privacy"]) {
@@ -33,4 +33,13 @@ it("a client's app is its five portals and a sign-in, in its name", async () => 
   for (const role of ["SUPERADMIN", "PUBLIC", "CREATOR"] as const) expect(resolveHome({ role }), role).toBe("/(auth)/login");
   expect(resolveHome(null)).toBe("/(auth)/login");
   expect([resolveHome({ role: "COOK" }), resolveHome({ role: "WARDEN" })]).toEqual(["/(cook)", "/(admin)"]);
+});
+
+it("a client's phone app wears the server's last word, and ours once its time is over", async () => {
+  const { wear } = await app();
+
+  expect(wear(null).client?.name).toBe("Hostel portal"); // the name it was built with
+  expect(wear({ brand: WOW, state: "LIVE" })).toEqual({ client: WOW, over: null });
+  expect(wear({ brand: null, state: "PREVIEW" }).client).not.toBeNull();
+  for (const state of ["OFF", "ENDED"] as const) expect(wear({ brand: null, state })).toEqual({ client: null, over: state });
 });

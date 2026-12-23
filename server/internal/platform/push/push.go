@@ -78,14 +78,16 @@ type Hooks struct {
 type Sender struct {
 	DB        *mongo.Database
 	ExpoToken string
-	Endpoint  string // tests point this at a fake
-	HTTP      *http.Client
-	VAPID     config.Push
-	Hooks     Hooks
+	// ClientsExpoToken is for the clients' own apps: another Expo project, under another account.
+	ClientsExpoToken string
+	Endpoint         string // tests point this at a fake
+	HTTP             *http.Client
+	VAPID            config.Push
+	Hooks            Hooks
 }
 
 func New(db *mongo.Database, cfg config.Push, hooks Hooks) *Sender {
-	return &Sender{DB: db, ExpoToken: cfg.ExpoAccessToken, Endpoint: expoEndpoint,
+	return &Sender{DB: db, ExpoToken: cfg.ExpoAccessToken, ClientsExpoToken: cfg.ExpoClientsAccessToken, Endpoint: expoEndpoint,
 		HTTP: &http.Client{Timeout: 10 * time.Second, CheckRedirect: noRedirect}, VAPID: cfg, Hooks: hooks}
 }
 
@@ -112,14 +114,17 @@ func highPriority(p Payload) bool {
 
 type device struct {
 	Capabilities   []string `bson:"capabilities"`
+	Client         string   `bson:"client"` // whose app registered it: a client's slug, "" for ours
+	DeviceID       string   `bson:"deviceId"`
 	ExpirationTime *int64   `bson:"expirationTime"`
 	Keys           *struct {
 		Auth   string `bson:"auth"`
 		P256dh string `bson:"p256dh"`
 	} `bson:"keys"`
-	Platform string        `bson:"platform"`
-	Token    string        `bson:"token"`
-	UserID   bson.ObjectID `bson:"userId"`
+	Platform  string        `bson:"platform"`
+	Token     string        `bson:"token"`
+	UserAgent string        `bson:"userAgent"`
+	UserID    bson.ObjectID `bson:"userId"`
 }
 
 func objectIDs(ids []string) []bson.ObjectID {
@@ -132,7 +137,7 @@ func objectIDs(ids []string) []bson.ObjectID {
 	return out
 }
 
-func (s *Sender) activeDevices(ctx context.Context, userIDs []string) (expo, web []device, err error) {
+func (s *Sender) activeDevices(ctx context.Context, userIDs []string, p Payload) (expo, web []device, err error) {
 	cur, err := s.DB.Collection("devicetokens").Find(ctx, bson.D{
 		{Key: "status", Value: "ACTIVE"},
 		{Key: "userId", Value: bson.D{{Key: "$in", Value: objectIDs(userIDs)}}},
@@ -145,7 +150,7 @@ func (s *Sender) activeDevices(ctx context.Context, userIDs []string) (expo, web
 		return nil, nil, err
 	}
 	seen := map[string]bool{}
-	for _, d := range rows {
+	for _, d := range s.oneApp(ctx, rows, p) {
 		if d.Token == "" || seen[d.Token] {
 			continue
 		}
@@ -179,7 +184,7 @@ func (s *Sender) ToUsers(ctx context.Context, userIDs []string, p Payload) Resul
 	if len(recipients) == 0 {
 		return empty
 	}
-	expo, web, err := s.activeDevices(ctx, recipients)
+	expo, web, err := s.activeDevices(ctx, recipients, p)
 	if err != nil {
 		slog.ErrorContext(ctx, "push device lookup failed", "action", "push_devices_failed", "error", err.Error())
 		return empty
@@ -203,8 +208,14 @@ func (s *Sender) ToUsers(ctx context.Context, userIDs []string, p Payload) Resul
 	base["path"] = deepLink
 	base["urgent"] = channelID == "urgent"
 
-	messages := make([]map[string]any, 0, len(expo))
+	// Our app and the clients' apps are two Expo projects, and Expo refuses a request with both.
+	projects := map[bool][]map[string]any{}
+	clientOf := map[string]string{} // token → the client whose app it is
 	for _, d := range expo {
+		forClients := d.Client != ""
+		if forClients {
+			clientOf[d.Token] = d.Client
+		}
 		data := map[string]any{}
 		for k, v := range base {
 			data[k] = v
@@ -214,7 +225,7 @@ func (s *Sender) ToUsers(ctx context.Context, userIDs []string, p Payload) Resul
 		}
 		if p.CategoryID != "" && d.Platform == "ANDROID" && slices.Contains(d.Capabilities, AppDrawsCategoryPushes) {
 			data["draw"] = map[string]any{"body": p.Body, "categoryId": p.CategoryID, "channelId": channelID, "title": p.Title}
-			messages = append(messages, map[string]any{"data": data, "priority": "high", "to": d.Token})
+			projects[forClients] = append(projects[forClients], map[string]any{"data": data, "priority": "high", "to": d.Token})
 			continue
 		}
 		m := map[string]any{"body": p.Body, "channelId": channelID, "data": data, "title": p.Title, "to": d.Token}
@@ -232,7 +243,7 @@ func (s *Sender) ToUsers(ctx context.Context, userIDs []string, p Payload) Resul
 		if channelID == "urgent" {
 			m["sound"] = "default"
 		}
-		messages = append(messages, m)
+		projects[forClients] = append(projects[forClients], m)
 	}
 
 	sent := 0
@@ -240,30 +251,38 @@ func (s *Sender) ToUsers(ctx context.Context, userIDs []string, p Payload) Resul
 	var accepted []any
 	ticketErrors := map[string]int{}
 	now := time.Now().UTC()
-	for start := 0; start < len(messages); start += maxPerRequest {
-		batch := messages[start:min(start+maxPerRequest, len(messages))]
-		for i, t := range s.postBatch(ctx, batch) {
-			if i >= len(batch) {
-				break
-			}
-			to := batch[i]["to"].(string)
-			if t.Status == "ok" {
-				sent++
-				if t.ID != "" {
-					accepted = append(accepted, bson.D{
-						{Key: "ticketId", Value: t.ID}, {Key: "token", Value: to}, {Key: "category", Value: p.Category},
-						{Key: "status", Value: "PENDING"}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0},
-					})
+	for _, forClients := range []bool{false, true} {
+		for batch := range slices.Chunk(projects[forClients], maxPerRequest) {
+			for i, t := range s.postBatch(ctx, batch, forClients, true) {
+				if i >= len(batch) {
+					break
 				}
-				continue
-			}
-			code := "Unknown"
-			if t.Details.Error != "" {
-				code = t.Details.Error
-			}
-			ticketErrors[code]++
-			if code == "DeviceNotRegistered" {
-				dead = append(dead, to)
+				to := batch[i]["to"].(string)
+				if t.Status == "ok" {
+					sent++
+					if t.ID != "" {
+						row := bson.D{
+							{Key: "ticketId", Value: t.ID}, {Key: "token", Value: to}, {Key: "category", Value: p.Category},
+							{Key: "status", Value: "PENDING"}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0},
+						}
+						if clientOf[to] != "" {
+							row = append(row, bson.E{Key: "client", Value: clientOf[to]})
+						}
+						accepted = append(accepted, row)
+					}
+					continue
+				}
+				if t.Status == "" {
+					continue // its part of a split batch was not answered
+				}
+				code := "Unknown"
+				if t.Details.Error != "" {
+					code = t.Details.Error
+				}
+				ticketErrors[code]++
+				if code == "DeviceNotRegistered" {
+					dead = append(dead, to)
+				}
 			}
 		}
 	}
@@ -304,7 +323,33 @@ type ticket struct {
 	} `json:"details"`
 }
 
-func (s *Sender) postBatch(ctx context.Context, batch []map[string]any) []ticket {
+// expoToken is the access token of our Expo project, or of the clients'.
+func (s *Sender) expoToken(forClients bool) string {
+	if forClients {
+		return s.ClientsExpoToken
+	}
+	return s.ExpoToken
+}
+
+// tokensByProject are the tokens of each Expo project, when Expo refused a batch for mixing
+// them. One wrong row would otherwise silence everyone it was sent with.
+func tokensByProject(refusal []byte) map[string][]string {
+	var body struct {
+		Errors []struct {
+			Code    string              `json:"code"`
+			Details map[string][]string `json:"details"`
+		} `json:"errors"`
+	}
+	_ = json.Unmarshal(refusal, &body)
+	for _, e := range body.Errors {
+		if e.Code == "PUSH_TOO_MANY_EXPERIENCE_IDS" {
+			return e.Details
+		}
+	}
+	return nil
+}
+
+func (s *Sender) postBatch(ctx context.Context, batch []map[string]any, forClients, again bool) []ticket {
 	for _, m := range batch {
 		if d, ok := m["data"].(map[string]any); ok {
 			for k, v := range d {
@@ -321,8 +366,8 @@ func (s *Sender) postBatch(ctx context.Context, batch []map[string]any) []ticket
 	}
 	req.Header.Set("accept", "application/json")
 	req.Header.Set("content-type", "application/json")
-	if s.ExpoToken != "" {
-		req.Header.Set("authorization", "Bearer "+s.ExpoToken)
+	if token := s.expoToken(forClients); token != "" {
+		req.Header.Set("authorization", "Bearer "+token)
 	}
 	res, err := s.HTTP.Do(req)
 	if err != nil {
@@ -332,6 +377,24 @@ func (s *Sender) postBatch(ctx context.Context, batch []map[string]any) []ticket
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	if res.StatusCode < 200 || res.StatusCode > 299 {
+		if projects := tokensByProject(raw); again && len(projects) > 1 {
+			tickets := make([]ticket, len(batch))
+			for _, tokens := range projects {
+				var part []map[string]any
+				var at []int
+				for i, m := range batch {
+					if slices.Contains(tokens, m["to"].(string)) {
+						part, at = append(part, m), append(at, i)
+					}
+				}
+				for i, t := range s.postBatch(ctx, part, forClients, false) {
+					if i < len(at) {
+						tickets[at[i]] = t
+					}
+				}
+			}
+			return tickets
+		}
 		slog.ErrorContext(ctx, "Expo rejected a push batch", "action", "push_batch_http_error", "body", string(raw[:min(len(raw), 400)]), "count", len(batch), "status", res.StatusCode)
 		return nil
 	}

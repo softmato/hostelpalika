@@ -50,6 +50,8 @@ const pushTicketSchema = new Schema(
     token: { required: true, trim: true, type: String },
     /** Carried through only so a delivery failure can be read by category. */
     category: { trim: true, type: String },
+    /** As `DeviceToken.client`: which Expo project to ask about it. */
+    client: { trim: true, type: String },
     status: {
       default: "PENDING",
       enum: ["PENDING", "CHECKED"],

@@ -100,8 +100,11 @@ writeFileSync(join(copy, "apps/mobile/.env"), `${Object.entries(env).map(([key, 
 const eas = JSON.parse(readFileSync(join(copy, "apps/mobile/eas.json"), "utf8"));
 for (const profile of Object.values(eas.build)) {
   profile.env = { ...profile.env, ...env };
+  // Signed with the client's upload key, which Expo never holds (docs/MOBILE_RELEASE.md §8).
+  profile.credentialsSource = "local";
   if (profile.channel) profile.channel = profile.channel === "production" ? slug : `${slug}-${profile.channel}`;
 }
+eas.submit.production.android.serviceAccountKeyPath = "./play-service-account.json";
 writeFileSync(join(copy, "apps/mobile/eas.json"), `${JSON.stringify(eas, null, 2)}\n`);
 
 console.log(`${brand.name}: ${files.length} files in ${copy}`);

@@ -14,25 +14,39 @@ const KEY = "client_brand";
 /** Loaded only in a client's app: ours never reads the keystore for this. */
 const store = () => require("expo-secure-store") as typeof import("expo-secure-store");
 
-function atStart(): ClientBrand | null {
-  // `document`: React Native has a `window` and no page.
-  if (typeof document !== "undefined") return (globalThis as { clientBrand?: ClientBrand }).clientBrand ?? null;
-  if (!HOST) return null;
+// `document`: React Native has a `window` and no page.
+const IN_BROWSER = typeof document !== "undefined";
+/** The name a client's phone app was built with. */
+export const BUILT_NAME = process.env.EXPO_PUBLIC_CLIENT_NAME ?? UNNAMED_BRAND.name;
 
-  let last: BrandAnswer | null = null;
+/** What the server last told a client's phone app. */
+function kept(): BrandAnswer | null {
   try {
-    last = JSON.parse(store().getItem(KEY) ?? "null") as BrandAnswer | null;
+    return JSON.parse(store().getItem(KEY) ?? "null") as BrandAnswer | null;
   } catch {
     // Nothing kept yet, or a keystore that refuses: the name it was built with.
+    return null;
   }
-  if (last?.state === "OFF" || last?.state === "ENDED") return null;
-
-  const name = process.env.EXPO_PUBLIC_CLIENT_NAME ?? UNNAMED_BRAND.name;
-
-  return last?.brand ?? { ...UNNAMED_BRAND, name, shortName: name };
 }
 
-export const CLIENT = atStart();
+/** Whose name a client's phone app wears on that word. `over` is why it wears ours. */
+export function wear(last: BrandAnswer | null) {
+  const over = last?.state === "OFF" || last?.state === "ENDED" ? last.state : null;
+
+  return { client: over ? null : (last?.brand ?? { ...UNNAMED_BRAND, name: BUILT_NAME, shortName: BUILT_NAME }), over };
+}
+
+const worn = HOST && !IN_BROWSER ? wear(kept()) : null;
+
+/**
+ * A client's phone app after its branding: `OFF`, it is HostelPalika under another icon and offers
+ * our app; `ENDED`, all it does is say where to go (docs/NATIVE_BRANDING.md §4). Else null.
+ */
+export const OVER = worn?.over ?? null;
+
+export const CLIENT: ClientBrand | null = IN_BROWSER
+  ? ((globalThis as { clientBrand?: ClientBrand }).clientBrand ?? null)
+  : (worn?.client ?? null);
 
 /** The client a phone app was built for, whether or not its brand is on. Null in ours and in a browser. */
 export const BUILT_FOR = HOST ?? null;
@@ -49,11 +63,12 @@ export const CLIENT_LOGO = CLIENT
 
 /**
  * HostelPalika's own surfaces: the hostel directory and its map, bookings made there, the
- * community, the supply store, referrals, joining the platform, and the guide written about it.
+ * community, the supply store, referrals, joining the platform, and what is written about it: the guide, the booking rules
+ * and the Offer Program's.
  * A client's app has none.
  */
 const OURS_ONLY =
-  /^\/(?:\((?:browse|platform|provider|store)\)|search|compare|map|directions|hostels?|saved|book|bookings?|inquiry|community|community-reports|store|cart|categories|orders|card|job|pricing|about|contact|register|register-hostel|service-providers|referrals|ref|guide|manage\/(?:referrals|invite-hostels|backlink|community-settings|platform|system)|legal\/how-booking-works|ui-preview)(?:[/?]|$)/;
+  /^\/(?:\((?:browse|platform|provider|store)\)|search|compare|map|directions|hostels?|saved|book|bookings?|inquiry|community|community-reports|store|cart|categories|orders|card|job|pricing|about|contact|register|register-hostel|service-providers|referrals|ref|guide|manage\/(?:referrals|invite-hostels|backlink|community-settings|platform|system)|legal\/(?:how-booking-works|refund-policy)|offer-program\/rules|ui-preview)(?:[/?]|$)/;
 
 /** Is this screen part of the app that is open? Everything is, in ours. */
 export function isHere(href: string) {

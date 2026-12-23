@@ -19,7 +19,8 @@ const SHAPES = {
 };
 
 function readBrand(slug) {
-  if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`"${slug}" is not a brand's folder name.`);
+  // The same rule as the brand record's `slug`: the folder, the channel and the end of the app id are one name.
+  if (!/^[a-z][a-z0-9]{2,30}$/.test(slug)) throw new Error(`"${slug}" is not a brand's folder name.`);
 
   const file = path.join(__dirname, slug, "brand.json");
   if (!fs.existsSync(file)) throw new Error(`There is no brand "${slug}": ${file} is missing.`);
@@ -28,6 +29,7 @@ function readBrand(slug) {
   for (const [key, shape] of Object.entries(SHAPES)) {
     if (!shape.test(brand[key] ?? "")) throw new Error(`${slug}/brand.json: "${key}" is missing or not right.`);
   }
+  if (brand.package !== `com.softmato.${slug}`) throw new Error(`${slug}/brand.json: "package" has to end in the folder's name.`);
   // Ours: two apps of one name would open each other's links and refuse to install side by side.
   if (brand.package === "com.softmato.hostelpalika" || brand.scheme === "hostelpalika" || brand.host === "hostelpalika.com") {
     throw new Error(`${slug}/brand.json names HostelPalika's own app.`);

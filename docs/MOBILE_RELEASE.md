@@ -429,3 +429,79 @@ the next build, each tested on a phone before publishing.
   screens; tablet layouts are their own project), the `BitmapFactory`
   downsampling note (a library, `N7.b.c` in the R8 mapping), and AGP 9 (Expo/RN
   own the Gradle plugin version).
+
+---
+
+## 8. Client apps and the Release button
+
+A client's app is this app in the client's name (`docs/NATIVE_BRANDING.md` §8 and H). It is made from
+`apps/mobile/brands/<client>/` and released by GitHub, never from a laptop. `<CLIENT>` below is that folder's name in
+capitals, for example `DEMORESIDENCY`.
+
+### 8.1 Once, for all clients (owner)
+
+- [ ] **Expo project.** Sign in at <https://expo.dev> as `softmatotechnology` → **Create a project** → name
+  `hostel-clients` → open it → copy the **Project ID**. It goes into `apps/mobile/brands/project.json` as `projectId`
+  (send it to Claude; it is not a secret).
+- [ ] **Expo tokens.** The same account → **Account settings → Access tokens → Create token**, named `github`. In GitHub:
+  the repository → **Settings → Secrets and variables → Actions → New repository secret** → `EXPO_CLIENTS_TOKEN`. Do the
+  same in the account of our own app and save it as `EXPO_TOKEN`.
+- [ ] **Push security.** If **Enhanced security for push notifications** is on for `softmatotechnology`, make one more
+  token there and put it as `EXPO_CLIENTS_ACCESS_TOKEN` in the VPS's `.env` and in Vercel. If it is off, nothing to do.
+- [ ] **Uploads to Google Play.** <https://console.cloud.google.com> → the project of our Google sign-in → **APIs & Services
+  → Library** → *Google Play Android Developer API* → **Enable**. Then **IAM & Admin → Service accounts → Create service
+  account**, name `play-uploads`, no roles → open it → **Keys → Add key → JSON**. Paste the whole file as the GitHub
+  secret `PLAY_SERVICE_ACCOUNT`. Note its e-mail address: every client's Play account invites it.
+- [ ] **Firebase.** <https://console.firebase.google.com> → **Add project** → `hostel-clients`, without Analytics. Then
+  **Project settings → Service accounts → Generate new private key**: this one file lets the server send messages to every
+  client's app (step 5 below).
+- [ ] **GitHub, not secret:** **Settings → Secrets and variables → Actions → Variables** → `GOOGLE_WEB_CLIENT_ID` = the web
+  client id we already use (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
+- [ ] **Our own app on the button.** Secret `HOSTELPALIKA_GOOGLE_SERVICES` = the text of `apps/mobile/google-services.json`.
+  Our signing key stays at Expo, as today.
+- [ ] **Money.** GitHub → the organization → **Settings → Billing** → a card, and a spending limit of a few dollars. A new
+  build takes many of the free minutes; an update takes few.
+
+### 8.2 For each client
+
+1. **The folder**, by Claude: `apps/mobile/brands/<client>/` with `brand.json` and six pictures. The folder, the record's
+   short name in superadmin and the end of the app id are the same word.
+2. **Google Play account.** The client opens it in their own name (D-U-N-S number first) and invites, under **Users and
+   permissions**, the owner as admin and the `play-uploads` address with the **Releases** permissions.
+3. **The upload key**, once in the app's life, on the owner's PC with an offline folder:
+
+   ```powershell
+   node apps/mobile/scripts/brand-key.mjs demoresidency "E:\Offline keys"
+   ```
+
+   It prints the command that puts the key into GitHub as `<CLIENT>_SIGNING`, and two fingerprints for steps 4 and 6.
+   Keep the folder offline and never make a second key: Google takes updates only from the first.
+4. **Google sign-in.** Google Cloud → the project of our Google sign-in → **APIs & Services → Credentials → Create
+   credentials → OAuth client ID → Android**: package `com.softmato.<client>`, the **SHA-1** from step 3. Once the app is
+   on Play, make a second one with the SHA-1 from **Play Console → App integrity → App signing**. No file to copy.
+5. **Notifications.** Firebase project `hostel-clients` → **Add app → Android**, package `com.softmato.<client>` →
+   download `google-services.json` → its text is the GitHub secret `<CLIENT>_GOOGLE_SERVICES`. Set it once and leave it:
+   the file is part of the update number, so a newer copy cuts installed apps off from updates. Then expo.dev →
+   `hostel-clients` → **Credentials → Android → com.softmato.<client> → FCM V1 service account key** → upload the file
+   from *Firebase* in 8.1.
+6. **Links.** Superadmin → Native Branding → the client → **App**: paste the **SHA-256** from step 3, and Google Play's own
+   from **App signing** once there is one. `https://<their address>/.well-known/assetlinks.json` then names the app.
+7. **Test.** GitHub → **Actions → Release the apps → Run workflow**: *new build*, the client's name, *test*. The APK is on
+   the run's page. Check a notification tap and a mailed link with our app installed beside it.
+8. **The first store build.** The same with *real*. It ends red at *Send to Google Play*, because Google takes the first
+   version of a new app only by hand: download the file from the run's page and upload it under **Testing → Internal
+   testing**. Every later one is sent by the button.
+9. **Live.** Fill in the store page and the data safety form, send it for review, and put the app's Play link in
+   superadmin.
+
+### 8.3 The button
+
+**Actions → Release the apps → Run workflow.** *update* or *new build*; *all*, `hostelpalika` or one client; *test* or
+*real*; and a few words on what changed. "All" is ours and every client whose brand is running. Each app is its own job, so
+one that fails leaves the others alone, and superadmin → Native Branding then shows it as behind.
+
+An update reaches only installed apps with the same update number (§3.3). For our app the job checks that before it sends
+anything. For a client, superadmin says **Needs a new build**.
+
+**Before our own app moves to the button for real:** press it with *update*, *all*, *test* and see it arrive on a test
+phone; then break the client's job on purpose, for example with a wrong secret, and see ours stay green.

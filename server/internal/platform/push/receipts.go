@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -31,13 +32,19 @@ type expoReceipt struct {
 	Status  string `json:"status"`
 }
 
+type pendingTicket struct {
+	Client   string `bson:"client"`
+	TicketID string `bson:"ticketId"`
+	Token    string `bson:"token"`
+}
+
 // receiptsURL is the getReceipts endpoint beside the send endpoint, so a test
 // or the local proof that fakes one fakes both.
 func (s *Sender) receiptsURL() string {
 	return strings.TrimSuffix(s.Endpoint, "/send") + "/getReceipts"
 }
 
-func (s *Sender) fetchReceipts(ctx context.Context, ids []string) map[string]expoReceipt {
+func (s *Sender) fetchReceipts(ctx context.Context, ids []string, forClients bool) map[string]expoReceipt {
 	body, _ := json.Marshal(map[string]any{"ids": ids})
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -47,8 +54,8 @@ func (s *Sender) fetchReceipts(ctx context.Context, ids []string) map[string]exp
 	}
 	req.Header.Set("accept", "application/json")
 	req.Header.Set("content-type", "application/json")
-	if s.ExpoToken != "" {
-		req.Header.Set("authorization", "Bearer "+s.ExpoToken)
+	if token := s.expoToken(forClients); token != "" {
+		req.Header.Set("authorization", "Bearer "+token)
 	}
 	res, err := s.HTTP.Do(req)
 	if err != nil {
@@ -100,14 +107,11 @@ func (s *Sender) SweepReceipts(ctx context.Context) (ordered.Map, error) {
 	}
 	// Oldest first (TS read in no order), so a backlog drains before it expires.
 	cur, err := tickets.Find(ctx, bson.D{{Key: "createdAt", Value: bson.D{{Key: "$lte", Value: now.Add(-receiptReadyAfter)}}}, {Key: "status", Value: "PENDING"}},
-		options.Find().SetProjection(bson.D{{Key: "ticketId", Value: 1}, {Key: "token", Value: 1}}).SetSort(bson.D{{Key: "createdAt", Value: 1}}).SetLimit(receiptsPerRun))
+		options.Find().SetProjection(bson.D{{Key: "client", Value: 1}, {Key: "ticketId", Value: 1}, {Key: "token", Value: 1}}).SetSort(bson.D{{Key: "createdAt", Value: 1}}).SetLimit(receiptsPerRun))
 	if err != nil {
 		return nil, err
 	}
-	var pending []struct {
-		TicketID string `bson:"ticketId"`
-		Token    string `bson:"token"`
-	}
+	var pending []pendingTicket
 	if err := cur.All(ctx, &pending); err != nil {
 		return nil, err
 	}
@@ -120,19 +124,22 @@ func (s *Sender) SweepReceipts(ctx context.Context) (ordered.Map, error) {
 		return out(), nil
 	}
 	tokenOf := make(map[string]string, len(pending))
+	// The clients' apps are another Expo project, asked about on its own.
+	ids := map[bool][]string{}
 	for _, p := range pending {
 		tokenOf[p.TicketID] = p.Token
+		ids[p.Client != ""] = append(ids[p.Client != ""], p.TicketID)
 	}
 	var dead []string
 	codes := map[string]int{}
 	config, detail := 0, ""
-	for start := 0; start < len(pending); start += receiptBatch {
-		batch := pending[start:min(start+receiptBatch, len(pending))]
-		ids := make([]string, len(batch))
-		for i, p := range batch {
-			ids[i] = p.TicketID
+	var answers []map[string]expoReceipt
+	for _, forClients := range []bool{false, true} {
+		for batch := range slices.Chunk(ids[forClients], receiptBatch) {
+			answers = append(answers, s.fetchReceipts(ctx, batch, forClients))
 		}
-		receipts := s.fetchReceipts(ctx, ids)
+	}
+	for _, receipts := range answers {
 		seen := make(bson.A, 0, len(receipts))
 		for id, r := range receipts {
 			seen = append(seen, id)

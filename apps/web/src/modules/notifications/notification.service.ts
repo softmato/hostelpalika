@@ -17,6 +17,7 @@ import {
   publishNotificationUpdated,
   publishResourceChange,
 } from "@/lib/realtime/server";
+import { nativeBrandHere } from "@/modules/native-brand/native-brand.service";
 import { normalizeObjectId } from "@/modules/residents/resident-access";
 import { dispatchPush } from "@/modules/notifications/push.service";
 import type {
@@ -546,11 +547,13 @@ export async function saveDeviceToken(
   principal: ApiPrincipal,
 ) {
   await connectToDatabase();
+  const client = (await nativeBrandHere())?.slug;
 
   const token = await DeviceTokenModel.findOneAndUpdate(
     { token: input.token },
     {
       $set: {
+        ...(client ? { client } : {}),
         // Replaced, not merged: an older build re-registering the same token
         // must lose what a newer one declared.
         capabilities: input.capabilities ?? [],

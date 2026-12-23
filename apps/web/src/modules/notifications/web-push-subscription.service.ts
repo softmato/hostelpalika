@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { DeviceTokenModel } from "@hostel/db/models/DeviceToken";
+import { nativeBrandHere } from "@/modules/native-brand/native-brand.service";
 import { PWA_PUSH } from "@/modules/notifications/push.service";
 import type {
   webPushSubscribeSchema,
@@ -40,12 +41,14 @@ export async function saveWebPushSubscription(
   await connectToDatabase();
 
   const { endpoint, expirationTime, keys } = input.subscription;
+  const client = (await nativeBrandHere())?.slug;
 
   await DeviceTokenModel.findOneAndUpdate(
     { token: endpoint },
     {
       $set: {
         capabilities: input.app ? [PWA_PUSH] : [],
+        ...(client ? { client } : {}),
         expirationTime: expirationTime ?? null,
         keys: { auth: keys.auth, p256dh: keys.p256dh },
         lastSeenAt: new Date(),

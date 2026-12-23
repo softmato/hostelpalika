@@ -136,6 +136,19 @@ describe("a client's own address", () => {
     }));
   });
 
+  it("names the client's own app for its links, never ours", async () => {
+    const file = "/.well-known/assetlinks.json";
+    expect((await open(file)).status).toBe(404);
+
+    answers.byHost["portal.wow.test"] = { androidApp: { certificates: ["AA:BB"], package: "com.softmato.wow" }, brand: WOW, state: "LIVE" };
+    const said = await open(file);
+    expect(said.headers.get("content-type")).toContain("application/json");
+    expect(await said.json()).toEqual([
+      { relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.softmato.wow", sha256_cert_fingerprints: ["AA:BB"] } },
+    ]);
+    expect((await open("/.well-known/apple-app-site-association")).status).toBe(404);
+  });
+
   it("tells the page whose name to wear, and a stranger nothing before it is live", async () => {
     const named = JSON.parse((await open("/login")).cookies.get(CLIENT_BRAND_COOKIE)!.value);
     const unnamed = JSON.parse((await open("/login", { host: "portal.soon.test" })).cookies.get(CLIENT_BRAND_COOKIE)!.value);

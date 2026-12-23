@@ -96,6 +96,8 @@ const nativeBrandSchema = new Schema(
     },
 
     android: {
+      /** SHA-256 of every certificate the app is signed with (upload key, Play's key): `/.well-known/assetlinks.json`. */
+      certificates: [{ match: /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/, type: String }],
       liveVersion: { default: null, type: String },
       package: { default: null, trim: true, type: String },
       status: { default: null, type: String },
@@ -110,7 +112,10 @@ const nativeBrandSchema = new Schema(
 
     agreement: {
       assetId: { default: null, ref: "FileAsset", type: Schema.Types.ObjectId },
+      /** `SMT/NB/<year>/<number>`, on the signed copy. */
+      refCode: { default: null, type: String },
       signedAt: { default: null, type: Date },
+      signerName: { default: null, type: String },
     },
     /** Who sees the brand while the stage is `PREVIEW`. */
     testers: [{ ref: "User", type: Schema.Types.ObjectId }],

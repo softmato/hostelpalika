@@ -459,6 +459,9 @@ export async function registerPushToken(
        * must keep the ordinary message. See `lib/drawn-push.ts`.
        */
       capabilities: Platform.OS === "android" ? [APP_DRAWS_CATEGORY_PUSHES] : [],
+      // The model, the same in every app on this phone: with the hostel's own app beside
+      // ours, the server rings one of them (`client-devices.ts`).
+      deviceId: Device.modelName ?? undefined,
       // `deviceTokenSaveSchema` accepts IOS | ANDROID | WEB. Neither of the
       // other two can be reached from this app, and an unrecognised value is a
       // 400 that would read as a token problem.

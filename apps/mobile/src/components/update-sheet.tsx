@@ -12,7 +12,6 @@ import { Text } from "@/components/ui/text";
 import { APP_NAME } from "@/constants/branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { appStoreUpdateUrl } from "@/lib/app-version";
-import { PLATFORM_PLAY_STORE_URL } from "@hostel/brand/brand";
 
 /** `modules/hostelhub-app-update` — Android builds from Play; `null` everywhere else. */
 const playUpdate = requireOptionalNativeModule<{
@@ -49,7 +48,7 @@ export function UpdateSheet() {
     if (playUpdate) {
       void playUpdate
         .check()
-        .then((found) => found && setStore({ play: true, url: PLATFORM_PLAY_STORE_URL }));
+        .then((found) => found && setStore({ play: true, url: `https://play.google.com/store/apps/details?id=${Application.applicationId}` }));
     } else if (Platform.OS === "ios" && Application.applicationId) {
       void appStoreUpdateUrl(Application.applicationId, Application.nativeApplicationVersion).then(
         (url) => url && setStore({ play: false, url }),

@@ -77,6 +77,12 @@ func (s *Store) Client(ctx context.Context, hostelID string) (*Row, error) {
 	return nil, nil
 }
 
+// Covers is whether a hostel is this client's, or one of its branches.
+func (s *Store) Covers(ctx context.Context, r *Row, hostelID string) (bool, error) {
+	family, err := s.family(ctx, r.HostelID)
+	return family[hostelID], err
+}
+
 // Route is whose domain a mail leaves from.
 type Route string
 

@@ -50,6 +50,7 @@ import { PushTicketModel } from "@hostel/db/models/PushTicket";
 
 import { connectToDatabase } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { expoAccessToken } from "@/modules/notifications/push.service";
 
 const EXPO_RECEIPTS_ENDPOINT = "https://exp.host/--/api/v2/push/getReceipts";
 
@@ -86,8 +87,8 @@ export type ReceiptSweepResult = {
   revoked: number;
 };
 
-function authHeaders(): Record<string, string> {
-  const accessToken = process.env.EXPO_ACCESS_TOKEN?.trim();
+function authHeaders(forClients: boolean): Record<string, string> {
+  const accessToken = expoAccessToken(forClients);
 
   return {
     accept: "application/json",
@@ -106,14 +107,14 @@ function chunk<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-async function fetchReceipts(ids: string[]): Promise<Record<string, ExpoReceipt>> {
+async function fetchReceipts(ids: string[], forClients: boolean): Promise<Record<string, ExpoReceipt>> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(EXPO_RECEIPTS_ENDPOINT, {
       body: JSON.stringify({ ids }),
-      headers: authHeaders(),
+      headers: authHeaders(forClients),
       method: "POST",
       signal: controller.signal,
     });
@@ -185,9 +186,9 @@ export async function sweepPushReceipts(): Promise<ReceiptSweepResult> {
     createdAt: { $lte: new Date(now - READY_AFTER_MS) },
     status: "PENDING",
   })
-    .select({ category: 1, ticketId: 1, token: 1 })
+    .select({ category: 1, client: 1, ticketId: 1, token: 1 })
     .limit(MAX_TICKETS_PER_RUN)
-    .lean<{ _id: unknown; category?: string; ticketId: string; token: string }[]>();
+    .lean<{ _id: unknown; category?: string; client?: string; ticketId: string; token: string }[]>();
 
   const result: ReceiptSweepResult = {
     checked: 0,
@@ -207,8 +208,12 @@ export async function sweepPushReceipts(): Promise<ReceiptSweepResult> {
   let configurationFailures = 0;
   let configurationDetail = "";
 
-  for (const batch of chunk(pending, MAX_IDS_PER_REQUEST)) {
-    const receipts = await fetchReceipts(batch.map((row) => row.ticketId));
+  // The clients' apps are another Expo project (`push.service.ts`), asked about on its own.
+  const batches = [false, true].flatMap((forClients) =>
+    chunk(pending.filter((row) => Boolean(row.client) === forClients), MAX_IDS_PER_REQUEST).map((rows) => ({ forClients, rows })));
+
+  for (const { forClients, rows } of batches) {
+    const receipts = await fetchReceipts(rows.map((row) => row.ticketId), forClients);
     const seen: string[] = [];
 
     for (const [ticketId, receipt] of Object.entries(receipts)) {

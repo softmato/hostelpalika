@@ -100,6 +100,12 @@ describe("what anyone may read", () => {
     expect(publicBrand(row({ stage: "PREVIEW" }), tester.toString())?.brand?.name).toBe("Wow Residency");
   });
 
+  it("tells Android which app opens the links, in Preview too, once a certificate is known", () => {
+    const app = { certificates: ["AA:BB"], package: "com.softmato.wow" };
+    expect(publicBrand(row({ android: app, stage: "PREVIEW" }))).toEqual({ androidApp: app, brand: null, state: "PREVIEW" });
+    expect(publicBrand(row({ android: { ...app, certificates: [] } }))).not.toHaveProperty("androidApp");
+  });
+
   it("shows only public fields, calls grace live, and nothing once off", () => {
     expect(publicBrand(row({}))).toEqual({
       brand: {

@@ -1,0 +1,195 @@
+name: Release the apps
+
+# The Release button (docs/NATIVE_BRANDING.md H6; what to set up: docs/MOBILE_RELEASE.md §8).
+# Only ever started by hand: Actions → Release the apps → Run workflow.
+#   update:    screens and fixes, straight to installed apps, for HostelPalika and the clients.
+#   new build: a new app file. "real" sends it to Google Play's internal track as a draft,
+#              "test" leaves an APK on the run's page to install by hand.
+# Each app is a job of its own: one that fails does not stop the others. Every job tells the
+# server how it ended, which is the list in superadmin → Native Branding.
+# Android builds only; iPhone comes later. Updates go to both.
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to release"
+        type: choice
+        options: ["update", "new build"]
+        default: "update"
+      who:
+        description: "all, hostelpalika, or one client's short name"
+        default: "all"
+        required: true
+      where:
+        description: "test: our testers' channel. real: everybody"
+        type: choice
+        options: ["test", "real"]
+        default: "test"
+      note:
+        description: "What changed, in a few words"
+        required: true
+
+run-name: "${{ inputs.what }}, ${{ inputs.who }}, ${{ inputs.where }}: ${{ inputs.note }}"
+
+# Two presses at once would build the same version number twice.
+concurrency:
+  group: release-app
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        env:
+          WHO: ${{ inputs.who }}
+        run: |
+          apps=$(node apps/mobile/scripts/release-plan.mjs "$WHO")
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "$apps"
+
+  release:
+    needs: plan
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    env:
+      APP: ${{ matrix.app }}
+      EXPO_TOKEN: ${{ matrix.app == 'hostelpalika' && secrets.EXPO_TOKEN || secrets.EXPO_CLIENTS_TOKEN }}
+      NOTE: ${{ inputs.note }}
+      ENVIRONMENT: ${{ inputs.where == 'test' && 'preview' || 'production' }}
+      PROFILE: ${{ inputs.where == 'test' && 'preview' || 'store-android' }}
+      # A private repository's runner has 8 GB, where node allows itself 2.
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      # Ours is built from the repository as it is. A client's is built from a copy that
+      # carries their name; nothing of it ever comes back here.
+      - name: The app's folder
+        env:
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          root="$GITHUB_WORKSPACE"
+          if [ "$APP" != hostelpalika ]; then
+            root="$RUNNER_TEMP/$APP"
+            node apps/mobile/scripts/brand-copy.mjs "$APP" "$root"
+            # The copy is no git repository.
+            { echo "BRAND=$APP"; echo "EAS_NO_VCS=1"; echo "EAS_PROJECT_ROOT=$root"; } >> "$GITHUB_ENV"
+          fi
+          echo "DIR=$root/apps/mobile" >> "$GITHUB_ENV"
+          echo "CHANNEL=$(node -p "require('$root/apps/mobile/eas.json').build['$ENVIRONMENT'].channel")" >> "$GITHUB_ENV"
+
+      - name: This app's own files
+        env:
+          FIREBASE: ${{ secrets[format('{0}_GOOGLE_SERVICES', matrix.app)] }}
+          PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          SIGNING: ${{ secrets[format('{0}_SIGNING', matrix.app)] }}
+        run: |
+          cd "$DIR"
+          [ -n "$FIREBASE" ] || { echo "::error::The secret ${APP^^}_GOOGLE_SERVICES is not set (docs/MOBILE_RELEASE.md §8)."; exit 1; }
+          printf '%s' "$FIREBASE" > google-services.json
+          echo "GOOGLE_SERVICES_JSON=$DIR/google-services.json" >> "$GITHUB_ENV"
+          # Ours is signed with the key Expo keeps, as before.
+          if [ "$APP" != hostelpalika ] && [ "${{ inputs.what }}" = "new build" ]; then
+            [ -n "$SIGNING" ] || { echo "::error::The secret ${APP^^}_SIGNING is not set (docs/MOBILE_RELEASE.md §8)."; exit 1; }
+            printf '%s' "$SIGNING" | node -e '
+              const { keystore, ...key } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+              require("fs").writeFileSync("upload.jks", Buffer.from(keystore, "base64"));
+              require("fs").writeFileSync("credentials.json", JSON.stringify({ android: { keystore: { keystorePath: "upload.jks", ...key } } }));'
+            printf '%s' "$PLAY" > play-service-account.json
+          fi
+
+      - run: npm ci --no-audit --no-fund
+        working-directory: ${{ env.DIR }}
+
+      - uses: actions/setup-java@v4
+        if: inputs.what == 'new build'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm install -g eas-cli@27
+
+      - name: The update number
+        id: runtime
+        working-directory: ${{ env.DIR }}
+        # With Expo's own variables for it: they are part of the number.
+        run: |
+          eas env:exec "$ENVIRONMENT" 'npx expo-updates runtimeversion:resolve --platform android' --non-interactive > resolved.txt
+          runtime=$(grep -o '"runtimeVersion":"[^"]*"' resolved.txt | cut -d'"' -f4)
+          rm resolved.txt
+          [ -n "$runtime" ] || { echo "::error::No update number."; exit 1; }
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          echo "$runtime"
+
+      # An update with a number no phone runs reaches nobody, and says nothing (§3.3). A client's
+      # builds are made here and not listed at Expo; the server compares those (releases.go).
+      - name: Our installed apps have this number
+        if: matrix.app == 'hostelpalika' && inputs.what == 'update'
+        working-directory: ${{ env.DIR }}
+        run: |
+          npm --prefix "$GITHUB_WORKSPACE" run mobile:fingerprint
+          eas build:list --platform android --channel "$CHANNEL" --status finished --limit 20 --json --non-interactive > builds.json
+          found=$(grep -c '${{ steps.runtime.outputs.runtime }}' builds.json || true)
+          rm builds.json
+          [ "$found" -gt 0 ] || { echo "::error::No installed app on $CHANNEL has this update number. It needs a new build."; exit 1; }
+
+      - name: Update
+        if: inputs.what == 'update'
+        working-directory: ${{ env.DIR }}
+        run: eas update --channel "$CHANNEL" --environment "$ENVIRONMENT" --message "$NOTE" --non-interactive
+
+      - name: Build
+        if: inputs.what == 'new build'
+        working-directory: ${{ env.DIR }}
+        run: |
+          file="$RUNNER_TEMP/$APP.$([ "$PROFILE" = preview ] && echo apk || echo aab)"
+          eas build --local --platform android --profile "$PROFILE" --non-interactive --output "$file"
+          echo "FILE=$file" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.what == 'new build'
+        with:
+          name: ${{ matrix.app }}
+          path: ${{ env.FILE }}
+          retention-days: 14
+
+      # Google takes the first version of a new app only by hand: that run ends red here, and
+      # its file is on the run's page (docs/MOBILE_RELEASE.md §8).
+      - name: Send to Google Play
+        if: inputs.what == 'new build' && inputs.where == 'real'
+        working-directory: ${{ env.DIR }}
+        run: eas submit --platform android --profile production --path "$FILE" --non-interactive
+
+      - name: Tell the server
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.BACKUP_CRON_SECRET }}
+          OK: ${{ job.status == 'success' }}
+          RUNTIME: ${{ steps.runtime.outputs.runtime }}
+        run: |
+          jq -n --arg app "$APP" --arg kind "${{ inputs.what == 'update' && 'UPDATE' || 'BUILD' }}" --arg channel "${{ inputs.where == 'test' && 'TEST' || 'REAL' }}" \
+            --argjson run "$GITHUB_RUN_NUMBER" --arg commit "$GITHUB_SHA" --argjson ok "$OK" --arg runtime "$RUNTIME" --arg note "$NOTE" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '$ARGS.named' |
+            curl -fsS --retry 3 -o /dev/null -X POST -H "content-type: application/json" -H "x-cron-secret: $CRON_SECRET" --data-binary @- https://api.hostelpalika.com/api/v1/cron/app-release

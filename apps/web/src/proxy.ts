@@ -111,6 +111,7 @@ const CLIENT_FILES: Record<string, string> = {
   "/favicon.ico": "/client/brand-icon/48",
   "/icon.png": "/client/brand-icon/192",
   "/manifest.webmanifest": "/client/manifest",
+  "/notification-badge.png": "/client/brand-icon/192-badge",
   "/notification-icon.png": "/client/brand-icon/192",
   "/pwa-icon-192.png": "/client/brand-icon/192",
   "/pwa-icon-512.png": "/client/brand-icon/512",
@@ -169,10 +170,21 @@ async function onClientAddress(request: NextRequest, host: string) {
   let response: NextResponse;
   if (theirs) {
     response = NextResponse.rewrite(new URL(theirs, request.url));
+  } else if (pathname === "/.well-known/assetlinks.json") {
+    // Which app may open this address's links. Never ours (`public/.well-known/`).
+    const app = answer.androidApp;
+    response = app
+      ? NextResponse.json([
+          {
+            relation: ["delegate_permission/common.handle_all_urls"],
+            target: { namespace: "android_app", package_name: app.package, sha256_cert_fingerprints: app.certificates },
+          },
+        ], { headers: { "Cache-Control": "public, max-age=300" } })
+      : new NextResponse(null, { status: 404 });
   } else if (pathname === "/robots.txt") {
     // Open on purpose: a search engine has to read a page to see that it says noindex.
     response = new NextResponse("User-agent: *\nDisallow:\n", { headers: { "content-type": "text/plain" } });
-  } else if (pathname === "/sitemap.xml" || pathname.startsWith("/llms")) {
+  } else if (pathname === "/sitemap.xml" || pathname.startsWith("/llms") || pathname === "/.well-known/apple-app-site-association") {
     response = new NextResponse(null, { status: 404 });
   } else if (pathname.startsWith("/api/") || isClientPage(pathname) || /\.[a-z0-9]+$/i.test(pathname)) {
     response = await onOurAddress(request);

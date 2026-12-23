@@ -1,4 +1,6 @@
+import { PLATFORM_SITE_URL } from "@hostel/brand/brand";
 import type { BrandAnswer } from "@hostel/brand/client-brand";
+import * as Application from "expo-application";
 
 import { useResource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
@@ -43,12 +45,24 @@ export function useShownBranding(enabled = true) {
   return useResource<ShownBranding>(enabled ? loadShownBranding : loadNoBranding, { cacheKey: enabled ? SHOWN_KEY : undefined });
 }
 
+/** The brand of this app from our own address: theirs may be gone when their time is over. Not `api`, which would send their session along. */
+async function askOurs(): Promise<BrandAnswer | null> {
+  const response = await fetch(`${PLATFORM_SITE_URL}/api/v1/public/brand?app=${Application.applicationId}`);
+  if (!response.ok) return null;
+  const answer = ((await response.json()) as { data: BrandAnswer }).data;
+
+  // Off, and the address this app lives on does not answer: there is nothing left for it to do here.
+  return answer.state === "OFF" ? { ...answer, state: "ENDED" } : answer;
+}
+
 /** A client's phone app asks whose name to wear at its next open (`lib/client-brand.ts`). No answer: as it was. */
 export async function refreshClientBrand() {
   if (!BUILT_FOR) return;
 
-  await api
+  const answer = await api
     .get<ApiEnvelope<BrandAnswer>>("/public/brand", { params: { host: BUILT_FOR } })
-    .then((response) => keepBrandAnswer(unwrap(response)))
-    .catch(() => undefined);
+    .then(unwrap)
+    .catch(askOurs)
+    .catch(() => null);
+  if (answer) keepBrandAnswer(answer);
 }

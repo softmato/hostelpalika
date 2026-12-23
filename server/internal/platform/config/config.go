@@ -135,6 +135,8 @@ type Push struct {
 	VAPIDPrivateKey string
 	VAPIDSubject    string
 	ExpoAccessToken string
+	// ExpoClientsAccessToken is the clients' apps' own (docs/NATIVE_BRANDING.md H4).
+	ExpoClientsAccessToken string
 }
 
 // Uploads mirrors fileAssetLimits() in packages/shared/src/utils/file-assets.ts.
@@ -310,10 +312,11 @@ func Parse(lookup func(string) (string, bool)) (*Config, []string, error) {
 	}
 	c.Pusher = Pusher{r.str("PUSHER_APP_ID"), r.str("PUSHER_KEY"), r.str("PUSHER_SECRET"), r.str("PUSHER_CLUSTER")}
 	c.Push = Push{
-		VAPIDPublicKey:  strings.TrimSpace(r.str("VAPID_PUBLIC_KEY")),
-		VAPIDPrivateKey: strings.TrimSpace(r.str("VAPID_PRIVATE_KEY")),
-		VAPIDSubject:    strings.TrimSpace(r.str("VAPID_SUBJECT")),
-		ExpoAccessToken: strings.TrimSpace(r.str("EXPO_ACCESS_TOKEN")),
+		VAPIDPublicKey:         strings.TrimSpace(r.str("VAPID_PUBLIC_KEY")),
+		VAPIDPrivateKey:        strings.TrimSpace(r.str("VAPID_PRIVATE_KEY")),
+		VAPIDSubject:           strings.TrimSpace(r.str("VAPID_SUBJECT")),
+		ExpoAccessToken:        strings.TrimSpace(r.str("EXPO_ACCESS_TOKEN")),
+		ExpoClientsAccessToken: strings.TrimSpace(r.str("EXPO_CLIENTS_ACCESS_TOKEN")),
 	}
 
 	c.Uploads = Uploads{

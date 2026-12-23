@@ -33,6 +33,7 @@ type Row struct {
 	Price plans.NativePrice `bson:"price"` // what this client agreed
 	Brand struct {
 		Color        string         `bson:"color"`
+		IconAssetID  *bson.ObjectID `bson:"iconAssetId"`
 		IconURL      string         `bson:"iconUrl"`
 		LogoAssetID  *bson.ObjectID `bson:"logoAssetId"`
 		LogoURL      string         `bson:"logoUrl"`
@@ -42,12 +43,14 @@ type Row struct {
 		SupportPhone string         `bson:"supportPhone"`
 	} `bson:"brand"`
 	Web struct {
-		Host string `bson:"host"`
+		Host   string `bson:"host"`
+		Status string `bson:"status"` // ACTIVE once the address answered as ours
 	} `bson:"web"`
 	Mail    Mail `bson:"mail"`
 	Android struct {
-		Package  string `bson:"package"`
-		StoreURL string `bson:"storeUrl"`
+		Certificates []string `bson:"certificates"` // SHA-256 of what the app is signed with
+		Package      string   `bson:"package"`
+		StoreURL     string   `bson:"storeUrl"`
 	} `bson:"android"`
 	IOS struct {
 		BundleID string `bson:"bundleId"`

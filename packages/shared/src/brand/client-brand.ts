@@ -16,8 +16,15 @@ export type ClientBrand = {
   supportPhone: string | null;
 };
 
-/** `GET /public/brand`: null brand = in Preview, and this reader is not one of its testers. */
-export type BrandAnswer = { brand: ClientBrand | null; state: "ENDED" | "LIVE" | "OFF" | "PREVIEW" };
+/**
+ * `GET /public/brand`: null brand = in Preview, and this reader is not one of its testers.
+ * `androidApp` is the app that opens this address's links, for Android to check (`/.well-known/assetlinks.json`).
+ */
+export type BrandAnswer = {
+  androidApp?: { certificates: string[]; package: string };
+  brand: ClientBrand | null;
+  state: "ENDED" | "LIVE" | "OFF" | "PREVIEW";
+};
 
 /** A brand we may not show yet (Preview, to a stranger): nobody's name, not ours. */
 export const UNNAMED_BRAND: ClientBrand = {

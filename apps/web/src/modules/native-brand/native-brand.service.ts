@@ -20,7 +20,7 @@ import { nativeShows, nativeStatus, type NativePrice, type NativeStage } from "@
  * written by Go, except a paid period (`native-billing.service.ts`).
  */
 export type NativeBrandRow = {
-  android?: { package?: string | null; storeUrl?: string | null };
+  android?: { certificates?: string[]; package?: string | null; storeUrl?: string | null };
   brand?: {
     color?: string;
     iconUrl?: string;
@@ -236,9 +236,11 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
   const { state } = statusOf(row, now);
   if (state === "SETUP") return null;
 
-  const { brand } = row;
+  const { android, brand } = row;
 
   return {
+    // Said in Preview too: Android asks as a stranger, and testers' links have to open their app.
+    ...(android?.package && android.certificates?.length ? { androidApp: { certificates: android.certificates, package: android.package } } : {}),
     brand: nativeBrandShowsTo(row, readerId, now)
       ? {
           androidUrl: row.android?.storeUrl || null,
