@@ -70,7 +70,11 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          GIN_MODE=release go test -race -tags=sonic -timeout 45m -v ./... | tee test.txt | grep -aE '^(ok|FAIL|panic)|--- FAIL|^ +[a-z_]+\.go:[0-9]+:|^ +(got|want) ' | cut -c1-6000
+          GIN_MODE=release go test -race -tags=sonic -timeout 45m -v ./... | tee test.txt | grep -aE '^(ok|FAIL|panic)|--- FAIL|^ +[a-z_]+\.go:[0-9]+:|^ +(got|want) ' | cut -c1-6000 || {
+            # The lines above leave out which code raced.
+            grep -a -m3 -A60 'WARNING: DATA RACE' test.txt
+            exit 1
+          }
           ! grep -E -- '--- SKIP: (TestContract|TestAnonymousIsRefused)' test.txt
       - name: Static analysis
         run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...

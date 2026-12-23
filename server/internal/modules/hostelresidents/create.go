@@ -571,6 +571,9 @@ func (s *Service) Create(ctx context.Context, hostel bson.ObjectID, in CreateIn,
 	}
 	out := r
 	if link.Linked {
+		// Read into a fresh one: decoding over the copy writes through the pointers it
+		// shares with r, which the notice above may be reading.
+		out = Resident{}
 		if err := s.DB.Collection("residents").FindOne(ctx, bson.D{{Key: "_id", Value: id}}).Decode(&out); err != nil {
 			return nil, err
 		}
