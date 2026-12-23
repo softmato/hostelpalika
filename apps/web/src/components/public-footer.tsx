@@ -5,10 +5,10 @@ import Link from "next/link";
 
 import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL } from "@hostel/shared/brand/brand";
 
-import { BrandMark } from "@/components/brand-mark";
+import { BrandMark, PlatformCredit } from "@/components/brand-mark";
 import { GooglePlayBadge } from "@/components/google-play-badge";
 import { Globe } from "@/components/icons";
-import { useSiteConfig } from "@/components/site-config-provider";
+import { useClientBrand, useSiteConfig } from "@/components/site-config-provider";
 import { locationSlug } from "@/lib/hostel-locations";
 import { socialProfiles } from "@/lib/platform-config/site-config.defaults";
 import { ROLE_LINKS } from "@/lib/role-links";
@@ -42,6 +42,16 @@ const SOCIAL_PATHS: Record<string, string> = {
 };
 
 export function PublicFooter() {
+  return useClientBrand() ? (
+    <footer className="border-t border-border py-6 text-center">
+      <PlatformCredit />
+    </footer>
+  ) : (
+    <SiteFooter />
+  );
+}
+
+function SiteFooter() {
   const { features, identity, locations, seo, social: savedSocial } = useSiteConfig();
   const social = socialProfiles(savedSocial);
 

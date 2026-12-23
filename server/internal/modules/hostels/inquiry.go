@@ -140,7 +140,7 @@ func (w *Writes) notifyHostelOfInquiry(ctx context.Context, hostelID bson.Object
 	mail := email.HostelInquiryReceived(residents.AppURL(w.outbound, "/hostel-admin/inquiries"), hostelName, str(in.Message), visit,
 		str(in.Email), str(in.Name), str(in.Phone))
 	for _, contact := range contacts {
-		w.mail.Notify(ctx, email.Notification{Action: "hostel_inquiry_received", To: contact.Email, Subject: mail.Subject, HTML: mail.HTML, Category: mail.Category})
+		w.mail.Notify(ctx, email.Notification{HostelID: hostelID.Hex(), Ours: true, Action: "hostel_inquiry_received", To: contact.Email, Subject: mail.Subject, HTML: mail.HTML, Category: mail.Category})
 		if contact.UserID == "" {
 			continue
 		}

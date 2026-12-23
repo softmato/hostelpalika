@@ -42,10 +42,10 @@ export async function POST(request: NextRequest) {
     // Mobile passes the token in the body and stores the rotated one itself;
     // only a cookie-based session gets the rotated pair written back.
     if (cookieRefreshToken) {
-      applySessionCookies(response, result);
+      await applySessionCookies(request, response, result);
     } else if (readRefreshTokenCookie(request) === bodyRefreshToken) {
       // Retire the duplicate cookie created by older app logins.
-      clearSessionCookies(response);
+      await clearSessionCookies(request, response);
     }
 
     return response;

@@ -10,6 +10,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 // hostelPlans is GET /platform/subscriptions/hostels (listHostelSubscriptions):
@@ -70,7 +71,7 @@ func (p *Platform) hostelPlans(c *gin.Context) {
 // its settled payments, never below zero, and nothing on a void invoice.
 func (p *Platform) owedByHostel(ctx context.Context) (map[bson.ObjectID]int64, error) {
 	cur, err := p.db().Collection("subscriptioninvoices").Aggregate(ctx, bson.A{
-		bson.D{{Key: "$match", Value: bson.D{{Key: "hostelId", Value: bson.D{{Key: "$type", Value: "objectId"}}}}}},
+		bson.D{{Key: "$match", Value: bson.D{{Key: "hostelId", Value: bson.D{{Key: "$type", Value: "objectId"}}}, {Key: "kind", Value: bson.D{{Key: "$nin", Value: bson.A{plans.KindNative, plans.KindNativeSetup}}}}}}},
 		bson.D{{Key: "$project", Value: bson.D{{Key: "hostelId", Value: 1}, {Key: "createdAt", Value: 1}, {Key: "amount", Value: 1}, {Key: "status", Value: 1}}}},
 		// _id breaks createdAt ties, so "newest" is one invoice every time.
 		bson.D{{Key: "$sort", Value: bson.D{{Key: "hostelId", Value: 1}, {Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}}},

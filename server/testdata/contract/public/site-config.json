@@ -1036,6 +1036,12 @@
                   "name": "Reporting \u0026 Control"
                 }
               ],
+              "native": {
+                "annual": 100000,
+                "halfYearly": 55000,
+                "monthly": 10000,
+                "setup": 35000
+              },
               "page": {
                 "ctaBody": "The Max plan runs branches under one account — each with its own rooms, rent, staff and public page, all side by side in Overall on one bill. Need more buildings than Max covers? Talk to us.",
                 "ctaHref": "/contact",

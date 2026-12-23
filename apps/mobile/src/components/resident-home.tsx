@@ -15,6 +15,7 @@ import { Glyph, type GlyphName } from "@/components/ui/glyph";
 import { Text } from "@/components/ui/text";
 import { roleColor } from "@/lib/hostel-theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { isHere } from "@/lib/client-brand";
 import { formatMoney, heroAmountSize, maskMoney } from "@/lib/format";
 import type { StayPill } from "@/lib/resident-home";
 
@@ -698,7 +699,7 @@ export function ResidentServiceGrid({
     column pitch, are `<ActionTiles>`'s job — see the note there for why this may
     never become a `flex-wrap`.
   */
-  const tiles: ActionTile[] = services.map((service) => ({
+  const tiles: ActionTile[] = services.filter((service) => isHere(service.href)).map((service) => ({
     glyph: glyph[service.tone],
     icon: service.icon,
     key: service.href,

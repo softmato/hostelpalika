@@ -14,6 +14,7 @@ import { QRActivationModel } from "@hostel/db/models/QRActivation";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { UserModel } from "@hostel/db/models/User";
 import { issueSessionForUser } from "@/modules/auth/auth.service";
+import { hostelSite } from "@/modules/native-brand/links";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
 import { cardFromAdmissionForm } from "@/modules/residents/card-from-form";
 import {
@@ -22,7 +23,6 @@ import {
   type ResidentRecord,
 } from "@/modules/residents/resident-access";
 import {
-  appUrl,
   getHostelName,
   resolveResidentContact,
   sendNotificationEmail,
@@ -176,8 +176,8 @@ async function auditActivation(
   });
 }
 
-export function activationUrl(code: string) {
-  return appUrl(`/resident-activation?code=${encodeURIComponent(code)}`);
+export async function activationUrl(hostelId: Types.ObjectId, code: string) {
+  return `${await hostelSite(hostelId)}/resident-activation?code=${encodeURIComponent(code)}`;
 }
 
 /**
@@ -185,10 +185,10 @@ export function activationUrl(code: string) {
  * can fetch it. Returns `null` when QR rendering or storage is unavailable —
  * the email still carries the typed fallback code and link.
  */
-async function renderActivationQr(code: string) {
+async function renderActivationQr(url: string, code: string) {
   try {
     const { toBuffer } = await import("qrcode");
-    const png = await toBuffer(activationUrl(code), {
+    const png = await toBuffer(url, {
       errorCorrectionLevel: "M",
       margin: 1,
       type: "png",
@@ -320,13 +320,14 @@ async function sendActivationEmail(
     return { reason: "no_resident_email", sent: false };
   }
 
+  const url = await activationUrl(resident.hostelId, code);
   const [hostelName, qrImageUrl] = await Promise.all([
     getHostelName(resident.hostelId),
-    renderActivationQr(code),
+    renderActivationQr(url, code),
   ]);
 
   const email = residentQrActivationEmail({
-    activationUrl: activationUrl(code),
+    activationUrl: url,
     code,
     expiresAt,
     hostelName,
@@ -335,6 +336,7 @@ async function sendActivationEmail(
   });
 
   const sent = await sendNotificationEmail({
+    hostelId: resident.hostelId,
     action: "resident_activation",
     category: email.category, html: email.html,
     subject: email.subject,

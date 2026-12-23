@@ -256,6 +256,31 @@ export function isPortalFrontDoor(pathname: string) {
   return (PORTAL_FRONT_DOORS as readonly string[]).includes(pathname);
 }
 
+/**
+ * What exists on a client's own address (docs/NATIVE_BRANDING.md §6): the screens a link in a
+ * mail or a QR opens, and the five portals. Everything else is ours and goes to its login. A
+ * new page is not on a client's address until it is added here.
+ */
+const CLIENT_SCREENS =
+  /^\/(?:arrive|leave|login|reset-password|unlock|verify-email|cook-invite|guardian-invite|resident-activation|cancel-deletion|account\/privacy|email-preferences|verify-receipt|checkout\/return|(?:join|join\/apply|pay|resident-id)\/[^/]+)$/;
+const CLIENT_PORTALS = ["/hostel-admin", "/resident", "/guardian", "/cook", "/get-app", "/app"];
+
+/** Portal pages about HostelPalika itself: its community, its referral schemes, bookings on its directory. */
+const OURS_IN_PORTALS = /^\/(?:(?:hostel-admin|[^/]+\/admin)\/(?:community|referrals)|resident\/(?:bookings|referral))(?:\/|$)/;
+
+/** Drawn in the client's name by the server: `app/client` has a twin of each. */
+export function isClientScreen(pathname: string) {
+  return CLIENT_SCREENS.test(pathname);
+}
+
+export function isClientPage(pathname: string) {
+  return (
+    isClientScreen(pathname) ||
+    (!OURS_IN_PORTALS.test(pathname) &&
+      (isHostelWorkspacePath(pathname) || CLIENT_PORTALS.some((prefix) => pathMatchesPrefix(pathname, prefix))))
+  );
+}
+
 export function landingPathForRole(role: Role | string) {
   return roleLandingPath[role as Role];
 }

@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     );
 
     // Same session shape as every other sign-in path — see applySessionCookies.
-    return applySessionCookies(response, result.session);
+    return await applySessionCookies(request, response, result.session);
   } catch (error) {
     return handleRouteError(error);
   }

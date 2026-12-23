@@ -698,7 +698,7 @@ func (s *Service) fanOut(ctx context.Context, a *sosRow, r *residents.Record, ms
 			return
 		}
 		do(func() {
-			s.Mail.Notify(ctx, email.Notification{Action: action, To: to, Subject: content.Subject, HTML: content.HTML, Category: content.Category})
+			s.Mail.Notify(ctx, email.Notification{HostelID: a.HostelID.Hex(), Urgent: true, Action: action, To: to, Subject: content.Subject, HTML: content.HTML, Category: content.Category})
 		})
 	}
 	name, phone := r.FullName(), r.Phone

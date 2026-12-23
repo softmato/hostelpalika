@@ -22,6 +22,7 @@ import {
   type InvoiceRecord,
 } from "@/modules/billing/subscription.service";
 import { formatEmailDate } from "@/modules/hostels/hostel-registration.events";
+import { payableNativeInvoice } from "@/modules/native-brand/native-billing.service";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
 import type { PlanPaymentInstructions, PlanPaymentClaim } from "@/lib/billing/billing.types";
 export type { PlanPaymentInstructions, PlanPaymentClaim } from "@/lib/billing/billing.types";
@@ -163,6 +164,7 @@ async function loadInvoiceById(invoiceId: string) {
 
 /** Never throws: a claim that was accepted was accepted, mail or no mail. */
 async function deliver(
+  hostelId: string,
   action: string,
   to: string | undefined,
   message: EmailContent,
@@ -170,6 +172,8 @@ async function deliver(
   if (!to) return;
 
   const result = await sendEmail({
+    hostelId,
+    ours: true,
     category: message.category,
     html: message.html,
     subject: message.subject,
@@ -207,10 +211,19 @@ async function deliver(
  */
 export async function getPlanPaymentInstructions(
   hostelId: string,
+  /** A Native Branding bill by its number, in place of the plan's own bill. */
+  nativeNumber?: string | null,
 ): Promise<PlanPaymentInstructions> {
   await connectToDatabase();
 
-  const state = await getSubscriptionState(hostelId);
+  const native = nativeNumber ? await payableNativeInvoice(hostelId, nativeNumber) : null;
+  const state = native
+    ? {
+        invoice: { id: String(native._id), invoiceNumber: native.invoiceNumber, planName: native.planName },
+        outstanding: (await outstandingFor(native)).outstanding,
+        subscription: { dueBy: native.dueAt?.toISOString() ?? null },
+      }
+    : await getSubscriptionState(hostelId);
   const operations = await getOperationsConfig();
 
   const qr = operations.collectionQrUrl
@@ -281,11 +294,13 @@ export async function submitPlanPaymentClaim(
   hostelId: string,
   input: { note?: string; proofAssetId: string; reference?: string },
   actorId: string,
+  nativeNumber?: string | null,
 ) {
   await connectToDatabase();
 
-  const invoiceId = await invoiceIdFor(hostelId);
-  const invoice = await loadInvoiceById(invoiceId);
+  const invoice = nativeNumber
+    ? await payableNativeInvoice(hostelId, nativeNumber)
+    : await loadInvoiceById(await invoiceIdFor(hostelId));
   const { outstanding } = await outstandingFor(invoice);
 
   if (outstanding <= 0) {
@@ -361,6 +376,7 @@ export async function submitPlanPaymentClaim(
    * they have. Neither date is invented here; a missing one drops the sentence.
    */
   await deliver(
+    String(invoice.hostelId),
     "subscription_claim_received",
     invoice.billedTo?.email,
     subscriptionClaimReceivedEmail({
@@ -370,9 +386,9 @@ export async function submitPlanPaymentClaim(
       ownerName: invoice.billedTo?.name,
       planName: invoice.planName,
       reference: input.reference?.trim() || null,
-      worksUntil: formatEmailDate(
-        subscription?.dueBy ?? subscription?.currentPeriodEnd ?? null,
-      ),
+      worksUntil: nativeNumber
+        ? null
+        : formatEmailDate(subscription?.dueBy ?? subscription?.currentPeriodEnd ?? null),
     }),
   );
 
@@ -572,6 +588,7 @@ export async function reviewPlanPaymentClaim(
   const { outstanding } = await outstandingFor(invoice);
 
   await deliver(
+    String(invoice.hostelId),
     "subscription_claim_rejected",
     invoice.billedTo?.email,
     subscriptionClaimRejectedEmail({

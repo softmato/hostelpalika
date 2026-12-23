@@ -56,7 +56,7 @@ import {
 import { toastError, toastSuccess } from "@/lib/toast";
 import type { ThemePreference } from "@/store/slices/uiSlice";
 import { APP_NAME } from "@/constants/branding";
-import { ROLE } from "@/constants/roles";
+import { ROLE, SIGNED_OUT_HOME } from "@/constants/roles";
 
 /**
  * Settings — theme, notifications, privacy, and closing the account.
@@ -762,7 +762,7 @@ function DeletionPanel({
                * nothing about signing in, so they simply refresh.
                */
               if (result.data.pathway === "SELF_SERVICE") {
-                await endSession({ leaveTo: "/(browse)" });
+                await endSession({ leaveTo: SIGNED_OUT_HOME });
                 return;
               }
 

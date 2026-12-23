@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
+import { APP_NAME } from "@/constants/branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 
 /**
@@ -19,7 +20,7 @@ const STEPS = [
   },
   {
     image: require("../../assets/images/share-guide/step-2.png"),
-    title: "Pick HostelPalika.",
+    title: `Pick ${APP_NAME}.`,
   },
   {
     image: require("../../assets/images/share-guide/step-3.png"),

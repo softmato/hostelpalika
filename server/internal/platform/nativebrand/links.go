@@ -1,0 +1,129 @@
+package nativebrand
+
+import (
+	"context"
+	"log/slog"
+	"regexp"
+	"strings"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
+
+// clientPage is isClientPage (apps/web/src/lib/route-access.ts): the pages that exist on a
+// client's own address. TestClientPages holds the two together.
+var clientPage = regexp.MustCompile(`^/(?:(?:` + clientScreens + `)$|(?:hostel-admin|resident|guardian|cook|get-app|app|[^/]+/admin|api/v1/email-preferences)(?:/|$))`)
+
+const clientScreens = `arrive|leave|login|reset-password|unlock|verify-email|cook-invite|guardian-invite|resident-activation|cancel-deletion|account/privacy|email-preferences|verify-receipt|checkout/return|(?:join|join/apply|pay|resident-id)/[^/]+`
+
+// Origin is where the person asking is: the client's address this request came in on, else
+// ours. For whatever sends them back to the page they are on, such as a payment.
+func Origin(ctx context.Context, ours string) string {
+	if row := At(ctx); row != nil {
+		return "https://" + row.Web.Host
+	}
+	return ours
+}
+
+// Site is where links about a hostel open: the client's address while the brand shows, or
+// when it was asked for from there; else ours. Without a brand it is always ours.
+func (s *Store) Site(ctx context.Context, hostelID, ours string) string {
+	if s == nil || s.db == nil || hostelID == "" {
+		return ours
+	}
+	asked := At(ctx)
+	rows, err := s.All(ctx)
+	if err != nil {
+		slog.WarnContext(ctx, "native brands: link kept on our address", "err", err)
+	}
+	for _, r := range rows {
+		if r.Web.Host == "" || !(asked != nil && asked.HostelID == r.HostelID || r.Status(time.Now()).State.Shows()) {
+			continue
+		}
+		family, err := s.family(ctx, r.HostelID)
+		if err != nil {
+			slog.WarnContext(ctx, "native brands: link kept on our address", "err", err)
+		}
+		if family[hostelID] {
+			return "https://" + r.Web.Host
+		}
+	}
+	return ours
+}
+
+// SiteOf is Site for an id as the database has it.
+func (s *Store) SiteOf(ctx context.Context, hostelID bson.ObjectID, ours string) string {
+	return s.Site(ctx, hostelID.Hex(), ours)
+}
+
+// Client is the client whose brand a hostel's own mail wears, while it shows, or nil.
+func (s *Store) Client(ctx context.Context, hostelID string) (*Row, error) {
+	rows, err := s.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		if !r.Status(time.Now()).State.Shows() {
+			continue
+		}
+		family, err := s.family(ctx, r.HostelID)
+		if err != nil {
+			return nil, err
+		}
+		if family[hostelID] {
+			return r, nil
+		}
+	}
+	return nil, nil
+}
+
+// Route is whose domain a mail leaves from.
+type Route string
+
+const (
+	Ours   Route = "OURS"
+	Theirs Route = "THEIRS"
+	Hold   Route = "HOLD"
+)
+
+// Route decides it for a hostel's own mail (§7). While a client's domain does not work, only a
+// mail somebody is locked out or in danger without goes, from ours; the rest waits.
+// TS: mailRoute.
+func (m Mail) Route(urgent bool) Route {
+	switch {
+	case m.Domain == "":
+		return Ours
+	case m.Status == "ACTIVE":
+		return Theirs
+	case urgent:
+		return Ours
+	}
+	return Hold
+}
+
+// Relink turns the links to our site in a text into links to the client's, where the client
+// has that page. Our own pages, such as the plans, stay on ours.
+func Relink(text, ours, site string) string {
+	if ours == "" || site == "" || site == ours {
+		return text
+	}
+	var out strings.Builder
+	for {
+		i := strings.Index(text, ours+"/")
+		if i < 0 {
+			out.WriteString(text)
+			return out.String()
+		}
+		out.WriteString(text[:i])
+		text = text[i+len(ours):]
+		path := text
+		if end := strings.IndexAny(path, "\"'<> \t\r\n?#&)"); end >= 0 {
+			path = path[:end]
+		}
+		if clientPage.MatchString(path) {
+			out.WriteString(site)
+		} else {
+			out.WriteString(ours)
+		}
+	}
+}

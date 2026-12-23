@@ -33,6 +33,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
@@ -366,6 +367,8 @@ type oauthState struct {
 	U string `json:"u"`
 	// Who pressed Connect, when that is a support session rather than the owner in U.
 	A string `json:"a,omitempty"`
+	// The client's address it was started from, to go back to.
+	O string `json:"o,omitempty"`
 }
 
 func (h *Handler) stateKey() ([]byte, error) {
@@ -435,6 +438,9 @@ func (h *Handler) connect(c *gin.Context) {
 	if p.Support != nil {
 		st.A = p.UserID
 	}
+	if at := nativebrand.At(c); at != nil {
+		st.O = at.Web.Host
+	}
 	state, err := h.signState(st)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -459,6 +465,9 @@ func (h *Handler) callback(c *gin.Context) {
 		var s oauthState
 		if json.Unmarshal(raw, &s) == nil && s.F == "app" {
 			target = appReturn
+		} else if at, _ := nativebrand.For(h.DB).ByHost(c, s.O); at != nil {
+			// Only an address on our own list, so the unsigned word cannot send them elsewhere.
+			target = "https://" + at.Web.Host + "/hostel-admin/backup"
 		}
 	}
 	word := "connected"

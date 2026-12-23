@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { usePathname } from "expo-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
-import { isLockOfferDismissed, subscribeToLockOffer } from "@/components/app-lock";
+import { useLockOfferDue } from "@/components/app-lock";
 import { Button } from "@/components/ui/button";
 import { Glyph } from "@/components/ui/glyph";
 import { Sheet } from "@/components/ui/sheet";
@@ -12,7 +12,6 @@ import { ROLE } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useSiteConfig } from "@/hooks/use-site-config";
-import { canOfferLock } from "@/lib/app-lock";
 
 const SEEN_KEY = "hostelpalika:app-notice-seen";
 
@@ -34,16 +33,10 @@ export function AppNoticeSheet() {
   const pathname = usePathname();
   const account = useAppSelector((state) => state.auth.account);
   const ready = useAppSelector((state) => state.auth.isReady);
-  const activated = useAppSelector((state) => state.auth.isResidentActivated);
-  const lockDismissed = useSyncExternalStore(subscribeToLockOffer, isLockOfferDismissed);
   const [open, setOpen] = useState(false);
 
   const audience = notice ? AUDIENCE_ROLES[notice.audience] : undefined;
-  const lockOfferDue =
-    !lockDismissed &&
-    account?.hasLockPin !== true &&
-    (account?.role !== ROLE.RESIDENT || activated !== false) &&
-    canOfferLock(account);
+  const lockOfferDue = useLockOfferDue();
   const wanted =
     ready &&
     Boolean(notice?.id && notice.title) &&

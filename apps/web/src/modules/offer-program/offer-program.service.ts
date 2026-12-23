@@ -710,6 +710,8 @@ async function notifyAward(award: AwardRecord, resident: ResidentRecord, label: 
     });
 
     await sendNotificationEmail({
+      hostelId: resident.hostelId,
+      ours: true,
       action: "offer_awarded",
       category: email.category, html: email.html,
       subject: email.subject,

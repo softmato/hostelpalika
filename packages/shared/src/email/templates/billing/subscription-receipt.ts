@@ -34,6 +34,8 @@ export function subscriptionReceiptEmail(input: {
   hostelName: string;
   invoiceNumber: string;
   method: string;
+  /** A Native Branding bill: it says nothing about the plan or the listing. */
+  native?: boolean;
   outstanding: number;
   planName: string;
 }): EmailContent {
@@ -58,13 +60,15 @@ export function subscriptionReceiptEmail(input: {
             ? []
             : [
                 { label: "Left to pay", value: formatRupees(input.outstanding) },
-                { label: "Pay by", value: input.dueBy ?? "" },
+                ...(input.native ? [] : [{ label: "Pay by", value: input.dueBy ?? "" }]),
               ]),
         ]),
         paragraph(
           settled
-            ? "Your bill is fully paid. Your plan is on and your hostel shows online."
-            : "Your hostel stays online while you pay the rest.",
+            ? `Your bill is fully paid.${input.native ? "" : " Your plan is on and your hostel shows online."}`
+            : input.native
+              ? "Please pay the rest from your billing page."
+              : "Your hostel stays online while you pay the rest.",
         ),
         smallPrint(
           input.attached

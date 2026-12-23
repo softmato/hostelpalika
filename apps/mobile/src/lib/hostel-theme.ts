@@ -2,6 +2,7 @@ import { DEFAULT_HOSTEL_THEME, hostelTheme } from "@hostel/brand/themes";
 import { vars } from "nativewind";
 
 import { type ColorScheme, type RoleAccentKey, adminHero, palette, roleAccent } from "@/constants/theme";
+import { CLIENT } from "@/lib/client-brand";
 
 /**
  * Custom Branding themes in the app: the hostel's accent in place of the
@@ -70,8 +71,8 @@ export function themedHero(scheme: ColorScheme, id?: string | null) {
     : { from: shades.light.accent, to: shades.light.deep };
 }
 
-/** `roleAccent[key][scheme]`; the hostel's own portals (admin, resident, public) take the theme. */
+/** `roleAccent[key][scheme]`; the hostel's own portals (admin, resident, public) take the theme, and every one in a client's app. */
 export function roleColor(key: RoleAccentKey, scheme: ColorScheme, id?: string | null) {
-  if (isDefault(id) || !(key === "ADMIN" || key === "RESIDENT" || key === "PUBLIC")) return roleAccent[key][scheme];
+  if (isDefault(id) || !(CLIENT || key === "ADMIN" || key === "RESIDENT" || key === "PUBLIC")) return roleAccent[key][scheme];
   return hostelTheme(id)[scheme].accent;
 }

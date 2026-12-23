@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { siteUrl } from "@/lib/site";
+import { requestBrand } from "@/lib/client-brand-server";
 import { loadSiteConfig } from "@/lib/site-config-server";
+import { originHere } from "@/modules/native-brand/links";
 
 export const dynamic = "force-dynamic";
 
@@ -14,20 +15,26 @@ export const dynamic = "force-dynamic";
  *   at `/app`, whose `?install` sheet walks through Add to Home Screen.
  * - Anything else (a laptop that opened the link): the Play listing.
  *
+ * On a client's own address (docs/NATIVE_BRANDING.md §6) all three are the client's: their Play
+ * app, or their web app until they have one, and their portal on a laptop.
+ *
  * A redirect rather than a page, so the stored URLs can change without any
  * printed QR going stale.
  */
 export async function GET(request: NextRequest) {
   const agent = request.headers.get("user-agent") ?? "";
-  const { apps } = await loadSiteConfig();
+  const android = /Android/i.test(agent);
+  const client = await requestBrand();
 
-  if (/iPhone|iPad|iPod/i.test(agent)) {
-    return NextResponse.redirect(new URL("/app?install", siteUrl()));
+  if (/iPhone|iPad|iPod/i.test(agent) || (client && android && !client.brand?.androidUrl)) {
+    return NextResponse.redirect(new URL("/app?install", await originHere()));
   }
 
-  const target =
-    apps.androidPlayUrl || (/Android/i.test(agent) && apps.androidApkUrl) || "/";
+  const { apps } = await loadSiteConfig();
+  const target = client
+    ? (android && client.brand?.androidUrl) || "/login"
+    : apps.androidPlayUrl || (android && apps.androidApkUrl) || "/";
 
   // Not `request.url`: in the image that is the container's own address.
-  return NextResponse.redirect(new URL(target, siteUrl()));
+  return NextResponse.redirect(new URL(target, await originHere()));
 }

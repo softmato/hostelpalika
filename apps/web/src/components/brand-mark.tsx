@@ -1,6 +1,10 @@
-import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import Image from "next/image";
+"use client";
 
+import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
+import Image from "next/image";
+import Link from "next/link";
+
+import { useClientBrand, useSiteConfig } from "@/components/site-config-provider";
 import { cn } from "@/lib/utils";
 
 /** The HostelPalika wait: the HP mark in a spinning ring (Google sign-in style). */
@@ -13,21 +17,53 @@ export function BrandSpinner({ className }: { className?: string }) {
   );
 }
 
+/** Our one line on a client's own address (docs/NATIVE_BRANDING.md §1, rule 5). */
+export function PlatformCredit({ className }: { className?: string }) {
+  return (
+    <a className={cn("text-xs text-muted-foreground hover:underline", className)} href={PLATFORM_SITE_URL} rel="noopener" target="_blank">
+      Powered by {PLATFORM_NAME}
+    </a>
+  );
+}
+
+/** A page's header on a client's own address: their logo and name, leading to their login. */
+export function ClientHeader() {
+  const name = useSiteConfig().identity.siteName;
+
+  return (
+    <header className="flex h-16 items-center border-b border-border px-4 md:px-8">
+      <Link className="flex items-center gap-2 font-heading text-lg font-extrabold tracking-tight text-foreground" href="/login">
+        <BrandMark adaptive className="h-7" />
+        {name}
+      </Link>
+    </header>
+  );
+}
+
 /**
  * The HP mark. Height comes from `className`; width follows the art.
  *
  * `adaptive` swaps in the white-H variant under `.dark` — only for surfaces that
  * follow the theme. The hard-coded light screens (auth, activation) leave it off,
  * or a dark-mode visitor would get a white H on a white page.
+ *
+ * On a client's own address it is their logo. `data-platform-mark` is what `globals.css`
+ * hides there until the page is awake.
  */
 export function BrandMark({ adaptive = false, className }: { adaptive?: boolean; className?: string }) {
   const size = cn("h-7 w-auto shrink-0", className);
+  const client = useClientBrand();
+
+  if (client) {
+    return client.logoUrl ? <img alt="" className={cn(size, "max-w-[96px] object-contain")} src={client.logoUrl} /> : null;
+  }
 
   return (
     <>
       <Image
         alt={PLATFORM_NAME}
         className={cn(size, adaptive && "dark:hidden")}
+        data-platform-mark
         height={571}
         priority
         src="/brand/hostelpalika-mark.png"
@@ -38,6 +74,7 @@ export function BrandMark({ adaptive = false, className }: { adaptive?: boolean;
           alt=""
           aria-hidden
           className={cn(size, "hidden dark:block")}
+          data-platform-mark
           height={571}
           src="/brand/hostelpalika-mark-light.png"
           width={892}

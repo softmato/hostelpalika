@@ -184,7 +184,7 @@ func (s *Issuer) RegisterOrUpgrade(ctx context.Context, in IssueInput) (*Issued,
 		} else {
 			content = email.AccountUpgraded(label, s.AppURL+authz.LandingPath(authz.Role(in.Role)), in.HostelName)
 		}
-		s.Mail.Send(ctx, email.Message{Category: content.Category, To: []string{addr}, Subject: content.Subject, HTML: content.HTML})
+		s.Mail.Send(ctx, email.Message{HostelID: in.HostelID, Ours: in.HostelID == "", Category: content.Category, To: []string{addr}, Subject: content.Subject, HTML: content.HTML})
 	}
 	return out, nil
 }

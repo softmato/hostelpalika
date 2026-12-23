@@ -20,6 +20,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/background"
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/obs"
 )
 
@@ -141,7 +142,7 @@ func (g *Guards) Load(c *gin.Context) (*Principal, error) {
 }
 
 func (g *Guards) load(c *gin.Context, token string, isBearer bool) (*Principal, error) {
-	claims, err := g.Tokens.VerifyAccess(token)
+	claims, err := g.Tokens.VerifyAccess(c, token)
 	if err != nil {
 		return nil, err
 	}
@@ -177,6 +178,15 @@ func (g *Guards) load(c *gin.Context, token string, isBearer bool) (*Principal, 
 	}
 	if p.HostelIDs == nil {
 		p.HostelIDs = []string{}
+	}
+	// On a client's own address: that client's hostels only, and an account with none of
+	// them is signed out there. Signing in and renewing say why (nativebrand.Refusal).
+	if p.HostelIDs, err = nativebrand.For(g.DB).Here(c, p.HostelIDs); err != nil {
+		var refused *httpx.Error
+		if errors.As(err, &refused) {
+			return nil, auth.ErrInvalidToken
+		}
+		return nil, err
 	}
 	// The app (bearer) draws its own lock; only a browser session is held here.
 	if !isBearer && claims.LockPin {

@@ -15,9 +15,13 @@
     "SITE_CHECK": "https://next.hostelpalika.com/api/v1/health",
     "API_CHECK": "https://api.hostelpalika.com/api/v1/health",
     "MAIN_SITE": "https://hostelpalika.com",
+    "SECOND_SITE": "https://hostelpalika.softmato.com",
     // The company's Vercel project (softmato/hostel-management-software-web).
     "STANDBY_URL": "https://hostel-management-software-web.vercel.app",
-    "ROUTES": "hostelpalika.com/*,www.hostelpalika.com/*",
+    // Clients' own addresses (docs/NATIVE_BRANDING.md D2): Cloudflare covers names on other
+    // domains only by "*/*", and "!" keeps the rest of ours (api, next, files) out of it. A
+    // client's name under our domain is written out.
+    "ROUTES": "!*.hostelpalika.com/*,hostelpalika.com/*,www.hostelpalika.com/*,demo-residency.hostelpalika.com/*,*/*",
     // "on": moves visitors (drill passed 2026-12-23). "off": only watches and reports.
     "SWITCH": "on"
   }

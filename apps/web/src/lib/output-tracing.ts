@@ -68,6 +68,7 @@ export const PDF_LIB_ROUTES = [
   "/api/v1/hostel-admin/leave/**",
   // Move-outs bill the leaving month; rooms notify through the bell.
   "/api/v1/hostel-admin/move-events/**",
+  "/api/v1/hostel-admin/native-branding/**",
   "/api/v1/hostel-admin/payout-account/**",
   "/api/v1/hostel-admin/profile/**",
   "/api/v1/hostel-admin/reports/**",

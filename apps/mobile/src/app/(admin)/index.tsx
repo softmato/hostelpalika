@@ -42,6 +42,7 @@ import {
   adminQuery,
   prefetchAdminRoute,
 } from "@/lib/admin-queries";
+import { isHere } from "@/lib/client-brand";
 import { openConfirm } from "@/lib/confirm";
 import { statementCredits } from "@/lib/hostel-statement";
 import { expenseQuery } from "@/lib/expenses-api";
@@ -405,7 +406,7 @@ function BranchAdminHomeScreen() {
              * mount it outside the tab navigator and lose the bar entirely.
              */
             onStore={
-              account?.role === ROLE.HOSTEL_ADMIN ? openStore : undefined
+              account?.role === ROLE.HOSTEL_ADMIN && isHere("/(store)") ? openStore : undefined
             }
           />
         </View>

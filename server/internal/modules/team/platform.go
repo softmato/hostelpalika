@@ -10,6 +10,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 // platformTeam is GET /platform/team: listTeamRoster + listTeamRegistrations + listTeamInvites.
@@ -129,7 +130,7 @@ func (h *Handler) platformTeam(c *gin.Context) {
 	invs, err := findAll[struct {
 		InvoiceNumber  string        `bson:"invoiceNumber"`
 		SubscriptionID bson.ObjectID `bson:"subscriptionId"`
-	}](c, h.col("subscriptioninvoices"), bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: bson.A{"SETUP_FEE", "ADDON"}}}}, {Key: "subscriptionId", Value: bson.D{{Key: "$in", Value: subIDs}}}})
+	}](c, h.col("subscriptioninvoices"), bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: append([]string{"ADDON"}, plans.NotPlanKinds...)}}}, {Key: "subscriptionId", Value: bson.D{{Key: "$in", Value: subIDs}}}})
 	if err != nil {
 		httpx.Fail(c, err)
 		return

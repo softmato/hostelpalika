@@ -15,6 +15,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 const googleJWKS = "https://www.googleapis.com/oauth2/v3/certs"
@@ -76,8 +78,12 @@ func (g *googleVerifier) key(ctx context.Context, kid string) (*rsa.PublicKey, e
 }
 
 type googleAccount struct {
-	Email, Name, ProviderAccountID string
-	Picture                        *string
+	Email             string  `bson:"email"`
+	Name              string  `bson:"name"`
+	Picture           *string `bson:"picture"`
+	ProviderAccountID string  `bson:"providerAccountId"`
+	// What the page that sent them to Google asked it to put in the answer.
+	nonce string
 }
 
 func (s *Service) verifyGoogleIDToken(ctx context.Context, idToken string) (*googleAccount, error) {
@@ -104,6 +110,7 @@ func (s *Service) verifyGoogleIDToken(ctx context.Context, idToken string) (*goo
 		return nil, fail(http.StatusUnauthorized, "GOOGLE_EMAIL_UNVERIFIED", "Google account email must be verified.")
 	}
 	acc := &googleAccount{Email: mail, Name: mail, ProviderAccountID: sub}
+	acc.nonce, _ = claims["nonce"].(string)
 	if p, _ := claims["picture"].(string); strings.TrimSpace(p) != "" {
 		p = strings.TrimSpace(p)
 		acc.Picture = &p
@@ -121,12 +128,17 @@ func (s *Service) Google(ctx context.Context, idToken string, rc reqCtx) (*Issue
 	if err != nil {
 		return nil, err
 	}
+	return s.googleSignIn(ctx, g, rc)
+}
+
+// googleSignIn is Google once the account is proven, here or on our own address (MoveGoogle).
+func (s *Service) googleSignIn(ctx context.Context, g *googleAccount, rc reqCtx) (*Issued, error) {
 	links := s.db.Collection("oauthaccounts")
 	var link struct {
 		ID     bson.ObjectID `bson:"_id"`
 		UserID bson.ObjectID `bson:"userId"`
 	}
-	err = links.FindOne(ctx, bson.D{notDeleted(), {Key: "provider", Value: "google"}, {Key: "providerAccountId", Value: g.ProviderAccountID}}).Decode(&link)
+	err := links.FindOne(ctx, bson.D{notDeleted(), {Key: "provider", Value: "google"}, {Key: "providerAccountId", Value: g.ProviderAccountID}}).Decode(&link)
 	hasLink := err == nil
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, err
@@ -149,6 +161,10 @@ func (s *Service) Google(ctx context.Context, idToken string, rc reqCtx) (*Issue
 	}
 	now := s.now().Truncate(time.Millisecond)
 	if user == nil {
+		// A client's address opens no new accounts: theirs come from the hostel.
+		if row := nativebrand.At(ctx); row != nil {
+			return nil, nativebrand.Refusal(row, now)
+		}
 		if user, err = s.createUser(ctx, newUser{Name: g.Name, Email: g.Email, Image: g.Picture, EmailVerified: true,
 			EmailVerifiedAt: &now, AuthProvider: "GOOGLE", GoogleID: g.ProviderAccountID}); err != nil {
 			return nil, err

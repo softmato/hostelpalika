@@ -327,7 +327,7 @@ func (r *Registration) submit(ctx context.Context, in Reg, authUserID string) (o
 	}
 	if applicant.Email != nil && *applicant.Email != "" {
 		mail := email.HostelSubmissionReceived(in.Name, in.Applicant.Name)
-		r.Mail.Notify(ctx, email.Notification{Action: "hostel_submission_received", To: *applicant.Email, Subject: mail.Subject, HTML: mail.HTML, Category: mail.Category})
+		r.Mail.Notify(ctx, email.Notification{HostelID: hostelID.Hex(), Ours: true, Action: "hostel_submission_received", To: *applicant.Email, Subject: mail.Subject, HTML: mail.HTML, Category: mail.Category})
 	}
 	r.notifyPlatform(ctx, hostelID, in.Name, in.LocCity, in.Applicant)
 	r.savePayout(ctx, hostelID, in.Payout, ownerID, now)
@@ -501,7 +501,7 @@ func (r *Registration) notifyPlatform(ctx context.Context, hostelID bson.ObjectI
 	body += " was submitted and is waiting for approval."
 	for _, m := range staff {
 		if m.Email != "" {
-			r.Mail.Notify(ctx, email.Notification{Action: "platform_hostel_pending", To: m.Email, Subject: mail.Subject, HTML: mail.HTML, Category: mail.Category})
+			r.Mail.Notify(ctx, email.Notification{Ours: true, Action: "platform_hostel_pending", To: m.Email, Subject: mail.Subject, HTML: mail.HTML, Category: mail.Category})
 		}
 		_, _ = r.Notify.CreateInApp(ctx, notifications.Input{
 			Actions:   []notifications.Action{{Endpoint: "/api/v1/platform/hostels/" + hostelID.Hex() + "/approve", Key: "approve", Label: "Approve hostel", Method: "PATCH", Payload: ordered.Map{}, Tone: "primary"}},

@@ -22,6 +22,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // Category picks the mailbox a message comes from.
@@ -116,17 +118,27 @@ type Message struct {
 	// Unsubscribe is for optional mail only: a footer line (PageURL) and the
 	// RFC 8058 List-Unsubscribe headers (OneClickURL).
 	Unsubscribe *Unsubscribe
-	// HostelID is the hostel the mail is sent for: its custom branding, if
-	// any, heads the mail (BrandEmail). "" = the platform's own.
+	// HostelID is the hostel the mail is about: it wears that hostel's look (BrandEmail) and
+	// opens on its address. "" with a password reset or a code asked for on our own site.
 	HostelID string
+	// Ours is HostelPalika writing for itself: our look, though its links still open on the
+	// hostel's address when it is about one. TestEveryMailSaysWhose holds every mail to one
+	// of the two. TS: EmailFrom.
+	Ours bool
+	// Urgent: somebody is in danger without it (an SOS). It and Security mail never wait for a
+	// client's domain.
+	Urgent bool
 }
 
-type Unsubscribe struct{ OneClickURL, PageURL string }
+type Unsubscribe struct {
+	OneClickURL string `bson:"oneClickUrl"`
+	PageURL     string `bson:"pageUrl"`
+}
 
 // Attachment is EmailAttachment; Filename includes the extension.
 type Attachment struct {
-	Content  []byte
-	Filename string
+	Content  []byte `bson:"content"`
+	Filename string `bson:"filename"`
 }
 
 // WithUnsubscribeLine puts the line in the layout's slot, or appends it to a bare fragment.
@@ -300,27 +312,81 @@ func ValidEmail(s string) bool {
 	return !strings.HasPrefix(s, ".") && !strings.Contains(s, "..") && emailRe.MatchString(s)
 }
 
-// Send is sendEmail: never fails the caller; no key or no domain → not_configured.
-// branded is m.HTML under its hostel's branding; cache spans one batch.
-func (s *Sender) branded(ctx context.Context, m Message, cache map[string]*Brand) string {
-	if m.HostelID == "" || s.Branding == nil {
-		return m.HTML
-	}
-	b, ok := cache[m.HostelID]
-	if !ok {
-		b = s.Branding(ctx, m.HostelID)
-		cache[m.HostelID] = b
-	}
-	return BrandEmail(m.HTML, b)
+// dressed is a mail ready to go: its hostel's look and address on it, from who it leaves, and
+// what it was before.
+type dressed struct {
+	Message
+	from Identity
+	// theirs is the client's domain it leaves from, "" from ours.
+	theirs string
+	// held: it waits in the database until that domain works.
+	held   bool
+	before Message
 }
 
+// dress gives a mail its hostel's look, its sender, and where its links open. Every link is
+// made on our address and turned here, so no mail can be missed. TS: dressEmail.
+func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[string]*Brand) dressed {
+	d := dressed{Message: m, from: id, before: m}
+	if m.HostelID == "" {
+		return d
+	}
+	if s.DB != nil {
+		if !m.Ours {
+			client, err := nativebrand.For(s.DB).Client(ctx, m.HostelID)
+			if err != nil {
+				slog.WarnContext(ctx, "native brands: mail left from our domain", "err", err)
+			}
+			if client != nil {
+				switch client.Mail.Route(m.Urgent || m.Category == Security) {
+				case nativebrand.Theirs:
+					// A client without a support address gets its replies at ours: nobody reads
+					// a mailbox on their mail domain.
+					reply := client.Brand.SupportEmail
+					if reply == "" {
+						reply = id.ReplyToFor(Info)
+					}
+					d.theirs = client.Mail.Domain
+					d.from = Identity{Domain: client.Mail.Domain, Mailboxes: id.Mailboxes, ReplyTo: reply, SenderName: client.Brand.Name}
+				case nativebrand.Hold:
+					if err := s.hold(ctx, m); err == nil {
+						d.held = true
+						return d
+					}
+					slog.ErrorContext(ctx, "native brands: mail not kept, so it left from our domain", "hostelId", m.HostelID, "err", err)
+				}
+			}
+		}
+		site := nativebrand.For(s.DB).Site(ctx, m.HostelID, s.Outbound)
+		d.HTML = nativebrand.Relink(m.HTML, s.Outbound, site)
+		if u := m.Unsubscribe; u != nil {
+			d.Unsubscribe = &Unsubscribe{OneClickURL: nativebrand.Relink(u.OneClickURL, s.Outbound, site), PageURL: nativebrand.Relink(u.PageURL, s.Outbound, site)}
+		}
+	}
+	if m.Ours || s.Branding == nil {
+		return d
+	}
+	look, ok := looks[m.HostelID]
+	if !ok {
+		look = s.Branding(ctx, m.HostelID)
+		looks[m.HostelID] = look
+	}
+	d.HTML = BrandEmail(d.HTML, look)
+	return d
+}
+
+// Send is sendEmail: never fails the caller; no key or no domain → not_configured.
 func (s *Sender) Send(ctx context.Context, m Message) Result {
-	m.HTML = s.branded(ctx, m, map[string]*Brand{})
+	d := s.dress(ctx, m, s.Identity(ctx), map[string]*Brand{})
+	if d.held {
+		return Result{Sent: true} // it goes by itself when the client's domain works again
+	}
+	m = d.Message
 	cat := m.Category
 	if cat == "" {
 		cat = Info
 	}
-	id := s.Identity(ctx)
+	id := d.from
 	from := id.From(cat)
 	replyTo := m.ReplyTo
 	if replyTo == "" {
@@ -347,6 +413,9 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if s.refused(ctx, res.StatusCode, raw, d.theirs) {
+		return s.Send(ctx, d.before)
+	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		slog.ErrorContext(ctx, fmt.Sprintf("Resend returned %d", res.StatusCode), "action", "email_send_failed", "category", cat, "from", from, "subject", m.Subject)
 		return Result{Reason: "send_failed", Detail: string(raw)}
@@ -396,15 +465,38 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 	id := s.Identity(ctx)
 	brands := map[string]*Brand{}
 	for start := 0; start < len(msgs); start += batchLimit {
-		slice := msgs[start:min(start+batchLimit, len(msgs))]
-		fail := func(reason, detail string) {
-			for range slice {
-				results = append(results, Result{Reason: reason, Detail: detail})
+		var all, slice []dressed
+		for _, m := range msgs[start:min(start+batchLimit, len(msgs))] {
+			d := s.dress(ctx, m, id, brands)
+			all = append(all, d)
+			if !d.held {
+				slice = append(slice, d)
 			}
 		}
+		// One result per message, in order, with a held one answered as sent.
+		answer := func(of func(i int) Result) {
+			next := 0
+			for _, d := range all {
+				if d.held {
+					results = append(results, Result{Sent: true})
+					continue
+				}
+				results = append(results, of(next))
+				next++
+			}
+		}
+		fail := func(reason, detail string) {
+			answer(func(int) Result { return Result{Reason: reason, Detail: detail} })
+		}
+		if len(slice) == 0 {
+			fail("", "")
+			continue
+		}
 		bodies := make([]map[string]any, 0, len(slice))
-		for _, m := range slice {
-			m.HTML = s.branded(ctx, m, brands)
+		theirs := false
+		for _, d := range slice {
+			m, id := d.Message, d.from
+			theirs = theirs || d.theirs != ""
 			cat := m.Category
 			if cat == "" {
 				cat = Info
@@ -433,6 +525,11 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		}
 		raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 		_ = res.Body.Close()
+		if theirs && res.StatusCode == http.StatusForbidden && domainGone.Match(raw) {
+			// One client's broken domain refuses the whole page, so each goes on its own.
+			answer(func(i int) Result { return s.Send(ctx, slice[i].before) })
+			continue
+		}
 		if res.StatusCode < 200 || res.StatusCode > 299 {
 			slog.ErrorContext(ctx, fmt.Sprintf("Resend returned %d", res.StatusCode), "action", "email_batch_failed", "count", len(slice))
 			fail("send_failed", string(raw))
@@ -445,13 +542,13 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		}
 		_ = json.Unmarshal(raw, &payload)
 		slog.InfoContext(ctx, "Email batch dispatched via Resend.", "action", "email_batch_sent", "count", len(slice))
-		for i := range slice {
+		answer(func(i int) Result {
 			r := Result{Sent: true}
 			if i < len(payload.Data) {
 				r.ID = payload.Data[i].ID
 			}
-			results = append(results, r)
-		}
+			return r
+		})
 	}
 	return results
 }

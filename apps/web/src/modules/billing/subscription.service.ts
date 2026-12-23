@@ -48,6 +48,7 @@ import {
   type HeldAddon,
 } from "@hostel/shared/plans/addons";
 import type { BillingCycle } from "@hostel/shared/plans/catalog";
+import { NOT_PLAN_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 
 /**
  * The plan lifecycle: choose, be invoiced, pay, go live.
@@ -126,8 +127,8 @@ export type InvoiceRecord = {
   amount: number;
   /** A creator coupon's percent came off `listAmount`; `amount` is what is owed. */
   coupon?: { code: string; listAmount: number; percent: number } | null;
-  /** `SETUP_FEE` and `ADDON` buy no time on the plan. Absent on invoices older than the field: `PLAN`. */
-  kind?: "PLAN" | "SETUP_FEE" | "ADDON";
+  /** Only `PLAN` buys time on the plan. Absent on invoices older than the field: `PLAN`. */
+  kind?: "PLAN" | "SETUP_FEE" | "ADDON" | "NATIVE_SETUP" | "NATIVE";
   /** Pays for the plan for life. See the model. */
   lifetime?: boolean;
   billedTo?: { email?: string; hostelName?: string; name?: string } | null;
@@ -338,10 +339,10 @@ function assertNotLifetime(subscription: Pick<SubscriptionRecord, "lifetimeSince
 
 /* ── Reading state ─────────────────────────────────────────────────────── */
 
-/** The live invoice for a subscription, if one is outstanding: the plan's, or an add-on's. */
+/** The live invoice for a subscription, if one is outstanding: the plan's, or an add-on's. Never Native Branding's. */
 export async function findOpenInvoice(subscriptionId: Types.ObjectId) {
   return SubscriptionInvoiceModel.findOne({
-    kind: { $ne: "SETUP_FEE" },
+    kind: { $nin: NOT_PLAN_BILL_KINDS },
     status: { $in: ["OPEN", "PARTIAL"] },
     subscriptionId,
   })
@@ -509,7 +510,7 @@ export async function getSubscriptionState(hostelId: string) {
   const latestInvoice =
     invoice ??
     (await SubscriptionInvoiceModel.findOne({
-      kind: { $ne: "SETUP_FEE" },
+      kind: { $nin: NOT_PLAN_BILL_KINDS },
       subscriptionId: subscription._id,
     })
       .sort({ createdAt: -1 })
@@ -1390,6 +1391,7 @@ export async function issueSubscriptionInvoice(
   const catalog = await getSiteConfigSection("plans");
 
   await onInvoiceIssued({
+    hostelId: subscription.hostelId,
     amount: amount ?? 0,
     cycleLabel: lifetime
       ? "Lifetime"
@@ -1525,11 +1527,31 @@ export async function invoiceDocumentInput(invoice: InvoiceRecord): Promise<Ensu
     };
   }
 
+  const catalog = await getSiteConfigSection("plans");
+
+  // Native Branding: its own line and its own days, and no plan block.
+  if (invoice.kind === "NATIVE_SETUP" || invoice.kind === "NATIVE") {
+    const name = invoice.billedTo?.hostelName || invoice.billedTo?.name || "Hostel";
+
+    return {
+      amount: invoice.amount,
+      customer: {
+        hostelId: invoice.hostelId.toString(),
+        name,
+        ...(invoice.billedTo?.email ? { email: invoice.billedTo.email } : {}),
+      },
+      description: `${invoice.planName} — ${invoice.kind === "NATIVE" ? monthsLabel(catalog, invoice.cycleMonths || 1) : name}`,
+      dueAt: invoice.dueAt ?? null,
+      invoiceNumber: invoice.invoiceNumber,
+      ...(invoice.kind === "NATIVE" && invoice.periodStart && invoice.periodEnd
+        ? { serviceEndsAt: invoice.periodEnd, serviceStartsAt: invoice.periodStart }
+        : {}),
+    };
+  }
+
   const subscription = await HostelSubscriptionModel.findById(
     invoice.subscriptionId,
   ).lean<SubscriptionRecord | null>();
-
-  const catalog = await getSiteConfigSection("plans");
 
   /*
    * The lifetime deal prints as what it is: one line, "Go — Lifetime", from

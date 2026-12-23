@@ -526,7 +526,7 @@ func (h *Handler) claimBack(ctx context.Context, p *authz.Principal, requestID s
 			portal = "/" + hostel.Slug + "/admin/dashboard"
 		}
 		mail := email.HostelReclaimed(req.HostelName, name, h.AppURL(portal))
-		h.Mail.Notify(ctx, email.Notification{Action: "hostel_reclaimed", Category: mail.Category, HTML: mail.HTML, Subject: mail.Subject, To: to})
+		h.Mail.Notify(ctx, email.Notification{HostelID: req.HostelID.Hex(), Ours: true, Action: "hostel_reclaimed", Category: mail.Category, HTML: mail.HTML, Subject: mail.Subject, To: to})
 	}
 	return &reclaimed{req.HostelID.Hex(), req.serialized()}, nil
 }

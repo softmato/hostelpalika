@@ -258,7 +258,7 @@ func (s *Service) notifyUnhealthy(ctx context.Context, hostel bson.ObjectID, pro
 			}
 		}
 		if s.Mail != nil {
-			if r := s.Mail.Send(ctx, email.Message{Category: mail.Category, To: []string{a.Email}, Subject: mail.Subject, HTML: mail.HTML}); !r.Sent {
+			if r := s.Mail.Send(ctx, email.Message{HostelID: hostel.Hex(), Category: mail.Category, To: []string{a.Email}, Subject: mail.Subject, HTML: mail.HTML}); !r.Sent {
 				slog.WarnContext(ctx, "gateway_unhealthy_email_failed", "category", "payments", "reason", r.Reason)
 			}
 		}

@@ -3,6 +3,7 @@ import {
   fromHeaderFor,
   replyToFor,
   resolveEmailIdentity,
+  type EmailIdentity,
   type EmailCategory,
 } from "./identity";
 import { UNSUBSCRIBE_SLOT } from "./templates/layout";
@@ -42,7 +43,17 @@ export type SendEmailInput = {
    * Gmail and Yahoo show as their own Unsubscribe button.
    */
   unsubscribe?: { oneClickUrl: string; pageUrl: string };
-};
+  /** Somebody is locked out or in danger: a code, a reset, an SOS. Never waits for a client's domain. */
+  urgent?: boolean;
+} & EmailFrom;
+
+/**
+ * Whose mail it is, said on every one of them. A hostel's own (`hostelId`) wears its look and
+ * opens on its address. `ours` is HostelPalika writing for itself: to a hostel about its
+ * account with us, whose links still open on that hostel's address when it is named, or to
+ * anyone else. Go: `email.Message`.
+ */
+export type EmailFrom = { hostelId: string; ours?: false } | { hostelId?: string; ours: true };
 
 /** The footer line, in the layout's slot — or appended to a bare HTML fragment. */
 export function withUnsubscribeLine(html: string, pageUrl: string) {
@@ -82,7 +93,38 @@ async function postToResend(url: string, body: unknown, retries = 2): Promise<Re
   return postToResend(url, body, retries - 1);
 }
 
-/** One message as Resend's API takes it, attachments aside. */
+/** A mail ready to go: from a client's own domain when `sender` is set, or `held` until that works. */
+export type DressedEmail = { held?: boolean; input: SendEmailInput; sender?: Pick<EmailIdentity, "domain" | "replyTo" | "senderName"> };
+
+type EmailDresser = {
+  /** `looks` lives as long as one send, so a page of one hostel's mail asks for its look once. */
+  dress(input: SendEmailInput, looks: Map<string, Promise<unknown>>): Promise<DressedEmail>;
+  /** The client's domain was refused: it is broken until somebody looks. */
+  refused(domain: string): Promise<void>;
+};
+
+let dresser: EmailDresser | null = null;
+
+/** Lets `apps/web` give a mail its hostel's look, address and sender; this package has no database. */
+export function setEmailDresser(next: EmailDresser | null) {
+  dresser = next;
+}
+
+/** A mail that cannot be dressed still goes, as it is. */
+async function dressed(input: SendEmailInput, looks = new Map<string, Promise<unknown>>()): Promise<DressedEmail> {
+  return dresser ? dresser.dress(input, looks).catch(() => ({ input })) : { input };
+}
+
+/** A client without a support address gets its replies at ours: nobody reads a mailbox on their mail domain. */
+function identityOf(ours: EmailIdentity, sender: DressedEmail["sender"]): EmailIdentity {
+  return sender ? { ...ours, ...sender, replyTo: sender.replyTo || replyToFor("info", ours) } : ours;
+}
+
+/** Resend's answer for a domain whose records are gone. A wrong key is a 403 too, and is not this. */
+function domainRefused(status: number, detail: string) {
+  return status === 403 && /domain is not verified/i.test(detail);
+}
+
 function messageBody(input: SendEmailInput, from: string, replyTo: string | null | undefined) {
   return {
     from,
@@ -119,10 +161,14 @@ export type SendEmailResult =
  * surface/queue them if needed. With no `RESEND_API_KEY` (local dev), the email
  * is logged instead of sent.
  */
-export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+export async function sendEmail(original: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
+  const { held, input, sender } = await dressed(original);
+  // It goes by itself when the client's domain works again, so to the caller it is sent.
+  if (held) return { sent: true, id: "" };
+
   const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
-  const identity = await resolveEmailIdentity();
+  const identity = identityOf(await resolveEmailIdentity(), sender);
   const from = fromHeaderFor(category, identity);
   const replyTo = input.replyTo ?? replyToFor(category, identity);
 
@@ -155,6 +201,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
 
     if (!response.ok) {
       const detail = await response.text();
+      if (sender?.domain && dresser && domainRefused(response.status, detail)) {
+        // Now it is broken, so the second try waits, or leaves from ours when it cannot.
+        await dresser.refused(sender.domain);
+        return sendEmail(original);
+      }
       console.error(
         JSON.stringify({
           level: "error",
@@ -206,19 +257,33 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
  * `sendEmail`, and never throws. No attachments: the batch endpoint takes none.
  */
 export async function sendEmailBatch(
-  inputs: Array<Omit<SendEmailInput, "attachments">>,
+  inputs: SendEmailInput[],
 ): Promise<SendEmailResult[]> {
   if (inputs.length === 0) {
     return [];
   }
 
-  const identity = await resolveEmailIdentity();
+  const ours = await resolveEmailIdentity();
   const results: SendEmailResult[] = [];
+  const looks = new Map<string, Promise<unknown>>();
 
   for (let start = 0; start < inputs.length; start += BATCH_LIMIT) {
-    const slice = inputs.slice(start, start + BATCH_LIMIT);
-    const messages = slice.map((input) => {
+    const originals = inputs.slice(start, start + BATCH_LIMIT);
+    const all = await Promise.all(originals.map((input) => dressed(input, looks)));
+    const slice = all.filter((mail) => !mail.held);
+    // One result per input, in order, with a held one answered as sent.
+    const answer = (of: (index: number) => SendEmailResult) => {
+      let next = 0;
+      results.push(...all.map((mail) => (mail.held ? { sent: true as const, id: "" } : of(next++))));
+    };
+    if (slice.length === 0) {
+      answer(() => ({ sent: true, id: "" }));
+      continue;
+    }
+
+    const messages = slice.map(({ input, sender }) => {
       const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
+      const identity = identityOf(ours, sender);
       const from = fromHeaderFor(category, identity);
 
       return from
@@ -235,7 +300,7 @@ export async function sendEmailBatch(
           message: "Resend not configured (RESEND_API_KEY / EMAIL_DOMAIN); batch not sent.",
         }),
       );
-      results.push(...slice.map(() => ({ sent: false as const, reason: "not_configured" as const })));
+      answer(() => ({ sent: false, reason: "not_configured" }));
       continue;
     }
 
@@ -245,6 +310,13 @@ export async function sendEmailBatch(
       if (!response.ok) {
         const detail = await response.text();
 
+        if (domainRefused(response.status, detail) && slice.some((mail) => mail.sender)) {
+          // One client's broken domain refuses the whole page, so each goes on its own.
+          const alone: SendEmailResult[] = [];
+          for (const [index, mail] of all.entries()) if (!mail.held) alone.push(await sendEmail(originals[index]!));
+          answer((index) => alone[index]!);
+          continue;
+        }
         console.error(
           JSON.stringify({
             level: "error",
@@ -253,9 +325,7 @@ export async function sendEmailBatch(
             message: `Resend returned ${response.status}`,
           }),
         );
-        results.push(
-          ...slice.map(() => ({ sent: false as const, reason: "send_failed" as const, detail })),
-        );
+        answer(() => ({ sent: false, reason: "send_failed", detail }));
         continue;
       }
 
@@ -269,9 +339,7 @@ export async function sendEmailBatch(
           message: "Email batch dispatched via Resend.",
         }),
       );
-      results.push(
-        ...slice.map((_, index) => ({ sent: true as const, id: payload.data?.[index]?.id ?? "" })),
-      );
+      answer((index) => ({ sent: true, id: payload.data?.[index]?.id ?? "" }));
     } catch (error) {
       const detail = error instanceof Error ? error.message : undefined;
 
@@ -283,9 +351,7 @@ export async function sendEmailBatch(
           message: detail ?? "Unknown email error",
         }),
       );
-      results.push(
-        ...slice.map(() => ({ sent: false as const, reason: "send_failed" as const, detail })),
-      );
+      answer(() => ({ sent: false, reason: "send_failed", detail }));
     }
   }
 

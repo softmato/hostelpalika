@@ -342,6 +342,7 @@ async function mailCredentialsToAdmins(input: {
   await Promise.all(
     admins.map((admin) =>
       sendNotificationEmail({
+        hostelId: input.hostelId,
         action: input.rotated ? "cook_password_rotated" : "cook_credentials_issued",
         category: message.category, html: message.html,
         subject: message.subject,
@@ -564,6 +565,7 @@ export async function addCookAccount(input: CookCreateInput, principal: ApiPrinc
   });
 
   await sendNotificationEmail({
+    hostelId,
     action: "cook_invitation",
     category: message.category, html: message.html,
     subject: message.subject,

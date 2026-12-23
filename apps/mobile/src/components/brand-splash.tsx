@@ -13,6 +13,7 @@ import Animated, {
 
 import { APP_NAME, POWERED_BY } from "@/constants/branding";
 import { palette } from "@/constants/theme";
+import { CLIENT, CLIENT_LOGO } from "@/lib/client-brand";
 
 /**
  * The JS half of the launch screen.
@@ -233,7 +234,7 @@ function SplashLayout({
             accessibilityLabel={APP_NAME}
             fadeDuration={0}
             resizeMode="contain"
-            source={require("../../assets/images/splash-logo.png")}
+            source={CLIENT_LOGO ?? require("../../assets/images/splash-logo.png")}
             style={styles.logo}
           />
           {shine}
@@ -262,7 +263,7 @@ function SplashLayout({
 const styles = StyleSheet.create({
   cover: { elevation: 9999, zIndex: 9999 },
   fill: {
-    backgroundColor: palette.light.brand,
+    backgroundColor: CLIENT?.color ?? palette.light.brand,
     borderRadius: LOADER_HEIGHT / 2,
     height: LOADER_HEIGHT,
     width: LOADER_WIDTH,

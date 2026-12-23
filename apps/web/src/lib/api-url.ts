@@ -1,4 +1,5 @@
 import { ApiBreaker, isStandbyMiss } from "@hostel/constants/api-failover";
+import { clientOrigin } from "@hostel/shared/brand/our-hosts";
 
 /**
  * The one setting that says where the browser reaches the API. Empty means this
@@ -6,8 +7,11 @@ import { ApiBreaker, isStandbyMiss } from "@hostel/constants/api-failover";
  * `https://api.hostelpalika.com` (server/docs/ARCHITECTURE.md §11).
  *
  * Only `/api/` paths move, so an R2 URL or an already absolute one passes through.
+ *
+ * On a client's own address it is always that address: Caddy hands `/api/*` to Go there, so
+ * no client domain is ever on the CORS list (docs/NATIVE_BRANDING.md §6).
  */
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
+const API_ORIGIN = clientOrigin() ? "" : (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
 /** Go first; this origin's TS routes take over while Go is unreachable (api-failover.ts). */
 const breaker = new ApiBreaker(API_ORIGIN, "");

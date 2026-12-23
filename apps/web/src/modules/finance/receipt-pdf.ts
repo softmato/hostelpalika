@@ -78,8 +78,8 @@ export const RECEIPT_NUMBER_PATTERN = /\bRCP[-\s]?[A-Z]{3}[-\s]?\d{4}[-\s]?\d{2}
 export const SYSTEM_DOCUMENT_FOOTER = /not\s+a\s+proof[-\s]?of[-\s]?payment\s+upload/i;
 
 /** Where a certified receipt's code is checked — printed, and behind the QR. */
-export function receiptVerifyUrl(certificationCode: string): string {
-  return `${PLATFORM_SITE_URL}/verify-receipt?code=${encodeURIComponent(certificationCode)}`;
+export function receiptVerifyUrl(certificationCode: string, site = PLATFORM_SITE_URL): string {
+  return `${site}/verify-receipt?code=${encodeURIComponent(certificationCode)}`;
 }
 
 /** Printed on every page, and half of why {@link SYSTEM_DOCUMENT_FOOTER} matches. */
@@ -111,6 +111,8 @@ function stampSystemDocument(pdf: PDFDocumentType, kind: SystemDocumentKind) {
 export type ReceiptPdfInput = {
   /** The hostel's Custom Branding; without it the platform's wordmark stands. */
   brand?: DocumentBrand | null;
+  /** Where its code is checked, when the hostel has its own address. */
+  verifySite?: string;
   amount: number;
   /**
    * Set only on a Resident Offer Program receipt: reference quoted, payment
@@ -398,14 +400,14 @@ export async function renderReceiptPdf(input: ReceiptPdfInput): Promise<Uint8Arr
     if (input.certificationCode) {
       const { toBuffer } = await import("qrcode");
       const qr = await pdf.embedPng(
-        await toBuffer(receiptVerifyUrl(input.certificationCode), { margin: 0, width: 240 }),
+        await toBuffer(receiptVerifyUrl(input.certificationCode, input.verifySite), { margin: 0, width: 240 }),
       );
 
       page.drawImage(qr, { height, width: height, x: margin, y: top - height });
       cursor = top - height - 22;
       write("Scan the code, or check this receipt at", { color: muted, size: 10 });
       cursor -= 14;
-      write(`${PLATFORM_SITE_URL.replace(/^https?:\/\//, "")}/verify-receipt`, {
+      write(`${(input.verifySite ?? PLATFORM_SITE_URL).replace(/^https?:\/\//, "")}/verify-receipt`, {
         bold: true,
         size: 10,
       });

@@ -58,7 +58,7 @@ func kycEmailDue(createdAt, now time.Time, trialEndsAt *time.Time) bool {
 }
 
 // kycReminderEmail sends the nudge to the owner's inbox; an address can turn it off.
-func (a *Admin) kycReminderEmail(ctx context.Context, owner bson.ObjectID, name, slug string, k *kycOut) {
+func (a *Admin) kycReminderEmail(ctx context.Context, hostel, owner bson.ObjectID, name, slug string, k *kycOut) {
 	var u struct {
 		Email string `bson:"email"`
 		Name  string `bson:"name"`
@@ -72,7 +72,7 @@ func (a *Admin) kycReminderEmail(ctx context.Context, owner bson.ObjectID, name,
 		next = kycStepLabel[k.Review.Missing[0]]
 	}
 	m := email.HostelKycReminder(name, strings.TrimRight(a.Outbound, "/")+"/"+url.PathEscape(slug)+"/admin/kyc", next, u.Name, len(k.Review.Missing), a.supportPhone(ctx))
-	a.Mail.Notify(ctx, email.Notification{Action: "kyc_reminder", Category: m.Category, HTML: m.HTML, Subject: m.Subject, To: u.Email, Topic: "KYC_REMINDERS"})
+	a.Mail.Notify(ctx, email.Notification{HostelID: hostel.Hex(), Ours: true, Action: "kyc_reminder", Category: m.Category, HTML: m.HTML, Subject: m.Subject, To: u.Email, Topic: "KYC_REMINDERS"})
 }
 
 // KycReminders sends each hostel whose KYC is not sent yet one bell and push a
@@ -128,7 +128,7 @@ func (a *Admin) KycReminders(ctx context.Context, n *notifications.Service, now 
 			continue
 		}
 		if a.Mail != nil && kycEmailDue(h.CreatedAt, now, h.Kyc.TrialEndsAt) {
-			a.kycReminderEmail(ctx, h.OwnerID, h.Name, h.Slug, k)
+			a.kycReminderEmail(ctx, h.ID, h.OwnerID, h.Name, h.Slug, k)
 		}
 		if n == nil {
 			continue

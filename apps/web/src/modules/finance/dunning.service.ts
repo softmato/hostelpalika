@@ -677,6 +677,7 @@ async function emailEscalations(hostelId: string, hostelName: string, residents:
   await Promise.all(
     admins.map((admin) =>
       sendNotificationEmail({
+        hostelId,
         action: "payment_escalated",
         category: email.category, html: email.html,
         subject: email.subject,

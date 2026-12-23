@@ -31,6 +31,7 @@ import { facilityOptions } from "@/app/_components/registration-fields";
 import { BacklinkPanel } from "@/app/_components/backlink-panel";
 import { RoomPhotosSection } from "@/app/_components/room-types-panel";
 import { useMediaViewer } from "@/components/media-viewer";
+import { useClientBrand } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { browserApi } from "@/lib/browser-api";
 import { photosOfKind } from "@/lib/hostel-photos";
@@ -389,6 +390,7 @@ export const HostelAdminProfilePageContent = memo(
     const [deletingIds, setDeletingIds] = useState<string[]>([]);
     const { open: openViewer } = useMediaViewer();
     const [sendingRequest, setSendingRequest] = useState(false);
+    const client = useClientBrand();
     const searchParams = useSearchParams();
     // Sent here by a Hostel KYC step (`?kyc=`): open the section it fills in.
     const [activeSection, setActiveSection] = useState<SectionId>(
@@ -858,7 +860,7 @@ export const HostelAdminProfilePageContent = memo(
         {hostel.isDemoData ? <DemoDataBadge label={hostel.demoDataLabel} /> : null}
         <ProfileChecklist hostel={hostel} onSection={(id) => setActiveSection(id)} />
 
-        <SectionPanes chosen={activeSection} onChoose={(id) => setActiveSection(id as SectionId)} sections={SECTIONS}>
+        <SectionPanes chosen={activeSection} onChoose={(id) => setActiveSection(id as SectionId)} sections={client ? SECTIONS.filter((section) => section.id !== "link") : SECTIONS}>
             <div className={activeSection === "overview" ? "" : "hidden"}>
               <SectionBody active section={sectionById.overview}>
                 {([

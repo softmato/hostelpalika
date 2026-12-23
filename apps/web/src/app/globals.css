@@ -684,6 +684,11 @@ html.dark {
   animation: kyc-focus-pulse 1.2s ease-out 2;
 }
 
+/* A client's own address: our mark is never seen there, not even before the page is awake. */
+html[data-client] [data-platform-mark] {
+  visibility: hidden;
+}
+
 /*
  * Custom Branding themes (Max). `useHostelTheme` puts the chosen theme's shades
  * on <html> as --t-*; these rules hand them to the brand tokens. Without the

@@ -22,6 +22,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/realtime"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
@@ -92,14 +93,14 @@ type openBill struct {
 }
 
 // owedOnPlan: a bill is a debt only when it pays for time the hostel already had. A
-// setup fee always is; a plan bill only once the plan has lapsed; a lifetime checkout
-// or an add-on's bill never.
+// setup fee always is; a plan bill only once the plan has lapsed; a lifetime checkout,
+// an add-on's bill or Native Branding's next period never.
 func owedOnPlan(bills []openBill, plan *planState, now time.Time) float64 {
 	lapsed := plan != nil && (plan.Status == "PAST_DUE" ||
 		(plan.Status == "ACTIVE" && plan.LifetimeSince == nil && plan.CurrentPeriodEnd != nil && plan.CurrentPeriodEnd.Before(now)))
 	owed := 0.0
 	for _, b := range bills {
-		if b.Kind == "SETUP_FEE" || (lapsed && !b.Lifetime && b.Kind != "ADDON") {
+		if b.Kind == plans.KindSetupFee || b.Kind == plans.KindNativeSetup || (lapsed && !b.Lifetime && b.Kind != "ADDON" && b.Kind != plans.KindNative) {
 			owed += b.outstanding
 		}
 	}
@@ -391,7 +392,7 @@ func (o *Owner) submit(c *gin.Context) {
 			name = *owner.Name
 		}
 		m := email.HostelLeaveRequested(created.HoldDays, h.Name, name, o.AppURL("/hostel-admin/leave"))
-		o.Mail.Notify(c, email.Notification{Action: "hostel_leave_requested", To: owner.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		o.Mail.Notify(c, email.Notification{HostelID: h.ID.Hex(), Ours: true, Action: "hostel_leave_requested", To: owner.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	httpx.OK(c, requestWrap{created.serialized()}, "Request to leave sent")
 }
@@ -422,7 +423,7 @@ func (o *Owner) notifyPlatform(ctx context.Context, r *request, look glance) {
 	m := email.HostelLeavePending(r.HoldDays, r.HostelName, r.OwnerEmail, name, o.AppURL(path), r.Reason, statusWords(look.status), strconv.FormatInt(look.residents, 10), since)
 	for _, s := range staff {
 		if s.Email != "" {
-			o.Mail.Notify(ctx, email.Notification{Action: "platform_hostel_leave", To: s.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+			o.Mail.Notify(ctx, email.Notification{Ours: true, Action: "platform_hostel_leave", To: s.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 		}
 		_, _ = o.Notify.CreateInApp(ctx, notifications.Input{ActionURL: path, Body: r.HostelName + " asked to leave HostelPalika.", Category: "HOSTEL_APPROVAL",
 			Data: ordered.Map{{Key: "hostelId", Value: r.HostelID.Hex()}, {Key: "requestId", Value: r.ID.Hex()}}, Kind: "ACTION", Priority: "HIGH", Title: "Hostel wants to leave", UserID: s.ID.Hex()})

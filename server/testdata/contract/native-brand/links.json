@@ -1,0 +1,519 @@
+[
+  {
+    "name": "a join link to a branch of the client",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/join/livejoin0001"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "an admission form",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/join/apply/liveform0001"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a payment page",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/pay/TXN-LIVE-0001"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a cook's invitation",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/cook-invite/live-cook-token-000001"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a guardian's invitation",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/guardian-invite/live-guardian-token-01"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a hostel that is nobody's client",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/join/plainjoin001"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a client that is switched off",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/join/apply/offform00001"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a token nobody has",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/join/nosuchtoken1"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a kind of link that says nothing",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/resident-activation/ABCD1234"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "no token at all",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?link=/join/"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "someone in two hostels signs in",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "identifier": "two.homes@contract.test",
+        "password": "Contract-pass-1"
+      }
+    },
+    "masks": [
+      "data.accessToken"
+    ],
+    "capture": {
+      "both": "data.accessToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Login successful",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAxNCIsIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMiJdLCJzZXNzaW9uSWQiOiI2YjJiZDRjNjkyNTlkZjZmNWIzYzU2N2MiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJzdWIiOiI2ZDFlMDAwMDAwMDAwMDAwMDAwMDAwMTUiLCJpYXQiOjE3OTgwMzQ2MzAsImV4cCI6MTc5ODAzNTUzMH0.30utpkQtbMXaIqQCQu9AQY_ekPBnFJuFlUw72r9fRy0",
+          "user": {
+            "id": "6d1e00000000000000000015",
+            "email": "two.homes@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6d1e00000000000000000014",
+              "6c00000000000000000000a2"
+            ],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Setup WARDEN",
+            "phone": null,
+            "role": "WARDEN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      },
+      "setCookie": [
+        "hostelpalika_access_token=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=900; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=2592000; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "they are offered their hostel's address",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?mine=1",
+      "headers": {
+        "authorization": "Bearer {{both}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "not while they are there already",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?mine=1",
+      "headers": {
+        "authorization": "Bearer {{both}}",
+        "x-brand-host": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "OFF"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "nobody signed in is offered nothing",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?mine=1"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "OFF"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "Google for an address nobody has",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move/google",
+      "body": {
+        "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6Im5vYm9keSJ9.eyJub25jZSI6IngifQ.c2ln",
+        "to": "portal.nobody.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "for a client that is switched off",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move/google",
+      "body": {
+        "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6Im5vYm9keSJ9.eyJub25jZSI6IngifQ.c2ln",
+        "to": "portal.off.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "for one being set up",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move/google",
+      "body": {
+        "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6Im5vYm9keSJ9.eyJub25jZSI6IngifQ.c2ln",
+        "to": "portal.setup.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "asked at a client's own address",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move/google",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6Im5vYm9keSJ9.eyJub25jZSI6IngifQ.c2ln",
+        "to": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "an answer that is not from Google",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move/google",
+      "body": {
+        "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6Im5vYm9keSJ9.eyJub25jZSI6IngifQ.c2ln",
+        "to": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Google sign-in token is invalid.",
+        "errorCode": "GOOGLE_TOKEN_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "no answer at all",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move/google",
+      "body": {
+        "to": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "idToken": [
+              "Invalid input: expected string, received undefined"
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid input: expected string, received undefined",
+              "path": "idToken"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

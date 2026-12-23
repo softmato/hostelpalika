@@ -64,11 +64,15 @@ async function deliver(
   to: string | null | undefined,
   message: EmailContent,
   attachments?: EmailAttachment[],
+  /** Set when it goes to the hostel itself: its links open in that hostel's portal. */
+  hostelId?: string,
 ) {
   if (!to) return;
 
   try {
     const result = await sendEmail({
+      hostelId,
+      ours: true,
       ...(attachments?.length ? { attachments } : {}),
       category: message.category,
       html: message.html,
@@ -168,7 +172,7 @@ export async function notifyHostel(
   await Promise.all(
     contacts.map(async (contact) => {
       if (input.email) {
-        await deliver(input.action, contact.email, input.email(contact));
+        await deliver(input.action, contact.email, input.email(contact), undefined, String(booking.hostelId));
       }
 
       if (contact.userId) {

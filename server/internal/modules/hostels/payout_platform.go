@@ -221,7 +221,7 @@ func (a *Admin) ReviewPayout(ctx context.Context, hostelID string, approve bool,
 	}
 	for _, ct := range contacts {
 		m := email.PayoutAccountReviewed(facts, approve, h.Name, ct.Name, note, settings)
-		a.Mail.Notify(ctx, email.Notification{Action: "payout_account_reviewed", To: ct.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		a.Mail.Notify(ctx, email.Notification{HostelID: h.ID.Hex(), Ours: true, Action: "payout_account_reviewed", To: ct.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 		if ct.UserID != "" {
 			_, _ = a.Notify.CreateInApp(ctx, notifications.Input{ActionURL: "/hostel-admin/bookings?tab=payout", Body: body, Category: "BOOKING",
 				Data: ordered.Map{{Key: "hostelId", Value: h.ID.Hex()}, {Key: "type", Value: "PAYOUT_ACCOUNT_REVIEWED"}}, HostelID: h.ID.Hex(), Title: title, UserID: ct.UserID})

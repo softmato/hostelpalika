@@ -216,7 +216,7 @@ async function main() {
 
     // Sequential, not Promise.all: Resend rate-limits, and a partial failure is
     // far easier to read when the successes above it are already printed.
-    const result = await sendEmail({ to: recipient!, ...content });
+    const result = await sendEmail({ ours: true, to: recipient!, ...content });
 
     if (result.sent) {
       console.log(`  ✓ ${category.padEnd(9)} ${from}`);

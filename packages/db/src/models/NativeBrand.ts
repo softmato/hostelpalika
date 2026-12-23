@@ -11,7 +11,8 @@ import { positiveWholeRupees, wholeRupees } from "@hostel/db/models/finance-fiel
  * worked out from `stage`, `period.end` and `offAt` each time it is asked for
  * (`nativeStatus` in `@hostel/shared/plans/native-brand`, Go `nativebrand.StatusOf`).
  *
- * Only superadmin routes write here, and those exist only in Go.
+ * Superadmin routes write here, and those exist only in Go. The one other writer is a
+ * paid period, on both servers, which moves `period`.
  */
 
 /** Set by us. Once `LIVE`, the dates decide between live, grace, off and ended. */
@@ -90,6 +91,8 @@ const nativeBrandSchema = new Schema(
       records: dnsRecords,
       resendId: { default: null, type: String },
       status: { default: "PENDING", enum: NATIVE_BRAND_LINK_STATUSES, type: String },
+      /** The Nepal day people were last told it does not work, `YYYY-MM-DD`. */
+      toldOn: { default: null, type: String },
     },
 
     android: {

@@ -1377,7 +1377,7 @@ func (s *Service) tellOne(ctx context.Context, a addedResident, hostel bson.Obje
 			if act, ok := out[0].Value.(ordered.Map); ok {
 				code, _ := act[0].Value.(string)
 				expires, _ := time.Parse("2006-01-02T15:04:05.000Z", fmt.Sprint(act[3].Value))
-				in.ActivationURL = s.activationURL(code)
+				in.ActivationURL = s.activationURL(ctx, hostel, code)
 				in.ActivationExpiresOn = strings.TrimSuffix(bs.FormatDate(expires), " BS")
 			}
 		} else {

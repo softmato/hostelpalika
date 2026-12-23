@@ -18,6 +18,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 )
 
@@ -224,10 +225,10 @@ func FreeMonthOf(activatedAt, freeUntil *time.Time, freeMonths *int64, now time.
 	return nil
 }
 
-// openInvoice is findOpenInvoice: the live invoice that is not a setup fee.
+// openInvoice is findOpenInvoice: the live invoice about the plan.
 func (s *Service) openInvoice(ctx context.Context, subscriptionID bson.ObjectID) (*invoice, error) {
 	var inv invoice
-	err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}},
+	err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: plans.NotPlanKinds}}},
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}, {Key: "subscriptionId", Value: subscriptionID}},
 		options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&inv)
 	if errors.Is(err, mongo.ErrNoDocuments) {
@@ -255,7 +256,7 @@ func (s *Service) State(ctx context.Context, hostelID bson.ObjectID) (*State, er
 	}
 	if latest == nil {
 		var inv invoice
-		err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}}, {Key: "subscriptionId", Value: sub.ID}},
+		err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: plans.NotPlanKinds}}}, {Key: "subscriptionId", Value: sub.ID}},
 			options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&inv)
 		if err == nil {
 			latest = &inv
@@ -492,7 +493,7 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 	}
 	var open *invoice
 	for i := range invoices {
-		if invoices[i].Status == "OPEN" || invoices[i].Status == "PARTIAL" {
+		if (invoices[i].Status == "OPEN" || invoices[i].Status == "PARTIAL") && !plans.IsNativeBill(invoices[i].Kind) {
 			open = &invoices[i]
 			break
 		}
@@ -517,6 +518,8 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 			label = "Lifetime"
 		} else if inv.Kind == "ADDON" {
 			label = "Add-on"
+		} else if inv.Kind == plans.KindNativeSetup {
+			label = "Setup"
 		}
 		cur := "NPR"
 		if inv.Currency != nil {

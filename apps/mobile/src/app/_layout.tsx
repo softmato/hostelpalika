@@ -45,13 +45,14 @@ import { PlanLimitHost } from "@/components/plan-limit-host";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { UpdateSheet } from "@/components/update-sheet";
 import { AppNoticeSheet } from "@/components/app-notice-sheet";
+import { PortalOffer } from "@/components/portal-offer";
 import { PushOffer } from "@/components/push-offer";
 import { UploadToaster } from "@/components/upload-toaster";
 import { ReceiptNativeSync } from "@/components/receipt-native-sync";
 import { SharedPaymentResume } from "@/components/shared-payment-resume";
 import { ResidencyInviteHost } from "@/components/residency-invite-host";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { useShownBranding } from "@/lib/branding-api";
+import { refreshClientBrand, useShownBranding } from "@/lib/branding-api";
 import { themeVars } from "@/lib/hostel-theme";
 import { setHostelBranding } from "@/store/slices/uiSlice";
 import { primeColorScheme, useAppTheme } from "@/hooks/use-app-theme";
@@ -59,8 +60,9 @@ import { usePush } from "@/hooks/use-push";
 import { useRealtime } from "@/hooks/use-realtime";
 import { useRoleSync } from "@/hooks/use-role-sync";
 import { useUploads } from "@/hooks/use-uploads";
-import { coversAnotherHome, resolveHome, restsOnAnotherHome } from "@/constants/roles";
+import { coversAnotherHome, resolveHome, restsOnAnotherHome, SIGNED_OUT_HOME } from "@/constants/roles";
 import { bootstrapSession, homeOf, revalidateSession } from "@/lib/auth-session";
+import { BUILT_FOR, CLIENT, isHere } from "@/lib/client-brand";
 import { startUploadNotifications } from "@/lib/upload-notifier";
 import { parkUsage, startUsage, trackOpen, trackScreen } from "@/lib/usage";
 import { persistor, store } from "@/store";
@@ -93,7 +95,7 @@ function warmPublicHome(): Promise<unknown> {
   const account = store.getState().auth.account;
   const home = account
     ? resolveHome({ isApprovedProvider: account.isServiceProvider, isResidentActivated: true, role: account.role })
-    : "/(browse)";
+    : SIGNED_OUT_HOME;
   if (home !== "/(browse)") return Promise.resolve();
 
   const hostels = publicQuery.hostels();
@@ -173,6 +175,18 @@ function HomeAtBase() {
       unsubscribe();
     };
   }, [home, navigation]);
+
+  return null;
+}
+
+/** In a client's app a link to one of HostelPalika's own pages goes home instead (`lib/client-brand.ts`). */
+function ClientDoors() {
+  const pathname = usePathname();
+  const elsewhere = !isHere(pathname);
+
+  useEffect(() => {
+    if (elsewhere) router.replace("/");
+  }, [elsewhere]);
 
   return null;
 }
@@ -346,6 +360,7 @@ function RootShell() {
       if (cancelled) return;
 
       dispatch(setReady(true));
+      void refreshClientBrand();
 
       /*
        * Now that a screen is on its way, confirm the cache against the server.
@@ -741,6 +756,7 @@ function RootShell() {
       </Stack>
 
       <LaunchPath pathRef={pathRef} />
+      {CLIENT ? <ClientDoors /> : null}
       <HomeAtBase />
       <UsageWatcher />
       <HostelBrandingSync />
@@ -769,6 +785,7 @@ function RootShell() {
       <KycNudge />
       <AppLockOffer />
       <PushOffer />
+      {CLIENT || BUILT_FOR ? null : <PortalOffer />}
       <AppNoticeSheet />
       <SharedPaymentResume />
       <ReceiptNativeSync />

@@ -177,6 +177,7 @@ export async function requestSettingChange(
   });
 
   const delivery = await sendEmail({
+    ours: true,
     category: message.category,
     html: message.html,
     subject: message.subject,

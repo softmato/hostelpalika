@@ -10,6 +10,7 @@ import { HostelSettingsArea } from "@/app/_components/hostel-admin-settings-page
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
 import { TemporaryCredentialsPanel } from "@/app/_components/temporary-credentials-panel";
 import { type Section, SectionPanes } from "@/components/section-panes";
+import { useClientBrand } from "@/components/site-config-provider";
 import { PortalSettingsContext, SidebarStyleCards } from "@/components/sidebar-style";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -134,6 +135,9 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
 export function PortalSettingsPage() {
   const tone = useContext(PortalSettingsContext)?.tone ?? "admin";
   const pathname = usePathname();
+  // The community is HostelPalika's: a client's own address has no page for it.
+  const client = useClientBrand();
+  const sections = sectionsFor(tone, `${pathname.split("/admin")[0]}/admin`).filter((section) => !client || section.id !== "community");
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-5">
@@ -141,7 +145,7 @@ export function PortalSettingsPage() {
         description={tone === "admin" ? "Access, appearance, tracking, cook portal and moderation." : "Your account and this portal."}
         title="Settings"
       />
-      <SectionPanes sections={sectionsFor(tone, `${pathname.split("/admin")[0]}/admin`)} />
+      <SectionPanes sections={sections} />
     </div>
   );
 }

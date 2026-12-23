@@ -130,3 +130,52 @@ export function planOverdueEmail(input: PlanDueInput): EmailContent {
     }),
   };
 }
+
+/** Native Branding is ending, or ended and in its three days of grace. To the owner only. */
+export function nativeBrandingDueEmail(input: {
+  amountDue: number;
+  attached?: boolean;
+  /** Read only while it has not ended. */
+  daysLeft: number;
+  ended?: boolean;
+  /** Already formatted for reading — see `emailDate`. */
+  endsOn: string;
+  hostelName: string;
+  invoiceNumber: string;
+  /** The last day of grace. */
+  lastDay: string;
+  ownerName?: string;
+  payUrl: string;
+}): EmailContent {
+  const when = input.ended ? "has ended" : `ends ${dueWhen(input.daysLeft)}`;
+  const line = input.ended
+    ? `Your own name still shows until <strong>${escapeHtml(input.lastDay)}</strong>. If it is not paid by then, your portal and app go back to the ${PLATFORM_NAME} name. Nothing is lost.`
+    : "Pay by then and nothing changes for your residents.";
+
+  return {
+    category: input.ended ? "alert" : "billing",
+    subject: `Native Branding ${when} — ${input.hostelName}`,
+    html: emailLayout({
+      bodyHtml: [
+        greeting(input.ownerName),
+        paragraph(`Native Branding for <strong>${escapeHtml(input.hostelName)}</strong> ${when}. ${line}`),
+        detailsTable([
+          { emphasis: true, label: "To pay", value: formatRupees(input.amountDue) },
+          { label: input.ended ? "Ended on" : "Ends on", value: input.endsOn },
+          ...(input.ended ? [{ label: "Pay by", value: input.lastDay }] : []),
+          { label: "Bill no.", value: input.invoiceNumber },
+        ]),
+        ctaButton(input.payUrl, "Pay now"),
+        payOnWebsite(input.payUrl),
+        input.attached ? ATTACHED : "",
+        smallPrint(ALREADY_PAID),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      eyebrow: input.ended ? "Ended" : "Reminder",
+      heading: `Native Branding ${when}`,
+      preheader: `Pay ${formatRupees(input.amountDue)} to keep your own name, address and app.`,
+      urgent: Boolean(input.ended),
+    }),
+  };
+}

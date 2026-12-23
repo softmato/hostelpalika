@@ -18,7 +18,7 @@ vi.mock("@/modules/notifications/notification.service", () => ({
   createInAppNotification: mocks.inApp,
 }));
 vi.mock("@/modules/residents/activation.service", () => ({
-  activationUrl: (code: string) => `https://app.test/resident-activation?code=${code}`,
+  activationUrl: async (_hostel: unknown, code: string) => `https://app.test/resident-activation?code=${code}`,
   issueActivationCode: mocks.issue,
 }));
 vi.mock("@/modules/residents/resident-notify", () => ({

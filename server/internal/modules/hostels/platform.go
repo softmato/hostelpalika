@@ -608,7 +608,7 @@ func (p *Platform) notifyOwner(ctx context.Context, hostel bson.ObjectID, action
 		return ordered.Map{{Key: "reason", Value: "no_owner_email"}, {Key: "sent", Value: false}}, nil
 	}
 	m := build(o)
-	r := p.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML})
+	r := p.Mail.Send(ctx, email.Message{HostelID: hostel.Hex(), Ours: true, Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML})
 	if r.Sent {
 		return ordered.Map{{Key: "sent", Value: true}, {Key: "to", Value: o.Email}}, nil
 	}

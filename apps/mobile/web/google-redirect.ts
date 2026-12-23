@@ -12,6 +12,8 @@
  * the **web** client in Google Cloud Console, or Google stops on
  * `redirect_uri_mismatch`.
  */
+import { googleTrip } from "@hostel/brand/move";
+
 const KEY = "hostelpalika_google";
 
 type Pending = { next: string | null; nonce: string; state: string };
@@ -23,11 +25,16 @@ export type GoogleReturn =
 
 const random = () => crypto.getRandomValues(new Uint32Array(4)).join("");
 
-export function leaveForGoogle(clientId: string) {
+/** The login screen's own rule for who may ask to be returned to. */
+export function nextAfterLogin() {
   const next = new URLSearchParams(location.search).get("next");
+
+  return next?.startsWith("/join/") || next === "/register-hostel" ? next : null;
+}
+
+export function leaveForGoogle(clientId: string) {
   const pending: Pending = {
-    // The login screen's own rule for who may ask to be returned to.
-    next: next?.startsWith("/join/") || next === "/register-hostel" ? next : null,
+    next: nextAfterLogin(),
     nonce: random(),
     state: random(),
   };
@@ -67,6 +74,8 @@ export function takeGoogleReturn(): GoogleReturn | null {
   const idToken = answer.get("id_token");
 
   if (!answer.has("state") || (!idToken && !answer.has("error"))) return null;
+  // Somebody signing in at a client's address: the page is already leading it on.
+  if (googleTrip(answer.get("state"))) return null;
 
   const saved = localStorage.getItem(KEY);
   const pending = saved ? (JSON.parse(saved) as Pending) : null;

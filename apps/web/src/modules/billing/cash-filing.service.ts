@@ -102,6 +102,8 @@ export async function submitFieldCash(paymentId: string, collectedBy: string | n
   if (!email) return;
 
   await sendEmail({
+    hostelId: String(invoice.hostelId),
+    ours: true,
     ...fieldCashReceivedEmail({
       amount: payment.amount,
       collectedBy,

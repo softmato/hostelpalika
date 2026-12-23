@@ -1,6 +1,9 @@
+import type { BrandAnswer } from "@hostel/brand/client-brand";
+
 import { useResource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
+import { BUILT_FOR, keepBrandAnswer } from "@/lib/client-brand";
 import { invalidateQuery } from "@/lib/query-cache";
 
 /**
@@ -38,4 +41,14 @@ export function useShownBranding(enabled = true) {
   // One loader identity per `enabled`: a new function each render reads to
   // `useResource` as a new query, and its spinner never settles.
   return useResource<ShownBranding>(enabled ? loadShownBranding : loadNoBranding, { cacheKey: enabled ? SHOWN_KEY : undefined });
+}
+
+/** A client's phone app asks whose name to wear at its next open (`lib/client-brand.ts`). No answer: as it was. */
+export async function refreshClientBrand() {
+  if (!BUILT_FOR) return;
+
+  await api
+    .get<ApiEnvelope<BrandAnswer>>("/public/brand", { params: { host: BUILT_FOR } })
+    .then((response) => keepBrandAnswer(unwrap(response)))
+    .catch(() => undefined);
 }

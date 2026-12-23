@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState, type FormEvent } from "react";
 
+import { useClientBrand } from "@/components/site-config-provider";
 import { destinationForRole } from "@/lib/route-access";
 import { Role } from "@/lib/roles";
 
@@ -44,6 +45,7 @@ export function LoginForm({ googleClientId }: { googleClientId: string }) {
 
 function LoginFormContent({ googleClientId }: { googleClientId: string }) {
   const router = useRouter();
+  const client = useClientBrand();
   const searchParams = useSearchParams();
 
   const [identifier, setIdentifier] = useState("");
@@ -102,11 +104,11 @@ function LoginFormContent({ googleClientId }: { googleClientId: string }) {
   /* ── render ── */
   return (
     <AuthShell
-      footer={
+      footer={client ? undefined :
         <>
           Don&apos;t have an account?{" "}
           <Link
-            className="font-semibold text-[#0A8A4B] hover:underline"
+            className="font-semibold text-[color:var(--t,#0A8A4B)] hover:underline"
             href={signupLink}
           >
             Sign up
@@ -151,13 +153,13 @@ function LoginFormContent({ googleClientId }: { googleClientId: string }) {
           <div className="flex items-center justify-between">
             <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-slate-500">
               <input
-                className="size-4 cursor-pointer rounded border-slate-300 text-[#0A8A4B] focus:ring-[#0A8A4B]"
+                className="size-4 cursor-pointer rounded border-slate-300 text-[color:var(--t,#0A8A4B)] focus:ring-[color:var(--t,#0A8A4B)]"
                 type="checkbox"
               />
               Remember me
             </label>
             <Link
-              className="text-[13px] text-slate-500 transition hover:text-[#0A8A4B]"
+              className="text-[13px] text-slate-500 transition hover:text-[color:var(--t,#0A8A4B)]"
               href="/reset-password"
             >
               Forgot password

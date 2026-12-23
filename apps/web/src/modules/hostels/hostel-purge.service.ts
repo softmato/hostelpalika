@@ -43,6 +43,7 @@ import { GuardianPermissionModel } from "@hostel/db/models/GuardianPermission";
 import { HostelBackupModel } from "@hostel/db/models/HostelBackup";
 import { HostelBackupRunModel } from "@hostel/db/models/HostelBackupRun";
 import { HostelModel } from "@hostel/db/models/Hostel";
+import { HeldMailModel } from "@hostel/db/models/HeldMail";
 import { HostelApplicationModel } from "@hostel/db/models/HostelApplication";
 import { HostelLeaveRequestModel } from "@hostel/db/models/HostelLeaveRequest";
 import { HostelExpenseCategoryModel } from "@hostel/db/models/HostelExpenseCategory";
@@ -232,6 +233,7 @@ const ERASED_BY_HOSTEL_ID: Array<{ model: PurgeableModel; name: string }> = (
     ["MoveInChecklist", MoveInChecklistModel],
     ["MoveOutChecklist", MoveOutChecklistModel],
     ["NativeBrand", NativeBrandModel],
+    ["HeldMail", HeldMailModel],
     ["NightStatus", NightStatusModel],
     ["NightStatusLog", NightStatusLogModel],
     ["NightStatusPrompt", NightStatusPromptModel],

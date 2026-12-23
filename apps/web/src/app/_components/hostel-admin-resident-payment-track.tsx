@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/sheet";
 import { browserApi } from "@/lib/browser-api";
 import { openDocument } from "@/components/document-viewer";
+import { useClientBrand } from "@/components/site-config-provider";
 import {
   dayMonthYear,
   dayMonthYearBoth,
@@ -255,6 +256,7 @@ const DEPOSIT_LINE = "Security deposit";
  * log keeps who, when and why (`POST /finance/invoices/:id/amend`).
  */
 export function useEditBill(onChanged: () => void) {
+  const before = useClientBrand() ? "Collected before this portal" : "Collected before HostelPalika";
   const [bill, setBill] = useState<LedgerBill | null>(null);
   const [amounts, setAmounts] = useState<string[]>([]);
   const [collected, setCollected] = useState(false);
@@ -353,12 +355,12 @@ export function useEditBill(onChanged: () => void) {
                 {index === deposit ? (
                   <label className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
                     <span className="text-xs">
-                      <span className="block font-semibold text-foreground">Collected before HostelPalika</span>
+                      <span className="block font-semibold text-foreground">{before}</span>
                       <span className="text-muted-foreground">
                         {collected ? `Off the bill · ${currency(typed[deposit] ?? 0)} kept as their deposit` : "Still on the bill"}
                       </span>
                     </span>
-                    <Switch checked={collected} label="Collected before HostelPalika" onChange={setCollected} />
+                    <Switch checked={collected} label={before} onChange={setCollected} />
                   </label>
                 ) : null}
               </div>
@@ -369,7 +371,7 @@ export function useEditBill(onChanged: () => void) {
             <Input
               maxLength={200}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="e.g. Collected before HostelPalika"
+              placeholder={`e.g. ${before}`}
               value={reason}
             />
           </label>

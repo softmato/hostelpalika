@@ -447,6 +447,7 @@ export async function registerPublicServiceProvider(
   // already persisted and must not fail on a mail problem.
   if (provider.email) {
     await sendNotificationEmail({
+      ours: true,
       action: "service_provider_registration_received",
       to: provider.email,
       ...serviceProviderRegistrationReceivedEmail({
@@ -599,6 +600,7 @@ async function updateProviderStatus(
           });
 
     await sendNotificationEmail({
+      ours: true,
       action: `service_provider_${status.toLowerCase()}`,
       category: email.category, html: email.html,
       subject: email.subject,

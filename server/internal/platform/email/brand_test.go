@@ -1,6 +1,7 @@
 package email
 
 import (
+	"context"
 	"strings"
 	"testing"
 )
@@ -15,5 +16,17 @@ func TestBrandEmail(t *testing.T) {
 	}
 	if BrandEmail(html, nil) != html || BrandEmail(html, &Brand{}) != html || BrandEmail("<p>bare</p>", &Brand{Name: "X"}) != "<p>bare</p>" {
 		t.Fatal("unbranded mail changed")
+	}
+}
+
+// A hostel's own mail wears its look; what HostelPalika writes to it about its account does not.
+func TestOursKeepsOurLook(t *testing.T) {
+	s := &Sender{Branding: func(context.Context, string) *Brand { return &Brand{Name: "Wow Residency"} }}
+	html := EmailLayout(Layout{BodyHTML: "<p>Body</p>", Heading: "Rent due"})
+	for ours, look := range map[bool]bool{false: true, true: false} {
+		got := s.dress(context.Background(), Message{HTML: html, HostelID: "h", Ours: ours}, Identity{}, map[string]*Brand{}).HTML
+		if strings.Contains(got, "Wow Residency") != look || (got == html) == look {
+			t.Fatalf("ours %v: %s", ours, got)
+		}
 	}
 }

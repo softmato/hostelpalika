@@ -10,10 +10,10 @@ import { useState, type ReactNode } from "react";
  * Login, signup, reset and unlock all pull from here.
  */
 export const authInputClass =
-  "h-11 w-full rounded-lg border border-[#d2cecb] bg-white px-3 text-base text-[#0F172A] caret-[#0F172A] outline-none transition placeholder:text-slate-400 hover:border-[#0F172A]/40 focus:border-[#0A8A4B] focus:ring-1 focus:ring-[#0A8A4B] md:text-sm";
+  "h-11 w-full rounded-lg border border-[#d2cecb] bg-white px-3 text-base text-[#0F172A] caret-[#0F172A] outline-none transition placeholder:text-slate-400 hover:border-[#0F172A]/40 focus:border-[color:var(--t,#0A8A4B)] focus:ring-1 focus:ring-[color:var(--t,#0A8A4B)] md:text-sm";
 
 export const authPrimaryButtonClass =
-  "flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0A8A4B] text-sm font-semibold text-white transition hover:bg-[#0A8A4B]/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300";
+  "flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[color:var(--t,#0A8A4B)] text-sm font-semibold text-white transition hover:bg-[color:var(--t,#0A8A4B)]/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300";
 
 export function AuthHeading({ subtitle, title }: { subtitle: ReactNode; title: string }) {
   return (

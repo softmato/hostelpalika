@@ -117,3 +117,30 @@ func HostelTrialEnding(billingURL string, daysLeft int, hostelName string, kycPe
 	return Content{Category: Info, Subject: hostelName + ": your free trial " + when,
 		HTML: EmailLayout(Layout{Heading: "Your free trial " + when, BodyHTML: joinNonEmpty(hello(ownerName), Paragraph(lead), phone, button)})}
 }
+
+// NativeDue is nativeBrandingDueEmail's input. DaysLeft is read only while it has not ended.
+type NativeDue struct {
+	AmountDue                                             int64
+	Attached, Ended                                       bool
+	DaysLeft                                              int
+	EndsOn, HostelName, InvoiceNumber, LastDay, OwnerName string
+	PayURL                                                string
+}
+
+// NativeBrandingDue is nativeBrandingDueEmail: to the owner, before the end and in grace.
+func NativeBrandingDue(in NativeDue) Content {
+	when, line := "ends "+dueWhen(in.DaysLeft), "Pay by then and nothing changes for your residents."
+	rows := []DetailRow{{Label: "To pay", Value: Rupees(in.AmountDue), Emphasis: true}, {Label: "Ends on", Value: in.EndsOn}}
+	category, eyebrow := Billing, "Reminder"
+	if in.Ended {
+		category, eyebrow = Alert, "Ended"
+		when, line = "has ended", "Your own name still shows until <strong>"+EscapeHTML(in.LastDay)+"</strong>. If it is not paid by then, your portal and app go back to the "+PlatformName+" name. Nothing is lost."
+		rows = []DetailRow{rows[0], {Label: "Ended on", Value: in.EndsOn}, {Label: "Pay by", Value: in.LastDay}}
+	}
+	return Content{Category: category, Subject: "Native Branding " + when + " — " + in.HostelName,
+		HTML: EmailLayout(Layout{Eyebrow: eyebrow, Heading: "Native Branding " + when, Urgent: in.Ended, Preheader: "Pay " + Rupees(in.AmountDue) + " to keep your own name, address and app.",
+			BodyHTML: joinNonEmpty(Greeting(in.OwnerName),
+				Paragraph("Native Branding for <strong>"+EscapeHTML(in.HostelName)+"</strong> "+when+". "+line),
+				DetailsTable(append(rows, DetailRow{Label: "Bill no.", Value: in.InvoiceNumber})),
+				CTAButton(in.PayURL, "Pay now"), payOnWebsite(in.PayURL), PlanDue{Attached: in.Attached}.attachedLine(), SmallPrint(planAlreadyPaid))})}
+}

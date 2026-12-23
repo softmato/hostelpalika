@@ -33,12 +33,15 @@ import {
   voidInvoice,
 } from "@/lib/admin-manage-api";
 import { billRows } from "@/lib/admin-money";
+import { CLIENT } from "@/lib/client-brand";
 import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills, unpaidFine } from "@/lib/desk-collect";
 import { formatMoney } from "@/lib/format";
 import { waiveLateFine } from "@/lib/khata-api";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { fileAssetUrl } from "@/lib/finance-api";
 import { downloadToDevice } from "@/lib/documents";
+
+const COLLECTED_BEFORE = CLIENT ? "Collected before this app" : "Collected before HostelPalika";
 
 /**
  * Collect a payment at the desk (todo E1–E6). Everything still unpaid, one row
@@ -665,12 +668,12 @@ function VoidBillForm({
                 {index === deposit ? (
                   <View className="flex-row items-center gap-3 rounded-xl bg-muted px-3 py-2">
                     <View className="flex-1">
-                      <Text variant="label">Collected before HostelPalika</Text>
+                      <Text variant="label">{COLLECTED_BEFORE}</Text>
                       <Text variant="caption">
                         {collected ? `Off the bill · ${formatMoney(typed[deposit] ?? 0)} kept as their deposit` : "Still on the bill"}
                       </Text>
                     </View>
-                    <Toggle accessibilityLabel="Collected before HostelPalika" onChange={setCollected} value={collected} />
+                    <Toggle accessibilityLabel={COLLECTED_BEFORE} onChange={setCollected} value={collected} />
                   </View>
                 ) : null}
               </View>

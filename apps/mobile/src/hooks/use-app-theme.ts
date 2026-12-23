@@ -6,6 +6,7 @@ import { systemColorScheme } from "react-native-css-interop/dist/runtime/native/
 
 import { type ColorScheme } from "@/constants/theme";
 import { useAppSelector } from "@/hooks/redux";
+import { CLIENT } from "@/lib/client-brand";
 import { themedPalette } from "@/lib/hostel-theme";
 import { setThemePreference, type ThemePreference } from "@/store/slices/uiSlice";
 
@@ -47,7 +48,7 @@ export function primeColorScheme(preference: ThemePreference) {
 export function useAppTheme() {
   const preference = useAppSelector((state) => state.ui.themePreference);
   // Custom Branding: the hostel's accent in place of the platform green.
-  const hostelTheme = useAppSelector((state) => state.ui.hostelBranding?.theme);
+  const hostelTheme = useAppSelector((state) => state.ui.hostelBranding?.theme) ?? CLIENT?.color;
   const deviceScheme = useDeviceColorScheme();
   /*
    * Straight from the preference, with no NativeWind subscription and no effect.

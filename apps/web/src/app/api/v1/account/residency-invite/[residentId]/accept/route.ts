@@ -29,7 +29,7 @@ export async function POST(
       "Welcome to your hostel",
     );
 
-    return applySessionCookies(response, result.session);
+    return await applySessionCookies(request, response, result.session);
   } catch (error) {
     return handleRouteError(error);
   }

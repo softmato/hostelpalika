@@ -16,6 +16,7 @@ import { Text } from "@/components/ui/text";
 import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
+import { isHere } from "@/lib/client-brand";
 import { prefetchCommunity } from "@/lib/community-queries";
 import {
   GUARDIAN_PERMISSION_LABELS,
@@ -126,15 +127,17 @@ export default function GuardianMoreScreen() {
             </MenuGroup>
           ) : null}
 
-          <MenuGroup>
-            <MenuRow
-              icon="people"
-              onPress={() => router.push("/community")}
-              onPressIn={prefetchCommunity}
-              title="Community"
-              tone="warning"
-            />
-          </MenuGroup>
+          {isHere("/community") ? (
+            <MenuGroup>
+              <MenuRow
+                icon="people"
+                onPress={() => router.push("/community")}
+                onPressIn={prefetchCommunity}
+                title="Community"
+                tone="warning"
+              />
+            </MenuGroup>
+          ) : null}
 
           <AppRows />
           <SupportContact />

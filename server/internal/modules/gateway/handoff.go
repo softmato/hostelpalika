@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 )
 
@@ -66,11 +67,12 @@ func (s *Service) Handoff(ctx context.Context, reference string) (ordered.Map, e
 	if err != nil {
 		return nil, err
 	}
+	back := nativebrand.Origin(ctx, s.SiteURL)
 	rebuilt, err := adapter.CreateIntent(ctx, IntentRequest{Amount: intent.Amount, Attempt: intent.Attempt, Credentials: creds,
 		CallbackURL: s.SiteURL + "/api/v1/webhooks/" + lower(intent.Provider),
-		FailureURL:  s.SiteURL + "/resident/payments/checkout/" + intent.Reference + "?outcome=failed",
+		FailureURL:  back + "/resident/payments/checkout/" + intent.Reference + "?outcome=failed",
 		Reference:   intent.Reference, ReferenceCode: intent.Reference,
-		ReturnURL: s.SiteURL + "/resident/payments/checkout/" + intent.Reference})
+		ReturnURL: back + "/resident/payments/checkout/" + intent.Reference})
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,8 @@
     <!-- viewport-fit=cover: the installed app draws under the notch, and the safe-area insets pad it back. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
+    <!-- Google's answer to a sign-in at a client's own address lands here, the one address it knows: led on before the app sees it (packages/shared/src/brand/move.ts). -->
+    <script>if (/[#&]state=move(:|%3A)/i.test(location.hash)) location.replace("/leave" + location.hash);</script>
     <!-- The installable web app. One manifest for the whole site (apps/web/src/app/manifest.ts); it starts here, at /app. -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-icon.png" />
@@ -286,7 +288,14 @@
          * sheet offers that (`/get-app` redirects to the store); a desktop installs
          * the website itself, from the site manifest, so it gets no sheet here.
          */
-        if (/Android/i.test(navigator.userAgent)) {
+        if (/Android/i.test(navigator.userAgent) && window.clientBrand && !window.clientBrand.androidUrl) {
+          // A client whose app is not on Play yet: the browser installs this one, when it offers to.
+          addEventListener("beforeinstallprompt", function (event) {
+            event.preventDefault();
+            prompt = event;
+            if (wanted) show(sheet);
+          });
+        } else if (/Android/i.test(navigator.userAgent)) {
           sheet.querySelector("[data-action] span").textContent = "Get it on Google Play";
           sheet.querySelector("[data-action]").addEventListener("click", function () { location.href = "/get-app"; });
           if (wanted) show(sheet);

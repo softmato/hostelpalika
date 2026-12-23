@@ -255,6 +255,8 @@ export async function quickRegisterHostel(input: QuickHostelRegistrationInput, u
     const trialEndsOn = formatEmailDate(trial.endsAt) ?? "";
 
     await sendEmail({
+      hostelId: String(hostel._id),
+      ours: true,
       to: user.email,
       ...hostelPortalOpenEmail({
         hostelName: hostel.name,

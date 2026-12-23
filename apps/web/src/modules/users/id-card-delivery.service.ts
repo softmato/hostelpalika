@@ -1,6 +1,6 @@
 import { loadSiteConfig } from "@/lib/site-config-server";
 import { renderIdCardPng } from "@/lib/platform-id-card.server";
-import { siteUrl } from "@/lib/site";
+import { originHere } from "@/modules/native-brand/links";
 import type { IdCardData, PlatformIdCardType } from "@/lib/platform-id-card";
 import {
   getResidentIdentity,
@@ -10,6 +10,7 @@ import {
 } from "@/modules/users/resident-identity.service";
 import { idCardIssuedEmail } from "@hostel/shared/email/templates/account/id-card-issued";
 import { sendEmail } from "@hostel/shared/email/sender";
+import { askedFrom } from "@/modules/native-brand/links";
 
 /**
  * Emails a holder their platform ID card as a PNG.
@@ -118,7 +119,7 @@ export async function sendIdCardEmail(userId: string, cardType: PlatformIdCardTy
       residentId: identity.residentId,
       role: roleLine,
       signature: profile?.signature ?? null,
-      siteLabel: new URL(siteUrl()).host,
+      siteLabel: new URL(await originHere()).host,
     };
 
     const [front, back] = await Promise.all([
@@ -133,6 +134,7 @@ export async function sendIdCardEmail(userId: string, cardType: PlatformIdCardTy
     const slug = identity.residentId.toLowerCase();
 
     await sendEmail({
+      ...(await askedFrom()),
       attachments: [
         { content: front, filename: `${slug}-card-front.png` },
         ...(back ? [{ content: back, filename: `${slug}-card-back.png` }] : []),

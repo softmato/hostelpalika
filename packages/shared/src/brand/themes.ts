@@ -73,6 +73,18 @@ export function hostelTheme(id?: string | null): HostelTheme {
   return HOSTEL_THEMES.find((theme) => theme.id === id) ?? HOSTEL_THEMES[0];
 }
 
+/** A theme as the variables `globals.css` reads on <html data-hostel-theme>. */
+export function hostelShades(theme: HostelTheme) {
+  return {
+    "--t": theme.light.accent,
+    "--t-bright": theme.dark.accent,
+    "--t-deep": theme.light.deep,
+    "--t-on": theme.dark.on,
+    "--t-soft": theme.light.soft,
+    "--t-soft-dark": theme.dark.soft,
+  };
+}
+
 export const BRAND_COLOR = /^#[0-9a-f]{6}$/;
 
 /** WCAG AA for normal text. */

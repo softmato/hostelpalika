@@ -11,7 +11,7 @@ import {
   MapPin,
   QrCode,
 } from "@/components/icons";
-import { BrandMark } from "@/components/brand-mark";
+import { BrandMark, PlatformCredit } from "@/components/brand-mark";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -28,7 +28,7 @@ import { browserApi } from "@/lib/browser-api";
 import { checkAuthWithRefresh } from "@/lib/auth-check";
 import { useSessionStore, type SessionUser } from "@/stores/session-store";
 import { Message } from "./resident-shared";
-import { SiteName } from "@/components/site-config-provider";
+import { SiteName, useClientBrand } from "@/components/site-config-provider";
 
 /**
  * Where a resident turns the code their hostel issued into a working portal.
@@ -155,6 +155,7 @@ export const ResidentActivationPageContent = memo(
     const [lookup, setLookup] = useState<ActivationStatusResponse | null>(null);
     const [checking, setChecking] = useState(false);
 
+    const client = useClientBrand();
     const user = useSessionStore((state) => state.user);
     const setUser = useSessionStore((state) => state.setUser);
     const sessionChecked = useSessionStore((state) => state.status === "resolved");
@@ -293,8 +294,8 @@ export const ResidentActivationPageContent = memo(
         <header className="bg-white border-b border-slate-100 shadow-sm sticky top-0 z-50">
           <div className="max-w-[1360px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
             {/* Logo */}
-            <div className="flex items-center gap-2.5 text-[#0A8A4B]">
-              <div className="flex items-center justify-center size-9 bg-[#0A8A4B]/10 rounded-xl">
+            <div className="flex items-center gap-2.5 text-[color:var(--t,#0A8A4B)]">
+              <div className="flex items-center justify-center size-9 bg-[color:var(--t,#0A8A4B)]/10 rounded-xl">
                 <BrandMark className="h-[18px]" />
               </div>
               <span className="font-heading text-2xl font-extrabold text-[#0F172A] tracking-tight">
@@ -311,19 +312,19 @@ export const ResidentActivationPageContent = memo(
                 <>
                   <Link
                     href="/resident/dashboard"
-                    className="hover:text-[#0A8A4B] transition flex items-center h-full"
+                    className="hover:text-[color:var(--t,#0A8A4B)] transition flex items-center h-full"
                   >
                     Dashboard
                   </Link>
                   <Link
                     href="/resident/profile"
-                    className="hover:text-[#0A8A4B] transition flex items-center h-full"
+                    className="hover:text-[color:var(--t,#0A8A4B)] transition flex items-center h-full"
                   >
                     My Profile
                   </Link>
                 </>
               ) : null}
-              <span className="text-[#0A8A4B] border-b-2 border-[#0A8A4B] h-full flex items-center px-1 font-bold">
+              <span className="text-[color:var(--t,#0A8A4B)] border-b-2 border-[color:var(--t,#0A8A4B)] h-full flex items-center px-1 font-bold">
                 Activate Access
               </span>
             </nav>
@@ -331,7 +332,7 @@ export const ResidentActivationPageContent = memo(
             {/* Who is signed in — the account this code will be attached to. */}
             {user ? (
               <div className="flex items-center gap-2">
-                <div className="flex size-9 items-center justify-center rounded-full bg-[#EAF6F3] text-[#0A8A4B] font-bold text-sm">
+                <div className="flex size-9 items-center justify-center rounded-full bg-[#EAF6F3] text-[color:var(--t,#0A8A4B)] font-bold text-sm">
                   {initialsOf(user.name)}
                 </div>
                 <div className="hidden sm:block text-left">
@@ -343,7 +344,7 @@ export const ResidentActivationPageContent = memo(
               </div>
             ) : sessionChecked ? (
               <Link
-                className="text-xs font-bold text-[#0A8A4B] hover:underline"
+                className="text-xs font-bold text-[color:var(--t,#0A8A4B)] hover:underline"
                 href="/login?next=/resident-activation"
               >
                 Sign in
@@ -398,7 +399,7 @@ export const ResidentActivationPageContent = memo(
                     </p>
                   </div>
                   <Link
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-[#0A8A4B] px-6 text-sm font-bold text-white shadow-md shadow-[#0A8A4B]/10 hover:brightness-105 transition"
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-[color:var(--t,#0A8A4B)] px-6 text-sm font-bold text-white shadow-md shadow-[color:var(--t,#0A8A4B)]/10 hover:brightness-105 transition"
                     href="/resident/dashboard"
                   >
                     Open Dashboard
@@ -412,7 +413,7 @@ export const ResidentActivationPageContent = memo(
                       onClick={() => setActiveTab("code")}
                       className={`pb-3 px-2 border-b-2 transition-all ${
                         activeTab === "code"
-                          ? "border-[#0A8A4B] text-[#0A8A4B]"
+                          ? "border-[color:var(--t,#0A8A4B)] text-[color:var(--t,#0A8A4B)]"
                           : "border-transparent text-slate-400 hover:text-slate-600"
                       }`}
                     >
@@ -422,7 +423,7 @@ export const ResidentActivationPageContent = memo(
                       onClick={() => setActiveTab("qr")}
                       className={`pb-3 px-6 border-b-2 transition-all ${
                         activeTab === "qr"
-                          ? "border-[#0A8A4B] text-[#0A8A4B]"
+                          ? "border-[color:var(--t,#0A8A4B)] text-[color:var(--t,#0A8A4B)]"
                           : "border-transparent text-slate-400 hover:text-slate-600"
                       }`}
                     >
@@ -432,7 +433,7 @@ export const ResidentActivationPageContent = memo(
 
                   {activeTab === "qr" ? (
                     <div className="py-10 text-center space-y-3">
-                      <span className="flex size-14 mx-auto items-center justify-center rounded-full bg-[#0A8A4B]/10 text-[#0A8A4B]">
+                      <span className="flex size-14 mx-auto items-center justify-center rounded-full bg-[color:var(--t,#0A8A4B)]/10 text-[color:var(--t,#0A8A4B)]">
                         <QrCode className="size-8" />
                       </span>
                       <h3 className="text-sm font-bold text-[#0F172A]">
@@ -445,7 +446,7 @@ export const ResidentActivationPageContent = memo(
                       </p>
                       <button
                         onClick={() => setActiveTab("code")}
-                        className="text-xs font-bold text-[#0A8A4B] hover:underline"
+                        className="text-xs font-bold text-[color:var(--t,#0A8A4B)] hover:underline"
                         type="button"
                       >
                         Type the code instead
@@ -461,7 +462,7 @@ export const ResidentActivationPageContent = memo(
                         >
                           Activation code
                         </label>
-                        <div className="relative flex h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-[#0f172a] transition focus-within:border-[#0A8A4B] focus-within:ring-2 focus-within:ring-[#0A8A4B]/10">
+                        <div className="relative flex h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-[#0f172a] transition focus-within:border-[color:var(--t,#0A8A4B)] focus-within:ring-2 focus-within:ring-[color:var(--t,#0A8A4B)]/10">
                           <KeyRound className="mr-2.5 size-4.5 text-slate-400 shrink-0" />
                           <input
                             className="h-full w-full bg-transparent text-sm font-bold outline-none placeholder:text-slate-300 tracking-wider"
@@ -496,10 +497,10 @@ export const ResidentActivationPageContent = memo(
                                 </h4>
                                 {target.verified ? (
                                   <>
-                                    <span className="flex items-center justify-center size-3.5 bg-[#0A8A4B] text-white rounded-full">
+                                    <span className="flex items-center justify-center size-3.5 bg-[color:var(--t,#0A8A4B)] text-white rounded-full">
                                       <Check className="size-2.5 stroke-[3]" />
                                     </span>
-                                    <span className="text-[10px] font-semibold text-[#0A8A4B]">
+                                    <span className="text-[10px] font-semibold text-[color:var(--t,#0A8A4B)]">
                                       Verified
                                     </span>
                                   </>
@@ -540,7 +541,7 @@ export const ResidentActivationPageContent = memo(
                         </label>
                         {user ? (
                           <div className="flex items-center gap-4 p-4 rounded-2xl border border-slate-100 bg-slate-50/50">
-                            <div className="flex size-12 items-center justify-center rounded-full bg-[#EAF6F3] text-[#0A8A4B] font-bold text-base shrink-0">
+                            <div className="flex size-12 items-center justify-center rounded-full bg-[#EAF6F3] text-[color:var(--t,#0A8A4B)] font-bold text-base shrink-0">
                               {initialsOf(user.name)}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 flex-1 min-w-0">
@@ -569,7 +570,7 @@ export const ResidentActivationPageContent = memo(
                                 A code is attached to the account you are signed in
                                 with.{" "}
                                 <Link
-                                  className="font-bold text-[#0A8A4B] hover:underline"
+                                  className="font-bold text-[color:var(--t,#0A8A4B)] hover:underline"
                                   href="/login?next=/resident-activation"
                                 >
                                   Sign in first
@@ -583,7 +584,7 @@ export const ResidentActivationPageContent = memo(
                         )}
                       </div>
 
-                      <SubmitButton className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0A8A4B] text-sm font-bold text-white transition hover:brightness-105 active:scale-[0.99] shadow-md shadow-[#0A8A4B]/10 disabled:cursor-not-allowed disabled:opacity-50">
+                      <SubmitButton className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--t,#0A8A4B)] text-sm font-bold text-white transition hover:brightness-105 active:scale-[0.99] shadow-md shadow-[color:var(--t,#0A8A4B)]/10 disabled:cursor-not-allowed disabled:opacity-50">
                         Activate Access
                       </SubmitButton>
                     </BusyForm>
@@ -643,7 +644,7 @@ export const ResidentActivationPageContent = memo(
 
               {/* Privacy & Security rules */}
               <div className="pt-4 border-t border-slate-100 flex items-start gap-3 select-none">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-[#0A8A4B]/10 text-[#0A8A4B] shrink-0">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--t,#0A8A4B)]/10 text-[color:var(--t,#0A8A4B)] shrink-0">
                   <LockKeyhole className="size-4" />
                 </span>
                 <div>
@@ -664,7 +665,7 @@ export const ResidentActivationPageContent = memo(
         {/* Footer */}
         <footer className="text-center text-[10px] text-slate-400 font-semibold border-t border-slate-100 py-4 flex items-center justify-center gap-3 bg-white mt-8 select-none">
           <span>
-            &copy; 2026 <SiteName /> Platform. All rights reserved.
+            {client ? <PlatformCredit className="text-[10px]" /> : <>&copy; 2026 <SiteName /> Platform. All rights reserved.</>}
           </span>
           <span className="text-slate-200">|</span>
           <span className="flex items-center gap-1">

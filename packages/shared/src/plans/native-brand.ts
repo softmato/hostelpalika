@@ -15,6 +15,20 @@ export type NativePrice = { annual: number; halfYearly: number; monthly: number;
 
 export const DEFAULT_NATIVE_PRICE: NativePrice = { annual: 100_000, halfYearly: 55_000, monthly: 10_000, setup: 35_000 };
 
+/** `planId` on Native Branding's bills: they buy no plan. */
+export const NATIVE_PLAN_ID = "native-branding";
+/** Days before the end that the next bill is raised. */
+export const NATIVE_RAISE_AHEAD_DAYS = 7;
+
+/** Native Branding's bills. They sit beside the plan's and never block, renew or lapse it. */
+export const NATIVE_BILL_KINDS = ["NATIVE_SETUP", "NATIVE"] as const;
+/** Every bill that is not about the hostel's plan. An add-on's is: it is paid with the plan. */
+export const NOT_PLAN_BILL_KINDS = ["SETUP_FEE", ...NATIVE_BILL_KINDS] as const;
+
+export function isNativeBill(kind: string | null | undefined) {
+  return kind === "NATIVE_SETUP" || kind === "NATIVE";
+}
+
 export type NativeStage = "LIVE" | "PREVIEW" | "SETUP";
 export type NativeState = "ENDED" | "GRACE" | "LIVE" | "OFF" | "PREVIEW" | "SETUP";
 
@@ -68,4 +82,16 @@ export function nativeNextPeriod(end: Date | null, paidAt: Date, months: number)
   const start = end && paidAt <= hostelDayEnd(end, NATIVE_GRACE_DAYS) ? after(end) : paidAt;
 
   return { end: bsMonthsEnd(start, months), start };
+}
+
+/**
+ * Which notice a day calls for: 7, 3 and 1 days before the end, then every day of grace
+ * (negative). A day the job missed is caught up on its next run. Null: no notice.
+ */
+export function nativeNotice(daysToEnd: number) {
+  if (daysToEnd > NATIVE_RAISE_AHEAD_DAYS || daysToEnd < -NATIVE_GRACE_DAYS) return null;
+  if (daysToEnd > 3) return 7;
+  if (daysToEnd > 1) return 3;
+
+  return daysToEnd >= 0 ? 1 : daysToEnd;
 }

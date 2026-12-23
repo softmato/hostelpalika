@@ -15,6 +15,7 @@ import { MOTION } from "@/constants/motion";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useSystemInsets } from "@/hooks/use-system-insets";
 import type { NightChip } from "@/lib/admin-home";
+import { CLIENT } from "@/lib/client-brand";
 
 /**
  * The pieces more than one admin screen draws.
@@ -632,7 +633,7 @@ export function PortalBrandHeader({
 
         {actions}
 
-        {onHostelPage ? (
+        {onHostelPage && !CLIENT ? (
           <IconButton label={hostelPageLabel} name="eye" onPress={onHostelPage} />
         ) : null}
 

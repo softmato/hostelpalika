@@ -8,6 +8,7 @@
  */
 
 import type { RoleAccentKey } from "@/constants/theme";
+import { CLIENT } from "@/lib/client-brand";
 
 export const ROLE = {
   COOK: "COOK",
@@ -81,8 +82,8 @@ export type AccountShape = {
  * form instead of their dashboard.
  */
 export function resolveHome(account: AccountShape | null): HomeRoute {
-  if (!account) {
-    return "/(browse)";
+  if (!account || (CLIENT && !PORTAL_ROLES.has(account.role))) {
+    return SIGNED_OUT_HOME;
   }
 
   switch (account.role) {
@@ -113,6 +114,12 @@ export function resolveHome(account: AccountShape | null): HomeRoute {
       return "/(browse)";
   }
 }
+
+/** The five portals of a hostel, which are all a client's app has. */
+const PORTAL_ROLES: ReadonlySet<string> = new Set([ROLE.COOK, ROLE.GUARDIAN, ROLE.HOSTEL_ADMIN, ROLE.RESIDENT, ROLE.WARDEN]);
+
+/** Where nobody is signed in: the public Home. A client's app has none, so its sign-in. */
+export const SIGNED_OUT_HOME: HomeRoute = CLIENT ? "/(auth)/login" : "/(browse)";
 
 /** The homes as the root stack names them: `(browse)`, `(admin)`, `activate`… */
 const HOME_NAMES: ReadonlySet<string> = new Set([

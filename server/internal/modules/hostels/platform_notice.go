@@ -144,7 +144,7 @@ func (p *Platform) notice(c *gin.Context) {
 			}
 			m := email.PlatformNotice(text, p.SiteURL+"/hostel-admin", name, r.owner.Name, title)
 			mailable = append(mailable, r)
-			msgs = append(msgs, email.Message{Category: m.Category, To: []string{r.owner.Email}, Subject: m.Subject, HTML: m.HTML})
+			msgs = append(msgs, email.Message{HostelID: r.id, Ours: true, Category: m.Category, To: []string{r.owner.Email}, Subject: m.Subject, HTML: m.HTML})
 		}
 		for i, sent := range p.Mail.SendBatch(c, msgs) {
 			mailable[i].emailed = sent.Sent

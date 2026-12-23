@@ -19,6 +19,7 @@ import { Sheet, SheetRow } from "@/components/ui/sheet";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { WalletMark } from "@/components/ui/wallet-mark";
+import { APP_NAME } from "@/constants/branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { readApiError } from "@/lib/api-contract";
 import { openBankApp } from "@/lib/bank-apps";
@@ -199,7 +200,7 @@ export default function CheckoutStatusScreen() {
         fileName: `fonepay-qr-${status?.reference ?? "payment"}.png`,
         mimeType: "image/png",
         sourceUri: uri,
-        subfolder: "HostelPalika",
+        subfolder: APP_NAME,
       });
 
       if (saved) {

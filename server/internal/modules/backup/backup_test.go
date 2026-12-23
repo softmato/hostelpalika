@@ -25,7 +25,7 @@ import (
 func TestDriveState(t *testing.T) {
 	now := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
 	h := &Handler{JWTSecret: "s", Now: func() time.Time { return now }}
-	v, err := h.signState(oauthState{now.Add(stateTTL).UnixMilli(), "app", "h", "u", ""})
+	v, err := h.signState(oauthState{now.Add(stateTTL).UnixMilli(), "app", "h", "u", "", ""})
 	if err != nil {
 		t.Fatal(err)
 	}

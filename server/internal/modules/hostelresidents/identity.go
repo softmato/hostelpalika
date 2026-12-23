@@ -25,6 +25,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/idcard"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/qr"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
@@ -107,8 +108,8 @@ func (s *Service) mintCard(ctx context.Context, user bson.ObjectID) (string, err
 	return "", identityErr("Could not allocate a resident ID. Please try again.", "RESIDENT_ID_ALLOCATION_FAILED", http.StatusInternalServerError)
 }
 
-func (s *Service) shareURL(card string) string {
-	return s.SiteURL + "/resident-id/" + url.PathEscape(card)
+func (s *Service) shareURL(ctx context.Context, card string) string {
+	return nativebrand.Origin(ctx, s.SiteURL) + "/resident-id/" + url.PathEscape(card)
 }
 
 func isoOrNil(t *time.Time) any {
@@ -135,7 +136,7 @@ func (s *Service) Identity(ctx context.Context, user bson.ObjectID) (ordered.Map
 	id := ordered.Map{{Key: "accountEmail", Value: u.Email}, {Key: "accountName", Value: u.Name}, {Key: "cardRole", Value: role}, {Key: "cardType", Value: kind}}
 	var card, share any
 	if c := u.card(); c != "" {
-		card, share = c, s.shareURL(c)
+		card, share = c, s.shareURL(ctx, c)
 	}
 	if rec == nil {
 		id = append(id, ordered.Map{{Key: "hasPhoto", Value: false}, {Key: "hasProfile", Value: false}, {Key: "lastSharedAt", Value: nil}, {Key: "photoUpdatedAt", Value: nil},
@@ -655,7 +656,7 @@ func (s *Service) SendIDCard(ctx context.Context, user bson.ObjectID, cardType s
 			break
 		}
 	}
-	if u, err := url.Parse(s.SiteURL); err == nil {
+	if u, err := url.Parse(nativebrand.Origin(ctx, s.SiteURL)); err == nil {
 		d.SiteLabel = u.Host
 	}
 	d.Photo = readAll(s.OwnPhoto(ctx, user))
@@ -675,7 +676,7 @@ func (s *Service) SendIDCard(ctx context.Context, user bson.ObjectID, cardType s
 		att = append(att, email.Attachment{Content: back, Filename: slug + "-card-back.png"})
 	}
 	c := email.IDCardIssued(cardLabels[cardType], d.FullName, card, siteName)
-	if r := s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{recipient}, Subject: c.Subject, HTML: c.HTML, Attachments: att}); !r.Sent && r.Reason != "" {
+	if r := s.Mail.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: c.Category, To: []string{recipient}, Subject: c.Subject, HTML: c.HTML, Attachments: att}); !r.Sent && r.Reason != "" {
 		fail(errors.New(r.Reason))
 	}
 }

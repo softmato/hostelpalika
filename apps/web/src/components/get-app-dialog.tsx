@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useClientBrand } from "@/components/site-config-provider";
 import { cn } from "@/lib/utils";
 
 type Platform = "desktop" | "android" | "ios";
@@ -42,7 +43,8 @@ const TAB_LABELS: Record<Platform, string> = { android: "Android", desktop: "Des
  * Android points at `/get-app`, which opens the Play listing — a stable link,
  * so a printed QR survives the listing or APK changing. iPhone
  * points at the installable web app with `?install`, whose sheet walks through
- * Add to Home Screen until the App Store build exists.
+ * Add to Home Screen until the App Store build exists. On a client's own address
+ * (docs/NATIVE_BRANDING.md §6) it is their name, their icon and their links.
  */
 export function GetAppDialog({
   className,
@@ -60,7 +62,9 @@ export function GetAppDialog({
   const [qr, setQr] = useState({ data: "", url: "" });
   // Always the production site: a QR scanned off a dev or preview build must
   // still land on the real one.
-  const link = `${PLATFORM_SITE_URL}${platform === "android" ? "/get-app" : "/app?install"}`;
+  const client = useClientBrand();
+  const link = `${client ? location.origin : PLATFORM_SITE_URL}${platform === "android" ? "/get-app" : "/app?install"}`;
+  const appName = client?.name ?? PLATFORM_NAME;
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -141,7 +145,7 @@ export function GetAppDialog({
             {platform === "desktop"
               ? "Opens in its own window with a shortcut on this computer — no browser tabs."
               : platform === "android"
-              ? `Opens ${PLATFORM_NAME} on Google Play on the phone that scans it.`
+              ? `Opens ${appName}${client && !client.androidUrl ? "" : " on Google Play"} on the phone that scans it.`
               : "Opens the website; tap Share → Add to Home Screen to install it. The iPhone app is coming soon."}
           </DialogDescription>
         </DialogHeader>
@@ -153,9 +157,9 @@ export function GetAppDialog({
             {/* The shortcut as it will sit on the desktop: icon, name beneath. */}
             <div className="mx-auto flex h-60 w-full items-center justify-center rounded-xl border border-border bg-white">
               <div className="flex w-28 flex-col items-center gap-2 rounded-lg p-2 text-center">
-                <Image alt="" className="size-20 rounded-2xl" height={80} priority src="/icon.png" width={80} />
+                <Image alt="" className="size-20 rounded-2xl" height={80} priority src="/icon.png" unoptimized={Boolean(client)} width={80} />
                 <span className="text-[13px] font-semibold leading-tight text-neutral-900">
-                  {PLATFORM_NAME}
+                  {appName}
                 </span>
               </div>
             </div>

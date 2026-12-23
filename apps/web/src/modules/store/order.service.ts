@@ -760,6 +760,8 @@ export async function notifyOrderPlaced(order: OrderRecord) {
 
     const buyerEmail = recipients.buyerEmail
       ? sendEmail({
+          hostelId: String(order.hostelId),
+          ours: true,
           to: recipients.buyerEmail,
           ...storeOrderPlacedBuyerEmail({
             address: order.delivery.addressLine,
@@ -780,6 +782,7 @@ export async function notifyOrderPlaced(order: OrderRecord) {
       : Promise.resolve();
     const platformEmail = recipients.platformEmails.length
       ? sendEmail({
+          ours: true,
           to: recipients.platformEmails,
           ...storeOrderReceivedPlatformEmail({
             address: order.delivery.addressLine,
@@ -833,7 +836,7 @@ export async function notifyOrderStatusEmail(order: OrderRecord) {
       total: order.total,
     });
 
-    await sendEmail({ to: recipients.buyerEmail, ...email });
+    await sendEmail({ hostelId: String(order.hostelId), ours: true, to: recipients.buyerEmail, ...email });
   } catch {
     // Status changes are durable even when Resend or a template lookup is down.
   }

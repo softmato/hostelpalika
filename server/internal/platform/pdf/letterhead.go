@@ -23,6 +23,7 @@ type Letterhead struct {
 	Deep     RGB
 	Soft     RGB
 	Branded  bool
+	Site     string // where its receipts are checked, when the hostel has its own address
 	Initials string
 }
 

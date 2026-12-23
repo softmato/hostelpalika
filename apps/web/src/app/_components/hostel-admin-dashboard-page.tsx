@@ -30,6 +30,7 @@ import { HostelBranchesCard } from "@/app/_components/hostel-branches-card";
 import { HostelFreeMonthCard } from "@/app/_components/hostel-free-month-card";
 import { HostelKycBanner } from "@/app/_components/hostel-admin-kyc-page";
 import { currency } from "@/app/_components/shared-ui";
+import { useClientBrand } from "@/components/site-config-provider";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { TrendPoint } from "@/components/monthly-trend-chart";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -348,11 +349,14 @@ export const HostelAdminDashboardPageContent = memo(
     const statementNudge = reportResource.data?.statementNudge ?? null;
     const message = reportResource.message;
     const loading = reportResource.state === "loading";
+    // The public page is on HostelPalika's directory, not on a client's own address.
+    const client = useClientBrand();
 
     const hostel = profileResource.data?.hostel ?? null;
     // The public page only serves published + verified hostels, so previewing
     // anything else would just 404 the admin.
     const publicHref =
+      !client &&
       hostel &&
       hostel.status === "PUBLISHED" &&
       hostel.verificationStatus === "VERIFIED" &&

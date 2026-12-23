@@ -406,7 +406,7 @@ func (a *Admin) mailCredentials(ctx context.Context, hostel bson.ObjectID, cookN
 	}
 	mail := email.CookCredentials(cookName, creds.Email, creds.TemporaryPassword, hostelName, a.AppURL("/login"), rotated)
 	for _, contact := range contacts {
-		a.Mail.Notify(ctx, email.Notification{Action: action, HTML: mail.HTML, Subject: mail.Subject, To: contact.Email, Category: mail.Category})
+		a.Mail.Notify(ctx, email.Notification{HostelID: hostel.Hex(), Action: action, HTML: mail.HTML, Subject: mail.Subject, To: contact.Email, Category: mail.Category})
 	}
 }
 
@@ -717,7 +717,7 @@ func (a *Admin) addCook(c *gin.Context) {
 		return
 	}
 	mail := email.CookInvitation(a.AppURL("/cook-invite?token="+token), name, inviteDays, facts.Name)
-	a.Mail.Notify(c, email.Notification{Action: "cook_invitation", HTML: mail.HTML, Subject: mail.Subject, To: login, Category: mail.Category})
+	a.Mail.Notify(c, email.Notification{HostelID: hostelID.Hex(), Action: "cook_invitation", HTML: mail.HTML, Subject: mail.Subject, To: login, Category: mail.Category})
 	httpx.OK(c, ordered.Map{{Key: "cook", Value: serializeCook(&row, false)}}, "Invitation sent")
 }
 
@@ -1172,7 +1172,7 @@ func (a *Admin) setPortal(c *gin.Context) {
 	mail := email.CookPortalEnabled(name, creds.Email, creds.TemporaryPassword, facts.Name, a.AppURL("/login"))
 	if contacts, err := residents.HostelAdminContacts(c, a.DB, hostelID); err == nil {
 		for _, contact := range contacts {
-			a.Mail.Notify(c, email.Notification{Action: "cook_portal_enabled", HTML: mail.HTML, Subject: mail.Subject, To: contact.Email, Category: mail.Category})
+			a.Mail.Notify(c, email.Notification{HostelID: hostelID.Hex(), Action: "cook_portal_enabled", HTML: mail.HTML, Subject: mail.Subject, To: contact.Email, Category: mail.Category})
 		}
 	}
 	row, err := a.readPortal(c, hostelID)

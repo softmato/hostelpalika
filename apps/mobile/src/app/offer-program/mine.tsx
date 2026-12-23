@@ -23,6 +23,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
+import { CLIENT } from "@/lib/client-brand";
 import { downloadToDevice } from "@/lib/documents";
 import {
   receiptPdfUrl,
@@ -41,6 +42,7 @@ import {
   type OfferPerk,
   perkTerms,
   type ResidentOfferProgram,
+  perkFrom,
 } from "@/lib/offer-program-api";
 import { residentQuery } from "@/lib/resident-queries";
 import { toastError } from "@/lib/toast";
@@ -242,14 +244,14 @@ export default function OfferProgramScreen() {
           <View className="gap-3 pb-2">
             <Text variant="label">{perkTerms(perk)}</Text>
             <Text variant="caption">
-              {[`From ${perk.partner}`, perk.giftValue ? `worth ${formatMoney(perk.giftValue)}` : null]
+              {[perkFrom(perk), perk.giftValue ? `worth ${formatMoney(perk.giftValue)}` : null]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
             {perk.description ? <Text>{perk.description}</Text> : null}
             <Text variant="caption">
               Pay every bill with its reference code. At the end of each quarter
-              HostelPalika gives perks to residents with certified receipts.
+              {CLIENT ? "Perks are for residents with certified receipts." : "HostelPalika gives perks to residents with certified receipts."}
             </Text>
           </View>
         ) : null}

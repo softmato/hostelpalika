@@ -225,6 +225,7 @@ export async function inviteGuardian(
   });
 
   await sendNotificationEmail({
+    hostelId: resident.hostelId,
     action: "guardian_invitation",
     category: email.category, html: email.html,
     subject: email.subject,

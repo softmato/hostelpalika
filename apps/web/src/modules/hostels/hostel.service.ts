@@ -89,6 +89,7 @@ import {
   onRegistrationSubmitted,
 } from "@/modules/hostels/hostel-registration.events";
 import { planPayLink } from "@/modules/billing/plan-pay-link";
+import { endNativeBranding } from "@/modules/native-brand/native-brand.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import {
   compareListingTier,
@@ -932,6 +933,8 @@ async function notifyHostelOwner(
   }
 
   const delivery = await sendEmail({
+    hostelId: String(hostelId),
+    ours: true,
     to: ownerInfo.owner.email,
     ...buildEmail({ hostelName: ownerInfo.hostelName, owner: ownerInfo.owner }),
   });
@@ -1333,6 +1336,7 @@ export async function registerPublicHostelApplication(
   });
 
   await onRegistrationSubmitted({
+    hostelId: hostel._id,
     hostelName: input.name,
     ownerEmail: applicant.email,
     ownerName: input.applicant.name,
@@ -1777,6 +1781,7 @@ async function fileTeamRegistration(
   });
 
   await onRegisteredByTeam({
+    hostelId: hostel._id,
     agentName: agent.name,
     amountPaid: prepayment?.paid ? (prepayment.chargeAmount ?? prepayment.amount) : input.payment.amount,
     dueBy: state?.subscription.dueBy ? new Date(state.subscription.dueBy) : null,
@@ -2131,7 +2136,7 @@ export async function updateHostelOwnerEmail(
     to: email,
   });
 
-  const notification = await mailOwnerEmailChange(hostel.name, previous, email, owner._id, null);
+  const notification = await mailOwnerEmailChange(String(hostel._id), hostel.name, previous, email, owner._id, null);
 
   return { changed: true, email, notification, ownerId: owner._id.toString() };
 }
@@ -2147,6 +2152,7 @@ export async function updateHostelOwnerEmail(
  * `rotated` is the one an upgrade just set.
  */
 async function mailOwnerEmailChange(
+  hostelId: string,
   hostelName: string,
   previousEmail: string,
   newEmail: string,
@@ -2163,11 +2169,13 @@ async function mailOwnerEmailChange(
   const common = { hostelName, loginUrl: appLoginUrl(), newEmail, previousEmail };
   const [sent] = await Promise.all([
     sendEmail({
+      hostelId,
+      ours: true,
       to: newEmail,
       ...ownerEmailChangedEmail({ ...common, google, recipient: "new", temporaryPassword }),
     }),
     previousEmail
-      ? sendEmail({ to: previousEmail, ...ownerEmailChangedEmail({ ...common, recipient: "previous" }) })
+      ? sendEmail({ hostelId, ours: true, to: previousEmail, ...ownerEmailChangedEmail({ ...common, recipient: "previous" }) })
       : null,
   ]);
 
@@ -2286,6 +2294,7 @@ async function handOwnershipToExistingAccount(
   });
 
   const notification = await mailOwnerEmailChange(
+    String(hostels[0]!._id),
     hostelName,
     previous?.email ?? "",
     email,
@@ -2340,6 +2349,8 @@ export async function sendHostelOwnerInvite(hostelId: string, principal: ApiPrin
   }
 
   const result = await sendEmail({
+    hostelId: String(hostel._id),
+    ours: true,
     to: owner.email,
     ...hostelApprovedEmail({
       credentials: { email: owner.email, temporaryPassword: signIn.temporaryPassword },
@@ -2616,6 +2627,7 @@ export async function approvePlatformHostel(hostelId: string, principal: ApiPrin
       : await issueTemporaryPasswordIfMissing(ownerInfo.owner.id);
 
     await onHostelVerified({
+      hostelId,
       credentials: signIn?.temporaryPassword
         ? { email: ownerInfo.owner.email, temporaryPassword: signIn.temporaryPassword }
         : null,
@@ -2697,6 +2709,8 @@ async function completeKycApproval(hostelId: Types.ObjectId, actorId: string) {
   });
 
   const delivery = await sendEmail({
+    hostelId: String(hostelId),
+    ours: true,
     to: ownerInfo.owner.email,
     ...(agreement ? { attachments: [agreement.attachment] } : {}),
     ...hostelKycApprovedEmail({
@@ -2850,6 +2864,8 @@ export async function grantHostelOwnerAccess(hostelId: string, actorId: string |
   );
 
   await sendEmail({
+    hostelId: String(objectId),
+    ours: true,
     to: ownerInfo.owner.email,
     ...hostelApprovedEmail({
       hostelName: ownerInfo.hostelName,
@@ -2987,6 +3003,8 @@ export async function rejectPlatformHostel(
 
   if (ownerInfo) {
     await sendEmail({
+      hostelId: String(objectId),
+      ours: true,
       to: ownerInfo.owner.email,
       ...hostelRejectedEmail({
         hostelName: ownerInfo.hostelName,
@@ -3424,6 +3442,8 @@ export async function archivePlatformHostel(
       404,
     );
   }
+
+  await endNativeBranding(objectId, now);
 
   const sessionsRevoked = await revokeSessionsForArchivedHostel(objectId, keepSignedIn);
 

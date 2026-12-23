@@ -11,6 +11,8 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 // Collection is NativeBrandModel's; packages/db/src/models/NativeBrand.ts describes the row.
@@ -27,7 +29,8 @@ type Row struct {
 		Start *time.Time `bson:"start"`
 		End   *time.Time `bson:"end"`
 	} `bson:"period"`
-	OffAt *time.Time `bson:"offAt"`
+	OffAt *time.Time        `bson:"offAt"`
+	Price plans.NativePrice `bson:"price"` // what this client agreed
 	Brand struct {
 		Color        string         `bson:"color"`
 		IconURL      string         `bson:"iconUrl"`
@@ -41,6 +44,7 @@ type Row struct {
 	Web struct {
 		Host string `bson:"host"`
 	} `bson:"web"`
+	Mail    Mail `bson:"mail"`
 	Android struct {
 		Package  string `bson:"package"`
 		StoreURL string `bson:"storeUrl"`
@@ -50,6 +54,23 @@ type Row struct {
 		StoreURL string `bson:"storeUrl"`
 	} `bson:"ios"`
 	Testers []bson.ObjectID `bson:"testers"`
+}
+
+// Mail is the domain this client's mail is sent from, and how far it is in Resend.
+type Mail struct {
+	Domain   string       `bson:"domain"`
+	ResendID string       `bson:"resendId"`
+	Status   string       `bson:"status"` // PENDING, ACTIVE, or BROKEN: it was active and stopped passing
+	Records  []MailRecord `bson:"records"`
+}
+
+// MailRecord is a DNS record the client copies, named as Resend names it.
+type MailRecord struct {
+	Name     string `bson:"name" json:"name"`
+	OK       bool   `bson:"ok" json:"ok"`
+	Priority int    `bson:"priority" json:"priority"`
+	Type     string `bson:"type" json:"type"`
+	Value    string `bson:"value" json:"value"`
 }
 
 // Status is StatusOf for this row. Safe on nil: no row is Setup, which shows nothing.
@@ -92,6 +113,9 @@ type Store struct {
 	mu   sync.Mutex
 	at   time.Time
 	rows []*Row
+	err  error // the first read has not worked yet
+
+	families sync.Map // main hostel → family
 }
 
 var stores sync.Map // *mongo.Database → *Store
@@ -106,6 +130,7 @@ func For(db *mongo.Database) *Store {
 func (s *Store) Forget() {
 	s.mu.Lock()
 	s.at = time.Time{}
+	s.families.Clear()
 	s.mu.Unlock()
 }
 
@@ -115,7 +140,7 @@ func (s *Store) All(ctx context.Context) ([]*Row, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.at.IsZero() && time.Since(s.at) < s.TTL {
-		return s.rows, nil
+		return s.rows, s.err
 	}
 	// Not the caller's: a browser that hangs up must not fail everyone waiting here.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -127,13 +152,15 @@ func (s *Store) All(ctx context.Context) ([]*Row, error) {
 	}
 	if err != nil {
 		if s.rows == nil {
+			// Tried again in two seconds, not by each waiting request in its turn.
+			s.at, s.err = time.Now().Add(2*time.Second-s.TTL), err
 			return nil, err
 		}
 		slog.WarnContext(ctx, "native brands: kept the last good read", "err", err)
 		s.at = time.Now()
 		return s.rows, nil
 	}
-	s.rows, s.at = rows, time.Now()
+	s.rows, s.at, s.err = rows, time.Now(), nil
 	return rows, nil
 }
 

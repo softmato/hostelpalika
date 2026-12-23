@@ -433,7 +433,7 @@ func (e *Engine) emailEscalations(ctx context.Context, hostel bson.ObjectID, hos
 	}
 	c := email.UnpaidFees(hostelName, e.AppURL("/hostel-admin/payments"), MaxChases, lines)
 	for _, a := range admins {
-		e.Mail.Notify(ctx, email.Notification{Action: "payment_escalated", Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: a.Email, Topic: "PAYMENT_SUMMARY"})
+		e.Mail.Notify(ctx, email.Notification{HostelID: hostel.Hex(), Action: "payment_escalated", Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: a.Email, Topic: "PAYMENT_SUMMARY"})
 	}
 }
 
@@ -569,7 +569,7 @@ func (e *Engine) paymentDigest(ctx context.Context, now time.Time) (int, error) 
 			}
 			c := email.PaymentSummary(name, e.AppURL("/hostel-admin/payments"), by[h].received, by[h].waiting)
 			for _, a := range admins {
-				e.Mail.Notify(ctx, email.Notification{Action: "payment_digest", Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: a.Email, Topic: "PAYMENT_SUMMARY"})
+				e.Mail.Notify(ctx, email.Notification{HostelID: h.Hex(), Action: "payment_digest", Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: a.Email, Topic: "PAYMENT_SUMMARY"})
 			}
 			mu.Lock()
 			hostels++

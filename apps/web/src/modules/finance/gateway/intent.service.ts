@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
+import { originHere } from "@/modules/native-brand/links";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { notifyClaimReviewed, notifyOnlinePayment } from "@/modules/finance/finance-notify";
@@ -235,17 +236,19 @@ export async function createPaymentIntent(
     })) + 1;
   const reference = `${invoice.referenceCode}-${attempt}`;
   const base = siteUrl();
+  // Back to the page they paid from; the provider reports to our own address.
+  const back = await originHere(base);
 
   const intent = await adapter.createIntent({
     amount,
     attempt,
     callbackUrl: `${base}/api/v1/webhooks/${provider.toLowerCase()}`,
     credentials,
-    failureUrl: `${base}/resident/payments/checkout/${reference}?outcome=failed`,
+    failureUrl: `${back}/resident/payments/checkout/${reference}?outcome=failed`,
     invoiceId: invoice._id.toString(),
     reference,
     referenceCode: invoice.referenceCode,
-    returnUrl: `${base}/resident/payments/checkout/${reference}`,
+    returnUrl: `${back}/resident/payments/checkout/${reference}`,
   });
 
   const expiresAt = intent.expiresAt ?? new Date(Date.now() + DEFAULT_INTENT_TTL_MS);

@@ -481,9 +481,12 @@ func (s *Service) resolveInvoice(ctx context.Context, number string, hostelIDs [
 		if lines == nil {
 			lines = []plans.BillLine{{Amount: inv.Amount, Description: inv.PlanName + " — " + label}}
 		}
-		// An add-on's bill sells no plan, so it prints no plan block.
+		if inv.Kind == plans.KindNativeSetup {
+			lines[0].Description = inv.PlanName
+		}
+		// An add-on's bill or Native Branding's sells no plan, so it prints no plan block.
 		presentation := buildPresentation("", label, inv.CycleMonths, plans.GetPlan(catalog, inv.PlanID), inv.PlanName)
-		if inv.Kind == "ADDON" {
+		if inv.Kind == "ADDON" || plans.IsNativeBill(inv.Kind) {
 			presentation = nil
 		}
 		return invoicePrint{inv: &inv, amountPaid: paid, number: documentNumber, issuer: issuer, lines: lines, presentation: presentation}.render()

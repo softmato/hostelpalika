@@ -7,10 +7,15 @@ import {
   readAccessTokenCookie,
   readRefreshTokenCookieValue,
 } from "@/lib/auth-cookies";
+import { BRAND_HOST_HEADER, CLIENT_BRAND_COOKIE, clientHost, UNNAMED_BRAND } from "@/lib/client-brand";
+import { brandAt } from "@/lib/client-brand-server";
 import { apiBase } from "@/lib/server-api";
 import { isAuthBypassEnabled } from "@/lib/auth-bypass";
+import { hostelShades, hostelTheme } from "@hostel/shared/brand/themes";
 import { isPinUnlocked } from "@/lib/lock-pin-cookie";
 import {
+  isClientPage,
+  isClientScreen,
   isHostelWorkspacePath,
   isPortalFrontDoor,
   landingPathForRole,
@@ -19,6 +24,7 @@ import {
   protectedRouteRuleForPath,
 } from "@/lib/route-access";
 import { Role } from "@/lib/roles";
+import { siteUrl } from "@/lib/site";
 
 function accessSecret() {
   const secret = process.env.JWT_ACCESS_SECRET;
@@ -76,13 +82,125 @@ function workspaceOfReferer(request: NextRequest) {
   }
 }
 
+/** On to the page. On a client's address a screen a link opens is that client's twin of it. */
+function proceed(request: NextRequest, headers?: Headers) {
+  const host = clientHost(request.headers);
+  if (host) {
+    // Where `/api` goes on to Go from here, Go has to hear whose address it was. Caddy says it on the VPS.
+    headers = new Headers(headers ?? request.headers);
+    headers.set(BRAND_HOST_HEADER, host);
+  }
+  const init = headers && { request: { headers } };
+  if (!host || !isClientScreen(request.nextUrl.pathname)) return NextResponse.next(init);
+
+  const twin = request.nextUrl.clone();
+  twin.pathname = `/client${twin.pathname}`;
+
+  return NextResponse.rewrite(twin, init);
+}
+
 export async function proxy(request: NextRequest) {
+  const host = clientHost(request.headers);
+
+  return host ? onClientAddress(request, host) : onOurAddress(request);
+}
+
+/** The files by which a browser or a Home Screen names an app, made for the client (`app/client`). */
+const CLIENT_FILES: Record<string, string> = {
+  "/apple-icon.png": "/client/brand-icon/180",
+  "/favicon.ico": "/client/brand-icon/48",
+  "/icon.png": "/client/brand-icon/192",
+  "/manifest.webmanifest": "/client/manifest",
+  "/notification-icon.png": "/client/brand-icon/192",
+  "/pwa-icon-192.png": "/client/brand-icon/192",
+  "/pwa-icon-512.png": "/client/brand-icon/512",
+  "/pwa-icon-maskable-512.png": "/client/brand-icon/512-maskable",
+};
+
+function clientFile({ method, nextUrl: { pathname } }: NextRequest) {
+  // Any screen of the phone web app is its one page. A receipt shared to it is a POST, and not for here.
+  const appScreen = /^\/app(\/|$)/.test(pathname) && !/\.[a-z0-9]+$/i.test(pathname);
+  if (method === "GET" && (appScreen || pathname === "/app/index.html")) return "/client/app-shell";
+
+  return CLIENT_FILES[pathname];
+}
+
+/**
+ * The same page on our site. Somebody signed in here goes by way of `/arrive`, which fetches
+ * their session (docs/NATIVE_BRANDING.md G4); the phone web app keeps its own where only its
+ * page can see it, so it always does.
+ */
+function wayBack({ cookies, nextUrl: { pathname, search } }: NextRequest, host: string) {
+  const app = /^\/app(\/|$)/.test(pathname);
+  const file = /\.[a-z0-9]+$/i.test(pathname);
+  if (file || !(app || hasSessionCookie(cookies))) return `${pathname}${search}`;
+
+  return `/arrive?${new URLSearchParams({ ...(app ? { app: "1" } : {}), from: host, next: `${pathname}${search}` })}`;
+}
+
+/**
+ * A client's own address (docs/NATIVE_BRANDING.md §6). Whose it is and whether it is on is
+ * the API's to say, so our switch works here however the client's DNS is set.
+ */
+async function onClientAddress(request: NextRequest, host: string) {
+  const { pathname } = request.nextUrl;
+  const answer = await brandAt(host, request.headers.get("cookie")).catch(() => undefined);
+
+  if (answer === undefined) {
+    return new NextResponse("This page could not be opened just now. Please reload to try again.", {
+      status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" },
+    });
+  }
+  if (!answer) {
+    const message = "No hostel portal at this address.";
+
+    return pathname.startsWith("/api/")
+      ? NextResponse.json({ success: false, message, errorCode: "BRAND_NOT_FOUND" }, { status: 404 })
+      : new NextResponse(message, { status: 404 });
+  }
+
+  // Off: the same page on our site, so a link in an old mail still works. An open tab may finish what it is doing.
+  // `/leave` stays: our site sends people back through it, to bring their session along.
+  if (!pathname.startsWith("/api/") && pathname !== "/leave" && (answer.state === "OFF" || answer.state === "ENDED")) {
+    return NextResponse.redirect(`${siteUrl()}${wayBack(request, host)}`);
+  }
+
+  const theirs = clientFile(request);
+  let response: NextResponse;
+  if (theirs) {
+    response = NextResponse.rewrite(new URL(theirs, request.url));
+  } else if (pathname === "/robots.txt") {
+    // Open on purpose: a search engine has to read a page to see that it says noindex.
+    response = new NextResponse("User-agent: *\nDisallow:\n", { headers: { "content-type": "text/plain" } });
+  } else if (pathname === "/sitemap.xml" || pathname.startsWith("/llms")) {
+    response = new NextResponse(null, { status: 404 });
+  } else if (pathname.startsWith("/api/") || isClientPage(pathname) || /\.[a-z0-9]+$/i.test(pathname)) {
+    response = await onOurAddress(request);
+  } else {
+    const login = request.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = "";
+    response = NextResponse.redirect(login);
+  }
+
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  const { color, ...named } = answer.brand ?? UNNAMED_BRAND;
+  // The shades too: the first paint cannot wait for the code that works them out.
+  const brand = JSON.stringify({ ...named, color, shades: color ? hostelShades(hostelTheme(color)) : null });
+  if (!pathname.startsWith("/api/") && request.cookies.get(CLIENT_BRAND_COOKIE)?.value !== brand) {
+    response.cookies.set(CLIENT_BRAND_COOKIE, brand, { path: "/", sameSite: "lax", secure: request.nextUrl.protocol === "https:" });
+  }
+
+  return response;
+}
+
+async function onOurAddress(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // App/PWA API requests authorize their explicit bearer token, independently
   // of any website cookie. Do not rotate an unrelated cookie in front of them.
   if (pathname.startsWith("/api/") &&
       (request.headers.has("authorization") || request.headers.get("x-hostelhub-client") === "mobile")) {
-    return NextResponse.next();
+    return proceed(request);
   }
 
   /* 0. A portal account opening the site or Sign in lands in its portal instead. */
@@ -92,14 +210,14 @@ export async function proxy(request: NextRequest) {
 
   /* 1. Skip auth in development / UI-preview mode (never in production) */
   if (isAuthBypassEnabled()) {
-    return NextResponse.next();
+    return proceed(request);
   }
 
   /* 2. Auth guard for protected routes */
   const rule = protectedRouteRuleForPath(pathname);
 
   if (!rule) {
-    return isSoftSessionPath(pathname) ? keepSessionAlive(request) : NextResponse.next();
+    return isSoftSessionPath(pathname) ? keepSessionAlive(request) : proceed(request);
   }
 
   const refuse = (error?: string) =>
@@ -147,7 +265,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (!refreshed && !supportSlug) {
-      return NextResponse.next();
+      return proceed(request);
     }
 
     // Hand the new token to this same request too, so server components that
@@ -157,7 +275,7 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     if (supportSlug) headers.set("x-hostel-id", supportSlug);
 
-    return withSession(NextResponse.next({ request: { headers } }));
+    return withSession(proceed(request, headers));
   }
 
   if (rule.refuseTo === "home") {
@@ -226,8 +344,11 @@ async function sendPortalAccountsHome(request: NextRequest) {
 
   const withSession = (response: NextResponse) =>
     refreshed ? withRotatedCookies(response, refreshed) : response;
-  const landingPath = claims && PORTAL_ONLY_ROLES.has(claims.role)
-    ? landingPathForRole(claims.role)
+  // A client's address has no public site to browse: whoever has a portal there goes to it.
+  const portal = claims && landingPathForRole(claims.role);
+  const host = clientHost(request.headers);
+  const landingPath = claims && portal && (host ? isClientPage(portal) && (await belongsHere(request, host, refreshed)) : PORTAL_ONLY_ROLES.has(claims.role))
+    ? portal
     : null;
 
   if (landingPath && landingPath !== "/") {
@@ -239,12 +360,23 @@ async function sendPortalAccountsHome(request: NextRequest) {
   }
 
   if (!refreshed) {
-    return NextResponse.next();
+    return proceed(request);
   }
 
   request.cookies.set(ACCESS_TOKEN_COOKIE, refreshed.accessToken);
 
-  return withSession(NextResponse.next({ request: { headers: request.headers } }));
+  return withSession(proceed(request, request.headers));
+}
+
+/** Is this session one of this client's? If not, the portal would send them back here, for ever. */
+async function belongsHere(request: NextRequest, host: string, refreshed: Refreshed | null) {
+  const token = refreshed?.accessToken ?? readAccessTokenCookie(request.cookies);
+  const answer = await fetch(`${apiBase()}/api/v1/auth/me`, {
+    cache: "no-store",
+    headers: { authorization: `Bearer ${token}`, [BRAND_HOST_HEADER]: host },
+  }).catch(() => null);
+
+  return answer?.ok ?? false;
 }
 
 async function keepSessionAlive(request: NextRequest) {
@@ -252,18 +384,18 @@ async function keepSessionAlive(request: NextRequest) {
     !readRefreshTokenCookieValue(request.cookies) ||
     (await claimsFromAccessToken(readAccessTokenCookie(request.cookies)))
   ) {
-    return NextResponse.next();
+    return proceed(request);
   }
 
   const refreshed = await refreshFromCookie(request).catch(() => null);
 
   if (!refreshed) {
-    return NextResponse.next();
+    return proceed(request);
   }
 
   request.cookies.set(ACCESS_TOKEN_COOKIE, refreshed.accessToken);
 
-  return withRotatedCookies(NextResponse.next({ request: { headers: request.headers } }), refreshed);
+  return withRotatedCookies(proceed(request, request.headers), refreshed);
 }
 
 async function claimsFromAccessToken(token: string | undefined) {
@@ -301,9 +433,15 @@ async function refreshFromCookie(request: NextRequest): Promise<Refreshed | null
     return null;
   }
 
+  const client = clientHost(request.headers);
   const response = await fetch(`${apiBase()}/api/v1/auth/refresh`, {
     cache: "no-store",
-    headers: { accept: "application/json", cookie: request.headers.get("cookie") ?? "" },
+    headers: {
+      accept: "application/json",
+      cookie: request.headers.get("cookie") ?? "",
+      // The renewed cookies are for the address the visitor is on.
+      ...(client ? { [BRAND_HOST_HEADER]: client } : {}),
+    },
     method: "POST",
   });
 
@@ -382,5 +520,11 @@ export const config = {
         { key: "hostelhub_access_token", type: "cookie" },
       ],
     },
+    /*
+     * A client's own address: every page. Which names are ours is `OUR_HOST_PATTERN`
+     * (`our-hosts.test.ts` compares them); the header is the standby's switch.
+     */
+    { source: "/((?!_next/static|_next/image).*)", missing: [{ type: "host", value: "(?:(?:(?:www|next|api)\\.)?hostelpalika\\.com|hostelpalika\\.softmato\\.com|.*\\.vercel\\.app|[^.]+|\\d+(?:\\.\\d+){3}|.*\\.local|\\[.*)" }] },
+    { source: "/((?!_next/static|_next/image).*)", has: [{ key: "x-brand-host", type: "header" }] },
   ],
 };

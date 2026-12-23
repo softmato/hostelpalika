@@ -3,6 +3,37 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Native Branding: the record, its bills and the client's address] — 2026-12-23
+
+Plan and state of every task: `docs/NATIVE_BRANDING.md`. With no brand nothing below changes.
+
+### Added
+- `nativebrands`, one row per client (`platform/nativebrand`): its look, dates and state. `GET /public/brand`
+  (Go and TS). `/platform/native-brands/*` and `/hostel-admin/native-branding/bill*` (Go; the bill page also in TS).
+- `NATIVE_SETUP` and `NATIVE` bills: they never block, renew or suspend the hostel's own plan, and paying one
+  moves only the brand's dates.
+- A client's own address. The request names it (`Host`, or `X-Brand-Host` from Caddy, the site or the standby
+  switch) and `nativebrand.At(ctx)` is that client. There: only its hostel and branches may sign in (403
+  `ACCOUNT_NOT_HERE`), an unknown address is 404 `BRAND_NOT_FOUND`, and cookies are for that exact name, except for a
+  name under our own domain, which shares ours.
+- `nativebrand.Site` / `Origin` / `Relink` (`links.go`): where a hostel's links open. Mail is written with our address
+  and turned in `email.Sender`; a new link that is not in a mail must ask `Site` or `Origin` itself.
+- Optional `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN`: adding and removing a client's address.
+- Every mail says whose it is: `Message.HostelID`, or `Ours` when HostelPalika writes for itself
+  (`TestEveryMailSaysWhose` fails for one that says neither). A client's mail leaves from its own domain
+  (`Mail.Route`). While that domain does not work, security mail and `Urgent` go from ours and the rest waits in
+  `heldmails` for up to 7 days. Job `native-mail` (Go only) checks the domains every hour. Optional `RESEND_DOMAINS_KEY`:
+  a full-access Resend key, for adding a domain.
+- A brand goes live only when its mail domain works (409 `MAIL_NOT_READY`).
+- Moving between our address and a client's without a password: `POST /auth/move`, `/auth/arrive` and, for Google sign-in
+  there, `/auth/move/google`. Codes are in `movecodes`, hashed, good once and for a minute. `GET /public/brand?link=` and
+  `?mine=1` name the client of an old link, or of whoever asks.
+- A session opened at a client's own name carries it (`at` in both tokens, `Tokens.Place`) and is refused anywhere else.
+  `VerifyAccess` and `VerifyRefresh` take the request's context for it.
+
+### Fixed in TS
+- Google sign-in to an account whose address was never proven now removes a password set before (P11-7; Go had it).
+
 ## [Whole-system audit: a running hostel moving in] — 2026-12-23
 
 ### Changed (Go and TS; findings MV-1 to MV-19 in `review_fixes_needed.md`)

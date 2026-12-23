@@ -2,6 +2,7 @@ import "@/lib/load-root-env";
 
 import { createHash } from "node:crypto";
 import { jwtVerify, SignJWT, type JWTPayload } from "jose";
+import { headers } from "next/headers";
 
 export {
   ACCESS_TOKEN_COOKIE,
@@ -13,7 +14,9 @@ export {
   readAccessTokenCookie,
   readRefreshTokenCookieValue,
 } from "@/lib/auth-cookies";
+import { clientHost } from "@/lib/client-brand";
 import { Role } from "@/lib/roles";
+import { nativeBrandHere } from "@/modules/native-brand/native-brand.service";
 
 type TokenType = "access" | "refresh";
 
@@ -33,6 +36,8 @@ export type AuthTokenPayload = JWTPayload & {
    * login" flag, so there is no second boolean to keep in step with it.
    */
   temporaryCredentialId?: string;
+  /** The client's own address the session was opened at; it is good nowhere else. */
+  at?: string;
   tokenType: TokenType;
 };
 
@@ -101,6 +106,19 @@ export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+/**
+ * What a session opened on this request is tied to: a client's own address, or nothing on
+ * ours. A client owns that name and may point it at a server of its own, so what is signed in
+ * there must open nothing else of that person's (docs/NATIVE_BRANDING.md G1). A name of ours
+ * shares our cookies, so it is not tied. Go: `Tokens.Place`.
+ */
+async function place() {
+  const host = (await nativeBrandHere())?.web?.host;
+  const shared = process.env.COOKIE_DOMAIN;
+
+  return host && !(shared && host.endsWith(shared)) ? { at: host } : {};
+}
+
 export async function signAccessToken(input: TokenInput) {
   return new SignJWT({
     role: input.role,
@@ -110,6 +128,7 @@ export async function signAccessToken(input: TokenInput) {
     ...(input.temporaryCredentialId
       ? { temporaryCredentialId: input.temporaryCredentialId }
       : {}),
+    ...(await place()),
     tokenType: "access",
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -127,6 +146,7 @@ export async function signRefreshToken(input: TokenInput) {
     ...(input.temporaryCredentialId
       ? { temporaryCredentialId: input.temporaryCredentialId }
       : {}),
+    ...(await place()),
     tokenType: "refresh",
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -146,6 +166,8 @@ async function verifyToken(
   if (payload.tokenType !== expectedType || !payload.sub || !payload.role) {
     throw new Error("Invalid authentication token.");
   }
+  // Read from the request alone: a page checks its token too, and has no database.
+  if (payload.at && payload.at !== clientHost(await headers())) throw new Error("Invalid authentication token.");
 
   return payload as AuthTokenPayload;
 }

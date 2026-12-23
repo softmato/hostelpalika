@@ -3,6 +3,7 @@
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 
 import { Copy, KeyRound, ShieldAlert } from "@/components/icons";
+import { useSiteConfig } from "@/components/site-config-provider";
 import Link from "next/link";
 import { memo, useCallback, useState, type FormEvent } from "react";
 
@@ -142,6 +143,7 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
 }: {
   tone: "admin" | "resident";
 }) {
+  const { siteName } = useSiteConfig().identity;
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<IssuedCredential | null>(null);
@@ -358,7 +360,7 @@ export const TemporaryCredentialsPanel = memo(function TemporaryCredentialsPanel
         <form className="grid gap-4 rounded-xl border border-border bg-muted/20 p-4" onSubmit={create}>
           <div className="grid gap-4 md:grid-cols-2">
             <Input
-              hint={isEmailName ? "They sign in with this email. It must not have its own HostelPalika account." : "Letters, digits, dots and dashes — or an email address."}
+              hint={isEmailName ? `They sign in with this email. It must not have its own ${siteName} account.` : "Letters, digits, dots and dashes — or an email address."}
               label="Username or email"
               name="username"
               onChange={(event) => setLoginName(event.target.value)}

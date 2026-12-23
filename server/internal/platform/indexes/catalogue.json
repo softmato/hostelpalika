@@ -1726,6 +1726,28 @@
   "options": {}
  },
  {
+  "collection": "heldmails",
+  "keys": [
+   [
+    "createdAt",
+    1
+   ]
+  ],
+  "options": {
+   "expireAfterSeconds": 604800
+  }
+ },
+ {
+  "collection": "heldmails",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ]
+  ],
+  "options": {}
+ },
+ {
   "collection": "hostelagreements",
   "keys": [
    [
@@ -2959,6 +2981,30 @@
   ],
   "options": {
    "expireAfterSeconds": 604800
+  }
+ },
+ {
+  "collection": "movecodes",
+  "keys": [
+   [
+    "codeHash",
+    1
+   ]
+  ],
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "movecodes",
+  "keys": [
+   [
+    "expiresAt",
+    1
+   ]
+  ],
+  "options": {
+   "expireAfterSeconds": 0
   }
  },
  {
@@ -5509,6 +5555,26 @@
    ]
   ],
   "options": {}
+ },
+ {
+  "collection": "subscriptioninvoices",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ],
+   [
+    "kind",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "planId": "native-branding",
+    "status": "OPEN"
+   },
+   "unique": true
+  }
  },
  {
   "collection": "subscriptioninvoices",

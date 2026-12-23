@@ -95,7 +95,7 @@ func (p *PlanCheckout) run(c *gin.Context) {
 			if err != nil {
 				return nil, err
 			}
-			return p.Settler.openCheckout(c, t.hostel, t.owner.Hex(), stepFn)
+			return p.Settler.openCheckout(c, t.hostel, t.owner.Hex(), "", stepFn)
 		})
 		return
 	}
@@ -261,7 +261,7 @@ func (p *PlanCheckout) step(c *gin.Context, step string, in checkoutIn) (any, er
 		}
 		var open *planInvoice
 		var row planInvoice
-		err = s.DB.Collection("subscriptioninvoices").FindOne(c, bson.D{{Key: "hostelId", Value: t.hostel}, {Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}},
+		err = s.DB.Collection("subscriptioninvoices").FindOne(c, bson.D{{Key: "hostelId", Value: t.hostel}, {Key: "kind", Value: bson.D{{Key: "$nin", Value: plans.NotPlanKinds}}}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}},
 			options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&row)
 		if err == nil {
 			open = &row
@@ -287,7 +287,7 @@ func (p *PlanCheckout) step(c *gin.Context, step string, in checkoutIn) (any, er
 		bson.D{{Key: "$set", Value: bson.D{{Key: "hostelId", Value: t.hostel}, {Key: "kind", Value: "PAYMENT_PROOF"}, {Key: "ownerId", Value: t.owner}, {Key: "updatedAt", Value: nowMS()}}}}); err != nil {
 		return nil, err
 	}
-	return s.SubmitClaim(c, t.hostel, t.owner.Hex(), in.fileAssetID, in.reference, "")
+	return s.SubmitClaim(c, t.hostel, t.owner.Hex(), "", in.fileAssetID, in.reference, "")
 }
 
 // start sends the code; a second ask inside the resend cooldown resumes the live
@@ -391,7 +391,7 @@ func (s *Service) CheckoutOwner(raw string) (string, error) {
 
 // OpenCheckout is openSubscriptionCheckout for the hostel's payable invoice.
 func (s *Service) OpenCheckout(ctx context.Context, hostelID bson.ObjectID, userID string, step func(string)) (any, error) {
-	return s.openCheckout(ctx, hostelID, userID, step)
+	return s.openCheckout(ctx, hostelID, userID, "", step)
 }
 
 func (p *PlanCheckout) signToken(hostelID, ownerID bson.ObjectID) (string, error) {
@@ -537,7 +537,7 @@ func (s *Service) paymentState(ctx context.Context, hostelID bson.ObjectID) (ord
 	if err != nil {
 		return nil, err
 	}
-	ins, err := s.Instructions(ctx, hostelID)
+	ins, err := s.Instructions(ctx, hostelID, "")
 	if err != nil {
 		return nil, err
 	}

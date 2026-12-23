@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 
 import { connectToDatabase } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
+import { originHere } from "@/modules/native-brand/links";
 import { getGatewayCredentials } from "@/modules/finance/gateway/secret-store";
 import { getProvider } from "@/modules/finance/gateway/registry";
 import type { GatewayProviderName } from "@/modules/finance/gateway/provider.types";
@@ -119,6 +120,8 @@ export async function buildFormPostHandoff(
   const credentials = await getGatewayCredentials(intent.hostelId, intent.provider);
   const adapter = getProvider(intent.provider);
   const base = siteUrl();
+  // Back to the page they paid from; the provider reports to our own address.
+  const back = await originHere(base);
 
   /*
    * The same arguments `createPaymentIntent` passed, so the signature matches
@@ -131,11 +134,11 @@ export async function buildFormPostHandoff(
     attempt: intent.attempt,
     callbackUrl: `${base}/api/v1/webhooks/${intent.provider.toLowerCase()}`,
     credentials,
-    failureUrl: `${base}/resident/payments/checkout/${intent.reference}?outcome=failed`,
+    failureUrl: `${back}/resident/payments/checkout/${intent.reference}?outcome=failed`,
     invoiceId: intent.invoiceId.toString(),
     reference: intent.reference,
     referenceCode: intent.reference,
-    returnUrl: `${base}/resident/payments/checkout/${intent.reference}`,
+    returnUrl: `${back}/resident/payments/checkout/${intent.reference}`,
   });
 
   if (rebuilt.handoff.kind !== "FORM_POST") {

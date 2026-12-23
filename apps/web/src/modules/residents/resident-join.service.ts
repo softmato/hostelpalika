@@ -8,6 +8,7 @@ import { connectToDatabase } from "@/lib/db";
 import { hostelPeriodOf } from "@/lib/hostel-day";
 import { logger } from "@/lib/logger";
 import { outboundUrl } from "@/lib/site";
+import { hostelSite } from "@/modules/native-brand/links";
 import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { JOIN_REQUEST_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
 import { formTokenFor } from "@/modules/residents/admission-form.service";
@@ -99,8 +100,8 @@ function joinError(message: string, errorCode: string, status = 422, details?: u
   return new ExistingResidentsError(message, errorCode, status, details);
 }
 
-export function joinUrl(token: string) {
-  return `${outboundUrl()}/join/${token}`;
+export async function joinUrl(hostelId: Types.ObjectId, token: string) {
+  return `${await hostelSite(hostelId)}/join/${token}`;
 }
 
 function newToken() {
@@ -155,7 +156,7 @@ async function ensureLink(hostelId: Types.ObjectId, principal: ApiPrincipal): Pr
 }
 
 async function linkView(link: LinkDoc): Promise<JoinLinkView> {
-  const url = joinUrl(link.token);
+  const url = await joinUrl(link.hostelId, link.token);
   const [qrDataUrl, waiting] = await Promise.all([
     renderQr(url),
     ResidentApplicationModel.countDocuments({ hostelId: link.hostelId, status: "PENDING" }),

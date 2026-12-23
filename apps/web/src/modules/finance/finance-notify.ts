@@ -535,6 +535,7 @@ export async function notifyGatewayUnhealthy(input: {
         }
 
         await sendNotificationEmail({
+          hostelId: input.hostelId,
           action: "gateway_unhealthy",
           category: email.category, html: email.html,
           subject: email.subject,
@@ -815,6 +816,7 @@ export async function sendAdminPaymentDigest(now = new Date()) {
         await Promise.all(
           admins.map((admin) =>
             sendNotificationEmail({
+              hostelId,
               action: "payment_digest",
               category: email.category, html: email.html,
               subject: email.subject,

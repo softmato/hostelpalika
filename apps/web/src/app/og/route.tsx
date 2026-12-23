@@ -1,11 +1,9 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 
 import { PLATFORM_NAME, PLATFORM_VENDOR } from "@hostel/shared/brand/brand";
 
+import { readAppFile } from "@/lib/app-file";
 import { verifiedOgText } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 
@@ -34,26 +32,6 @@ type Face = { data: ArrayBuffer; name: string; style: "normal"; weight: 600 | 80
 
 let faces: Promise<Face[]> | null = null;
 let logos: Promise<Record<"mark" | "softmato" | "wordmark", string | null>> | null = null;
-
-/** `next dev`, `next build` and a Vercel function run in apps/web; vitest may run a level up. */
-async function readAppFile(...segments: string[]) {
-  // The ignore comments stop the tracer treating the whole repo as this route's
-  // dependencies; the folders it really reads come from outputFileTracingIncludes.
-  const roots = [
-    /*turbopackIgnore: true*/ process.cwd(),
-    path.join(/*turbopackIgnore: true*/ process.cwd(), "apps", "web"),
-  ];
-
-  for (const dir of roots) {
-    try {
-      return await readFile(path.join(/*turbopackIgnore: true*/ dir, ...segments));
-    } catch {
-      // Try the next root.
-    }
-  }
-
-  return null;
-}
 
 async function readFont(file: string) {
   const buffer = await readAppFile("src", "lib", "fonts", file);

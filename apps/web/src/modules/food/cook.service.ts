@@ -328,6 +328,7 @@ export async function updateCookPortal(
   await Promise.all(
     admins.map((admin) =>
       sendNotificationEmail({
+        hostelId,
         action: "cook_portal_enabled",
         category: message.category, html: message.html,
         subject: message.subject,

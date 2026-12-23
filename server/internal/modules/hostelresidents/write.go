@@ -171,7 +171,7 @@ func (s *Service) tellGuardian(ctx context.Context, r *Resident, g GuardianIn) {
 		h.Name = "the hostel"
 	}
 	c := email.WardRegistered(strings.TrimSpace(g.First+" "+g.Last), h.Name, h.Contact.Phone, r.MoveInDate, g.Relation, r.name(), r.RoomType)
-	if res := s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{g.Email}, Subject: c.Subject, HTML: c.HTML}); !res.Sent {
+	if res := s.Mail.Send(ctx, email.Message{HostelID: r.HostelID.Hex(), Category: c.Category, To: []string{g.Email}, Subject: c.Subject, HTML: c.HTML}); !res.Sent {
 		slog.WarnContext(ctx, "guardian_registration_email_failed", "residentId", r.ID.Hex(), "reason", res.Reason)
 	}
 }

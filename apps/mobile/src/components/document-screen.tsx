@@ -107,8 +107,7 @@ export function DocumentScreen({
   title: string;
   variant?: SectionVariant;
 }) {
-  const { config, error, loading, refresh, refreshing } = useSiteConfig();
-  const { identity } = config;
+  const { config, error, loading, platform: identity, refresh, refreshing } = useSiteConfig();
   const resolved = resolveContentPage(config.content[page], identity);
 
   const legal = legalDocument ? config.legal[legalDocument] : null;

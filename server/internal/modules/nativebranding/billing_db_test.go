@@ -1,0 +1,362 @@
+package nativebranding
+
+import (
+	"context"
+	"encoding/json"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
+	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
+	"github.com/softmato/hostelpalika/server/internal/platform/audit"
+	"github.com/softmato/hostelpalika/server/internal/platform/auth"
+	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/bs"
+	"github.com/softmato/hostelpalika/server/internal/platform/email"
+	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
+)
+
+// Native Branding's money: what is billed, what a payment moves, who is told, and that the
+// hostel's own plan never feels any of it.
+func TestNativeBilling(t *testing.T) {
+	ctx := context.Background()
+	client, db, err := appmongo.Connect(ctx, "mongodb://127.0.0.1:27018/hostelpalika_nativebilltest?directConnection=true")
+	if err != nil {
+		t.Skip("local Mongo not running:", err)
+	}
+	defer func() { _ = db.Drop(ctx); _ = client.Disconnect(ctx) }()
+	_ = db.Drop(ctx)
+	gin.SetMode(gin.ReleaseMode)
+
+	insert := func(coll string, doc bson.M) bson.ObjectID {
+		t.Helper()
+		id := bson.NewObjectID()
+		doc["_id"] = id
+		if _, err := db.Collection(coll).InsertOne(ctx, doc); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := func(day string) time.Time {
+		v, err := time.Parse(time.RFC3339, day)
+		must(err)
+		return v
+	}
+	_, err = db.Collection("subscriptioninvoices").Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "hostelId", Value: 1}, {Key: "kind", Value: 1}},
+		Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.D{{Key: "planId", Value: "native-branding"}, {Key: "status", Value: "OPEN"}})})
+	must(err)
+
+	super := insert("users", bson.M{"role": "SUPERADMIN", "status": "ACTIVE"})
+	owner := insert("users", bson.M{"role": "HOSTEL_ADMIN", "status": "ACTIVE", "email": "owner@wow.test", "name": "Wow Owner"})
+	partner := insert("users", bson.M{"role": "HOSTEL_ADMIN", "status": "ACTIVE", "email": "partner@wow.test"})
+	resident := insert("users", bson.M{"role": "RESIDENT", "status": "ACTIVE", "email": "resident@wow.test"})
+	main := insert("hostels", bson.M{"name": "Wow Residency", "slug": "wow-residency", "ownerId": owner, "status": "PUBLISHED", "isDeleted": false})
+	branch := insert("hostels", bson.M{"name": "Wow Two", "slug": "wow-two", "ownerId": owner, "parentHostelId": main, "status": "PUBLISHED", "isDeleted": false})
+	for _, u := range []bson.ObjectID{owner, partner} {
+		insert("hostelmembers", bson.M{"hostelId": main, "userId": u, "role": "HOSTEL_ADMIN", "status": "ACTIVE"})
+	}
+	insert("hostelmembers", bson.M{"hostelId": main, "userId": resident, "role": "RESIDENT", "status": "ACTIVE"})
+	planEnd := time.Now().UTC().AddDate(0, 5, 0).Truncate(time.Millisecond)
+	sub := insert("hostelsubscriptions", bson.M{"hostelId": main, "status": "ACTIVE", "source": "PUBLIC", "planId": "go", "planName": "Go", "cycle": "annual", "cycleMonths": 12, "cycleTotal": 9000, "currentPeriodEnd": planEnd})
+
+	tokens := auth.NewTokens("test-access-secret", "test-refresh-secret", time.Hour, time.Hour)
+	token := func(user bson.ObjectID, role authz.Role, hostelIDs ...string) string {
+		t.Helper()
+		s, err := tokens.SignAccess(auth.TokenInput{UserID: user.Hex(), Role: string(role), SessionID: insert("sessions", bson.M{"revokedAt": nil}).Hex(), HostelIDs: hostelIDs})
+		must(err)
+		return s
+	}
+	asSuper, asOwner, asPartner := token(super, authz.Superadmin), token(owner, authz.HostelAdmin, branch.Hex()), token(partner, authz.HostelAdmin, main.Hex())
+
+	now := time.Now().UTC()
+	log, site := audit.New(db), platformconfig.New(db)
+	svc := &billing.Service{DB: db, Config: site, Audit: log, SiteURL: "https://hostelpalika.test", Mail: email.NewSender("", "", "", nil)}
+	settler := &billing.Settler{Service: svc, Now: func() time.Time { return now }}
+	guards := authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil)
+	router := gin.New()
+	router.ContextWithFallback = true
+	v1 := router.Group("/api/v1")
+	(&Handler{DB: db, Guards: guards, Audit: log, Billing: svc, Now: func() time.Time { return now }}).Register(v1)
+	(&billing.Admin{Service: svc, Guards: guards, Audit: log}).Register(v1)
+	call := func(method, path, tok, body string, want int) map[string]any {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("%s %s %s = %d %s, want %d", method, path, body, w.Code, w.Body, want)
+		}
+		var out map[string]any
+		must(json.Unmarshal(w.Body.Bytes(), &out))
+		if d, ok := out["data"].(map[string]any); ok {
+			return d
+		}
+		return out
+	}
+	desk := "/platform/native-brands"
+	one := desk + "/" + main.Hex()
+	bill := func(path, tok, body string, want int) map[string]any {
+		t.Helper()
+		out, _ := call("POST", path, tok, body, want)["bill"].(map[string]any)
+		return out
+	}
+	row := func() nativebrand.Row {
+		t.Helper()
+		var r nativebrand.Row
+		must(db.Collection(nativebrand.Collection).FindOne(ctx, bson.M{"hostelId": main}).Decode(&r))
+		return r
+	}
+	put := func(set bson.M) {
+		t.Helper()
+		_, err := db.Collection(nativebrand.Collection).UpdateOne(ctx, bson.M{"hostelId": main}, bson.M{"$set": set})
+		must(err)
+		nativebrand.For(db).Forget()
+	}
+	// pay settles a bill the way the webhook (claimed nil) or our check of a proof does.
+	pay := func(number string, claimed *time.Time) {
+		t.Helper()
+		var inv struct {
+			ID     bson.ObjectID `bson:"_id"`
+			Amount int64         `bson:"amount"`
+		}
+		must(db.Collection("subscriptioninvoices").FindOne(ctx, bson.M{"invoiceNumber": number}).Decode(&inv))
+		doc := bson.M{"amount": inv.Amount, "hostelId": main, "invoiceId": inv.ID, "subscriptionId": sub, "status": "PENDING", "method": "SOFTMATO"}
+		if claimed != nil {
+			doc["status"], doc["method"], doc["claimedAt"] = "IN_REVIEW", "MANUAL", *claimed
+		}
+		id := insert("subscriptionpayments", doc)
+		_, err := settler.SettlePayment(ctx, id, billing.SettleOptions{})
+		must(err)
+		// Delivered twice: nothing moves again.
+		before := row().Period
+		_, err = settler.SettlePayment(ctx, id, billing.SettleOptions{})
+		must(err)
+		if after := row().Period; !same(before.End, after.End) {
+			t.Fatalf("a second delivery moved the end from %v to %v", before.End, after.End)
+		}
+	}
+	planUntouched := func(when string) {
+		t.Helper()
+		var s struct {
+			Status, PlanID   string
+			CurrentPeriodEnd time.Time `bson:"currentPeriodEnd"`
+		}
+		must(db.Collection("hostelsubscriptions").FindOne(ctx, bson.M{"_id": sub}).Decode(&s))
+		state, err := svc.State(ctx, main)
+		must(err)
+		if s.Status != "ACTIVE" || !s.CurrentPeriodEnd.Equal(planEnd) || state.Invoice != nil || state.Outstanding != 0 {
+			t.Fatalf("%s, the plan: %+v, its bill %+v", when, s, state.Invoice)
+		}
+		if h, err := svc.History(ctx, main); err != nil || h.Plan == nil || h.Plan.AmountDue != 0 {
+			t.Fatalf("%s, the plan's own dues: %+v %v", when, h.Plan, err)
+		}
+	}
+
+	// The list price is copied when a brand starts. Changing it later moves nobody.
+	call("POST", desk, asSuper, `{"hostelId":"`+main.Hex()+`","slug":"wow"}`, 200)
+	raw, err := site.Section(ctx, "plans")
+	must(err)
+	b, err := json.Marshal(raw)
+	must(err)
+	var section bson.M
+	must(json.Unmarshal(b, &section))
+	section["native"] = bson.M{"annual": 200_000, "halfYearly": 110_000, "monthly": 20_000, "setup": 50_000}
+	insert("platformsettings", bson.M{"key": "plans", "value": section})
+	site.Invalidate() // what saving the page does
+	list, err := svc.NativePrice(ctx)
+	must(err)
+	if want := (plans.NativePrice{Annual: 100_000, HalfYearly: 55_000, Monthly: 10_000, Setup: 35_000}); list.Monthly != 20_000 || row().Price != want {
+		t.Fatalf("list %+v, this client %+v", list, row().Price)
+	}
+	// What one client agreed can be changed for that client.
+	call("PATCH", one, asSuper, `{"price":{"monthly":0}}`, 422)
+	call("PATCH", one, asSuper, `{"price":{"annual":90000},"name":"Wow Residency"}`, 200)
+
+	// Setup: two halves, never more, and never two open at once.
+	first := bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200)
+	if again := bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200); first["amount"] != 17_500.0 || again["invoiceNumber"] != first["invoiceNumber"] {
+		t.Fatalf("first half %v, again %v", first, again)
+	}
+	planUntouched("setup owed")
+	call("POST", one+"/go-live", asSuper, `{}`, 409) // no mail domain yet
+	if _, err := db.Collection(nativebrand.Collection).UpdateMany(ctx, bson.M{}, bson.M{"$set": bson.M{"mail.domain": "mail.wow.test", "mail.status": "ACTIVE"}}); err != nil {
+		t.Fatal(err)
+	}
+	nativebrand.For(db).Forget()
+	call("POST", one+"/go-live", asSuper, `{}`, 409)
+	pay(first["invoiceNumber"].(string), nil)
+	second := bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200)
+	if second["amount"] != 17_500.0 || second["invoiceNumber"] == first["invoiceNumber"] {
+		t.Fatalf("second half %v", second)
+	}
+	pay(second["invoiceNumber"].(string), nil)
+	bill(one+"/bills", asSuper, `{"kind":"setup"}`, 409)
+	call("POST", one+"/go-live", asSuper, `{}`, 409) // the first period is not paid
+
+	// The first period waits for the go-live day, however early it was paid.
+	period := bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)
+	if period["amount"] != 10_000.0 || period["dueAt"] != nil {
+		t.Fatalf("first period %v", period)
+	}
+	pay(period["invoiceNumber"].(string), nil)
+	if r := row(); r.Period.End != nil || r.Stage != nativebrand.Setup {
+		t.Fatalf("started before go-live: %+v", r.Period)
+	}
+	bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 409)
+	now = at("2026-12-31T06:00:00Z") // 16 Poush 2083
+	call("POST", one+"/go-live", asSuper, `{}`, 200)
+	call("POST", one+"/go-live", asSuper, `{}`, 409)
+	end := row().Period.End
+	if want, _ := bs.MonthsEnd(now, 1); !end.Equal(want) || *row().Period.Cycle != "monthly" {
+		t.Fatalf("first period ends %v, want %v", end, want)
+	}
+	planUntouched("live")
+
+	// Only the owner renews, for the length they pick; the partner admin cannot even see it.
+	renew := "/hostel-admin/native-branding/bill"
+	bill(renew, asPartner, `{"cycle":"monthly"}`, 403)
+	bill(renew, asOwner, `{"cycle":"weekly"}`, 422)
+	early := bill(renew, asOwner, `{"cycle":"annual"}`, 200)
+	monthly := bill(renew, asOwner, `{"cycle":"monthly"}`, 200)
+	if early["amount"] != 90_000.0 || monthly["amount"] != 10_000.0 || monthly["invoiceNumber"] == early["invoiceNumber"] {
+		t.Fatalf("yearly %v, then monthly %v", early, monthly)
+	}
+	if n, _ := db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.M{"kind": "NATIVE", "status": "OPEN"}); n != 1 {
+		t.Fatalf("%d open bills", n)
+	}
+	number := monthly["invoiceNumber"].(string)
+	pays := "/hostel-admin/billing/pay-instructions"
+	if got := call("GET", pays, asOwner, "", 200)["instructions"].(map[string]any); got["invoice"] != nil {
+		t.Fatalf("the plan's pay page offers %v", got["invoice"])
+	}
+	if got := call("GET", pays+"?invoiceNumber="+number, asOwner, "", 200)["instructions"].(map[string]any); got["amountDue"] != 10_000.0 || got["reference"] != number {
+		t.Fatalf("pay %v", got)
+	}
+	call("GET", pays+"?invoiceNumber="+number, asPartner, "", 403)
+	call("GET", pays+"?invoiceNumber="+first["invoiceNumber"].(string), asOwner, "", 409)
+	planUntouched("renewal open")
+
+	// §4's four ways to pay. Each pays one month.
+	days := func(name string, wantStart, wantEnd time.Time) {
+		t.Helper()
+		if r := row(); !r.Period.Start.Equal(wantStart) || !r.Period.End.Equal(wantEnd) {
+			t.Fatalf("%s: %v to %v, want %v to %v", name, r.Period.Start, r.Period.End, wantStart, wantEnd)
+		}
+	}
+	month := func(start time.Time) time.Time { v, err := bs.MonthsEnd(start, 1); must(err); return v }
+	oldEnd := *end
+	pay(number, nil)
+	next := oldEnd.Add(time.Millisecond)
+	days("early", next, month(next))
+	planUntouched("paid early")
+
+	buy := func() string {
+		t.Helper()
+		return bill(renew, asOwner, `{"cycle":"monthly"}`, 200)["invoiceNumber"].(string)
+	}
+	oldEnd = *row().Period.End
+	now = oldEnd.Add(50 * time.Hour) // the last day of grace
+	pay(buy(), nil)
+	next = oldEnd.Add(time.Millisecond)
+	days("in grace", next, month(next))
+
+	// Proof sent in grace and checked after it still follows the old end.
+	oldEnd = *row().Period.End
+	now = oldEnd.Add(50 * time.Hour)
+	number, sent := buy(), now
+	now = oldEnd.Add(100 * time.Hour)
+	pay(number, &sent)
+	next = oldEnd.Add(time.Millisecond)
+	days("proof in grace, checked after", next, month(next))
+
+	oldEnd = *row().Period.End
+	now = oldEnd.AddDate(0, 0, 10)
+	if s := new(nativebrand.Row); true {
+		*s = row()
+		if s.Status(now).State != nativebrand.Off {
+			t.Fatalf("ten days late is %s", s.Status(now).State)
+		}
+	}
+	pay(buy(), nil)
+	days("after Off", now, month(now))
+	if r := row(); !r.Status(now).State.Shows() {
+		t.Fatal("paid after Off and still off")
+	}
+
+	oldEnd = *row().Period.End
+	now = oldEnd.AddDate(0, 0, 60)
+	if r := row(); r.Status(now).State != nativebrand.Ended {
+		t.Fatalf("sixty days late is %s", r.Status(now).State)
+	}
+	pay(buy(), nil)
+	days("after Ended", now, month(now))
+	planUntouched("paid after Ended")
+
+	// The morning job: raised seven days before, and each notice once, to the owner alone.
+	n := &notifications.Service{DB: db}
+	oldEnd = *row().Period.End
+	told := func(day time.Time) (titles []string) {
+		t.Helper()
+		_, err := db.Collection("notifications").DeleteMany(ctx, bson.M{})
+		must(err)
+		for range 2 { // run twice, as a restart would
+			_, err := svc.NativeRenewals(ctx, n, day)
+			must(err)
+		}
+		cur, err := db.Collection("notifications").Find(ctx, bson.M{})
+		must(err)
+		var rows []struct {
+			Title  string        `bson:"title"`
+			UserID bson.ObjectID `bson:"userId"`
+		}
+		must(cur.All(ctx, &rows))
+		for _, r := range rows {
+			if r.UserID != owner {
+				t.Fatalf("%q went to somebody else", r.Title)
+			}
+			titles = append(titles, r.Title)
+		}
+		return titles
+	}
+	noon := oldEnd.Add(-12 * time.Hour)
+	for _, x := range []struct {
+		days int
+		want string
+	}{{-8, ""}, {-7, "Native Branding ends in 7 days"}, {-6, ""}, {-4, ""}, {-3, "Native Branding ends in 3 days"}, {-2, ""}, {-1, "Native Branding ends tomorrow"}, {0, ""},
+		{1, "Native Branding has ended"}, {2, "Native Branding has ended"}, {3, "Native Branding has ended"}, {4, ""}} {
+		if got := strings.Join(told(noon.AddDate(0, 0, x.days)), "|"); got != x.want {
+			t.Fatalf("%d days from the end: %q, want %q", x.days, got, x.want)
+		}
+	}
+	if c, _ := db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.M{"kind": "NATIVE", "status": "OPEN", "dueAt": oldEnd}); c != 1 {
+		t.Fatalf("%d renewal bills were raised", c)
+	}
+	planUntouched("renewal unpaid")
+
+	// Switched off by us: no bill, no notice, and nothing to pay.
+	put(bson.M{"offAt": now, "offReason": "Agreement ended"})
+	bill(renew, asOwner, `{"cycle":"annual"}`, 409)
+	if got := told(noon.AddDate(0, 0, 2)); got != nil {
+		t.Fatalf("switched off and told %v", got)
+	}
+}
+
+func same(a, b *time.Time) bool { return (a == nil) == (b == nil) && (a == nil || a.Equal(*b)) }

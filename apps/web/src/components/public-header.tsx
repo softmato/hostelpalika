@@ -20,7 +20,8 @@ import { checkAuthWithRefresh } from "@/lib/auth-check";
 import { landingPathForRole } from "@/lib/route-access";
 import { Role } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import { BrandWordmark } from "@/components/brand-mark";
+import { BrandWordmark, ClientHeader } from "@/components/brand-mark";
+import { useClientBrand } from "@/components/site-config-provider";
 import { GetAppDialog } from "@/components/get-app-dialog";
 import {
   ResidentIdentityCenter,
@@ -153,7 +154,11 @@ const moreItems = [
   { href: "/how-booking-works", id: "how-booking-works", label: "How Booking Works" },
 ] as const;
 
-export function PublicHeader({ active }: PublicHeaderProps) {
+export function PublicHeader(props: PublicHeaderProps) {
+  return useClientBrand() ? <ClientHeader /> : <SiteHeader {...props} />;
+}
+
+function SiteHeader({ active }: PublicHeaderProps) {
   const router = useRouter();
   // Read from the shared session cache, so a remount on navigation paints the
   // right header at once instead of starting over from "signed out".

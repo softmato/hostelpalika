@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     const { pin } = verifyLockPinSchema.parse(await request.json());
     const response = successResponse(await verifyLockPin(principal.userId, pin), "Unlocked");
 
-    return applyPinUnlockCookie(response, principal.userId, principal.sessionId);
+    return await applyPinUnlockCookie(request, response, principal.userId, principal.sessionId);
   } catch (error) {
     return handleRouteError(error);
   }

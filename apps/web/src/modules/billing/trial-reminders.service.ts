@@ -82,6 +82,8 @@ export async function sendTrialEndingReminders(now = new Date()) {
 
     if (owner?.email) {
       await sendEmail({
+        hostelId: String(trial.hostelId),
+        ours: true,
         to: owner.email,
         ...hostelTrialEndingEmail({
           billingUrl: await planPayLink({ id: String(trial.hostelId) }, hostelBillingUrl(hostel.slug ?? "")),

@@ -31,6 +31,7 @@ import { HostelReferralCodeModel } from "@hostel/db/models/HostelReferralCode";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { PlatformSettingModel } from "@hostel/db/models/PlatformSetting";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
+import { NOT_PLAN_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 import { UserModel } from "@hostel/db/models/User";
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { hostelReferralInviteEmail } from "@hostel/shared/email/templates/hostel/hostel-referral-invite";
@@ -395,7 +396,7 @@ async function addPlanBonus(hostelId: Types.ObjectId, bonus: PlanBonus, reason: 
   }
 
   const openBill = await SubscriptionInvoiceModel.exists({
-    kind: { $nin: ["SETUP_FEE", "ADDON"] },
+    kind: { $nin: [...NOT_PLAN_BILL_KINDS, "ADDON"] },
     status: { $in: ["OPEN", "PARTIAL"] },
     subscriptionId: subscription._id,
   });
@@ -649,6 +650,7 @@ export async function sendHostelInvite(
   });
 
   const sent = await sendNotificationEmail({
+    ours: true,
     action: "hostel_referral_invite",
     category: email.category, html: email.html,
     subject: email.subject,

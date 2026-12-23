@@ -7,7 +7,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { useConfirm } from "@/app/_components/confirm-dialog";
 import { ThemePreview } from "@/app/_components/branding-panel";
+import { CopyButton } from "@/app/_components/payment-method-ui";
 import {
   DataTable,
   InitialsAvatar,
@@ -46,6 +48,12 @@ type Look = {
   supportPhone: string;
 };
 
+type Mail = {
+  domain: string;
+  records: { name: string; ok: boolean; priority: number; type: string; value: string }[];
+  status: "" | "ACTIVE" | "BROKEN" | "PENDING";
+};
+
 type NativeBrand = {
   brand: Look;
   createdAt: string;
@@ -55,6 +63,7 @@ type NativeBrand = {
   graceUntil: string | null;
   host: string | null;
   hostel: { id: string; name: string; slug: string };
+  mail: Mail;
   /** Our manual switch; `offSince` is the day it is off for whatever reason. */
   offAt: string | null;
   offReason: string;
@@ -303,7 +312,6 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
 
   const facts: Array<[string, string]> = [
     ["App id", `com.softmato.${row.slug}`],
-    ["Address", row.host ?? "—"],
     ["Paid", row.cycle ? CYCLES[row.cycle] : "—"],
     ["Started", formatHostelDate(row.start)],
     ["Runs until", formatHostelDate(row.end)],
@@ -320,25 +328,203 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
       {header}
       <Message value={message} />
       <div className="grid items-start gap-4 2xl:grid-cols-[1fr_1.4fr]">
-        <Panel action={<SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>} title="Now">
-          {row.offAt ? (
-            <p className="mb-3 rounded-lg bg-muted/60 p-3 text-[13px]">
-              Switched off {formatHostelDateTime(row.offAt)}: {row.offReason}
-            </p>
-          ) : null}
-          <dl className="divide-y divide-border/60 text-[13.5px]">
-            {facts.map(([label, value]) => (
-              <div className="flex justify-between gap-4 py-2" key={label}>
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 truncate text-right font-medium text-foreground">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
+        <div className="grid gap-4">
+          <Panel action={<SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>} title="Now">
+            {row.offAt ? (
+              <p className="mb-3 rounded-lg bg-muted/60 p-3 text-[13px]">
+                Switched off {formatHostelDateTime(row.offAt)}: {row.offReason}
+              </p>
+            ) : null}
+            <dl className="divide-y divide-border/60 text-[13.5px]">
+              {facts.map(([label, value]) => (
+                <div className="flex justify-between gap-4 py-2" key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 truncate text-right font-medium text-foreground">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+          <AddressPanel onChanged={() => changed("")} row={row} />
+          <MailPanel onChanged={() => changed("")} row={row} />
+        </div>
         <LookPanel key={JSON.stringify(row.brand)} onSaved={() => changed("Brand saved.")} row={row} />
       </div>
       {switching ? <OffDialog busy={busy} name={row.hostel.name} onClose={() => setSwitching(false)} onOff={(reason) => void flip(false, reason)} /> : null}
     </div>
+  );
+}
+
+type Address = {
+  host: string;
+  problem: string | null;
+  ready: boolean;
+  record: { name: string; type: string; value: string } | null;
+  uploads: boolean;
+};
+
+/** One record for their people to add where their domain is managed. */
+function DnsRecord({ record }: { record: { name: string; ok?: boolean; priority?: number; type: string; value: string } }) {
+  const rows = [["Type", record.type], ["Name", record.name], ["Value", record.value], ...(record.priority ? [["Priority", String(record.priority)]] : [])];
+
+  return (
+    <dl className="divide-y divide-border/60 rounded-lg border border-border px-3 text-[13px]">
+      {rows.map(([label, value]) => (
+        <div className="flex items-center justify-between gap-3 py-2" key={label}>
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="flex min-w-0 items-center gap-2 font-medium">
+            <span className="truncate">{value}</span>
+            <CopyButton label={label} value={value} />
+          </dd>
+        </div>
+      ))}
+      {record.ok === undefined ? null : (
+        <div className="flex items-center justify-between gap-3 py-2">
+          <dt className="text-muted-foreground">Status</dt>
+          <dd><SoftBadge tone={record.ok ? "green" : "amber"}>{record.ok ? "Found" : "Not found yet"}</SoftBadge></dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** Where their portal lives, and the one DNS record their people have to add for it. */
+function AddressPanel({ onChanged, row }: { onChanged: () => void; row: NativeBrand }) {
+  const { confirm, confirmDialog } = useConfirm();
+  const [host, setHost] = useState(row.host ?? "");
+  const [address, setAddress] = useState<Address | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function ask(path: string, init: { body?: string; method: string }) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const { address: now } = await browserApi<{ address: Address }>(`${platformEndpoints.nativeBrandAddress(row.hostel.id)}${path}`, init);
+      setAddress(now.host ? now : null);
+      setHost(now.host);
+      if (now.host !== (row.host ?? "")) onChanged();
+    } catch (error) {
+      setMessage(problem(error, "Could not set the address."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(to: string | null) {
+    const sure = !row.host || (await confirm({
+      actionLabel: to ? "Change address" : "Remove address",
+      description: `${row.host} stops opening for everyone at once.`,
+      title: to ? "Change the address?" : "Remove the address?",
+      tone: "destructive",
+    }));
+    if (sure) await ask("", { body: JSON.stringify({ host: to }), method: "PUT" });
+  }
+  const same = host.trim().toLowerCase() === (row.host ?? "");
+
+  return (
+    <Panel
+      action={address ? <SoftBadge tone={address.ready ? "green" : "amber"}>{address.ready ? "Working" : "Not ready"}</SoftBadge> : null}
+      title="Address"
+    >
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save(host.trim());
+        }}
+      >
+        <Input label="Web address" name="host" onChange={(event) => setHost(event.target.value)} placeholder="portal.wowresidency.com" value={host} />
+        {address?.record ? <DnsRecord record={address.record} /> : null}
+        {address?.problem ? <p className="text-[13px] text-muted-foreground">{address.problem}</p> : null}
+        {address && !address.uploads ? <p className="text-[13px] text-destructive">Photos cannot be uploaded from this address yet. Check again.</p> : null}
+        <Message value={message} />
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy || same || !host.trim()} size="sm" type="submit">
+            Save
+          </Button>
+          {row.host ? (
+            <>
+              <Button disabled={busy || !same} onClick={() => void ask("/check", { method: "POST" })} size="sm" type="button" variant="outline">
+                Check
+              </Button>
+              <Button disabled={busy} onClick={() => void save(null)} size="sm" type="button" variant="ghost">
+                Remove
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </form>
+      {confirmDialog}
+    </Panel>
+  );
+}
+
+const MAIL_STATUS = { ACTIVE: ["Working", "green"], BROKEN: ["Stopped working", "rose"], PENDING: ["Not ready", "amber"] } as const;
+
+/** The domain their mail is sent from, and the DNS records it needs. */
+function MailPanel({ onChanged, row }: { onChanged: () => void; row: NativeBrand }) {
+  const { confirm, confirmDialog } = useConfirm();
+  const { mail } = row;
+  const [domain, setDomain] = useState(mail.domain);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function ask(path: string, init: { body?: string; method: string }) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const { mail: now } = await browserApi<{ mail: Mail }>(`${platformEndpoints.nativeBrandMail(row.hostel.id)}${path}`, init);
+      setDomain(now.domain);
+      onChanged();
+    } catch (error) {
+      setMessage(problem(error, "Could not set the mail domain."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(to: string | null) {
+    const sure = !mail.domain || (await confirm({
+      actionLabel: to ? "Change domain" : "Remove domain",
+      description: `Mail stops leaving from ${mail.domain} at once.`,
+      title: to ? "Change the mail domain?" : "Remove the mail domain?",
+      tone: "destructive",
+    }));
+    if (sure) await ask("", { body: JSON.stringify({ domain: to }), method: "PUT" });
+  }
+  const same = domain.trim().toLowerCase() === mail.domain;
+  const [label, tone] = MAIL_STATUS[mail.status || "PENDING"];
+
+  return (
+    <Panel action={mail.domain ? <SoftBadge tone={tone}>{label}</SoftBadge> : null} title="Mail">
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save(domain.trim());
+        }}
+      >
+        <Input label="Mail domain" name="domain" onChange={(event) => setDomain(event.target.value)} placeholder="mail.wowresidency.com" value={domain} />
+        {mail.records.map((record) => <DnsRecord key={`${record.type} ${record.name}`} record={record} />)}
+        <Message value={message} />
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy || same || !domain.trim()} size="sm" type="submit">
+            Save
+          </Button>
+          {mail.domain ? (
+            <>
+              <Button disabled={busy || !same} onClick={() => void ask("/check", { method: "POST" })} size="sm" type="button" variant="outline">
+                Check
+              </Button>
+              <Button disabled={busy} onClick={() => void save(null)} size="sm" type="button" variant="ghost">
+                Remove
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </form>
+      {confirmDialog}
+    </Panel>
   );
 }
 

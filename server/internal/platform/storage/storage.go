@@ -10,9 +10,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +22,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws/retry"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
@@ -232,6 +236,55 @@ func (r *R2) Delete(ctx context.Context, bucket, key string) error {
 }
 
 // uuid4 is crypto.randomUUID().
+// SetUploadOrigins lets pages at these addresses send files straight to both buckets, under
+// a CORS rule of that name. Every other rule stays: the buckets are shared with other
+// projects, and our own site's is scripts/r2-cors.mjs's.
+// ponytail: read then write; two changes in the same second could lose a rule. Superadmin only.
+func (r *R2) SetUploadOrigins(ctx context.Context, rule string, origins []string) error {
+	if err := r.ready(); err != nil {
+		return err
+	}
+	if r.cfg.WriteRoot != "" {
+		return errors.New("storage: the buckets' upload rules are the live site's; only production changes them")
+	}
+	for _, find := range []func() (string, error){r.PublicBucket, r.PrivateBucket} {
+		bucket, err := find()
+		if err != nil {
+			return err
+		}
+		var rules []types.CORSRule
+		now, err := r.client.GetBucketCors(ctx, &s3.GetBucketCorsInput{Bucket: &bucket})
+		var api smithy.APIError
+		switch {
+		case err == nil:
+			rules = now.CORSRules
+		case errors.As(err, &api) && api.ErrorCode() == "NoSuchCORSConfiguration":
+		default:
+			return err
+		}
+		at := slices.IndexFunc(rules, func(x types.CORSRule) bool { return aws.ToString(x.ID) == rule })
+		if at < 0 && len(origins) == 0 || at >= 0 && slices.Equal(rules[at].AllowedOrigins, origins) {
+			continue
+		}
+		if at >= 0 {
+			rules = slices.Delete(rules, at, at+1)
+		}
+		if len(origins) > 0 {
+			rules = append(rules, types.CORSRule{ID: &rule, AllowedOrigins: origins, AllowedMethods: []string{"GET", "HEAD", "PUT"},
+				AllowedHeaders: []string{"*"}, ExposeHeaders: []string{"ETag"}, MaxAgeSeconds: aws.Int32(3600)})
+		}
+		if len(rules) == 0 {
+			_, err = r.client.DeleteBucketCors(ctx, &s3.DeleteBucketCorsInput{Bucket: &bucket})
+		} else {
+			_, err = r.client.PutBucketCors(ctx, &s3.PutBucketCorsInput{Bucket: &bucket, CORSConfiguration: &types.CORSConfiguration{CORSRules: rules}})
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func uuid4() string {
 	var b [16]byte
 	_, _ = rand.Read(b[:])

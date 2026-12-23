@@ -1345,11 +1345,12 @@ func (s *Signed) rememberTask(ctx context.Context, kind, ref, mailTo, name, link
 	}
 }
 
-func (s *Signed) deliver(ctx context.Context, action, to string, m email.Content, papers []email.Attachment) {
+// deliver takes the hostel only when it writes to the hostel itself, whose portal its links open in.
+func (s *Signed) deliver(ctx context.Context, hostel, action, to string, m email.Content, papers []email.Attachment) {
 	if to == "" {
 		return
 	}
-	s.Mail.Notify(ctx, email.Notification{Action: action, To: to, Subject: m.Subject, HTML: m.HTML, Category: m.Category, Attachments: papers})
+	s.Mail.Notify(ctx, email.Notification{HostelID: hostel, Ours: true, Action: action, To: to, Subject: m.Subject, HTML: m.HTML, Category: m.Category, Attachments: papers})
 }
 
 func (s *Signed) bell(ctx context.Context, audience, body string, b *Booking, hostelID, path, priority, title, kind, userID string) {
@@ -1362,7 +1363,7 @@ func (s *Signed) bell(ctx context.Context, audience, body string, b *Booking, ho
 
 func (s *Signed) notifyGuest(ctx context.Context, b *Booking, action, body string, m *email.Content, papers []email.Attachment, title, kind string) {
 	if m != nil {
-		s.deliver(ctx, action, b.Guest.Email, *m, papers)
+		s.deliver(ctx, "", action, b.Guest.Email, *m, papers)
 	}
 	s.bell(ctx, "GUEST", body, b, "", guestPath(b), "", title, kind, b.UserID.Hex())
 }
@@ -1374,7 +1375,7 @@ func (s *Signed) notifyHostel(ctx context.Context, b *Booking, action, body stri
 	}
 	for _, ct := range contacts {
 		if m != nil {
-			s.deliver(ctx, action, ct.Email, m(ct.Name), nil)
+			s.deliver(ctx, b.HostelID.Hex(), action, ct.Email, m(ct.Name), nil)
 		}
 		if ct.UserID != "" {
 			s.bell(ctx, "HOSTEL", body, b, b.HostelID.Hex(), "/hostel-admin/bookings", priority, title, kind, ct.UserID)
@@ -1397,7 +1398,7 @@ func (s *Signed) notifyPlatform(ctx context.Context, b *Booking, action, body st
 	}
 	for _, member := range staff {
 		if m != nil {
-			s.deliver(ctx, action, member.Email, *m, nil)
+			s.deliver(ctx, "", action, member.Email, *m, nil)
 		}
 		s.bell(ctx, "PLATFORM", body, b, "", platformBookingsPath+"?tab="+tab, "", title, kind, member.ID.Hex())
 	}

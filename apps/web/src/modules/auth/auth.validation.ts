@@ -71,6 +71,23 @@ export const googleAuthSchema = z.object({
   idToken: z.string().trim().min(20, "Google ID token is required."),
 });
 
+/** Moving between our address and a hostel's own (`move.service`): a SHA-256 in base64url, and the secret behind one. */
+export const moveSchema = z.object({
+  challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/, "Invalid challenge."),
+  to: z.string().optional(),
+});
+
+/** Google's answer, and the client's address the person is signing in at. */
+export const moveGoogleSchema = googleAuthSchema.extend({ to: z.string() });
+
+export const arriveSchema = z.object({
+  code: z.string(),
+  secret: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/, "Invalid secret."),
+});
+
+export type MoveInput = z.infer<typeof moveSchema>;
+export type MoveGoogleInput = z.infer<typeof moveGoogleSchema>;
+export type ArriveInput = z.infer<typeof arriveSchema>;
 export type GoogleAuthInput = z.infer<typeof googleAuthSchema>;
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
 export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;

@@ -98,7 +98,7 @@ func (s *Service) TrialEndingRemindersFor(ctx context.Context, n *notifications.
 			}
 			m := email.HostelTrialEnding(s.PlanPayLink(ctx, t.HostelID, s.SiteURL+"/"+slug+"/admin/billing"), daysLeft, name, kycPending, s.SiteURL+"/"+slug+"/admin/kyc",
 				owner.Name, s.supportPhone(ctx), email.EmailDate(t.TrialEndsAt))
-			s.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{owner.Email}, Subject: m.Subject, HTML: m.HTML})
+			s.Mail.Send(ctx, email.Message{HostelID: t.HostelID.Hex(), Ours: true, Category: m.Category, To: []string{owner.Email}, Subject: m.Subject, HTML: m.HTML})
 		}
 		action, body, kind := "/hostel-admin/billing", "After the trial your hostel moves to the Free plan. Get a monthly or lifetime plan to keep every seat.", "HOSTEL_TRIAL"
 		if kycPending {

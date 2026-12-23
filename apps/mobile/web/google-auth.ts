@@ -2,7 +2,12 @@ import { GOOGLE_NOT_CONFIGURED_MESSAGE, GOOGLE_NO_TOKEN_MESSAGE } from "@/lib/go
 
 import type { GoogleIdTokenResult } from "@/lib/google-auth";
 
-import { leaveForGoogle } from "./google-redirect";
+import { PLATFORM_SITE_URL } from "@hostel/brand/brand";
+import { leaveForGoogleFromClient } from "@hostel/brand/move";
+
+import { CLIENT } from "@/lib/client-brand";
+
+import { leaveForGoogle, nextAfterLogin } from "./google-redirect";
 
 export type { GoogleIdTokenResult };
 
@@ -70,8 +75,10 @@ export async function requestGoogleIdToken(): Promise<GoogleIdTokenResult> {
     return { message: GOOGLE_NOT_CONFIGURED_MESSAGE, ok: false };
   }
 
-  if (chooserRefused || !("IdentityCredential" in window)) {
-    leaveForGoogle(CLIENT_ID);
+  if (CLIENT || chooserRefused || !("IdentityCredential" in window)) {
+    // Google's chooser and its way back know our address only, so a client's app goes by it.
+    if (CLIENT) await leaveForGoogleFromClient(CLIENT_ID, PLATFORM_SITE_URL, { app: true, next: `/app${nextAfterLogin() ?? ""}` });
+    else leaveForGoogle(CLIENT_ID);
     // Only reached if the page did not leave, or Back restored it: free the button.
     await new Promise((resolve) => setTimeout(resolve, LEAVING_MS));
 

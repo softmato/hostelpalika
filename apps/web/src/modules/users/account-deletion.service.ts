@@ -29,6 +29,7 @@ import type {
   accountDeletionRequestSchema,
   accountDeletionReviewSchema,
 } from "@/modules/users/account-deletion.validation";
+import { askedFrom } from "@/modules/native-brand/links";
 
 type RequestInput = z.infer<typeof accountDeletionRequestSchema>;
 type ReviewInput = z.infer<typeof accountDeletionReviewSchema>;
@@ -363,6 +364,7 @@ export async function requestAccountDeletion(
     });
 
     await sendNotificationEmail({
+      ...(await askedFrom()),
       action: "account_deletion_requested",
       category: email.category, html: email.html,
       subject: email.subject,
@@ -443,6 +445,7 @@ async function notifyPlatformOfDeletionRequest(
       owners.map(async (owner) => {
         if (owner.email) {
           await sendNotificationEmail({
+            ours: true,
             action: "account_deletion_review",
             category: email.category, html: email.html,
             subject: email.subject,
@@ -536,6 +539,7 @@ export async function cancelAccountDeletionForUser(userId: string) {
     });
 
     await sendNotificationEmail({
+      ...(await askedFrom()),
       action: "account_deletion_cancelled",
       category: email.category, html: email.html,
       subject: email.subject,
@@ -675,6 +679,7 @@ export async function reviewAccountDeletionRequest(
     });
 
     await sendNotificationEmail({
+      ...(await askedFrom()),
       action: "account_deletion_requested",
       category: email.category, html: email.html,
       subject: email.subject,

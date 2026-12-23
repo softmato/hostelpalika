@@ -54,7 +54,7 @@ function ResetPasswordFormContent() {
       footer={
         <>
           Remembered it?{" "}
-          <Link className="font-semibold text-[#0A8A4B] hover:underline" href="/login">
+          <Link className="font-semibold text-[color:var(--t,#0A8A4B)] hover:underline" href="/login">
             Back to sign in
           </Link>
         </>
@@ -69,7 +69,7 @@ function ResetPasswordFormContent() {
 function Notice({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-[#EAF6F3] px-4 py-4">
-      <CheckCircle2 className="size-5 shrink-0 text-[#0A8A4B]" />
+      <CheckCircle2 className="size-5 shrink-0 text-[color:var(--t,#0A8A4B)]" />
       <div>{children}</div>
     </div>
   );
@@ -118,7 +118,7 @@ function RequestResetLink() {
           </p>
         </Notice>
         <button
-          className="text-[13px] font-semibold text-[#0A8A4B] hover:underline"
+          className="text-[13px] font-semibold text-[color:var(--t,#0A8A4B)] hover:underline"
           onClick={() => setSentTo("")}
           type="button"
         >

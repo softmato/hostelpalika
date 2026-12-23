@@ -3,6 +3,7 @@ package nativebranding
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/billing"
 	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
@@ -21,6 +23,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
+	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
@@ -76,7 +79,7 @@ func TestNativeBranding(t *testing.T) {
 	router := gin.New()
 	router.ContextWithFallback = true
 	v1 := router.Group("/api/v1")
-	(&Handler{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Now: func() time.Time { return now }}).Register(v1)
+	(&Handler{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, Now: func() time.Time { return now }}).Register(v1)
 	hostelAdmin := &hostels.Admin{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Config: platformconfig.New(db)}
 
 	call := func(method, path, tok, body string, want int) map[string]any {
@@ -156,6 +159,28 @@ func TestNativeBranding(t *testing.T) {
 		return ""
 	}
 
+	// Links about it, in a real mail to a branch's resident and on its papers.
+	var sent string
+	resend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		sent = string(b)
+		_, _ = w.Write([]byte(`{"id":"1"}`))
+	}))
+	defer resend.Close()
+	sender := email.NewSender("key", "hostelpalika.com", "", db)
+	sender.URL, sender.Outbound = resend.URL, "https://hostelpalika.com"
+	links := func(on context.Context, to bson.ObjectID) string {
+		t.Helper()
+		sender.Send(on, email.Message{To: []string{"r@wow.test"}, Subject: "Bill", HostelID: to.Hex(), Unsubscribe: sender.PreferenceLinks("r@wow.test", "NOTICES"),
+			HTML: "https://hostelpalika.com/resident/payments https://hostelpalika.com/plans-pricing"})
+		site := nativebrand.For(db).SiteOf(on, to, "https://hostelpalika.com")
+		if !strings.Contains(sent, site+"/resident/payments https://hostelpalika.com/plans-pricing") || !strings.Contains(sent, site+"/email-preferences?") || !strings.Contains(sent, "<"+site+"/api/v1/email-preferences/") && !strings.Contains(sent, `\u003c`+site+"/api/v1/email-preferences/") {
+			t.Fatalf("links to %s, mail %s", site, sent)
+		}
+		return strings.TrimPrefix(site, "https://")
+	}
+	other := insert("hostels", bson.M{"name": "Other", "slug": "other", "ownerId": owner, "status": "PUBLISHED"})
+
 	// Setting up: as if it were not there.
 	call("GET", at, asSuper, "", 404)
 	call("GET", "/public/brand?host=other.test", "", "", 404)
@@ -172,6 +197,13 @@ func TestNativeBranding(t *testing.T) {
 	if mail() != "" {
 		t.Fatal("a Preview brand reached the mail")
 	}
+	if links(ctx, branch) != "hostelpalika.com" {
+		t.Fatal("Preview: links went to the client's address")
+	}
+	row, err := nativebrand.For(db).ByHost(ctx, "portal.wow.test")
+	if err != nil || links(nativebrand.With(ctx, row), branch) != "portal.wow.test" {
+		t.Fatal("asked for from their address, so it opens there:", err)
+	}
 
 	// Live, for a hostel with no plan at all: address, app, mail and papers.
 	start, end := now.Add(-time.Hour), bs.DayEnd(now, 20)
@@ -184,6 +216,12 @@ func TestNativeBranding(t *testing.T) {
 	}
 	if mail() != "Wow Residency" {
 		t.Fatalf("mail goes out as %q", mail())
+	}
+	if links(ctx, main) != "portal.wow.test" || links(ctx, branch) != "portal.wow.test" || links(ctx, other) != "hostelpalika.com" {
+		t.Fatal("live: links are for the client's hostels and nobody else's")
+	}
+	if hostelAdmin.Letterhead(ctx, branch).Site != "https://portal.wow.test" || hostelAdmin.Letterhead(ctx, other).Site != "" {
+		t.Fatal("receipts are checked at the wrong address")
 	}
 	if head := hostelAdmin.Letterhead(ctx, main); head.Name != "Wow Residency" || head.Accent != (pdf.RGB{R: 0x7a / 255.0, G: 0x1f / 255.0, B: 0x2b / 255.0}) || !head.Branded {
 		t.Fatalf("letterhead %+v", head)
@@ -201,6 +239,9 @@ func TestNativeBranding(t *testing.T) {
 	}
 	if mail() != "" || hostelAdmin.Letterhead(ctx, main).Branded {
 		t.Fatal("still branded after Off")
+	}
+	if links(ctx, main) != "hostelpalika.com" {
+		t.Fatal("still linked after Off")
 	}
 	if on := call("POST", one+"/switch", asSuper, `{"on":true}`, 200)["brand"].(map[string]any); on["state"] != "LIVE" || on["offReason"] != "" {
 		t.Fatalf("on again %v", on)

@@ -12,6 +12,7 @@ import {
 } from "@/components/icons";
 import { useEffect, useState } from "react";
 
+import { hereUrl } from "@hostel/shared/brand/our-hosts";
 import { formatBsAdDate } from "@hostel/shared/calendar/bs";
 import { addonsExtra } from "@hostel/shared/plans/addons";
 import { billingCycles, cycleMonths, cycleTotal, getPlan, planRank, type BillingCycle } from "@hostel/shared/plans/catalog";
@@ -107,7 +108,7 @@ function grabDocument(url: string, number: string, label: string) {
     fileName: `${number.replace(/\//g, "-")}.pdf`,
     label,
     mimeType: "application/pdf",
-    url,
+    url: hereUrl(url),
   });
 }
 

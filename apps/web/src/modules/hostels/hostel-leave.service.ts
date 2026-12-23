@@ -194,7 +194,7 @@ type PlanState = { currentPeriodEnd?: Date | null; lifetimeSince?: Date | null; 
  * is an offer the owner has not taken up: a renewal raised early, an upgrade,
  * a lifetime-deal checkout. Leaving simply means not taking it. A lifetime
  * checkout never is: it buys future time, so it is never what lapsed. Neither is
- * an add-on's bill: nothing opens until it is paid.
+ * an add-on's bill, or Native Branding's next period: nothing opens until it is paid.
  */
 export function owedOnPlan(bills: OpenBill[], plan: PlanState, now = new Date()) {
   const lapsed =
@@ -205,7 +205,7 @@ export function owedOnPlan(bills: OpenBill[], plan: PlanState, now = new Date())
       new Date(plan.currentPeriodEnd!).getTime() < now.getTime());
 
   return bills
-    .filter((bill) => bill.kind === "SETUP_FEE" || (lapsed && !bill.lifetime && bill.kind !== "ADDON"))
+    .filter((bill) => bill.kind === "SETUP_FEE" || bill.kind === "NATIVE_SETUP" || (lapsed && !bill.lifetime && bill.kind !== "ADDON" && bill.kind !== "NATIVE"))
     .reduce((sum, bill) => sum + bill.outstanding, 0);
 }
 
@@ -432,7 +432,7 @@ async function notifyPlatformOfLeave(
   await Promise.all(
     staff.map(async (member) => {
       if (member.email) {
-        await sendNotificationEmail({ action: "platform_hostel_leave", category: email.category, html: email.html, subject: email.subject, to: member.email });
+        await sendNotificationEmail({ ours: true, action: "platform_hostel_leave", category: email.category, html: email.html, subject: email.subject, to: member.email });
       }
 
       await createInAppNotification({
@@ -519,7 +519,7 @@ export async function submitLeaveRequest(principal: ApiPrincipal, input: SubmitI
       pageUrl: appUrl("/hostel-admin/leave"),
     });
 
-    await sendNotificationEmail({ action: "hostel_leave_requested", category: email.category, html: email.html, subject: email.subject, to: owner.email });
+    await sendNotificationEmail({ hostelId: hostel._id, ours: true, action: "hostel_leave_requested", category: email.category, html: email.html, subject: email.subject, to: owner.email });
   }
 
   return serializeRequest(created);
@@ -662,6 +662,8 @@ export async function approveHostelLeaveRequest(requestId: string, input: Approv
       ownerName: owner?.name ?? request.ownerName,
     });
     const sent = await sendNotificationEmail({
+      hostelId: request.hostelId,
+      ours: true,
       action: "hostel_leave_approved",
       attachments: exported?.attachments ?? [],
       category: email.category, html: email.html,
@@ -768,7 +770,7 @@ export async function rejectHostelLeaveRequest(requestId: string, input: RejectI
   if (request.ownerEmail) {
     const email = hostelLeaveRejectedEmail({ hostelName: request.hostelName, note: input.note, ownerName: request.ownerName });
 
-    await sendNotificationEmail({ action: "hostel_leave_rejected", category: email.category, html: email.html, subject: email.subject, to: request.ownerEmail });
+    await sendNotificationEmail({ hostelId: request.hostelId, ours: true, action: "hostel_leave_rejected", category: email.category, html: email.html, subject: email.subject, to: request.ownerEmail });
   }
 
   await notifyHostelOwnerOf(request.requestedBy, request.hostelId, {
@@ -951,7 +953,7 @@ export async function reclaimHostel(principal: ApiPrincipal, requestId: string) 
       portalUrl: appUrl(hostel?.slug ? `/${hostel.slug}/admin/dashboard` : "/hostel-admin/dashboard"),
     });
 
-    await sendNotificationEmail({ action: "hostel_reclaimed", category: email.category, html: email.html, subject: email.subject, to });
+    await sendNotificationEmail({ hostelId: request.hostelId, ours: true, action: "hostel_reclaimed", category: email.category, html: email.html, subject: email.subject, to });
   }
 
   return { hostelId: request.hostelId.toString(), request: serializeRequest(request) };

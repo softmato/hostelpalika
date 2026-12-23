@@ -18,6 +18,7 @@ import (
 	platauth "github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // Login: an identifier without "@" is an admin/temporary username (or a
@@ -248,7 +249,7 @@ func (s *Service) dispatchOTP(ctx context.Context, channel, code, identifier, in
 		return otpDelivery{}, fail(http.StatusServiceUnavailable, "OTP_DELIVERY_NOT_CONFIGURED", "OTP delivery provider is not configured.")
 	}
 	content := email.OTPCode(code, s.cfg.OTP.TTL.Minutes(), instruction, "")
-	r := s.email.Send(ctx, email.Message{Category: content.Category, To: []string{identifier}, Subject: content.Subject, HTML: content.HTML})
+	r := s.email.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: content.Category, To: []string{identifier}, Subject: content.Subject, HTML: content.HTML})
 	if !r.Sent {
 		if r.Reason == "not_configured" {
 			return otpDelivery{}, fail(http.StatusServiceUnavailable, "OTP_DELIVERY_NOT_CONFIGURED", "Resend OTP email is not configured.")

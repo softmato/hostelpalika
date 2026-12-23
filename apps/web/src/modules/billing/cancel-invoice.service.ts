@@ -40,51 +40,9 @@ export async function cancelOpenInvoice(hostelId: string, userId: string) {
     throw new SubscriptionError("This invoice was raised by our team. Contact us to change it.", "INVOICE_NOT_CANCELLABLE", 409);
   }
 
-  const { paid } = await outstandingFor(invoice);
-  const partly = "Part of this invoice is already paid, so it cannot be cancelled. Pay the rest, and the plan starts.";
-
-  if (paid > 0 || invoice.status !== "OPEN") throw new SubscriptionError(partly, "INVOICE_PARTLY_PAID", 409);
-
   const now = new Date();
-  const busy = await SubscriptionPaymentModel.exists({
-    $or: [{ status: "IN_REVIEW" }, { createdAt: { $gte: new Date(now.getTime() - CHECKOUT_QUIET_MS) }, status: "PENDING" }],
-    invoiceId: invoice._id,
-  });
 
-  if (busy) {
-    throw new SubscriptionError(
-      "A payment for this invoice was started or sent for checking. Wait for it to finish; if it did not go through, try again in 30 minutes.",
-      "PAYMENT_IN_PROGRESS",
-      409,
-    );
-  }
-
-  if (softmatoConfig()) {
-    const numbers = [invoice.softmatoInvoiceNo, ...(invoice.softmatoBalanceInvoices ?? []).map((doc) => doc.no)].filter(
-      (no): no is string => Boolean(no),
-    );
-
-    for (const no of numbers) {
-      const detail = await fetchInvoiceDetail(no).catch(() => {
-        throw new SubscriptionError(
-          "We could not confirm with our payment partner that nothing was paid. Try again in a minute.",
-          "PAYMENT_CHECK_FAILED",
-          503,
-        );
-      });
-
-      if (detail && (detail.paid_minor > 0 || (detail.payments?.length ?? 0) > 0)) {
-        throw new SubscriptionError("A payment for this invoice has reached us. Refresh the page to see it.", "INVOICE_PARTLY_PAID", 409);
-      }
-    }
-  }
-
-  const voided = await SubscriptionInvoiceModel.updateOne(
-    { _id: invoice._id, status: "OPEN" },
-    { $set: { status: "VOID", voidedAt: now, voidedBy: new Types.ObjectId(userId) } },
-  );
-
-  if (voided.matchedCount === 0) throw new SubscriptionError("There is no outstanding invoice to pay.", "NO_OPEN_INVOICE", 409);
+  await voidUnpaidInvoice(invoice, userId, now);
 
   const subscription = await HostelSubscriptionModel.findById(invoice.subscriptionId)
     .select("addons currentPeriodEnd planId status")
@@ -135,4 +93,62 @@ export async function cancelOpenInvoice(hostelId: string, userId: string) {
   });
 
   return { invoiceNumber: invoice.invoiceNumber };
+}
+
+/** Voids an open bill nobody has paid, or refuses: money may be on its way. Go: `voidUnpaid`. */
+export async function voidUnpaidInvoice(
+  invoice: {
+    _id: Types.ObjectId;
+    amount: number;
+    softmatoBalanceInvoices?: Array<{ no: string }> | null;
+    softmatoInvoiceNo?: string | null;
+    status: string;
+  },
+  actorId: string | null,
+  now: Date,
+) {
+  const { paid } = await outstandingFor(invoice);
+  const partly = "Part of this invoice is already paid, so it cannot be cancelled. Pay the rest, and the plan starts.";
+
+  if (paid > 0 || invoice.status !== "OPEN") throw new SubscriptionError(partly, "INVOICE_PARTLY_PAID", 409);
+
+  const busy = await SubscriptionPaymentModel.exists({
+    $or: [{ status: "IN_REVIEW" }, { createdAt: { $gte: new Date(now.getTime() - CHECKOUT_QUIET_MS) }, status: "PENDING" }],
+    invoiceId: invoice._id,
+  });
+
+  if (busy) {
+    throw new SubscriptionError(
+      "A payment for this invoice was started or sent for checking. Wait for it to finish; if it did not go through, try again in 30 minutes.",
+      "PAYMENT_IN_PROGRESS",
+      409,
+    );
+  }
+
+  if (softmatoConfig()) {
+    const numbers = [invoice.softmatoInvoiceNo, ...(invoice.softmatoBalanceInvoices ?? []).map((doc) => doc.no)].filter(
+      (no): no is string => Boolean(no),
+    );
+
+    for (const no of numbers) {
+      const detail = await fetchInvoiceDetail(no).catch(() => {
+        throw new SubscriptionError(
+          "We could not confirm with our payment partner that nothing was paid. Try again in a minute.",
+          "PAYMENT_CHECK_FAILED",
+          503,
+        );
+      });
+
+      if (detail && (detail.paid_minor > 0 || (detail.payments?.length ?? 0) > 0)) {
+        throw new SubscriptionError("A payment for this invoice has reached us. Refresh the page to see it.", "INVOICE_PARTLY_PAID", 409);
+      }
+    }
+  }
+
+  const voided = await SubscriptionInvoiceModel.updateOne(
+    { _id: invoice._id, status: "OPEN" },
+    { $set: { status: "VOID", voidedAt: now, voidedBy: actorId ? new Types.ObjectId(actorId) : null } },
+  );
+
+  if (voided.matchedCount === 0) throw new SubscriptionError("There is no outstanding invoice to pay.", "NO_OPEN_INVOICE", 409);
 }

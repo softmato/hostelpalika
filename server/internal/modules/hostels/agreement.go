@@ -520,7 +520,7 @@ func (a *Admin) sendAgreement(ctx context.Context, id bson.ObjectID) error {
 	}
 	to := record.Parties.Owner.Email
 	m := email.HostelAgreement(record.Parties.Hostel.Name, record.SignerName, refCode)
-	if !a.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: []email.Attachment{*file}}).Sent {
+	if !a.Mail.Send(ctx, email.Message{HostelID: id.Hex(), Ours: true, Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: []email.Attachment{*file}}).Sent {
 		return nil
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)

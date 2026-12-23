@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { siteUrl } from "@/lib/site";
 import { completeDriveConnect } from "@/modules/backup/backup.service";
+import { nativeBrandAtHost } from "@/modules/native-brand/native-brand.service";
 
 export const runtime = "nodejs";
 
@@ -15,12 +16,16 @@ const APP_RETURN = "hostelpalika://manage/backup";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state") ?? "";
-  const web = new URL("/hostel-admin/backup", siteUrl()).toString();
+  let web = new URL("/hostel-admin/backup", siteUrl()).toString();
   // Read only to pick where to send the owner back; its signature is checked in the service.
   let fromApp = false;
 
   try {
-    fromApp = JSON.parse(Buffer.from(state.split(".")[0] ?? "", "base64url").toString("utf8"))?.f === "app";
+    const said = JSON.parse(Buffer.from(state.split(".")[0] ?? "", "base64url").toString("utf8"));
+    fromApp = said?.f === "app";
+    // Only an address on our own list, so the unsigned word cannot send them elsewhere.
+    const at = typeof said?.o === "string" ? await nativeBrandAtHost(said.o) : null;
+    if (at?.web?.host) web = `https://${at.web.host}/hostel-admin/backup`;
   } catch {
     // unreadable state: the web page is safe either way
   }

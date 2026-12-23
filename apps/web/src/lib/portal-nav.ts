@@ -7,6 +7,7 @@
  */
 
 import { PLATFORM_FIELDS } from "./platform-field-index.generated";
+import { isClientPage } from "./route-access";
 
 export type PortalIconName =
   | "activity"
@@ -1428,6 +1429,18 @@ export function overallAdminNav(): PortalNavGroup[] {
       label: "Operations",
     },
   ];
+}
+
+/** The menu on a client's own address, which has only some of our pages (`isClientPage`). */
+export function navOnClientAddress(groups: PortalNavGroup[]): PortalNavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => isClientPage(item.href))
+        .map((item) => ({ ...item, children: item.children?.filter((child) => isClientPage(child.href)) })),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 /** `branches: false` drops the Branches screen — a Max-only, owner-only one (`branchesLock`). */

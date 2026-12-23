@@ -27,6 +27,7 @@ import {
   methodProvider,
   PROVIDER_LABEL,
 } from "@/components/pay-methods";
+import { APP_NAME } from "@/constants/branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
@@ -314,7 +315,7 @@ export default function PayInvoiceScreen() {
           {[
             { icon: "receipt" as const, text: "Open the receipt in eSewa or your bank" },
             { icon: "share-social" as const, text: "Tap Share" },
-            { icon: "checkmark-circle" as const, text: "Choose HostelPalika" },
+            { icon: "checkmark-circle" as const, text: `Choose ${APP_NAME}` },
           ].map((step) => (
             <View className="flex-row items-center gap-3" key={step.text}>
               <Glyph color={colors.primary} name={step.icon} size={20} />

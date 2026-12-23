@@ -1,10 +1,31 @@
 
 import { useResource } from "@/hooks/use-resource";
+import { CLIENT } from "@/lib/client-brand";
 import { publicQuery } from "@/lib/public-queries";
 import {
   FALLBACK_SITE_CONFIG,
   type MobileSiteConfig,
 } from "@/lib/site-config-api";
+
+const inName = new WeakMap<MobileSiteConfig, MobileSiteConfig>();
+
+/** In a client's app, their name and contacts in place of ours. The same object back each time. */
+function inClientName(config: MobileSiteConfig): MobileSiteConfig {
+  if (!CLIENT) return config;
+
+  let theirs = inName.get(config);
+  if (!theirs) {
+    theirs = {
+      ...config,
+      appNotice: null,
+      identity: { address: "", siteName: CLIENT.name, supportEmail: CLIENT.supportEmail ?? "", supportPhone: CLIENT.supportPhone ?? "", tagline: "" },
+      questionCall: { ...config.questionCall, enabled: false },
+    };
+    inName.set(config, theirs);
+  }
+
+  return theirs;
+}
 
 /**
  * The owner's website configuration, with the shipped defaults standing in
@@ -29,7 +50,9 @@ export function useSiteConfig() {
   });
 
   return {
-    config: resource.data ?? FALLBACK_SITE_CONFIG,
+    config: inClientName(resource.data ?? FALLBACK_SITE_CONFIG),
+    /** HostelPalika itself, whoever's app this is: its legal documents are its own. */
+    platform: (resource.data ?? FALLBACK_SITE_CONFIG).identity,
     error: resource.error,
     loading: resource.loading,
     refresh: resource.refresh,

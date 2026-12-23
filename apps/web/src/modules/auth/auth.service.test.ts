@@ -607,6 +607,22 @@ describe("auth service", () => {
       expect(cook.status).toBe("ACTIVE");
     });
 
+    it("drops a password somebody set before the address was proven", async () => {
+      serviceMocks.userFindOne.mockResolvedValue(createUserDoc({ emailVerified: false, emailVerifiedAt: null }));
+      serviceMocks.userUpdateOne.mockResolvedValueOnce({ modifiedCount: 1 });
+
+      await authenticateWithGoogle({ idToken: "id-token" });
+
+      expect(serviceMocks.userUpdateOne).toHaveBeenCalledWith(
+        { _id: "user-1", passwordHash: { $nin: [null, ""] } },
+        { $unset: { passwordHash: "" } },
+      );
+      expect(serviceMocks.sessionUpdateMany).toHaveBeenCalledWith(
+        { revokedAt: null, userId: "user-1" },
+        { $set: { revokedAt: expect.any(Date) } },
+      );
+    });
+
     it("leaves the warden-issued password on the account it belongs to", async () => {
       const cook = createUserDoc({
         email: "cook@example.com",

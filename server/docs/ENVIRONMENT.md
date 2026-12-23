@@ -24,7 +24,9 @@ folder) — never the root `.env`, which points at production.
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` |
 | R2 | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_KEY_PREFIX`, `R2_PUBLIC_URL`, `R2_CORS_ORIGINS` |
 | Email | `RESEND_API_KEY`, `EMAIL_DOMAIN`, `EMAIL_REPLY_TO` |
+| Clients' own mail domains | `RESEND_DOMAINS_KEY` (full access, unlike the sending key; empty = Native Branding cannot add one) |
 | Cron | `CRON_SECRET` |
+| Clients' own addresses | `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN` (may edit custom hostnames only; empty = Native Branding works only on names under our own domain) |
 | Public page cache | `REVALIDATE_SECRET` (same value on the web; empty = listing edits wait out the web's 6 h page cache) |
 | Realtime | `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER` |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `EXPO_ACCESS_TOKEN` |

@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     }
 
     const response = successResponse(null, "Logged out");
-    return mobile ? response : clearSessionCookies(response);
+    return mobile ? response : await clearSessionCookies(request, response);
   } catch (error) {
     return handleRouteError(error);
   }

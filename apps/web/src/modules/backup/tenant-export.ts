@@ -255,6 +255,7 @@ export const EXCLUDED: Record<string, string> = {
   EncryptedSecret: "server-held gateway secrets",
   Feedback: "feedback sent to us",
   FreePlanClaim: "our plan bookkeeping",
+  HeldMail: "mail waiting to be sent, gone within a week",
   HostelBackup: "the backup's own settings and sealed Drive token",
   HostelBackupRun: "the backup's own history",
   HostelListingImpression: "our listing analytics",

@@ -10,6 +10,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/images"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 )
 
@@ -72,7 +73,9 @@ func (a *Admin) Letterhead(ctx context.Context, hostelID bson.ObjectID) *pdf.Let
 	if name == "" {
 		name = "Hostel"
 	}
-	return pdf.NewLetterhead(name, themeID(theme), lines, logo, branded)
+	head := pdf.NewLetterhead(name, themeID(theme), lines, logo, branded)
+	head.Site = nativebrand.For(a.DB).SiteOf(ctx, hostelID, "")
+	return head
 }
 
 func containsFold(list []string, s string) bool {

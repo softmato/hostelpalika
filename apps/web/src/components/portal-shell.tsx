@@ -28,6 +28,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { PortalBootSplash } from "@/components/auth-loading-overlay";
 import { PortalAccount } from "@/components/portal-account";
 import { PlanMark } from "@/app/_components/plan-mark";
+import { PortalOffer } from "@/components/portal-offer";
 import { PortalPageIconProvider } from "@/components/portal-page-context";
 import { PortalSearch, revealField } from "@/components/portal-search";
 import { PortalSettingsContext, SidebarIntro, type SidebarStyle, useSidebarStyle } from "@/components/sidebar-style";
@@ -40,16 +41,18 @@ import { UsageWatcher } from "@/components/usage-watcher";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import type {
-  PortalIconName,
-  PortalNavGroup,
-  PortalNavItem,
-  PortalNavLeaf,
-  PortalSearchEntry,
+import {
+  navOnClientAddress,
+  type PortalIconName,
+  type PortalNavGroup,
+  type PortalNavItem,
+  type PortalNavLeaf,
+  type PortalSearchEntry,
 } from "@/lib/portal-nav";
+import { isClientPage } from "@/lib/route-access";
 import { SHOWN_BRANDING, useHostelTheme } from "@/app/_components/branding-panel";
 import { usePortalResource, usePrefetchPortalHref } from "@/lib/portal-query";
-import { useSiteConfig } from "@/components/site-config-provider";
+import { useClientBrand, useSiteConfig } from "@/components/site-config-provider";
 import { cn } from "@/lib/utils";
 
 type PortalTone = "platform" | "admin" | "resident" | "guardian" | "team" | "cook" | "provider";
@@ -221,11 +224,13 @@ function getIsDesktopServerSnapshot() {
   return false;
 }
 
+const NO_ENTRIES: PortalSearchEntry[] = [];
+
 export function PortalShell({
   children,
-  navGroups,
+  navGroups: allGroups,
   portalName: portalNameProp,
-  searchEntries = [],
+  searchEntries: allEntries = NO_ENTRIES,
   searchPlaceholder = "Search...",
   subtitle,
   tone = "platform",
@@ -233,6 +238,10 @@ export function PortalShell({
   workspaceSwitcher,
 }: PortalShellProps) {
   const pathname = usePathname();
+  // On a client's own address the menu, the search and the links have no page of ours.
+  const client = Boolean(useClientBrand());
+  const navGroups = useMemo(() => (client ? navOnClientAddress(allGroups) : allGroups), [allGroups, client]);
+  const searchEntries = useMemo(() => (client ? allEntries.filter((entry) => isClientPage(entry.href)) : allEntries), [allEntries, client]);
   const prefetchHref = usePrefetchPortalHref();
   // A pasted `?field=` link; the palette handles the ones it opens itself.
   useEffect(() => revealField(window.location.href), []);
@@ -329,6 +338,8 @@ export function PortalShell({
     !suspended &&
     !trialEnded &&
     pathname === navGroups[0]?.items[0]?.href &&
+    // Its film shows our own portal.
+    !client &&
     sidebar.preference?.sidebarIntroSeen === false;
   const activeGroupIndex = navGroups.findIndex((group) =>
     group.items.some(
@@ -904,7 +915,7 @@ export function PortalShell({
                   registering somebody else's hostel, often with that owner
                   watching the screen, and a room full of residents and
                   wardens is not a door to leave open in the middle of it. */}
-              {tone === "team" || cleanHeader ? null : (
+              {tone === "team" || cleanHeader || client ? null : (
                 <Link
                   aria-label="Community"
                   className="inline-flex size-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-muted hover:text-foreground dark:text-slate-300"
@@ -946,6 +957,7 @@ export function PortalShell({
           {suspension && !suspended && tone === "admin" ? (
             <HostelSuspensionNotice suspension={suspension} />
           ) : null}
+          {client || tone === "platform" || tone === "team" ? null : <PortalOffer />}
           <UsageWatcher sidebar={twoTier && isDesktop ? sidebar.style : undefined} />
           <PortalPageIconProvider value={pageIcon}>
             {/* Keyed by path, so every navigation fades the new page in. */}

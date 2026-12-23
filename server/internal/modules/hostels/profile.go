@@ -704,7 +704,7 @@ func (a *Admin) profileChangeRequest(c *gin.Context) {
 	label := map[string]string{"HOSTEL_NAME": "Hostel name", "OWNER_EMAIL": "Owner account email", "OWNER_NAME": "Owner name"}[kind]
 	m := email.HostelChangeRequest(label, rawStr(raw.Lookup("name"), ""), rawStr(raw.Lookup("slug"), ""), value, why)
 	for _, s := range admins {
-		a.Mail.Notify(c, email.Notification{Action: "hostel_change_request", To: s.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		a.Mail.Notify(c, email.Notification{Ours: true, Action: "hostel_change_request", To: s.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	httpx.Write(c, 201, struct {
 		ChangeType     string `json:"changeType"`

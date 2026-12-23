@@ -23,7 +23,7 @@ import { useResource } from "@/hooks/use-resource";
 import { API_BASE_URL } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { absoluteMediaUrl } from "@/lib/media";
-import { type OfferPerk, perkTerms, type PublicOfferPerks } from "@/lib/offer-program-api";
+import { type OfferPerk, perkTerms, type PublicOfferPerks, perkFrom } from "@/lib/offer-program-api";
 import { publicQuery } from "@/lib/public-queries";
 
 /**
@@ -128,7 +128,7 @@ export default function OfferProgramScreen() {
           <View className="gap-3 pb-2">
             <Text variant="label">{perkTerms(open)}</Text>
             <Text variant="caption">
-              {[`From ${open.partner}`, open.giftValue ? `worth ${formatMoney(open.giftValue)}` : null]
+              {[perkFrom(open), open.giftValue ? `worth ${formatMoney(open.giftValue)}` : null]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>

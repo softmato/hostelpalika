@@ -38,6 +38,7 @@ import { HostelSettingsModel } from "@hostel/db/models/HostelSettings";
 import { COOK_LOGIN_DOMAIN } from "@/modules/food/cook-identity";
 import { OtpChallengeModel } from "@hostel/db/models/OtpChallenge";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { assertOurAddress, hostelsHere } from "@/modules/native-brand/native-brand.service";
 import { linkDeskIntakeOnSignIn } from "@/modules/residents/desk-intake-link";
 import { TemporaryCredentialModel } from "@hostel/db/models/TemporaryCredential";
 import { SessionModel } from "@hostel/db/models/Session";
@@ -54,6 +55,7 @@ import type {
   OtpVerifyInput,
   RegisterInput,
 } from "@/modules/auth/auth.validation";
+import { askedFrom } from "@/modules/native-brand/links";
 
 export class AuthServiceError extends Error {
   constructor(
@@ -216,6 +218,7 @@ function otpDeliveryProvider() {
  */
 async function sendResendOtp(input: { code: string; identifier: string; instruction?: string }) {
   const delivery = await sendEmail({
+    ...(await askedFrom()),
     to: input.identifier,
     ...otpCodeEmail({
       code: input.code,
@@ -342,6 +345,9 @@ export async function issueSessionForUser(
   }
 
   const safeUser = publicUser(account);
+  // Signed in on a client's own address: only with an account of that client, showing its
+  // hostels alone. The token keeps them all, for the address decides again each time.
+  const seen = { ...safeUser, hostelIds: await hostelsHere(safeUser.hostelIds) };
 
   const session = new SessionModel({
     expiresAt: refreshTokenExpiresAt(),
@@ -366,8 +372,8 @@ export async function issueSessionForUser(
     signAccessToken(tokenInput),
     signRefreshToken(tokenInput),
     isApprovedServiceProvider(account),
-    cookFingerprintLock(safeUser),
-    hostelKycFor(safeUser),
+    cookFingerprintLock(seen),
+    hostelKycFor(seen),
   ]);
 
   session.refreshTokenHash = hashToken(refreshToken);
@@ -383,7 +389,7 @@ export async function issueSessionForUser(
     accessToken,
     refreshToken,
     user: {
-      ...safeUser,
+      ...seen,
       cookFingerprintLock: cookLock,
       hostelKyc,
       isServiceProvider,
@@ -718,7 +724,11 @@ export async function registerPublicAccount(
   return issueSessionForUser(user, context);
 }
 
-async function verifyGoogleIdToken(input: GoogleAuthInput) {
+/** Who Google says it is. */
+export type GoogleAccount = { email: string; name: string; picture: string | null; providerAccountId: string };
+
+/** With `nonce`: what the page that sent them to Google asked it to put in the answer. */
+export async function verifyGoogleIdToken(input: GoogleAuthInput): Promise<GoogleAccount & { nonce: string }> {
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
 
   if (!googleClientId) {
@@ -758,6 +768,7 @@ async function verifyGoogleIdToken(input: GoogleAuthInput) {
         typeof payload.name === "string" && payload.name.trim().length > 0
           ? payload.name.trim()
           : email,
+      nonce: typeof payload.nonce === "string" ? payload.nonce : "",
       picture,
       providerAccountId: subject,
     };
@@ -778,8 +789,11 @@ export async function authenticateWithGoogle(
   input: GoogleAuthInput,
   context?: RequestContext,
 ) {
-  const googleAccount = await verifyGoogleIdToken(input);
+  return signInGoogleAccount(await verifyGoogleIdToken(input), context);
+}
 
+/** `authenticateWithGoogle` once the account is proven, here or on our own address (`move.service`). */
+export async function signInGoogleAccount(googleAccount: GoogleAccount, context?: RequestContext) {
   await connectToDatabase();
 
   const linkedAccount = await OAuthAccountModel.findOne({
@@ -825,6 +839,7 @@ export async function authenticateWithGoogle(
   }
 
   if (!user) {
+    await assertOurAddress();
     user = await UserModel.create({
       authProvider: "GOOGLE",
       email: googleAccount.email,
@@ -850,6 +865,18 @@ export async function authenticateWithGoogle(
     }
 
     if (!user.get("emailVerified") && !user.get("emailVerifiedAt")) {
+      /*
+       * This row was never proven to be this person's: whoever signed up with the address
+       * first could have set its password. Google proves the address now, so a password and
+       * its sessions go (P11-7). Go: `googleSignIn`.
+       */
+      const squatted = await UserModel.updateOne(
+        { _id: user._id, passwordHash: { $nin: [null, ""] } },
+        { $unset: { passwordHash: "" } },
+      );
+      if (squatted.modifiedCount) {
+        await SessionModel.updateMany({ revokedAt: null, userId: user._id }, { $set: { revokedAt: new Date() } });
+      }
       user.set("emailVerified", true);
       user.set("emailVerifiedAt", new Date());
       changed = true;
@@ -1081,6 +1108,7 @@ export async function refreshAccessToken(
 
   const account = await releaseStrandedResident(user);
   const safeUser = publicUser(account);
+  const seen = { ...safeUser, hostelIds: await hostelsHere(safeUser.hostelIds) };
   const tokenInput = {
     hostelIds: safeUser.hostelIds,
     lockPin: safeUser.hasLockPin && safeUser.role !== Role.PUBLIC && !temporaryCredentialId,
@@ -1093,7 +1121,7 @@ export async function refreshAccessToken(
     signAccessToken(tokenInput),
     signRefreshToken(tokenInput),
     isApprovedServiceProvider(account),
-    hostelKycFor(safeUser),
+    hostelKycFor(seen),
   ]);
 
   // Compare-and-set on the presented hash: two requests that both read the
@@ -1139,7 +1167,7 @@ export async function refreshAccessToken(
     // null on a browser reuse: the jar keeps the cookie the winning request set.
     refreshToken: rotated ? signedRefreshToken : null,
     user: {
-      ...safeUser,
+      ...seen,
       hostelKyc,
       isServiceProvider,
       viaTemporaryCredential: Boolean(temporaryCredentialId),
@@ -1185,7 +1213,8 @@ export async function getCurrentUser(accessToken: string, activeHostel?: string 
   // nav never renders the wrong set first.
   const isServiceProvider = await isApprovedServiceProvider(user);
 
-  const safeUser = publicUser(user);
+  const account = publicUser(user);
+  const safeUser = { ...account, hostelIds: await hostelsHere(account.hostelIds) };
 
   /*
    * The plan suspension this account's hostel is under, if any. Every portal —
@@ -1228,7 +1257,7 @@ export async function getCurrentUser(accessToken: string, activeHostel?: string 
      */
     sessionStale:
       payload.role !== safeUser.role ||
-      !sameIds(payload.hostelIds, safeUser.hostelIds) ||
+      !sameIds(payload.hostelIds, account.hostelIds) ||
       // A PIN set or removed on the phone reaches this tab's guards now, not in 15 minutes.
       Boolean(payload.lockPin) !== (safeUser.hasLockPin && !viaTemporaryCredential),
     /**
@@ -1313,6 +1342,7 @@ export async function dispatchVerificationEmail(user: { _id: unknown; email?: st
   const verifyUrl = `${appBaseUrl()}/verify-email?token=${encodeURIComponent(token)}`;
 
   await sendEmail({
+    ...(await askedFrom()),
     to: user.email,
     ...verificationEmail({ verifyUrl, expiresInHours: VERIFY_EMAIL_TTL_HOURS }),
   });
@@ -1418,7 +1448,10 @@ export async function requestPasswordReset(input: ForgotPasswordInput) {
     ? await UserModel.findOne({ email, isDeleted: { $ne: true } })
     : null;
 
+  if (user) await hostelsHere(publicUser(user).hostelIds);
+
   if (!user?.email) {
+    await assertOurAddress();
     throw new AuthServiceError(
       "No HostelPalika account uses this email.",
       "ACCOUNT_NOT_FOUND",
@@ -1442,6 +1475,7 @@ export async function requestPasswordReset(input: ForgotPasswordInput) {
   });
   const resetUrl = `${appBaseUrl()}/reset-password?token=${encodeURIComponent(token)}`;
   const result = await sendEmail({
+    ...(await askedFrom()),
     to: user.email,
     ...passwordResetEmail({ resetUrl, expiresInMinutes: PASSWORD_RESET_TTL_MINUTES }),
   });

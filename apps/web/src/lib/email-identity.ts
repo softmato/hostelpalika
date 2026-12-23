@@ -7,6 +7,9 @@ import {
   type EmailIdentity,
 } from "@hostel/shared/email/identity";
 
+import { setEmailDresser } from "@hostel/shared/email/sender";
+
+import { dressEmail, mailDomainRefused } from "@/modules/native-brand/links";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 
 /**
@@ -123,4 +126,5 @@ export function registerEmailIdentity() {
 
   registered = true;
   setEmailIdentityResolver(loadEmailIdentity);
+  setEmailDresser({ dress: dressEmail, refused: mailDomainRefused });
 }

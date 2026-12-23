@@ -11,6 +11,7 @@ import (
 
 	platauth "github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 const (
@@ -30,7 +31,7 @@ func (s *Service) dispatchVerificationEmail(ctx context.Context, u *userRow) err
 		return err
 	}
 	c := email.Verification(s.cfg.OutboundURL()+"/verify-email?token="+linkToken(token), int(verifyEmailTTL.Hours()))
-	s.email.Send(ctx, email.Message{Category: c.Category, To: []string{*u.Email}, Subject: c.Subject, HTML: c.HTML})
+	s.email.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: c.Category, To: []string{*u.Email}, Subject: c.Subject, HTML: c.HTML})
 	return nil
 }
 
@@ -130,7 +131,15 @@ func (s *Service) ForgotPassword(ctx context.Context, addr string) (map[string]a
 			return nil, err
 		}
 	}
+	if nativebrand.At(ctx) != nil && u != nil {
+		if _, err := s.here(ctx, u); err != nil {
+			return nil, err
+		}
+	}
 	if u == nil || u.Email == nil || *u.Email == "" {
+		if row := nativebrand.At(ctx); row != nil {
+			return nil, nativebrand.Refusal(row, s.now())
+		}
 		return nil, fail(http.StatusNotFound, "ACCOUNT_NOT_FOUND", "No HostelPalika account uses this email.")
 	}
 	if !claimable(u.Status) {
@@ -142,7 +151,7 @@ func (s *Service) ForgotPassword(ctx context.Context, addr string) (map[string]a
 		return nil, err
 	}
 	c := email.PasswordReset(s.cfg.OutboundURL()+"/reset-password?token="+linkToken(token), int(passwordResetTTL.Minutes()))
-	r := s.email.Send(ctx, email.Message{Category: c.Category, To: []string{*u.Email}, Subject: c.Subject, HTML: c.HTML})
+	r := s.email.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: c.Category, To: []string{*u.Email}, Subject: c.Subject, HTML: c.HTML})
 	if !r.Sent && r.Reason == "send_failed" {
 		return nil, fail(http.StatusBadGateway, "EMAIL_SEND_FAILED", "We could not send the reset email. Try again in a minute.")
 	}

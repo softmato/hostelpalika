@@ -50,12 +50,14 @@ export function kycEmailDue(createdAt: Date, now: Date, trialEndsAt?: Date | nul
 }
 
 /** The same nudge in the owner's inbox; an address can turn it off (`KYC_REMINDERS`). */
-async function emailKycReminder(hostel: { name?: string; ownerId: unknown; slug?: string }, missing: string[]) {
+async function emailKycReminder(hostel: { _id: unknown; name?: string; ownerId: unknown; slug?: string }, missing: string[]) {
   const owner = await UserModel.findById(hostel.ownerId)
     .select("email name")
     .lean<{ email?: string; name?: string } | null>();
   if (!owner?.email) return;
   await sendNotificationEmail({
+    hostelId: String(hostel._id),
+    ours: true,
     action: "kyc_reminder",
     to: owner.email,
     topic: "KYC_REMINDERS",

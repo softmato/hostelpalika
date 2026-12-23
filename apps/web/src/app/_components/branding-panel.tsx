@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useLayoutEffect, useState, type FormEvent } from "react";
 
-import { DEFAULT_HOSTEL_THEME, HOSTEL_THEMES, type HostelTheme, hostelTheme } from "@hostel/shared/brand/themes";
+import { DEFAULT_HOSTEL_THEME, HOSTEL_THEMES, hostelShades, type HostelTheme, hostelTheme } from "@hostel/shared/brand/themes";
+
+import { browserClientBrand } from "@/lib/client-brand";
 
 import { Message } from "@/app/_components/portal-shared";
 import { Input } from "@/app/_components/shared-ui";
@@ -212,15 +214,10 @@ function savedThemeId() {
  */
 export function useHostelTheme(id: string | null | undefined) {
   useLayoutEffect(() => {
+    // A client's own address wears the client's colour on every page: the boot script painted it.
+    if (browserClientBrand()) return;
     const theme = hostelTheme(id === undefined ? savedThemeId() : id);
-    const shades = {
-      "--t": theme.light.accent,
-      "--t-bright": theme.dark.accent,
-      "--t-deep": theme.light.deep,
-      "--t-on": theme.dark.on,
-      "--t-soft": theme.light.soft,
-      "--t-soft-dark": theme.dark.soft,
-    };
+    const shades = hostelShades(theme);
     const isDefault = theme.id === DEFAULT_HOSTEL_THEME;
     if (id !== undefined) {
       try {

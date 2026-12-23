@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
+import { NATIVE_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 import {
   EXCLUDE_CHECKOUT_ATTEMPTS,
   SubscriptionPaymentModel,
@@ -274,7 +275,7 @@ export async function getPlatformSubscriptionLedger(options: {
  */
 async function owedByHostel() {
   const rows = await SubscriptionInvoiceModel.aggregate<{ _id: Types.ObjectId; owed: number }>([
-    { $match: { hostelId: { $type: "objectId" } } },
+    { $match: { hostelId: { $type: "objectId" }, kind: { $nin: NATIVE_BILL_KINDS } } },
     { $project: { amount: 1, createdAt: 1, hostelId: 1, status: 1 } },
     // _id breaks createdAt ties, so "newest" is one invoice every time.
     { $sort: { hostelId: 1, createdAt: -1, _id: -1 } },

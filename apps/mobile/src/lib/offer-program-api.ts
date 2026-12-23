@@ -7,8 +7,11 @@
  * (`receipts[].certificationCode`), so the two screens cannot disagree.
  */
 
+import { PLATFORM_NAME } from "@hostel/brand/brand";
+
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
+import { CLIENT } from "@/lib/client-brand";
 
 export type OfferKind = "FEE_OFF" | "GIFT";
 
@@ -23,6 +26,9 @@ export type OfferPerk = {
   percentOff: number | null;
   title: string;
 };
+
+/** "From Himalayan Java", or nothing where it is ours and this is a client's own app. */
+export const perkFrom = ({ partner }: OfferPerk) => (CLIENT && partner === PLATFORM_NAME ? null : `From ${partner}`);
 
 export type OfferAward = {
   appliedAmount: number | null;

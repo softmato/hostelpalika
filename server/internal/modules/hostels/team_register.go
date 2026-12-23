@@ -579,7 +579,7 @@ func (t *TeamRegistration) tellOwner(ctx context.Context, in TeamReg, agentName 
 		}
 	}
 	m := email.HostelRegisteredByTeam(agentName, paid, payURL, due, free, in.Name, listing, outstanding, in.Applicant.Name, planName, fee, phone)
-	t.Mail.Notify(ctx, email.Notification{Action: "hostel_registered_by_team", To: *in.Applicant.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+	t.Mail.Notify(ctx, email.Notification{HostelID: hostelID.Hex(), Ours: true, Action: "hostel_registered_by_team", To: *in.Applicant.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 }
 
 // placeOnMap is geocodeAndCacheHostel, best-effort: a hostel publishes whether or

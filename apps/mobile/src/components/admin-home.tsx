@@ -41,6 +41,7 @@ import { formatMoney, heroAmountSize, maskMoney } from "@/lib/format";
 import { absoluteMediaUrl } from "@/lib/media";
 import { isKycFrozenHref, useKycLock } from "@/lib/kyc-lock";
 import { KycFrost } from "@/components/kyc-frost";
+import { isHere } from "@/lib/client-brand";
 
 /**
  * The parts the admin Home screen is built out of.
@@ -689,7 +690,7 @@ export function ServiceGrid({
     "/manage/finance/khata": badges.khata ?? undefined,
   };
 
-  const tiles: ActionTile[] = services.map((service) => ({
+  const tiles: ActionTile[] = services.filter((service) => isHere(service.href)).map((service) => ({
     badge: counts[service.href] || undefined,
     frozen: locked && isKycFrozenHref(service.href),
     glyph: glyph[service.tone],

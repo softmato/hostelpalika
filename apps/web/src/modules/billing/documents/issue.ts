@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 
 import { bsFiscalYear } from "@hostel/shared/calendar/bs";
 import { invoiceLines, type BilledAddon } from "@hostel/shared/plans/addons";
+import { isNativeBill } from "@hostel/shared/plans/native-brand";
 import { PlatformDocumentSequenceModel } from "@hostel/db/models/PlatformDocumentSequence";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
@@ -145,7 +146,7 @@ type InvoiceRow = {
   cycleMonths: number;
   invoiceNumber: string;
   issuedAt?: Date | null;
-  kind?: "PLAN" | "SETUP_FEE" | "ADDON";
+  kind?: "PLAN" | "SETUP_FEE" | "ADDON" | "NATIVE_SETUP" | "NATIVE";
   localInvoiceNo?: string | null;
   localIssuedAt?: Date | null;
   planId: string;
@@ -233,11 +234,11 @@ export async function renderInvoiceForRow(
   });
 
   const lines = invoiceLines(invoice, cycleLabel) ?? [
-    { amount: invoice.amount, description: `${invoice.planName} — ${cycleLabel}` },
+    { amount: invoice.amount, description: invoice.kind === "NATIVE_SETUP" ? invoice.planName : `${invoice.planName} — ${cycleLabel}` },
   ];
 
-  // An add-on's bill sells no plan, so it prints no plan block.
-  const presentation: InvoicePresentation | null = built && invoice.kind !== "ADDON"
+  // An add-on's bill or Native Branding's sells no plan, so it prints no plan block.
+  const presentation: InvoicePresentation | null = built && invoice.kind !== "ADDON" && !isNativeBill(invoice.kind)
     ? {
         billingPeriod: built.billing_period,
         features: built.features,

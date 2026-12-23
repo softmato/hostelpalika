@@ -10,7 +10,9 @@ import { resolveOwnedHostel } from "@/modules/billing/subscription-access";
 import { reconcileInvoiceFromSoftmato } from "@/modules/billing/subscription-reconcile.service";
 import { assertAgentFiledHostel } from "@/modules/team/team.service";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
+import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
+import { isNativeBill } from "@hostel/shared/plans/native-brand";
 import type { ReturnState } from "@/lib/billing/billing.types";
 export type { ReturnState } from "@/lib/billing/billing.types";
 
@@ -53,6 +55,18 @@ export type { ReturnState } from "@/lib/billing/billing.types";
  */
 
 
+/** The end of the time a Native Branding bill bought. Its setup buys none. */
+async function nativeActiveUntil(invoice: { hostelId: Types.ObjectId; kind?: string }) {
+  const brand =
+    invoice.kind === "NATIVE"
+      ? await NativeBrandModel.findOne({ hostelId: invoice.hostelId })
+          .select("period")
+          .lean<{ period?: { end?: Date | null } } | null>()
+      : null;
+
+  return brand?.period?.end?.toISOString() ?? null;
+}
+
 /** The stages the return page shows, announced as each one starts. */
 export type ReturnStep = "confirm" | "record" | "activate";
 
@@ -68,6 +82,7 @@ export async function readReturnState(
   }).lean<{
     _id: Types.ObjectId;
     hostelId: Types.ObjectId;
+    kind?: string;
     planName: string;
     softmatoBalanceInvoices?: { no: string }[];
     softmatoInvoiceNo?: string | null;
@@ -149,9 +164,10 @@ export async function readReturnState(
       .lean<{ currentPeriodEnd?: Date | null; status?: string } | null>();
 
     return {
-      // A lifetime plan has no "until" worth printing.
-      activeUntil:
-        subscription?.status === "ACTIVE" &&
+      // A lifetime plan has no "until" worth printing. Native Branding has its own.
+      activeUntil: isNativeBill(invoice.kind)
+        ? await nativeActiveUntil(invoice)
+        : subscription?.status === "ACTIVE" &&
         subscription.currentPeriodEnd &&
         !isLifetimePeriodEnd(subscription.currentPeriodEnd)
           ? subscription.currentPeriodEnd.toISOString()

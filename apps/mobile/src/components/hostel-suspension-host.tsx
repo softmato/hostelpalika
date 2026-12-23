@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ROLE } from "@/constants/roles";
+import { ROLE, SIGNED_OUT_HOME } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
 import { endSession, revalidateSession } from "@/lib/auth-session";
 
@@ -75,7 +75,7 @@ export function HostelSuspensionHost() {
   }, []);
 
   const signOut = useCallback(
-    () => endSession({ leaveTo: "/(browse)" }),
+    () => endSession({ leaveTo: SIGNED_OUT_HOME }),
     [],
   );
 

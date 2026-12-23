@@ -15,6 +15,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // DeletionRequest is serializeRequest: optional fields are absent, not null.
@@ -123,7 +124,7 @@ func CancelByToken(ctx context.Context, db *mongo.Database, tokens *auth.Tokens,
 	if user.Email != "" {
 		content := email.AccountDeletionCancelled(outbound+"/login", user.Name)
 		// sendNotificationEmail passes only subject and html: info@, not the template's security@.
-		sender.Send(ctx, email.Message{To: []string{user.Email}, Subject: content.Subject, HTML: content.HTML})
+		sender.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), To: []string{user.Email}, Subject: content.Subject, HTML: content.HTML})
 	}
 	return map[string]any{"request": serialize(row)}, nil
 }

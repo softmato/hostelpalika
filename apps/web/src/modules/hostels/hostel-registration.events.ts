@@ -83,7 +83,11 @@ export function formatEmailDate(value?: Date | string | null) {
   return emailDate(value);
 }
 
+/** A hostel's id, as the caller has it. */
+type Id = string | { toString(): string };
+
 async function deliver(
+  hostelId: Id,
   action: string,
   to: string,
   message: EmailContent,
@@ -94,6 +98,8 @@ async function deliver(
   }
 
   const result = await sendEmail({
+    hostelId: String(hostelId),
+    ours: true,
     ...(attachments?.length ? { attachments } : {}),
     category: message.category,
     html: message.html,
@@ -118,6 +124,7 @@ async function deliver(
  * describing a queue they are not in.
  */
 export async function onRegistrationSubmitted(input: {
+  hostelId: Id;
   hostelName: string;
   ownerEmail?: string;
   ownerName?: string;
@@ -127,6 +134,7 @@ export async function onRegistrationSubmitted(input: {
   }
 
   await deliver(
+    input.hostelId,
     "hostel_submission_received",
     input.ownerEmail,
     hostelSubmissionReceivedEmail({
@@ -144,6 +152,7 @@ export async function onRegisteredByTeam(input: {
   dueBy?: Date | null;
   free?: { freeMonths: number; freeUntil: Date; trialDays?: number | null } | null;
   setupFee?: number | null;
+  hostelId: Id;
   hostelName: string;
   hostelSlug: string;
   outstanding: number;
@@ -156,6 +165,7 @@ export async function onRegisteredByTeam(input: {
   }
 
   await deliver(
+    input.hostelId,
     "hostel_registered_by_team",
     input.ownerEmail,
     hostelRegisteredByTeamEmail({
@@ -195,6 +205,7 @@ export async function onHostelVerified(input: {
   credentials?: { email: string; temporaryPassword: string } | null;
   /** Went live on free months, or the trial (`days`), at verification. */
   free?: { days?: number | null; months: number; until: Date } | null;
+  hostelId: Id;
   hostelName: string;
   ownerEmail?: string;
   ownerName?: string;
@@ -207,6 +218,7 @@ export async function onHostelVerified(input: {
   }
 
   await deliver(
+    input.hostelId,
     "hostel_verified",
     input.ownerEmail,
     hostelVerifiedEmail({
@@ -243,6 +255,7 @@ export async function onPlanSuspensionStarted(input: {
   /** False when the invoice was raised a moment ago and its own email carried it. */
   attachInvoice: boolean;
   graceEndsAt: Date;
+  hostelId: Id;
   hostelName: string;
   hostelSlug: string | null;
   invoiceNumber: string;
@@ -271,6 +284,8 @@ export async function onPlanSuspensionStarted(input: {
   });
 
   const result = await sendEmail({
+    hostelId: String(input.hostelId),
+    ours: true,
     ...(attachments.length ? { attachments } : {}),
     category: message.category,
     html: message.html,
@@ -348,6 +363,7 @@ export async function onInvoiceIssued(input: {
   documentUrl?: string | null;
   dueAt?: Date | null;
   /** Published already — a renewal on a live hostel. */
+  hostelId: Id;
   hostelLive: boolean;
   hostelName: string;
   hostelSlug?: string | null;
@@ -380,6 +396,7 @@ export async function onInvoiceIssued(input: {
       : null;
 
   await deliver(
+    input.hostelId,
     "subscription_invoice_issued",
     input.ownerEmail,
     subscriptionInvoiceEmail({
@@ -407,9 +424,11 @@ export async function onInvoiceIssued(input: {
 export async function onPaymentSettled(input: {
   amount: number;
   dueBy?: Date | null;
+  hostelId: Id;
   hostelName: string;
   invoiceNumber: string;
   method: string;
+  native?: boolean;
   outstanding: number;
   ownerEmail?: string;
   planName: string;
@@ -433,6 +452,7 @@ export async function onPaymentSettled(input: {
   ];
 
   await deliver(
+    input.hostelId,
     "subscription_receipt",
     input.ownerEmail,
     subscriptionReceiptEmail({
@@ -442,6 +462,7 @@ export async function onPaymentSettled(input: {
       hostelName: input.hostelName,
       invoiceNumber: input.invoiceNumber,
       method: input.method,
+      native: input.native,
       outstanding: input.outstanding,
       planName: input.planName,
     }),

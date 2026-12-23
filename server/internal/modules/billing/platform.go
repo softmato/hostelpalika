@@ -457,7 +457,7 @@ func (p *Platform) review(c *gin.Context) {
 			said = *note
 		}
 		m := email.SubscriptionClaimRejected(claim.Amount, hostel, inv.InvoiceNumber, owed, inv.BilledTo.Name, inv.PlanName, said)
-		if r := svc.Mail.Send(c, email.Message{Category: m.Category, To: []string{inv.BilledTo.Email}, Subject: m.Subject, HTML: m.HTML}); !r.Sent {
+		if r := svc.Mail.Send(c, email.Message{HostelID: inv.HostelID.Hex(), Ours: true, Category: m.Category, To: []string{inv.BilledTo.Email}, Subject: m.Subject, HTML: m.HTML}); !r.Sent {
 			slog.WarnContext(c, "subscription_claim_rejected_email_failed", "reason", r.Reason, "to", inv.BilledTo.Email)
 		}
 	}

@@ -17,6 +17,7 @@ import {
 } from "@hostel/db/models/SubscriptionPayment";
 import { hostelDaysBetween } from "@hostel/shared/calendar/bs";
 import { monthsLabel } from "@hostel/shared/plans/catalog";
+import { isNativeBill } from "@hostel/shared/plans/native-brand";
 import type { BillingHistory } from "@/lib/billing/billing.types";
 export type { BillingInvoiceRow, BillingPaymentRow, BillingPlan, BillingHistory } from "@/lib/billing/billing.types";
 
@@ -177,7 +178,7 @@ export async function getBillingHistory(
    */
   const open =
     invoices.find(
-      (invoice) => invoice.status === "OPEN" || invoice.status === "PARTIAL",
+      (invoice) => (invoice.status === "OPEN" || invoice.status === "PARTIAL") && !isNativeBill(invoice.kind),
     ) ?? null;
   const openPaid = open ? (paidByInvoice.get(String(open._id)) ?? 0) : 0;
   const openDue = open ? Math.max(0, open.amount - openPaid) : 0;
@@ -202,7 +203,9 @@ export async function getBillingHistory(
           ? "Lifetime"
           : invoice.kind === "ADDON"
             ? "Add-on"
-            : cycleLabel(invoice.cycle, invoice.cycleMonths),
+            : invoice.kind === "NATIVE_SETUP"
+              ? "Setup"
+              : cycleLabel(invoice.cycle, invoice.cycleMonths),
         /*
          * Built rather than read from the row. `documentUrl` is written when an
          * invoice is raised, so the rows that predate the local renderer carry a

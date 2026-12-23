@@ -6,6 +6,7 @@ import { HostelModel } from "@hostel/db/models/Hostel";
 import { HostelSubscriptionModel } from "@hostel/db/models/HostelSubscription";
 import { PlatformAdminInviteModel } from "@hostel/db/models/PlatformAdminInvite";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
+import { isNativeBill, NOT_PLAN_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
 import { UserModel } from "@hostel/db/models/User";
 
@@ -92,8 +93,12 @@ async function ledgerBySubscription(subscriptionIds: Types.ObjectId[]) {
   ]);
 
   const settledOn = new Map<string, number>();
+  // Native Branding is not the team's sale: its money and its debt are not on this page.
+  const native = new Set(invoices.filter((row) => isNativeBill(row.kind)).map((row) => String(row._id)));
 
   for (const row of payments) {
+    if (native.has(String(row._id.invoiceId))) continue;
+
     const key = row._id.subscriptionId.toString();
     const entry = byId.get(key) ?? { cash: 0, online: 0, outstanding: 0, setupFee: null, total: 0 };
 
@@ -111,6 +116,8 @@ async function ledgerBySubscription(subscriptionIds: Types.ObjectId[]) {
   }
 
   for (const invoice of invoices) {
+    if (native.has(String(invoice._id))) continue;
+
     const key = invoice.subscriptionId.toString();
     const entry = byId.get(key) ?? { cash: 0, online: 0, outstanding: 0, setupFee: null, total: 0 };
     const settled = settledOn.get(invoice._id.toString()) ?? 0;
@@ -463,7 +470,7 @@ export async function listTeamRegistrations(limit = 200) {
     ledgerBySubscription(subscriptions.map((row) => row._id)),
     // The plan's invoice, not the setup fee's: that is the number a due is asked about.
     SubscriptionInvoiceModel.find({
-      kind: { $nin: ["SETUP_FEE", "ADDON"] },
+      kind: { $nin: [...NOT_PLAN_BILL_KINDS, "ADDON"] },
       subscriptionId: { $in: subscriptions.map((row) => row._id) },
     })
       .select("invoiceNumber subscriptionId")

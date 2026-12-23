@@ -15,6 +15,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ResidencyInvitePrompt } from "@/components/residency-invite-prompt";
 import { DocumentViewer } from "@/components/document-viewer";
 import { Toaster } from "@/components/toaster";
+import { CLIENT_BOOT } from "@/lib/client-brand";
 import { SEO_LOCALE } from "@/lib/seo";
 import { loadSeo, resolveSeoPage } from "@/lib/seo-config";
 import { siteUrl } from "@/lib/site";
@@ -135,11 +136,13 @@ export default async function RootLayout({
         {/*
           Re-applies the saved theme before first paint, so a refresh does not
           flash light — and, inside a hostel's portals, its Custom Branding
-          theme (`useHostelTheme`), so it does not flash green.
+          theme (`useHostelTheme`), so it does not flash green. On a client's own
+          address it is their colour everywhere and their name in the tab, from
+          the cookie `proxy.ts` leaves (`lib/client-brand.ts`).
         */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement;if(localStorage.getItem("theme")==="dark")d.classList.add("dark");var t=JSON.parse(localStorage.getItem("hostel-theme")||"null");var s=location.pathname.split("/");if(t&&t.id&&(["hostel-admin","resident","cook","guardian","unlock"].indexOf(s[1])>-1||s[2]==="admin")){for(var k in t.vars)d.style.setProperty(k,t.vars[k]);d.dataset.hostelTheme=t.id}}catch(e){}`,
+            __html: `try{var d=document.documentElement;if(localStorage.getItem("theme")==="dark")d.classList.add("dark");var t=JSON.parse(localStorage.getItem("hostel-theme")||"null");var s=location.pathname.split("/");if(t&&t.id&&(["hostel-admin","resident","cook","guardian","unlock"].indexOf(s[1])>-1||s[2]==="admin")){for(var k in t.vars)d.style.setProperty(k,t.vars[k]);d.dataset.hostelTheme=t.id}}catch(e){}${CLIENT_BOOT}`,
           }}
         />
         <ThemeProvider>

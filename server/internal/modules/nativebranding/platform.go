@@ -16,23 +16,12 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
 
-// Price is what was agreed with one client, in whole rupees.
-type Price struct {
-	Annual     int64 `bson:"annual" json:"annual"`
-	HalfYearly int64 `bson:"halfYearly" json:"halfYearly"`
-	Monthly    int64 `bson:"monthly" json:"monthly"`
-	Setup      int64 `bson:"setup" json:"setup"`
-}
-
-// defaultPrice is §2's list. C1 moves it into the Plans config.
-var defaultPrice = Price{Annual: 100_000, HalfYearly: 55_000, Monthly: 10_000, Setup: 35_000}
-
 type record struct {
 	nativebrand.Row `bson:",inline"`
-	Price           Price     `bson:"price"`
 	OffReason       string    `bson:"offReason"`
 	CreatedAt       time.Time `bson:"createdAt"`
 }
@@ -63,10 +52,11 @@ type view struct {
 	GraceUntil *string           `json:"graceUntil"`
 	Host       *string           `json:"host"`
 	Hostel     hostelRef         `json:"hostel"`
+	Mail       mailView          `json:"mail"`
 	OffAt      *string           `json:"offAt"` // our manual switch
 	OffReason  string            `json:"offReason"`
 	OffSince   *string           `json:"offSince"` // off, or will be, for whatever reason
-	Price      Price             `json:"price"`
+	Price      plans.NativePrice `json:"price"`
 	Slug       string            `json:"slug"`
 	Start      *string           `json:"start"`
 	State      nativebrand.State `json:"state"`
@@ -83,7 +73,7 @@ func iso(t *time.Time) *string {
 func (r *record) view(hostel hostelRef, now time.Time) view {
 	s := r.Status(now)
 	v := view{Brand: look{Color: r.Brand.Color, LogoURL: orNull(r.Brand.LogoURL), Name: r.Brand.Name, ShortName: r.Brand.ShortName, SupportEmail: r.Brand.SupportEmail, SupportPhone: r.Brand.SupportPhone},
-		CreatedAt: httpx.ISO(r.CreatedAt), Cycle: r.Period.Cycle, End: iso(r.Period.End), EndedAt: iso(s.EndedAt), GraceUntil: iso(s.GraceUntil), Host: orNull(r.Web.Host), Hostel: hostel,
+		CreatedAt: httpx.ISO(r.CreatedAt), Cycle: r.Period.Cycle, End: iso(r.Period.End), EndedAt: iso(s.EndedAt), GraceUntil: iso(s.GraceUntil), Host: orNull(r.Web.Host), Hostel: hostel, Mail: viewMail(r.Mail),
 		OffAt: iso(r.OffAt), OffReason: r.OffReason, OffSince: iso(s.OffSince), Price: r.Price, Slug: r.Slug, Start: iso(r.Period.Start), State: s.State}
 	if r.Brand.LogoAssetID != nil {
 		id := r.Brand.LogoAssetID.Hex()
@@ -205,9 +195,14 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	price, err := h.Billing.NativePrice(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := h.now()
-	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "price", Value: defaultPrice},
+	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "price", Value: price},
 		{Key: "testers", Value: bson.A{}}, {Key: "checklist", Value: bson.A{}},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if mongo.IsDuplicateKeyError(err) {
@@ -293,6 +288,16 @@ func (h *Handler) update(c *gin.Context) {
 		}
 		put("logoAssetId", asset)
 		put("logoUrl", url)
+	}
+	for _, x := range []struct {
+		key string
+		min float64
+	}{{"annual", 1}, {"halfYearly", 1}, {"monthly", 1}, {"setup", 0}} {
+		f.Nest("price", true, func(p *valid.Form) {
+			if v, ok := p.Num(x.key, valid.N{Opt: true, Int: true, Min: &x.min}); ok {
+				set, fields = append(set, bson.E{Key: "price." + x.key, Value: int64(v)}), append(fields, "price."+x.key)
+			}
+		})
 	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
@@ -389,4 +394,72 @@ func (h *Handler) toggle(c *gin.Context) {
 		message = "Native Branding is on"
 	}
 	h.answer(c, id, message)
+}
+
+// bill raises a client's next bill: half of the setup fee and then the rest, or a period.
+func (h *Handler) bill(c *gin.Context) {
+	id, err := httpx.OID(c.Param("hostelId"), "hostel id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	kind, _ := f.Enum("kind", false, nil, "setup", "period")
+	b := billing.NativeBill{Setup: kind == "setup"}
+	if kind == "period" {
+		b.Cycle = billing.NativeCycle(f, "cycle", false)
+	}
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	actor, err := httpx.OID(authz.From(c).UserID, "user id")
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	inv, err := h.Billing.RaiseNativeBill(c, id, b, &actor, h.now())
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, struct {
+		Bill billing.NativeBillOut `json:"bill"`
+	}{billing.NativeBillView(inv)}, "Bill ready")
+}
+
+// goLive starts the first period today. `free` names its length when nothing is charged.
+func (h *Handler) goLive(c *gin.Context) {
+	row, ok := h.brandOf(c)
+	if !ok {
+		return
+	}
+	id := row.HostelID
+	if row.Mail.Status != "ACTIVE" {
+		httpx.Fail(c, errMailNotReady)
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	free := billing.NativeCycle(f, "free", true)
+	if err = f.Err(); err == nil {
+		err = h.Billing.NativeGoLive(c, id, free, h.now())
+	}
+	if err == nil {
+		err = h.changed(c, id, "NATIVE_BRAND_WENT_LIVE", bson.D{{Key: "free", Value: string(free)}})
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h.answer(c, id, "Native Branding is live")
 }

@@ -56,6 +56,7 @@ async function notifyTeamOfRequest(
     });
 
     await sendNotificationEmail({
+      ours: true,
       action: "expert_consultation_request",
       category: email.category, html: email.html,
       subject: email.subject,

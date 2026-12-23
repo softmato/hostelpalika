@@ -16,11 +16,12 @@ import (
 	platauth "github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
 
-// Handler is the 20 route files under app/api/v1/auth.
+// Handler is the 22 route files under app/api/v1/auth.
 type Handler struct {
 	svc     *Service
 	guards  *authz.Guards
@@ -34,8 +35,9 @@ func NewHandler(svc *Service, guards *authz.Guards, cookies *platauth.Cookies, l
 
 // Register mounts the routes on /api/v1.
 func (h *Handler) Register(v1 *gin.RouterGroup) {
-	v1.POST("/public/creators", h.creatorSignup)
+	v1.POST("/public/creators", ours, h.creatorSignup)
 	a := v1.Group("/auth")
+	a.POST("/arrive", h.arrive)
 	a.POST("/biometric/code", h.biometricCode)
 	a.POST("/biometric/verify", h.biometricVerify)
 	a.POST("/cancel-account-deletion", h.cancelAccountDeletion)
@@ -49,13 +51,15 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	a.POST("/login", h.login)
 	a.POST("/logout", h.logout)
 	a.GET("/me", httpx.ETag(), h.me)
+	a.POST("/move", h.move)
+	a.POST("/move/google", h.moveGoogle)
 	a.POST("/otp/request", h.otpRequest)
 	a.POST("/otp/verify", h.otpVerify)
 	a.POST("/refresh", h.refresh)
-	a.POST("/register", h.register)
+	a.POST("/register", ours, h.register)
 	a.POST("/resend-verification", h.resendVerification)
 	a.POST("/reset-password", h.resetPassword)
-	a.POST("/signup", h.signup)
+	a.POST("/signup", ours, h.signup)
 	a.POST("/verify-email", h.verifyEmail)
 }
 
@@ -96,7 +100,7 @@ func (h *Handler) session(c *gin.Context, status int, msg string, r *Issued) {
 	if isMobile(c) {
 		out.RefreshToken = &r.RefreshToken
 	} else {
-		h.cookies.ApplySession(c.Writer.Header(), r.AccessToken, r.RefreshToken)
+		h.cookies.ApplySession(c, c.Writer.Header(), r.AccessToken, r.RefreshToken)
 	}
 	httpx.Write(c, status, out, msg)
 }
@@ -129,6 +133,14 @@ func (h *Handler) login(c *gin.Context) {
 func isCode(err error, code string) bool {
 	var e *httpx.Error
 	return errors.As(err, &e) && e.ErrorCode == code
+}
+
+// ours refuses opening an account from a client's own address: theirs come from the hostel.
+func ours(c *gin.Context) {
+	if row := nativebrand.At(c); row != nil {
+		httpx.Fail(c, nativebrand.Refusal(row, time.Now()))
+		c.Abort()
+	}
 }
 
 func (h *Handler) register(c *gin.Context) {
@@ -217,10 +229,10 @@ func (h *Handler) refresh(c *gin.Context) {
 		out.RefreshToken = &r.RefreshToken
 	}
 	if cookieToken != "" {
-		h.cookies.ApplySession(c.Writer.Header(), r.AccessToken, r.RefreshToken)
+		h.cookies.ApplySession(c, c.Writer.Header(), r.AccessToken, r.RefreshToken)
 	} else if platauth.RefreshCookieValue(c.Request) == bodyToken {
 		// Retire the duplicate cookie older app logins created.
-		h.cookies.ClearSession(c.Writer.Header())
+		h.cookies.ClearSession(c, c.Writer.Header())
 	}
 	httpx.Write(c, http.StatusOK, out, "Token refreshed")
 }
@@ -241,7 +253,7 @@ func (h *Handler) logout(c *gin.Context) {
 		}
 	}
 	if !mobile {
-		h.cookies.ClearSession(c.Writer.Header())
+		h.cookies.ClearSession(c, c.Writer.Header())
 	}
 	httpx.Write(c, http.StatusOK, nil, "Logged out")
 }
@@ -394,7 +406,7 @@ func (h *Handler) setLockPin(c *gin.Context) {
 	spent(err)
 	if err == nil {
 		// Whoever just set it has proved themselves: unlock this browser.
-		err = h.cookies.ApplyPinUnlock(c.Writer.Header(), p.UserID, p.SessionID)
+		err = h.cookies.ApplyPinUnlock(c, c.Writer.Header(), p.UserID, p.SessionID)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -466,7 +478,7 @@ func (h *Handler) verifyLockPin(c *gin.Context) {
 	}
 	out, err := h.svc.VerifyLockPin(c, p.UserID, pin)
 	if err == nil {
-		err = h.cookies.ApplyPinUnlock(c.Writer.Header(), p.UserID, p.SessionID)
+		err = h.cookies.ApplyPinUnlock(c, c.Writer.Header(), p.UserID, p.SessionID)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -490,7 +502,7 @@ func (h *Handler) touchLockPin(c *gin.Context) {
 		return
 	}
 	if _, cerr := c.Request.Cookie(platauth.UnlockCookie); cerr == nil {
-		if err := h.cookies.ApplyPinUnlock(c.Writer.Header(), p.UserID, p.SessionID); err != nil {
+		if err := h.cookies.ApplyPinUnlock(c, c.Writer.Header(), p.UserID, p.SessionID); err != nil {
 			httpx.Fail(c, err)
 			return
 		}
@@ -507,7 +519,7 @@ func (h *Handler) changePassword(c *gin.Context) {
 		httpx.Fail(c, fail(http.StatusUnauthorized, "UNAUTHENTICATED", "Access token is missing."))
 		return
 	}
-	claims, err := h.svc.tokens.VerifyAccess(token)
+	claims, err := h.svc.tokens.VerifyAccess(c, token)
 	if err != nil || claims.Subject == "" {
 		httpx.Fail(c, fail(http.StatusUnauthorized, "UNAUTHENTICATED", "Access token is invalid."))
 		return

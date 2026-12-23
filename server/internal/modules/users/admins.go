@@ -230,7 +230,7 @@ func (a *Admins) create(c *gin.Context) {
 	}
 	if !hasSend || sendMail {
 		m := email.CredentialsIssued(label(role), addr, password, a.AppURL("/login"))
-		a.Mail.Send(c, email.Message{Category: m.Category, To: []string{addr}, Subject: m.Subject, HTML: m.HTML})
+		a.Mail.Send(c, email.Message{Ours: true, Category: m.Category, To: []string{addr}, Subject: m.Subject, HTML: m.HTML})
 	}
 	// Returned so the superadmin can hand it over when mail is not set up; it must be changed on first login.
 	httpx.Write(c, http.StatusCreated, ordered.Map{{Key: "admin", Value: ordered.Map{{Key: "email", Value: addr}, {Key: "id", Value: userID.Hex()}, {Key: "role", Value: role}}},
@@ -558,7 +558,7 @@ func (a *Admins) sendInvite(c *gin.Context, in inviteInput) (ordered.Map, error)
 	}
 	_ = a.users().FindOne(c, bson.D{{Key: "_id", Value: by}}).Decode(&inviter)
 	m := email.PlatformAdminInvitation(a.AppURL("/platform-admin-invite?token="+token), inviteExpiryDays, or(inviter.Name, "A platform superadmin"), inviteLabel(in.role))
-	r := a.Mail.Send(c, email.Message{Category: m.Category, To: []string{addr}, Subject: m.Subject, HTML: m.HTML})
+	r := a.Mail.Send(c, email.Message{Ours: true, Category: m.Category, To: []string{addr}, Subject: m.Subject, HTML: m.HTML})
 	var reason any
 	if !r.Sent {
 		slog.WarnContext(c, "platform_admin_invitation_email_failed", "email", addr, "reason", r.Reason)

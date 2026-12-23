@@ -1,6 +1,8 @@
 "use client";
 
+import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { openDocument } from "@/components/document-viewer";
+import { useClientBrand } from "@/components/site-config-provider";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -137,6 +139,9 @@ function ReferenceCode({ code }: { code: string }) {
 
 export const ResidentOfferProgramPageContent = React.memo(
   function ResidentOfferProgramPageContent() {
+    // Never drawn by the server for a client, so the browser's own address is there to read.
+    const client = useClientBrand();
+    const verifyHost = client ? location.host : "hostelpalika.com";
     const finance = usePortalResource<FinanceView>(residentEndpoints.payments, {
       errorMessage: "Could not load your receipts.",
     });
@@ -245,7 +250,8 @@ export const ResidentOfferProgramPageContent = React.memo(
                   <div className="p-4">
                     <p className="font-heading text-[15px] font-semibold text-foreground">{perk.title}</p>
                     <p className="text-[12.5px] text-muted-foreground">
-                      {perkTerms(perk)} · {perk.partner}
+                      {perkTerms(perk)}
+                      {client && perk.partner === PLATFORM_NAME ? null : ` · ${perk.partner}`}
                     </p>
                     {perk.description ? (
                       <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{perk.description}</p>
@@ -332,7 +338,7 @@ export const ResidentOfferProgramPageContent = React.memo(
                 ))}
                 {/* A receipt is not proof of a payment: that is the bank's own confirmation. */}
                 <p className="pt-3 text-[12.5px] text-muted-foreground">
-                  Anyone can check a certified receipt at hostelpalika.com/verify-receipt.
+                  Anyone can check a certified receipt at {verifyHost}/verify-receipt.
                 </p>
               </div>
             )}
