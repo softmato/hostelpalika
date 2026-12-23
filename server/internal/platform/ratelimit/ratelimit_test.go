@@ -44,7 +44,7 @@ func TestSignedInCountedByAccount(t *testing.T) {
 	who := ""
 	l.User = func(*gin.Context) string { return who }
 	for _, who = range []string{"asha", "bikash", ""} {
-		if hit(l, "claim", "same phone") != nil || hit(l, "claim", "same phone") != nil {
+		if first, second := hit(l, "claim", "same phone"), hit(l, "claim", "same phone"); first != nil || second != nil {
 			t.Fatalf("%q was stopped by somebody else's tries", who)
 		}
 		if hit(l, "claim", "same phone") == nil {

@@ -962,7 +962,7 @@ func (e *Engine) RunBillingCycle(ctx context.Context, in BillingInput, p *authz.
 		}
 		doc = append(doc, bson.E{Key: "createdAt", Value: at}, bson.E{Key: "updatedAt", Value: at}, bson.E{Key: "__v", Value: 0})
 		var credit int64
-		err = appmongo.InTx(ctx, e.DB, func(ctx context.Context) error {
+		err := appmongo.InTx(ctx, e.DB, func(ctx context.Context) error {
 			credit = 0
 			if _, err := e.DB.Collection("invoices").InsertOne(ctx, doc); err != nil {
 				return err
