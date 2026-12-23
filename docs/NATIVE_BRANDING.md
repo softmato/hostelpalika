@@ -419,7 +419,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 - ☑ **B1. Fingerprint check.** *Needs: nothing. Do this before any app change.* A script that computes
   our app's fingerprint with no brand set and compares it to the saved one. It runs in CI on changes
-  to `apps/mobile` or `packages/shared`. *Done when:* changing `app.json` fails it and changing a
+  to `apps/mobile` outside `src` (screens and `packages/shared` are not part of the number). *Done when:* changing `app.json` fails it and changing a
   screen does not.
   *2026-12-23:* `npm run mobile:fingerprint` and `app-fingerprint.yml`. Same number on Windows and on a clean Linux
   install. This app's `package.json` scripts, `eas.json`, `.gitignore`, plugins, native modules and icons all move it, so a

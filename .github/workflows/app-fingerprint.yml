@@ -4,13 +4,14 @@ name: App fingerprint
 # (docs/NATIVE_BRANDING.md B1, docs/MOBILE_RELEASE.md §3.3).
 # Red on purpose for a change that needs a new store build: save the new value with
 # `npm run mobile:fingerprint -- --write` in the same commit.
+# Screens and packages/shared are not part of the number, so they start no run (free minutes are few).
 
 on:
   push:
     branches: [main]
-    paths: ["apps/mobile/**", "packages/shared/**", ".github/workflows/app-fingerprint.yml"]
+    paths: ["apps/mobile/**", "!apps/mobile/src/**", ".github/workflows/app-fingerprint.yml"]
   pull_request:
-    paths: ["apps/mobile/**", "packages/shared/**", ".github/workflows/app-fingerprint.yml"]
+    paths: ["apps/mobile/**", "!apps/mobile/src/**", ".github/workflows/app-fingerprint.yml"]
   workflow_dispatch:
 
 permissions:
