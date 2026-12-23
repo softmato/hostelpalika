@@ -63,10 +63,13 @@ type printedSigner struct {
 }
 
 type agreementPrint struct {
-	record  *signatureRecord
-	issuer  agreementIssuer
-	signers []printedSigner
-	stamp   []byte
+	title, about, intro string
+	// approval is what our side says beside its date, once the agreement has its number.
+	approval string
+	record   *signatureRecord
+	issuer   agreementIssuer
+	signers  []printedSigner
+	stamp    []byte
 }
 
 func fitted(img []byte, maxW, maxH float64) (w, h float64) {
@@ -147,14 +150,14 @@ func (in agreementPrint) render() ([]byte, error) {
 	if creator == "" {
 		creator = in.issuer.LegalName
 	}
-	d.SetMeta(agreementTitle+" "+ref, in.issuer.LegalName, creator)
+	d.SetMeta(in.title+" "+ref, in.issuer.LegalName, creator)
 
 	// The heading sits left of the swoosh, like the printed agreement's.
 	accent, muted := pdf.ColorAccent, pdf.ColorMuted
 	c.Eyebrow(pdf.AtX, pdf.MarginLeft, "Agreement")
 	c.Down(4)
-	c.Line(pdf.AtX, pdf.MarginLeft, agreementTitle, pdf.Style{Color: &accent, Font: pdf.Bold, Size: 16})
-	c.Line(pdf.AtX, pdf.MarginLeft, "Hostel management software and online listing", pdf.Style{Size: pdf.SizeLabel})
+	c.Line(pdf.AtX, pdf.MarginLeft, in.title, pdf.Style{Color: &accent, Font: pdf.Bold, Size: 16})
+	c.Line(pdf.AtX, pdf.MarginLeft, in.about, pdf.Style{Size: pdf.SizeLabel})
 	c.Down(4)
 	for _, row := range [][2]string{{"Agreement No.", ref}, {"Signed on", bs.DocumentBsDate(r.SignedAt) + " (" + bs.DocumentAdDate(r.SignedAt) + ")"}} {
 		w := c.Text(pdf.AtX, pdf.MarginLeft, row[0]+"  ", pdf.Style{Font: pdf.Bold, Size: pdf.SizeLabel})
@@ -194,7 +197,7 @@ func (in agreementPrint) render() ([]byte, error) {
 	}
 	c.To(left)
 	hairline()
-	flow(agreementIntro(parties), flowOpts{})
+	flow(in.intro, flowOpts{})
 	c.Down(6)
 	for _, s := range r.Terms {
 		room(agreementBody * 1.4 * 3)
@@ -266,9 +269,9 @@ func (in agreementPrint) render() ([]byte, error) {
 		c.Line(pdf.AtX, rightX, strings.Join(names, " & ")+", "+in.signers[0].title+"s", pdf.Style{Size: pdf.SizeLabel})
 	}
 	if r.IssuedAt != nil {
-		approved := "KYC approved"
+		approved := in.approval
 		if r.ApprovedByName != "" {
-			approved = "KYC approved by " + agreementASCII(r.ApprovedByName)
+			approved += " by " + agreementASCII(r.ApprovedByName)
 		}
 		c.Line(pdf.AtX, rightX, approved, pdf.Style{Size: pdf.SizeLabel})
 		c.Line(pdf.AtX, rightX, bs.DocumentInstant(*r.IssuedAt), pdf.Style{Size: pdf.SizeLabel})

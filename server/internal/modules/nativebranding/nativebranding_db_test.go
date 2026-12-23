@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -79,7 +80,7 @@ func TestNativeBranding(t *testing.T) {
 	router := gin.New()
 	router.ContextWithFallback = true
 	v1 := router.Group("/api/v1")
-	(&Handler{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, Now: func() time.Time { return now }}).Register(v1)
+	(&Handler{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, CronSecret: "cron", Now: func() time.Time { return now }}).Register(v1)
 	hostelAdmin := &hostels.Admin{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Config: platformconfig.New(db)}
 
 	call := func(method, path, tok, body string, want int) map[string]any {
@@ -143,6 +144,34 @@ func TestNativeBranding(t *testing.T) {
 		t.Fatalf("saved %v", saved)
 	}
 
+	// Its app, named by the slug, and the certificates that let it open the address's links.
+	cert := strings.TrimSuffix(strings.Repeat("ab:", 32), ":")
+	call("PATCH", one, asSuper, `{"android":{"certificates":["AA:BB"]}}`, 422)
+	call("PATCH", one, asSuper, `{"android":{"storeUrl":"https://evil.test/app"}}`, 422)
+	theirs := call("PATCH", one, asSuper, `{"android":{"certificates":["`+cert+`"],"storeUrl":"https://play.google.com/store/apps/details?id=com.softmato.wow"}}`, 200)["brand"].(map[string]any)["android"].(map[string]any)
+	if theirs["package"] != "com.softmato.wow" || theirs["certificates"].([]any)[0] != strings.ToUpper(cert) {
+		t.Fatalf("app %v", theirs)
+	}
+
+	// The Release button reports with the cron secret; a job run again replaces its answer.
+	report := func(app string, ok bool) string {
+		return `{"app":"` + app + `","kind":"UPDATE","channel":"REAL","run":7,"commit":"abc","ok":` + strconv.FormatBool(ok) + `}`
+	}
+	call("POST", "/cron/app-release", "", report("wow", true), http.StatusUnauthorized)
+	call("POST", "/cron/app-release", "cron", `{"app":"wow","kind":"UPDATE"}`, 422)
+	call("POST", "/cron/app-release", "cron", report(ourApp, true), 200)
+	call("POST", "/cron/app-release", "cron", report("wow", false), 200)
+	standing := func() map[string]any {
+		return call("GET", desk, asSuper, "", 200)["brands"].([]any)[0].(map[string]any)["release"].(map[string]any)
+	}
+	if s := standing(); s["behind"] != 1.0 || s["failed"] != true || s["number"] != nil {
+		t.Fatalf("failed job: %v", s)
+	}
+	call("POST", "/cron/app-release", "cron", report("wow", true), 200)
+	if s := standing(); s["behind"] != 0.0 || s["failed"] != false || s["number"] != 7.0 {
+		t.Fatalf("run again: %v", s)
+	}
+
 	put := func(set bson.M) {
 		t.Helper()
 		if _, err := db.Collection(nativebrand.Collection).UpdateOne(ctx, bson.M{"hostelId": main}, bson.M{"$set": set}); err != nil {
@@ -150,7 +179,7 @@ func TestNativeBranding(t *testing.T) {
 		}
 		nativebrand.For(db).Forget()
 	}
-	put(bson.M{"web.host": "portal.wow.test", "android.package": "com.softmato.wow", "testers": bson.A{tester}})
+	put(bson.M{"web.host": "portal.wow.test", "testers": bson.A{tester}})
 	at, app := "/public/brand?host=portal.wow.test", "/public/brand?app=com.softmato.wow"
 	mail := func() string {
 		if b := hostelAdmin.BrandingFor(ctx, branch.Hex()); b != nil {
@@ -190,6 +219,9 @@ func TestNativeBranding(t *testing.T) {
 	put(bson.M{"stage": "PREVIEW"})
 	for tok, sees := range map[string]bool{"": false, asOwner: false, asTester: true} {
 		got := call("GET", at, tok, "", 200)
+		if got["androidApp"].(map[string]any)["package"] != "com.softmato.wow" {
+			t.Fatal("Android cannot check a tester's links:", got)
+		}
 		if got["state"] != "PREVIEW" || (got["brand"] != nil) != sees || got["cache"] != "private, no-store" {
 			t.Fatalf("preview, sees %v: %v", sees, got)
 		}
@@ -275,7 +307,7 @@ func TestNativeBranding(t *testing.T) {
 	for _, l := range log {
 		actions = append(actions, strings.TrimPrefix(l.Action, "NATIVE_BRAND_"))
 	}
-	if got := strings.Join(actions, " "); got != "CREATED UPDATED UPDATED SWITCHED_OFF SWITCHED_ON" {
+	if got := strings.Join(actions, " "); got != "CREATED UPDATED UPDATED UPDATED SWITCHED_OFF SWITCHED_ON" {
 		t.Fatalf("audit log: %s", got)
 	}
 }

@@ -177,7 +177,19 @@ var goOnlyAllowed = map[string]bool{
 	"POST /api/v1/platform/native-brands/:/mail/check":    true,
 	"POST /api/v1/platform/native-brands/:/bills":         true,
 	"POST /api/v1/platform/native-brands/:/go-live":       true,
-	"POST /api/v1/cron/native-mail":                       true, // the standby runs no jobs
+	"POST /api/v1/platform/native-brands/:/preview":       true,
+	"POST /api/v1/platform/native-brands/:/testers":       true,
+	"DELETE /api/v1/platform/native-brands/:/testers/:":   true,
+	"GET /api/v1/platform/native-brands/:/agreement":      true,
+	// The owner's page: the standby shows where it stands (GET) and takes a payment. Setting it
+	// up needs Resend, R2's rule and the signed copy, which are Go's.
+	"PATCH /api/v1/hostel-admin/native-branding":              true,
+	"POST /api/v1/hostel-admin/native-branding/address/check": true,
+	"POST /api/v1/hostel-admin/native-branding/mail/check":    true,
+	"GET /api/v1/hostel-admin/native-branding/agreement":      true,
+	"POST /api/v1/hostel-admin/native-branding/agreement":     true,
+	"POST /api/v1/cron/native-mail":                           true, // the standby runs no jobs
+	"POST /api/v1/cron/app-release":                           true, // read on that desk only
 }
 
 // TestRouteBudgetsAreRoutes: a typo in routeBudgets would silently leave a long

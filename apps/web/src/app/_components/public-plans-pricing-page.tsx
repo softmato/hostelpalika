@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { LifetimeDeal, useLifetimeAvailability } from "./lifetime-deal";
 import { LeavePromise } from "./leave-promise";
+import { NativeBrandingLink } from "./native-branding-link";
 import { PlansFaq } from "./plans-faq";
 import {
   BillingToggle,
@@ -154,8 +155,10 @@ export function PublicPlansPricingPage({ trialDays }: { trialDays: number }) {
           </motion.section>
         </AnimatePresence>
 
+        <NativeBrandingLink className="mx-auto mt-14 max-w-5xl" />
+
         {/* Before the questions: the answer to "can I leave, and what happens to my data". */}
-        <LeavePromise className="mx-auto mt-14 max-w-5xl" />
+        <LeavePromise className="mx-auto mt-5 max-w-5xl" />
 
         <PlansFaq />
 

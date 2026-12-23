@@ -13,6 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -105,7 +107,7 @@ func TestMailDomain(t *testing.T) {
 	}
 	asSuper := token(super, authz.Superadmin)
 
-	h := &Handler{DB: db, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), SiteURL: "https://hostelpalika.com", Now: time.Now}
+	h := &Handler{DB: db, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), SiteURL: "https://hostelpalika.com", Now: time.Now}
 	router := gin.New()
 	router.ContextWithFallback = true
 	h.Register(router.Group("/api/v1"))
@@ -338,6 +340,16 @@ func TestMailDomain(t *testing.T) {
 		t.Fatalf("after Off: %+v", box)
 	}
 	list["mail.wow.com"] = "verified"
+
+	// The sender follows the brand's life: grace is still theirs, unpaid is ours, paid again is theirs.
+	check("ACTIVE")
+	for _, step := range []struct {
+		ends time.Duration
+		from string
+	}{{240 * time.Hour, "mail.wow.com"}, {-24 * time.Hour, "mail.wow.com"}, {-6 * 24 * time.Hour, "hostelpalika.com"}, {240 * time.Hour, "mail.wow.com"}, {-60 * 24 * time.Hour, "hostelpalika.com"}} {
+		stage(bson.M{"offAt": nil, "period.end": now.Add(step.ends)})
+		from(bill, step.from)
+	}
 
 	put(wow, "mail.demo-residency.hostelpalika.com", 200)
 	if list["mail.wow.com"] != "" || list["mail.demo-residency.hostelpalika.com"] == "" {

@@ -33,6 +33,7 @@ export default function PlatformMoreScreen() {
         <MenuGroups>
           <MenuGroup title="Hostels">
             <MenuRow icon="hostel" onPress={go("/(platform)/approvals")} title="Approvals & listings" />
+            <MenuRow icon="globe" onPress={go("/manage/platform/native-branding")} title="Native Branding" />
             <MenuRow icon="log-out" onPress={go("/manage/platform/hostel-leaves")} title="Hostel leaves" tone="danger" />
             <MenuRow icon="flag" onPress={go("/manage/platform/listing-flags")} title="Abuse flags" tone="warning" />
             <MenuRow icon="search" onPress={go("/hostels")} title="Explore hostels" tone="neutral" />

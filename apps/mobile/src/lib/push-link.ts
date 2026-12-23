@@ -159,6 +159,7 @@ const REWRITES: { prefix: string; to: string }[] = [
    * since the platform shell went native (owner, 2026-11-09; the owner queues
    * — leaves, bookings, providers, deletions, feedback — 2026-11-17).
    */
+  { prefix: "/platform/native-branding", to: "/manage/platform/native-branding" },
   { prefix: "/platform/hostel-leaves", to: "/manage/platform/hostel-leaves" },
   { prefix: "/platform/bookings", to: "/manage/platform/bookings" },
   { prefix: "/platform/service-providers", to: "/manage/platform/providers" },

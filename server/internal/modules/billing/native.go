@@ -92,6 +92,53 @@ func (s *Service) nativeSetup(ctx context.Context, main bson.ObjectID) (billed, 
 	return billed, paid, nil
 }
 
+// NativeOpen is an unpaid bill as the owner sees it.
+type NativeOpen struct {
+	NativeBillOut
+	AmountDue int64 `json:"amountDue"`
+	InReview  bool  `json:"inReview"` // proof of a payment is with us
+}
+
+// NativeMoney is where one client stands with us.
+type NativeMoney struct {
+	Open       []NativeOpen
+	SetupPaid  int64
+	PeriodPaid bool // a paid period is waiting for the go-live day
+}
+
+func (s *Service) NativeMoney(ctx context.Context, main bson.ObjectID) (NativeMoney, error) {
+	m := NativeMoney{Open: []NativeOpen{}}
+	_, paid, err := s.nativeSetup(ctx, main)
+	if err != nil {
+		return m, err
+	}
+	m.SetupPaid = paid
+	first, err := s.firstNativePaid(ctx, main)
+	if err != nil {
+		return m, err
+	}
+	m.PeriodPaid = first != nil
+	for _, kind := range []string{plans.KindNativeSetup, plans.KindNative} {
+		inv, err := s.openNative(ctx, main, kind)
+		if err != nil || inv == nil {
+			if err != nil {
+				return m, err
+			}
+			continue
+		}
+		left, err := s.outstanding(ctx, inv)
+		if err != nil {
+			return m, err
+		}
+		n, err := s.DB.Collection("subscriptionpayments").CountDocuments(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}, {Key: "status", Value: "IN_REVIEW"}})
+		if err != nil {
+			return m, err
+		}
+		m.Open = append(m.Open, NativeOpen{NativeBillView(inv), left, n > 0})
+	}
+	return m, nil
+}
+
 // NativeBill is what to bill one client for.
 type NativeBill struct {
 	Setup bool        // half of the setup fee, then the rest
@@ -447,21 +494,38 @@ func NativeCycle(f *valid.Form, key string, optional bool) plans.Cycle {
 
 // ownerOnly refuses everybody but the hostel's owner: Native Branding is the owner's business.
 func (a *Admin) ownerOnly(c *gin.Context, hostelID bson.ObjectID) error {
-	main, err := BillingHostelID(c, a.Service.DB, hostelID)
+	_, err := a.Service.ownedMain(c, hostelID)
+	return err
+}
+
+// OwnedHostel is the main hostel of the owner asking, and an error for everybody else.
+func (s *Service) OwnedHostel(c *gin.Context) (bson.ObjectID, error) {
+	id, ok, err := firstHostel(authz.From(c))
+	if err == nil && !ok {
+		err = noHostel()
+	}
 	if err != nil {
-		return err
+		return id, err
+	}
+	return s.ownedMain(c, id)
+}
+
+func (s *Service) ownedMain(c *gin.Context, hostelID bson.ObjectID) (bson.ObjectID, error) {
+	main, err := BillingHostelID(c, s.DB, hostelID)
+	if err != nil {
+		return main, err
 	}
 	var h struct {
 		OwnerID *bson.ObjectID `bson:"ownerId"`
 	}
-	err = a.Service.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: main}}, options.FindOne().SetProjection(bson.D{{Key: "ownerId", Value: 1}})).Decode(&h)
+	err = s.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: main}}, options.FindOne().SetProjection(bson.D{{Key: "ownerId", Value: 1}})).Decode(&h)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return err
+		return main, err
 	}
 	if h.OwnerID == nil || h.OwnerID.Hex() != authz.From(c).OwnerUserID() {
-		return payErr(403, "OWNER_ONLY", "Only the hostel's owner can open Native Branding.")
+		return main, payErr(403, "OWNER_ONLY", "Only the hostel's owner can open Native Branding.")
 	}
-	return nil
+	return main, nil
 }
 
 // nativeNumber is the native bill a pay route was asked for ("" = the plan's own bill).

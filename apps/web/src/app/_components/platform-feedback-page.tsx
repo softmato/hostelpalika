@@ -18,7 +18,7 @@ type FeedbackItem = {
   createdAt: string;
   hostel: string | null;
   id: string;
-  kind: "BUG" | "FEEDBACK" | "IMPROVEMENT";
+  kind: "BUG" | "FEEDBACK" | "IMPROVEMENT" | "SALES";
   message: string;
   page: string | null;
   platform: string;
@@ -29,8 +29,8 @@ type FeedbackItem = {
 };
 
 const ENDPOINT = "/api/v1/platform/feedback";
-const KIND_LABEL = { BUG: "Bug", FEEDBACK: "Feedback", IMPROVEMENT: "Improvement" } as const;
-const KIND_TONE = { BUG: "rose", FEEDBACK: "teal", IMPROVEMENT: "amber" } as const;
+const KIND_LABEL = { BUG: "Bug", FEEDBACK: "Feedback", IMPROVEMENT: "Improvement", SALES: "Sales" } as const;
+const KIND_TONE = { BUG: "rose", FEEDBACK: "teal", IMPROVEMENT: "amber", SALES: "green" } as const;
 /** Who sent it, in the order platform staff triage them. */
 const ROLE_LABEL: Record<string, string> = {
   HOSTEL_ADMIN: "Hostel admins",

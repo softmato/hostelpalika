@@ -63,8 +63,8 @@ func mountPlatform(v1 *gin.RouterGroup, s *shared, settler *billing.Settler) {
 	communityAdmin.RegisterSponsors(v1, s.Audit)
 	configAdmin := &platformconfig.Admin{Config: s.Config, DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, Mail: s.Mail, SiteURL: siteURL, Now: time.Now, Cache: s.Cache}
 	configAdmin.Register(v1)
-	s.J.Native = &nativebranding.Handler{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, R2: s.R2, Billing: settler.Service, SiteURL: siteURL,
-		Cloudflare: nativebranding.NewCloudflare(s.Cfg.Cloudflare.Zone, s.Cfg.Cloudflare.Token), Resend: nativebranding.NewResend(s.Cfg.Email.DomainsKey), Mail: s.Mail, Notify: s.Notify, BG: s.BG, Now: time.Now}
+	s.J.Native = &nativebranding.Handler{DB: s.D.DB, Guards: s.Guards, Audit: s.Audit, R2: s.R2, Agreements: platform.Admin, Billing: settler.Service, SiteURL: siteURL,
+		Cloudflare: nativebranding.NewCloudflare(s.Cfg.Cloudflare.Zone, s.Cfg.Cloudflare.Token), Resend: nativebranding.NewResend(s.Cfg.Email.DomainsKey), Mail: s.Mail, Notify: s.Notify, BG: s.BG, CronSecret: s.Cfg.CronSecret, Now: time.Now}
 	s.J.Native.Register(v1)
 	(&platformdesk.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, Now: time.Now}).Register(v1)
 	leaveOwner := &hostelleave.Owner{Handler: &hostelleave.Handler{DB: s.D.DB, Guards: s.Guards, R2: s.R2, BG: s.BG, Mail: s.Mail, Audit: s.Audit, AppURL: s.AppURL, Public: s.Cache}, Notify: s.Notify, RT: s.RT, Cache: s.Cache}

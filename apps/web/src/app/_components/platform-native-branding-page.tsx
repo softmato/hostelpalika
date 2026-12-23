@@ -24,7 +24,7 @@ import {
   Th,
 } from "@/app/_components/portal-dashboard-ui";
 import { EmptyState, Input, LoadingRows, Panel, TextArea } from "@/app/_components/shared-ui";
-import { Plus } from "@/components/icons";
+import { CheckCircle2, Circle, Plus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUploader } from "@/components/uploads";
@@ -38,8 +38,10 @@ import { type Hostel, Message } from "./core-portal-shared";
  * address and app. Superadmin only, and served by Go only
  * (server/internal/modules/nativebranding).
  */
-type Look = {
+export type Look = {
   color: string;
+  iconAssetId: string | null;
+  iconUrl: string | null;
   logoAssetId: string | null;
   logoUrl: string | null;
   name: string;
@@ -48,13 +50,36 @@ type Look = {
   supportPhone: string;
 };
 
-type Mail = {
+export type Mail = {
   domain: string;
   records: { name: string; ok: boolean; priority: number; type: string; value: string }[];
   status: "" | "ACTIVE" | "BROKEN" | "PENDING";
 };
 
+/** What the Release button last did for an app (`.github/workflows/release-app.yml`). */
+type Release = {
+  at: string | null;
+  behind: number;
+  failed: boolean;
+  needsBuild: boolean;
+  note: string;
+  number: number | null;
+  url: string;
+};
+
+export type Bill = {
+  amountDue: number;
+  /** Empty on a setup bill. */
+  cycle: string;
+  dueAt: string | null;
+  inReview: boolean;
+  invoiceNumber: string;
+  kind: "NATIVE" | "NATIVE_SETUP";
+};
+
 type NativeBrand = {
+  agreement: { refCode: string; signedAt: string; signerName: string } | null;
+  android: { certificates: string[]; package: string | null; storeUrl: string | null };
   brand: Look;
   createdAt: string;
   cycle: "annual" | "halfYearly" | "monthly" | null;
@@ -69,12 +94,34 @@ type NativeBrand = {
   offReason: string;
   offSince: string | null;
   price: { annual: number; halfYearly: number; monthly: number; setup: number };
+  release: Release | null;
   slug: string;
   start: string | null;
   state: NativeState;
+  /** Only on one brand's own page. */
+  bills?: Bill[];
+  steps?: { done: boolean; hand: boolean; key: string }[];
+  testers?: { email: string | null; id: string; name: string }[];
 };
 
-const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
+/** §11 of docs/NATIVE_BRANDING.md, in the words of the page. */
+const STEPS: Record<string, string> = {
+  address: "Address works",
+  agreement: "Agreement signed",
+  app: "App built",
+  approved: "Client approved it",
+  live: "Live",
+  look: "Name, logo, colour and contact",
+  mail: "Mail works",
+  period: "First period paid",
+  playAccount: "Play account open, we are admin",
+  preview: "Shown to testers",
+  setupHalf: "Half of setup paid",
+  setupRest: "Setup paid in full",
+  store: "On Google Play",
+};
+
+export const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
   ENDED: { label: "Ended", tone: "slate" },
   GRACE: { label: "Grace", tone: "amber" },
   LIVE: { label: "Live", tone: "green" },
@@ -83,14 +130,33 @@ const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
   SETUP: { label: "Setting up", tone: "amber" },
 };
 
-const CYCLES = { annual: "Yearly", halfYearly: "Half-yearly", monthly: "Monthly" };
+const CYCLES = { monthly: "Monthly", halfYearly: "Half-yearly", annual: "Yearly" };
 const HOME = "/platform/native-branding";
-const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
-const problem = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
+export const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
+export const problem = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
+
+/** Beside ours at a glance: whose app did not get the last release. */
+function AppRelease({ release }: { release: Release | null | undefined }) {
+  if (!release) return <>—</>;
+  const [label, tone]: [string, SoftTone] = release.needsBuild
+    ? ["Needs a new build", "rose"]
+    : release.behind
+      ? [`${release.behind} behind`, release.failed ? "rose" : "amber"]
+      : release.failed
+        ? ["Last one failed", "rose"]
+        : ["Up to date", "green"];
+
+  return (
+    <a className="inline-flex items-center gap-2 hover:underline" href={release.url || undefined} rel="noreferrer" target="_blank" title={release.note || undefined}>
+      {release.number ? `Release ${release.number}` : "Never"}
+      <SoftBadge tone={tone}>{label}</SoftBadge>
+    </a>
+  );
+}
 
 export function PlatformNativeBrandingPageContent() {
   const [adding, setAdding] = useState(false);
-  const resource = usePortalResource<{ brands: NativeBrand[] }>(platformEndpoints.nativeBrands, {
+  const resource = usePortalResource<{ brands: NativeBrand[]; ours?: Release | null }>(platformEndpoints.nativeBrands, {
     errorMessage: "Could not load Native Branding.",
   });
   const brands = resource.data?.brands ?? [];
@@ -110,13 +176,14 @@ export function PlatformNativeBrandingPageContent() {
         {resource.state === "error" ? <EmptyState label="Native Branding could not be loaded." /> : null}
         {resource.state === "ready" && brands.length === 0 ? <EmptyState action={add} label="No hostel has its own brand yet." /> : null}
         {brands.length > 0 ? (
-          <DataTable className="min-w-[720px]">
+          <DataTable className="min-w-[860px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <Th>Hostel</Th>
                 <Th>Address</Th>
                 <Th>State</Th>
                 <Th>Runs until</Th>
+                <Th>App</Th>
                 <Th align="right" />
               </TableRow>
             </TableHeader>
@@ -141,6 +208,7 @@ export function PlatformNativeBrandingPageContent() {
                     <SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>
                   </TableCell>
                   <TableCell>{formatHostelDate(row.end)}</TableCell>
+                  <TableCell><AppRelease release={row.release} /></TableCell>
                   <TableCell>
                     <div className="flex justify-end">
                       <Button asChild size="sm" variant="outline">
@@ -154,6 +222,11 @@ export function PlatformNativeBrandingPageContent() {
               ))}
             </TableBody>
           </DataTable>
+        ) : null}
+        {resource.data?.ours ? (
+          <p className="flex items-center gap-2 px-4 py-3 text-[13px] text-muted-foreground">
+            HostelPalika&apos;s own app: <AppRelease release={resource.data.ours} />
+          </p>
         ) : null}
       </Panel>
       {adding ? <AddDialog onClose={() => setAdding(false)} taken={brands.map((row) => row.hostel.id)} /> : null}
@@ -311,16 +384,11 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
   }
 
   const facts: Array<[string, string]> = [
-    ["App id", `com.softmato.${row.slug}`],
     ["Paid", row.cycle ? CYCLES[row.cycle] : "—"],
     ["Started", formatHostelDate(row.start)],
     ["Runs until", formatHostelDate(row.end)],
     ["Grace until", formatHostelDate(row.graceUntil)],
     [row.state === "OFF" || row.state === "ENDED" ? "Off since" : "Turns off", formatHostelDate(row.offSince)],
-    ["Setup price", rupees(row.price.setup)],
-    ["Monthly", rupees(row.price.monthly)],
-    ["Half-yearly", rupees(row.price.halfYearly)],
-    ["Yearly", rupees(row.price.annual)],
   ];
 
   return (
@@ -344,17 +412,237 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
               ))}
             </dl>
           </Panel>
+          <StepsPanel onChanged={changed} row={row} />
+          <MoneyPanel key={JSON.stringify(row.price)} onChanged={changed} row={row} />
+          <TestersPanel onChanged={changed} row={row} />
           <AddressPanel onChanged={() => changed("")} row={row} />
           <MailPanel onChanged={() => changed("")} row={row} />
+          <AppPanel key={JSON.stringify(row.android)} onSaved={() => changed("App saved.")} row={row} />
         </div>
-        <LookPanel key={JSON.stringify(row.brand)} onSaved={() => changed("Brand saved.")} row={row} />
+        <LookPanel
+          endpoint={platformEndpoints.nativeBrand(hostelId)}
+          hostel={row.hostel.name}
+          key={JSON.stringify(row.brand)}
+          now={row.brand}
+          onSaved={() => changed("Brand saved.")}
+        />
       </div>
       {switching ? <OffDialog busy={busy} name={row.hostel.name} onClose={() => setSwitching(false)} onOff={(reason) => void flip(false, reason)} /> : null}
     </div>
   );
 }
 
-type Address = {
+/** Runs one change on this brand and says how it went. */
+function useChange(onChanged: (text: string) => void) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function change(done: string, path: string, method: string, body?: unknown) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await browserApi(path, { body: body === undefined ? undefined : JSON.stringify(body), method });
+      onChanged(done);
+      return true;
+    } catch (error) {
+      setMessage(problem(error, "Could not save."));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { busy, change, message };
+}
+
+/** From lead to live. The server ticks what it can see; the rest is ticked by hand. */
+function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
+  const { busy, change, message } = useChange(onChanged);
+  const { confirm, confirmDialog } = useConfirm();
+  const steps = row.steps ?? [];
+  const at = platformEndpoints.nativeBrand(row.hostel.id);
+  const paid = steps.some((step) => step.key === "period" && step.done);
+
+  function tick(key: string) {
+    const checklist = steps.filter((step) => step.hand && step.done !== (step.key === key)).map((step) => step.key);
+    void change("Saved.", at, "PATCH", { checklist });
+  }
+
+  async function goLive() {
+    const sure = await confirm({
+      actionLabel: "Go live",
+      description: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody.",
+      title: `Put ${row.brand.name || row.hostel.name} live?`,
+    });
+    if (sure) await change("Live.", `${at}/go-live`, "POST", paid ? {} : { free: "monthly" });
+  }
+
+  return (
+    <Panel
+      action={
+        <span className="text-[13px] text-muted-foreground">
+          {steps.filter((step) => step.done).length} of {steps.length}
+        </span>
+      }
+      title="Steps"
+    >
+      <ul className="divide-y divide-border/60 text-[13.5px]">
+        {steps.map((step) => (
+          <li className="flex min-h-11 items-center justify-between gap-3 py-1.5" key={step.key}>
+            <span className="flex items-center gap-2.5">
+              {step.done ? <CheckCircle2 className="size-4 shrink-0 text-brand-teal" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
+              {STEPS[step.key] ?? step.key}
+              <span className="sr-only">{step.done ? "done" : "not done"}</span>
+            </span>
+            {step.hand ? (
+              <Button disabled={busy} onClick={() => tick(step.key)} size="sm" variant="outline">
+                {step.done ? "Undo" : "Mark done"}
+              </Button>
+            ) : step.key === "agreement" && row.agreement ? (
+              <a className="font-medium text-brand-teal hover:underline" href={`${at}/agreement?format=pdf`} rel="noreferrer" target="_blank">
+                {row.agreement.refCode}
+              </a>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <Message value={message} />
+      {row.state === "SETUP" || row.state === "PREVIEW" ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={() => void change("Saved.", `${at}/preview`, "POST", { on: row.state === "SETUP" })} size="sm" variant="outline">
+            {row.state === "SETUP" ? "Show to testers" : "Hide from testers"}
+          </Button>
+          <Button disabled={busy} onClick={() => void goLive()} size="sm" variant={paid ? "default" : "outline"}>
+            {paid ? "Go live" : "Go live, one month free"}
+          </Button>
+        </div>
+      ) : null}
+      {confirmDialog}
+    </Panel>
+  );
+}
+
+const PRICES = { setup: "Setup, once", ...CYCLES } as const;
+
+/** What this client agreed, and the bills that wait. */
+function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
+  const { busy, change, message } = useChange(onChanged);
+  const { confirm, confirmDialog } = useConfirm();
+  const [price, setPrice] = useState(row.price);
+  const at = platformEndpoints.nativeBrand(row.hostel.id);
+  const same = (Object.keys(PRICES) as (keyof typeof PRICES)[]).every((key) => price[key] === row.price[key]);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const sure =
+      !row.agreement ||
+      (await confirm({
+        actionLabel: "Change prices",
+        description: "The signed agreement names the old prices, so the owner has to sign again.",
+        title: "Change the prices?",
+        tone: "destructive",
+      }));
+    if (sure) await change("Prices saved.", at, "PATCH", { price });
+  }
+
+  return (
+    <Panel title="Prices and bills">
+      <form className="grid gap-4" onSubmit={(event) => void save(event)}>
+        <div className="grid grid-cols-2 gap-3">
+          {(Object.keys(PRICES) as (keyof typeof PRICES)[]).map((key) => (
+            <Input
+              key={key}
+              label={`${PRICES[key]}, NPR`}
+              min={key === "setup" ? "0" : "1"}
+              name={key}
+              onChange={(event) => setPrice((now) => ({ ...now, [key]: Math.trunc(Number(event.target.value)) || 0 }))}
+              type="number"
+              value={String(price[key])}
+            />
+          ))}
+        </div>
+        {same ? null : (
+          <div>
+            <Button disabled={busy} size="sm" type="submit">
+              Save prices
+            </Button>
+          </div>
+        )}
+      </form>
+      {row.bills?.map((bill) => (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-[13.5px]" key={bill.invoiceNumber}>
+          <span>
+            <span className="block font-medium">
+              {bill.kind === "NATIVE_SETUP" ? "Setup" : CYCLES[bill.cycle as keyof typeof CYCLES]}: {rupees(bill.amountDue)}
+            </span>
+            <span className="text-muted-foreground">{bill.invoiceNumber}</span>
+          </span>
+          <SoftBadge tone={bill.inReview ? "blue" : "amber"}>{bill.inReview ? "Being checked" : "Not paid"}</SoftBadge>
+        </div>
+      ))}
+      <Message value={message} />
+      <div className="mt-4 flex flex-wrap gap-2">
+        {row.price.setup > 0 ? (
+          <Button disabled={busy} onClick={() => void change("Bill ready.", `${at}/bills`, "POST", { kind: "setup" })} size="sm" variant="outline">
+            Bill setup
+          </Button>
+        ) : null}
+        {(Object.keys(CYCLES) as (keyof typeof CYCLES)[]).map((cycle) => (
+          <Button disabled={busy} key={cycle} onClick={() => void change("Bill ready.", `${at}/bills`, "POST", { cycle, kind: "period" })} size="sm" variant="outline">
+            Bill {CYCLES[cycle].toLowerCase()}
+          </Button>
+        ))}
+      </div>
+      {confirmDialog}
+    </Panel>
+  );
+}
+
+/** Who sees the brand before it is live. */
+function TestersPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
+  const { busy, change, message } = useChange(onChanged);
+  const [account, setAccount] = useState("");
+  const at = `${platformEndpoints.nativeBrand(row.hostel.id)}/testers`;
+
+  return (
+    <Panel title="Testers">
+      {row.testers?.length ? (
+        <ul className="mb-3 divide-y divide-border/60 text-[13.5px]">
+          {row.testers.map((tester) => (
+            <li className="flex items-center justify-between gap-3 py-2" key={tester.id}>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{tester.name}</span>
+                {tester.email ? <span className="block truncate text-muted-foreground">{tester.email}</span> : null}
+              </span>
+              <Button disabled={busy} onClick={() => void change("Removed.", `${at}/${tester.id}`, "DELETE")} size="sm" variant="ghost">
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void change("Added.", at, "POST", { account: account.trim() }).then((added) => {
+            if (added) setAccount("");
+          });
+        }}
+      >
+        <Input label="Email or phone" name="account" onChange={(event) => setAccount(event.target.value)} value={account} />
+        <Message value={message} />
+        <div>
+          <Button disabled={busy || account.trim().length < 3} size="sm" type="submit" variant="outline">
+            Add
+          </Button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+export type Address = {
   host: string;
   problem: string | null;
   ready: boolean;
@@ -363,7 +651,7 @@ type Address = {
 };
 
 /** One record for their people to add where their domain is managed. */
-function DnsRecord({ record }: { record: { name: string; ok?: boolean; priority?: number; type: string; value: string } }) {
+export function DnsRecord({ record }: { record: { name: string; ok?: boolean; priority?: number; type: string; value: string } }) {
   const rows = [["Type", record.type], ["Name", record.name], ["Value", record.value], ...(record.priority ? [["Priority", String(record.priority)]] : [])];
 
   return (
@@ -459,7 +747,7 @@ function AddressPanel({ onChanged, row }: { onChanged: () => void; row: NativeBr
   );
 }
 
-const MAIL_STATUS = { ACTIVE: ["Working", "green"], BROKEN: ["Stopped working", "rose"], PENDING: ["Not ready", "amber"] } as const;
+export const MAIL_STATUS = { ACTIVE: ["Working", "green"], BROKEN: ["Stopped working", "rose"], PENDING: ["Not ready", "amber"] } as const;
 
 /** The domain their mail is sent from, and the DNS records it needs. */
 function MailPanel({ onChanged, row }: { onChanged: () => void; row: NativeBrand }) {
@@ -528,31 +816,102 @@ function MailPanel({ onChanged, row }: { onChanged: () => void; row: NativeBrand
   );
 }
 
-/** What people see in place of HostelPalika: name, logo, colour, and who to call. */
-function LookPanel({ onSaved, row }: { onSaved: () => void; row: NativeBrand }) {
-  const [look, setLook] = useState(row.brand);
+/** Their Android app: the keys it is signed with, so it may open their links, and its page in the store. */
+function AppPanel({ onSaved, row }: { onSaved: () => void; row: NativeBrand }) {
+  const [certificates, setCertificates] = useState(row.android.certificates.join("\n"));
+  const [storeUrl, setStoreUrl] = useState(row.android.storeUrl ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const logo = useUploader({ accessLevel: "PUBLIC", kind: "image", label: "Logo", optimizeImage: true });
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    const android = { certificates: certificates.split(/[\s,]+/).filter(Boolean), storeUrl: storeUrl.trim() };
+    try {
+      await browserApi(platformEndpoints.nativeBrand(row.hostel.id), { body: JSON.stringify({ android }), method: "PATCH" });
+      onSaved();
+    } catch (error) {
+      setMessage(problem(error, "Could not save the app."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel action={<AppRelease release={row.release} />} title="App">
+      <form className="grid gap-4" onSubmit={(event) => void save(event)}>
+        <div className="flex items-center justify-between gap-3 text-[13.5px]">
+          <span className="text-muted-foreground">App id</span>
+          <span className="flex min-w-0 items-center gap-2 font-medium">
+            <span className="truncate">{row.android.package ?? `com.softmato.${row.slug}`}</span>
+            <CopyButton label="App id" value={row.android.package ?? `com.softmato.${row.slug}`} />
+          </span>
+        </div>
+        <TextArea
+          label="SHA-256 fingerprints"
+          name="certificates"
+          onChange={(event) => setCertificates(event.target.value)}
+          placeholder="One a line: the upload key's, then Google Play's from App signing"
+          value={certificates}
+        />
+        <Input label="Google Play link" name="storeUrl" onChange={(event) => setStoreUrl(event.target.value)} value={storeUrl} />
+        <Message value={message} />
+        <div>
+          <Button disabled={busy} size="sm" type="submit">
+            Save
+          </Button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+/** A square picture with its own upload: the logo, or the app's icon. */
+function Picture({ label, onPick, url }: { label: string; onPick: (assetId: string | null, url: string | null) => void; url: string | null }) {
+  const uploader = useUploader({ accessLevel: "PUBLIC", kind: "image", label, optimizeImage: true });
+
+  async function pick(file: File | undefined) {
+    const uploaded = file ? await uploader.upload(file) : null;
+    uploader.clear();
+    if (uploaded?.assetId) onPick(uploaded.assetId, uploaded.url ?? (file ? URL.createObjectURL(file) : null));
+  }
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40">
+        {url ? <img alt={label} className="size-full object-contain" src={url} /> : null}
+      </div>
+      <label className="cursor-pointer whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+        {uploader.isUploading ? "Uploading…" : `${url ? "Change" : "Upload"} ${label.toLowerCase()}`}
+        <input accept="image/*" className="sr-only" disabled={uploader.isUploading} onChange={(event) => void pick(event.target.files?.[0])} type="file" />
+      </label>
+      {url ? (
+        <Button onClick={() => onPick(null, null)} size="sm" type="button" variant="ghost">
+          Remove
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** What people see in place of HostelPalika: name, logo, colour, and who to call. `owner`: the name is ours to change. */
+export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { endpoint: string; hostel: string; now: Look; onSaved: () => void; owner?: boolean }) {
+  const [look, setLook] = useState(now);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
   const set = (part: Partial<Look>) => setLook((now) => ({ ...now, ...part }));
 
   const valid = BRAND_COLOR.test(look.color);
   const nearest = valid ? readableBrandColor(look.color) : look.color;
   const colorWrong = look.color !== "" && (!valid || nearest !== look.color);
 
-  async function pickLogo(file: File | undefined) {
-    const uploaded = file ? await logo.upload(file) : null;
-    logo.clear();
-    if (uploaded?.assetId) set({ logoAssetId: uploaded.assetId, logoUrl: uploaded.url ?? (file ? URL.createObjectURL(file) : null) });
-  }
-
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
-    const { logoUrl: _shown, ...body } = look;
+    const { iconUrl: _icon, logoUrl: _logo, ...body } = look;
     try {
-      await browserApi(platformEndpoints.nativeBrand(row.hostel.id), { body: JSON.stringify(body), method: "PATCH" });
+      await browserApi(endpoint, { body: JSON.stringify(body), method: "PATCH" });
       onSaved();
     } catch (error) {
       setMessage(problem(error, "Could not save the brand."));
@@ -565,28 +924,17 @@ function LookPanel({ onSaved, row }: { onSaved: () => void; row: NativeBrand }) 
     <Panel title="Brand">
       <form className="grid items-start gap-5 md:grid-cols-[1fr_auto]" onSubmit={(event) => void save(event)}>
         <fieldset className="grid min-w-0 gap-4" disabled={busy}>
-          <Input label="Name" name="name" onChange={(event) => set({ name: event.target.value.slice(0, 40) })} value={look.name} />
+          <Input label="Name" name="name" onChange={(event) => set({ name: event.target.value.slice(0, 40) })} readOnly={owner} value={look.name} />
           <Input
-            hint="Under the app's icon. 12 letters at most."
+            hint={owner ? "Ask us to change a name." : "Under the app's icon. 12 letters at most."}
             label="Short name"
             name="shortName"
             onChange={(event) => set({ shortName: event.target.value.slice(0, 12) })}
+            readOnly={owner}
             value={look.shortName}
           />
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40">
-              {look.logoUrl ? <img alt="Logo" className="size-full object-contain" src={look.logoUrl} /> : null}
-            </div>
-            <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-              {look.logoUrl ? "Change logo" : "Upload logo"}
-              <input accept="image/*" className="sr-only" onChange={(event) => void pickLogo(event.target.files?.[0])} type="file" />
-            </label>
-            {look.logoUrl ? (
-              <Button onClick={() => set({ logoAssetId: null, logoUrl: null })} size="sm" type="button" variant="ghost">
-                Remove
-              </Button>
-            ) : null}
-          </div>
+          <Picture label="Logo" onPick={(logoAssetId, logoUrl) => set({ logoAssetId, logoUrl })} url={look.logoUrl} />
+          <Picture label="App icon" onPick={(iconAssetId, iconUrl) => set({ iconAssetId, iconUrl })} url={look.iconUrl} />
           <div className="grid gap-2">
             <div className="flex items-end gap-3">
               <input
@@ -634,12 +982,12 @@ function LookPanel({ onSaved, row }: { onSaved: () => void; row: NativeBrand }) 
           />
           <Message value={message} />
           <div>
-            <Button disabled={busy || colorWrong || logo.isUploading} size="sm" type="submit">
+            <Button disabled={busy || colorWrong} size="sm" type="submit">
               Save
             </Button>
           </div>
         </fieldset>
-        <ThemePreview logoUrl={look.logoUrl} name={look.name || row.hostel.name} theme={hostelTheme(valid ? nearest : null)} />
+        <ThemePreview logoUrl={look.logoUrl} name={look.name || hostel} theme={hostelTheme(valid ? nearest : null)} />
       </form>
     </Panel>
   );

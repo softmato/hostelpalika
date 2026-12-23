@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
+import { phoneSchema } from "@/lib/validators";
 import { FeedbackModel } from "@hostel/db/models/Feedback";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { HostelModel } from "@hostel/db/models/Hostel";
@@ -27,6 +28,28 @@ export const feedbackCreateSchema = z.object({
 });
 
 export const feedbackStatusSchema = z.object({ status: z.enum(["NEW", "SEEN", "DONE"]) });
+
+/** Contact sales on the Native Branding page. */
+export const salesLeadSchema = z.object({
+  hostelName: z.string().trim().min(2, "Write your hostel's name.").max(120),
+  message: z.string().trim().max(1000).optional(),
+  name: z.string().trim().min(2, "Write your name.").max(80),
+  phone: phoneSchema,
+});
+
+/** A hostel asking about Native Branding: a row in the inbox platform staff already read. */
+export async function createSalesLead(input: z.infer<typeof salesLeadSchema>) {
+  await connectToDatabase();
+
+  await FeedbackModel.create({
+    contact: { name: input.name, phone: input.phone },
+    kind: "SALES",
+    message: [`Native Branding for ${input.hostelName}`, input.message].filter(Boolean).join("\n\n"),
+    page: "/native-branding",
+    platform: "WEB",
+    role: "PUBLIC",
+  });
+}
 
 /** Per-sender budget, counted in the database so every serverless instance agrees. */
 export const FEEDBACK_PER_HOUR = 5;
@@ -77,6 +100,7 @@ export async function createFeedback(principal: ApiPrincipal, input: z.infer<typ
 type FeedbackRecord = {
   _id: Types.ObjectId;
   appVersion?: string;
+  contact?: { name?: string; phone?: string };
   createdAt: Date;
   hostelId?: Types.ObjectId;
   kind: string;
@@ -86,7 +110,7 @@ type FeedbackRecord = {
   role?: string;
   screenshotAssetIds?: Types.ObjectId[];
   status: string;
-  userId: Types.ObjectId;
+  userId?: Types.ObjectId;
 };
 
 /**
@@ -104,7 +128,7 @@ export async function listFeedback(status?: string, role?: string) {
     .limit(200)
     .lean<FeedbackRecord[]>();
   const [users, hostels, counts, roleCounts, assets] = await Promise.all([
-    UserModel.find({ _id: { $in: rows.map((row) => row.userId) } })
+    UserModel.find({ _id: { $in: rows.map((row) => row.userId).filter(Boolean) } })
       .select("name fullName email phone")
       .lean<Array<{ _id: Types.ObjectId; email?: string; fullName?: string; name?: string; phone?: string }>>(),
     HostelModel.find({ _id: { $in: rows.map((row) => row.hostelId).filter(Boolean) } })
@@ -151,8 +175,8 @@ export async function listFeedback(status?: string, role?: string) {
         })),
         sender: {
           email: user?.email ?? null,
-          name: user?.fullName ?? user?.name ?? "Unknown",
-          phone: user?.phone ?? null,
+          name: user?.fullName ?? user?.name ?? row.contact?.name ?? "Unknown",
+          phone: user?.phone ?? row.contact?.phone ?? null,
         },
         status: row.status,
       };

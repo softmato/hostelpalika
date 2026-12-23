@@ -17,6 +17,7 @@ import {
 } from "./plans-catalog";
 import { PublicShell } from "./shared";
 import { StarsCtaCard } from "./stars-cta-card";
+import { NativeBrandingLink } from "./native-branding-link";
 
 /**
  * One service, explained.
@@ -97,6 +98,8 @@ export function PublicServiceDetailPage({
           <Explainer body={service.how} heading="How it works" label="How" />
           <Explainer body={service.why} heading="Why it is built this way" label="Why" />
         </div>
+
+        {service.slug === "public-page-branding" ? <NativeBrandingLink className="mt-8" /> : null}
 
         <PlanMatrix catalog={catalog} service={service} />
 

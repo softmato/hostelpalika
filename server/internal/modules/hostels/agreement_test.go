@@ -30,7 +30,7 @@ func TestAgreementRenders(t *testing.T) {
 		if code != nil {
 			r.IssuedAt = &now
 		}
-		out, err := agreementPrint{record: r, issuer: agreementIssuer{LegalName: "Softmato Pvt Ltd"}}.render()
+		out, err := listingPrint(r, agreementIssuer{LegalName: "Softmato Pvt Ltd"}).render()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +111,9 @@ func TestAgreementRealSeals(t *testing.T) {
 	p := agreementParties{Company: agreementCompany{letterheadAddress, letterheadEmail, letterheadPhone, "Softmato", "1", "98"}, Hostel: agreementHostel{"Ward 4", "Test Hostel"}, Owner: agreementOwner{"o@x.test", "Ram", "98"}}
 	ref := "SMT/HP/2026/001"
 	now := time.Now()
-	out, err := agreementPrint{record: &signatureRecord{Parties: p, RefCode: &ref, IssuedAt: &now, Signature: "M0 0L100 100L200 50L300 150", SignedAt: now, SignerName: "Ram", Terms: termsFor(p)}, issuer: agreementIssuer{LegalName: "Softmato"}, signers: signers, stamp: stamp}.render()
+	paper := listingPrint(&signatureRecord{Parties: p, RefCode: &ref, IssuedAt: &now, Signature: "M0 0L100 100L200 50L300 150", SignedAt: now, SignerName: "Ram", Terms: termsFor(p)}, agreementIssuer{LegalName: "Softmato"})
+	paper.signers, paper.stamp = signers, stamp
+	out, err := paper.render()
 	if err != nil {
 		t.Fatal(err)
 	}

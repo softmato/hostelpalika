@@ -38,6 +38,7 @@ const STATIC_ROUTES: Array<Pick<Entry, "changeFrequency" | "priority"> & { path:
   { changeFrequency: "monthly", path: "/features", priority: 0.8 },
   { changeFrequency: "weekly", path: "/blog", priority: 0.7 },
   { changeFrequency: "monthly", path: "/plans-pricing", priority: 0.8 },
+  { changeFrequency: "monthly", path: "/native-branding", priority: 0.7 },
   { changeFrequency: "monthly", path: "/register-hostel", priority: 0.7 },
   { changeFrequency: "daily", path: "/map", priority: 0.6 },
   { changeFrequency: "daily", path: "/community", priority: 0.6 },

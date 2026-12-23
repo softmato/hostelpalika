@@ -51,12 +51,8 @@ func Paths(jobs []*Job) map[string]time.Duration {
 // a superadmin session as the manual trigger.
 func (d *Doors) authorize(c *gin.Context) (string, error) {
 	secret := strings.TrimSpace(d.Secret)
-	if secret != "" {
-		header := strings.TrimSpace(c.GetHeader("x-cron-secret"))
-		auth := strings.TrimSpace(c.GetHeader("authorization"))
-		if same(header, secret) || same(auth, secret) || same(auth, "Bearer "+secret) {
-			return TriggerHTTP, nil
-		}
+	if HasSecret(c, secret) {
+		return TriggerHTTP, nil
 	}
 	if d.Superadmin != nil && d.Superadmin(c) == nil {
 		return TriggerManual, nil
@@ -65,6 +61,12 @@ func (d *Doors) authorize(c *gin.Context) (string, error) {
 		return "", httpx.NewError(http.StatusInternalServerError, "CRON_NOT_CONFIGURED", "CRON_SECRET is not configured.", nil)
 	}
 	return "", httpx.NewError(http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized", nil)
+}
+
+// HasSecret is whether a request carries the cron secret. Never without one.
+func HasSecret(c *gin.Context, secret string) bool {
+	header, auth := strings.TrimSpace(c.GetHeader("x-cron-secret")), strings.TrimSpace(c.GetHeader("authorization"))
+	return secret != "" && (same(header, secret) || same(auth, secret) || same(auth, "Bearer "+secret))
 }
 
 func same(a, b string) bool {

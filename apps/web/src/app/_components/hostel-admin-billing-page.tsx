@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   ArrowUpCircle,
   CalendarClock,
@@ -47,6 +48,8 @@ import type {
   BillingPlan,
   PlanAddonRow,
 } from "@/lib/billing/billing.types";
+
+const NativeBills = dynamic(() => import("./native-branding-panel").then((all) => all.NativeBills), { ssr: false });
 
 /**
  * The hostel's own plan paperwork: what was billed, what was paid, and the
@@ -192,6 +195,8 @@ export function HostelAdminBillingPageContent() {
           Loading your billing history.
         </p>
       ) : null}
+
+      <NativeBills />
 
       <HostelFreeMonthCard showBillingLink={false} />
 

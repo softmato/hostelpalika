@@ -3,6 +3,7 @@ package nativebranding
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,8 +23,14 @@ import (
 
 type record struct {
 	nativebrand.Row `bson:",inline"`
-	OffReason       string    `bson:"offReason"`
-	CreatedAt       time.Time `bson:"createdAt"`
+	Agreement       struct {
+		RefCode    string     `bson:"refCode"`
+		SignedAt   *time.Time `bson:"signedAt"`
+		SignerName string     `bson:"signerName"`
+	} `bson:"agreement"`
+	Checklist []string  `bson:"checklist"` // steps ticked by hand
+	OffReason string    `bson:"offReason"`
+	CreatedAt time.Time `bson:"createdAt"`
 }
 
 type hostelRef struct {
@@ -35,6 +42,8 @@ type hostelRef struct {
 
 type look struct {
 	Color        string  `json:"color"`
+	IconAssetID  *string `json:"iconAssetId"`
+	IconURL      *string `json:"iconUrl"`
 	LogoAssetID  *string `json:"logoAssetId"`
 	LogoURL      *string `json:"logoUrl"`
 	Name         string  `json:"name"`
@@ -43,7 +52,16 @@ type look struct {
 	SupportPhone string  `json:"supportPhone"`
 }
 
+// app is the client's Android app: who may open their links, and where it is in the store.
+type app struct {
+	Certificates []string `json:"certificates"`
+	Package      *string  `json:"package"`
+	StoreURL     *string  `json:"storeUrl"`
+}
+
 type view struct {
+	Agreement  *signedView       `json:"agreement"`
+	Android    app               `json:"android"`
 	Brand      look              `json:"brand"`
 	CreatedAt  string            `json:"createdAt"`
 	Cycle      *string           `json:"cycle"`
@@ -57,9 +75,23 @@ type view struct {
 	OffReason  string            `json:"offReason"`
 	OffSince   *string           `json:"offSince"` // off, or will be, for whatever reason
 	Price      plans.NativePrice `json:"price"`
+	Release    *release          `json:"release"` // what the Release button last did for their app
 	Slug       string            `json:"slug"`
 	Start      *string           `json:"start"`
 	State      nativebrand.State `json:"state"`
+
+	// Only when one brand is asked for: each is a question of its own.
+	Bills   []billing.NativeOpen `json:"bills,omitempty"`
+	Steps   []step               `json:"steps,omitempty"`
+	Testers []tester             `json:"testers,omitempty"`
+}
+
+func hexOf(id *bson.ObjectID) *string {
+	if id == nil {
+		return nil
+	}
+	s := id.Hex()
+	return &s
 }
 
 func iso(t *time.Time) *string {
@@ -72,14 +104,10 @@ func iso(t *time.Time) *string {
 
 func (r *record) view(hostel hostelRef, now time.Time) view {
 	s := r.Status(now)
-	v := view{Brand: look{Color: r.Brand.Color, LogoURL: orNull(r.Brand.LogoURL), Name: r.Brand.Name, ShortName: r.Brand.ShortName, SupportEmail: r.Brand.SupportEmail, SupportPhone: r.Brand.SupportPhone},
+	return view{Agreement: viewSigned(r), Android: app{append([]string{}, r.Android.Certificates...), orNull(r.Android.Package), orNull(r.Android.StoreURL)},
+		Brand:     look{Color: r.Brand.Color, IconAssetID: hexOf(r.Brand.IconAssetID), IconURL: orNull(r.Brand.IconURL), LogoAssetID: hexOf(r.Brand.LogoAssetID), LogoURL: orNull(r.Brand.LogoURL), Name: r.Brand.Name, ShortName: r.Brand.ShortName, SupportEmail: r.Brand.SupportEmail, SupportPhone: r.Brand.SupportPhone},
 		CreatedAt: httpx.ISO(r.CreatedAt), Cycle: r.Period.Cycle, End: iso(r.Period.End), EndedAt: iso(s.EndedAt), GraceUntil: iso(s.GraceUntil), Host: orNull(r.Web.Host), Hostel: hostel, Mail: viewMail(r.Mail),
 		OffAt: iso(r.OffAt), OffReason: r.OffReason, OffSince: iso(s.OffSince), Price: r.Price, Slug: r.Slug, Start: iso(r.Period.Start), State: s.State}
-	if r.Brand.LogoAssetID != nil {
-		id := r.Brand.LogoAssetID.Hex()
-		v.Brand.LogoAssetID = &id
-	}
-	return v
 }
 
 func (h *Handler) views(c *gin.Context, rows []record) ([]view, error) {
@@ -99,13 +127,19 @@ func (h *Handler) views(c *gin.Context, rows []record) ([]view, error) {
 	for _, x := range hostels {
 		byID[x.ID] = x
 	}
+	releases, err := h.releases(c)
+	if err != nil {
+		return nil, err
+	}
 	now, out := h.Now(), []view{}
 	for i := range rows {
 		ref, ok := byID[rows[i].HostelID]
 		if !ok {
 			ref = hostelRef{ID: rows[i].HostelID, Name: rows[i].Slug}
 		}
-		out = append(out, rows[i].view(ref, now))
+		v := rows[i].view(ref, now)
+		v.Release = releases[v.Slug]
+		out = append(out, v)
 	}
 	return out, nil
 }
@@ -117,9 +151,29 @@ func (h *Handler) answer(c *gin.Context, hostelID bson.ObjectID, message string)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		err = errNone
 	}
+	if c.FullPath() != "" && strings.Contains(c.FullPath(), "/hostel-admin/") {
+		var mine *ownerBrand
+		if err == nil {
+			mine, err = h.ownerView(c, &r)
+		}
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		httpx.OK(c, gin.H{"brand": mine}, message)
+		return
+	}
 	var out []view
 	if err == nil {
 		out, err = h.views(c, []record{r})
+	}
+	var money billing.NativeMoney
+	if err == nil {
+		money, err = h.Billing.NativeMoney(c, hostelID)
+	}
+	if err == nil {
+		out[0].Bills, out[0].Steps = money.Open, r.steps(money, out[0].Release)
+		out[0].Testers, err = h.testers(c, &r)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -137,14 +191,18 @@ func (h *Handler) list(c *gin.Context) {
 		err = cur.All(c, &rows)
 	}
 	var out []view
+	var releases map[string]*release
 	if err == nil {
 		out, err = h.views(c, rows)
+	}
+	if err == nil {
+		releases, err = h.releases(c)
 	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, gin.H{"brands": out}, "Native brands loaded")
+	httpx.OK(c, gin.H{"brands": out, "ours": releases[ourApp]}, "Native brands loaded")
 }
 
 func (h *Handler) get(c *gin.Context) {
@@ -203,6 +261,7 @@ func (h *Handler) create(c *gin.Context) {
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := h.now()
 	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "price", Value: price},
+		{Key: "android", Value: bson.D{{Key: "package", Value: "com.softmato." + slug}}}, {Key: "ios", Value: bson.D{{Key: "bundleId", Value: "com.softmato." + slug}}},
 		{Key: "testers", Value: bson.A{}}, {Key: "checklist", Value: bson.A{}},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if mongo.IsDuplicateKeyError(err) {
@@ -217,6 +276,9 @@ func (h *Handler) create(c *gin.Context) {
 	}
 	h.answer(c, main, "Native Branding started")
 }
+
+// certRe is the model's match for a certificate's SHA-256, as Google writes it.
+var certRe = regexp.MustCompile(`^([0-9A-F]{2}:){31}[0-9A-F]{2}$`)
 
 // changed clears what is remembered and writes the change down.
 func (h *Handler) changed(c *gin.Context, hostelID bson.ObjectID, action string, meta bson.D) error {
@@ -233,8 +295,14 @@ func (h *Handler) write(c *gin.Context, filter, set bson.D) (bool, error) {
 	return err == nil && res.MatchedCount > 0, err
 }
 
-// update changes the client's look. Only the fields that were sent change.
-func (h *Handler) update(c *gin.Context) {
+// update changes the client's look. Only the fields that were sent change. The owner changes
+// the look and the support contact; the name is on their app and their agreement, so it, the
+// prices, the app and the steps are ours.
+func (h *Handler) update(c *gin.Context) { h.save(c, true) }
+
+func (h *Handler) updateOwn(c *gin.Context) { h.save(c, false) }
+
+func (h *Handler) save(c *gin.Context, ours bool) {
 	id, err := httpx.OID(c.Param("hostelId"), "hostel id")
 	if err != nil {
 		httpx.Fail(c, err)
@@ -254,6 +322,9 @@ func (h *Handler) update(c *gin.Context) {
 		key string
 		max int
 	}{{"name", 40}, {"shortName", 12}, {"supportPhone", 20}} {
+		if x.key != "supportPhone" && !ours {
+			continue
+		}
 		if v, ok := f.Str(x.key, valid.S{Opt: true, Trim: true, Max: x.max}); ok {
 			put(x.key, v)
 		}
@@ -277,27 +348,22 @@ func (h *Handler) update(c *gin.Context) {
 		}
 		put("color", v)
 	}
-	if v, present := f.M["logoAssetId"]; present && v == nil {
-		put("logoAssetId", nil)
-		put("logoUrl", "")
-	} else if v, ok := f.Str("logoAssetId", valid.S{Opt: true}); ok {
-		asset, url, err := h.logo(c, v)
-		if err != nil {
-			httpx.Fail(c, err)
-			return
-		}
-		put("logoAssetId", asset)
-		put("logoUrl", url)
-	}
-	for _, x := range []struct {
-		key string
-		min float64
-	}{{"annual", 1}, {"halfYearly", 1}, {"monthly", 1}, {"setup", 0}} {
-		f.Nest("price", true, func(p *valid.Form) {
-			if v, ok := p.Num(x.key, valid.N{Opt: true, Int: true, Min: &x.min}); ok {
-				set, fields = append(set, bson.E{Key: "price." + x.key, Value: int64(v)}), append(fields, "price."+x.key)
+	for _, x := range []string{"logo", "icon"} {
+		if v, present := f.M[x+"AssetId"]; present && v == nil {
+			put(x+"AssetId", nil)
+			put(x+"Url", "")
+		} else if v, ok := f.Str(x+"AssetId", valid.S{Opt: true}); ok {
+			asset, url, err := h.logo(c, v)
+			if err != nil {
+				httpx.Fail(c, err)
+				return
 			}
-		})
+			put(x+"AssetId", asset)
+			put(x+"Url", url)
+		}
+	}
+	if ours {
+		h.oursOnly(f, &set, &fields)
 	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
@@ -305,6 +371,13 @@ func (h *Handler) update(c *gin.Context) {
 	}
 	found := true
 	if len(set) > 0 {
+		// The signed agreement names the prices: other prices need another signature.
+		if other := pricesOtherThan(set); len(other) > 0 {
+			if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: id}, {Key: "$or", Value: other}}, bson.D{{Key: "$set", Value: bson.D{{Key: "agreement", Value: bson.D{}}}}}); err != nil {
+				httpx.Fail(c, err)
+				return
+			}
+		}
 		found, err = h.write(c, bson.D{{Key: "hostelId", Value: id}}, set)
 		if err == nil && found {
 			err = h.changed(c, id, "NATIVE_BRAND_UPDATED", bson.D{{Key: "fields", Value: fields}})
@@ -318,6 +391,101 @@ func (h *Handler) update(c *gin.Context) {
 		return
 	}
 	h.answer(c, id, "Brand saved")
+}
+
+// pricesOtherThan matches a brand whose price is about to change.
+func pricesOtherThan(set bson.D) bson.A {
+	out := bson.A{}
+	for _, e := range set {
+		if strings.HasPrefix(e.Key, "price.") {
+			out = append(out, bson.D{{Key: e.Key, Value: bson.D{{Key: "$ne", Value: e.Value}}}})
+		}
+	}
+	return out
+}
+
+// oursOnly is what only we change: the prices, the app and the steps ticked by hand.
+func (h *Handler) oursOnly(f *valid.Form, to *bson.D, named *bson.A) {
+	set, fields := *to, *named
+	for _, x := range []struct {
+		key string
+		min float64
+	}{{"annual", 1}, {"halfYearly", 1}, {"monthly", 1}, {"setup", 0}} {
+		f.Nest("price", true, func(p *valid.Form) {
+			if v, ok := p.Num(x.key, valid.N{Opt: true, Int: true, Min: &x.min}); ok {
+				set, fields = append(set, bson.E{Key: "price." + x.key, Value: int64(v)}), append(fields, "price."+x.key)
+			}
+		})
+	}
+	f.Nest("android", true, func(a *valid.Form) {
+		if list, ok := a.Array("certificates", true, false); ok {
+			certs := bson.A{}
+			for _, v := range list {
+				one, _ := v.(string)
+				one = strings.ToUpper(strings.TrimSpace(one))
+				if !certRe.MatchString(one) {
+					a.Is.Add("certificates", "Use SHA-256 fingerprints: 32 pairs, like AA:BB:CC.")
+				}
+				certs = append(certs, one)
+			}
+			a.Size("certificates", len(certs), 0, 5, "", false)
+			set, fields = append(set, bson.E{Key: "android.certificates", Value: certs}), append(fields, "android.certificates")
+		}
+		if v, ok := a.Str("storeUrl", valid.S{Opt: true, Trim: true, Max: 300}); ok {
+			if v != "" && !strings.HasPrefix(v, "https://play.google.com/store/apps/") {
+				a.Is.Add("storeUrl", "Use the app's link on Google Play.")
+			}
+			set, fields = append(set, bson.E{Key: "android.storeUrl", Value: orNull(v)}), append(fields, "android.storeUrl")
+		}
+	})
+	if list, ok := f.Array("checklist", true, false); ok {
+		ticked := bson.A{}
+		for _, v := range list {
+			one, _ := v.(string)
+			if !slices.Contains(handSteps, one) {
+				f.Is.Add("checklist", "Not a step that is ticked by hand.")
+			}
+			ticked = append(ticked, one)
+		}
+		set, fields = append(set, bson.E{Key: "checklist", Value: ticked}), append(fields, "checklist")
+	}
+	*to, *named = set, fields
+}
+
+// preview shows the brand to its testers, or puts it back to being set up. Once live, the
+// dates and our switch decide.
+func (h *Handler) preview(c *gin.Context) {
+	row, ok := h.brandOf(c)
+	if !ok {
+		return
+	}
+	body, err := valid.Body(c)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	f := valid.NewForm(body)
+	on, _ := f.Bool("on", false, nil)
+	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	to := nativebrand.Setup
+	if on {
+		to = nativebrand.Preview
+	}
+	moved, err := h.write(c, bson.D{{Key: "_id", Value: row.ID}, {Key: "stage", Value: bson.D{{Key: "$in", Value: bson.A{nativebrand.Setup, nativebrand.Preview}}}}}, bson.D{{Key: "stage", Value: to}})
+	if err == nil && !moved {
+		err = httpx.NewError(409, "NATIVE_ALREADY_LIVE", "This brand is already live.", nil)
+	}
+	if err == nil {
+		err = h.changed(c, row.HostelID, "NATIVE_BRAND_STAGE_CHANGED", bson.D{{Key: "stage", Value: to}})
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h.answer(c, row.HostelID, "Saved")
 }
 
 // logo is an uploaded image in the public bucket. Its address is worked out here, never

@@ -74,6 +74,7 @@ func (h *Handler) inbox(c *gin.Context) {
 	var rows []struct {
 		ID          bson.ObjectID   `bson:"_id"`
 		AppVersion  *string         `bson:"appVersion"`
+		Contact     *contact        `bson:"contact"`
 		CreatedAt   time.Time       `bson:"createdAt"`
 		HostelID    *bson.ObjectID  `bson:"hostelId"`
 		Kind        string          `bson:"kind"`
@@ -207,13 +208,16 @@ func (h *Handler) inbox(c *gin.Context) {
 		}
 		u := users[r.UserID]
 		var mail, phone any
+		name := "Unknown"
+		if r.Contact != nil {
+			name, phone = r.Contact.Name, r.Contact.Phone
+		}
 		if u.Email != nil {
 			mail = *u.Email
 		}
 		if u.Phone != nil {
 			phone = *u.Phone
 		}
-		name := "Unknown"
 		if u.FullName != nil {
 			name = *u.FullName
 		} else if u.Name != nil {

@@ -1,6 +1,8 @@
 "use client";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { nativeShows } from "@hostel/shared/plans/native-brand";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useContext } from "react";
@@ -13,6 +15,11 @@ import { type Section, SectionPanes } from "@/components/section-panes";
 import { useClientBrand } from "@/components/site-config-provider";
 import { PortalSettingsContext, SidebarStyleCards } from "@/components/sidebar-style";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { platformEndpoints } from "@/lib/platform-endpoints";
+import { usePortalResource } from "@/lib/portal-query";
+import type { OwnerNative } from "./native-branding-panel";
+
+const NativeBrandingPanel = dynamic(() => import("./native-branding-panel"), { ssr: false });
 
 /** Which sidebar, and light or dark. Also dropped into the platform's own settings page. */
 export function Appearance() {
@@ -53,7 +60,7 @@ function LinkRow({ action, href, note }: { action: string; href: string; note: s
   );
 }
 
-function sectionsFor(tone: string, adminBase: string): Section[] {
+function sectionsFor(tone: string, adminBase: string, native?: OwnerNative): Section[] {
   const appearance: Section = {
     content: <Appearance />,
     glyph: "color-palette",
@@ -79,14 +86,31 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
   return [
     access("admin"),
     appearance,
-    {
-      content: <BrandingPanel />,
-      glyph: "image",
-      group: 1,
-      id: "branding",
-      keywords: "logo name brand custom heading",
-      label: "Branding",
-    },
+    // Their own brand is on: its look is under Native Branding, and this one would change nothing.
+    ...(native?.brand && nativeShows(native.brand.state)
+      ? []
+      : [
+          {
+            content: <BrandingPanel />,
+            glyph: "image",
+            group: 1,
+            id: "branding",
+            keywords: "logo name brand custom heading",
+            label: "Branding",
+          } as const,
+        ]),
+    ...(native
+      ? [
+          {
+            content: <NativeBrandingPanel />,
+            glyph: "globe",
+            group: 1,
+            id: "native-branding",
+            keywords: "own app domain address name white label mail",
+            label: "Native Branding",
+          } as const,
+        ]
+      : []),
     {
       content: <HostelSettingsArea area="attendance" />,
       glyph: "location",
@@ -137,7 +161,9 @@ export function PortalSettingsPage() {
   const pathname = usePathname();
   // The community is HostelPalika's: a client's own address has no page for it.
   const client = useClientBrand();
-  const sections = sectionsFor(tone, `${pathname.split("/admin")[0]}/admin`).filter((section) => !client || section.id !== "community");
+  // Answers only the hostel's owner: for anybody else there is no such section.
+  const native = usePortalResource<OwnerNative>(tone === "admin" ? platformEndpoints.ownerNativeBranding : null).data ?? undefined;
+  const sections = sectionsFor(tone, `${pathname.split("/admin")[0]}/admin`, native).filter((section) => !client || section.id !== "community");
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-5">

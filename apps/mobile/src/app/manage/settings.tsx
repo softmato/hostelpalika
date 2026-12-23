@@ -21,6 +21,8 @@ import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
+import { getOwnNativeBrand } from "@/lib/native-branding-api";
+import { nativeShows } from "@hostel/plans/native-brand";
 import {
   geocodeHostelLocation,
   type GeocodeHit,
@@ -142,6 +144,8 @@ export default function ManageSettingsScreen() {
   const attendance = settings.data?.attendance ?? null;
 
   const { setData } = settings;
+  // Answers only the owner: for anybody else, and without one, there is no row.
+  const native = useResource(getOwnNativeBrand, { cacheKey: "admin:native-branding" }).data;
 
   /*
    * Three of the saves on this screen do not re-ask the server afterwards, and
@@ -501,13 +505,28 @@ export default function ManageSettingsScreen() {
               title="Admission form"
             />
             <RowDivider inset />
-            <ListRow
-              icon="image"
-              iconBgColor="#0a8a4b"
-              onPress={() => router.push("/manage/branding")}
-              subtitle="Your name and logo in the app"
-              title="Branding"
-            />
+            {/* Their own brand is on: its look is under Native Branding, and Branding would change nothing. */}
+            {native && nativeShows(native.state) ? null : (
+              <ListRow
+                icon="image"
+                iconBgColor="#0a8a4b"
+                onPress={() => router.push("/manage/branding")}
+                subtitle="Your name and logo in the app"
+                title="Branding"
+              />
+            )}
+            {native ? (
+              <>
+                {nativeShows(native.state) ? null : <RowDivider inset />}
+                <ListRow
+                  icon="globe"
+                  iconBgColor="#5856D6"
+                  onPress={() => router.push("/manage/native-branding")}
+                  subtitle="Your own app, address and mail"
+                  title="Native Branding"
+                />
+              </>
+            ) : null}
             {isHere("/manage/backlink") ? (
               <>
                 <RowDivider inset />

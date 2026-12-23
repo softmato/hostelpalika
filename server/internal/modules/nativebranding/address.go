@@ -198,7 +198,7 @@ func (h *Handler) setAddress(c *gin.Context) {
 			value = host
 		}
 		// Ours first: from here on nobody else can be given this name.
-		_, err = h.write(c, bson.D{{Key: "hostelId", Value: id}}, bson.D{{Key: "web.host", Value: value}})
+		_, err = h.write(c, bson.D{{Key: "hostelId", Value: id}}, bson.D{{Key: "web.host", Value: value}, {Key: "web.status", Value: "PENDING"}})
 		if mongo.IsDuplicateKeyError(err) {
 			err = httpx.NewError(409, "ADDRESS_TAKEN", "Another client has this address.", nil)
 		}
@@ -275,8 +275,13 @@ func (h *Handler) address(c *gin.Context, host, message string) {
 			waiting = "The record works. Waiting for the certificate."
 		}
 	}
+	status := "ACTIVE"
 	if v.Ready = h.opens(c, host); !v.Ready {
-		v.Problem = &waiting
+		v.Problem, status = &waiting, "PENDING"
+	}
+	if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "web.host", Value: host}}, bson.D{{Key: "$set", Value: bson.D{{Key: "web.status", Value: status}}}}); err != nil {
+		httpx.Fail(c, err)
+		return
 	}
 	httpx.OK(c, gin.H{"address": v}, message)
 }

@@ -29,6 +29,7 @@ const KIND: Record<FeedbackItem["kind"], { icon: GlyphName; label: string; tone:
   BUG: { icon: "alert-circle", label: "Bug", tone: "danger" },
   FEEDBACK: { icon: "chatbubbles", label: "Feedback", tone: "brand" },
   IMPROVEMENT: { icon: "bulb", label: "Idea", tone: "warning" },
+  SALES: { icon: "call", label: "Sales", tone: "brand" },
 };
 
 export default function FeedbackScreen() {

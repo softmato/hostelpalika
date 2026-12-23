@@ -15,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -30,6 +31,8 @@ type Handler struct {
 	Guards *authz.Guards
 	Audit  *audit.Log
 	R2     *storage.R2
+	// Agreements writes and keeps the signed agreement.
+	Agreements *hostels.Admin
 	// Billing raises this client's bills and reads the list price.
 	Billing *billing.Service
 	// Cloudflare is nil until it is connected.
@@ -41,6 +44,8 @@ type Handler struct {
 	Mail   *email.Sender
 	Notify *notifications.Service
 	BG     *background.Runner
+	// CronSecret is what the Release button's jobs report with.
+	CronSecret string
 	// Opens says whether an address answers as ours; nil asks it over the internet.
 	Opens func(ctx context.Context, host string) bool
 	Now   func() time.Time
@@ -48,6 +53,7 @@ type Handler struct {
 
 func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.GET("/public/brand", h.public)
+	v1.POST("/cron/app-release", h.reportRelease)
 
 	super := authz.Use(h.Guards.RequireSuperadmin)
 	v1.GET("/platform/native-brands", super, h.list)
@@ -61,6 +67,18 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/platform/native-brands/:hostelId/mail/check", super, h.checkMail)
 	v1.POST("/platform/native-brands/:hostelId/bills", super, h.bill)
 	v1.POST("/platform/native-brands/:hostelId/go-live", super, h.goLive)
+	v1.POST("/platform/native-brands/:hostelId/preview", super, h.preview)
+	v1.POST("/platform/native-brands/:hostelId/testers", super, h.setTester)
+	v1.DELETE("/platform/native-brands/:hostelId/testers/:userId", super, h.setTester)
+	v1.GET("/platform/native-brands/:hostelId/agreement", super, h.Agreements.NativeAgreement)
+
+	own := v1.Group("/hostel-admin/native-branding", authz.Use(h.Guards.RequireHostelAdmin), h.owned)
+	own.GET("", h.mineOwned)
+	own.PATCH("", h.updateOwn)
+	own.POST("/address/check", h.checkAddress)
+	own.POST("/mail/check", h.checkMail)
+	own.GET("/agreement", h.Agreements.NativeAgreement)
+	own.POST("/agreement", h.Agreements.SignNativeAgreement)
 }
 
 func (h *Handler) store() *nativebrand.Store { return nativebrand.For(h.DB) }
@@ -85,6 +103,11 @@ type publicBrand struct {
 	ShortName    string  `json:"shortName"`
 	SupportEmail *string `json:"supportEmail"`
 	SupportPhone *string `json:"supportPhone"`
+}
+
+type androidApp struct {
+	Certificates []string `json:"certificates"`
+	Package      string   `json:"package"`
 }
 
 // public is GET /public/brand: the Native Brand at a client's address (?host=) or of an
@@ -128,8 +151,14 @@ func (h *Handler) public(c *gin.Context) {
 		c.Header("Cache-Control", "public, max-age=30")
 	}
 	var out struct {
+		// For Android to check who opens this address's links (`/.well-known/assetlinks.json`).
+		// Said in Preview too: it asks as a stranger, and testers' links have to open their app.
+		App   *androidApp       `json:"androidApp,omitempty"`
 		Brand *publicBrand      `json:"brand"`
 		State nativebrand.State `json:"state"`
+	}
+	if a := row.Android; a.Package != "" && len(a.Certificates) > 0 {
+		out.App = &androidApp{a.Certificates, a.Package}
 	}
 	if out.State = state; state == nativebrand.Grace {
 		out.State = nativebrand.Live

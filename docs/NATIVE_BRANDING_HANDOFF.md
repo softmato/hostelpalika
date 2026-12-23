@@ -33,6 +33,8 @@ the plan does not: how to work here, what was learned, and what the owner still 
 | `nb-webcheck2.sh` | Every web and app check, one after another; logs in `$TEMP/nb-<name>.log` |
 | `nb-goall.sh` | Vet and the whole Go suite except the router, then builds the router tests as `$TEMP/nb-router.test.exe` |
 | `nb-lane.sh N regex` | Part of the API replay on its own database; four run side by side |
+| `nb-walk.mjs`, `walk-read.mjs` | Every screen of the phone web app for each role on a client's address, and a reader for what it wrote |
+| `shot.mjs`, `life.mjs` | A picture of any page as anybody, and one client's whole life with its end date moved |
 | `same_numbers.py`, `pdf_look.py` | G3's and B6's before-and-after checks, against `nb-go` |
 
 - Recording: `export PATH="/c/msys64/ucrt64/bin:$PATH"`, build `./cmd/dev`, then
@@ -49,22 +51,25 @@ the plan does not: how to work here, what was learned, and what the owner still 
 
 ## What to do next
 
-1. **F3, the last walk:** owner, warden, cook and resident in a client's phone web app (only the guardian is done), and the
-   receipt sheet (`/app/receipt-sheet.html`), which got the client's name and colour last.
-2. **H3:** write the checklist for client apps in `docs/MOBILE_RELEASE.md` and give the owner the clicks: a company Expo
-   project (its id goes in `apps/mobile/brands/project.json`), a Google service account, a Firebase app per client.
-3. **H4 to H7**, then I, J, K1. H4 and H5 need no account to be written and tested here.
+1. **J1 on the live address:** Demo Residency needs Release 1 on `main`, the DNS and the mail domain, all with the owner's
+   yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
+2. **K1**, by a session that did not build it. K2, L and M wait for the owner.
 
-Things already worked out for them:
+Things worth knowing:
 
 - A client's phone app talks to its client's own address. A session made there is good only there (G1), so Kotlin and
   Swift must use the same address; `brand-copy.mjs` sets it.
-- When a client's brand ends, its address may be gone. `GET /public/brand?app=<package>` on our address can still tell
-  the app, so it can say "We have moved".
+- When a client's brand ends, its address may be gone, so its app asks our address (`GET /public/brand?app=<package>`) and
+  says "We have moved" (`client-over.tsx`).
 - `eas build` in the copy needs `EAS_NO_VCS=1`, because the copy is no git repository.
-- I1: with Native on, the owner's Branding form still edits the hidden Inside branding; there is no Pay button for native
-  bills and no go-live or bill button for superadmin yet; an owner's status route is needed. For Demo Residency use
-  go-live with `free` and a setup price of 0.
+- A client's Firebase file (a GitHub secret) is part of its app's update number. Never replace it once the app is out.
+- The owner's and the superadmin's pages are Go only, except the owner's read (`GET /hostel-admin/native-branding`), which
+  the standby also answers; there `paused` hides everything that would change something.
+- The agreement's English lives in Go and is copied to `packages/shared/src/constants/native-agreement.en.json` by its test
+  (`UPDATE_GOLDEN=1`); the Nepali reading copy must have the same sections, and a test says so.
+- The user guide's two chapters are written, not in git: the owner's session has the file
+  `guide-chapters-native-branding.py`. It puts them into `guide-content/content.json`; pushing that is the owner's yes.
+- For Demo Residency use go-live with `free` and a setup price of 0.
 - Names under hostelpalika.com share our login cookies, so D1 and D3 must be proved again on an outside name before the
   first real client.
 - `app.json`'s microphone text has garbled characters. Fixing it moves our app's fingerprint, so only with a new store build.
@@ -77,6 +82,8 @@ Things already worked out for them:
 - While a client's mail domain is broken, all security mail and SOS go from ours; other mail waits, up to 7 days.
 - A client cannot go live before its mail domain works.
 - A person with a second hostel signs in once at our address after a client is switched off (G1's security fix).
+- A client's short name is one word, because an app id cannot hold a hyphen: Demo Residency is `demoresidency`.
+- An owner cannot pay or see a price in the app, because of Google's rules. They pay on the website.
 - Not from this work: 14 old failing app tests and one test file (calendar, format, hostel statement, public queries),
   20 web lint errors and 3 app lint errors.
 
@@ -89,4 +96,7 @@ Things already worked out for them:
   standby switch. Before the first outside client: the card, Cloudflare for SaaS, and a token for custom hostnames only
   (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN` on the VPS).
 - A full-access Resend key as `RESEND_DOMAINS_KEY`. Check that the VPS's R2 key may change a bucket's CORS.
-- Before H6: a card and a small limit on GitHub. Before I5: a lawyer. Wow Residency's DNS, through their developer.
+- For client apps: the clicks in `docs/MOBILE_RELEASE.md`, section 8 (company Expo project, Google service account, Firebase),
+  and a card with a small limit on GitHub.
+- A lawyer to read the Native Branding agreement. The yes to put the two guide chapters on the live guide.
+- Wow Residency's DNS, through their developer.

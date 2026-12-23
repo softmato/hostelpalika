@@ -14,6 +14,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -96,7 +98,7 @@ func TestAddress(t *testing.T) {
 	asSuper := token(super, authz.Superadmin)
 
 	open := map[string]bool{}
-	h := &Handler{DB: db, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), R2: storage.New(config.R2{}), SiteURL: "https://hostelpalika.com",
+	h := &Handler{DB: db, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), R2: storage.New(config.R2{}), SiteURL: "https://hostelpalika.com",
 		Opens: func(_ context.Context, host string) bool { return open[host] }, Now: time.Now}
 	router := gin.New()
 	router.ContextWithFallback = true

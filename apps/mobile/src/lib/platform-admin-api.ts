@@ -574,7 +574,7 @@ export type FeedbackItem = {
   createdAt: string;
   hostel: string | null;
   id: string;
-  kind: "BUG" | "FEEDBACK" | "IMPROVEMENT";
+  kind: "BUG" | "FEEDBACK" | "IMPROVEMENT" | "SALES";
   message: string;
   page: string | null;
   platform: string;

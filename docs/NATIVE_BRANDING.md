@@ -468,7 +468,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 - ☑ **C3. Paying moves the dates.** *Needs: B4, C2.* Settling a `NATIVE` bill sets the period by §4's
   rules, using `bs.MonthsEnd`. Online payment and the QR-with-proof way both work. *Done when:* paying
   early, in grace, after Off and after Ended each give the right dates on both servers.
-  *2026-12-23:* the owner's billing page has no Pay button for these bills yet; that is I1.
+  *2026-12-23:* the owner pays them in Settings, under Native Branding, and on Plan billing, where the reminders lead (I1).
 - ☑ **C4. Renewal and notices.** *Needs: C3.* The renewal bill is raised 7 days before the end, inside
   the existing renewal job. Bell, push and mail to the owner on §4's days. *Done when:* residents and
   staff never get one, and a repeated run sends nothing twice.
@@ -543,12 +543,14 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   Our credit stays on About and Help. *Done when:* turning a test client Off changes the look at the
   next open with no build.
   *2026-12-23:* walked in the phone web app. **Left:** a client's phone build, which is H.
-- ◐ **F3. Hide what is not theirs.** *Needs: F2.* No hostel directory, map, community, QuestionCall,
+- ☑ **F3. Hide what is not theirs.** *Needs: F2.* No hostel directory, map, community, QuestionCall,
   supply store, referrals or hostel registration in a branded app or portal. *Done when:* every menu
   and deep link in a branded app has been walked for each of the five roles.
   *2026-12-23, decided:* a person's own bookings are hidden; the hostel's booking requests stay. The Offer Program, reviews
   and inquiries stay, without naming us as the giver. The Softmato payment page keeps its name, because only an owner
   paying us sees it.
+  *Same day, all five roles walked:* every screen of theirs with no error and no blank page, our name only in the legal
+  texts, the credit and the pages about HostelPalika itself; all our own pages typed by hand end on the client's home.
 - ◐ **F4. Get the app.** *Needs: F1.* `/get-app`, `GetAppDialog` and a portal menu item use the client's
   links, for Android, iPhone and desktop as in §6. *Done when:* checked on a phone of each kind and a
   laptop.
@@ -595,7 +597,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   project and channel. Unset, it returns exactly today's config. *Done when:* B1's check passes and
   `expo config` for a test brand shows none of our names.
   *2026-12-23:* `apps/mobile/brands/index.js`; every name in `app.json` is replaced at once, so a new setting cannot be
-  forgotten. First brand: `demo-residency`. Every brand folder is checked by `brands/brands.test.ts`. The app talks to its
+  forgotten. First brand: `demoresidency`. Every brand folder is checked by `brands/brands.test.ts`. The app talks to its
   client's own address (`EXPO_PUBLIC_API_URL`), where Caddy says whose it is; `X-Brand-Host` from outside is replaced (D2).
 - ◐ **H2. Names in native code.** *Needs: H1.* A script for the temporary build copy only. It changes
   `hostelpalika://` in `NightPromptNotifier.kt` and `ReceiptSaveService.kt`, the two "Sign in to
@@ -604,46 +606,65 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   apps installed.
   *2026-12-23:* `node scripts/brand-copy.mjs <slug> <new folder>` makes the copy, with its `eas.json` (a channel per client)
   and `.env`. The download folder already follows the app's name. **Left:** the notification tap, on a phone with both apps.
-- ☐ **H3. Accounts for client apps.** *Needs: H1.* **Owner:** one Expo project for all clients under the
+- ◐ **H3. Accounts for client apps.** *Needs: H1.* **Owner:** one Expo project for all clients under the
   company account, and one Google service account for uploads. Per client: a Firebase app, an upload
   key kept only in GitHub's secrets and one offline copy, and a Google sign-in key. *Done when:* the
   steps are written as a checklist in `docs/MOBILE_RELEASE.md`.
-- ☐ **H4. Notifications.** *Needs: H3.* A device row saves which app it came from. `push.go` sends each
+  *2026-12-23:* section 8 there. **Left:** the owner's clicks.
+- ◐ **H4. Notifications.** *Needs: H3.* A device row saves which app it came from. `push.go` sends each
   Expo project's messages in their own batch, because Expo refuses a mix. With both apps on a phone,
   only the hostel's own app gets that hostel's message. Same in TS. *Done when:* tested on one phone
   with both apps.
-- ☐ **H5. App links.** *Needs: D1, H1.* `assetlinks.json` is answered by address, so each client address
+  *2026-12-23:* a phone row keeps its app's id; each Expo project's messages go in their own batch with their own token
+  (`EXPO_CLIENTS_ACCESS_TOKEN`), and a hostel's message goes to its own app when the phone has it. **Left:** one phone with both apps.
+- ◐ **H5. App links.** *Needs: D1, H1.* `assetlinks.json` is answered by address, so each client address
   names only its own app. Ours stays the same file. *Done when:* a mailed link opens the client's app.
-- ☐ **H6. The Release button.** *Needs: H2, H3, A8.* `.github/workflows/release-app.yml`, started only
+  *2026-12-23:* the certificates are on the client's row (superadmin's App panel). A client's slug is one word now, because an
+  app id cannot hold a hyphen: Demo Residency is `demoresidency`. **Left:** the mailed link, on a phone.
+- ◐ **H6. The Release button.** *Needs: H2, H3, A8.* `.github/workflows/release-app.yml`, started only
   by hand. Choices: update or new build, and all or one. Our job and each client's job run side by
   side and do not stop each other. Our job runs the same commands as `docs/MOBILE_RELEASE.md`.
   Building uses `eas build --local`. *Done when:* one press updates our test channel and a test
   client, and breaking the client's job on purpose leaves ours green. Only then does our real channel
   move to the button.
-- ☐ **H7. Version list.** *Needs: H6, B7.* Each release job tells the server what went out. Superadmin
+  *2026-12-23:* written, and its plan and key steps run here (`scripts/release-plan.mjs`, `brand-key.mjs`). A client's
+  Firebase file is a secret that must never be replaced once its app is out: the file is part of the update number.
+  **Left:** the owner's secrets and card, then a first run.
+- ☑ **H7. Version list.** *Needs: H6, B7.* Each release job tells the server what went out. Superadmin
   shows it as in §8. *Done when:* a failed client job shows as behind.
+  *2026-12-23:* `POST /jobs/app-releases`, `nativebranding/releases.go`; a failed or missed release reads "behind" in its test.
 
 ## I. The pages people use
 
-- ☐ **I1. Hostel admin: Native Branding tab.** *Needs: C3.* Beside Branding in `portal-settings.tsx`.
+- ☑ **I1. Hostel admin: Native Branding tab.** *Needs: C3.* Beside Branding in `portal-settings.tsx`.
   **Not bought:** what it is, a live preview with their own name and logo, the price and Contact
   sales. **Bought:** state, start, end and days left; renew and pay; logo, icon, colour and support
   contact; the DNS and mail records to copy, each with a live status; app version and store link; the
   signed agreement. *Done when:* only the owner sees it, and a warden is refused by the server too.
-- ☐ **I2. The same in the app.** *Needs: I1.* `apps/mobile/src/app/manage/`. Status and setup only, with
+  *2026-12-23:* `native-branding-panel.tsx` and `nativebranding/owner.go`; a warden, a partner admin and another hostel are
+  refused in `TestNativeOwnerDesk`. While the brand shows, the old Branding form is hidden: it would change nothing.
+- ◐ **I2. The same in the app.** *Needs: I1.* `apps/mobile/src/app/manage/`. Status and setup only, with
   no price and no pay button, because of Google's payment rules. *Done when:* checked on a phone beside
   the design references.
-- ☐ **I3. Superadmin, complete.** *Needs: E1, H7.* §11's checklist, each step green by itself where it
+  *2026-12-23:* `manage/native-branding.tsx`, seen in the phone web app beside `docs/DESIGN.md`. **Left:** a real phone.
+- ☑ **I3. Superadmin, complete.** *Needs: E1, H7.* §11's checklist, each step green by itself where it
   can be checked; the agreement; testers; Go live; leads. Also in the superadmin app. *Done when:* a
   new client can be taken from lead to Preview without touching code, except its icon files.
-- ☐ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
+  *2026-12-23:* also `manage/platform/native-branding.tsx` in the app; a new client, its prices and its addresses are typed on
+  the website. A price that changes after signing asks for a new signature.
+- ☑ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
   Branding: type a name and add a logo to see the phone icon, splash, login page and address; how it
   works; what the client provides; what stays ours; price; what happens if they stop. Contact sales
   makes a lead in superadmin. *Done when:* a lead arrives, and the page is in the sitemap.
-- ☐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
+  *2026-12-23:* leads wait in the Feedback inbox as "Sales", with the phone number to call.
+- ◐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
   and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
   it. *Done when:* a signed copy is stored in the private bucket.
-- ☐ **I6. User guide.** *Needs: I1, F4.* A chapter for owners, and "Get your hostel's app" for residents.
+  *2026-12-23:* `hostels/native_agreement.go`, signed with the same hand-drawn signature, with a Nepali reading copy; the test
+  signs one into a stand-in bucket. Only the owner's own hand signs. **Left:** the lawyer.
+- ◐ **I6. User guide.** *Needs: I1, F4.* A chapter for owners, and "Get your hostel's app" for residents.
+  *2026-12-23:* both written in English and Nepali and pass the guide's own check. Guide text is never kept here (it lives in
+  R2). **Left:** the owner's yes to put them on the live guide, after Release 3.
 
 ## J. Prove it with our own client
 
