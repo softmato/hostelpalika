@@ -1,0 +1,648 @@
+# Native Branding — plan and tracker
+
+A hostel rents HostelPalika under its own name: its own web address, its own app in its own store
+account, and mail from its own domain. First client: Wow Residency (`wowresidency.com`).
+
+**Part 1** is what we are building and why. **Part 2** is the task list to work from.
+
+Status: plan written 2026-12-19. Phase A is done (2026-12-23), except A9, which is on hold. Next: B.
+
+**A push to `main` is a release:** the API, the site on the VPS and the standby. The repository is private and GitHub's
+free build time is limited, so commit on a branch, push finished batches, and ask the owner before `main`.
+
+## How to work from this file
+
+1. Read Part 1 once. For anything in `server/`, read `server/docs/MISSION.md` and
+   `server/docs/RULES.md` first. For `apps/mobile/`, read the list in the root `CLAUDE.md`.
+2. Take the first ☐ task whose "needs" are all ☑. Mark it ◐ with today's date before you start, so
+   another session does not take it.
+3. Do that one task. Run its "done when". Then mark it ☑ and add one line under it if the next
+   session needs to know something.
+4. If a task turns out wrong, fix the task here first, then the code.
+5. Steps marked **Owner** need the owner's hands (accounts, secrets, payments, pressing Release).
+   Give the exact step once, mark the task ◐, and take the next one.
+6. Commit only this work's files. Other sessions leave unfinished files in the tree.
+
+Checks, from the repository root: `npm run web:typecheck`, `web:lint`, `web:test`,
+`mobile:typecheck`, `mobile:test`; in `server/`: `go vet ./...` and `go test -p 2 ./...`.
+
+---
+
+# Part 1 — The design
+
+## 1. Rules that never bend
+
+1. **Our own app and site are the default and are never affected.** With no brand on the request or
+   the build, every path runs exactly as it does today.
+2. **One HostelPalika.** One code base, one server, one database. A brand is a record plus a folder,
+   never a copy of the software.
+3. **The switch is ours.** Branding shows only while our server says so. Store accounts and DNS
+   belong to the client, so we never rely on them for control.
+4. **A brand can only take access away.** It narrows what is shown and who may sign in. It never
+   grants anything, so faking a brand gains nothing.
+5. **Our credit stays:** "Powered by Softmato" on the splash, HostelPalika in the login footer, on
+   About/Help, and in the PDF footer line.
+6. **Free or low cost first.** §9 has the cost of every part.
+
+## 2. The packages
+
+- **Inside Custom Branding** — today's Custom Branding, renamed. Name, logo and one of six themes
+  inside HostelPalika. Its slug stays `public-page-branding`, so nothing stored or billed changes.
+- **Native Branding** — new and standalone, on top of any plan, Free included. It includes
+  everything in Inside Custom Branding, plus the client's exact brand colour.
+
+| Native Branding | NPR |
+|---|---|
+| Setup, once: half to start, half at go-live | 35,000 |
+| Monthly | 10,000 |
+| Half-yearly | 55,000 |
+| Yearly | 1,00,000 |
+
+These are defaults in superadmin. The price agreed with a client is saved on that client, so a later
+change never moves a running agreement. One package covers all of a hostel's branches.
+
+## 3. How the data is organised
+
+The hostel and its plan stay as they are. Native Branding sits on top and can be removed without
+touching either.
+
+| Data | Where | Changes |
+|---|---|---|
+| Hostel, rooms, residents, money | as today | none |
+| Plan (Free, Go, Pro, Max) | `hostelsubscriptions` | none |
+| Inside Custom Branding | `hostelsettings.branding` | none |
+| **Native Branding** | **`nativebrands`**, one per main hostel | new |
+| Its bills | `subscriptioninvoices`, kinds `NATIVE_SETUP` and `NATIVE` | two new kinds |
+| Who changed what | `auditlogs` | new actions |
+
+`nativebrands` holds: `hostelId` (main hostel, unique), `slug` (unique), `stage`, `price`, `period`
+(`start`, `end`, `cycle`), `offAt` / `offReason` (our manual switch), `brand` (name, short name, logo,
+icon, colour, support email and phone), `web` (`host`, unique, and its DNS status), `mail` (`domain`,
+Resend id, records, status), `android` (package, store link, live version, status), `ios`,
+`agreement` (file, signed date), `testers`, `checklist`.
+
+## 4. Start, end and grace
+
+The state is worked out from the dates each time it is asked for. No job has to run on time.
+
+| State | When | What people see |
+|---|---|---|
+| Setting up | Agreement signed, not live | Nothing public |
+| Preview | Being tested | Branding for the listed testers only |
+| **Live** | Start to end | Everything branded |
+| **Grace** | 3 days after the end | Still branded. Only the owner sees the warning |
+| **Off** | After grace, or our manual switch | HostelPalika's look everywhere. Nothing is lost |
+| Ended | 30 days after Off | The client's app only says "We have moved". We unpublish it |
+
+**Paying**
+- Before the end: the new period starts when the old one ends. No days are lost.
+- In grace: the new period still starts at the old end, so grace days are part of it.
+- After Off: the new period starts on the day of payment. Branding returns without a build.
+- After Ended: the same, but the store listing goes through review again.
+
+Example, monthly, ending 15 Magh: grace is 16, 17 and 18 Magh, and Off starts on 19 Magh. Paid on
+17 Magh, it runs to 15 Falgun. Paid on 25 Magh, it runs from 25 Magh to 24 Falgun.
+
+The first period starts on the go-live day. The owner is told 7, 3 and 1 days before the end, then
+daily in grace. The hostel's own plan keeps its own dates and rules.
+
+**What Off does.** Web: the client's address sends people to hostelpalika.com. App: the name, colour
+and logo change to HostelPalika the next time it opens, and it offers our app. Mail: goes out as
+HostelPalika. The icon and name already on people's phones cannot be changed from here.
+
+## 5. Hosting: the site moves to our VPS
+
+**Why.** The repository has to be private before we sign an agreement that says the code is ours.
+Vercel's free plan is for non-commercial use only, and HostelPalika is a paid product. So the free
+plan does not fit us with a public repository either.
+
+| | Our VPS | Vercel Pro |
+|---|---|---|
+| Cost | Nothing more; already paid | USD 20 a month |
+| Private repository | Yes | Yes |
+| Client addresses | Cloudflare makes the certificate (100 free) | Added through Vercel's API |
+| Real visitor IP | Cloudflare's header | Needs a secret header |
+| If the VPS stops | The standby takes over, see below | Site stays, API stops |
+
+**Decision: the VPS.** Measured 2026-12-19: 2 CPU, 3 GB of 4 GB memory free, 45 GB disk free, load
+under 0.4.
+
+**If the VPS stops**, a standby copy takes over by itself (owner, 2026-12-19):
+
+- **The standby** is the same site, on Vercel, where it already runs. It holds the TS
+  copy of the API, and it uses the same database (Atlas) and files (R2). So nobody loses data, and
+  people stay signed in.
+- **hostelpalika.com keeps working.** Cloudflare checks the VPS every minute. After two failed checks in
+  a row it sends visitors to the standby, and after several good ones it sends them back. People do not
+  type a new address.
+- **The installed app needs no change.** When `api.hostelpalika.com` fails it already tries
+  `hostelpalika.com`, which is then the standby.
+- **`hostelpalika.softmato.com`** is our second address. It opens the standby while the VPS is down, and it is
+  what we give people if `hostelpalika.com` itself has a problem. On a normal day it sends people to
+  hostelpalika.com, so search engines see one site.
+- **Client addresses are covered too**, because they pass through the same Cloudflare switch.
+
+*Where the standby runs:* Vercel (owner, 2026-12-22; Google Cloud Run was the first choice, but that
+billing account is closed and cannot be reopened). It is the company's project
+`softmato/hostel-management-software-web`, not the owner's personal one: that account was at 3h 56m of its
+4h monthly CPU on 2026-12-22, shared with softmato.com and QuestionCall. The free plan is for
+non-commercial use only and has paused two of our teams, so it may be paused when we need it; Pro at
+USD 20 a month removes that. The owner's choice, open.
+
+*What the standby cannot do:* scheduled jobs (reminders, renewals) wait for the VPS, and the few pages
+that exist only in Go (superadmin System tabs) do not open.
+
+**Shape.** Cloudflare (free) in front of hostelpalika.com, then Caddy on the VPS, then the site or the
+API. GitHub builds the site as an image and the VPS only pulls it, the same way the API works now.
+
+## 6. The client's web address
+
+- The client adds one record where their domain is managed: `portal` → CNAME →
+  `clients.hostelpalika.com`. That name is ours in Cloudflare and leads to the VPS, so moving servers
+  later is one change by us, and the standby covers clients as well. Wow's DNS is at `phillips.mysecurecloudserver.com`.
+- We add each client address in Cloudflare (Cloudflare for SaaS), which makes its certificate. An
+  address we have not added is refused, so nobody else can point a domain at us.
+- `portal.wowresidency.com/api/...` goes straight to our API. **Client domains are never added to
+  CORS**, so every other site stays blocked as today.
+- Session cookies are for that exact address only, never for `.wowresidency.com`. Otherwise the
+  client's public website would receive our sessions.
+
+### What a person sees there
+Opening the address shows **the hostel's own login page**, with their logo, name and colour. After
+login each person lands in their own portal and works as they do today:
+
+| Signs in | Gets |
+|---|---|
+| Hostel owner / admin | The full hostel admin portal, all branches |
+| Warden | Warden's portal |
+| Cook | Kitchen portal |
+| Resident | Resident portal |
+| Guardian | Guardian portal |
+
+Links that arrive by mail or QR also work there: password reset, invites, joining, paying, checking a
+receipt. HostelPalika's own pages (hostel directory, pricing, blog, our superadmin, team, creators)
+do not exist on that address and go to login. Someone from another hostel sees "This account is not
+with Wow Residency". Search engines are told not to list it.
+
+### Getting the app from their portal
+A **Get the app** page and menu item, in the hostel's name:
+- **Android:** their Play Store app.
+- **iPhone:** their web app, with the Add to Home Screen steps.
+- **Desktop:** installs the portal in its own window from Chrome or Edge.
+
+## 7. Mail
+
+Mail for a live client comes from **their** domain. We add `mail.<client domain>` in Resend, which
+gives the DNS records to copy. It is a subdomain, so their existing mailboxes are not touched. A
+client cannot go live until Resend says the domain is verified. Replies go to their support email.
+
+If their mail domain stops working, only login codes and password resets go out from ours, so nobody
+is locked out. Everything else waits and superadmin is alerted.
+
+## 8. The apps
+
+A client is one folder: `apps/mobile/brands/<slug>/` with `brand.json`, icon, adaptive icon, splash
+logo and notification icon. No secrets go in it.
+
+**The Release button.** GitHub can run our build steps on its own machines. We add one button there.
+The owner presses it and picks "update" (screens and fixes, reaches phones directly) or "new build"
+(goes to the stores). It then does HostelPalika and every live client at the same time. If one
+client's job fails, the others still finish.
+
+**Version check.** Superadmin lists each client with the version its app is on beside ours, for
+example "Wow Residency: 0.1.4, HostelPalika: 0.1.5, one behind". That shows at a glance whose update
+did not go out.
+
+**Never touching our app**
+- Our build ignores all of this unless a brand is named.
+- A check stops the release if branding work changed our app's update fingerprint. If that moved, our
+  installed apps would stop getting updates.
+- Names fixed in the native code are changed only in the client's temporary build copy.
+- Client apps have their own Expo project, Firebase app, upload key and store account.
+
+**Store rules.** White labelling is allowed. Google recommends one developer account per client with
+us keeping admin access, which is what we do. Each app needs its own description, icon and
+screenshots. Apple wants the client to submit the app itself. Approval is always the store's decision.
+
+## 9. What it costs us
+
+| Part | Cost |
+|---|---|
+| VPS, Cloudflare, Firebase | Nothing more |
+| Client addresses in Cloudflare | 100 free, then USD 0.10 each a month |
+| Standby on Vercel | Nothing on the free plan (against its terms for a business), USD 20 a month on Pro |
+| The Cloudflare switch | Free up to 100,000 requests a day, used only during an outage |
+| GitHub, private | 2,000 build minutes a month free, then USD 0.006 a minute. We used about 940 in the last month, before site and app builds |
+| Expo, separate project for clients | Free up to 1,000 monthly users, then USD 19 a month |
+| Resend | Free plan has 3 domains, Pro has 10 |
+| Google Play account | USD 25 once, paid by the client |
+
+Private builds also run on smaller machines (2 CPU, not 4), so each one takes longer.
+
+## 10. Hostels already on HostelPalika
+
+Nothing is copied or moved, so nothing can be lost. It is the same hostel, the same accounts,
+passwords, PINs, bills and history, seen at a new address. Only people have to move:
+
+- **Web:** a signed-in person sees "Wow Residency has its own portal" and one press signs them in
+  there. It uses a one-time code, so no password is typed.
+- **App:** the HostelPalika app offers the hostel's own app. The HostelPalika app keeps working for
+  them for as long as they like.
+- **Old links and printed QR codes** keep working and open the new address.
+- **Both apps on one phone:** one notification, not two.
+- **Going back (Off)** is the same road in reverse.
+
+---
+
+# Part 2 — Tasks
+
+## A. Safe ground: backup, private repository, site on the VPS
+
+- ☑ **A1. Make the backup work.** *Needs: nothing.* The owner set both R2 keys again on 2026-12-20, and
+  the run that day was the first green one after 53 failures. *Done when:* the drill has passed once.
+  *2026-12-22:* passed on the archive of 14:19 UTC, into a throwaway in-memory MongoDB 8 on the owner's PC: 151
+  collections, all counts match, 549 indexes, and all 300 sealed personal records opened. Reported to the status row.
+- ☑ **A2. Replace the personal data key.** *Needs: nothing to build; A1 before the live run.* The
+  `PERSONAL_DATA_ENCRYPTION_KEY` in our root `.env` is in the public git history (a test file once used
+  it). It protects residents' identity details and payout accounts. It opens nothing without our
+  database, and no database password was found in the history. Changing the key alone would make every
+  stored profile unreadable, so:
+  - Accept the old key beside the new one while changing over, as `FINANCE_MASTER_KEY_PREVIOUS` already
+    does, in Go and TS.
+  - An `ops` command that re-encrypts every stored value and recomputes the lookup hashes
+    (`personalLookupHash`). It counts first, changes only on a second flag, and is safe to run twice.
+    Start from every user of `personal-data-crypto.ts` and of Go's `crypto.NewPersonal`.
+  - **Owner:** make the new key, put it in `.env`, the VPS and Vercel, and run the command.
+
+  *Done when:* every stored value opens with the new key alone and the old key is gone from every server. One offline
+  copy stays beside the backup key: monthly backups live 400 days and the older ones open with nothing else.
+  *2026-12-22:* code written with tests (Go + TS), `ops rotate-personal-key`, steps in `server/docs/RUNBOOK.md` §6.
+  *2026-12-23:* done live. 311 rows changed, 0 left, 0 unreadable; the whole database was read once more with the new key
+  alone. The old key is off the VPS, both Vercel projects and the owner's PC. Both keys are in the owner's offline
+  folder: the old one only opens backups made before 2026-12-23 10:20.
+  *Already checked on 2026-12-19:* gitleaks over the history found 89 matches, all in test files, test
+  recordings or password alphabets. Of the 26 longer secrets in the root `.env`, only this one appears.
+  Not scanned: `marketing/`, `graphify-out/` and `ui_inspiration_folder/`, and whether the VPS uses the
+  same key.
+- ☑ **A3. The site as an image.**  *Needs: nothing.* `output: "standalone"` in
+  `apps/web/next.config.ts` behind a build variable, so Vercel builds stay the same until A8.
+  `apps/web/Dockerfile`, with the phone web app built in by `scripts/build-pwa.mjs`. Keep the native
+  parts in `lib/output-tracing.ts` (sharp, canvas, fonts). *Done when:* the image runs locally against
+  the live API, and the home page, a hostel page, login, a resized photo, `/og` and `/app` all work.
+  *2026-12-22:* written (`apps/web/Dockerfile`, `scripts/serve.mjs`, `scripts/smoke-image.sh`). Built on GitHub from
+  the branch `site-on-vps` (the owner's PC has too little memory). The smoke test opened the home page, a hostels-by-place
+  page, login, `/app`, a resized logo, `/og`, the sitemap and the portal redirect against the live API; 211 MB
+  of memory in use, 724 MB image. On the VPS the same day, at `next.hostelpalika.com`: a
+  hostel's own page and its photos too. The owner signed in there with Google.
+- ☑ **A4. Build and roll out.** *Needs: A3.* `.github/workflows/web.yml` (check, build, push, roll
+  out), skipping the same paths as `scripts/vercel-ignore.sh`. A `web` service in
+  `server/deploy/compose.yaml` with a 1 GB limit and a health check. `deploy.sh` takes the service
+  name instead of a second script. *Done when:* a roll-out drops no request and an old version can be
+  brought back.
+  *2026-12-22:* the first roll-out put `5e1a5e44` on the VPS. It also took the API down for 75 s: the origin
+  certificate covers `*.hostelpalika.com`, so Caddy served it for the API too. Fixed (`tls force_automate`), and
+  `deploy.sh` now tests the API after every Caddyfile change and puts the old file back if it fails. Then an
+  update to `8ddc7e09` and a rollback to `5e1a5e44`: 344 page checks, none failed. `WEB_DEPLOY_ENABLED` stays `false`
+  until A7; until this branch is on `main`, an API roll-out from `main` would remove the website from the VPS.
+- ☑ **A5. Caddy and Cloudflare.** *Needs: A4.* Caddy serves hostelpalika.com and redirects `www`.
+  Cloudflare proxy on, with a Cloudflare origin certificate, so the switch has no gap. Caddy trusts
+  the visitor IP header only from Cloudflare's addresses. Go's calls to `/api/revalidate` reach the
+  new site. *Done when:* it all works on a test name such as `next.hostelpalika.com`, hidden from
+  search engines, with Google sign-in working there.
+  *2026-12-22:* Caddy rules written and tried locally with a stand-in site. Go also tells every address in
+  `REVALIDATE_EXTRA_URLS`. Origin certificate (to 2041) and the `next` record are
+  in; every page tested there. The owner's Google sign-in
+  works there. In Cloudflare the managed robots.txt (it
+  blocked Applebot and the AI search bots) and Email Address Obfuscation (it rewrote our HTML) are off, checked.
+  Both copies of the site answer Go's `/api/revalidate` call with 200 and refuse a wrong key (401).
+- ☑ **A6. Rebuild the VPS.** *Needs: A5.* An encrypted copy of the VPS `.env` and deploy files next to
+  the database backup. Steps in `server/docs/RUNBOOK.md` to rebuild on a new machine. *Done when:* the
+  steps have been followed once on a throwaway machine.
+  *2026-12-22, done:* rebuilt from the encrypted copy alone on a temporary Ubuntu 24.04 on the owner's PC; every page
+  and the API answered; machine deleted. Two faults found and fixed: `vps-setup.sh` stopped halfway on a server
+  without LVM, and the runbook moved DNS after the roll-out, which needs it before.
+- ☑ **A6b. The standby.** *Needs: A4.* The site on Vercel stays and becomes the standby. Behind our
+  switch it reads the visitor's real address, serves photos itself, and uses its own `/api/v1` when Go
+  is down. **Owner:** import `.env.vercel.softmato` (56 names, on the owner's PC only) into the Softmato
+  project, and choose Free or Pro. *Done when:*
+  login, a payment, an upload and an app sign-in work on it with the Go server stopped in a test set-up.
+  *2026-12-22:* written (`lib/client-ip.ts`, the photo redirect in `next.config.ts`). Cloud Run parts removed.
+  The Softmato project builds and answers.
+  *Tested 2026-12-22* with the released image behind the real `pass()` of the switch, a fixture database, no Go and
+  TLS on our own name: pages, web sign-in and renewal, the admin portal, app sign-in and renewal, a direct and a form
+  upload, a photo, a payment proof, cash (sent twice, saved once), and login limits per visitor all pass. **Found:**
+  with Go down, a public page being rebuilt answered 500, because the breaker's probe is an uncached `fetch` inside a
+  stored page. Fixed in `lib/server-api.ts` with a test; old build 3 of 4 pages failed, fixed build none. The
+  fix is on `main` (`e1067ae3`), on the Softmato project and on the VPS.
+  **Vercel's challenge, settled 2026-12-22** through the deployed switch on `hostelpalika.softmato.com`: a busy visitor
+  (4 asks a second) was challenged after 10 s, a second visitor at the same time got 22 of 22. Vercel counts by the
+  `cf-connecting-ip` the switch forwards, on the Free plan; Pro is not needed for this.
+- ☑ **A6c. The automatic switch.** *Needs: A5, A6b.* One small Cloudflare Worker in `server/deploy/`. Every
+  minute it checks the site and API on the VPS. Down twice in a row: it turns on its own route for our
+  addresses and the clients', which passes requests to the standby, and messages the owner. Healthy
+  again several times in a row: it turns the route off and says so. It also answers
+  `hostelpalika.softmato.com` as in §5. Its Cloudflare token may change only these routes. (Owner, 2026-12-22: `hostelpalika.com.np` was never registered; `hostelpalika.softmato.com`, already on our
+  Cloudflare, takes its place.) *Done when:* with the VPS stopped on
+  purpose, the site, a signed-in session and the installed app come back by themselves, and go back to
+  the VPS afterwards, with no write lost or saved twice.
+  *2026-12-22:* Worker written in `server/deploy/switch/`, 8 tests pass. **Deployed with `SWITCH` off**, checking every
+  minute; `hostelpalika.softmato.com` leads to the main site and opened the standby in a test. All
+  secrets set. **Rehearsed on `next` only, 2026-12-22, nothing taken down:** a failing check moved it to the standby in
+  under a minute, a healthy one brought it back in under a minute; 19 health asks, all 200; the routes were gone
+  afterwards. A new route needs up to about 40 s to reach every Cloudflare server, so for that long some requests still
+  go to the dead VPS. **Real drill, 2026-12-23, 02:19 to 02:26**
+  on hostelpalika.com with Caddy on the VPS stopped (site and API gone from outside): the standby answered after 96 s and
+  every page asked opened there; 86 s after Caddy started again visitors were back on the VPS, the routes gone, no
+  errors in the logs. `SWITCH` is on, also in `wrangler.jsonc` (commit that line, or a later deploy turns it off).
+  The
+  owner stayed signed in; Resend shows every alert mail delivered. One false alarm ("the Go API is down", 2026-12-22
+  22:52, 43 s): the second API check had no pause before it; fixed in `switch.js`.
+- ☑ **A7. Switch the site.** *Needs: A1, A5, A6, A6c.* **Owner:** say go. Change the Cloudflare record from
+  Vercel to the VPS. Leave the personal Vercel project running with its domain until the VPS has proven itself; changing the
+  record back is the way back. Then the owner removes the domain there and pauses it.
+  *Done when:* login, payment, upload, push, sitemap and search engine files are checked on the live
+  address and the error log is quiet.
+  *2026-12-23, 02:12:* the owner pointed `hostelpalika.com` and `www` at 163.128.128.52, proxied. Before: two A records
+  each, 216.198.79.1 and 216.198.79.65, DNS only; one of them per name is enough to go back. Checked live: pages, 3
+  hostel pages, photos, scripts, `/app`, `www` and `http` redirects, sitemap, robots.txt, app links; the owner signed in,
+  uploaded a photo and used the app. A Fonepay
+  payment of NPR 1 at 02:30 gave its certified receipt. 65 phone
+  notifications went out after the move, with no failure in the log.
+
+- ☑ **A8. Make it private.** *Needs: A2, A7.* **Owner:** change the repository and both container
+  images to private, and set a spending limit for Actions. Vercel's free plan does not read private
+  repositories of a GitHub organization (checked 2026-12-22, <https://vercel.com/docs/git>), so **before**
+  going private: a job in `web.yml` builds the site and uploads the result (`vercel pull`, `vercel build --prod`,
+  `vercel deploy --prebuilt --prod`, <https://vercel.com/docs/git/external-pipelines>), and Vercel's own Git
+  connection is turned off. Prove one such upload while the repository is still public. **Owner:** a Vercel token
+  as a GitHub secret. Nothing has forked it, so no public copy
+  stays on GitHub. *Done when:* the Go, web and backup workflows are all green on the private
+  repository, and the VPS can pull both images.
+  *Checked 2026-12-22:* the site image builds inside 7 GB and 2 CPUs, the size of machine a private repository gets
+  (6 min 22 s, no cache).
+  *2026-12-23:* the owner saved `VERCEL_TOKEN`. The `standby` job of `web.yml` uploads the site; tried first on a
+  throwaway branch, then pages, the database, login and page refresh checked on the uploaded copy. `vercel pull` gives
+  protected values as the text `[SENSITIVE]`, so the job empties that file and uses the public values of the Dockerfile.
+  The type check and tests of `web.yml` and the Go tests with `-race` pass with 2 CPUs and 8 GB. GitHub Free includes
+  USD 12 of Actions a month for private repositories, about 2,000 minutes at USD 0.006; without a payment method the runs
+  stop when it is used up. A full release takes about 40 minutes of it, and the Go workflow ran 63 times in the
+  last 30 days, so set a small spending limit. The personal Vercel project cannot build the private repository: it
+  stays at its last version, so it is a way back only for a while.
+  *Done 2026-12-23, 10:22.* Go server, Website and Database backup are green on the private repository, and the VPS pulled
+  both images (they were private already). The first website run failed: on the smaller runner node allows itself 2 GB,
+  too little for the type check; the job now says 4 GB. Vercel's own builds are off for the standby's project.
+  **Owner, still open:** a card and a small spending limit for Actions, because the nightly backup stops with the rest.
+
+- ☐ **A9. Leave Vercel.** *On hold: Vercel is the standby now (A6b). Only if another standby replaces it.* Remove the
+  Vercel project and its files. Update `docs/ENVIRONMENT.md` and `server/docs/RUNBOOK.md`.
+
+## B. The record and the switch
+
+- ☐ **B1. Fingerprint check.** *Needs: nothing. Do this before any app change.* A script that computes
+  our app's fingerprint with no brand set and compares it to the saved one. It runs in CI on changes
+  to `apps/mobile` or `packages/shared`. *Done when:* changing `app.json` fails it and changing a
+  screen does not.
+- ☐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
+  `server/internal/platform/plans/defaults.json`, `branding-panel.tsx`, the app's
+  `manage/branding.tsx`, and the messages in `branding.go`. The superadmin's saved plan config holds
+  the name too: rename it there. The slug does not change. *Done when:* no screen says "Custom
+  Branding" alone, and old invoices still read correctly.
+- ☐ **B3. The record.** *Needs: nothing.* `packages/db/src/models/NativeBrand.ts` and
+  `server/internal/modules/nativebrand/`. Add it to the index catalogue
+  (`server/internal/platform/indexes`), the hostel purge (`hostel-purge.service.ts` and
+  `purge_job.go`) and the data export (`backup/export.go`, `tenant-export.ts`). *Done when:* the purge
+  and index tests pass with it.
+- ☐ **B4. The state.** *Needs: B3.* One function: record and time in, state out, following §4. In Go
+  and in `packages/shared/src/plans/`, because the standby needs it too, with shared test vectors as
+  `addonCases` has. *Done when:* a table test covers every row and every paying case in §4, including
+  the first and last minute of grace in Nepal time.
+- ☐ **B5. Reading the brand.** *Needs: B4.* `GET /api/v1/public/brand`, by address or by app id. Returns
+  only public fields and the state. Cached, and cleared on every change. In Go and TS. *Done when:* an
+  unknown address gets 404, a Preview brand is hidden from strangers, and Off shows within a minute.
+- ☐ **B6. Native includes Inside.** *Needs: B4.* `ServiceUnlocked` answers yes for
+  `public-page-branding` while a hostel is Live or in Grace. Exact colour: `hostelTheme` accepts a hex
+  and works out its shades, refusing one that white text cannot be read on. *Done when:* headers, mail
+  and PDFs show the brand for a Free hostel with Native Branding, and stop when Off.
+- ☐ **B7. Superadmin page, first version.** *Needs: B3.* `/platform/native-branding`: the list, and one
+  hostel's page with its record, dates, state and the Off/On switch with a reason. Add it to
+  `portal-nav.ts` and to `route-access.ts` as superadmin only. The routes exist only in Go, so add
+  them to `goOnlyAllowed` with the reason. *Done when:* a moderator is refused and every change is in
+  the audit log.
+
+## C. Billing
+
+- ☐ **C1. Prices.** *Needs: B2.* Setup, monthly, half-yearly and yearly in superadmin's Plans config,
+  with §2's defaults. *Done when:* changing them does not move an existing client.
+- ☐ **C2. Two new bill kinds.** *Needs: B3, C1.* `NATIVE_SETUP` and `NATIVE` in
+  `SubscriptionInvoice.ts` and Go. Do not build on `plans/addons.ts`: an add-on is a share of one
+  yearly price on the plan's dates. Check every place that treats `ADDON` or `SETUP_FEE` specially
+  (search `"ADDON"` in `server/internal` and `apps/web/src`), including referral rewards, team
+  figures, hostel leave and the renewal sweep. *Done when:* an unpaid native bill never blocks,
+  suspends or renews the hostel's own plan.
+- ☐ **C3. Paying moves the dates.** *Needs: B4, C2.* Settling a `NATIVE` bill sets the period by §4's
+  rules, using `bs.MonthsEnd`. Online payment and the QR-with-proof way both work. *Done when:* paying
+  early, in grace, after Off and after Ended each give the right dates on both servers.
+- ☐ **C4. Renewal and notices.** *Needs: C3.* The renewal bill is raised 7 days before the end, inside
+  the existing renewal job. Bell, push and mail to the owner on §4's days. *Done when:* residents and
+  staff never get one, and a repeated run sends nothing twice.
+
+## D. The client's address
+
+- ☐ **D1. Certificates for client addresses.** *Needs: A7, B5.* Cloudflare for SaaS on our zone. Go adds,
+  checks and removes a client address through Cloudflare's API, with a token that can do only that.
+  Caddy accepts these addresses only from Cloudflare, over an encrypted connection; settle how on the
+  first test address. *Done when:* a known test address opens with https, an unknown one is refused, and
+  the visitor's real IP reaches Go.
+- ☐ **D2. Routing.** *Needs: D1.* On a client address, `/api/*` goes to Go and the rest to the site. If
+  the VPS is down, the standby answers, as on hostelpalika.com. `lib/api-url.ts` and the phone web
+  app's API address use the page's own address there. *Done when:* the browser makes no call to
+  another address, and the CORS list has not changed.
+- ☐ **D3. Cookies.** *Needs: D2.* Go's `Cookies` and the site's `session-cookies.ts` leave out the
+  domain when the request is for a client address. *Done when:* a test proves the cookie is for that
+  exact address, and hostelpalika.com's cookies are byte for byte the same.
+- ☐ **D4. Which pages exist.** *Needs: D2.* In `proxy.ts`: the list in §6, everything else to login.
+  Not listed by search engines. *Done when:* a test walks every route in `apps/web/src/app` and each
+  one is either on the list or goes to login.
+- ☐ **D5. Who may sign in.** *Needs: B5, D2.* Every way in (password, code, Google, refresh, invite,
+  activation) checks that the account belongs to this hostel or one of its branches. *Done when:* an
+  account of another hostel, a superadmin and an account with no hostel are all refused with the
+  message in §6, and a resident who leaves the hostel loses access.
+- ☐ **D6. Their look.** *Needs: B6, D2.* Login, reset, unlock, invite, join, error and loading screens
+  and the portal header show the client's name, logo and colour from the first paint, with our credit
+  in the footer. *Done when:* no screen on the client address says HostelPalika outside the credit.
+- ☐ **D7. Uploads.** *Needs: D1.* Connecting an address adds it to the file storage list that
+  `scripts/r2-cors.mjs` manages, and removing it takes it out. The bucket is shared with other company
+  projects, so only our own rule is touched. *Done when:* a photo uploads from a test client address.
+- ☐ **D8. Links.** *Needs: B5.* One function gives the right address for a hostel. Every link in mail,
+  push, invites, QR codes, receipts and payment returns uses it in place of `OutboundURL()`,
+  `AppURL()`, `outboundUrl` and `appUrl()`. *Done when:* a test client's links all open its address,
+  and the contract suite passes with no recording changed.
+
+## E. Mail
+
+- ☐ **E1. Domain in Resend.** *Needs: B7.* Add, show the records, check and remove through Resend's API.
+  *Done when:* superadmin can connect a test domain without opening Resend.
+- ☐ **E2. Every mail knows its hostel.** *Needs: B5.* Fill `HostelID` on every `email.Message` in Go
+  about one hostel. Login codes and password resets take it from the address or app they were asked
+  from; today they send none. Same for the TS sender. *Done when:* a test fails if a new mail about a
+  hostel leaves it out.
+- ☐ **E3. Send as the client.** *Needs: E1, E2.* `Sender.Send` and the batch sender use the client's
+  domain, name and reply address while Live or in Grace. *Done when:* each kind of mail is checked for
+  a test client, and HostelPalika's mail has not changed.
+- ☐ **E4. When their domain breaks.** *Needs: E3.* §7's rule, with an alert to superadmin and the owner.
+  *Done when:* removing a test domain's record sends a login code from ours and holds a notice.
+
+## F. Web app, desktop and Get the app
+
+- ☐ **F1. Name, icon and splash by address.** *Needs: D2.* `lib/web-manifest.ts`, the icons and
+  `apps/mobile/public/index.html` follow the address. The shared build stays one build. *Done when:*
+  installed on an iPhone and a laptop from a test client address, both show the client's name and icon.
+- ☐ **F2. The app screens follow the brand.** *Needs: B5.* A name and logo that come from the server's
+  answer, kept on the phone for the next open. Only about 17 places in `apps/mobile/src` show our name.
+  Our credit stays on About and Help. *Done when:* turning a test client Off changes the look at the
+  next open with no build.
+- ☐ **F3. Hide what is not theirs.** *Needs: F2.* No hostel directory, map, community, QuestionCall,
+  supply store, referrals or hostel registration in a branded app or portal. *Done when:* every menu
+  and deep link in a branded app has been walked for each of the five roles.
+- ☐ **F4. Get the app.** *Needs: F1.* `/get-app`, `GetAppDialog` and a portal menu item use the client's
+  links, for Android, iPhone and desktop as in §6. *Done when:* checked on a phone of each kind and a
+  laptop.
+
+## G. Moving people over
+
+- ☐ **G1. One-time sign-in code.** *Needs: D5.* Signed in at one address, get a code for the other. It
+  works once, for one minute, only between HostelPalika and the person's own hostel's address, and is
+  stored hashed. The app-lock PIN is still asked. *Done when:* tests cover reuse, expiry, the wrong
+  hostel and a suspended account. This one gets its own security review.
+- ☐ **G2. Google sign-in on client addresses.** *Needs: G1.* Google sign-in happens on hostelpalika.com
+  and comes back with a G1 code, so no Google setup is needed per client on the web. Builds on
+  `apps/mobile/web/google-redirect.ts`. *Done when:* it works on a laptop and on an installed iPhone
+  web app.
+- ☐ **G3. The offer to move.** *Needs: G1, F4.* For members of a Live hostel: a banner on our site and a
+  sheet in our app, both easy to dismiss. Old `/join`, `/pay` and invite links open the new address.
+  *Done when:* an existing test hostel with residents, bills and history is switched Live and every
+  number is the same before and after.
+- ☐ **G4. Going back.** *Needs: G1.* Off sends a signed-in person to hostelpalika.com still signed in.
+  *Done when:* Live, Off, Live again loses nothing and asks nobody for a password.
+
+## H. Android app and the Release button
+
+- ☐ **H1. The brand folder.** *Needs: B1.* `BRAND=<slug>` makes `app.config.js` use
+  `apps/mobile/brands/<slug>/`: name, package, scheme, icons, splash, links, Firebase file, Expo
+  project and channel. Unset, it returns exactly today's config. *Done when:* B1's check passes and
+  `expo config` for a test brand shows none of our names.
+- ☐ **H2. Names in native code.** *Needs: H1.* A script for the temporary build copy only. It changes
+  `hostelpalika://` in `NightPromptNotifier.kt` and `ReceiptSaveService.kt`, the two "Sign in to
+  HostelPalika" messages in `ReceiptCore.kt`, and the download folder name. It fails if a text it
+  expects is missing. *Done when:* a notification tap in the test app opens the test app with both
+  apps installed.
+- ☐ **H3. Accounts for client apps.** *Needs: H1.* **Owner:** one Expo project for all clients under the
+  company account, and one Google service account for uploads. Per client: a Firebase app, an upload
+  key kept only in GitHub's secrets and one offline copy, and a Google sign-in key. *Done when:* the
+  steps are written as a checklist in `docs/MOBILE_RELEASE.md`.
+- ☐ **H4. Notifications.** *Needs: H3.* A device row saves which app it came from. `push.go` sends each
+  Expo project's messages in their own batch, because Expo refuses a mix. With both apps on a phone,
+  only the hostel's own app gets that hostel's message. Same in TS. *Done when:* tested on one phone
+  with both apps.
+- ☐ **H5. App links.** *Needs: D1, H1.* `assetlinks.json` is answered by address, so each client address
+  names only its own app. Ours stays the same file. *Done when:* a mailed link opens the client's app.
+- ☐ **H6. The Release button.** *Needs: H2, H3, A8.* `.github/workflows/release-app.yml`, started only
+  by hand. Choices: update or new build, and all or one. Our job and each client's job run side by
+  side and do not stop each other. Our job runs the same commands as `docs/MOBILE_RELEASE.md`.
+  Building uses `eas build --local`. *Done when:* one press updates our test channel and a test
+  client, and breaking the client's job on purpose leaves ours green. Only then does our real channel
+  move to the button.
+- ☐ **H7. Version list.** *Needs: H6, B7.* Each release job tells the server what went out. Superadmin
+  shows it as in §8. *Done when:* a failed client job shows as behind.
+
+## I. The pages people use
+
+- ☐ **I1. Hostel admin: Native Branding tab.** *Needs: C3.* Beside Branding in `portal-settings.tsx`.
+  **Not bought:** what it is, a live preview with their own name and logo, the price and Contact
+  sales. **Bought:** state, start, end and days left; renew and pay; logo, icon, colour and support
+  contact; the DNS and mail records to copy, each with a live status; app version and store link; the
+  signed agreement. *Done when:* only the owner sees it, and a warden is refused by the server too.
+- ☐ **I2. The same in the app.** *Needs: I1.* `apps/mobile/src/app/manage/`. Status and setup only, with
+  no price and no pay button, because of Google's payment rules. *Done when:* checked on a phone beside
+  the design references.
+- ☐ **I3. Superadmin, complete.** *Needs: E1, H7.* §11's checklist, each step green by itself where it
+  can be checked; the agreement; testers; Go live; leads. Also in the superadmin app. *Done when:* a
+  new client can be taken from lead to Preview without touching code, except its icon files.
+- ☐ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
+  Branding: type a name and add a logo to see the phone icon, splash, login page and address; how it
+  works; what the client provides; what stays ours; price; what happens if they stop. Contact sales
+  makes a lead in superadmin. *Done when:* a lead arrives, and the page is in the sitemap.
+- ☐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
+  and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
+  it. *Done when:* a signed copy is stored in the private bucket.
+- ☐ **I6. User guide.** *Needs: I1, F4.* A chapter for owners, and "Get your hostel's app" for residents.
+
+## J. Prove it with our own client
+
+- ☐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel with its own address and mail domain that
+  we own, taken through §11 from lead to Live. **Owner:** provide the domain.
+- ☐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
+  iPhone, Android and desktop at each state, and that mail changes sender.
+- ☐ **J3. Every role, every way in.** *Needs: J1.* All five roles on web, iPhone and Android: sign in,
+  pay, upload, get a notification, sign out, reset a password.
+- ☐ **J4. Our own side is unchanged.** *Needs: J1.* Contract suite green with no recording changed; our
+  app's fingerprint the same; hostelpalika.com's cookies, CORS, mail and app checked against before.
+- ☐ **J5. Load.** *Needs: A7.* The site and API together on the VPS under a busy evening's traffic, with
+  memory and response times written here.
+
+## K. Final review
+
+- ☐ **K1. Our own pass.** *Needs: J.* Every ☑ above re-checked against its "done when" by a session that
+  did not build it.
+- ☐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.
+  Point it at tenant access, sign-in codes, cookies, billing dates and the release workflow.
+- ☐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4
+  again afterwards.
+
+## L. Wow Residency
+
+- ☐ **L1. The real offer.** *Needs: C1.* The PDF of 13 December was only a demo (owner, 2026-12-19), so
+  nothing in it binds us. Write the offer fresh from §2, §4, §6 and §12. **Owner:** send it.
+- ☐ **L2. Their side.** *Needs: L1 accepted.* **Wow:** D-U-N-S number and Play account first, as they
+  take longest; then our access, logo, colour, store text, privacy page and DNS records.
+- ☐ **L3. Preview.** *Needs: K3, L2.* Their real address, mail and app, for the testers they name only.
+  Everyone else stays on HostelPalika.
+- ☐ **L4. Live.** *Needs: L3 approved by Wow, second half paid.* Turn on, offer the move to their
+  residents, and watch logins, errors, mail and payments. hostelpalika.com keeps working for them, and
+  Off is the way back.
+
+## M. Later
+
+- ☐ **M1. App Store.** Needs the client's own Apple account, with the client as the one who submits.
+
+---
+
+## 11. Adding a client, every time
+
+1. Lead arrives from the sales page.
+2. Agreement signed, first half of setup paid.
+3. Name, logo, icon, colour and support contact filled in.
+4. DNS: one address record and the mail records. Checked automatically.
+5. Play account open, our access accepted, store listing and data safety form filled in.
+6. Build sent to testers. State is **Preview**.
+7. Client approves on Android, iPhone and desktop.
+8. Second half paid, store approves, **Go live** pressed. The first period starts.
+
+## 12. The agreement
+
+**The agreement says:** it is rented and the software stays Softmato's; start, end, 3 grace days, and
+what Off and Ended mean; removing our store access or the DNS records ends the service, and fees paid
+are not returned; store approval is not guaranteed, and a rejection is fixed free where a fix exists;
+our credit stays; whose data it is, and that Softmato processes it.
+
+## Sources
+
+- Google, white-label practice: <https://support.google.com/googleplay/android-developer/answer/15884185>
+- Apple, guidelines 4.2.6 and 4.3: <https://developer.apple.com/app-store/review/guidelines/>
+- Vercel, free plan is non-commercial: <https://vercel.com/docs/limits/fair-use-guidelines>, price: <https://vercel.com/pricing>
+- GitHub, private build minutes: <https://docs.github.com/en/billing/concepts/product-billing/github-actions>
+- Cloudflare, customer domains: <https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/>
+- Cloudflare, Worker limits: <https://developers.cloudflare.com/workers/platform/limits/>
+- Next.js on our own server: <https://nextjs.org/docs/app/guides/self-hosting>
+- Resend, domains: <https://resend.com/docs/api-reference/domains/create-domain>, limits: <https://resend.com/pricing>
+- Expo, building on our own machines: <https://docs.expo.dev/build-reference/local-builds/>, limits: <https://expo.dev/pricing>
