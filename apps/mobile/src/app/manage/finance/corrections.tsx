@@ -5,7 +5,6 @@ import { AppBar } from "@/components/ui/app-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { FactRow } from "@/components/ui/layout";
 import { ListRow, RowDivider } from "@/components/ui/list-row";
 import { Money } from "@/components/ui/money";
@@ -18,11 +17,13 @@ import { Text } from "@/components/ui/text";
 import { ROLE } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
+import { usePinReady } from "@/hooks/use-pin-ready";
 import { useResource } from "@/hooks/use-resource";
 import { type CorrectionRow, type Corrections, listCorrections, restoreFine, restoreInvoice } from "@/lib/admin-manage-api";
 import { readApiError } from "@/lib/api-contract";
+import { openConfirm } from "@/lib/confirm";
 import { billTitle } from "@/lib/desk-collect";
-import { toastSuccess } from "@/lib/toast";
+import { toastError, toastSuccess } from "@/lib/toast";
 
 type Tab = "voided" | "waived";
 
@@ -30,8 +31,7 @@ type Tab = "voided" | "waived";
  * Voided & waived — every bill the hostel cancelled and every late fine it took
  * off, newest first, grouped by day with the heading outside the card. A row
  * opens a bottom sheet with what happened and, for the owner, the undo behind
- * their password: an undo puts money back on a resident's bill, so it asks for
- * the same proof as signing in.
+ * their app lock PIN: it puts money back on a resident's bill.
  */
 export default function CorrectionsScreen() {
   const dates = useDates();
@@ -39,9 +39,7 @@ export default function CorrectionsScreen() {
   const list = useResource<Corrections>(listCorrections, { cacheKey: "finance:corrections" });
   const [tab, setTab] = useState<Tab>("voided");
   const [open, setOpen] = useState<CorrectionRow | null>(null);
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const pinReady = usePinReady("Putting money back on a bill needs your app lock PIN.");
 
   const rows = useMemo(() => list.data?.[tab] ?? [], [list.data, tab]);
   // Day groups in the order the server sorted them (newest first).
@@ -60,29 +58,25 @@ export default function CorrectionsScreen() {
   const title = (row: CorrectionRow) => billTitle(row, dates.period);
   const voided = tab === "voided";
 
-  const openRow = (row: CorrectionRow) => {
-    setOpen(row);
-    setPassword("");
-    setError(null);
-  };
+  const undo = (row: CorrectionRow) => {
+    if (!pinReady()) return;
 
-  const undo = async () => {
-    if (!open) return;
-    if (!password) {
-      setError("Type your password.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await (voided ? restoreInvoice(open.id, password) : restoreFine(open.id, password));
-      toastSuccess(voided ? "Bill restored" : "Fine back on the bill", `${open.resident.name} · ${title(open)}`);
-      setOpen(null);
-      list.refresh();
-    } catch (caught) {
-      setError(readApiError(caught));
-    } finally {
-      setBusy(false);
-    }
+    openConfirm({
+      confirmLabel: voided ? "Restore" : "Put back",
+      message: `${row.resident.name} · ${title(row)}`,
+      onConfirm: async (pin = "") => {
+        try {
+          await (voided ? restoreInvoice(row.id, pin) : restoreFine(row.id, pin));
+          toastSuccess(voided ? "Bill restored" : "Fine back on the bill", `${row.resident.name} · ${title(row)}`);
+          setOpen(null);
+          list.refresh();
+        } catch (caught) {
+          toastError("Not saved", readApiError(caught));
+        }
+      },
+      pin: true,
+      title: voided ? "Restore this bill?" : "Put the fine back?",
+    });
   };
 
   if (list.loading) {
@@ -129,7 +123,7 @@ export default function CorrectionsScreen() {
                   {index > 0 ? <RowDivider inset /> : null}
                   <ListRow
                     left={<Avatar name={row.resident.name} size="sm" />}
-                    onPress={() => openRow(row)}
+                    onPress={() => setOpen(row)}
                     right={row.amount === null ? <Text variant="caption">—</Text> : <Money value={row.amount} />}
                     subtitle={[title(row), voided ? row.reason : null, row.by ? `by ${row.by}` : null].filter(Boolean).join(" · ")}
                     title={row.resident.name}
@@ -147,8 +141,7 @@ export default function CorrectionsScreen() {
             <Button
               icon="arrow-undo"
               label={voided ? "Restore this bill" : "Put the fine back"}
-              loading={busy}
-              onPress={() => void undo()}
+              onPress={() => undo(open)}
             />
           ) : undefined
         }
@@ -189,26 +182,11 @@ export default function CorrectionsScreen() {
             </View>
 
             {isOwner ? (
-              <>
-                <Text variant="caption">
-                  {voided
-                    ? "The bill is owed again and the resident is told."
-                    : "The fine comes back as if never waived, keeps growing, and the resident is told."}
-                </Text>
-                <Input
-                  autoCapitalize="none"
-                  autoComplete="current-password"
-                  error={error}
-                  label="Your password"
-                  onChangeText={(value) => {
-                    setPassword(value);
-                    setError(null);
-                  }}
-                  secureTextEntry
-                  textContentType="password"
-                  value={password}
-                />
-              </>
+              <Text variant="caption">
+                {voided
+                  ? "The bill is owed again and the resident is told."
+                  : "The fine comes back as if never waived, keeps growing, and the resident is told."}
+              </Text>
             ) : (
               <Text variant="caption">Only the owner can undo this.</Text>
             )}

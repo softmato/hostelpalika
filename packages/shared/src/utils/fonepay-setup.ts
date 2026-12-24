@@ -18,34 +18,33 @@ import type { GlyphName } from "../constants/glyphs";
 export type FonepayType = "CHECKOUT" | "DYNAMIC_QR";
 
 /**
- * The two as cards. `sign` is how an owner tells which one they have: they know
- * what the bank said, not the product's name. `why` is the only difference a
- * resident ever meets: Dynamic QR has no bank list, so it cannot open a bank app.
+ * The two as small choices: the name, and `recommended` on the one to ask the
+ * bank for. `why` and `sign` wait behind a hover (web) or a tap (app): `sign` is
+ * how an owner tells which one they have, since they know what the bank said, not
+ * the product's name.
  */
 export const FONEPAY_TYPES: readonly {
   name: string;
-  recommended: string;
+  recommended: boolean;
   sign: string;
   type: FonepayType;
   why: string;
 }[] = [
   {
     name: "Checkout by Fonepay",
-    recommended: "Recommended for web and app",
+    recommended: true,
     sign: "Your bank asks for a public key.",
     type: "CHECKOUT",
-    why: "On a phone, residents tap their bank and the bank app opens. On a computer, they scan the QR.",
+    why: "Works on web and app. On a phone the resident's bank app opens; on a computer they scan the QR.",
   },
   {
     name: "Dynamic QR",
-    recommended: "Recommended for web only",
+    recommended: false,
     sign: "Your bank gives you a secret key.",
     type: "DYNAMIC_QR",
-    why: "It cannot open the bank app. On a computer, residents scan the QR. On a phone, they must save the QR first, then scan it from their gallery.",
+    why: "Only if your bank does not give Checkout. It cannot open the bank app: on a phone, residents save the QR and scan it from their gallery.",
   },
 ];
-
-export const FONEPAY_TYPES_NOTE = "Ask your bank for Checkout by Fonepay first. Use Dynamic QR if your bank does not give it.";
 
 /** Which product the stored key is for. Only Checkout has a public half. */
 export function fonepayType(config: { publicKey: string | null; secret: { configured: boolean } }): FonepayType | null {
@@ -115,11 +114,18 @@ export function publicKeyPem(base64: string) {
 }
 
 /** Another of the owner's branches whose own Fonepay is taking payments. */
-export type FonepaySource = { id: string; merchantCode: string | null; name: string; usedBy: string[] };
+export type FonepaySource = {
+  /** Its first exterior photo, the face it has in the branch switcher. */
+  coverUrl?: string | null;
+  id: string;
+  merchantCode: string | null;
+  name: string;
+  usedBy: string[];
+};
 
 /** One Fonepay used by several branches: whose this one uses, whose it could, who uses this one's. */
 export type FonepaySharing = {
-  from: { id: string; name: string } | null;
+  from: { coverUrl?: string | null; id: string; name: string } | null;
   sources: FonepaySource[];
   usedBy: string[];
 };

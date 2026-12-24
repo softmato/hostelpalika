@@ -159,10 +159,9 @@ const KYC_SECTION: Record<string, SectionId> = {
   rules: "identity",
 };
 
-/** Label, value, then where it is edited (a section or another screen) and that box's name. */
-type OverviewRow = [label: string, value: ReactNode, goes?: SectionId | `/${string}`, name?: string];
-const ROOMS_PAGE = "/hostel-admin/rooms";
-const EDIT_LINK = "text-xs font-semibold text-primary hover:underline";
+/** "CO_LIVING" as a reader would write it: "Co living". */
+const words = (value?: string | null) =>
+  value ? value.charAt(0) + value.slice(1).replaceAll("_", " ").toLowerCase() : "—";
 
 /** Sections whose fields belong to the single profile form and one save press. */
 const FORM_SECTIONS = new Set<SectionId>(["identity", "location", "contact"]);
@@ -718,20 +717,6 @@ export const HostelAdminProfilePageContent = memo(
       }
     }, []);
 
-    /** Opens the section that edits a fact and puts the cursor in its box. */
-    const editField = useCallback((section: SectionId, name?: string) => {
-      setActiveSection(section);
-      if (!name) return;
-      // After the section is on screen: a hidden box cannot take focus.
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const box = document.querySelector<HTMLElement>(`form [name="${name}"]`);
-          box?.scrollIntoView({ block: "center" });
-          box?.focus({ preventScroll: true });
-        }),
-      );
-    }, []);
-
     const savedGatePhoto = hostel?.arrivalGuide?.photoUrl ?? "";
 
     const save = useCallback(
@@ -847,6 +832,8 @@ export const HostelAdminProfilePageContent = memo(
       );
     }
 
+    const coverPhotoUrl = photosOfKind(hostel.photos, "EXTERIOR")[0]?.url ?? hostel.photos[0]?.url;
+
     return (
       <div className="mx-auto max-w-[1448px] space-y-5">
         <PageHeader
@@ -861,28 +848,44 @@ export const HostelAdminProfilePageContent = memo(
         <SectionPanes chosen={activeSection} onChoose={(id) => setActiveSection(id as SectionId)} sections={SECTIONS}>
             <div className={activeSection === "overview" ? "" : "hidden"}>
               <SectionBody active section={sectionById.overview}>
+                <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/70 bg-card p-4">
+                  {coverPhotoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- a 64px thumbnail of a stored photo
+                    <img alt="" className="size-16 shrink-0 rounded-xl object-cover" height={64} src={coverPhotoUrl} width={64} />
+                  ) : (
+                    <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                      <Home aria-hidden className="size-6" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-heading text-[17px] font-bold tracking-tight text-foreground">{hostel.name}</h3>
+                    <p className="mt-0.5 text-[13px] text-muted-foreground">
+                      {words(hostel.hostelType)} · {words(hostel.status)}
+                    </p>
+                  </div>
+                  <Button className="h-10 rounded-lg px-4" onClick={() => setActiveSection("identity")} type="button" variant="outline">
+                    Edit
+                  </Button>
+                </div>
                 {([
                   {
                     rows: [
-                      ["Hostel name", hostel.name, nameLocked ? "requests" : "identity", "name"],
-                      ["Status", (hostel.status ?? "—").replaceAll("_", " ")],
-                      ["Type", (hostel.hostelType ?? "—").replaceAll("_", " "), "identity", "hostelType"],
                       ["Public page", hostel.slug ? `/${hostel.slug}` : "—"],
-                      ["PAN / VAT", hostel.panNumber || "Not given", hostel.panNumber ? undefined : "identity", "panNumber"],
+                      ["PAN / VAT", hostel.panNumber || "Not given"],
                       ["Name changes", `${hostel.nameChangeCount ?? 0} of ${NAME_CHANGE_LIMIT}`],
-                      ["Description", hostel.description || "Not written yet", "identity", "description"],
+                      ["Description", hostel.description || "Not written yet"],
                     ],
                     title: "Listing",
                   },
                   {
                     rows: [
-                      ["Floors", hostel.totalFloors ?? 0, "identity", "totalFloors"],
-                      ["Rooms", hostel.capacitySummary?.totalRooms ?? 0, ROOMS_PAGE],
-                      ["Beds", hostel.capacitySummary?.totalBeds ?? 0, ROOMS_PAGE],
-                      ["Beds free", hostel.capacitySummary?.vacantBeds ?? 0, ROOMS_PAGE],
-                      ["Room types", hostel.roomTypes.join(", ") || "None yet", ROOMS_PAGE],
-                      ["Facilities", hostel.facilities.join(", ") || "None yet", "identity"],
-                      ["House rules", hostel.rules.join(", ") || "None yet", "identity"],
+                      ["Floors", hostel.totalFloors ?? 0],
+                      ["Rooms", hostel.capacitySummary?.totalRooms ?? 0],
+                      ["Beds", hostel.capacitySummary?.totalBeds ?? 0],
+                      ["Beds free", hostel.capacitySummary?.vacantBeds ?? 0],
+                      ["Room types", hostel.roomTypes.join(", ") || "None yet"],
+                      ["Facilities", hostel.facilities.join(", ") || "None yet"],
+                      ["House rules", hostel.rules.join(", ") || "None yet"],
                     ],
                     title: "Building",
                   },
@@ -891,8 +894,6 @@ export const HostelAdminProfilePageContent = memo(
                       [
                         "Address",
                         [hostel.location?.address, hostel.location?.area, hostel.location?.city].filter(Boolean).join(", ") || "No address yet",
-                        "location",
-                        "area",
                       ],
                       [
                         "Map pin",
@@ -901,35 +902,25 @@ export const HostelAdminProfilePageContent = memo(
                               hostel.location.locationSource === "MANUAL" ? "placed by you" : "estimated"
                             }`
                           : "Not set",
-                        "location",
                       ],
-                      ["Phone", hostel.contact?.phone || "No phone", "contact", "phone"],
-                      ["Email", hostel.contact?.email || "No email", "contact", "email"],
+                      ["Phone", hostel.contact?.phone || "No phone"],
+                      ["Email", hostel.contact?.email || "No email"],
                     ],
                     title: "Reach",
                   },
-                ] as { rows: OverviewRow[]; title: string }[]).map((group) => (
+                ] as { rows: [label: string, value: ReactNode][]; title: string }[]).map((group) => (
                   <FieldGroup key={group.title} title={group.title}>
-                    {group.rows.map(([label, value, goes, name]) => (
-                      <div
-                        className="flex items-start justify-between gap-6 border-b border-border/60 py-3 text-[13.5px] last:border-b-0"
-                        key={label}
-                      >
-                        <span className="shrink-0 text-muted-foreground">{label}</span>
-                        <span className="min-w-0 break-words text-right font-medium text-foreground">
-                          <span className="line-clamp-3">{value}</span>
-                          {!goes ? null : goes.startsWith("/") ? (
-                            <Link aria-label={`Edit ${label}`} className={EDIT_LINK} href={goes}>
-                              Edit
-                            </Link>
-                          ) : (
-                            <button aria-label={`Edit ${label}`} className={EDIT_LINK} onClick={() => editField(goes as SectionId, name)} type="button">
-                              Edit
-                            </button>
-                          )}
-                        </span>
-                      </div>
-                    ))}
+                    <dl>
+                      {group.rows.map(([label, value]) => (
+                        <div
+                          className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 border-b border-border/60 py-3 text-[13.5px] last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)]"
+                          key={label}
+                        >
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="line-clamp-3 break-words font-medium text-foreground">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </FieldGroup>
                 ))}
               </SectionBody>

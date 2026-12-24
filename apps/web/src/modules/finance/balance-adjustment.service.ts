@@ -5,6 +5,7 @@ import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { REALTIME_TOPIC } from "@/lib/realtime/channels";
 import { publishResourceChange } from "@/lib/realtime/server";
+import { pinSchema } from "@/modules/auth/auth.validation";
 import { confirmWithLockPin } from "@/modules/auth/lock-pin.service";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { getHostelLedger } from "@/modules/finance/invoice-list.service";
@@ -32,7 +33,7 @@ export const balanceAdjustmentSchema = z
     amount: z.coerce.number().int().min(-1_000_000_000).max(1_000_000_000),
     hostelId: z.string().optional(),
     mode: z.enum(["ADD", "REMOVE", "SET"]),
-    pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN."),
+    pin: pinSchema,
     reason: z.string().trim().min(10, "Say why, in a few words (10 letters at least).").max(300),
   })
   .refine((input) => input.mode === "SET" || input.amount > 0, {

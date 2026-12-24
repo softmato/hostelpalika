@@ -1,8 +1,8 @@
 "use client";
 
 import { openDocument } from "@/components/document-viewer";
+import { billTitle } from "@hostel/shared/constants/bill-title";
 import {
-  Check,
   CircleAlert,
   Download,
   Loader2,
@@ -10,16 +10,14 @@ import {
   Upload,
   WalletCards,
 } from "@/components/icons";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { currency, EmptyState } from "@/app/_components/shared-ui";
 import { FilterButton, FilterChoice } from "@/components/filter-panel";
 import { Button } from "@/components/ui/button";
 import { ResidentClaimForm } from "@/app/_components/resident-claim-form";
-import { cn } from "@/lib/utils";
-import { ShareReceiptSteps } from "@/app/_components/share-receipt-steps";
 import { ResidentPayInvoicePanel, SHOWN_ONLINE_GATEWAYS } from "@/app/_components/resident-pay-invoice-panel";
-import { MethodIcon, methodKey, methodLabel, type PayMethod } from "@/app/_components/payment-method-ui";
+import { MethodIcon, methodLabel, type PayMethod } from "@/app/_components/payment-method-ui";
 import { WalletMark } from "@/components/wallet-mark";
 import { dayMonthYear, dayMonthYearBs, monthLabel } from "@/lib/format-month";
 import { bsPeriodOf } from "@hostel/shared/calendar/bs";
@@ -29,16 +27,14 @@ import { residentEndpoints } from "@/lib/resident-endpoints";
 import {
   AmountCard,
   CardSkeletons,
-  FactChip,
   SectionTitle,
   ShareBar,
   titleCase,
 } from "./daily-portal-ui";
-import { OfferProgramBanner } from "./resident-offer-program";
+import { CodeChip } from "./resident-offer-program";
 import { type Payment, type PaymentProof, Message } from "./resident-shared";
 import {
   EmptyInline,
-  MetricCard,
   PortalPageHeader,
   RoleButton,
   SectionCard,
@@ -55,11 +51,10 @@ import {
  *
  * Three things drive the layout:
  *
- * - **One invoice is the subject.** The next open month gets a full-width focus
- *   card with the amount, the month spelled out and the days remaining. The
- *   table underneath is a record, not a to-do list; when a table is the primary
- *   surface, "which of these six rows is the one I act on" becomes the
- *   resident's problem instead of ours.
+ * - **One card, one number, one button.** The total owed with how late it is, and
+ *   a Pay button that names the bill it settles. Under it, three small facts: which
+ *   bill is first, how it can be paid, and the code to write. The list below is a
+ *   record, not a to-do list.
  * - **The claim form is a step, not a sidebar.** It only appears once they say
  *   they have paid, and it lives in `resident-claim-form.tsx` — it grew a
  *   reference-code check, a per-method guide to finding a transaction id and the
@@ -91,128 +86,100 @@ function openOrder(payment: Payment): string {
   return due && !Number.isNaN(due.getTime()) ? bsPeriodOf(due) : "";
 }
 
-/**
- * The one invoice the resident is here about.
- *
- * Shows nothing when everything is settled — an empty focus card that says
- * "NPR 0" reads as a bill for zero rupees, which is a support question.
- */
-/**
- * The hostel's ways to pay, as the logos the resident knows, each one opening
- * the pay dialog. It reads the same pay-instructions request that dialog does,
- * so opening it afterwards costs nothing.
- */
-function WaysToPay({ invoiceId, onPick }: { invoiceId: string; onPick: () => void }) {
-  const resource = usePortalResource<{ methods: PayMethod[]; usable: boolean }>(
-    residentEndpoints.payInstructions(invoiceId),
-    { errorMessage: "Could not load payment instructions." },
-  );
-  const all = resource.data?.usable ? resource.data.methods : [];
-  const online = all.find((method) => method.kind === "GATEWAY" && SHOWN_ONLINE_GATEWAYS.includes(method.provider));
-  const methods = all.filter((method) => method.kind !== "GATEWAY");
+/** The bill's name: its month, or what a one-off charges for ("Joining charges"). */
+const titleOf = (payment: Payment) => billTitle({ lines: payment.lines, period: payment.month }, monthLabel);
 
-  if (methods.length === 0 && !online) {
-    return null;
-  }
+/** The hostel's ways to pay, as the logos the resident knows. */
+function PayWith({ methods }: { methods: PayMethod[] }) {
+  // One logo each: a hostel can list two banks or two eSewa ids.
+  const shown = [...new Map(methods.map((method) => [methodLabel(method), method])).entries()];
 
-  const onlineCard = online ? (
-    <section className="space-y-3 rounded-2xl border-2 border-brand-teal/50 bg-card p-4">
-      <div className="flex items-center gap-3">
-        <MethodIcon method={online} size={40} />
-        <div className="min-w-0">
-          <p className="font-heading text-[16px] font-bold text-foreground">Pay online now</p>
-          <p className="text-[12.5px] text-muted-foreground">Your hostel takes online payment. The receipt comes right away.</p>
-        </div>
-      </div>
-      <button
-        className="h-11 w-full rounded-xl bg-brand-teal px-4 text-[14px] font-bold text-white transition hover:bg-brand-teal/90"
-        onClick={onPick}
-        type="button"
-      >
-        Pay online
-      </button>
-    </section>
-  ) : null;
-
-  if (methods.length === 0) {
-    return onlineCard;
-  }
+  if (shown.length === 0) return null;
 
   return (
-    <>
-    {onlineCard}
-    <section className="rounded-2xl border border-border/70 bg-card p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-        {online ? "Other ways to pay" : "Ways to pay"}
-      </p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {methods.map((method) => (
-          <button
-            className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-card p-2.5 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
-            key={methodKey(method)}
-            onClick={onPick}
-            type="button"
-          >
-            <MethodIcon method={method} size={32} />
-            <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{methodLabel(method)}</span>
-          </button>
+    <Fact label="Pay with">
+      <span className="flex flex-wrap gap-1.5">
+        {shown.map(([label, method]) => (
+          <span aria-label={label} key={label} role="img" title={label}>
+            <MethodIcon method={method} size={28} />
+          </span>
         ))}
-      </div>
-    </section>
-    </>
+      </span>
+    </Fact>
   );
 }
 
-function FocusCard({
+function Fact({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <p className="text-[12.5px] text-muted-foreground">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function DuesCard({
   credit,
+  onClaim,
+  onPay,
+  openCount,
   payment,
   pendingClaim,
   rejectedClaim,
+  total,
 }: {
   credit: number;
+  onClaim: () => void;
+  onPay: () => void;
+  openCount: number;
+  /** The bill Pay settles: the one owed longest. */
   payment: Payment;
   pendingClaim: PaymentProof | undefined;
   /**
-   * The hostel's last rejection for this month, and only when nothing is
+   * The hostel's last rejection for this bill, and only when nothing is
    * pending — a resident who has already re-submitted is waiting again, so
    * leading with the old rejection would tell them to act twice.
    */
   rejectedClaim: PaymentProof | undefined;
+  total: number;
 }) {
   const outstanding = Math.max(payment.dueAmount - payment.paidAmount, 0);
-  const partlyPaid = payment.paidAmount > 0 && outstanding > 0;
+  // The pay dialog reads the same request, so it opens at once.
+  const ways = usePortalResource<{ methods: PayMethod[]; usable: boolean }>(
+    residentEndpoints.payInstructions(payment.id),
+    { errorMessage: "Could not load payment instructions." },
+  );
+  const methods = (ways.data?.usable ? ways.data.methods : []).filter(
+    (method) => method.kind !== "GATEWAY" || SHOWN_ONLINE_GATEWAYS.includes(method.provider),
+  );
+  // Online payment sends its own receipt, so there is no proof to send and no code to write.
+  const byHand = ways.state !== "loading" && !methods.some((method) => method.kind === "GATEWAY");
 
   return (
     <AmountCard
-      amount={outstanding}
-      dueDate={payment.dueDate}
-      /* **The big number is labelled.** It is the *remaining* balance, not the
-         month's rent, and on a part-paid month the two differ — a resident who
-         paid NPR 60 of NPR 1,290 was shown a bare "NPR 1,230" and had no way to
-         tell which of the two numbers it was. */
-      label={`${partlyPaid ? "Still to pay" : "Amount due"} · ${monthLabel(payment.month)}`}
-      note={
-        partlyPaid || credit > 0 ? (
-          <span className="flex flex-wrap gap-1.5">
-            {/* The arithmetic as chips. Every part-paid month raises the same
-                question — *where did my payment go* — and the answer is a
-                subtraction the resident can check against their bank app. */}
-            {partlyPaid ? (
-              <>
-                <FactChip glyph="receipt">{`${currency(payment.dueAmount)} billed`}</FactChip>
-                <FactChip glyph="checkmark-circle" tone="brand">
-                  {`${currency(payment.paidAmount)} received`}
-                </FactChip>
-              </>
-            ) : null}
-            {/* Told before the amount confuses them: a credit silently shrinking
-                next month's bill is an unanswerable support question. */}
-            {credit > 0 ? (
-              <FactChip glyph="wallet" tone="brand">{`${currency(credit)} credit applies`}</FactChip>
-            ) : null}
-          </span>
-        ) : null
+      action={
+        <div className="flex w-full gap-2 sm:w-auto">
+          {byHand ? (
+            <Button className="h-11 flex-1 gap-2 rounded-lg px-4 sm:flex-none" onClick={onClaim} type="button" variant="outline">
+              <Upload className="size-4" />
+              I&apos;ve paid
+            </Button>
+          ) : null}
+          {/* The figure is on the button because it is one bill's, not the total beside it. */}
+          <RoleButton className="h-11 flex-1 px-5 text-[14px] sm:flex-none" onClick={onPay} tone="team">
+            <WalletCards className="size-4" />
+            Pay {currency(outstanding)}
+          </RoleButton>
+        </div>
       }
+      amount={total}
+      dueDate={payment.dueDate}
+      label="You owe"
+      /* Credit is told before the amount confuses them: a credit silently
+         shrinking next month's bill is an unanswerable support question. */
+      note={[openCount > 1 ? `${openCount} unpaid bills` : null, credit > 0 ? `${currency(credit)} credit applies` : null]
+        .filter(Boolean)
+        .join(" · ")}
     >
       {/* A resident who has already submitted and sees an unchanged card is the
           one most likely to pay twice. */}
@@ -246,6 +213,26 @@ function FocusCard({
           ) : null}
         </div>
       ) : null}
+
+      <div className="grid gap-4 border-t border-border/70 pt-5 sm:grid-cols-3">
+        <Fact label={openCount > 1 ? "Pay this first" : "This bill"}>
+          <p className="text-[14px] font-semibold text-foreground">{titleOf(payment)}</p>
+          {/* *Where did my payment go*: every part-paid bill raises it, and this answers it. */}
+          {payment.paidAmount > 0 ? (
+            <p className="text-[12.5px] text-muted-foreground tabular-nums">
+              {currency(payment.paidAmount)} of {currency(payment.dueAmount)} paid
+            </p>
+          ) : null}
+        </Fact>
+        <PayWith methods={methods} />
+        {/* The commonest way to miss the Offer Program is to pay from a banking
+            app having never seen the code. */}
+        {byHand && payment.referenceCode ? (
+          <Fact label="Write in payment remarks">
+            <CodeChip code={payment.referenceCode} />
+          </Fact>
+        ) : null}
+      </div>
     </AmountCard>
   );
 }
@@ -274,8 +261,6 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
    * total that changes underneath a part-filled claim is its own bug.
    */
   const [claimInvoice, setClaimInvoice] = useState<Payment | null>(null);
-  /** The "how to share your receipt" box: closed it sits under the offer card; open it fills the row. */
-  const [guideOpen, setGuideOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const invalidate = useInvalidateResources();
 
@@ -334,7 +319,6 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
       (sum, p) => sum + Math.max(0, p.dueAmount - p.paidAmount),
       0,
     );
-    const lastPaid = payments.find((p) => p.status === "PAID");
     // Overdue first, then the earliest open month — the one they owe longest is
     // the one that should be in front of them.
     const open = payments
@@ -345,8 +329,8 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
       .sort((left, right) => openOrder(left).localeCompare(openOrder(right)));
 
     return {
-      lastPaid,
       nextDue: open.find((p) => p.status === "OVERDUE") ?? open[0],
+      openCount: open.length,
       overdue,
       paid,
       partial,
@@ -399,42 +383,16 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
     <div className="mx-auto max-w-[1100px] space-y-5">
       <PortalPageHeader
         actions={
-          <>
-            <Button
-              className="h-9 gap-2 rounded-xl"
-              disabled={downloading}
-              onClick={handleStatement}
-              type="button"
-              variant="outline"
-            >
-              <Download className="size-4" />
-              {downloading ? "Preparing…" : "Statement"}
-            </Button>
-            {stats.nextDue ? (
-              <>
-                <Button
-                  className="h-9 gap-2 rounded-xl"
-                  onClick={() => openClaimFor(stats.nextDue!)}
-                  type="button"
-                  variant="outline"
-                >
-                  <Upload className="size-4" />
-                  I&apos;ve paid
-                </Button>
-                <RoleButton
-                  className="h-9 px-4"
-                  onClick={() => {
-                    setPayingInvoiceId(stats.nextDue!.id);
-                    setClaimInvoice(null);
-                  }}
-                  tone="team"
-                >
-                  <WalletCards className="size-4" />
-                  Pay now
-                </RoleButton>
-              </>
-            ) : null}
-          </>
+          <Button
+            className="h-9 gap-2 rounded-xl"
+            disabled={downloading}
+            onClick={handleStatement}
+            type="button"
+            variant="outline"
+          >
+            <Download className="size-4" />
+            {downloading ? "Preparing…" : "Statement"}
+          </Button>
         }
         description="What you owe and every month you have paid."
         title="Fees & Payments"
@@ -446,49 +404,23 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
 
       {/* ── The one thing this page is for ─────────────────────────────── */}
       {state === "ready" && stats.nextDue ? (
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          {/* Closed, the amount card spans both rows so the guide's one-line box
-              can sit right under the offer card; open, it lets go of row two. */}
-          <div className={cn("min-w-0 lg:col-start-1 lg:row-start-1 [&>*]:h-full", !guideOpen && "lg:row-span-2")}>
-            <FocusCard
-              credit={credit}
-              payment={stats.nextDue}
-              pendingClaim={pendingProofByPaymentId.get(stats.nextDue.id)}
-              rejectedClaim={
-                pendingProofByPaymentId.has(stats.nextDue.id)
-                  ? undefined
-                  : rejectedProofByPaymentId.get(stats.nextDue.id)
-              }
-            />
-          </div>
-          <div className="grid content-start gap-3 lg:col-start-2 lg:row-start-1">
-            {/* Above the fold, because the commonest way to fail the programme
-                is to pay from a banking app having never seen the code. Hidden
-                when nothing is owed: a code with no invoice is an instruction
-                with no occasion. */}
-            <WaysToPay
-              invoiceId={stats.nextDue.id}
-              onPick={() => {
-                setPayingInvoiceId(stats.nextDue!.id);
-                setClaimInvoice(null);
-              }}
-            />
-            <OfferProgramBanner code={stats.nextDue.referenceCode} />
-          </div>
-          {/* Row two, both columns wide. Its first column eases from 1.3fr down
-              to 0fr, so the box under the offer card grows leftwards to the full
-              row: one motion, the same box. The spacer lets clicks through to
-              the amount card above it. */}
-          <div
-            className={cn(
-              "pointer-events-none grid transition-[grid-template-columns,column-gap] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:col-span-2 lg:col-start-1 lg:row-start-2",
-              guideOpen ? "lg:grid-cols-[0fr_1fr] lg:gap-x-0" : "lg:grid-cols-[1.3fr_1fr] lg:gap-x-4",
-            )}
-          >
-            <div className="min-w-0" />
-            <ShareReceiptSteps className="pointer-events-auto" onOpenChange={setGuideOpen} open={guideOpen} />
-          </div>
-        </div>
+        <DuesCard
+          credit={credit}
+          onClaim={() => openClaimFor(stats.nextDue!)}
+          onPay={() => {
+            setPayingInvoiceId(stats.nextDue!.id);
+            setClaimInvoice(null);
+          }}
+          openCount={stats.openCount}
+          payment={stats.nextDue}
+          pendingClaim={pendingProofByPaymentId.get(stats.nextDue.id)}
+          rejectedClaim={
+            pendingProofByPaymentId.has(stats.nextDue.id)
+              ? undefined
+              : rejectedProofByPaymentId.get(stats.nextDue.id)
+          }
+          total={stats.totalDue}
+        />
       ) : null}
 
       {state === "ready" && !stats.nextDue ? (
@@ -526,32 +458,16 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
       ) : null}
 
       {/* ── Everything else: the record ─────────────────────────────────── */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MetricCard
-          icon={WalletCards}
-          label="Total outstanding"
-          note={stats.overdue > 0 ? `${stats.overdue} month(s) overdue` : "Nothing overdue"}
-          noteTone={stats.overdue > 0 ? "rose" : "teal"}
-          tone={stats.overdue > 0 ? "rose" : "teal"}
-          value={currency(stats.totalDue)}
-        />
-        <MetricCard
-          icon={ReceiptText}
-          label="Last payment"
-          note={stats.lastPaid ? monthLabel(stats.lastPaid.month) : "None yet"}
-          value={stats.lastPaid ? currency(stats.lastPaid.paidAmount) : "—"}
-        />
-        <MetricCard
-          icon={Check}
-          label="Months paid"
-          note={`of ${payments.length} billed`}
-          value={String(stats.paid)}
-        />
-      </div>
-
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <SectionTitle>History</SectionTitle>
+          <SectionTitle>
+            History
+            {payments.length > 0 ? (
+              <span className="ml-2 text-[13px] font-normal text-muted-foreground">
+                {stats.paid} of {payments.length} paid
+              </span>
+            ) : null}
+          </SectionTitle>
           <FilterButton active={statusTab === "ALL" ? 0 : 1} onClear={() => setStatusTab("ALL")}>
             <FilterChoice
               label="Status"
@@ -593,7 +509,7 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[13.5px] font-semibold text-foreground">
-                        {monthLabel(payment.month)}
+                        {titleOf(payment)}
                       </p>
                       <p className="truncate text-[12px] text-muted-foreground">
                         Due {dayMonthYearBs(payment.dueDate) || dayMonthYear(payment.dueDate)}
@@ -644,7 +560,7 @@ export const ResidentPaymentsPageContent = memo(function ResidentPaymentsPageCon
                         to settle the rest. */}
                     {isOpen ? (
                       <button
-                        className="rounded-full bg-foreground px-2.5 py-0.5 text-[10.5px] font-semibold text-background transition hover:opacity-85"
+                        className="h-8 rounded-lg bg-foreground px-3 text-[12.5px] font-semibold text-background transition hover:opacity-85"
                         onClick={() => {
                           setPayingInvoiceId(payment.id);
                           setClaimInvoice(null);

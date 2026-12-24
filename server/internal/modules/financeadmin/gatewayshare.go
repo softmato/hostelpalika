@@ -12,6 +12,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
+	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
@@ -87,7 +88,7 @@ func (h *Handler) assertReachesFollowers(ctx context.Context, p *authz.Principal
 	if err != nil {
 		return err
 	}
-	live, err := h.branchNames(ctx, ids)
+	live, err := h.branchFaces(ctx, ids)
 	if err != nil {
 		return err
 	}
@@ -100,14 +101,20 @@ func (h *Handler) assertReachesFollowers(ctx context.Context, p *authz.Principal
 	return nil
 }
 
-// branchNames is what each hostel is called next to its siblings; deleted ones are left out.
-func (h *Handler) branchNames(ctx context.Context, ids []bson.ObjectID) (map[bson.ObjectID]string, error) {
-	out := map[bson.ObjectID]string{}
+// branchFace is how a hostel is shown next to its siblings.
+type branchFace struct {
+	Cover *string // first exterior photo
+	Name  string
+}
+
+// branchFaces is each hostel's name and photo; deleted ones are left out.
+func (h *Handler) branchFaces(ctx context.Context, ids []bson.ObjectID) (map[bson.ObjectID]branchFace, error) {
+	out := map[bson.ObjectID]branchFace{}
 	if len(ids) == 0 {
 		return out, nil
 	}
 	cur, err := h.DB.Collection("hostels").Find(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}},
-		options.Find().SetProjection(bson.D{{Key: "branchLabel", Value: 1}, {Key: "name", Value: 1}, {Key: "parentHostelId", Value: 1}}))
+		options.Find().SetProjection(bson.D{{Key: "branchLabel", Value: 1}, {Key: "name", Value: 1}, {Key: "parentHostelId", Value: 1}, {Key: "photos", Value: 1}}))
 	if err != nil {
 		return nil, err
 	}
@@ -116,19 +123,23 @@ func (h *Handler) branchNames(ctx context.Context, ids []bson.ObjectID) (map[bso
 		Label  string         `bson:"branchLabel"`
 		Name   string         `bson:"name"`
 		Parent *bson.ObjectID `bson:"parentHostelId"`
+		Photos bson.Raw       `bson:"photos"`
 	}
 	if err := cur.All(ctx, &rows); err != nil {
 		return nil, err
 	}
 	for _, r := range rows {
+		face := branchFace{Name: r.Name}
+		if r.Photos != nil {
+			face.Cover = hostels.ExteriorPhoto(r.Photos)
+		}
 		switch {
 		case r.Parent == nil:
-			out[r.ID] = r.Name + " (main)"
+			face.Name = r.Name + " (main)"
 		case r.Label != "":
-			out[r.ID] = r.Label
-		default:
-			out[r.ID] = r.Name
+			face.Name = r.Label
 		}
+		out[r.ID] = face
 	}
 	return out, nil
 }
@@ -156,34 +167,34 @@ func (h *Handler) sharingView(ctx context.Context, p *authz.Principal, hostel bs
 	if g != nil && g.SharedFrom != nil {
 		ids = append(ids, *g.SharedFrom)
 	}
-	names, err := h.branchNames(ctx, ids)
+	faces, err := h.branchFaces(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
 	usedBy := func(source bson.ObjectID) []string {
 		out := []string{}
 		for _, r := range rows {
-			if f := findGateway(r.Gateways, fonepay); f != nil && f.SharedFrom != nil && *f.SharedFrom == source && names[r.HostelID] != "" {
-				out = append(out, names[r.HostelID])
+			if f := findGateway(r.Gateways, fonepay); f != nil && f.SharedFrom != nil && *f.SharedFrom == source && faces[r.HostelID].Name != "" {
+				out = append(out, faces[r.HostelID].Name)
 			}
 		}
 		return out
 	}
 	var from any
 	if g != nil && g.SharedFrom != nil {
-		name := names[*g.SharedFrom]
-		if name == "" {
-			name = "Another branch"
+		face := faces[*g.SharedFrom]
+		if face.Name == "" {
+			face.Name = "Another branch"
 		}
-		from = ordered.Map{{Key: "id", Value: g.SharedFrom.Hex()}, {Key: "name", Value: name}}
+		from = ordered.Map{{Key: "coverUrl", Value: strOrNil(face.Cover)}, {Key: "id", Value: g.SharedFrom.Hex()}, {Key: "name", Value: face.Name}}
 	}
 	sources := []ordered.Map{}
 	for _, r := range rows {
 		f := findGateway(r.Gateways, fonepay)
-		if r.HostelID == hostel || !slices.Contains(reach, r.HostelID) || names[r.HostelID] == "" || !h.shareable(f) {
+		if r.HostelID == hostel || !slices.Contains(reach, r.HostelID) || faces[r.HostelID].Name == "" || !h.shareable(f) {
 			continue
 		}
-		sources = append(sources, ordered.Map{{Key: "id", Value: r.HostelID.Hex()}, {Key: "merchantCode", Value: strOrNil(f.MerchantCode)}, {Key: "name", Value: names[r.HostelID]}, {Key: "usedBy", Value: usedBy(r.HostelID)}})
+		sources = append(sources, ordered.Map{{Key: "coverUrl", Value: strOrNil(faces[r.HostelID].Cover)}, {Key: "id", Value: r.HostelID.Hex()}, {Key: "merchantCode", Value: strOrNil(f.MerchantCode)}, {Key: "name", Value: faces[r.HostelID].Name}, {Key: "usedBy", Value: usedBy(r.HostelID)}})
 	}
 	return ordered.Map{{Key: "from", Value: from}, {Key: "sources", Value: sources}, {Key: "usedBy", Value: usedBy(hostel)}}, nil
 }

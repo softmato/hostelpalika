@@ -419,7 +419,7 @@ export async function waiveLateFine(
  * Undoes {@link waiveLateFine}: the bill is fined again as if it was never
  * waived, brought up to today when the hostel's fine is on, and keeps growing
  * from here. Refused once paid, like the waive. The route has checked the
- * owner's password.
+ * owner's app lock PIN.
  */
 export async function undoFineWaiver(invoiceId: string, hostelIds: string[], principal: ApiPrincipal) {
   await connectToDatabase();

@@ -209,13 +209,12 @@ func DeriveInvoiceStatus(current string, due *time.Time, at time.Time, settled, 
 	return "OPEN"
 }
 
-// RecomputeInvoiceBalance rebuilds the projection from the events, from scratch: an
-// increment can drift, a recomputation cannot.
-func (e *Engine) RecomputeInvoiceBalance(ctx context.Context, invoiceID bson.ObjectID) (*Balance, error) {
+// settledOn is what a bill's settled payments come to, and the last of them; nil when it has none.
+func (e *Engine) settledOn(ctx context.Context, invoiceID bson.ObjectID) (int64, any, error) {
 	cur, err := e.DB.Collection("paymentevents").Find(ctx, bson.D{{Key: "invoiceId", Value: invoiceID}, {Key: "status", Value: "SETTLED"}},
 		options.Find().SetProjection(bson.D{{Key: "amount", Value: 1}, {Key: "direction", Value: 1}}))
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
 	var events []struct {
 		ID        bson.ObjectID `bson:"_id"`
@@ -223,7 +222,7 @@ func (e *Engine) RecomputeInvoiceBalance(ctx context.Context, invoiceID bson.Obj
 		Direction string        `bson:"direction"`
 	}
 	if err := cur.All(ctx, &events); err != nil {
-		return nil, err
+		return 0, nil, err
 	}
 	var settled int64
 	var last any
@@ -234,6 +233,16 @@ func (e *Engine) RecomputeInvoiceBalance(ctx context.Context, invoiceID bson.Obj
 			settled += ev.Amount
 		}
 		last = ev.ID
+	}
+	return settled, last, nil
+}
+
+// RecomputeInvoiceBalance rebuilds the projection from the events, from scratch: an
+// increment can drift, a recomputation cannot.
+func (e *Engine) RecomputeInvoiceBalance(ctx context.Context, invoiceID bson.ObjectID) (*Balance, error) {
+	settled, last, err := e.settledOn(ctx, invoiceID)
+	if err != nil {
+		return nil, err
 	}
 	var inv struct {
 		DueDate    *time.Time     `bson:"dueDate"`

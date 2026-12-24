@@ -1,4 +1,6 @@
+import { PAYMENT_WAYS, takesOnlineOnly } from "@hostel/constants/payment-ways";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -28,7 +30,7 @@ const GROUPS: { key: "bank" | "esewa" | "khalti"; title: string; mark: string; f
 ];
 const mask = (value?: string | null) => value ? `•••• ${value.slice(-4)}` : "Not added";
 
-/** Rent fields are one draft the wizard saves; the QR and extra accounts save on their own. */
+/** Two ways to be paid: online checkout has its own screen; manual opens here. Rent fields are one draft the wizard saves; the QR and extra accounts save on their own. */
 export function KycPayments({ onSaved }: { onSaved: () => Promise<void> | void }) {
   const setup = usePaymentSetup({ onSaved: () => void onSaved() });
   const { colors } = useAppTheme();
@@ -36,6 +38,7 @@ export function KycPayments({ onSaved }: { onSaved: () => Promise<void> | void }
   const [editing, setEditing] = useState<string | null>(null);
   const [account, setAccount] = useState<number | "new" | null>(null);
   const [saving, setSaving] = useState(false);
+  const [opened, setOpened] = useState<boolean | null>(null);
   const profile = setup.profile;
   const value = (field: PaymentField) => draft[field] ?? profile?.[field] ?? "";
   const changes = Object.fromEntries(Object.entries(draft).filter(([field, text]) => text !== (profile?.[field as keyof PaymentProfile] ?? "")));
@@ -61,8 +64,21 @@ export function KycPayments({ onSaved }: { onSaved: () => Promise<void> | void }
   const summary = (group: (typeof GROUPS)[number]) => group.key === "bank"
     ? value("bankAccountNumber") ? `${value("bankName") || "Bank"} · ${mask(value("bankAccountNumber"))}` : "Not added"
     : mask(value(group.fields[0][0]));
+  const online = takesOnlineOnly(profile.enabledProviders);
+  const added = Boolean(profile.staticQrAssetId || profile.bankAccountNumber || profile.esewaId || profile.khaltiId || profile.extraAccounts?.length);
+  const manual = opened ?? added;
   return <View className="gap-4">
-    <View className="flex-row"><Badge label={profile.usable ? "Ready to pay" : "Add a way to pay"} tone={profile.usable ? "success" : "neutral"} /></View>
+    {(["online", "manual"] as const).map((way) => <Card className="gap-3" key={way}>
+      <View className="flex-row items-start gap-3">
+        <Glyph color={colors.primary} name={way === "online" ? "flash" : "qr-code"} size={22} />
+        <View className="flex-1 gap-0.5"><Text variant="subtitle">{PAYMENT_WAYS[way].name}</Text><Text variant="muted">{PAYMENT_WAYS[way].text}</Text></View>
+        {way === "online" ? online ? <Badge label="On" tone="success" /> : null : added ? <Badge label="Added" tone="success" /> : null}
+      </View>
+      {way === "online"
+        ? <Button label={online ? "Open" : PAYMENT_WAYS.online.action} onPress={() => router.push("/manage/finance/gateway/FONEPAY")} variant={online ? "outline" : "primary"} />
+        : <Button label={manual ? "Hide" : PAYMENT_WAYS.manual.action} onPress={() => setOpened(!manual)} variant="outline" />}
+    </Card>)}
+    {manual ? <>
     <Card className="items-center gap-3">
       {setup.qrSource ? <Image cachePolicy="memory-disk" source={setup.qrSource} contentFit="contain" style={{ width: 176, height: 176 }} /> : <Glyph name="qr-code" color={colors.mutedForeground} size={72} />}
       {profile.qrPayeeName ? <Text variant="subtitle">{profile.qrPayeeName}</Text> : null}
@@ -86,6 +102,7 @@ export function KycPayments({ onSaved }: { onSaved: () => Promise<void> | void }
       <View className="px-4"><ExtraAccountRows accounts={profile.extraAccounts ?? []} onOpen={setAccount} /></View>
     </Card>
     <View className="flex-row items-center gap-2"><Glyph name="shield-checkmark" size={20} color={profile.payeeVerifiable ? colors.primary : colors.warning} /><Text variant="muted">{profile.payeeVerifiable ? "We can check receipts" : "Receipts need a check"}</Text></View>
+    </> : null}
     {dirty ? <Text variant="muted" className="text-warning">Not saved</Text> : null}
     <ExtraAccountSheet editing={account} onClose={() => setAccount(null)} setup={setup} />
   </View>;

@@ -1,5 +1,6 @@
 "use client";
 import { billTitle } from "@hostel/shared/constants/bill-title";
+import { takesOnlineOnly } from "@hostel/shared/constants/payment-ways";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
 import { ExportMenu } from "@/components/export-menu";
 import { downloadTable } from "@/lib/downloads/downloader";
@@ -267,6 +268,8 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
   const [payResidentId, setPayResidentId] = useState("");
   // null = untouched, so the oldest unpaid month is the default pick.
   const [payMethod, setPayMethod] = useState<PayMethod>("CASH");
+  const paymentProfile = usePortalResource<{ profile: { enabledProviders?: string[] } }>(hostelAdminEndpoints.paymentProfile);
+  const cashOnly = takesOnlineOnly(paymentProfile.data?.profile.enabledProviders);
   const [payBills, setPayBills] = useState<string[] | null>(null);
   const [showFeeRun, setShowFeeRun] = useState(false);
   /**
@@ -993,6 +996,12 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
 
             {payBalance > 0 ? (
               <>
+                {cashOnly ? (
+                  <p className="flex h-11 items-center gap-2 rounded-xl bg-muted/50 px-3 text-[13.5px] text-muted-foreground md:col-span-2">
+                    <Banknote aria-hidden className="size-4 shrink-0" />
+                    Cash only. Residents pay the rest online themselves.
+                  </p>
+                ) : (
                 <div className="grid grid-cols-2 gap-2 md:col-span-2" role="radiogroup" aria-label="Paid by">
                   <button
                     aria-checked={payMethod === "CASH"}
@@ -1047,6 +1056,7 @@ export const HostelAdminPaymentsPage = memo(function HostelAdminPaymentsPage() {
                     </span>
                   </div>
                 </div>
+                )}
                 <FormInput
                   label="Amount received"
                   onChange={(event) => setAmountEdit({ key: amountKey, value: event.target.value })}

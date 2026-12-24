@@ -5,9 +5,11 @@ import { connectToDatabase } from "@/lib/db";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { VIA_QR } from "@/modules/finance/payment-via";
 import { assertWholeRupees } from "@/modules/finance/money";
+import { refuseManualPayment } from "@/modules/finance/pay-instructions.service";
 import { appendEvent, settleEvent } from "@/modules/finance/payment-event.service";
 import type { InvoiceBalanceResult } from "@/modules/finance/payment-event.service";
 import type { ReceiptRecord } from "@/modules/finance/receipt.service";
+import { DESK_CASH_ONLY } from "@hostel/shared/constants/payment-ways";
 import { HostelPaymentProfileModel } from "@hostel/db/models/HostelPaymentProfile";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { PaymentEventModel } from "@hostel/db/models/PaymentEvent";
@@ -116,6 +118,8 @@ export async function recordCashPayment(
       "AMOUNT_OUT_OF_BOUNDS",
     );
   }
+
+  if (input.method && input.method !== "CASH") await refuseManualPayment(invoice.hostelId, DESK_CASH_ONLY);
 
   const threshold = await cashThresholdFor(invoice.hostelId);
   const needsSecondApprover = input.amount > threshold;

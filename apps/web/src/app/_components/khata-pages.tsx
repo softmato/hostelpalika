@@ -5,7 +5,6 @@ import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import {
   AlarmClock,
   Check,
-  ChevronRight,
   Camera,
   Clock,
   FileText,
@@ -1092,54 +1091,5 @@ export function ResidentKhataPage() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-/** The resident dashboard's khata card: three numbers and one link. */
-export function ResidentKhataCard() {
-  const khata = usePortalResource<ResidentKhata>(RESIDENT_KHATA_URL, {
-    errorMessage: "Khata could not be loaded.",
-  });
-  const data = khata.data;
-
-  if (!data || (data.status === "NONE" && data.items.length === 0)) {
-    return null;
-  }
-
-  const stats: [string, string][] = [
-    ["On next bill", currency(data.unbilled)],
-    ["Waiting", String(data.entries.filter((row) => row.status === "REQUESTED").length)],
-    ["Bills", String(data.bills?.length ?? 0)],
-  ];
-
-  return (
-    <SectionCard>
-      <Link className="block space-y-3" href="/resident/khata">
-        <span className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <ReceiptText className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-heading text-[15px] font-bold text-foreground">Khata</span>
-            <span className="block text-[12px] text-muted-foreground">Egg, meals, laundry — on next month&rsquo;s bill</span>
-          </span>
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </span>
-        {data.status === "ACTIVE" ? (
-          <span className="grid grid-cols-3 gap-2">
-            {stats.map(([label, value]) => (
-              <span className="rounded-xl bg-muted/60 px-3 py-2" key={label}>
-                <span className="block text-[14px] font-bold text-foreground">{value}</span>
-                <span className="block text-[11px] text-muted-foreground">{label}</span>
-              </span>
-            ))}
-          </span>
-        ) : (
-          <span className="block rounded-lg bg-primary/10 px-3 py-2 text-center text-[12.5px] font-semibold text-primary">
-            {data.status === "REQUESTED" ? "Waiting for the warden" : "Open my khata"}
-          </span>
-        )}
-      </Link>
-    </SectionCard>
   );
 }

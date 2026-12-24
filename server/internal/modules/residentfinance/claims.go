@@ -407,6 +407,9 @@ func (h *Handler) submit(ctx context.Context, invoiceID string, in *claimInput, 
 	if inv.Status == "VOID" {
 		return nil, finance.Err("INVOICE_NOT_FOUND", "This invoice was cancelled.")
 	}
+	if err := finance.RefuseManualClaim(ctx, h.DB, inv.HostelID, h.Production); err != nil {
+		return nil, err
+	}
 	asset, err := h.usableAsset(ctx, in.asset, r, p)
 	if err != nil {
 		return nil, err

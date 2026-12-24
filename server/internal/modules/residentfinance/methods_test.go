@@ -22,9 +22,16 @@ func TestMethodsOffersLiveFonepay(t *testing.T) {
 	}
 	for _, c := range cases {
 		c.g.Provider = "FONEPAY"
-		got := (&Handler{Production: true}).methods(&profile{Gateways: []gatewayEntry{c.g}}, 201)
+		h := &Handler{Production: true}
+		got := h.methods(&profile{Gateways: []gatewayEntry{c.g}}, 201)
 		if (len(got) == 1) != c.want {
 			t.Errorf("%s: got %v, want offered=%v", c.name, got, c.want)
+		}
+		// Beside a live Fonepay nothing else is offered: no bank account, no note about one.
+		note := "Send the screenshot"
+		p := &profile{BankAccountNumber: "0123", EsewaID: "98", Gateways: []gatewayEntry{c.g}, Instructions: &note}
+		if got := h.methods(p, 201); (len(got) == 1) != c.want || (h.note(p) == nil) != c.want {
+			t.Errorf("%s: got %v and note %v, want online only=%v", c.name, got, h.note(p), c.want)
 		}
 	}
 }

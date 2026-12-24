@@ -52,7 +52,7 @@ const STEPS: Record<string, { hint?: string; icon: GlyphName; title: string }> =
   food: { icon: "restaurant", title: "Food menu" },
   location: { icon: "location", title: "Map pin" },
   opening: { hint: "Your bank balance when you start", icon: "wallet", title: "Opening balance" },
-  payments: { hint: "How residents pay you rent", icon: "cash", title: "Rent payments" },
+  payments: { hint: "Online checkout or manual", icon: "cash", title: "Rent payments" },
   payout: { hint: "Where we send booking money", icon: "card", title: "Booking money" },
   photos: { icon: "image", title: "Photos" },
   rates: { icon: "pricetags", title: "Room types" },

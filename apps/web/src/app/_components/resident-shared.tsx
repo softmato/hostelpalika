@@ -85,6 +85,8 @@ export type Payment = {
   dueAmount: number;
   dueDate: string;
   id: string;
+  /** What it charges for: names a one-off (`billTitle`), which has no month. Not on the dashboard's copy. */
+  lines?: { amount: number; description: string }[];
   /**
    * `YYYY-MM`, or **null** for a one-off that belongs to no month — the joining
    * bill is the one every hostel raises. This mirrors `PortalInvoice.month`,

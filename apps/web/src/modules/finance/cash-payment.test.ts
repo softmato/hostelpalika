@@ -33,7 +33,8 @@ vi.mock("@/modules/finance/payment-event.service", async (importOriginal) => ({
   settleEvent: mocks.settleEvent,
 }));
 
-vi.mock("@hostel/db/models/HostelPaymentProfile", () => ({
+vi.mock("@hostel/db/models/HostelPaymentProfile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hostel/db/models/HostelPaymentProfile")>()),
   HostelPaymentProfileModel: { findOne: mocks.profileFindOne },
 }));
 

@@ -1214,6 +1214,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1000000000000000000002}}"
       },
       "body": {
+        "pin": "1234",
         "reason": "x"
       }
     },
@@ -1243,7 +1244,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 afd18b22",
+    "corrected": "voiding a bill asks for the app lock PIN 2026-12-24"
   },
   {
     "name": "void",
@@ -1254,6 +1256,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1000000000000000000002}}"
       },
       "body": {
+        "pin": "1234",
         "reason": "Billed by mistake"
       }
     },
@@ -1272,7 +1275,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 afd18b22",
+    "corrected": "voiding a bill asks for the app lock PIN 2026-12-24"
   },
   {
     "name": "void again",
@@ -1283,6 +1287,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1000000000000000000002}}"
       },
       "body": {
+        "pin": "1234",
         "reason": "Billed by mistake"
       }
     },
@@ -1301,7 +1306,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 afd18b22",
+    "corrected": "voiding a bill asks for the app lock PIN 2026-12-24"
   },
   {
     "name": "void paid",
@@ -1312,6 +1318,7 @@
         "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d1000000000000000000002}}"
       },
       "body": {
+        "pin": "1234",
         "reason": "Billed by mistake"
       }
     },
@@ -1327,7 +1334,8 @@
         "errorCode": "INVOICE_HAS_SETTLED_PAYMENTS"
       }
     },
-    "recorded": "http://localhost:3100 afd18b22"
+    "recorded": "http://localhost:3100 afd18b22",
+    "corrected": "voiding a bill asks for the app lock PIN 2026-12-24"
   },
   {
     "name": "receipt pdf bad id",

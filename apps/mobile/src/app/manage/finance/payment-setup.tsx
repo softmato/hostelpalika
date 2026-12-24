@@ -1,3 +1,4 @@
+import { PAYMENT_WAYS } from "@hostel/constants/payment-ways";
 import { View } from "react-native";
 
 import {
@@ -17,7 +18,7 @@ import { Text } from "@/components/ui/text";
 import { formatMoney } from "@/lib/format";
 
 /**
- * Payment setup — where residents are asked to send money.
+ * Manual payment setup — where residents are asked to send money.
  *
  * A summary, like Finance: a setup score, the QR, and one row per destination
  * or rule. Each row opens a small sheet that saves only its own fields, so a
@@ -28,7 +29,7 @@ export default function ManagePaymentSetupScreen() {
   const setup = usePaymentSetup();
   const { openSection, profile, resource } = setup;
 
-  const header = <AppBar accent centerTitle showBack title="Payment setup" />;
+  const header = <AppBar accent centerTitle showBack title={PAYMENT_WAYS.manual.name} />;
 
   if (resource.loading) {
     return (

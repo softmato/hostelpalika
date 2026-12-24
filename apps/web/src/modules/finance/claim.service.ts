@@ -43,6 +43,7 @@ import {
   notifyAdminsOfClaim,
   notifyResidentOfClaim,
 } from "@/modules/finance/finance-notify";
+import { refuseManualPayment } from "@/modules/finance/pay-instructions.service";
 import { appendEvent } from "@/modules/finance/payment-event.service";
 import {
   transactionCodeProblem,
@@ -51,6 +52,7 @@ import {
 import { txnIdFlags } from "@/modules/finance/txn-id-rules";
 import { findCurrentResident } from "@/modules/residents/resident-access";
 import type { ResidentRecord } from "@/modules/residents/resident-access";
+import { PAY_ONLINE_ONLY } from "@hostel/shared/constants/payment-ways";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { HostelPaymentProfileModel } from "@hostel/db/models/HostelPaymentProfile";
@@ -912,6 +914,8 @@ export async function submitClaim(
       "INVOICE_NOT_FOUND",
     );
   }
+
+  await refuseManualPayment(invoice.hostelId, PAY_ONLINE_ONLY);
 
   const asset = await assertClaimAssetUsable(input.proofImageAssetId, resident, principal);
   const provider =

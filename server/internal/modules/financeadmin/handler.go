@@ -50,7 +50,7 @@ type Handler struct {
 	Branches *hostels.Admin
 	Reports  *reports.Admin
 	// LockPin is the auth module's ConfirmLockPin: a balance adjustment carries the
-	// PIN, and so does any change to where online payments go.
+	// PIN, and so does any change to where online payments go, or to a bill already sent.
 	LockPin func(ctx context.Context, userID, pin string) error
 	// Fonepay is the checkout's own adapter (one token cache), for "Check connection".
 	Fonepay *gateway.Fonepay
@@ -486,6 +486,12 @@ func (h *Handler) cash(c *gin.Context) {
 		httpx.Fail(c, finance.Err("AMOUNT_OUT_OF_BOUNDS", "This invoice was voided and cannot take a payment."))
 		return
 	}
+	if method != "" && method != "CASH" {
+		if err := finance.RefuseManualDesk(c, h.DB, inv.HostelID, h.Production); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
 	threshold, err := h.cashThreshold(c, inv.HostelID)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -600,7 +606,12 @@ func (h *Handler) voidInvoice(c *gin.Context) {
 	}
 	f := valid.NewForm(body)
 	reason, _ := f.Str("reason", valid.S{Trim: true, Min: 3, Max: 500})
+	pin, _ := f.Str("pin", pinField)
 	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if err := h.checkPin(c, p, pin); err != nil {
 		httpx.Fail(c, err)
 		return
 	}
@@ -612,7 +623,7 @@ func (h *Handler) voidInvoice(c *gin.Context) {
 	httpx.OK(c, out, "Invoice voided")
 }
 
-// amendInvoice changes the amounts on an unpaid bill, with a reason (ledger.AmendInvoice).
+// amendInvoice changes the amounts on a bill, with a reason and the PIN (ledger.AmendInvoice).
 func (h *Handler) amendInvoice(c *gin.Context) {
 	p, err := h.Guards.RequireHostelCapability(c, "reversePayments")
 	if err != nil {
@@ -644,7 +655,12 @@ func (h *Handler) amendInvoice(c *gin.Context) {
 		n := int64(raw)
 		collected = &n
 	}
+	pin, _ := f.Str("pin", pinField)
 	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if err := h.checkPin(c, p, pin); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

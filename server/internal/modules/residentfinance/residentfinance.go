@@ -289,17 +289,24 @@ func (p *profile) usable() bool {
 
 const fonepayPersonalDailyLimit = 5000
 
+func (h *Handler) live(g *gatewayEntry) bool {
+	return g.eligible() && g.EnabledAt != nil && (g.Mode == "LIVE" || !h.Production)
+}
+
 // methods is methodsFrom. All three providers have an adapter (router/gateway.go).
 func (h *Handler) methods(p *profile, amountDue int64) []ordered.Map {
 	out := []ordered.Map{}
 	live := map[string]bool{}
 	for _, name := range []string{"ESEWA", "KHALTI", "FONEPAY"} {
 		g := p.gateway(name)
-		if g == nil || g.EnabledAt == nil || !g.eligible() || (g.Mode != "LIVE" && h.Production) {
+		if !h.live(g) {
 			continue
 		}
 		live[name] = true
 		out = append(out, ordered.Map{{Key: "kind", Value: "GATEWAY"}, {Key: "provider", Value: name}, {Key: "sandbox", Value: g.Mode != "LIVE"}})
+	}
+	if live["FONEPAY"] {
+		return out // paid online or in cash, no other way (finance.OnlineOnly)
 	}
 	if p.StaticQR != nil {
 		var notice any
@@ -334,6 +341,14 @@ func (h *Handler) methods(p *profile, amountDue int64) []ordered.Map {
 		}
 	}
 	return out
+}
+
+// note is the hostel's own words about paying by hand, so it goes with the manual ways.
+func (h *Handler) note(p *profile) any {
+	if h.live(p.gateway("FONEPAY")) {
+		return nil
+	}
+	return nilable(p.Instructions)
 }
 
 func (h *Handler) readProfile(ctx context.Context, hostel bson.ObjectID) (*profile, error) {
@@ -439,8 +454,8 @@ func (h *Handler) payInstructions(c *gin.Context) {
 		out.DueDate = httpx.ISO(inv.DueDate.Time())
 	}
 	if p != nil {
-		out.DisplayName, out.Instructions = nilable(p.DisplayName), nilable(p.Instructions)
-		out.Methods = h.methods(p, due)
+		out.DisplayName, out.Methods = nilable(p.DisplayName), h.methods(p, due)
+		out.Instructions = h.note(p)
 	}
 	httpx.OK(c, out, "Payment instructions")
 }
@@ -520,7 +535,7 @@ func (h *Handler) HostelPayMethods(ctx context.Context, hostel bson.ObjectID, am
 	var name, instructions any
 	if p != nil {
 		methods = h.methods(p, amountDue)
-		name, instructions = nilable(p.DisplayName), nilable(p.Instructions)
+		name, instructions = nilable(p.DisplayName), h.note(p)
 	}
 	return ordered.Map{{Key: "displayName", Value: name}, {Key: "instructions", Value: instructions}, {Key: "methods", Value: methods}, {Key: "tier", Value: p.tier()}, {Key: "usable", Value: p.usable()}}, nil
 }

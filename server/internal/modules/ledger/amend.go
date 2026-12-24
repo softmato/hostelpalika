@@ -33,14 +33,20 @@ var lockedBasis = map[string]bool{"CREDIT": true, "FINE": true, "KHATA": true}
 // DepositLine is the joining bill's deposit line, as both intakes write it.
 const DepositLine = "Security deposit"
 
-// AmendInvoice changes the amounts on an unpaid bill, keeping both bills on record:
+// AmendInvoice changes the amounts on a bill.
+//
+// A bill with money on it (joining charges paid in part) is changed where it stands: its
+// payments, receipts and reference code all name it. It cannot go below what is paid, a
+// bill already paid in full is not changed, and the finance log says which amounts moved
+// (owner, 2026-12-24).
+//
+// A bill nobody has paid towards is replaced, keeping both bills on record:
 // the old one is voided with the reason ("Changed: …") and a copy with the new
 // amounts takes its place, pointing back at it. A line set to 0 leaves the bill;
 // every line at 0 just voids it. amounts is one figure per line, in line order.
 //
-// Only a bill with no month (joining charges: admission, form fee, deposit) is
-// edited (owner, 2026-12-16): rent follows the resident's rate and is voided,
-// not edited. The resident's deposit follows its line; depositCollected takes
+// A month's rent is edited too (owner, 2026-12-17): somebody who joined on Poush 10 is
+// billed Poush 10 to 30. The resident's deposit follows its line; depositCollected takes
 // the deposit off the bill and keeps that amount on the resident as collected
 // before HostelPalika, so the record still says what the hostel holds.
 func (e *Engine) AmendInvoice(ctx context.Context, rawID string, p *authz.Principal, reason string, amounts []int64, depositCollected *int64) (*AmendedInvoice, error) {
@@ -159,15 +165,39 @@ func (e *Engine) AmendInvoice(ctx context.Context, rawID string, p *authz.Princi
 		return nil, err
 	}
 	var newID *bson.ObjectID
+	logged := reason
 	err = appmongo.InTx(ctx, e.DB, func(ctx context.Context) error {
-		settled, err := e.DB.Collection("paymentevents").CountDocuments(ctx, bson.D{{Key: "invoiceId", Value: id}, {Key: "status", Value: "SETTLED"}})
+		newID, logged = nil, reason
+		settled, last, err := e.settledOn(ctx, id)
 		if err != nil {
 			return err
 		}
-		if settled > 0 {
-			return finance.Err("INVOICE_HAS_SETTLED_PAYMENTS", "This bill has settled payments. Reverse them before changing it.")
-		}
 		at := now()
+		if last != nil {
+			if settled >= inv.Total {
+				return finance.Err("INVOICE_ALREADY_PAID", "This bill is fully paid. Reverse a payment before changing it.")
+			}
+			if total < settled {
+				return finance.Err("AMOUNT_OUT_OF_BOUNDS", "Rs "+money.GroupUS(settled)+" is already paid on this bill. It cannot be less than that.")
+			}
+			moved := []string{}
+			for i, l := range inv.Lines {
+				if amounts[i] != l.Amount {
+					moved = append(moved, l.Description+": Rs "+money.GroupUS(l.Amount)+" to Rs "+money.GroupUS(amounts[i]))
+				}
+			}
+			logged = reason + " (" + strings.Join(moved, ", ") + ")"
+			res, err := e.DB.Collection("invoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: id}, {Key: "status", Value: bson.D{{Key: "$ne", Value: "VOID"}}}, {Key: "totalAmount", Value: JSInt(inv.Total)}},
+				bson.D{{Key: "$set", Value: bson.D{{Key: "lines", Value: newLines}, {Key: "totalAmount", Value: JSInt(total)}, {Key: "updatedBy", Value: me}, {Key: "updatedAt", Value: at}}}})
+			if err != nil {
+				return err
+			}
+			if res.ModifiedCount == 0 {
+				return finance.Err("INVOICE_NOT_OPEN", "This bill was changed by someone else. Open it again.")
+			}
+			_, err = e.RecomputeInvoiceBalance(ctx, id)
+			return err
+		}
 		set := bson.D{{Key: "status", Value: "VOID"}, {Key: "updatedBy", Value: me}, {Key: "voidReason", Value: "Changed: " + reason}, {Key: "voidedAt", Value: at}, {Key: "voidedBy", Value: me},
 			{Key: "voidedKhataIds", Value: bson.A{}}, {Key: "updatedAt", Value: at}}
 		if total > 0 {
@@ -234,7 +264,7 @@ func (e *Engine) AmendInvoice(ctx context.Context, rawID string, p *authz.Princi
 		}
 	}
 	if e.Audit != nil {
-		if err := e.Audit.WriteFinance(ctx, me, string(p.Role), audit.Finance{Action: "INVOICE_AMENDED", AmountAfter: total, AmountBefore: inv.Total, EntityID: id.Hex(), EntityType: "Invoice", HostelID: inv.HostelID, InvoiceID: id.Hex(), Reason: reason, Source: "INVOICE_AMEND"}); err != nil {
+		if err := e.Audit.WriteFinance(ctx, me, string(p.Role), audit.Finance{Action: "INVOICE_AMENDED", AmountAfter: total, AmountBefore: inv.Total, EntityID: id.Hex(), EntityType: "Invoice", HostelID: inv.HostelID, InvoiceID: id.Hex(), Reason: logged, Source: "INVOICE_AMEND"}); err != nil {
 			slog.ErrorContext(ctx, "finance audit failed after changing an invoice", "invoiceId", id.Hex(), "error", err)
 		}
 	}

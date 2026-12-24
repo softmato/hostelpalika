@@ -279,10 +279,7 @@ func (h *Handler) confirmPayoutPin(ctx context.Context, p *authz.Principal, pin 
 	if pin == "" {
 		return httpx.NewError(http.StatusBadRequest, "LOCK_PIN_REQUIRED", "Enter your PIN to change where payments go.", nil)
 	}
-	if h.LockPin == nil {
-		return errors.New("payment gateways: no PIN check wired")
-	}
-	return h.LockPin(ctx, p.UserID, pin)
+	return h.checkPin(ctx, p, pin)
 }
 
 func (h *Handler) saveGateway(c *gin.Context) {

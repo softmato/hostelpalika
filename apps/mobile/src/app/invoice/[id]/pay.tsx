@@ -146,8 +146,8 @@ export default function PayInvoiceScreen() {
   }
 
   const primary = data.methods[0] ?? null;
-  // Online payment takes the exact amount and sends its own receipt, so when the
-  // hostel has it, it is the screen; the manual ways and their code sit below it.
+  // Online payment takes the exact amount and sends its own receipt, and a hostel
+  // that has it takes nothing else but cash, so it is the only method the server sends.
   const online = primary?.kind === "GATEWAY";
   const others = data.methods.slice(1);
   // Scoped to the whole list, not to the primary: a resident who opened a
@@ -197,7 +197,7 @@ export default function PayInvoiceScreen() {
           <>
             <View>
               <SectionHeader
-                subtitle={online ? "Your hostel takes online payment. Use any bank app or wallet." : undefined}
+                subtitle={online ? "Use any bank app or wallet." : undefined}
                 title={online ? "Pay online now" : "Recommended"}
               />
               <Card className="gap-3">
@@ -220,12 +220,6 @@ export default function PayInvoiceScreen() {
               <View>
                 <SectionHeader title="Other ways to pay" />
 
-                {online && data.referenceCode ? (
-                  <Card className="mb-3">
-                    <ReferenceSection code={data.referenceCode} needsReference />
-                  </Card>
-                ) : null}
-
                 {/*
                   Rows, not an accordion. Each opens a sheet holding one
                   method's details — `NOTES.md` §3 and §6, and the argument in
@@ -245,17 +239,6 @@ export default function PayInvoiceScreen() {
                       />
                     </View>
                   ))}
-                  {online ? (
-                    <>
-                      <RowDivider />
-                      <ListRow
-                        icon="image"
-                        onPress={() => router.push(`/invoice/${id}/claim`)}
-                        subtitle="Send the screenshot to your hostel"
-                        title="I already paid another way"
-                      />
-                    </>
-                  ) : null}
                 </Card>
               </View>
             ) : null}

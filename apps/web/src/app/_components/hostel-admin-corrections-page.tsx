@@ -2,18 +2,19 @@
 
 import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
 import { billTitle } from "@hostel/shared/constants/bill-title";
-import { type FormEvent, memo, useState } from "react";
+import { memo, useState } from "react";
 
 import {
   DetailField,
   EmptyInline,
   InitialsAvatar,
   PortalPageHeader,
-  RoleButton,
   SectionCard,
   TabBar,
 } from "@/app/_components/portal-dashboard-ui";
-import { currency, EmptyState, Input, LoadingRows } from "@/app/_components/shared-ui";
+import { currency, EmptyState, LoadingRows } from "@/app/_components/shared-ui";
+import { PinStep } from "@/components/pin-boxes";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { browserApi } from "@/lib/browser-api";
 import { monthLabel } from "@/lib/format-month";
@@ -45,34 +46,23 @@ export const HostelAdminCorrectionsPageContent = memo(function HostelAdminCorrec
   });
   const [kind, setKind] = useState<Kind>("voided");
   const [open, setOpen] = useState<Correction | null>(null);
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [asksPin, setAsksPin] = useState(false);
   const rows = list.data?.[kind] ?? [];
   const voided = kind === "voided";
   const titleOf = (row: Correction) => billTitle(row, monthLabel);
 
-  const undo = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!open || !password || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await browserApi(
-        `/api/v1/hostel-admin/finance/invoices/${open.id}/${voided ? "restore" : "restore-fine"}`,
-        { body: JSON.stringify({ password }), method: "POST" },
-      );
-      toast.success({
-        description: `${open.resident.name} · ${titleOf(open)}`,
-        title: voided ? "Bill restored" : "Fine back on the bill",
-      });
-      setOpen(null);
-      invalidate(hostelAdminEndpoints.corrections);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not undo this.");
-    } finally {
-      setBusy(false);
-    }
+  const undo = async (pin: string) => {
+    if (!open) return;
+    await browserApi(
+      `/api/v1/hostel-admin/finance/invoices/${open.id}/${voided ? "restore" : "restore-fine"}`,
+      { body: JSON.stringify({ pin }), method: "POST" },
+    );
+    toast.success({
+      description: `${open.resident.name} · ${titleOf(open)}`,
+      title: voided ? "Bill restored" : "Fine back on the bill",
+    });
+    setOpen(null);
+    invalidate(hostelAdminEndpoints.corrections);
   };
 
   return (
@@ -101,8 +91,7 @@ export const HostelAdminCorrectionsPageContent = memo(function HostelAdminCorrec
                 className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-role-admin"
                 onClick={() => {
                   setOpen(row);
-                  setPassword("");
-                  setError("");
+                  setAsksPin(false);
                 }}
                 type="button"
               >
@@ -128,11 +117,14 @@ export const HostelAdminCorrectionsPageContent = memo(function HostelAdminCorrec
       <Dialog onOpenChange={(next) => (next ? null : setOpen(null))} open={open !== null}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{open?.resident.name}</DialogTitle>
-            <DialogDescription>{open ? titleOf(open) : ""}</DialogDescription>
+            <DialogTitle>{asksPin ? "Enter your PIN" : open?.resident.name}</DialogTitle>
+            <DialogDescription>
+              {open ? [asksPin ? open.resident.name : null, titleOf(open)].filter(Boolean).join(" · ") : ""}
+            </DialogDescription>
           </DialogHeader>
-          {open ? (
-            <form className="space-y-4" onSubmit={undo}>
+          {open && asksPin ? <PinStep onBack={() => setAsksPin(false)} onPin={undo} /> : null}
+          {open && !asksPin ? (
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <DetailField label={voided ? "Bill" : "Fine taken off"} value={open.amount === null ? "Not recorded" : currency(open.amount)} />
                 {voided ? null : <DetailField label="Bill now" value={currency(open.totalAmount)} />}
@@ -141,22 +133,13 @@ export const HostelAdminCorrectionsPageContent = memo(function HostelAdminCorrec
                 {open.resident.roomNumber ? <DetailField label="Room" value={open.resident.roomNumber} /> : null}
                 {voided && open.reason ? <DetailField label="Reason" value={open.reason} /> : null}
               </div>
-              <Input
-                autoComplete="current-password"
-                hint={voided ? "The bill is owed again and the resident is told." : "The fine comes back, keeps growing, and the resident is told."}
-                label="Owner's password"
-                name="password"
-                onChange={(event) => setPassword(event.target.value)}
-                type="password"
-                value={password}
-              />
-              {error ? <p className="text-[13px] text-destructive" role="alert">{error}</p> : null}
-              <div className="flex justify-end">
-                <RoleButton disabled={!password || busy} tone="admin" type="submit">
-                  {busy ? "Working…" : voided ? "Restore this bill" : "Put the fine back"}
-                </RoleButton>
-              </div>
-            </form>
+              <p className="text-[13px] text-muted-foreground">
+                {voided ? "The bill is owed again and the resident is told." : "The fine comes back, keeps growing, and the resident is told."}
+              </p>
+              <Button className="h-10 w-full rounded-xl" onClick={() => setAsksPin(true)} type="button">
+                {voided ? "Restore this bill" : "Put the fine back"}
+              </Button>
+            </div>
           ) : null}
         </DialogContent>
       </Dialog>

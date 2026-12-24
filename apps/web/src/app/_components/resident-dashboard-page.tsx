@@ -1,7 +1,8 @@
 "use client";
 
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
-import { Moon, WalletCards } from "@/components/icons";
+import { WalletCards } from "@/components/icons";
+import { Glyph } from "@/components/glyph";
 import Link from "next/link";
 import { memo } from "react";
 
@@ -9,21 +10,19 @@ import { currency, EmptyState } from "@/app/_components/shared-ui";
 import { monthLabel } from "@/lib/format-month";
 import { usePortalResource } from "@/lib/portal-query";
 import { residentEndpoints } from "@/lib/resident-endpoints";
+import { cn } from "@/lib/utils";
 import {
+  AmountCard,
   CardSkeletons,
-  FactChip,
-  HostelBillCard,
   MealTile,
   NoticeCard,
   SectionTitle,
   TileGrid,
 } from "./daily-portal-ui";
-import { ResidentKhataCard } from "./khata-pages";
 import { ResidentQuestionCallCard } from "./resident-questioncall-card";
 import { type ResidentDashboard, Message } from "./resident-shared";
 import {
   EmptyInline,
-  MetricCard,
   PortalPageHeader,
   RoleButton,
   ViewAllLink,
@@ -35,13 +34,16 @@ import {
  * and NOT_VERIFIED into "Not verified" — the one state that is an emergency
  * looked exactly like the quiet ones.
  */
-const NIGHT_STATUS: Record<string, { label: string; tone: "amber" | "rose" | "teal" }> = {
-  INSIDE_HOSTEL: { label: "In the hostel", tone: "teal" },
-  MARKED_SAFE: { label: "Marked safe", tone: "teal" },
-  NOT_VERIFIED: { label: "Not answered", tone: "amber" },
-  OUTSIDE_HOSTEL: { label: "Out tonight", tone: "amber" },
-  SOS_TRIGGERED: { label: "SOS sent", tone: "rose" },
+const NIGHT_STATUS: Record<string, { label: string; tone: string }> = {
+  INSIDE_HOSTEL: { label: "In the hostel", tone: "bg-role-team-soft text-role-team" },
+  MARKED_SAFE: { label: "Marked safe", tone: "bg-role-team-soft text-role-team" },
+  NOT_VERIFIED: { label: "Not answered", tone: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" },
+  OUTSIDE_HOSTEL: { label: "Out tonight", tone: "bg-muted text-foreground" },
+  SOS_TRIGGERED: { label: "SOS sent", tone: "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" },
 };
+
+const ROW =
+  "flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 
 export const ResidentDashboardPageContent = memo(function ResidentDashboardPageContent() {
   const dashboardResource = usePortalResource<{ dashboard: ResidentDashboard }>(
@@ -55,7 +57,6 @@ export const ResidentDashboardPageContent = memo(function ResidentDashboardPageC
 
   const firstName = dashboard?.resident.firstName ?? "Resident";
   const unreadNotices = dashboard?.notices.filter((notice) => !notice.isRead).length ?? 0;
-  const bedTypeLabel = roomTypeLabel(dashboard?.accommodation.roomType) || "—";
   const latestPayment = dashboard?.feeStatus.latestPayment;
   /*
    * The invoice the amount card is actually about.
@@ -70,19 +71,15 @@ export const ResidentDashboardPageContent = memo(function ResidentDashboardPageC
   const night = NIGHT_STATUS[dashboard?.nightStatus.status ?? ""] ?? NIGHT_STATUS.NOT_VERIFIED!;
   const nextDue = dashboard?.feeStatus.nextDue ?? latestPayment;
   const dueAmount = dashboard?.feeStatus.dueAmount ?? 0;
-  const hostelAddress =
-    [
-      dashboard?.hostel?.location?.address,
-      dashboard?.hostel?.location?.area,
-      dashboard?.hostel?.location?.city,
-    ]
-      .filter(Boolean)
-      .join(", ") || "Location not set";
+  const hostel = dashboard?.hostel;
+  const checkedAt = dashboard?.nightStatus.checkedAt;
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-5">
       <PortalPageHeader
-        description="Your hostel today."
+        description={
+          [hostel?.name, roomTypeLabel(dashboard?.accommodation.roomType)].filter(Boolean).join(" · ") || "Your hostel today."
+        }
         title={`Hi, ${firstName}`}
       />
       <Message value={message} />
@@ -91,89 +88,90 @@ export const ResidentDashboardPageContent = memo(function ResidentDashboardPageC
 
       {dashboard ? (
         <>
-          {/* What a resident opens this page to learn, in order: what they owe,
-              whether tonight's night status is answered, and who to call. The hostel
-              is context here, so it is a strip, not a photo hero. */}
-          <div className="grid gap-4 xl:grid-cols-[1.7fr_1fr]">
-            <HostelBillCard
+          {/* What a resident opens this page for: what they owe, then tonight and
+              who to call. Every other page is a row in the sidebar. */}
+          <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+            <AmountCard
               action={
-                <RoleButton asChild className="h-10 shrink-0 px-5" tone="team">
-                  <Link href="/resident/payments">
-                    <WalletCards className="size-4" />
-                    Pay now
-                  </Link>
-                </RoleButton>
+                dueAmount > 0 ? (
+                  <RoleButton asChild className="h-11 px-5 text-[14px]" tone="team">
+                    <Link href="/resident/payments">
+                      <WalletCards className="size-4" />
+                      Pay now
+                    </Link>
+                  </RoleButton>
+                ) : undefined
               }
-              address={hostelAddress}
               amount={dueAmount}
-              chips={
-                <>
-                  <FactChip glyph="bed">{bedTypeLabel}</FactChip>
-                  {dashboard.hostel?.contact?.phone ? (
-                    <FactChip glyph="call" href={`tel:${dashboard.hostel.contact.phone}`}>
-                      {dashboard.hostel.contact.phone}
-                    </FactChip>
-                  ) : null}
-                  {dashboard.hostel?.contact?.email ? (
-                    <FactChip glyph="mail" href={`mailto:${dashboard.hostel.contact.email}`}>
-                      {dashboard.hostel.contact.email}
-                    </FactChip>
-                  ) : null}
-                </>
-              }
               dueDate={nextDue?.dueDate}
-              name={dashboard.hostel?.name ?? "Your hostel"}
+              label={dueAmount > 0 ? "You owe" : "All paid"}
               note={
                 dueAmount > 0
                   ? [
                       dashboard.feeStatus.unpaidCount > 1
                         ? `${dashboard.feeStatus.unpaidCount} unpaid bills`
-                        : monthLabel(nextDue?.month),
+                        : nextDue?.month
+                          ? monthLabel(nextDue.month)
+                          : null,
                       dashboard.feeStatus.pendingProofs > 0
                         ? `${dashboard.feeStatus.pendingProofs} payment awaiting confirmation`
                         : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")
-                  : latestPayment
+                  : latestPayment?.month
                     ? `Last paid: ${monthLabel(latestPayment.month)} · ${currency(latestPayment.paidAmount)}`
                     : null
               }
-              photoUrl={dashboard.hostel?.photoUrl}
             />
-            <div className="grid auto-rows-fr gap-3 [&>*]:h-full">
-              <MetricCard
-                icon={Moon}
-                label="Tonight"
-                note={
-                  dashboard.nightStatus.checkedAt
-                    ? `Checked ${new Date(dashboard.nightStatus.checkedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                    : "Answer the check-in when it arrives"
-                }
-                tone={night.tone}
-                value={night.label}
-              />
-              <ResidentKhataCard />
+            <section className="divide-y divide-border/70 self-start overflow-hidden rounded-2xl border border-border/70 bg-card">
+              <Link className={ROW} href="/resident/night-status">
+                <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", night.tone)}>
+                  <Glyph className="size-5" name="moon" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold text-foreground">Tonight: {night.label}</span>
+                  <span className="block truncate text-[12.5px] text-muted-foreground">
+                    {checkedAt
+                      ? `Checked ${new Date(checkedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+                      : "Answer the check-in when it arrives"}
+                  </span>
+                </span>
+                <Glyph className="size-4 shrink-0 text-muted-foreground" name="chevron-forward" />
+              </Link>
+              {hostel?.contact?.phone ? (
+                <a className={ROW} href={`tel:${hostel.contact.phone}`}>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-role-team-soft text-role-team">
+                    <Glyph className="size-5" name="call" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold text-foreground">Call your hostel</span>
+                    <span className="block truncate text-[12.5px] text-muted-foreground tabular-nums">{hostel.contact.phone}</span>
+                  </span>
+                </a>
+              ) : null}
               <ResidentQuestionCallCard />
-            </div>
+            </section>
           </div>
 
-          {/* Counts that need a reply ride on the tile that answers them, so the
-              page no longer spends a row of cards saying "0". */}
-          <TileGrid
-            items={[
-              { glyph: "card", href: "/resident/payments", label: "Payments" },
-              { glyph: "restaurant", href: "/resident/food", label: "Food" },
-              { badge: unreadNotices, glyph: "megaphone", href: "/resident/notices", label: "Notices" },
-              {
-                badge: dashboard.complaints.openCount,
-                glyph: "chatbox-alert",
-                href: "/resident/complaints",
-                label: "Complaints",
-              },
-              { glyph: "siren", href: "/resident/sos", label: "SOS" },
-            ]}
-          />
+          {/* Phones only: from `md` up the sidebar beside this page is the same menu. */}
+          <div className="md:hidden">
+            <TileGrid
+              items={[
+                { glyph: "card", href: "/resident/payments", label: "Payments" },
+                { glyph: "restaurant", href: "/resident/food", label: "Food" },
+                { badge: unreadNotices, glyph: "megaphone", href: "/resident/notices", label: "Notices" },
+                {
+                  badge: dashboard.complaints.openCount,
+                  glyph: "chatbox-alert",
+                  href: "/resident/complaints",
+                  label: "Complaints",
+                },
+                { glyph: "receipt", href: "/resident/khata", label: "Khata" },
+                { glyph: "siren", href: "/resident/sos", label: "SOS" },
+              ]}
+            />
+          </div>
 
           <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
             <div className="space-y-3">
@@ -203,7 +201,7 @@ export const ResidentDashboardPageContent = memo(function ResidentDashboardPageC
                 <EmptyInline label="No notices." />
               ) : (
                 <div className="grid gap-3">
-                  {dashboard.notices.slice(0, 3).map((notice) => (
+                  {dashboard.notices.slice(0, 2).map((notice) => (
                     <NoticeCard
                       content={notice.content}
                       date={notice.publishedAt}

@@ -176,10 +176,8 @@ export const FINANCE_ERROR_STATUS = {
   KHATA_REBILLED: 409,
   /** Undoing a fine waiver on a bill whose fine was never waived. */
   FINE_NOT_WAIVED: 409,
-  /** The owner's password did not match, on an undo that asks for it. */
-  PASSWORD_INCORRECT: 403,
-  /** The account has no password to confirm with (Google sign-in only). */
-  PASSWORD_NOT_SET: 409,
+  /** Proof of a manual payment, or a desk payment that is not cash, while the hostel is paid online. */
+  PAY_ONLINE_ONLY: 409,
   /** Assigning an orphan credit that is not, in fact, unassigned. */
   EVENT_ALREADY_ASSIGNED: 409,
   /**

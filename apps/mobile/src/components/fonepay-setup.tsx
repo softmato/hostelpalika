@@ -12,7 +12,6 @@ import {
   FONEPAY_PROTECTIONS,
   FONEPAY_SECRET_MAX,
   FONEPAY_TYPES,
-  FONEPAY_TYPES_NOTE,
   fonepayBenefits,
   fonepayKeyFile,
   fonepayProgress,
@@ -29,11 +28,13 @@ import {
 } from "@hostel/shared/utils/fonepay-setup";
 
 import { useManagedHostel } from "@/components/kyc/use-managed-hostel";
+import { HostelMark } from "@/components/overall-views";
 import { SupportContact } from "@/components/support-contact";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Glyph } from "@/components/ui/glyph";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { ListRow, RowDivider } from "@/components/ui/list-row";
 import { Meter } from "@/components/ui/meter";
@@ -43,6 +44,7 @@ import { Text } from "@/components/ui/text";
 import { WalletMark } from "@/components/ui/wallet-mark";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { usePinReady } from "@/hooks/use-pin-ready";
 import { deleteGateway, type GatewayConfig, saveGateway, testGateway } from "@/lib/admin-manage-api";
 import { readApiError } from "@/lib/api-contract";
 import { openConfirm } from "@/lib/confirm";
@@ -82,7 +84,7 @@ export function FonepaySetup({
   /** Another product's login is stored, and the server drops it with its key. */
   const otherLogin = stored !== null && stored !== type && config.username?.configured === true;
   const hostel = useManagedHostel();
-  const hasPin = useAppSelector((state) => state.auth.account?.hasLockPin === true);
+  const hasPin = usePinReady("Changing where payments go needs your app lock PIN.");
   const temporary = useAppSelector((state) => state.auth.account?.viaTemporaryCredential === true);
   /** Nothing stores this answer: having a key or a login is what proves it later. */
   const [answer, setAnswer] = useState<boolean | null>(null);
@@ -130,11 +132,7 @@ export function FonepaySetup({
       toastError("Not allowed", "Temporary access cannot change where payments go.");
       return false;
     }
-    if (hasPin) return true;
-
-    toastError("Set a PIN first", "Changing where payments go needs your app lock PIN.");
-    router.push("/settings?section=security");
-    return false;
+    return hasPin();
   };
 
   /** Only the PIN is asked for: the key and login are copied on the server, never shown. */
@@ -296,7 +294,10 @@ export function FonepaySetup({
             <Text className="flex-1" variant="subtitle">Online checkout</Text>
             <Badge label={live ? "Taking payments" : "Off"} tone={live ? "success" : "warning"} />
           </View>
-          <Text variant="label">{`This branch uses ${from.name}'s Fonepay`}</Text>
+          <View className="flex-row items-center gap-3">
+            <HostelMark coverUrl={from.coverUrl} isBranch size={36} />
+            <Text className="flex-1" variant="label">{`This branch uses ${from.name}'s Fonepay`}</Text>
+          </View>
           <Text variant="muted">
             {live
               ? "Online rent goes to that bank account. To change the key or login, switch to that branch."
@@ -627,32 +628,40 @@ export function FonepaySetup({
 /** What the bank calls the number: a terminal ID for Checkout, a merchant code for Dynamic QR. */
 const idName = (type: FonepayType | null) => (type === "DYNAMIC_QR" ? "Merchant code" : "Terminal");
 
-/** Which of Fonepay's two products the bank gave. Choosing here saves nothing. */
+/** Which of Fonepay's two products the bank gave; the ⓘ says how they differ. Choosing here saves nothing. */
 function TypePicker({ onPick, type }: { onPick: (type: FonepayType) => void; type: FonepayType }) {
   const { colors } = useAppTheme();
+  const [info, setInfo] = useState<(typeof FONEPAY_TYPES)[number] | null>(null);
 
   return (
     <View>
-      <SectionHeader subtitle={FONEPAY_TYPES_NOTE} title="Which Fonepay did your bank give you?" />
+      <SectionHeader title="Which Fonepay did your bank give you?" />
       <View className="gap-2.5">
         {FONEPAY_TYPES.map((one) => (
           <PressableScale
             accessibilityRole="radio"
             accessibilityState={{ checked: type === one.type }}
-            className={`gap-1.5 rounded-2xl border bg-card p-4 ${type === one.type ? "border-primary" : "border-border"}`}
+            className={`min-h-14 flex-row items-center gap-2 rounded-2xl border bg-card py-1.5 pl-4 pr-2 ${type === one.type ? "border-primary" : "border-border"}`}
             key={one.type}
             onPress={() => onPick(one.type)}
           >
-            <View className="flex-row items-center gap-2">
-              <Text className="flex-1" variant="subtitle">{one.name}</Text>
-              {type === one.type ? <Glyph color={colors.primary} name="checkmark-circle" size={20} /> : null}
-            </View>
-            <Badge label={one.recommended} tone={one.type === "CHECKOUT" ? "success" : "neutral"} />
-            <Text variant="muted">{one.why}</Text>
-            <Text variant="label">{one.sign}</Text>
+            <Glyph
+              color={type === one.type ? colors.primary : colors.mutedForeground}
+              name={type === one.type ? "checkmark-circle" : "ellipse"}
+              size={20}
+            />
+            <Text className="flex-1" variant="label">{one.name}</Text>
+            {one.recommended ? <Badge label="Recommended" tone="success" /> : null}
+            <IconButton label={`About ${one.name}`} name="information-circle" onPress={() => setInfo(one)} />
           </PressableScale>
         ))}
       </View>
+      <Sheet onClose={() => setInfo(null)} open={info !== null} title={info?.name}>
+        <View className="gap-2 pb-2">
+          <Text variant="label">{info?.sign}</Text>
+          <Text variant="muted">{info?.why}</Text>
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -677,7 +686,7 @@ function BranchFonepays({
           <View key={source.id}>
             {index > 0 ? <RowDivider inset /> : null}
             <ListRow
-              icon="business"
+              left={<HostelMark coverUrl={source.coverUrl} isBranch />}
               onPress={source.id === current ? undefined : () => onPick(source)}
               right={source.id === current ? <Badge label="In use" tone="success" /> : undefined}
               subtitle={fonepaySourceLine(source)}

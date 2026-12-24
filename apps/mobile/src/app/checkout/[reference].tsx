@@ -374,11 +374,7 @@ export default function CheckoutStatusScreen() {
         {status?.receiptId ? <ReceiptButton receiptId={status.receiptId} /> : null}
 
         {done && !settled && status ? (
-          <Button
-            label="Submit proof instead"
-            onPress={() => router.replace(`/invoice/${status.invoiceId}/claim`)}
-            variant="outline"
-          />
+          <Button label="Try again" onPress={() => router.replace(`/invoice/${status.invoiceId}/pay`)} />
         ) : null}
       </View>
     </Screen>

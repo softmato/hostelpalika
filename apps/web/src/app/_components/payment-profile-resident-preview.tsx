@@ -1,5 +1,6 @@
 "use client";
 
+import { takesOnlineOnly } from "@hostel/shared/constants/payment-ways";
 import { apiUrl } from "@/lib/api-url";
 import { AlertTriangle, Building2, Copy, QrCode, Smartphone } from "@/components/icons";
 import { memo, type ReactNode } from "react";
@@ -13,7 +14,7 @@ import { currency } from "@/app/_components/shared-ui";
  * This is a **mirror of `resident-pay-invoice-panel.tsx`, not a second source of
  * truth.** An owner filling this form is deciding what a resident will see, and
  * until now had to save, log out, and open a resident account to find out. The
- * two rules that decide the shape of that screen are reproduced here exactly:
+ * rules that decide the shape of that screen are reproduced here exactly:
  *
  * 1. method order is the server's — gateway, QR, eSewa, Khalti, bank
  *    (`buildMethods` in `pay-instructions.service.ts`);
@@ -21,7 +22,9 @@ import { currency } from "@/app/_components/shared-ui";
  *    "pay with eSewa" beside "transfer to this eSewa id" asks the resident to
  *    choose between two things they cannot tell apart.
  *
- * If either rule changes on the server, it has to change here — a preview that
+ * 3. with Fonepay on there is only Pay now: no manual way, no reference to write.
+ *
+ * If any rule changes on the server, it has to change here — a preview that
  * lies is worse than no preview, because the owner stops checking the real one.
  *
  * The invoice itself is invented and labelled as such. A real one would need a
@@ -135,16 +138,18 @@ export const PaymentProfileResidentPreview = memo(
     staticQrAssetId: string | null;
   }) {
     const live = new Set(enabledProviders.map((provider) => provider.toUpperCase()));
+    const manual = !takesOnlineOnly([...live]);
+    const accounts = manual ? extraAccounts : [];
 
-    const showEsewa = Boolean(draft.esewaId) && !live.has("ESEWA");
-    const showKhalti = Boolean(draft.khaltiId) && !live.has("KHALTI");
-    const showBank = Boolean(draft.bankAccountNumber);
-    const extraWallets = extraAccounts.filter(
+    const showEsewa = manual && Boolean(draft.esewaId) && !live.has("ESEWA");
+    const showKhalti = manual && Boolean(draft.khaltiId) && !live.has("KHALTI");
+    const showBank = manual && Boolean(draft.bankAccountNumber);
+    const showQr = manual && Boolean(staticQrAssetId);
+    const extraWallets = accounts.filter(
       (account) => account.kind !== "BANK" && !live.has(account.kind),
     );
-    const extraBanks = extraAccounts.filter((account) => account.kind === "BANK");
-    const hasManual =
-      Boolean(staticQrAssetId) || showEsewa || showKhalti || showBank || extraAccounts.length > 0;
+    const extraBanks = accounts.filter((account) => account.kind === "BANK");
+    const hasManual = showQr || showEsewa || showKhalti || showBank || accounts.length > 0;
     const usable = hasManual || live.size > 0;
 
     return (
@@ -169,6 +174,7 @@ export const PaymentProfileResidentPreview = memo(
           </div>
         </div>
 
+        {manual ? (
         <div className="rounded-lg border-2 border-role-resident/40 bg-role-resident/5 p-2.5">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
             Write this reference in the remarks
@@ -180,6 +186,7 @@ export const PaymentProfileResidentPreview = memo(
             <FakeCopyButton />
           </div>
         </div>
+        ) : null}
 
         {usable ? (
           <>
@@ -204,7 +211,7 @@ export const PaymentProfileResidentPreview = memo(
                 </MethodShell>
               ))}
 
-              {staticQrAssetId ? (
+              {showQr ? (
                 <MethodShell>
                   <div className="flex flex-col items-center gap-1.5">
                     {/* eslint-disable-next-line @next/next/no-img-element -- private asset served through our own authorizing route */}
@@ -293,7 +300,7 @@ export const PaymentProfileResidentPreview = memo(
               ))}
             </div>
 
-            {draft.paymentInstructions ? (
+            {manual && draft.paymentInstructions ? (
               <p className="whitespace-pre-line rounded-lg bg-muted/50 p-2.5 text-xs">
                 {draft.paymentInstructions}
               </p>

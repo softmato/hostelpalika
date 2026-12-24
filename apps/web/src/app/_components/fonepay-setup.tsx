@@ -1,5 +1,6 @@
 "use client";
 
+import { PAYMENT_WAYS } from "@hostel/shared/constants/payment-ways";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -11,7 +12,6 @@ import {
   FONEPAY_PROTECTIONS,
   FONEPAY_SECRET_MAX,
   FONEPAY_TYPES,
-  FONEPAY_TYPES_NOTE,
   fonepayBenefits,
   fonepayKeyFile,
   fonepayProgress,
@@ -38,6 +38,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip } from "@/components/ui/tooltip";
 import { WalletMark } from "@/components/wallet-mark";
 import { browserApi, workspaceSlug } from "@/lib/browser-api";
 import { saveBlob } from "@/lib/downloads/downloader";
@@ -244,7 +245,7 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
         {from ? (
           <div className="mt-5 space-y-4">
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/70 p-4">
-              <RowMark glyph="business" />
+              <BranchFace coverUrl={from.coverUrl} />
               <div className="min-w-[180px] flex-1 text-[13.5px] text-muted-foreground">
                 <p className="text-[15px] font-semibold text-foreground">This branch uses {from.name}&apos;s Fonepay</p>
                 <p>
@@ -317,7 +318,7 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
                     <p>
                       Until then, residents can pay your normal QR and send proof.{" "}
                       <Link className="font-semibold text-primary underline-offset-4 hover:underline" href={setupHref}>
-                        Add it in Payment setup
+                        Add it in {PAYMENT_WAYS.manual.name}
                       </Link>
                     </p>
                   </div>
@@ -535,38 +536,48 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
 /** What the bank calls the number: a terminal ID for Checkout, a merchant code for Dynamic QR. */
 const idName = (type: FonepayType | null) => (type === "DYNAMIC_QR" ? "Merchant code" : "Terminal");
 
-/** Which of Fonepay's two products the bank gave. Choosing here saves nothing. */
+/** Which of Fonepay's two products the bank gave, with what each means on hover. Choosing here saves nothing. */
 function TypePicker({ onPick, type }: { onPick: (type: FonepayType) => void; type: FonepayType }) {
   return (
-    <section className="mt-6 space-y-3">
-      <div>
-        <h4 className="text-[15px] font-semibold text-foreground">Which Fonepay did your bank give you?</h4>
-        <p className="text-[13.5px] text-muted-foreground">{FONEPAY_TYPES_NOTE}</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <section className="mt-6 space-y-2.5">
+      <h4 className="text-[15px] font-semibold text-foreground">Which Fonepay did your bank give you?</h4>
+      <div className="flex flex-wrap gap-2">
         {FONEPAY_TYPES.map((one) => (
-          <button
-            aria-pressed={type === one.type}
-            className={cn(
-              "flex flex-col gap-1.5 rounded-xl border border-border/70 p-4 text-left text-[13.5px] leading-5 text-muted-foreground transition hover:bg-muted/60",
-              type === one.type && "border-primary ring-1 ring-primary",
-            )}
+          <Tooltip
+            content={
+              <>
+                <p>{one.why}</p>
+                <p className="mt-1.5 font-semibold">{one.sign}</p>
+              </>
+            }
             key={one.type}
-            onClick={() => onPick(one.type)}
-            type="button"
           >
-            <span className="flex items-center justify-between gap-2 text-[15px] font-semibold text-foreground">
+            <button
+              aria-pressed={type === one.type}
+              className={cn(
+                "inline-flex h-11 items-center gap-2 rounded-lg border border-border/70 px-3.5 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                type === one.type && "border-primary ring-1 ring-primary",
+              )}
+              onClick={() => onPick(one.type)}
+              type="button"
+            >
               {one.name}
-              {type === one.type ? <Glyph className="size-5 shrink-0 text-primary" name="checkmark-circle" /> : null}
-            </span>
-            <span className={cn("font-semibold", one.type === "CHECKOUT" ? "text-primary" : "text-foreground")}>{one.recommended}</span>
-            <span>{one.why}</span>
-            <span className="font-medium text-foreground">{one.sign}</span>
-          </button>
+              {one.recommended ? <Chip tone="brand">Recommended</Chip> : null}
+              <Glyph aria-hidden className="size-4 shrink-0 text-muted-foreground" name="information-circle" />
+            </button>
+          </Tooltip>
         ))}
       </div>
     </section>
   );
+}
+
+/** A branch by its first exterior photo, the way the branch switcher shows it. */
+function BranchFace({ coverUrl }: { coverUrl?: string | null }) {
+  if (!coverUrl) return <RowMark glyph="business" />;
+
+  // eslint-disable-next-line @next/next/no-img-element -- a 44px thumbnail of a stored photo
+  return <img alt="" className="size-11 shrink-0 rounded-lg object-cover" height={44} src={coverUrl} width={44} />;
 }
 
 /** The owner's other branches with Fonepay on, each one tap from being used here. */
@@ -588,7 +599,7 @@ function BranchFonepays({
       <h4 className="text-[15px] font-semibold text-foreground">{title}</h4>
       <ul className="divide-y divide-border/70 rounded-xl border border-border/70 text-[13.5px] text-muted-foreground">
         {sources.map((source) => (
-          <Item glyph="business" key={source.id} text={fonepaySourceLine(source)} title={source.name}>
+          <Item key={source.id} mark={<BranchFace coverUrl={source.coverUrl} />} text={fonepaySourceLine(source)} title={source.name}>
             {source.id === current ? (
               <Chip glyph="checkmark" tone="brand">In use</Chip>
             ) : (
@@ -723,18 +734,21 @@ function Step({
 
 function Item({
   children,
-  glyph,
+  glyph = "business",
+  mark = <RowMark glyph={glyph} />,
   text,
   title,
 }: {
   children?: ReactNode;
-  glyph: Parameters<typeof RowMark>[0]["glyph"];
+  glyph?: Parameters<typeof RowMark>[0]["glyph"];
+  /** Drawn instead of the glyph: a branch's own photo. */
+  mark?: ReactNode;
   text: string;
   title: string;
 }) {
   return (
     <li className="flex flex-wrap items-center gap-3 p-3">
-      <RowMark glyph={glyph} />
+      {mark}
       <div className="min-w-[160px] flex-1">
         <p className="font-semibold text-foreground">{title}</p>
         <p className="text-[13px]">{text}</p>

@@ -54,7 +54,7 @@ const STEPS: Record<string, { hint?: string; icon: IconComponent; title: string 
   facilities: { hint: "Tap what you offer", icon: Sparkles, title: "Facilities" },
   food: { hint: "Your weekly menu", icon: UtensilsCrossed, title: "Weekly food" },
   location: { icon: MapPin, title: "Map pin" },
-  payments: { hint: "Where residents pay rent", icon: QrCode, title: "Rent payments" },
+  payments: { hint: "Online checkout or manual", icon: QrCode, title: "Rent payments" },
   payout: { hint: "Where booking money lands", icon: Landmark, title: "Booking payout" },
   opening: { hint: "Your bank balance when you start", icon: Wallet, title: "Opening balance" },
   photos: { icon: ImageIcon, title: "Photos" },

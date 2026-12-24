@@ -2,9 +2,11 @@ import { Types } from "mongoose";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
+import { inTransaction } from "@/lib/transaction";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { notifyResident } from "@/modules/finance/finance-notify";
+import { recomputeInvoiceBalance } from "@/modules/finance/payment-event.service";
 import { allocateReferenceCode } from "@/modules/finance/reference-sequence.service";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { KhataEntryModel } from "@hostel/db/models/KhataEntry";
@@ -20,7 +22,14 @@ const LOCKED_BASIS = new Set(["CREDIT", "FINE", "KHATA"]);
 type Line = { amount: number; basis?: string; feeScheduleId?: unknown } & Record<string, unknown>;
 
 /**
- * Changes the amounts on an unpaid bill, keeping both bills on record: the old
+ * Changes the amounts on a bill.
+ *
+ * A bill with money on it (joining charges paid in part) is changed where it
+ * stands: its payments, receipts and reference code all name it. It cannot go
+ * below what is paid, a bill already paid in full is not changed, and the finance
+ * log says which amounts moved (owner, 2026-12-24).
+ *
+ * A bill nobody has paid towards is replaced, keeping both on record: the old
  * one is voided with the reason ("Changed: …") and a copy with the new amounts
  * takes its place, pointing back at it. A line set to 0 leaves the bill; every
  * line at 0 just voids it. `amounts` is one figure per line, in line order.
@@ -119,71 +128,109 @@ export async function amendInvoice(
   if (!changed) throw new FinanceServiceError("Nothing on the bill was changed.", "AMOUNT_OUT_OF_BOUNDS");
   if (total < 0) throw new FinanceServiceError("The bill cannot come to less than 0.", "AMOUNT_OUT_OF_BOUNDS");
 
-  const settled = await PaymentEventModel.countDocuments({ invoiceId: invoice._id, status: "SETTLED" });
+  const payments = await PaymentEventModel.find({ invoiceId: invoice._id, status: "SETTLED" })
+    .select("amount direction")
+    .lean<{ amount: number; direction: string }[]>();
 
-  if (settled > 0) {
-    throw new FinanceServiceError(
-      "This bill has settled payments. Reverse them before changing it.",
-      "INVOICE_HAS_SETTLED_PAYMENTS",
+  let replacement: Types.ObjectId | null = null;
+  let logged = reason;
+
+  if (payments.length > 0) {
+    const settled = payments.reduce((sum, event) => sum + (event.direction === "DEBIT" ? -event.amount : event.amount), 0);
+
+    if (settled >= invoice.totalAmount) {
+      throw new FinanceServiceError(
+        "This bill is fully paid. Reverse a payment before changing it.",
+        "INVOICE_ALREADY_PAID",
+      );
+    }
+
+    if (total < settled) {
+      throw new FinanceServiceError(
+        `Rs ${settled.toLocaleString("en-US")} is already paid on this bill. It cannot be less than that.`,
+        "AMOUNT_OUT_OF_BOUNDS",
+      );
+    }
+
+    const rs = (value: number) => `Rs ${value.toLocaleString("en-US")}`;
+    const moved = invoice.lines.flatMap((line, index) =>
+      options.amounts[index] === line.amount
+        ? []
+        : [`${String(line.description)}: ${rs(line.amount)} to ${rs(options.amounts[index]!)}`],
     );
-  }
 
-  const now = new Date();
-  const replacement = total > 0 ? new Types.ObjectId() : null;
-  const voided = await InvoiceModel.updateOne(
-    { _id: invoice._id, status: { $ne: "VOID" } },
-    {
-      $set: {
-        ...(replacement ? { amendedToId: replacement } : {}),
-        status: "VOID",
-        updatedBy: options.principal.userId,
-        voidReason: `Changed: ${reason}`,
-        voidedAt: now,
-        voidedBy: options.principal.userId,
-        voidedKhataIds: [],
-      },
-    },
-  );
+    logged = `${reason} (${moved.join(", ")})`;
 
-  if (voided.modifiedCount === 0) {
-    throw new FinanceServiceError("This bill was changed by someone else. Open it again.", "INVOICE_NOT_OPEN");
-  }
+    await inTransaction(async () => {
+      const result = await InvoiceModel.updateOne(
+        { _id: invoice._id, status: { $ne: "VOID" }, totalAmount: invoice.totalAmount },
+        { $set: { lines, totalAmount: total, updatedBy: options.principal.userId } },
+      );
 
-  if (replacement) {
-    const {
-      _id,
-      __v,
-      amendedFromId,
-      amendedToId,
-      createdAt,
-      dunning,
-      referenceCode,
-      status,
-      updatedAt,
-      updatedBy,
-      voidReason,
-      voidedAt,
-      voidedBy,
-      voidedKhataIds,
-      ...kept
-    } = invoice;
+      if (result.modifiedCount === 0) {
+        throw new FinanceServiceError("This bill was changed by someone else. Open it again.", "INVOICE_NOT_OPEN");
+      }
 
-    void [_id, __v, amendedFromId, amendedToId, createdAt, dunning, referenceCode, status, updatedAt, updatedBy];
-    void [voidReason, voidedAt, voidedBy, voidedKhataIds];
-
-    await InvoiceModel.create({
-      ...kept,
-      _id: replacement,
-      amendedFromId: invoice._id,
-      lines,
-      referenceCode: await allocateReferenceCode(invoice.hostelId, null),
-      status: "OPEN",
-      totalAmount: total,
-      updatedBy: options.principal.userId,
+      await recomputeInvoiceBalance(invoice._id);
     });
-    await KhataEntryModel.updateMany({ invoiceId: invoice._id }, { $set: { invoiceId: replacement } });
   } else {
-    await KhataEntryModel.updateMany({ invoiceId: invoice._id }, { $set: { invoiceId: null } });
+    const now = new Date();
+    replacement = total > 0 ? new Types.ObjectId() : null;
+    const voided = await InvoiceModel.updateOne(
+      { _id: invoice._id, status: { $ne: "VOID" } },
+      {
+        $set: {
+          ...(replacement ? { amendedToId: replacement } : {}),
+          status: "VOID",
+          updatedBy: options.principal.userId,
+          voidReason: `Changed: ${reason}`,
+          voidedAt: now,
+          voidedBy: options.principal.userId,
+          voidedKhataIds: [],
+        },
+      },
+    );
+
+    if (voided.modifiedCount === 0) {
+      throw new FinanceServiceError("This bill was changed by someone else. Open it again.", "INVOICE_NOT_OPEN");
+    }
+
+    if (replacement) {
+      const {
+        _id,
+        __v,
+        amendedFromId,
+        amendedToId,
+        createdAt,
+        dunning,
+        referenceCode,
+        status,
+        updatedAt,
+        updatedBy,
+        voidReason,
+        voidedAt,
+        voidedBy,
+        voidedKhataIds,
+        ...kept
+      } = invoice;
+
+      void [_id, __v, amendedFromId, amendedToId, createdAt, dunning, referenceCode, status, updatedAt, updatedBy];
+      void [voidReason, voidedAt, voidedBy, voidedKhataIds];
+
+      await InvoiceModel.create({
+        ...kept,
+        _id: replacement,
+        amendedFromId: invoice._id,
+        lines,
+        referenceCode: await allocateReferenceCode(invoice.hostelId, null),
+        status: "OPEN",
+        totalAmount: total,
+        updatedBy: options.principal.userId,
+      });
+      await KhataEntryModel.updateMany({ invoiceId: invoice._id }, { $set: { invoiceId: replacement } });
+    } else {
+      await KhataEntryModel.updateMany({ invoiceId: invoice._id }, { $set: { invoiceId: null } });
+    }
   }
 
   // The resident's deposit follows the bill: collected before, or what is billed now.
@@ -215,7 +262,7 @@ export async function amendInvoice(
     entityType: "Invoice",
     hostelId: invoice.hostelId,
     invoiceId: invoice._id.toString(),
-    reason,
+    reason: logged,
     source: "INVOICE_AMEND",
   });
 

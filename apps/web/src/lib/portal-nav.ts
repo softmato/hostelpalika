@@ -826,11 +826,11 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
               "Your QR, wallet IDs and bank account — what residents see when they pay.",
             href: "/hostel-admin/payment-setup",
             keywords: ["qr", "esewa", "khalti", "bank", "account", "payment setup"],
-            label: "Payment setup",
+            label: "Manual payment setup",
           },
           {
             description:
-              "Let residents pay in one tap through eSewa or Khalti — settles itself, no approval queue.",
+              "Residents pay you directly from the portal and app. No approval needed.",
             href: "/hostel-admin/payment-gateways",
             keywords: [
               "esewa",
@@ -841,7 +841,7 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
               "checkout",
               "merchant",
             ],
-            label: "Online checkout",
+            label: "Online payment setup",
           },
           {
             description:

@@ -45,7 +45,7 @@ func TestBranchesShareOneFonepay(t *testing.T) {
 	}
 
 	owner, main, a, b, stranger := bson.NewObjectID(), bson.NewObjectID(), bson.NewObjectID(), bson.NewObjectID(), bson.NewObjectID()
-	_, err = db.Collection("hostels").InsertMany(ctx, []any{bson.M{"_id": main, "name": "Sunrise"}, bson.M{"_id": a, "name": "Sunrise", "branchLabel": "Koteshwor", "parentHostelId": main},
+	_, err = db.Collection("hostels").InsertMany(ctx, []any{bson.M{"_id": main, "name": "Sunrise", "photos": bson.A{bson.M{"kind": "ROOM", "url": "room.webp"}, bson.M{"kind": "EXTERIOR", "url": "front.webp"}}}, bson.M{"_id": a, "name": "Sunrise", "branchLabel": "Koteshwor", "parentHostelId": main},
 		bson.M{"_id": b, "name": "Sunrise", "branchLabel": "Baneshwor", "parentHostelId": main}, bson.M{"_id": stranger, "name": "Other"}})
 	must(err)
 
@@ -100,6 +100,9 @@ func TestBranchesShareOneFonepay(t *testing.T) {
 	from, sources, _ := sees(p, a)
 	if name, _ := sources[0].Get("name"); from != nil || len(sources) != 1 || name != "Sunrise (main)" {
 		t.Fatalf("offered %v from %v", sources, from)
+	}
+	if cover, _ := sources[0].Get("coverUrl"); cover != "front.webp" {
+		t.Fatalf("the branch's photo is %v, not its first exterior one", cover)
 	}
 	if _, s, _ := sees(&authz.Principal{Role: authz.Warden, AllHostelIDs: p.AllHostelIDs, HostelIDs: p.HostelIDs}, a); len(s) != 0 {
 		t.Fatalf("a warden was offered %v", s)

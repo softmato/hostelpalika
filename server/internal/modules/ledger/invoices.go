@@ -111,7 +111,7 @@ func (e *Engine) VoidInvoice(ctx context.Context, rawID string, p *authz.Princip
 // RestoreInvoice undoes VoidInvoice: the bill is owed again with its khata lines back
 // on it, and its status is derived afresh. Refused when the month has a newer live
 // bill, or a released khata line went onto another bill since: restoring then would
-// charge the same thing twice. The caller has already checked the owner's password.
+// charge the same thing twice. The caller has already checked the owner's app lock PIN.
 func (e *Engine) RestoreInvoice(ctx context.Context, rawID string, p *authz.Principal) (*VoidedInvoice, error) {
 	missing := finance.Err("INVOICE_NOT_FOUND", "Invoice was not found.")
 	id, err := bson.ObjectIDFromHex(rawID)

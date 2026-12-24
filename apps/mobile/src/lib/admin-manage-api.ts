@@ -3018,24 +3018,33 @@ export async function recordCashPayment(
 /**
  * Reverses an invoice. The reason is mandatory (3–500) and is **shown to the
  * resident verbatim** — a reversal they cannot explain is the same support
- * disaster as one they were never told about.
+ * disaster as one they were never told about. The server checks the app lock PIN.
  */
-export async function voidInvoice(invoiceId: string, reason: string) {
+export async function voidInvoice(invoiceId: string, reason: string, pin: string) {
   await api.post(`/hostel-admin/finance/invoices/${invoiceId}/void`, {
+    pin,
     reason,
   });
 }
 
 /**
- * Edits a joining bill nobody has paid towards: one amount per line, in the
+ * Edits a bill with something still owed on it: one amount per line, in the
  * bill's order (fine, khata and credit lines unchanged). `depositCollected`
  * takes the deposit off the bill and keeps that amount on the resident as
- * collected before HostelPalika. The server voids it and issues the edited
- * bill under a new reference. Who, when and why go to the finance log.
+ * collected before HostelPalika. The server changes a part-paid bill where it
+ * stands, never below what is paid; an unpaid one it voids and issues again
+ * under a new reference. Who, when and why go to the finance log.
  */
-export async function amendInvoice(invoiceId: string, amounts: number[], reason: string, depositCollected?: number) {
+export async function amendInvoice(
+  invoiceId: string,
+  amounts: number[],
+  reason: string,
+  pin: string,
+  depositCollected?: number,
+) {
   await api.post(`/hostel-admin/finance/invoices/${invoiceId}/amend`, {
     amounts,
+    pin,
     reason,
     ...(depositCollected === undefined ? {} : { depositCollected }),
   });
@@ -3089,14 +3098,14 @@ export async function listCorrections() {
   return unwrap(await api.get<ApiEnvelope<Corrections>>("/hostel-admin/finance/corrections"));
 }
 
-/** Undo a void. Owner only; the server checks their password. */
-export async function restoreInvoice(invoiceId: string, password: string) {
-  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/restore`, { password });
+/** Undo a void. Owner only; the server checks their app lock PIN. */
+export async function restoreInvoice(invoiceId: string, pin: string) {
+  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/restore`, { pin });
 }
 
-/** Undo a fine waiver: the fine comes back and keeps growing. Owner only, with their password. */
-export async function restoreFine(invoiceId: string, password: string) {
-  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/restore-fine`, { password });
+/** Undo a fine waiver: the fine comes back and keeps growing. Owner only, with their app lock PIN. */
+export async function restoreFine(invoiceId: string, pin: string) {
+  await api.post(`/hostel-admin/finance/invoices/${invoiceId}/restore-fine`, { pin });
 }
 
 type LedgerBill = {

@@ -1,3 +1,4 @@
+import { PAYMENT_WAYS } from "@hostel/constants/payment-ways";
 import { useCallback, useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 
@@ -80,7 +81,7 @@ const PERMISSION_LABELS: Record<WardenPermission, { hint: string; label: string 
   manageNotices: { hint: "Publish and expire notices.", label: "Notices" },
   managePaymentProfile: {
     hint: "Change where money is paid. Off by default.",
-    label: "Payment setup",
+    label: PAYMENT_WAYS.manual.name,
   },
   manageRooms: { hint: "Change room types, beds and vacancies.", label: "Rooms" },
   manageStock: {

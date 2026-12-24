@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Delete } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 
 /**
  * Four boxes and an on-screen number pad — no text field, so a phone never
@@ -91,6 +92,53 @@ export function PinBoxes({
           ),
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A dialog's last step: four digits and `onPin` runs. When it throws, the boxes
+ * shake and clear and the reason shows, a wrong PIN and a refused save alike.
+ */
+export function PinStep({ onBack, onPin }: { onBack: () => void; onPin: (pin: string) => Promise<void> }) {
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(entered: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await onPin(entered);
+    } catch (caught) {
+      setPin("");
+      setError(caught instanceof Error ? caught.message : "Not saved.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <style>{`@keyframes pin-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}`}</style>
+      <PinBoxes
+        disabled={busy}
+        label="PIN"
+        onChange={(next) => {
+          setPin(next);
+          if (next) setError("");
+        }}
+        onComplete={(entered) => void submit(entered)}
+        shake={error !== ""}
+        value={pin}
+      />
+      {error ? (
+        <p className="text-center text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Button className="h-10 w-full rounded-xl" disabled={busy} onClick={onBack} type="button" variant="outline">
+        {busy ? "Saving…" : "Back"}
+      </Button>
     </div>
   );
 }

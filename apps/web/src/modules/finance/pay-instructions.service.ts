@@ -98,17 +98,33 @@ type InvoiceRecord = {
   totalAmount: number;
 };
 
+/** Paid online or in cash and no other way: the hostel's Fonepay is on. */
+function isOnlineOnly(profile: { gateways?: GatewayConfig[] | null } | null): boolean {
+  return isGatewayPayable(findGateway(profile, "FONEPAY")) && hasProvider("FONEPAY");
+}
+
+/** Refuses a payment made by hand while the hostel is paid online. Mirrors Go `finance.OnlineOnly`. */
+export async function refuseManualPayment(hostelId: Types.ObjectId | string, message: string): Promise<void> {
+  const profile = await HostelPaymentProfileModel.findOne({ hostelId })
+    .select("gateways")
+    .lean<{ gateways?: GatewayConfig[] | null } | null>();
+
+  if (isOnlineOnly(profile)) throw new FinanceServiceError(message, "PAY_ONLINE_ONLY");
+}
+
 /** The order gateways are offered in. eSewa first: it is the widest-held wallet. */
 const GATEWAY_ORDER: GatewayProviderName[] = ["ESEWA", "KHALTI", "FONEPAY"];
 
 /**
  * The methods, in the order a resident should see them.
  *
- * **Live checkouts first, manual below.** A gateway settles itself and needs no
- * screenshot, no review queue entry and no statement match, so it is the path
- * worth leading with. The manual methods stay on the screen underneath rather
- * than being replaced by it — a provider outage otherwise means nobody can pay
- * that month, and a resident without the wallet app never could.
+ * **Fonepay on: nothing else.** Its QR takes every bank app and wallet, so the
+ * hostel is paid online or in cash (owner, 2026-12-24; see `isOnlineOnly`). When
+ * Fonepay is down, the hostel switches it off and the manual ways come back.
+ *
+ * **Otherwise live checkouts first, manual below.** eSewa's and Khalti's own
+ * checkouts take only that wallet, so a resident without the app still needs the
+ * manual methods underneath.
  *
  * Within the manual block: QR first, because scanning is the shortest path and
  * the one least likely to be mistyped; bank last, because it is the slowest and
@@ -148,6 +164,8 @@ function methodsFrom(
       sandbox: entry?.mode !== "LIVE",
     });
   }
+
+  if (live.has("FONEPAY")) return methods;
 
   if (profile.staticQrAssetId) {
     methods.push({
@@ -274,7 +292,7 @@ export async function getHostelPayMethods(
 
   return {
     displayName: profile?.displayName ?? null,
-    instructions: profile?.paymentInstructions ?? null,
+    instructions: isOnlineOnly(profile) ? null : (profile?.paymentInstructions ?? null),
     methods: profile ? methodsFrom(profile, amountDue) : [],
     tier: resolvePaymentTier(profile),
     usable: isPaymentProfileUsable(profile),
@@ -336,7 +354,7 @@ export async function getPayInstructions(
     credit,
     displayName: profile?.displayName ?? null,
     dueDate: invoice.dueDate ? new Date(invoice.dueDate).toISOString() : null,
-    instructions: profile?.paymentInstructions ?? null,
+    instructions: isOnlineOnly(profile) ? null : (profile?.paymentInstructions ?? null),
     invoiceId: invoice._id.toString(),
     methods: profile ? methodsFrom(profile, amountDue) : [],
     period: invoice.period ?? null,

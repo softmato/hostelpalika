@@ -78,6 +78,9 @@ export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
 /** The app-lock PIN: four digits, like the bank apps. */
 const lockPinSchema = z.string().regex(/^\d{4}$/, "Enter 4 digits.");
 
+/** The PIN on a write that asks for it: a bill edited, voided or restored, the balance adjusted. */
+export const pinSchema = z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN.");
+
 /** What changing or removing an existing PIN accepts as "it is me" — see `lock-pin.service.ts`. */
 export const lockPinProofSchema = z.object({
   challengeId: objectIdSchema.optional(),

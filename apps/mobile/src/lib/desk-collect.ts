@@ -1,3 +1,5 @@
+import { takesOnlineOnly } from "@hostel/constants/payment-ways";
+
 import type { PaymentProfile, ResidentLedger } from "@/lib/admin-manage-api";
 
 export { billTitle } from "@hostel/constants/bill-title";
@@ -14,9 +16,9 @@ export function collectedLine(method: DeskMethod): string {
   return method === "CASH" ? "Cash collected" : `${LABEL[method]} payment saved`;
 }
 
-/** Todo E3: Cash, plus only the online methods this hostel has saved. */
+/** Todo E3: Cash, plus only the online methods this hostel has saved. With online payment on, only cash. */
 export function deskMethods(profile: PaymentProfile | null): DeskMethod[] {
-  if (!profile) return ["CASH"];
+  if (!profile || takesOnlineOnly(profile.enabledProviders)) return ["CASH"];
   const extra = (kind: string) => profile.extraAccounts.some((account) => account.kind === kind);
   return [
     "CASH" as const,

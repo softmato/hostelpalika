@@ -2,6 +2,7 @@ package financeadmin
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -40,6 +41,17 @@ type storedAdjustment struct {
 }
 
 var pinRe = regexp.MustCompile(`^\d{4}$`)
+
+// pinField is the app lock PIN on a write that asks for it.
+var pinField = valid.S{Re: pinRe, ReMsg: "Enter your 4-digit PIN."}
+
+// checkPin checks the PIN of whoever is asking, against their own account.
+func (h *Handler) checkPin(ctx context.Context, p *authz.Principal, pin string) error {
+	if h.LockPin == nil {
+		return errors.New("finance: no PIN check wired")
+	}
+	return h.LockPin(ctx, p.UserID, pin)
+}
 
 func (h *Handler) registerBalance(v1 *gin.RouterGroup) {
 	v1.GET("/hostel-admin/finance/balance-adjustments", h.getBalance)
@@ -137,7 +149,7 @@ func (h *Handler) postBalance(c *gin.Context) {
 	n, _ := f.Num("amount", valid.N{Coerce: true, Int: true, Min: valid.P(-1_000_000_000), Max: valid.P(1_000_000_000)})
 	requested, _ := f.Str("hostelId", valid.S{Opt: true})
 	mode, _ := f.Enum("mode", false, nil, "ADD", "REMOVE", "SET")
-	pin, _ := f.Str("pin", valid.S{Re: pinRe, ReMsg: "Enter your 4-digit PIN."})
+	pin, _ := f.Str("pin", pinField)
 	reason, _ := f.Str("reason", valid.S{Trim: true, Min: 10, MinMsg: "Say why, in a few words (10 letters at least).", Max: 300})
 	// The schema's refine: runs only once every field parsed.
 	if f.Err() == nil && mode != "SET" && n <= 0 {
@@ -158,11 +170,7 @@ func (h *Handler) postBalance(c *gin.Context) {
 		return
 	}
 	// The PIN first: a wrong one must not even read the books.
-	if h.LockPin == nil {
-		httpx.Fail(c, fmt.Errorf("balance adjustment: no PIN check wired"))
-		return
-	}
-	if err := h.LockPin(c, p.UserID, pin); err != nil {
+	if err := h.checkPin(c, p, pin); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

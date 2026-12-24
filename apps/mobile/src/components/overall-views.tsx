@@ -300,7 +300,7 @@ function Figure({ label, children }: { children: ReactNode; label: string }) {
   );
 }
 
-function HostelMark({ coverUrl, isBranch, size = 40 }: { coverUrl?: string | null; isBranch: boolean; size?: number }) {
+export function HostelMark({ coverUrl, isBranch, size = 40 }: { coverUrl?: string | null; isBranch: boolean; size?: number }) {
   const { colors } = useAppTheme();
   const photo = absoluteMediaUrl(coverUrl, API_BASE_URL);
 

@@ -14,6 +14,7 @@ describe("desk collect", () => {
   it("shows Cash plus only the methods the hostel saved", () => {
     expect(deskMethods(null)).toEqual(["CASH"]);
     expect(deskMethods(profile)).toEqual(["CASH", "ESEWA", "BANK"]);
+    expect(deskMethods({ ...(profile as object), enabledProviders: ["FONEPAY"] } as never)).toEqual(["CASH"]);
   });
 
   it("lists unpaid billed months oldest first", () => {

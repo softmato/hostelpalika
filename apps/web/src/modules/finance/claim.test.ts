@@ -96,7 +96,8 @@ vi.mock("@hostel/db/models/FileAsset", () => ({
  * default fixture rather than empty: an empty profile makes every payee verdict
  * amber, which would quietly stop these tests exercising the check at all.
  */
-vi.mock("@hostel/db/models/HostelPaymentProfile", () => ({
+vi.mock("@hostel/db/models/HostelPaymentProfile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hostel/db/models/HostelPaymentProfile")>()),
   HostelPaymentProfileModel: { findOne: mocks.profileFindOne },
 }));
 

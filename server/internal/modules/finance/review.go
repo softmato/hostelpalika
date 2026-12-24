@@ -606,8 +606,7 @@ var errorStatus = map[string]int{
 	"INVOICE_PERIOD_TAKEN":          409,
 	"KHATA_REBILLED":                409,
 	"FINE_NOT_WAIVED":               409,
-	"PASSWORD_INCORRECT":            403,
-	"PASSWORD_NOT_SET":              409,
+	"PAY_ONLINE_ONLY":               409,
 }
 
 // Err is new FinanceServiceError(message, code, details?).

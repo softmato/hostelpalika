@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   balanceFindOne: vi.fn(),
   findCurrentResident: vi.fn(),
   getCreditAmount: vi.fn(),
+  hasProvider: vi.fn(),
   invoiceFindOne: vi.fn(),
   profileFindOne: vi.fn(),
 }));
@@ -46,7 +47,7 @@ vi.mock("@hostel/db/models/InvoiceBalance", () => ({
  * available, and one test below covers the case where an adapter is missing.
  */
 vi.mock("@/modules/finance/gateway/registry", () => ({
-  hasProvider: (provider: string) => provider !== "FONEPAY",
+  hasProvider: mocks.hasProvider,
 }));
 
 vi.mock("@hostel/db/models/HostelPaymentProfile", async () => {
@@ -90,6 +91,7 @@ const invoice = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.hasProvider.mockImplementation((provider: string) => provider !== "FONEPAY");
   mocks.findCurrentResident.mockResolvedValue({ _id: residentId, hostelId });
   mocks.invoiceFindOne.mockReturnValue(lean(invoice));
   mocks.balanceFindOne.mockReturnValue(lean(null));
@@ -299,6 +301,24 @@ describe("live gateways on the pay screen", () => {
 
     expect(result.methods.map((method) => method.kind)).toEqual(["ESEWA"]);
     expect(result.tier).toBe("TIER_0");
+  });
+
+  /** Its QR takes every bank app and wallet, so the hostel is paid online or in cash. */
+  it("offers only Fonepay once it is on, without the note about paying by hand", async () => {
+    mocks.hasProvider.mockReturnValue(true);
+    mocks.profileFindOne.mockReturnValue(
+      lean({
+        bankAccountNumber: "01234567890",
+        gateways: [enabled("FONEPAY"), enabled("ESEWA")],
+        paymentInstructions: "Send the screenshot.",
+        staticQrAssetId: qrAssetId,
+      }),
+    );
+
+    const result = await getPayInstructions(invoiceId.toString(), principal);
+
+    expect(result.methods.every((method) => method.kind === "GATEWAY")).toBe(true);
+    expect(result.instructions).toBeNull();
   });
 
   /**

@@ -1,5 +1,6 @@
 "use client";
 
+import { PAYMENT_WAYS } from "@hostel/shared/constants/payment-ways";
 import { KeyRound, Plus, Shield, ShieldOff, UserPlus } from "@/components/icons";
 import { memo, useCallback, useMemo, useState, type FormEvent } from "react";
 
@@ -48,7 +49,7 @@ const PERMISSION_LABELS: Record<WardenPermissionKey, string> = {
   manageFood: "Food menu",
   manageMaintenance: "Maintenance",
   manageNotices: "Notices",
-  managePaymentProfile: "Payment details",
+  managePaymentProfile: PAYMENT_WAYS.manual.name,
   manageRooms: "Rooms & beds",
   manageStock: "Inventory",
   approveStockCount: "Approve counts",

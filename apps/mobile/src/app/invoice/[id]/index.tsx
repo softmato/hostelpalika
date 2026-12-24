@@ -21,6 +21,7 @@ import { EmptyState, FailureState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { WalletMark, walletLabel } from "@/components/ui/wallet-mark";
 import { useDates } from "@/hooks/use-dates";
+import { usePaidByHand } from "@/hooks/use-paid-by-hand";
 import { useResource } from "@/hooks/use-resource";
 import { fineDetail } from "@/lib/admin-money";
 import { openAssetViewer } from "@/lib/asset-viewer";
@@ -106,6 +107,7 @@ export default function InvoiceDetailScreen() {
   });
 
   const invoice = finance.data?.invoices.find((row) => row.id === id) ?? null;
+  const byHand = usePaidByHand(invoice && outstanding(invoice) > 0 ? id : undefined);
 
   const header = <AppBar showBack title="Invoice detail" />;
 
@@ -187,13 +189,15 @@ export default function InvoiceDetailScreen() {
             <View className="flex-1">
               <Button label="Pay now" onPress={() => router.push(`/invoice/${id}/pay`)} />
             </View>
-            <View className="flex-1">
-              <Button
-                label="I've paid"
-                onPress={() => router.push(`/invoice/${id}/claim`)}
-                variant="outline"
-              />
-            </View>
+            {byHand ? (
+              <View className="flex-1">
+                <Button
+                  label="I've paid"
+                  onPress={() => router.push(`/invoice/${id}/claim`)}
+                  variant="outline"
+                />
+              </View>
+            ) : null}
           </View>
         ) : undefined
       }

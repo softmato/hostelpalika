@@ -2,7 +2,8 @@
 
 import { apiUrl } from "@/lib/api-url";
 import { roomTypeLabel } from "@hostel/shared/constants/room-types";
-import { Check, Copy, FileText, Loader2, Plus, Trash2, User, Users } from "@/components/icons";
+import { Check, Copy, FileText, Loader2, Plus, QrCode, Trash2, User, Users, Zap } from "@/components/icons";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
@@ -13,6 +14,8 @@ import { facilityOptions } from "@/app/_components/registration-fields";
 import { RoomTypesPanel } from "@/app/_components/room-types-panel";
 import { FoodWeekEditor, type FoodRoutineView } from "@/components/food/food-week-editor";
 import { LocationPicker, type LocationPickerValue } from "@/components/maps/location-picker";
+import { Button } from "@/components/ui/button";
+import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { API_WRITE_EVENT, browserApi } from "@/lib/browser-api";
 import { hostelAdminEndpoints } from "@/lib/hostel-admin-endpoints";
 import type { HostelPhoto } from "@/lib/hostel-photos";
@@ -25,6 +28,7 @@ import { SignaturePad } from "@/components/signature-pad";
 import { downloadFile } from "@/lib/downloads/downloader";
 import { isSignatureComplete } from "@/lib/signature";
 import { addressFromPin, savedAddress } from "@hostel/shared/constants/kyc-address";
+import { PAYMENT_WAYS } from "@hostel/shared/constants/payment-ways";
 import { AGREEMENT_INTRO_NE, agreementInNepali, photosNeeded } from "@hostel/shared/constants/kyc-ne";
 
 /**
@@ -710,7 +714,49 @@ function PaymentsStep({ onSaved }: { onSaved: () => Promise<void> }) {
 
   if (!resource.data) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
 
-  return <PaymentsForm key="loaded" onSaved={onSaved} saved={resource.data.profile} />;
+  return <PaymentWays key="loaded" onSaved={onSaved} saved={resource.data.profile} />;
+}
+
+/** Online checkout or manual payment: two buttons, and the manual form only when it is wanted. */
+function PaymentWays({ onSaved, saved }: { onSaved: () => Promise<void>; saved: PaymentProfile }) {
+  const href = useWorkspaceHref();
+  const [manual, setManual] = useState(() => PAYMENT_FIELDS.some(([key]) => saved[key]));
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(["online", "manual"] as const).map((way) => {
+          const Icon = way === "online" ? Zap : QrCode;
+
+          return (
+            <section className="flex flex-col gap-3 rounded-2xl border border-border p-4" key={way}>
+              <Icon aria-hidden className="size-5 text-brand-teal" />
+              <div className="flex-1">
+                <h3 className="text-[15px] font-semibold text-foreground">{PAYMENT_WAYS[way].name}</h3>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">{PAYMENT_WAYS[way].text}</p>
+              </div>
+              {way === "online" ? (
+                <Button asChild className="h-11 w-full rounded-xl">
+                  <Link href={href("/hostel-admin/payment-gateways")}>{PAYMENT_WAYS.online.action}</Link>
+                </Button>
+              ) : (
+                <Button
+                  aria-expanded={manual}
+                  className="h-11 w-full rounded-xl"
+                  onClick={() => setManual((open) => !open)}
+                  type="button"
+                  variant="outline"
+                >
+                  {PAYMENT_WAYS.manual.action}
+                </Button>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {manual ? <PaymentsForm onSaved={onSaved} saved={saved} /> : null}
+    </div>
+  );
 }
 
 function PaymentsForm({ onSaved, saved }: { onSaved: () => Promise<void>; saved: PaymentProfile }) {

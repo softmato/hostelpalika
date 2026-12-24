@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { bsDaysInMonth } from "@hostel/calendar/bs";
+import { takesOnlineOnly } from "@hostel/constants/payment-ways";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { Easing, FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -21,6 +22,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
+import { usePinReady } from "@/hooks/use-pin-ready";
 import { readApiError } from "@/lib/api-contract";
 import {
   amendInvoice,
@@ -33,6 +35,7 @@ import {
   voidInvoice,
 } from "@/lib/admin-manage-api";
 import { billRows } from "@/lib/admin-money";
+import { openConfirm } from "@/lib/confirm";
 import { billTitle, type DeskMethod, deskMethods, firstTicked, LABEL, unpaidBills, unpaidFine } from "@/lib/desk-collect";
 import { formatMoney } from "@/lib/format";
 import { waiveLateFine } from "@/lib/khata-api";
@@ -95,7 +98,7 @@ export function CollectPayment({
   /** The bill whose fine is being waived; its form takes the sheet over. */
   const [waiving, setWaiving] = useState<{ fine: number; invoiceId: string; title: string } | null>(null);
   /** The bill being voided — the one whose link was tapped, never the month the sheet opened on. */
-  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; lines: BillLine[]; period: string | null; title: string } | null>(null);
+  const [voiding, setVoiding] = useState<{ amount: number; invoiceId: string; lines: BillLine[]; paid: number; period: string | null; title: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -118,6 +121,7 @@ export function CollectPayment({
   const balance = bills.reduce((sum, item) => sum + item.dueAmount - item.paidAmount, 0);
   const amount = amountText === null ? balance : Number(amountText) || 0;
   const methods = deskMethods(profile);
+  const onlineOnly = takesOnlineOnly(profile?.enabledProviders);
 
   // Any month's fine, not only the one this sheet was opened from: each bill
   // carries its own, and an older one keeps growing until it is paid or waived.
@@ -192,22 +196,26 @@ export function CollectPayment({
     </Pressable>
   );
 
-  // Under the bill it cancels, named by it: the sheet lists several bills, and a void
+  // Under the bill it changes, named by it: the sheet lists several bills, and a void
   // that hit "the month this sheet opened on" cancelled one nobody was looking at.
-  // Nothing paid only — the server refuses a bill with money on it.
-  const voidLink = (invoiceId: string, title: string, due: number, paid: number, lines?: BillLine[] | null, billPeriod: string | null = null) =>
-    paid > 0 ? null : (
+  // A bill with money on it (joining charges paid in part) can be edited, not voided.
+  const voidLink = (invoiceId: string, title: string, due: number, paid: number, lines?: BillLine[] | null, billPeriod: string | null = null) => {
+    if (paid > 0 && !lines?.length) return null;
+    const label = paid > 0 ? "Edit bill" : lines?.length ? "Edit or void" : "Void this bill";
+
+    return (
       <Pressable
-        accessibilityLabel={`${lines?.length ? "Edit or void" : "Void"} ${title}`}
+        accessibilityLabel={`${label}, ${title}`}
         accessibilityRole="button"
         className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-70"
         hitSlop={4}
-        onPress={() => setVoiding({ amount: due, invoiceId, lines: lines ?? [], period: billPeriod, title })}
+        onPress={() => setVoiding({ amount: due, invoiceId, lines: lines ?? [], paid, period: billPeriod, title })}
       >
-        <Glyph color={colors.destructive} name="close-circle" size={16} />
-        <Text className="text-destructive" variant="label">{lines?.length ? "Edit or void" : "Void this bill"}</Text>
+        <Glyph color={paid > 0 ? colors.primary : colors.destructive} name={paid > 0 ? "create" : "close-circle"} size={16} />
+        <Text className={paid > 0 ? "text-primary" : "text-destructive"} variant="label">{label}</Text>
       </Pressable>
     );
+  };
 
   // The month this sheet was opened from, read on its own: when it is all there is
   // to collect, or is already paid. Otherwise it is one of the rows to tick.
@@ -350,7 +358,7 @@ export function CollectPayment({
                         paidAmount={item.paidAmount}
                       />
                     ) : null}
-                    {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
+                    {/* Joining charges, or a month cut to the days stayed (Poush 10 to 30). */}
                     <View className="flex-row flex-wrap gap-x-4">
                       {billLink(id, billTitle({ lines, period: item.period }, dates.period))}
                       {voidLink(id, billTitle({ lines, period: item.period }, dates.period), item.dueAmount, item.paidAmount, lines, item.period ?? null)}
@@ -375,6 +383,8 @@ export function CollectPayment({
           <Money size="large" value={amount} />
         </View>
       </View>
+
+      {onlineOnly ? <Text variant="caption">Cash only. Residents pay the rest online themselves.</Text> : null}
 
       {methods.length > 1 ? (
         <View className="flex-row flex-wrap gap-2">
@@ -549,10 +559,11 @@ const DEPOSIT_LINE = "Security deposit";
 
 /**
  * Change or cancel one bill. Named at the top by its title and amount, so what
- * changes is what was tapped; the reason goes to the resident word for word.
- * A changed bill is the old one voided and a new one issued, both kept, with
- * who, when and why in the finance log (`POST /finance/invoices/:id/amend`).
- * Undone from Payments → Voided & waived, with the owner's password.
+ * changes is what was tapped; the reason goes to the resident word for word, and
+ * the app lock PIN is asked before it saves. An unpaid bill is voided and issued
+ * again, both kept; one paid in part is changed where it stands, never below what
+ * is paid. Who, when and why go to the finance log (`POST /finance/invoices/:id/amend`).
+ * A void is undone from Payments → Voided & waived.
  */
 function VoidBillForm({
   amount,
@@ -560,6 +571,7 @@ function VoidBillForm({
   lines,
   onBack,
   onDone,
+  paid,
   period,
   title,
 }: {
@@ -568,13 +580,15 @@ function VoidBillForm({
   lines: BillLine[];
   onBack: () => void;
   onDone: () => void;
+  /** What is already paid on it: over 0, the bill is edited and never voided. */
+  paid: number;
   /** The bill's BS month ("2083-09"); null for joining charges. */
   period: string | null;
   title: string;
 }) {
   const { colors } = useAppTheme();
+  const pinReady = usePinReady("Changing a bill needs your app lock PIN.");
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [amounts, setAmounts] = useState(() => lines.map((line) => String(line.amount)));
   /** The deposit was collected before HostelPalika: off the bill, kept on the resident. */
@@ -598,27 +612,36 @@ function VoidBillForm({
   const changed = collected || next.some((value, index) => value !== lines[index].amount);
   const total = next.reduce((sum, value) => sum + value, 0);
   // Nothing edited is a void; a deposit marked collected is always an edit, so it stays on record.
-  const voids = !changed || (total <= 0 && !collected);
+  const voids = paid === 0 && (!changed || (total <= 0 && !collected));
 
-  const save = async () => {
+  const save = () => {
     if (trimmed.length < 3) {
       setError("Write a short reason. The resident sees it.");
       return;
     }
-    setBusy(true);
-    try {
-      if (voids) {
-        await voidInvoice(invoiceId, trimmed);
-        toastSuccess("Bill voided", `${title} · ${formatMoney(amount)}`);
-      } else {
-        await amendInvoice(invoiceId, next, trimmed, collected ? typed[deposit] : undefined);
-        toastSuccess("Bill edited", `${title} · ${formatMoney(total)}`);
-      }
-      onDone();
-    } catch (caught) {
-      setError(readApiError(caught));
-      setBusy(false);
-    }
+    if (!pinReady()) return;
+
+    openConfirm({
+      confirmLabel: voids ? "Void bill" : "Save",
+      destructive: voids,
+      message: voids ? `${title} · ${formatMoney(amount)}` : `${title} · ${formatMoney(amount)} to ${formatMoney(total)}`,
+      onConfirm: async (pin = "") => {
+        try {
+          if (voids) {
+            await voidInvoice(invoiceId, trimmed, pin);
+            toastSuccess("Bill voided", `${title} · ${formatMoney(amount)}`);
+          } else {
+            await amendInvoice(invoiceId, next, trimmed, pin, collected ? typed[deposit] : undefined);
+            toastSuccess("Bill edited", `${title} · ${formatMoney(total)}`);
+          }
+          onDone();
+        } catch (caught) {
+          setError(readApiError(caught));
+        }
+      },
+      pin: true,
+      title: voids ? "Void this bill?" : "Change this bill?",
+    });
   };
 
   return (
@@ -626,7 +649,6 @@ function VoidBillForm({
       <Pressable
         accessibilityRole="button"
         className="min-h-11 flex-row items-center gap-1 self-start active:opacity-70"
-        disabled={busy}
         onPress={onBack}
       >
         <Glyph color={colors.primary} name="chevron-back" size={18} />
@@ -634,14 +656,16 @@ function VoidBillForm({
       </Pressable>
       <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
         <View className="flex-1">
-          <Text variant="caption">Void</Text>
+          <Text variant="caption">{paid > 0 ? `Edit bill · ${formatMoney(paid)} paid` : "Edit or void"}</Text>
           <Text variant="subtitle">{title}</Text>
         </View>
         <Money value={amount} />
       </View>
       {lines.some(editable) ? (
         <View className="gap-3">
-          <Text variant="caption">Edit an amount, or mark the deposit as collected.</Text>
+          <Text variant="caption">
+            {deposit >= 0 ? "Edit an amount, or mark the deposit as collected." : "Edit an amount."}
+          </Text>
           {rentAt >= 0 && monthDays > 0 ? (
             <Select
               label="Billed from"
@@ -704,14 +728,18 @@ function VoidBillForm({
       <Text variant="caption">
         {voids
           ? "It stops being owed now. The owner can bring it back from Voided & waived."
-          : total > 0
-            ? `The bill becomes ${formatMoney(total)} under a new reference. The old one stays in Voided & waived.`
-            : "Nothing is left to pay. The old bill stays in Voided & waived."}
+          : total < paid
+            ? `${formatMoney(paid)} is already paid, so the bill cannot be less than that.`
+            : paid > 0
+              ? `The bill becomes ${formatMoney(total)}. ${formatMoney(total - paid)} left to pay.`
+              : total > 0
+                ? `The bill becomes ${formatMoney(total)} under a new reference. The old one stays in Voided & waived.`
+                : "Nothing is left to pay. The old bill stays in Voided & waived."}
       </Text>
       <Button
+        disabled={!voids && (!changed || total < paid)}
         label={voids ? `Void ${formatMoney(amount)} bill` : "Save"}
-        loading={busy}
-        onPress={() => void save()}
+        onPress={save}
         size="lg"
         variant={voids ? "danger" : "primary"}
       />

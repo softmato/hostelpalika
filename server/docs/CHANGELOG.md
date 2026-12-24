@@ -3,6 +3,18 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Online payment only, and the PIN on every change to a bill] — 2026-12-24
+
+### Changed (Go and TS; owner, 2026-12-24)
+- While a hostel's Fonepay is on, it is paid online or in cash and no other way. Pay instructions and the public pay
+  methods list only the gateway, with `instructions: null`. 409 `PAY_ONLINE_ONLY` for a resident's payment proof and for
+  a desk payment whose `method` is not `CASH`. Switching Fonepay off brings the manual ways back.
+- `POST /hostel-admin/finance/invoices/:id/amend`, `/void`, `/restore` and `/restore-fine` need `pin`, the app lock PIN of
+  whoever asks. The last two no longer take the owner's `password`; `PASSWORD_INCORRECT` and `PASSWORD_NOT_SET` are gone.
+- `/amend` also takes a bill with money on it (joining charges paid in part). It is changed where it stands, with the same
+  id and reference, never below what is paid (422 `AMOUNT_OUT_OF_BOUNDS`). A fully paid bill is refused (`INVOICE_ALREADY_PAID`).
+- `GET /hostel-admin/finance/payment-gateways`: `coverUrl` on each `sharing.sources` entry and on `sharing.from`.
+
 ## [Fonepay Dynamic QR beside Checkout by Fonepay] — 2026-12-23
 
 ### Added (Go and TS; findings FQ-1 and FQ-2 in `review_fixes_needed.md`)

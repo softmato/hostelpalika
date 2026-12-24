@@ -59,7 +59,7 @@ export function OfferProgramBadge({ className }: { className?: string }) {
   );
 }
 
-function CodeChip({ code }: { code: string }) {
+export function CodeChip({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
 
   const copy = useCallback(() => {
@@ -229,41 +229,5 @@ export function OfferProgramCallout({
         </div>
       ) : null}
     </div>
-  );
-}
-
-/**
- * The page-level strip on Fees & Payments.
- *
- * Deliberately quieter than the callouts: it is the standing explanation, not a
- * response to anything the resident just did. It carries the code for the month
- * they owe, because the commonest way to fail the programme is to pay from a
- * banking app without ever having seen the code.
- */
-export function OfferProgramBanner({ code }: { code?: string | null }) {
-  return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-role-team-soft text-role-team">
-          <Sparkles aria-hidden className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="font-heading text-[15px] font-semibold text-foreground">
-            {OFFER_PROGRAM_NAME}
-          </p>
-          <p className="truncate text-[13px] text-muted-foreground">
-            Put your reference code in the payment remarks.
-          </p>
-        </div>
-      </div>
-      {code ? (
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Your code
-          </span>
-          <CodeChip code={code} />
-        </div>
-      ) : null}
-    </section>
   );
 }

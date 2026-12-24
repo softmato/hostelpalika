@@ -1,3 +1,4 @@
+import { PAY_ONLINE_ONLY } from "@hostel/constants/payment-ways";
 import { Glyph, type GlyphName } from "@/components/ui/glyph";
 import { takeSharedPayment } from "@/lib/shared-payment";
 import { Image } from "expo-image";
@@ -23,7 +24,7 @@ import { Screen } from "@/components/ui/screen";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FailureState } from "@/components/ui/states";
+import { EmptyState, FailureState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { WalletMark } from "@/components/ui/wallet-mark";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -898,6 +899,20 @@ export default function SubmitClaimScreen() {
           message={instructions.error ?? "This invoice could not be loaded."}
           onRetry={instructions.reload}
           title="Failed to load"
+        />
+      </Screen>
+    );
+  }
+
+  // A receipt shared from the bank app lands here too, so the screen answers instead of a refused form.
+  if (!outcome && data.methods.some((method) => method.kind === "GATEWAY")) {
+    return (
+      <Screen header={bareHeader}>
+        <EmptyState
+          action={<Button label="Pay now" onPress={() => router.replace(`/invoice/${id}/pay`)} />}
+          description={PAY_ONLINE_ONLY}
+          icon="card"
+          title="No proof needed"
         />
       </Screen>
     );

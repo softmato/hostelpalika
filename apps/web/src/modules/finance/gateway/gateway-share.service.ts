@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 
 import type { ApiPrincipal } from "@/lib/api-auth";
+import { type HostelPhoto, resolveHostelPhotos } from "@/lib/hostel-photos";
 import { Role } from "@/lib/roles";
 import { inTransaction } from "@/lib/transaction";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
@@ -36,9 +37,9 @@ type ProfileRow = { gateways?: GatewayConfig[]; hostelId: Types.ObjectId };
 
 export type GatewaySharingView = {
   /** Whose Fonepay this branch uses, or null when it has its own (or none). */
-  from: { id: string; name: string } | null;
+  from: { coverUrl: string | null; id: string; name: string } | null;
   /** The owner's other branches whose own Fonepay is taking payments. */
-  sources: { id: string; merchantCode: string | null; name: string; usedBy: string[] }[];
+  sources: { coverUrl: string | null; id: string; merchantCode: string | null; name: string; usedBy: string[] }[];
   /** Branches using this one's. */
   usedBy: string[];
 };
@@ -75,7 +76,7 @@ export async function sharingBranches(source: HostelId): Promise<Types.ObjectId[
  */
 export async function assertReachesSharingBranches(source: HostelId, principal: ApiPrincipal): Promise<void> {
   const reach = shareReach(principal);
-  const live = await branchNames(await sharingBranches(source));
+  const live = await branchFaces(await sharingBranches(source));
 
   if ([...live.keys()].some((id) => !reach.includes(id))) {
     throw new FinanceServiceError(
@@ -85,16 +86,30 @@ export async function assertReachesSharingBranches(source: HostelId, principal: 
   }
 }
 
-/** What each hostel is called next to its siblings; deleted ones are left out. */
-async function branchNames(ids: HostelId[]): Promise<Map<string, string>> {
+/** What each hostel is called next to its siblings, and its first exterior photo; deleted ones are left out. */
+async function branchFaces(ids: HostelId[]): Promise<Map<string, { coverUrl: string | null; name: string }>> {
   if (ids.length === 0) return new Map();
 
   const rows = await HostelModel.find({ _id: { $in: ids }, isDeleted: { $ne: true } })
-    .select("branchLabel name parentHostelId")
-    .lean<Array<{ _id: Types.ObjectId; branchLabel?: string; name: string; parentHostelId?: Types.ObjectId | null }>>();
+    .select("branchLabel name parentHostelId photos")
+    .lean<
+      Array<{
+        _id: Types.ObjectId;
+        branchLabel?: string;
+        name: string;
+        parentHostelId?: Types.ObjectId | null;
+        photos?: HostelPhoto[];
+      }>
+    >();
 
   return new Map(
-    rows.map((row) => [String(row._id), row.parentHostelId ? row.branchLabel || row.name : `${row.name} (main)`]),
+    rows.map((row) => [
+      String(row._id),
+      {
+        coverUrl: resolveHostelPhotos(row.photos, "EXTERIOR")[0]?.url ?? null,
+        name: row.parentHostelId ? row.branchLabel || row.name : `${row.name} (main)`,
+      },
+    ]),
   );
 }
 
@@ -111,26 +126,30 @@ export async function describeSharing(
   const rows = await profiles({
     $or: [sharedWith(hostelId), { hostelId: { $in: reach.map((id) => new Types.ObjectId(id)) } }],
   });
-  const names = await branchNames([
+  const faces = await branchFaces([
     ...rows.map((row) => row.hostelId),
     ...(entry?.sharedFrom ? [entry.sharedFrom] : []),
   ]);
   const usedBy = (source: string) =>
     rows
       .filter((row) => String(findGateway(row, FONEPAY)?.sharedFrom ?? "") === source)
-      .flatMap((row) => names.get(String(row.hostelId)) ?? []);
+      .flatMap((row) => faces.get(String(row.hostelId))?.name ?? []);
 
   return {
     from: entry?.sharedFrom
-      ? { id: String(entry.sharedFrom), name: names.get(String(entry.sharedFrom)) ?? "Another branch" }
+      ? {
+          coverUrl: faces.get(String(entry.sharedFrom))?.coverUrl ?? null,
+          id: String(entry.sharedFrom),
+          name: faces.get(String(entry.sharedFrom))?.name ?? "Another branch",
+        }
       : null,
     sources: rows.flatMap((row) => {
       const id = String(row.hostelId);
       const own = findGateway(row, FONEPAY);
-      const name = names.get(id);
+      const face = faces.get(id);
 
-      return id !== here && reach.includes(id) && name && isShareable(own)
-        ? [{ id, merchantCode: own?.merchantCode ?? null, name, usedBy: usedBy(id) }]
+      return id !== here && reach.includes(id) && face && isShareable(own)
+        ? [{ coverUrl: face.coverUrl, id, merchantCode: own?.merchantCode ?? null, name: face.name, usedBy: usedBy(id) }]
         : [];
     }),
     usedBy: usedBy(here),

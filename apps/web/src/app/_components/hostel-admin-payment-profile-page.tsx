@@ -1,5 +1,6 @@
 "use client";
 
+import { PAYMENT_WAYS } from "@hostel/shared/constants/payment-ways";
 import { apiUrl } from "@/lib/api-url";
 import {
   Banknote,
@@ -602,7 +603,7 @@ export const HostelAdminPaymentProfilePageContent = memo(
           }
           description="What residents see when they open an invoice."
           icon={Banknote}
-          title="Payment setup"
+          title={PAYMENT_WAYS.manual.name}
         />
         {open || extraOpen ? null : <Message value={message} />}
 
@@ -972,7 +973,7 @@ export const HostelAdminPaymentProfilePageContent = memo(
               <div className="mt-3 flex flex-wrap gap-1.5 px-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] text-muted-foreground">
                   <Wallet aria-hidden="true" className="size-3.5" />
-                  Online checkout: Payment Gateways
+                  Online checkout: {PAYMENT_WAYS.online.name}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[12px] text-muted-foreground">
                   <HandCoins aria-hidden="true" className="size-3.5" />

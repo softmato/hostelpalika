@@ -79,7 +79,8 @@ vi.mock("@hostel/db/models/InvoiceBalance", () => ({
 }));
 
 /** Read by the claim path's payee check — see `evidence-payee.ts`. */
-vi.mock("@hostel/db/models/HostelPaymentProfile", () => ({
+vi.mock("@hostel/db/models/HostelPaymentProfile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hostel/db/models/HostelPaymentProfile")>()),
   HostelPaymentProfileModel: { findOne: mocks.profileFindOne },
 }));
 
@@ -311,6 +312,19 @@ describe("submitting a claim", () => {
     await expect(
       submitClaim(invoiceId.toString(), claimInput, principal),
     ).rejects.toMatchObject({ errorCode: "ASSET_UPLOAD_INCOMPLETE" });
+  });
+
+  it("refuses proof while the hostel is paid online", async () => {
+    mocks.profileFindOne.mockReturnValue(
+      chain({
+        gateways: [{ accountKind: "MERCHANT", enabledAt: new Date(), merchantCode: "RUPA001", mode: "LIVE", provider: "FONEPAY" }],
+      }),
+    );
+
+    await expect(
+      submitClaim(invoiceId.toString(), claimInput, principal),
+    ).rejects.toMatchObject({ errorCode: "PAY_ONLINE_ONLY" });
+    expect(mocks.appendEvent).not.toHaveBeenCalled();
   });
 
   it("refuses a screenshot already used in this hostel", async () => {

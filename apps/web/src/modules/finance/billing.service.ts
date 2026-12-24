@@ -849,7 +849,7 @@ export async function voidInvoice(
  * on it, and its status is derived afresh. Refused when the month has a newer
  * live bill, or a released khata line went onto another bill since — restoring
  * then would charge the same thing twice. The route has already checked the
- * owner's password.
+ * owner's app lock PIN.
  */
 export async function restoreInvoice(
   invoiceId: string,

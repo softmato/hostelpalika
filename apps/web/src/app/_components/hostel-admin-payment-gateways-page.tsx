@@ -1,6 +1,7 @@
 "use client";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
+import { PAYMENT_WAYS } from "@hostel/shared/constants/payment-ways";
 import type { FonepaySharing } from "@hostel/shared/utils/fonepay-setup";
 
 import { AlertTriangle, KeyRound, Pencil, ShieldCheck, Trash2, Zap } from "@/components/icons";
@@ -441,7 +442,7 @@ export const HostelAdminPaymentGatewaysPageContent = memo(
         <PageHeader
           description="Residents pay rent online, straight into your bank account."
           icon={Zap}
-          title="Online checkout"
+          title={PAYMENT_WAYS.online.name}
         />
 
         <Message value={message} />

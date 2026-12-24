@@ -1,3 +1,4 @@
+import { PAYMENT_WAYS } from "@hostel/constants/payment-ways";
 import { router } from "expo-router";
 import { View } from "react-native";
 
@@ -252,7 +253,7 @@ export default function ManageFinanceScreen() {
                     ? `${profile.displayName || "Not named yet"} · residents can pay`
                     : "Not set up — residents can't pay yet"
               }
-              title="Payment setup"
+              title={PAYMENT_WAYS.manual.name}
             />
             <RowDivider inset />
             <ListRow
@@ -287,7 +288,7 @@ export default function ManageFinanceScreen() {
         </View>
 
         <View>
-          <SectionHeader title="Online payment" />
+          <SectionHeader title={PAYMENT_WAYS.online.name} />
           <Card padding="px-4 py-1">
             {SHOWN_GATEWAYS.map((provider, index) => {
               const entry = gateways?.find((config) => config.provider === provider);

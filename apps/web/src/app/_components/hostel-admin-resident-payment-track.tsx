@@ -7,6 +7,7 @@ import { CalendarDays, ReceiptText } from "@/components/icons";
 import { type FormEvent, memo, useCallback, useState } from "react";
 
 import { currency, LoadingRows } from "@/app/_components/shared-ui";
+import { PinStep } from "@/components/pin-boxes";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -247,12 +248,12 @@ const LOCKED = new Set(["CREDIT", "FINE", "KHATA"]);
 const DEPOSIT_LINE = "Security deposit";
 
 /**
- * Edit a joining bill — admission fee, form fee, deposit (owner, 2026-12-16).
- * A month's rent is never edited here: it follows the resident's rate. A deposit
- * collected before HostelPalika comes off the bill but stays on the resident
- * as collected, so the record still says what the hostel holds. The server
- * voids the bill and issues the edited one under a new reference; the finance
- * log keeps who, when and why (`POST /finance/invoices/:id/amend`).
+ * Edit a bill: joining charges (admission fee, form fee, deposit) or a month, with
+ * the app lock PIN. A deposit collected before HostelPalika comes off the bill but
+ * stays on the resident as collected, so the record still says what the hostel
+ * holds. A bill with money on it is changed where it stands, never below what is
+ * paid; an unpaid one is voided and issued again under a new reference. The
+ * finance log keeps who, when and why (`POST /finance/invoices/:id/amend`).
  */
 export function useEditBill(onChanged: () => void) {
   const [bill, setBill] = useState<LedgerBill | null>(null);
@@ -260,8 +261,9 @@ export function useEditBill(onChanged: () => void) {
   const [collected, setCollected] = useState(false);
   const [reason, setReason] = useState("");
   const [fromDay, setFromDay] = useState(1);
-  const [saving, setSaving] = useState(false);
+  const [asksPin, setAsksPin] = useState(false);
   const lines = bill?.lines ?? [];
+  const paid = bill?.paidAmount ?? 0;
   // A month's rent can start part-way through: "billed from day 10" prorates the first editable line.
   const [bsYear, bsMonth] = (bill?.period ?? "").split("-").map(Number);
   const monthDays = bill?.period && bsYear && bsMonth ? bsDaysInMonth(bsYear, bsMonth) : 0;
@@ -272,12 +274,14 @@ export function useEditBill(onChanged: () => void) {
   const next = typed.map((value, index) => (collected && index === deposit ? 0 : value));
   const total = next.reduce((sum, value) => sum + value, 0);
   const changed = collected || next.some((value, index) => value !== lines[index]?.amount);
+  const ready = changed && total >= paid && reason.trim().length >= 3;
 
   const editBill = useCallback((target: LedgerBill) => {
     setAmounts((target.lines ?? []).map((line) => String(line.amount)));
     setCollected(false);
     setReason("");
     setFromDay(1);
+    setAsksPin(false);
     setBill(target);
   }, []);
 
@@ -288,39 +292,42 @@ export function useEditBill(onChanged: () => void) {
     setAmounts((current) => current.map((value, at) => (at === rentAt ? String(prorated) : value)));
   }
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!bill?.invoiceId || !changed || reason.trim().length < 3 || saving) return;
+  async function save(pin: string) {
+    if (!bill?.invoiceId) return;
 
-    setSaving(true);
-
-    try {
-      await browserApi(`/api/v1/hostel-admin/finance/invoices/${bill.invoiceId}/amend`, {
-        body: JSON.stringify({
-          amounts: next,
-          ...(collected ? { depositCollected: typed[deposit] } : {}),
-          reason: reason.trim(),
-        }),
-        method: "POST",
-      });
-      toast.success(total > 0 ? `Bill is now ${currency(total)}.` : "Nothing left to pay on this bill.");
-      setBill(null);
-      onChanged();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not edit the bill.");
-    } finally {
-      setSaving(false);
-    }
+    await browserApi(`/api/v1/hostel-admin/finance/invoices/${bill.invoiceId}/amend`, {
+      body: JSON.stringify({
+        amounts: next,
+        ...(collected ? { depositCollected: typed[deposit] } : {}),
+        pin,
+        reason: reason.trim(),
+      }),
+      method: "POST",
+    });
+    toast.success(total > paid ? `Bill is now ${currency(total)}.` : "Nothing left to pay on this bill.");
+    setBill(null);
+    onChanged();
   }
 
   const editDialog = (
     <Dialog onOpenChange={(open) => (open ? undefined : setBill(null))} open={bill !== null}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Edit bill</DialogTitle>
-          <DialogDescription>{bill ? `${billTitle(bill, monthLabel)} · ${currency(bill.dueAmount)}` : ""}</DialogDescription>
+          <DialogTitle>{asksPin ? "Enter your PIN" : "Edit bill"}</DialogTitle>
+          <DialogDescription>
+            {bill
+              ? `${billTitle(bill, monthLabel)} · ${currency(bill.dueAmount)}${asksPin ? ` to ${currency(total)}` : ""}`
+              : ""}
+          </DialogDescription>
         </DialogHeader>
-        <form className="grid gap-3" onSubmit={save}>
+        {asksPin ? <PinStep onBack={() => setAsksPin(false)} onPin={save} /> : (
+        <form
+          className="grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (ready) setAsksPin(true);
+          }}
+        >
           {rentAt >= 0 && monthDays > 0 ? (
             <label className="grid gap-1 text-sm font-semibold text-foreground">
               Billed from
@@ -374,21 +381,28 @@ export function useEditBill(onChanged: () => void) {
             />
           </label>
           <p aria-live="polite" className="text-xs text-muted-foreground">
-            {!changed
-              ? "Change an amount, or mark the deposit as collected."
-              : total > 0
-                ? `The bill becomes ${currency(total)} under a new reference. The old one stays in the records.`
-                : "Nothing is left to pay: the bill is closed. It stays in the records."}
+            {total < paid
+              ? `${currency(paid)} is already paid, so the bill cannot be less than that.`
+              : !changed
+                ? deposit >= 0
+                  ? "Change an amount, or mark the deposit as collected."
+                  : "Change an amount."
+                : paid > 0
+                  ? `The bill becomes ${currency(total)}. ${currency(paid)} is paid, ${currency(total - paid)} left.`
+                  : total > 0
+                    ? `The bill becomes ${currency(total)} under a new reference. The old one stays in the records.`
+                    : "Nothing is left to pay: the bill is closed. It stays in the records."}
           </p>
           <DialogFooter>
             <Button onClick={() => setBill(null)} type="button" variant="outline">
               Cancel
             </Button>
-            <Button disabled={!changed || reason.trim().length < 3 || saving} type="submit">
-              {saving ? "Saving…" : "Save"}
+            <Button disabled={!ready} type="submit">
+              Next
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -403,44 +417,45 @@ const VOID_REASONS = ["Billed by mistake", "Billed twice", "Wrong amount", "Left
 export function useVoidBill(onChanged: () => void) {
   const [asking, setAsking] = useState<{ amount: number; invoiceId: string; title: string } | null>(null);
   const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [asksPin, setAsksPin] = useState(false);
   const valid = reason.trim().length >= 3;
 
   const voidBill = useCallback((bill: LedgerBill) => {
     if (!bill.invoiceId) return;
     setReason("");
+    setAsksPin(false);
     setAsking({ amount: bill.dueAmount, invoiceId: bill.invoiceId, title: billTitle(bill, monthLabel) });
   }, []);
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!asking || !valid || saving) return;
-    setSaving(true);
-    try {
-      await browserApi(`/api/v1/hostel-admin/finance/invoices/${asking.invoiceId}/void`, {
-        body: JSON.stringify({ reason: reason.trim() }),
-        method: "POST",
-      });
-      toast.success({ description: "Undo it from Voided & waived.", title: "Bill voided" });
-      setAsking(null);
-      onChanged();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not void the bill.");
-    } finally {
-      setSaving(false);
-    }
+  async function save(pin: string) {
+    if (!asking) return;
+
+    await browserApi(`/api/v1/hostel-admin/finance/invoices/${asking.invoiceId}/void`, {
+      body: JSON.stringify({ pin, reason: reason.trim() }),
+      method: "POST",
+    });
+    toast.success({ description: "Undo it from Voided & waived.", title: "Bill voided" });
+    setAsking(null);
+    onChanged();
   }
 
   const voidDialog = (
     <Dialog onOpenChange={(open) => (open ? undefined : setAsking(null))} open={asking !== null}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Void this bill?</DialogTitle>
+          <DialogTitle>{asksPin ? "Enter your PIN" : "Void this bill?"}</DialogTitle>
           <DialogDescription>
             {asking?.title} · {currency(asking?.amount ?? 0)}
           </DialogDescription>
         </DialogHeader>
-        <form className="grid gap-3" onSubmit={save}>
+        {asksPin ? <PinStep onBack={() => setAsksPin(false)} onPin={save} /> : (
+        <form
+          className="grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (valid) setAsksPin(true);
+          }}
+        >
           <div className="flex flex-wrap gap-1.5">
             {VOID_REASONS.map((option) => (
               <button
@@ -467,11 +482,12 @@ export function useVoidBill(onChanged: () => void) {
             <Button onClick={() => setAsking(null)} type="button" variant="outline">
               Cancel
             </Button>
-            <Button disabled={!valid || saving} type="submit" variant="destructive">
-              {saving ? "Voiding…" : "Void bill"}
+            <Button disabled={!valid} type="submit" variant="destructive">
+              Void bill
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -625,16 +641,17 @@ function BillRow({
                 Receipt{month.payments.length > 1 ? ` · ${currency(payment.amount)}` : ""}
               </Button>
             ))}
-          {/* Only while nothing is paid on it. A month's rent can be cut to the days stayed (Poush 10 to 30). */}
+          {/* While something is still owed: joining charges, or a month cut to the days stayed (Poush 10 to 30). */}
+          {outstanding > 0 && month.lines?.length ? (
+            <Button className="h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
+              Edit bill
+            </Button>
+          ) : null}
+          {/* Only while nothing is paid on it: the server refuses the rest. */}
           {month.paidAmount === 0 && month.payments.length === 0 ? (
-            <>
-              <Button className="h-7 px-2.5 text-xs" onClick={() => onEditBill(month)} size="sm" type="button" variant="outline">
-                Edit bill
-              </Button>
-              <Button className="h-7 px-2.5 text-xs text-destructive" onClick={() => onVoidBill(month)} size="sm" type="button" variant="ghost">
-                Void
-              </Button>
-            </>
+            <Button className="h-7 px-2.5 text-xs text-destructive" onClick={() => onVoidBill(month)} size="sm" type="button" variant="ghost">
+              Void
+            </Button>
           ) : null}
         </div>
       ) : null}

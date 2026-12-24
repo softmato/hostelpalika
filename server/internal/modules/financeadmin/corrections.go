@@ -13,7 +13,6 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
 	"github.com/softmato/hostelpalika/server/internal/modules/opsscope"
-	platauth "github.com/softmato/hostelpalika/server/internal/platform/auth"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
@@ -23,7 +22,7 @@ import (
 )
 
 // The undo list: bills voided and fines waived, and the two owner-only undos, each
-// behind the owner's password. TS: corrections.service.ts and the two routes.
+// behind the owner's PIN. TS: corrections.service.ts and the two routes.
 func (h *Handler) registerCorrections(v1 *gin.RouterGroup) {
 	v1.GET("/hostel-admin/finance/corrections", h.corrections)
 	v1.POST("/hostel-admin/finance/invoices/:id/restore", h.restoreInvoice)
@@ -199,31 +198,9 @@ func (h *Handler) listCorrections(ctx context.Context, hostel bson.ObjectID) (or
 	return ordered.Map{{Key: "voided", Value: outVoided}, {Key: "waived", Value: outWaived}}, nil
 }
 
-// confirmPassword: the owner types their password again before an undo that puts
-// money back on a resident's bill. A Google-only account has none, and is told so.
-func (h *Handler) confirmPassword(ctx context.Context, p *authz.Principal, password string) error {
-	id, err := httpx.OID(p.UserID, "user id")
-	if err != nil {
-		return err
-	}
-	var u struct {
-		Hash string `bson:"passwordHash"`
-	}
-	err = h.DB.Collection("users").FindOne(ctx, bson.D{{Key: "_id", Value: id}}, options.FindOne().SetProjection(bson.D{{Key: "passwordHash", Value: 1}})).Decode(&u)
-	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return err
-	}
-	if u.Hash == "" {
-		return finance.Err("PASSWORD_NOT_SET", "Your account signs in without a password. Set one in Profile first.")
-	}
-	if !platauth.VerifyPassword(password, u.Hash) {
-		return finance.Err("PASSWORD_INCORRECT", "That password is not right.")
-	}
-	return nil
-}
-
-// ownerWithPassword is the guard both undos share: the owner, and their password.
-func (h *Handler) ownerWithPassword(c *gin.Context) (*authz.Principal, bool) {
+// ownerWithPin is the guard both undos share: the owner, and their app lock PIN, since
+// an undo puts money back on a resident's bill.
+func (h *Handler) ownerWithPin(c *gin.Context) (*authz.Principal, bool) {
 	p, err := h.Guards.RequireHostelAdmin(c)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -235,12 +212,12 @@ func (h *Handler) ownerWithPassword(c *gin.Context) (*authz.Principal, bool) {
 		return nil, false
 	}
 	f := valid.NewForm(body)
-	password, _ := f.Str("password", valid.S{Min: 1, MinMsg: "Type your password.", Max: 256})
+	pin, _ := f.Str("pin", pinField)
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
 		return nil, false
 	}
-	if err := h.confirmPassword(c, p, password); err != nil {
+	if err := h.checkPin(c, p, pin); err != nil {
 		httpx.Fail(c, err)
 		return nil, false
 	}
@@ -248,7 +225,7 @@ func (h *Handler) ownerWithPassword(c *gin.Context) (*authz.Principal, bool) {
 }
 
 func (h *Handler) restoreInvoice(c *gin.Context) {
-	p, ok := h.ownerWithPassword(c)
+	p, ok := h.ownerWithPin(c)
 	if !ok {
 		return
 	}
@@ -263,7 +240,7 @@ func (h *Handler) restoreInvoice(c *gin.Context) {
 // restoreFine undoes waiveFine: the bill is fined again as if never waived, brought up
 // to today when the hostel's fine is on, and keeps growing from here.
 func (h *Handler) restoreFine(c *gin.Context) {
-	p, ok := h.ownerWithPassword(c)
+	p, ok := h.ownerWithPin(c)
 	if !ok {
 		return
 	}
