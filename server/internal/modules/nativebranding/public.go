@@ -23,6 +23,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/storage"
 )
 
@@ -103,6 +104,8 @@ type publicBrand struct {
 	ShortName    string  `json:"shortName"`
 	SupportEmail *string `json:"supportEmail"`
 	SupportPhone *string `json:"supportPhone"`
+	// Said only when it is false: their package has no phone web app, so nothing offers one.
+	WebApp *bool `json:"webApp,omitempty"`
 }
 
 type androidApp struct {
@@ -175,6 +178,12 @@ func publicOf(row *nativebrand.Row) *publicBrand {
 		LogoURL: orNull(b.LogoURL), Name: b.Name, ShortName: b.ShortName, SupportEmail: orNull(b.SupportEmail), SupportPhone: orNull(b.SupportPhone)}
 	if b.ShortName == "" {
 		out.ShortName = b.Name
+	}
+	if !row.Has(plans.NativeAndroid) {
+		out.AndroidURL = nil
+	}
+	if !row.Has(plans.NativeWebApp) {
+		out.WebApp = new(bool)
 	}
 	if row.Opens() { // their app moves to the address it reads here
 		out.Host = &row.Web.Host

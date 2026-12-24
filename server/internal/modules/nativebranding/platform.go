@@ -75,6 +75,7 @@ type view struct {
 	OffAt      *string           `json:"offAt"` // our manual switch
 	OffReason  string            `json:"offReason"`
 	OffSince   *string           `json:"offSince"` // off, or will be, for whatever reason
+	Parts      []string          `json:"parts"`    // of its package, beside the web portal
 	Price      plans.NativePrice `json:"price"`
 	Release    *release          `json:"release"` // what the Release button last did for their app
 	Slug       string            `json:"slug"`
@@ -108,7 +109,7 @@ func (r *record) view(hostel hostelRef, now time.Time) view {
 	return view{Agreement: viewSigned(r), OldCopy: oldCopy(r), Android: app{append([]string{}, r.Android.Certificates...), orNull(r.Android.Package), orNull(r.Android.StoreURL)},
 		Brand:     look{Color: r.Brand.Color, IconAssetID: hexOf(r.Brand.IconAssetID), IconURL: orNull(r.Brand.IconURL), LogoAssetID: hexOf(r.Brand.LogoAssetID), LogoURL: orNull(r.Brand.LogoURL), Name: r.Brand.Name, ShortName: r.Brand.ShortName, SupportEmail: r.Brand.SupportEmail, SupportPhone: r.Brand.SupportPhone},
 		CreatedAt: httpx.ISO(r.CreatedAt), Cycle: r.Period.Cycle, End: iso(r.Period.End), EndedAt: iso(s.EndedAt), GraceUntil: iso(s.GraceUntil), Host: orNull(r.Web.Host), Hostel: hostel, Mail: viewMail(r.Mail),
-		OffAt: iso(r.OffAt), OffReason: r.OffReason, OffSince: iso(s.OffSince), Price: r.Price, Slug: r.Slug, Start: iso(r.Period.Start), State: s.State}
+		OffAt: iso(r.OffAt), OffReason: r.OffReason, OffSince: iso(s.OffSince), Parts: slices.DeleteFunc(slices.Clone(plans.NativeParts), func(x string) bool { return !r.Has(x) }), Price: r.Price, Slug: r.Slug, Start: iso(r.Period.Start), State: s.State}
 }
 
 func (h *Handler) views(c *gin.Context, rows []record) ([]view, error) {
@@ -218,8 +219,8 @@ func (h *Handler) get(c *gin.Context) {
 // slugRe is the model's match: the name also ends the app id, com.softmato.<slug>.
 var slugRe = regexp.MustCompile(`^[a-z][a-z0-9]{2,30}$`)
 
-// create starts a client: its main hostel, a slug that never changes, and today's prices,
-// which stay theirs when the list changes.
+// create starts a client: its main hostel, a slug that never changes, its package, and what
+// that costs today, which stays theirs when the list changes.
 func (h *Handler) create(c *gin.Context) {
 	body, err := valid.Body(c)
 	if err != nil {
@@ -231,6 +232,10 @@ func (h *Handler) create(c *gin.Context) {
 	slug, _ := f.Str("slug", valid.S{Trim: true, Lower: true, Re: slugRe, ReMsg: "Use 3 to 31 small letters and numbers, starting with a letter."})
 	if slug == "hostelpalika" {
 		f.Is.Add("slug", "This name is our own app's.")
+	}
+	parts, chosen := partsOf(f)
+	if !chosen {
+		parts = plans.NativeParts
 	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
@@ -254,14 +259,14 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	price, err := h.Billing.NativePrice(c)
+	list, err := h.Billing.NativeList(c)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := h.now()
-	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "price", Value: price},
+	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "price", Value: list.Package(parts)},
 		{Key: "android", Value: bson.D{{Key: "package", Value: "com.softmato." + slug}}}, {Key: "ios", Value: bson.D{{Key: "bundleId", Value: "com.softmato." + slug}}},
 		{Key: "testers", Value: bson.A{}}, {Key: "checklist", Value: bson.A{}},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
@@ -276,6 +281,16 @@ func (h *Handler) create(c *gin.Context) {
 		return
 	}
 	h.answer(c, main, "Native Branding started")
+}
+
+// partsOf reads the parts of a package, when they were sent.
+func partsOf(f *valid.Form) ([]string, bool) {
+	list, sent := f.Array("parts", true, false)
+	parts, ok := plans.NativePartsFrom(list)
+	if !ok {
+		f.Is.Add("parts", "Not a part of a package.")
+	}
+	return parts, sent
 }
 
 // certRe is the model's match for a certificate's SHA-256, as Google writes it.
@@ -372,8 +387,19 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 	}
 	found := true
 	if len(set) > 0 {
-		// The signed agreement names the prices: other prices need another signature. The signed copy stays.
-		other := pricesOtherThan(set)
+		// Taken out of the package while it is connected, their domain would go on sending unpaid.
+		if at := slices.IndexFunc(set, func(e bson.E) bool { return e.Key == "parts" }); at >= 0 && !slices.Contains(set[at].Value.([]string), plans.NativeMail) {
+			n, err := h.DB.Collection(nativebrand.Collection).CountDocuments(c, bson.D{{Key: "hostelId", Value: id}, {Key: "mail.domain", Value: bson.D{{Key: "$type", Value: "string"}}}})
+			if err == nil && n > 0 {
+				err = errMailStillThere
+			}
+			if err != nil {
+				httpx.Fail(c, err)
+				return
+			}
+		}
+		// The signed agreement names the package and its prices: others need another signature. The signed copy stays.
+		other := termsOtherThan(set)
 		if len(other) > 0 {
 			if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: id}, {Key: "$or", Value: other}}, bson.D{{Key: "$set", Value: bson.D{{Key: "agreement.signedAt", Value: nil}}}}); err != nil {
 				httpx.Fail(c, err)
@@ -399,10 +425,17 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 	h.answer(c, id, "Brand saved")
 }
 
-// pricesOtherThan matches a brand whose price is about to change.
-func pricesOtherThan(set bson.D) bson.A {
+// termsOtherThan matches a brand whose package or price is about to change.
+func termsOtherThan(set bson.D) bson.A {
 	out := bson.A{}
 	for _, e := range set {
+		if e.Key == "parts" {
+			same := bson.A{e.Value}
+			if len(e.Value.([]string)) == len(plans.NativeParts) {
+				same = append(same, nil) // none written there is all of them
+			}
+			out = append(out, bson.D{{Key: e.Key, Value: bson.D{{Key: "$nin", Value: same}}}})
+		}
 		if strings.HasPrefix(e.Key, "price.") {
 			out = append(out, bson.D{{Key: e.Key, Value: bson.D{{Key: "$ne", Value: e.Value}}}})
 		}
@@ -410,9 +443,12 @@ func pricesOtherThan(set bson.D) bson.A {
 	return out
 }
 
-// oursOnly is what only we change: the prices, the app and the steps ticked by hand.
+// oursOnly is what only we change: the package, the prices, the app and the steps ticked by hand.
 func (h *Handler) oursOnly(f *valid.Form, to *bson.D, named *bson.A) {
 	set, fields := *to, *named
+	if parts, ok := partsOf(f); ok {
+		set, fields = append(set, bson.E{Key: "parts", Value: parts}), append(fields, "parts")
+	}
 	for _, x := range []struct {
 		key string
 		min float64
@@ -607,14 +643,15 @@ func (h *Handler) bill(c *gin.Context) {
 	}{billing.NativeBillView(inv)}, "Bill ready")
 }
 
-// goLive starts the first period today. `free` names its length when nothing is charged.
+// goLive starts the first period today. `free` names its length when nothing is charged. Mail
+// from us needs no domain of theirs. TS: nativeCanGoLive, for the button.
 func (h *Handler) goLive(c *gin.Context) {
 	row, ok := h.brandOf(c)
 	if !ok {
 		return
 	}
 	id := row.HostelID
-	if row.Mail.Status != "ACTIVE" {
+	if row.Has(plans.NativeMail) && row.Mail.Status != "ACTIVE" {
 		httpx.Fail(c, errMailNotReady)
 		return
 	}

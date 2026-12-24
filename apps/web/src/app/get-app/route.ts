@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
  * - Anything else (a laptop that opened the link): the Play listing.
  *
  * On a client's own address (docs/NATIVE_BRANDING.md §6) all three are the client's: their Play
- * app, or their web app until they have one, and their portal on a laptop.
+ * app, or their web app until they have one, and their portal on a laptop. What their package
+ * does not have is their portal too.
  *
  * A redirect rather than a page, so the stored URLs can change without any
  * printed QR going stale.
@@ -26,7 +27,8 @@ export async function GET(request: NextRequest) {
   const android = /Android/i.test(agent);
   const client = await requestBrand();
 
-  if (/iPhone|iPad|iPod/i.test(agent) || (client && android && !client.brand?.androidUrl)) {
+  const webApp = client?.brand?.webApp !== false;
+  if (webApp && (/iPhone|iPad|iPod/i.test(agent) || (client && android && !client.brand?.androidUrl))) {
     return NextResponse.redirect(new URL("/app?install", await originHere()));
   }
 

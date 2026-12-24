@@ -2,6 +2,7 @@ package nativebranding
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -70,6 +71,7 @@ type ownerBrand struct {
 	Look       look                 `json:"look"`
 	Mail       mailView             `json:"mail"`
 	OffSince   *string              `json:"offSince"`
+	Parts      []string             `json:"parts"`  // of its package, beside the web portal
 	Paused     bool                 `json:"paused"` // switched off by us: paying does not bring it back
 	Start      *string              `json:"start"`
 	State      nativebrand.State    `json:"state"`
@@ -95,7 +97,9 @@ func (h *Handler) mineOwned(c *gin.Context) {
 		out.Price = r.Price
 		out.Brand, err = h.ownerView(c, &r)
 	case mongo.ErrNoDocuments:
-		out.Price, err = h.Billing.NativePrice(c)
+		var list plans.NativeList
+		list, err = h.Billing.NativeList(c)
+		out.Price = list.NativePrice
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -116,7 +120,7 @@ func (h *Handler) ownerView(c *gin.Context, r *record) (*ownerBrand, error) {
 	now := h.Now()
 	v := r.view(hostelRef{}, now)
 	out := &ownerBrand{Agreement: viewSigned(r), App: ownerApp{StoreURL: v.Android.StoreURL}, Bills: money.Open, Cycle: v.Cycle, End: v.End, GraceUntil: v.GraceUntil, Host: v.Host, Look: v.Brand,
-		Mail: v.Mail, OffSince: v.OffSince, Paused: r.OffAt != nil, Start: v.Start, State: v.State}
+		Mail: v.Mail, OffSince: v.OffSince, Parts: v.Parts, Paused: r.OffAt != nil, Start: v.Start, State: v.State}
 	if rel := releases[r.Slug]; rel != nil {
 		out.App.Version, out.App.UpdatedAt = rel.Number, rel.At
 	}
@@ -138,14 +142,15 @@ type step struct {
 // handSteps are the ones ticked by hand, kept in `checklist`.
 var handSteps = []string{"playAccount", "approved"}
 
-// steps is how far a client is from its lead to live, in the order it happens.
+// steps is how far a client is from its lead to live, in the order it happens. What its
+// package does not have is not a step.
 func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 	ticked := map[string]bool{}
 	for _, k := range r.Checklist {
 		ticked[k] = true
 	}
 	b := r.Brand
-	return []step{
+	all := []step{
 		{Key: "agreement", Done: r.Agreement.SignedAt != nil},
 		{Key: "setupHalf", Done: money.SetupPaid*2 >= r.Price.Setup},
 		{Key: "look", Done: b.Name != "" && b.ShortName != "" && b.LogoURL != "" && b.Color != "" && b.SupportEmail != "" && b.SupportPhone != ""},
@@ -160,6 +165,8 @@ func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 		{Key: "store", Done: r.Android.StoreURL != ""},
 		{Key: "live", Done: r.Stage == nativebrand.Live},
 	}
+	of := map[string]string{"mail": plans.NativeMail, "playAccount": plans.NativeAndroid, "app": plans.NativeAndroid, "store": plans.NativeAndroid}
+	return slices.DeleteFunc(all, func(s step) bool { return of[s.Key] != "" && !r.Has(of[s.Key]) })
 }
 
 type tester struct {

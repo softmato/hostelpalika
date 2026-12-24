@@ -56,13 +56,16 @@ export function GetAppDialog({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const [platform, setPlatform] = useState<Platform>("desktop");
+  const [picked, setPlatform] = useState<Platform>("desktop");
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [qr, setQr] = useState({ data: "", url: "" });
   // Always the production site: a QR scanned off a dev or preview build must
   // still land on the real one.
   const client = useClientBrand();
+  // A client's package may have the store app alone, or no app at all.
+  const offered: Platform[] = client?.webApp === false ? (client.androidUrl ? ["android"] : []) : ["desktop", "android", "ios"];
+  const platform = offered.includes(picked) ? picked : (offered[0] ?? "desktop");
   const link = `${client ? location.origin : PLATFORM_SITE_URL}${platform === "android" ? "/get-app" : "/app?install"}`;
   const appName = client?.name ?? PLATFORM_NAME;
 
@@ -103,9 +106,11 @@ export function GetAppDialog({
     );
   }, [link, platform]);
 
-  const tabs = (
+  if (!offered.length) return null;
+
+  const tabs = offered.length === 1 ? null : (
     <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="tablist">
-      {(["desktop", "android", "ios"] as const).map((option) => (
+      {offered.map((option) => (
         <button
           aria-selected={platform === option}
           className={cn(

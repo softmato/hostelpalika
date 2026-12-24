@@ -39,8 +39,8 @@ var (
 	errNativeOff = payErr(409, "NATIVE_BRANDING_OFF", "Native Branding is switched off by our team. Contact us before paying.")
 )
 
-// NativePrice is Native Branding's list price; a client's own is on its brand.
-func (s *Service) NativePrice(ctx context.Context) (plans.NativePrice, error) {
+// NativeList is Native Branding's list price; a client's own is on its brand.
+func (s *Service) NativeList(ctx context.Context) (plans.NativeList, error) {
 	c, err := s.catalog(ctx)
 	return c.Native, err
 }

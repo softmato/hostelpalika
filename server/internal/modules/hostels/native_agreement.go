@@ -47,19 +47,41 @@ func nativeIntro(p agreementParties) string {
 }
 
 // nativeTerms is plain ASCII, hashed into every signature. packages/shared/src/constants/
-// native-agreement-ne.ts is its Nepali, matched by each section's mark: change both.
-func nativeTerms(p plans.NativePrice, company string) []agreementSection {
+// native-agreement-ne.ts is its Nepali, matched line by line: change both. A line follows one
+// part of the package at most, so a package with all of them and one with none say every line.
+func nativeTerms(d *nativeDeal, company string) []agreementSection {
+	p := d.Price
+	// The first line when the package has the part, else the second.
+	either := func(part, with, without string) string {
+		if plans.HasNativePart(d.Parts, part) {
+			return with
+		}
+		return without
+	}
+	give := []string{"A name, a logo and pictures that you have the right to use."}
+	stores := []string{"An app on Google Play is not part of this agreement."}
+	if plans.HasNativePart(d.Parts, plans.NativeAndroid) {
+		give = append(give, "A Google Play developer account in your own name, with us as an admin in it. You pay Google's fee for that account.")
+		stores = []string{
+			"Google decides whether an app is accepted. We cannot promise that it will be.",
+			"If your app is refused, we fix it free of charge wherever a fix exists.",
+		}
+	}
 	setup := "There is no setup fee."
 	if p.Setup > 0 {
 		setup = "The setup fee is " + email.Rupees(p.Setup) + ", paid once: half before the work starts and the rest before your branding goes live."
 	}
 	return []agreementSection{
 		{Heading: "1. What you rent", Points: []string{
-			"Native Branding is HostelPalika's hostel portal under your own name, logo and colour: at your own web address, in your own app, and with mail from your own domain.",
+			"Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.",
+			either(plans.NativeWebApp, "Your package has the phone web app: people add your portal to their Home Screen, on Android and iPhone.", "Your package does not have the phone web app: on a phone, people open your portal in the browser."),
+			either(plans.NativeAndroid, "Your package has your own Android app on Google Play.", "Your package does not have an Android app."),
+			either(plans.NativeMail, "Your package has mail from your own domain.", "Mail goes out from HostelPalika's address, with your logo and colour in it."),
+			"You can add a part later. We agree its price first, and you sign again.",
 			"It is rented. The software, its design and its source code stay the property of " + company + ". This agreement sells you none of them.",
 			"It sits on top of your HostelPalika plan. The plan keeps its own price, dates and agreement.",
 			"One Native Branding covers all the branches of your hostel.",
-			"Every improvement we make to HostelPalika reaches your portal and your app too.",
+			"Every improvement we make to HostelPalika reaches you too.",
 		}},
 		{Heading: "2. What it costs", Points: []string{
 			setup,
@@ -71,28 +93,24 @@ func nativeTerms(p plans.NativePrice, company string) []agreementSection {
 			"The first period starts on the day we turn your branding on for everybody. Periods are counted in Bikram Sambat months.",
 			"If you pay before the end, the next period starts when the old one ends, so you lose no days.",
 			"If you do not pay by the last day, your branding stays on for 3 more days. A payment in those 3 days still counts from the old end.",
-			"After that your branding is Off. HostelPalika's own name and look come back on your address, in your app and in your mail. Nothing is lost: your residents, rooms, bills and logins stay as they are, and everybody keeps working at hostelpalika.com.",
+			"After that your branding is Off. HostelPalika's own name and look come back everywhere. Nothing is lost: your residents, rooms, bills and logins stay as they are, and everybody keeps working at hostelpalika.com.",
 			"Your branding returns when you pay. The new period then starts on the day you pay.",
-			"30 days after Off, your branding has Ended. Your app then only says that you have moved, and we take it out of the store. To start again after that, the app goes through the store's review again.",
+			either(plans.NativeAndroid, "30 days after Off, your branding has Ended. Your app then only says that you have moved, and we take it out of the store. To start again after that, the app goes through the store's review again.", "30 days after Off, your branding has Ended."),
 		}},
-		{Heading: "4. What you give us", Points: []string{
-			"A name, a logo and pictures that you have the right to use.",
-			"A Google Play developer account in your own name, with us as an admin in it. You pay Google's fee for that account.",
+		{Heading: "4. What you give us", Points: append(give,
 			"The DNS records we ask for, added where your domain is managed, and kept there.",
-			"If you take away our access to the store account, or remove those records, the service ends from that moment, and fees already paid are not returned.",
-		}},
-		{Heading: "5. The app stores", Points: []string{
-			"Google decides whether an app is accepted. We cannot promise that it will be.",
-			"If your app is refused, we fix it free of charge wherever a fix exists.",
-			"On iPhone, people add your portal to their Home Screen. An app in Apple's App Store is not part of this agreement.",
-			"The name and icon already on a person's phone cannot be changed from our side.",
-		}},
+			either(plans.NativeAndroid, "If you take away our access to the store account, or remove those records, the service ends from that moment, and fees already paid are not returned.", "If you remove those records, the service ends from that moment, and fees already paid are not returned."),
+		)},
+		{Heading: "5. The app stores", Points: append(stores,
+			"An app in Apple's App Store is not part of this agreement.",
+			"A name and icon already on a person's phone cannot be changed from our side.",
+		)},
 		{Heading: "6. Our name stays in small places", Points: []string{
-			"\"Powered by Softmato\" stays on the app's opening screen. HostelPalika is named under the login form, in About and Help, and in the last line of documents.",
+			"\"Powered by Softmato\" stays on an app's opening screen. HostelPalika is named under the login form, in About and Help, and in the last line of documents.",
 		}},
 		{Heading: "7. Your data", Points: []string{
 			"Your hostel's data belongs to your hostel. " + company + " processes it for you, only to run the service, as your HostelPalika Service Agreement says.",
-			"The privacy page of your app says the same.",
+			"Your own privacy page says the same.",
 		}},
 		{Heading: "8. Ending it", Points: []string{
 			"You can stop at any time by not renewing. We do not ask for a reason.",
@@ -117,9 +135,10 @@ type nativeSigned struct {
 }
 
 type nativeDeal struct {
-	Agreement nativeSigned      `bson:"agreement"` // SignedAt is empty again once a price changed
+	Agreement nativeSigned      `bson:"agreement"` // SignedAt is empty again once the package or a price changed
 	CreatedAt time.Time         `bson:"createdAt"`
 	HostelID  bson.ObjectID     `bson:"hostelId"`
+	Parts     []string          `bson:"parts"` // nil: every part, sold before packages
 	Price     plans.NativePrice `bson:"price"`
 }
 
@@ -151,7 +170,7 @@ func (a *Admin) NativeAgreement(c *gin.Context) {
 			httpx.Fail(c, err)
 			return
 		}
-		terms := nativeTerms(d.Price, p.Company.LegalName)
+		terms := nativeTerms(d, p.Company.LegalName)
 		hash, err := fingerprintOf(nativeIntro(p), p, terms)
 		if err != nil {
 			httpx.Fail(c, err)
@@ -194,7 +213,7 @@ func (a *Admin) nativeCopy(ctx context.Context, d *nativeDeal) ([]byte, error) {
 	return io.ReadAll(body)
 }
 
-// SignNativeAgreement: the owner's own hand only, once. A new price asks for a new one.
+// SignNativeAgreement: the owner's own hand only, once. A new package or price asks for a new one.
 func (a *Admin) SignNativeAgreement(c *gin.Context) {
 	d, ok := a.nativeDealOf(c)
 	if !ok {
@@ -232,7 +251,7 @@ func (a *Admin) SignNativeAgreement(c *gin.Context) {
 		return
 	}
 	// The words and prices they read, not the ones of this moment.
-	if now, err := fingerprintOf(nativeIntro(parties), parties, nativeTerms(d.Price, parties.Company.LegalName)); err != nil || now != read {
+	if now, err := fingerprintOf(nativeIntro(parties), parties, nativeTerms(d, parties.Company.LegalName)); err != nil || now != read {
 		if err == nil {
 			err = errNativeChanged
 		}
@@ -279,7 +298,7 @@ func (a *Admin) keepNativeSignature(c *gin.Context, d *nativeDeal, parties agree
 		return nil, "", err
 	}
 	ref := fmt.Sprintf("SMT/NB/%d/%03d", bs.CalendarDay(now).Year(), run.Sequence)
-	terms := nativeTerms(d.Price, parties.Company.LegalName)
+	terms := nativeTerms(d, parties.Company.LegalName)
 	hash, err := fingerprintOf(nativeIntro(parties), parties, terms)
 	if err != nil {
 		return nil, "", err
@@ -305,8 +324,12 @@ func (a *Admin) keepNativeSignature(c *gin.Context, d *nativeDeal, parties agree
 	if d.Agreement.AssetID != nil {
 		set = append(set, bson.E{Key: "$push", Value: bson.D{{Key: "pastAgreements", Value: bson.D{{Key: "assetId", Value: d.Agreement.AssetID}, {Key: "refCode", Value: d.Agreement.RefCode}}}}})
 	}
-	// Against the prices the text named: one changed in between is a new offer.
-	res, err := a.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: d.HostelID}, {Key: "agreement.signedAt", Value: nil}, {Key: "price.annual", Value: d.Price.Annual},
+	// Against the package and prices the text named: one changed in between is a new offer.
+	var parts any // nil matches a row that has none
+	if d.Parts != nil {
+		parts = d.Parts
+	}
+	res, err := a.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: d.HostelID}, {Key: "agreement.signedAt", Value: nil}, {Key: "parts", Value: parts}, {Key: "price.annual", Value: d.Price.Annual},
 		{Key: "price.halfYearly", Value: d.Price.HalfYearly}, {Key: "price.monthly", Value: d.Price.Monthly}, {Key: "price.setup", Value: d.Price.Setup}},
 		set)
 	if err == nil && res.ModifiedCount == 0 {

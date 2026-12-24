@@ -17,6 +17,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
 
@@ -135,6 +136,8 @@ var (
 	errMailNotReady    = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
 	errAddressNotReady = httpx.NewError(409, "ADDRESS_NOT_READY", "Their address is not working yet. Connect it first, then go live.", nil)
 	errNotSigned       = httpx.NewError(409, "AGREEMENT_NOT_SIGNED", "The owner has not signed the agreement yet.", nil)
+	errMailNotRented   = httpx.NewError(409, "MAIL_NOT_IN_PACKAGE", "This package's mail is sent from our own domain. Add their own domain to the package first.", nil)
+	errMailStillThere  = httpx.NewError(409, "MAIL_DOMAIN_CONNECTED", "Mail still leaves from their domain. Remove the mail domain first.", nil)
 	errMailChanged     = httpx.NewError(409, "MAIL_CHANGED", "The mail domain was just changed. Load this page again.", nil)
 	errNoResend        = httpx.NewError(503, "RESEND_NOT_CONNECTED", "Resend is not connected yet, so a mail domain cannot be added.", nil)
 	errResend          = httpx.NewError(502, "RESEND_FAILED", "Resend did not take this domain. Try again.", nil)
@@ -162,6 +165,8 @@ func (h *Handler) setMail(c *gin.Context) {
 	}
 	switch {
 	case domain == "":
+	case !row.Has(plans.NativeMail):
+		err = errMailNotRented
 	case !under(domain), strings.HasSuffix(domain, ".softmato.com"), h.ours(domain) && !strings.HasPrefix(domain, "mail."):
 		err = errMailDomain
 	case h.Resend == nil:

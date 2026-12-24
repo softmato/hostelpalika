@@ -13,7 +13,7 @@ import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
 import { hostelDaysBetween } from "@hostel/shared/calendar/bs";
-import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativeStatus } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePartsOf, nativeStatus } from "@hostel/shared/plans/native-brand";
 
 /**
  * Where the owner's Native Branding stands, or what one costs. Go:
@@ -35,7 +35,8 @@ export async function ownerNativeBranding(hostelId: string, now = new Date()) {
     HostelModel.findById(main).select("name").lean<{ name: string } | null>(),
     NativeBrandModel.findOne({ hostelId: main }).lean<Row | null>(),
   ]);
-  const price = row?.price ?? (await getSiteConfigSection("plans")).native ?? DEFAULT_NATIVE_PRICE;
+  const { parts: _, ...list } = (await getSiteConfigSection("plans")).native ?? DEFAULT_NATIVE_PRICE;
+  const price = row?.price ?? list;
 
   return { brand: row ? await ownerView(row, now) : null, hostelName: hostel?.name ?? "", price };
 }
@@ -70,6 +71,7 @@ async function ownerView(row: Row, now: Date) {
     },
     mail: { domain: row.mail?.domain ?? "", records: row.mail?.records ?? [], status: row.mail?.status ?? "" },
     offSince: iso(status.offSince),
+    parts: nativePartsOf(row.parts),
     /** Switched off by us: paying does not bring it back. */
     paused: Boolean(row.offAt),
     start: iso(period?.start),

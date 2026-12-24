@@ -13,6 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
@@ -28,10 +29,12 @@ type Handler struct {
 	db      *mongo.Database
 	guards  *authz.Guards
 	limiter *ratelimit.Limiter
+	// Config has the list price a sales lead's package is worked out from.
+	Config *platformconfig.Service
 }
 
 func NewHandler(db *mongo.Database, guards *authz.Guards, limiter *ratelimit.Limiter) *Handler {
-	return &Handler{db, guards, limiter}
+	return &Handler{db: db, guards: guards, limiter: limiter}
 }
 
 func (h *Handler) Register(v1 *gin.RouterGroup) {

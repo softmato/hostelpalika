@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
+	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
 )
@@ -27,7 +28,9 @@ func TestSalesLead(t *testing.T) {
 	_ = db.Drop(ctx)
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	NewHandler(db, nil, ratelimit.New(nil, 5, time.Minute)).Register(r.Group("/v1"))
+	h := NewHandler(db, nil, ratelimit.New(nil, 5, time.Minute))
+	h.Config = platformconfig.New(db)
+	h.Register(r.Group("/v1"))
 
 	ask := func(body string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
@@ -51,6 +54,16 @@ func TestSalesLead(t *testing.T) {
 	}
 	if row.Kind != "SALES" || row.Status != "NEW" || row.Message != "Native Branding for Wow Residency\n\nWe are 90 beds" || row.Contact != (contact{"Sita", "+977 9800000001"}) {
 		t.Fatalf("%+v", row)
+	}
+	// The package they put together, priced by us; a part we do not sell is refused.
+	if w := ask(`{"hostelName":"Wow","name":"Sita","phone":"9800000001","package":{"cycle":"monthly","parts":["android","free"]}}`); w.Code == http.StatusCreated {
+		t.Fatal("a part we do not sell:", w.Body)
+	}
+	if w := ask(`{"hostelName":"Wow","name":"Sita","phone":"9800000001","message":"Soon","package":{"cycle":"monthly","parts":["android"],"price":1}}`); w.Code != http.StatusCreated {
+		t.Fatal(w.Code, w.Body)
+	}
+	if n, _ := db.Collection("feedbacks").CountDocuments(ctx, bson.M{"message": "Native Branding for Wow\n\nPackage: Web portal, Android app\nPrice: setup NPR 25,000, then NPR 7,500 for 1 month\n\nSoon"}); n != 1 {
+		t.Fatal("the lead does not say the package")
 	}
 	last := 0
 	for range 6 {

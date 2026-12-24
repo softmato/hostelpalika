@@ -13,7 +13,7 @@ import { ResidentJoinLinkModel } from "@hostel/db/models/ResidentJoinLink";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { isOurHost } from "@hostel/shared/brand/our-hosts";
 import type { BillingCycle } from "@hostel/shared/plans/catalog";
-import { nativeShows, nativeStatus, type NativePrice, type NativeStage } from "@hostel/shared/plans/native-brand";
+import { hasNativePart, type NativePart, nativeShows, nativeStatus, type NativePrice, type NativeStage } from "@hostel/shared/plans/native-brand";
 
 /**
  * Native Branding as the rest of the site reads it (docs/NATIVE_BRANDING.md): whose brand
@@ -37,6 +37,8 @@ export type NativeBrandRow = {
   mail?: { domain?: string | null; status?: "ACTIVE" | "BROKEN" | "PENDING" };
   offAt?: Date | null;
   period?: { cycle?: BillingCycle | null; end?: Date | null; start?: Date | null };
+  /** Of its package, beside the web portal; none written = all of them. */
+  parts?: NativePart[] | null;
   /** What this client agreed. */
   price?: NativePrice;
   slug: string;
@@ -253,7 +255,7 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
     ...(android?.package && android.certificates?.length ? { androidApp: { certificates: android.certificates, package: android.package } } : {}),
     brand: nativeBrandShowsTo(row, readerId, now)
       ? {
-          androidUrl: row.android?.storeUrl || null,
+          androidUrl: (hasNativePart(row.parts, "android") && row.android?.storeUrl) || null,
           color: brand?.color || null,
           // Their app moves to the address it reads here.
           host: nativeBrandOpens(row) ? row.web!.host! : null,
@@ -264,6 +266,8 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
           shortName: brand?.shortName || brand?.name || "",
           supportEmail: brand?.supportEmail || null,
           supportPhone: brand?.supportPhone || null,
+          // Said only when it is false: their package has no phone web app, so nothing offers one.
+          ...(hasNativePart(row.parts, "webApp") ? {} : { webApp: false }),
         }
       : null,
     state: state === "GRACE" ? ("LIVE" as const) : state,

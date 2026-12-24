@@ -31,6 +31,9 @@ type Row struct {
 	} `bson:"period"`
 	OffAt *time.Time        `bson:"offAt"`
 	Price plans.NativePrice `bson:"price"` // what this client agreed
+	// Parts are what its package has beside the web portal (plans.NativeParts). Nil: sold
+	// before packages, so all of them.
+	Parts []string `bson:"parts"`
 	Brand struct {
 		Color        string         `bson:"color"`
 		IconAssetID  *bson.ObjectID `bson:"iconAssetId"`
@@ -58,6 +61,9 @@ type Row struct {
 	} `bson:"ios"`
 	Testers []bson.ObjectID `bson:"testers"`
 }
+
+// Has: whether this client's package has a part.
+func (r *Row) Has(part string) bool { return plans.HasNativePart(r.Parts, part) }
 
 // Mail is the domain this client's mail is sent from, and how far it is in Resend.
 type Mail struct {

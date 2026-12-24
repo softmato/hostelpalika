@@ -14,6 +14,8 @@ export type ClientBrand = {
   shortName: string;
   supportEmail: string | null;
   supportPhone: string | null;
+  /** False: their package has no phone web app, so nothing offers one. */
+  webApp?: boolean;
 };
 
 /**

@@ -174,7 +174,9 @@ async function onClientAddress(request: NextRequest, host: string) {
     return NextResponse.redirect(`${siteUrl()}${wayBack(request, host)}`);
   }
 
-  const theirs = clientFile(request);
+  // Their package has no phone web app: their portal opens in the browser instead.
+  const noWebApp = answer.brand?.webApp === false && /^\/app(\/|$)/.test(pathname);
+  const theirs = noWebApp ? undefined : clientFile(request);
   let response: NextResponse;
   if (theirs) {
     response = NextResponse.rewrite(new URL(theirs, request.url));
@@ -194,7 +196,7 @@ async function onClientAddress(request: NextRequest, host: string) {
     response = new NextResponse("User-agent: *\nDisallow:\n", { headers: { "content-type": "text/plain" } });
   } else if (pathname === "/sitemap.xml" || pathname.startsWith("/llms") || pathname === "/.well-known/apple-app-site-association") {
     response = new NextResponse(null, { status: 404 });
-  } else if (pathname.startsWith("/api/") || isClientPage(pathname) || PUBLIC_FILE.test(pathname)) {
+  } else if (!noWebApp && (pathname.startsWith("/api/") || isClientPage(pathname) || PUBLIC_FILE.test(pathname))) {
     response = await onOurAddress(request);
   } else {
     const login = request.nextUrl.clone();

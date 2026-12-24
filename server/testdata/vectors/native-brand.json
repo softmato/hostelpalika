@@ -1,5 +1,5 @@
 {
-  "note": "Written by hand from docs/NATIVE_BRANDING.md §4, not generated. Dates are Bikram Sambat, times are Nepal time. Magh 2083 has 29 days, Falgun and Chaitra 30.",
+  "note": "Written by hand from docs/NATIVE_BRANDING.md §2 and §4, not generated. Dates are Bikram Sambat, times are Nepal time. Magh 2083 has 29 days, Falgun and Chaitra 30.",
   "status": [
     { "name": "setting up", "stage": "SETUP", "end": null, "offAt": null, "now": "2083-10-01 12:00", "state": "SETUP", "graceUntil": null, "offSince": null, "endedAt": null },
     { "name": "preview", "stage": "PREVIEW", "end": null, "offAt": null, "now": "2083-10-01 12:00", "state": "PREVIEW", "graceUntil": null, "offSince": null, "endedAt": null },
@@ -26,5 +26,21 @@
     { "name": "paid after ended", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-12-05 10:00", "months": 1, "start": "2083-12-05 10:00", "newEnd": "2084-01-04 23:59:59.999" },
     { "name": "half-yearly across the new year", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-10 10:00", "months": 6, "start": "2083-10-16 00:00", "newEnd": "2084-04-15 23:59:59.999" },
     { "name": "yearly", "end": "2083-10-15 23:59:59.999", "paidAt": "2083-10-16 10:00", "months": 12, "start": "2083-10-16 00:00", "newEnd": "2084-10-15 23:59:59.999" }
+  ],
+  "list": {
+    "annual": 100000, "halfYearly": 55000, "monthly": 10000, "setup": 35000,
+    "parts": {
+      "android": { "annual": 35000, "halfYearly": 19250, "monthly": 3500, "setup": 15000 },
+      "mail": { "annual": 10000, "halfYearly": 5500, "monthly": 1000, "setup": 5000 },
+      "webApp": { "annual": 15000, "halfYearly": 8250, "monthly": 1500, "setup": 5000 }
+    }
+  },
+  "packages": [
+    { "name": "sold before packages: everything", "parts": null, "price": { "annual": 100000, "halfYearly": 55000, "monthly": 10000, "setup": 35000 } },
+    { "name": "everything", "parts": ["webApp", "android", "mail"], "price": { "annual": 100000, "halfYearly": 55000, "monthly": 10000, "setup": 35000 } },
+    { "name": "web portal only", "parts": [], "price": { "annual": 40000, "halfYearly": 22000, "monthly": 4000, "setup": 10000 }, "cycle": "monthly", "lead": "Package: Web portal\nPrice: setup NPR 10,000, then NPR 4,000 for 1 month" },
+    { "name": "phones without an app in the store", "parts": ["webApp"], "price": { "annual": 55000, "halfYearly": 30250, "monthly": 5500, "setup": 15000 }, "cycle": "halfYearly", "lead": "Package: Web portal, Phone web app\nPrice: setup NPR 15,000, then NPR 30,250 for 6 months" },
+    { "name": "both apps, mail from us", "parts": ["android", "webApp"], "price": { "annual": 90000, "halfYearly": 49500, "monthly": 9000, "setup": 30000 }, "cycle": "annual", "lead": "Package: Web portal, Phone web app, Android app\nPrice: setup NPR 30,000, then NPR 90,000 for 1 year" },
+    { "name": "own mail only", "parts": ["mail"], "price": { "annual": 50000, "halfYearly": 27500, "monthly": 5000, "setup": 15000 }, "cycle": "annual", "lead": "Package: Web portal, Mail from their own domain\nPrice: setup NPR 15,000, then NPR 50,000 for 1 year" }
   ]
 }

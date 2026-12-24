@@ -394,16 +394,18 @@ export function PortalAccount({
               {tone === "admin" && !client ? (
                 <HostelPreviewLink menu onNavigate={() => setMenuOpen(false)} />
               ) : null}
-              <button
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setGetAppOpen(true);
-                }}
-              >
-                <Smartphone className="size-4" /> Get the app
-              </button>
+              {client?.webApp === false && !client.androidUrl ? null : (
+                <button
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setGetAppOpen(true);
+                  }}
+                >
+                  <Smartphone className="size-4" /> Get the app
+                </button>
+              )}
             </div>
           ) : null}
           {/* Shown to everyone: with no profile yet, the QR modal opens the

@@ -1,6 +1,7 @@
 import { Schema, model, models } from "mongoose";
 
 import { positiveWholeRupees, wholeRupees } from "@hostel/db/models/finance-fields";
+import { NATIVE_PARTS } from "@hostel/shared/plans/native-brand";
 
 /**
  * Native Branding: a hostel renting HostelPalika under its own name, address, app and
@@ -46,6 +47,11 @@ const nativeBrandSchema = new Schema(
     slug: { lowercase: true, match: /^[a-z][a-z0-9]{2,30}$/, required: true, trim: true, type: String },
     stage: { default: "SETUP", enum: NATIVE_BRAND_STAGES, required: true, type: String },
 
+    /**
+     * What its package has beside the web portal. Left out on a client from before packages,
+     * who has them all; an empty list is the web portal alone.
+     */
+    parts: { default: undefined, type: [{ enum: NATIVE_PARTS, type: String }] },
     /** What was agreed with this client, in whole rupees. Later price changes never move it. */
     price: {
       annual: price,

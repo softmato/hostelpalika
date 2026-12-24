@@ -4,10 +4,12 @@ import { z } from "zod";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { phoneSchema } from "@/lib/validators";
+import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { FeedbackModel } from "@hostel/db/models/Feedback";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { UserModel } from "@hostel/db/models/User";
+import { DEFAULT_NATIVE_PRICE, NATIVE_PARTS, nativeLeadPackage } from "@hostel/shared/plans/native-brand";
 
 /**
  * Help & support → Send feedback, from every portal on the web and in the app.
@@ -34,17 +36,25 @@ export const salesLeadSchema = z.object({
   hostelName: z.string().trim().min(2, "Write your hostel's name.").max(120),
   message: z.string().trim().max(1000).optional(),
   name: z.string().trim().min(2, "Write your name.").max(80),
+  /** What they put together on the page. */
+  package: z
+    .object({
+      cycle: z.enum(["monthly", "halfYearly", "annual"]),
+      parts: z.array(z.enum(NATIVE_PARTS)).refine((parts) => new Set(parts).size === parts.length, "Not a part of a package."),
+    })
+    .optional(),
   phone: phoneSchema,
 });
 
-/** A hostel asking about Native Branding: a row in the inbox platform staff already read. */
+/** A hostel asking about Native Branding: a row in the inbox platform staff already read, with the price worked out here. */
 export async function createSalesLead(input: z.infer<typeof salesLeadSchema>) {
   await connectToDatabase();
+  const chosen = input.package && nativeLeadPackage((await getSiteConfigSection("plans")).native ?? DEFAULT_NATIVE_PRICE, input.package.parts, input.package.cycle);
 
   await FeedbackModel.create({
     contact: { name: input.name, phone: input.phone },
     kind: "SALES",
-    message: [`Native Branding for ${input.hostelName}`, input.message].filter(Boolean).join("\n\n"),
+    message: [`Native Branding for ${input.hostelName}`, chosen, input.message].filter(Boolean).join("\n\n"),
     page: "/native-branding",
     platform: "WEB",
     role: "PUBLIC",

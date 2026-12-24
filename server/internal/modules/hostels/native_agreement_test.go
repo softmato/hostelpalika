@@ -14,7 +14,11 @@ import (
 // here, then the Nepali.
 func TestNativeTermsMatchTheKeptText(t *testing.T) {
 	const kept = "../../../../packages/shared/src/constants/native-agreement.en.json"
-	got := nativeTerms(plans.NativePrice{Annual: 100000, HalfYearly: 55000, Monthly: 10000, Setup: 35000}, "Softmato Technology Private Limited")
+	// Every part, and none: between them, every line there is.
+	got := map[string][]agreementSection{}
+	for name, parts := range map[string][]string{"everything": nil, "portalOnly": {}} {
+		got[name] = nativeTerms(&nativeDeal{Parts: parts, Price: plans.NativePrice{Annual: 100000, HalfYearly: 55000, Monthly: 10000, Setup: 35000}}, "Softmato Technology Private Limited")
+	}
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		b, err := json.MarshalIndent(got, "", "  ")
 		if err != nil {
@@ -28,7 +32,7 @@ func TestNativeTermsMatchTheKeptText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := got[:0:0]
+	want := map[string][]agreementSection{}
 	if err := json.Unmarshal(b, &want); err != nil {
 		t.Fatal(err)
 	}

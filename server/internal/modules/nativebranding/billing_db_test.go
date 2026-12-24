@@ -182,7 +182,7 @@ func TestNativeBilling(t *testing.T) {
 	section["native"] = bson.M{"annual": 200_000, "halfYearly": 110_000, "monthly": 20_000, "setup": 50_000}
 	insert("platformsettings", bson.M{"key": "plans", "value": section})
 	site.Invalidate() // what saving the page does
-	list, err := svc.NativePrice(ctx)
+	list, err := svc.NativeList(ctx)
 	must(err)
 	if want := (plans.NativePrice{Annual: 100_000, HalfYearly: 55_000, Monthly: 10_000, Setup: 35_000}); list.Monthly != 20_000 || row().Price != want {
 		t.Fatalf("list %+v, this client %+v", list, row().Price)

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
 )
@@ -114,6 +115,67 @@ func (p NativePrice) For(c Cycle) int64 {
 	return map[Cycle]int64{Monthly: p.Monthly, HalfYearly: p.HalfYearly, Annual: p.Annual}[c]
 }
 
+// NativeParts is NATIVE_PARTS: what a hostel may add to its web portal, which every package
+// has. TS: packages/shared/src/plans/native-brand.ts.
+var NativeParts = []string{NativeWebApp, NativeAndroid, NativeMail}
+
+const (
+	NativeWebApp  = "webApp"
+	NativeAndroid = "android"
+	NativeMail    = "mail"
+)
+
+// HasNativePart: whether a package has a part. None saved (nil) is a client from before
+// packages, who has every part; an empty list is the web portal alone.
+func HasNativePart(parts []string, part string) bool {
+	return parts == nil || slices.Contains(parts, part)
+}
+
+// NativePartsFrom reads the parts a request names, in the order the list has them. False:
+// one of them is no part, or is named twice.
+func NativePartsFrom(sent []any) ([]string, bool) {
+	parts := []string{}
+	for _, x := range NativeParts {
+		if slices.Contains(sent, any(x)) {
+			parts = append(parts, x)
+		}
+	}
+	return parts, len(parts) == len(sent)
+}
+
+// NativeList is the list price: every part together, and how much of that each part is. The
+// web portal is the rest.
+type NativeList struct {
+	NativePrice
+	Parts map[string]NativePrice `json:"parts"`
+}
+
+// Package is nativePackagePrice: everything, less the parts left out. Nil parts are all of them.
+func (l NativeList) Package(parts []string) NativePrice {
+	p := l.NativePrice
+	for _, x := range NativeParts {
+		if parts == nil || slices.Contains(parts, x) {
+			continue
+		}
+		less := l.Parts[x]
+		p.Annual, p.HalfYearly, p.Monthly, p.Setup = p.Annual-less.Annual, p.HalfYearly-less.HalfYearly, p.Monthly-less.Monthly, p.Setup-less.Setup
+	}
+	return NativePrice{Annual: max(0, p.Annual), HalfYearly: max(0, p.HalfYearly), Monthly: max(0, p.Monthly), Setup: max(0, p.Setup)}
+}
+
+// Lead is nativeLeadPackage: the package as platform staff read it under a lead.
+func (l NativeList) Lead(parts []string, cycle Cycle) string {
+	names := []string{"Web portal"}
+	for _, x := range NativeParts {
+		if slices.Contains(parts, x) {
+			names = append(names, map[string]string{NativeWebApp: "Phone web app", NativeAndroid: "Android app", NativeMail: "Mail from their own domain"}[x])
+		}
+	}
+	p := l.Package(parts)
+	return "Package: " + strings.Join(names, ", ") + "\nPrice: setup " + money.FormatPlanRate(p.Setup) + ", then " + money.FormatPlanRate(p.For(cycle)) + " for " +
+		map[Cycle]string{Monthly: "1 month", HalfYearly: "6 months", Annual: "1 year"}[cycle]
+}
+
 // Kinds of a hostel's bill that are not about its plan: one left unpaid never blocks,
 // renews or lapses the plan. TS's are in packages/shared/src/plans/native-brand.ts.
 const (
@@ -135,12 +197,12 @@ type Catalog struct {
 		HalfYearly string `json:"halfYearly"`
 		Monthly    string `json:"monthly"`
 	} `json:"cycleLabels"`
-	Event    Event       `json:"event"`
-	Free     Free        `json:"free"`
-	Modules  []Module    `json:"modules"`
-	Native   NativePrice `json:"native"`
-	Plans    []Plan      `json:"plans"`
-	Services []Service   `json:"services"`
+	Event    Event      `json:"event"`
+	Free     Free       `json:"free"`
+	Modules  []Module   `json:"modules"`
+	Native   NativeList `json:"native"`
+	Plans    []Plan     `json:"plans"`
+	Services []Service  `json:"services"`
 }
 
 // Cycle is "monthly" | "halfYearly" | "annual".

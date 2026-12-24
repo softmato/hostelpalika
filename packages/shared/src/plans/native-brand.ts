@@ -13,7 +13,68 @@ export const NATIVE_ENDED_AFTER_DAYS = 30;
 /** Whole rupees. The list price is in the Plans config; what a client agreed is saved on its brand. */
 export type NativePrice = { annual: number; halfYearly: number; monthly: number; setup: number };
 
-export const DEFAULT_NATIVE_PRICE: NativePrice = { annual: 100_000, halfYearly: 55_000, monthly: 10_000, setup: 35_000 };
+/**
+ * What a hostel may add to its web portal, which every package has. A client's own are on its
+ * brand (`parts`); none written there = sold before packages, so it has them all.
+ */
+export const NATIVE_PARTS = ["webApp", "android", "mail"] as const;
+export type NativePart = (typeof NATIVE_PARTS)[number];
+
+export const NATIVE_PORTAL_NAME = "Web portal";
+export const NATIVE_PART_NAMES: Record<NativePart, string> = {
+  android: "Android app",
+  mail: "Mail from their own domain",
+  webApp: "Phone web app",
+};
+
+/** The list: every part together, and how much of that each part is. The web portal is the rest. */
+export type NativeList = NativePrice & { parts: Record<NativePart, NativePrice> };
+
+export const DEFAULT_NATIVE_PRICE: NativeList = {
+  annual: 100_000,
+  halfYearly: 55_000,
+  monthly: 10_000,
+  parts: {
+    android: { annual: 35_000, halfYearly: 19_250, monthly: 3_500, setup: 15_000 },
+    mail: { annual: 10_000, halfYearly: 5_500, monthly: 1_000, setup: 5_000 },
+    webApp: { annual: 15_000, halfYearly: 8_250, monthly: 1_500, setup: 5_000 },
+  },
+  setup: 35_000,
+};
+
+export const hasNativePart = (parts: readonly string[] | null | undefined, part: NativePart) => !parts || parts.includes(part);
+
+/** The parts of a package in the order they are shown. */
+export const nativePartsOf = (parts: readonly string[] | null | undefined) => NATIVE_PARTS.filter((part) => hasNativePart(parts, part));
+
+/** What a package costs: everything, less the parts left out. Go: `plans.NativeList.Package`. */
+export function nativePackagePrice(list: NativeList, parts: readonly string[] | null | undefined): NativePrice {
+  const without = NATIVE_PARTS.filter((part) => !hasNativePart(parts, part));
+  const of = (key: keyof NativePrice) => Math.max(0, without.reduce((sum, part) => sum - list.parts[part][key], list[key]));
+
+  return { annual: of("annual"), halfYearly: of("halfYearly"), monthly: of("monthly"), setup: of("setup") };
+}
+
+export const nativePackageNames = (parts: readonly string[] | null | undefined) =>
+  [NATIVE_PORTAL_NAME, ...nativePartsOf(parts).map((part) => NATIVE_PART_NAMES[part])];
+
+/** The package as platform staff read it under a lead. Go: `plans.NativeList.Lead`. */
+export function nativeLeadPackage(list: NativeList, parts: readonly string[], cycle: keyof typeof NATIVE_CYCLE_NAMES) {
+  const price = nativePackagePrice(list, parts);
+  const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
+
+  return `Package: ${nativePackageNames(parts).join(", ")}\nPrice: setup ${rupees(price.setup)}, then ${rupees(price[cycle])} for ${NATIVE_CYCLE_NAMES[cycle]}`;
+}
+
+export const NATIVE_CYCLE_NAMES = { annual: "1 year", halfYearly: "6 months", monthly: "1 month" } as const;
+
+/**
+ * Whether what a package needs before going live works: the address always, the mail domain
+ * only when the package has one, because a step it does not need is not in its list. The
+ * server refuses the same (Go: `nativebranding.goLive`).
+ */
+export const nativeCanGoLive = (steps: readonly { done: boolean; key: string }[]) =>
+  steps.every((step) => step.done || (step.key !== "address" && step.key !== "mail"));
 
 /** `planId` on Native Branding's bills: they buy no plan. */
 export const NATIVE_PLAN_ID = "native-branding";

@@ -1119,6 +1119,26 @@
                 "annual": 100000,
                 "halfYearly": 55000,
                 "monthly": 10000,
+                "parts": {
+                  "android": {
+                    "annual": 35000,
+                    "halfYearly": 19250,
+                    "monthly": 3500,
+                    "setup": 15000
+                  },
+                  "mail": {
+                    "annual": 10000,
+                    "halfYearly": 5500,
+                    "monthly": 1000,
+                    "setup": 5000
+                  },
+                  "webApp": {
+                    "annual": 15000,
+                    "halfYearly": 8250,
+                    "monthly": 1500,
+                    "setup": 5000
+                  }
+                },
                 "setup": 35000
               },
               "page": {
@@ -4232,6 +4252,26 @@
                 "annual": 100000,
                 "halfYearly": 55000,
                 "monthly": 10000,
+                "parts": {
+                  "android": {
+                    "annual": 35000,
+                    "halfYearly": 19250,
+                    "monthly": 3500,
+                    "setup": 15000
+                  },
+                  "mail": {
+                    "annual": 10000,
+                    "halfYearly": 5500,
+                    "monthly": 1000,
+                    "setup": 5000
+                  },
+                  "webApp": {
+                    "annual": 15000,
+                    "halfYearly": 8250,
+                    "monthly": 1500,
+                    "setup": 5000
+                  }
+                },
                 "setup": 35000
               },
               "page": {
@@ -7110,6 +7150,26 @@
                 "annual": 100000,
                 "halfYearly": 55000,
                 "monthly": 10000,
+                "parts": {
+                  "android": {
+                    "annual": 35000,
+                    "halfYearly": 19250,
+                    "monthly": 3500,
+                    "setup": 15000
+                  },
+                  "mail": {
+                    "annual": 10000,
+                    "halfYearly": 5500,
+                    "monthly": 1000,
+                    "setup": 5000
+                  },
+                  "webApp": {
+                    "annual": 15000,
+                    "halfYearly": 8250,
+                    "monthly": 1500,
+                    "setup": 5000
+                  }
+                },
                 "setup": 35000
               },
               "page": {

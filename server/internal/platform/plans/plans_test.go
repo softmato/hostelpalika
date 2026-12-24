@@ -242,3 +242,35 @@ func TestAddons(t *testing.T) {
 		eq(t, l+" settled", got, c.Settled)
 	}
 }
+
+// What a Native Branding package costs and how a lead reads, the cases TS passes too
+// (native-brand.test.ts), and that the shipped list is the one they are about.
+func TestNativePackages(t *testing.T) {
+	raw, err := os.ReadFile("../../../testdata/vectors/native-brand.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		List     NativeList
+		Packages []struct {
+			Name, Lead string
+			Cycle      Cycle
+			Parts      []string
+			Price      NativePrice
+		}
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := Defaults(); !reflect.DeepEqual(c.Native, v.List) || len(v.Packages) < 6 {
+		t.Fatalf("%d cases, list %+v, shipped %+v", len(v.Packages), v.List, c.Native)
+	}
+	for _, p := range v.Packages {
+		if got := v.List.Package(p.Parts); got != p.Price {
+			t.Errorf("%s: %+v", p.Name, got)
+		}
+		if p.Lead != "" && v.List.Lead(p.Parts, p.Cycle) != p.Lead {
+			t.Errorf("%s: %q", p.Name, v.List.Lead(p.Parts, p.Cycle))
+		}
+	}
+}
