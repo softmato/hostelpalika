@@ -61,8 +61,10 @@ fi
 dc() { docker compose --env-file "$ROOT/.env" -f compose.yaml "$@"; }
 
 # 2. Image. Pulled, never built here: the VPS's memory belongs to the running API.
+#    An image already here will do: by hand (a rollback, a restart for a new .env) there
+#    is no registry login, which CI brings with it.
 log "pulling"
-dc pull --quiet "$SVC"
+dc pull --quiet "$SVC" || docker image inspect "$REPO:$TAG" >/dev/null 2>&1 || die "no image $REPO:$TAG here, and it cannot be pulled"
 
 # 3. Redis first: the new replicas need it, and --no-deps below skips the wait.
 dc up -d --no-deps redis redis-cache
@@ -167,7 +169,11 @@ done
 
 # 9. Record, then keep only this image and the previous one (rollback) on disk.
 prev=$(head -n1 "$RECORD" 2>/dev/null || true)
-[ "$prev" = "$TAG" ] || printf '%s\n%s\n' "$TAG" "$prev" | grep . >"$RECORD"
+if [ "$prev" = "$TAG" ]; then
+  prev=$(sed -n 2p "$RECORD") # a restart: the way back stays the release before
+else
+  printf '%s\n%s\n' "$TAG" "$prev" | grep . >"$RECORD"
+fi
 # grep finding nothing to remove (the first release) exits 1; that is not a failure.
 docker images "$REPO" --format '{{.Tag}}' | { grep -vxF -e "$TAG" -e "${prev:-none}" -e latest || true; } \
   | while read -r t; do docker rmi "$REPO:$t" >/dev/null 2>&1 || true; done
