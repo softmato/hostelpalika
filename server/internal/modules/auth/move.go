@@ -137,11 +137,11 @@ func (s *Service) Move(ctx context.Context, p *authz.Principal, to, challenge st
 		if state := nativebrand.At(ctx).Status(s.now()).State; state != nativebrand.Off && state != nativebrand.Ended {
 			return "", errMoveTo
 		}
-		here, err := store.Here(ctx, u.hostelIDs())
+		elsewhere, err := store.Elsewhere(ctx, u.hostelIDs())
 		if err != nil {
 			return "", err
 		}
-		if len(here) != len(u.hostelIDs()) {
+		if elsewhere {
 			return "", errMoveTo
 		}
 	}

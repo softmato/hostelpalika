@@ -458,7 +458,8 @@ capitals, for example `DEMORESIDENCY`.
 - [ ] **GitHub, not secret:** **Settings → Secrets and variables → Actions → Variables** → `GOOGLE_WEB_CLIENT_ID` = the web
   client id we already use (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
 - [ ] **Our own app on the button.** Secret `HOSTELPALIKA_GOOGLE_SERVICES` = the text of `apps/mobile/google-services.json`.
-  Our signing key stays at Expo, as today.
+  Our signing key stays at Expo, as today. And secret `HOSTELPALIKA_FILE_PASSWORD` = a new random password of 20
+  characters or more, kept in the offline folder too: it opens our built files (8.4).
 - [ ] **Money.** GitHub → the organization → **Settings → Billing** → a card, and a spending limit of a few dollars. A new
   build takes many of the free minutes; an update takes few.
 
@@ -475,7 +476,8 @@ capitals, for example `DEMORESIDENCY`.
    ```
 
    It prints the command that puts the key into GitHub as `<CLIENT>_SIGNING`, and two fingerprints for steps 4 and 6.
-   Keep the folder offline and never make a second key: Google takes updates only from the first.
+   The password in `<client>-signing.json` also opens the client's built files (8.4). Keep the folder
+   offline and never make a second key: Google takes updates only from the first.
 4. **Google sign-in.** Google Cloud → the project of our Google sign-in → **APIs & Services → Credentials → Create
    credentials → OAuth client ID → Android**: package `com.softmato.<client>`, the **SHA-1** from step 3. Once the app is
    on Play, make a second one with the SHA-1 from **Play Console → App integrity → App signing**. No file to copy.
@@ -487,9 +489,9 @@ capitals, for example `DEMORESIDENCY`.
 6. **Links.** Superadmin → Native Branding → the client → **App**: paste the **SHA-256** from step 3, and Google Play's own
    from **App signing** once there is one. `https://<their address>/.well-known/assetlinks.json` then names the app.
 7. **Test.** GitHub → **Actions → Release the apps → Run workflow**: *new build*, the client's name, *test*. The APK is on
-   the run's page. Check a notification tap and a mailed link with our app installed beside it.
+   the run's page, locked: open it as in 8.4. Check a notification tap and a mailed link with our app installed beside it.
 8. **The first store build.** The same with *real*. It ends red at *Send to Google Play*, because Google takes the first
-   version of a new app only by hand: download the file from the run's page and upload it under **Testing → Internal
+   version of a new app only by hand: download the file from the run's page, open it as in 8.4 and upload it under **Testing → Internal
    testing**. Every later one is sent by the button. Superadmin counts this first build as released.
 9. **Live.** Fill in the store page and the data safety form, send it for review, and put the app's Play link in
    superadmin.
@@ -501,7 +503,21 @@ capitals, for example `DEMORESIDENCY`.
 one that fails leaves the others alone, and superadmin → Native Branding then shows it as behind.
 
 An update reaches only installed apps with the same update number (§3.3). For our app the job checks that before it sends
-anything. For a client, superadmin says **Needs a new build**.
+anything. For a client, superadmin says **Needs a new build**. A client's update is also exported and looked at before it
+goes out: a bundle without the client's address in it stops the job, and nothing is published.
 
 **Before our own app moves to the button for real:** press it with *update*, *all*, *test* and see it arrive on a test
 phone; then break the client's job on purpose, for example with a wrong secret, and see ours stay green.
+
+### 8.4 Opening a built file
+
+The repository is public, so anybody signed in to GitHub can download what a run leaves on its page. The app file there is
+locked (`<app>.apk.enc` for *test*, `<app>.aab.enc` for *real*). Download it, unpack the zip, and in that folder:
+
+```powershell
+& "C:\Program Files\Git\mingw64\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in demoresidency.apk.enc -out demoresidency.apk
+```
+
+It asks for the password. For a client it is `keystorePassword` in `<client>-signing.json`, in the offline folder of step
+8.2.3; for our own app it is `HOSTELPALIKA_FILE_PASSWORD`. The run's page prints the command with the right names. `bad
+decrypt` means a wrong password. Google Play gets the open file straight from the job.

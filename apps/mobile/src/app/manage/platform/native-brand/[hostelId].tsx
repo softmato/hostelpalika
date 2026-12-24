@@ -90,8 +90,9 @@ export default function NativeClientScreen() {
     );
   }
 
-  const steps = data.steps ?? [];
-  const paid = steps.some((step) => step.key === "period" && step.done);
+  // `more`: the first period was paid, and costs this much more now. Going live then says so.
+  const steps: (NonNullable<NativeClient["steps"]>[number] & { more?: number })[] = data.steps ?? [];
+  const paid = steps.some((step) => step.key === "period" && (step.done || step.more));
   const ready = nativeCanGoLive(steps);
   const settingUp = data.state === "SETUP" || data.state === "PREVIEW";
   const state = NATIVE_STATES[data.state];
@@ -143,6 +144,7 @@ export default function NativeClientScreen() {
                 }
                 title={STEPS[step.key] ?? step.key}
                 tone={step.done ? "success" : "neutral"}
+                value={step.more ? `${rupees(step.more)} more` : undefined}
               />
             ))}
           </Rows>

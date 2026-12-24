@@ -7,11 +7,13 @@ import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { SessionModel } from "@hostel/db/models/Session";
 import { TemporaryCredentialModel } from "@hostel/db/models/TemporaryCredential";
 import { UserModel } from "@hostel/db/models/User";
+import { hasHostelElsewhere, OUR_ADDRESS_ONLY } from "@/modules/auth/elsewhere";
 import {
   TEMPORARY_CREDENTIAL_NEVER_EXPIRES,
   TEMPORARY_CREDENTIAL_NEVER_HOURS,
   type TemporaryCredentialCreateInput,
 } from "@/modules/auth/temporary-credential.validation";
+import { nativeBrandHere } from "@/modules/native-brand/native-brand.service";
 
 /**
  * Caps how many live credentials one account can hold. A hand-off is a one-off
@@ -119,6 +121,13 @@ export async function createTemporaryCredential(
   input: TemporaryCredentialCreateInput,
 ) {
   await connectToDatabase();
+
+  // Made at a client's address, it would open the person's other hostels too, at ours.
+  if (await nativeBrandHere()) {
+    const user = await UserModel.findById(userId).select("hostelIds").lean<{ hostelIds?: Types.ObjectId[] } | null>();
+
+    if (await hasHostelElsewhere((user?.hostelIds ?? []).map(String))) throw new TemporaryCredentialError(...OUR_ADDRESS_ONLY);
+  }
 
   const activeCount = await TemporaryCredentialModel.countDocuments({
     ...activeFilter(),

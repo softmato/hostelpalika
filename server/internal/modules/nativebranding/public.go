@@ -117,7 +117,8 @@ type androidApp struct {
 // installed app (?app=), with whether it shows. No such portal, and one still being set up,
 // are both 404. Grace reads as live, because only the owner is told about it. A brand in
 // Preview gives strangers its state and nothing else, so its address can still show a login
-// page for its testers.
+// page for its testers. The address that works is said in every state: their app has to follow
+// it there also while the brand is off.
 //
 // ?link= is a link to our site made before its hostel had an address of its own, and ?mine= is
 // the client the person asking belongs to (G3): both name only a brand that shows.
@@ -158,7 +159,11 @@ func (h *Handler) public(c *gin.Context) {
 		// Said in Preview too: it asks as a stranger, and testers' links have to open their app.
 		App   *androidApp       `json:"androidApp,omitempty"`
 		Brand *publicBrand      `json:"brand"`
+		Host  string            `json:"host,omitempty"`
 		State nativebrand.State `json:"state"`
+	}
+	if row.Opens() {
+		out.Host = row.Web.Host
 	}
 	if a := row.Android; a.Package != "" && len(a.Certificates) > 0 {
 		out.App = &androidApp{a.Certificates, a.Package}
@@ -185,7 +190,7 @@ func publicOf(row *nativebrand.Row) *publicBrand {
 	if !row.Has(plans.NativeWebApp) {
 		out.WebApp = new(bool)
 	}
-	if row.Opens() { // their app moves to the address it reads here
+	if row.Opens() { // also where an app from before the answer's own `host` reads it
 		out.Host = &row.Web.Host
 	}
 	return out
@@ -244,6 +249,7 @@ func (h *Handler) mine(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
 	out := struct {
 		Brand *publicBrand      `json:"brand"`
+		Host  string            `json:"host,omitempty"`
 		State nativebrand.State `json:"state"`
 	}{State: nativebrand.Off}
 	p, err := h.Guards.Load(c)
@@ -255,7 +261,7 @@ func (h *Handler) mine(c *gin.Context) {
 				return
 			}
 			if row != nil {
-				out.Brand, out.State = publicOf(row), nativebrand.Live
+				out.Brand, out.Host, out.State = publicOf(row), row.Web.Host, nativebrand.Live
 				break
 			}
 		}

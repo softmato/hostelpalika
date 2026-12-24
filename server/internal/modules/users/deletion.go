@@ -123,8 +123,7 @@ func CancelByToken(ctx context.Context, db *mongo.Database, tokens *auth.Tokens,
 	_ = log.Write(ctx, audit.Entry{ActorID: id, Action: "ACCOUNT_DELETION_CANCELLED", EntityType: "User", EntityID: id.Hex()})
 	if user.Email != "" {
 		content := email.AccountDeletionCancelled(outbound+"/login", user.Name)
-		// sendNotificationEmail passes only subject and html: info@, not the template's security@.
-		sender.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), To: []string{user.Email}, Subject: content.Subject, HTML: content.HTML})
+		sender.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: content.Category, To: []string{user.Email}, Subject: content.Subject, HTML: content.HTML})
 	}
 	return map[string]any{"request": serialize(row)}, nil
 }

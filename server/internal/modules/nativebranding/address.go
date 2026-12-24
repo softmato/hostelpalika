@@ -284,11 +284,12 @@ func (h *Handler) address(c *gin.Context, host, message string) {
 			waiting = "The record works. Waiting for the certificate."
 		}
 	}
-	status := "ACTIVE"
+	at, set := bson.D{{Key: "web.host", Value: host}}, bson.D{{Key: "web.failingSince", Value: nil}, {Key: "web.status", Value: "ACTIVE"}}
 	if v.Ready = h.opens(c.Request.Context(), host); !v.Ready {
-		v.Problem, status = &waiting, "PENDING"
+		// One that worked is broken, which people are told (watchAddresses). A new one stays PENDING.
+		v.Problem, at, set = &waiting, append(at, bson.E{Key: "web.status", Value: "ACTIVE"}), bson.D{{Key: "web.status", Value: "BROKEN"}}
 	}
-	if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "web.host", Value: host}}, bson.D{{Key: "$set", Value: bson.D{{Key: "web.status", Value: status}}}}); err != nil {
+	if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, at, bson.D{{Key: "$set", Value: set}}); err != nil {
 		httpx.Fail(c, err)
 		return
 	}

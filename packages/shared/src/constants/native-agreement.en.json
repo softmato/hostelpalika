@@ -1,4 +1,92 @@
 {
+  "androidOnly": [
+    {
+      "heading": "1. What you rent",
+      "points": [
+        "Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.",
+        "Your package does not have the phone web app: on an iPhone, people open your portal in the browser.",
+        "Your package has your own Android app on Google Play.",
+        "Mail goes out from HostelPalika's address, with your name and logo on it.",
+        "You can add a part later. We agree its price first, and you sign again.",
+        "It is rented. The software, its design and its source code stay the property of Softmato Technology Private Limited. This agreement sells you none of them.",
+        "It sits on top of your HostelPalika plan. The plan keeps its own price, dates and agreement.",
+        "One Native Branding covers all the branches of your hostel.",
+        "Every improvement we make to HostelPalika reaches you too."
+      ]
+    },
+    {
+      "heading": "2. What it costs",
+      "points": [
+        "The setup fee is Rs 35,000, paid once: half before the work starts and the rest before your branding goes live.",
+        "Then you choose how long to pay for each time: Rs 10,000 for one month, Rs 55,000 for six months, or Rs 1,00,000 for one year.",
+        "These prices are agreed with you. A later change to our list price does not change them.",
+        "Fees already paid are not returned, except a payment made twice or by mistake."
+      ]
+    },
+    {
+      "heading": "3. Start, end and 3 days of grace",
+      "points": [
+        "The first period starts on the day we turn your branding on for everybody. Periods are counted in Bikram Sambat months.",
+        "If you pay before the end, the next period starts when the old one ends, so you lose no days.",
+        "If you do not pay by the last day, your branding stays on for 3 more days. A payment in those 3 days still counts from the old end.",
+        "After that your branding is Off. HostelPalika's own name and look come back everywhere. Nothing is lost: your residents, rooms, bills and logins stay as they are, and everybody keeps working at hostelpalika.com.",
+        "Your branding returns when you pay. The new period then starts on the day you pay.",
+        "30 days after Off, your branding has Ended. Your app then only says that you have moved, and we take it out of the store. To start again after that, the app goes through the store's review again."
+      ]
+    },
+    {
+      "heading": "4. What you give us",
+      "points": [
+        "A name, a logo and pictures that you have the right to use.",
+        "A Google Play developer account in your own name, with us as an admin in it. You pay Google's fee for that account.",
+        "The DNS records we ask for, added where your domain is managed, and kept there.",
+        "If you take away our access to the store account, or remove those records, the service ends from that moment, and fees already paid are not returned."
+      ]
+    },
+    {
+      "heading": "5. The app stores",
+      "points": [
+        "Google decides whether an app is accepted. We cannot promise that it will be.",
+        "If your app is refused, we fix it free of charge wherever a fix exists.",
+        "An app in Apple's App Store is not part of this agreement.",
+        "A name and icon already on a person's phone cannot be changed from our side."
+      ]
+    },
+    {
+      "heading": "6. Our name stays in small places",
+      "points": [
+        "\"Powered by Softmato\" stays on an app's opening screen. HostelPalika is named under the login form, in About and Help, and in the last line of documents."
+      ]
+    },
+    {
+      "heading": "7. Your data",
+      "points": [
+        "Your hostel's data belongs to your hostel. Softmato Technology Private Limited processes it for you, only to run the service, as your HostelPalika Service Agreement says.",
+        "Your own privacy page says the same."
+      ]
+    },
+    {
+      "heading": "8. Ending it",
+      "points": [
+        "You can stop at any time by not renewing. We do not ask for a reason.",
+        "We may turn your branding off after telling you, if it breaks the law, another person's rights or a store's rules.",
+        "Leaving HostelPalika also ends Native Branding. An unpaid setup bill is still owed. An unpaid renewal is not."
+      ]
+    },
+    {
+      "heading": "9. Other terms",
+      "points": [
+        "Your HostelPalika Service Agreement also applies. Where the two differ about Native Branding, this one wins.",
+        "This agreement follows the laws of Nepal. We will first try to solve any disagreement by talking. If that does not work, the courts of Kathmandu decide."
+      ]
+    },
+    {
+      "heading": "10. Signing",
+      "points": [
+        "We made this offer in your portal, with the prices above. You accept it by drawing your signature and typing your name. We both agree this is as good as signing on paper."
+      ]
+    }
+  ],
   "everything": [
     {
       "heading": "1. What you rent",

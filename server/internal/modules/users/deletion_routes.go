@@ -294,7 +294,7 @@ func (d *Deletion) mailScheduled(ctx context.Context, id bson.ObjectID, to strin
 		n = *name
 	}
 	content := email.AccountDeletionRequested(d.AppURL("/cancel-deletion?token="+httpx.EncodeURIComponent(token)), at.Format("2006-01-02"), n)
-	d.Mail.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), To: []string{to}, Subject: content.Subject, HTML: content.HTML})
+	d.Mail.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: content.Category, To: []string{to}, Subject: content.Subject, HTML: content.HTML})
 }
 
 // releaseGuardian is releaseGuardianRole: the link goes, the person stays.
@@ -341,7 +341,7 @@ func (d *Deletion) notifyPlatform(ctx context.Context, u accountRow, reason stri
 	content := email.AccountDeletionReview(hostelNames, d.AppURL("/platform/account-deletions"), reason, u.Email, name, u.Role)
 	for _, o := range owners {
 		if o.Email != "" {
-			d.Mail.Send(ctx, email.Message{Ours: true, To: []string{o.Email}, Subject: content.Subject, HTML: content.HTML})
+			d.Mail.Send(ctx, email.Message{Ours: true, Category: content.Category, To: []string{o.Email}, Subject: content.Subject, HTML: content.HTML})
 		}
 		_, _ = d.Notify.CreateInApp(ctx, notifications.Input{UserID: o.ID.Hex(), Category: "ACCOUNT_DELETION", Title: "Account deletion request",
 			Body: who + " asked for their account to be deleted.", Data: ordered.Map{{Key: "userId", Value: u.ID.Hex()}}})

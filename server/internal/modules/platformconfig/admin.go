@@ -27,6 +27,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 	"github.com/softmato/hostelpalika/server/internal/platform/zschema"
 )
@@ -122,6 +123,21 @@ func (a *Admin) putSection(c *gin.Context) {
 		return
 	}
 	value, _ := schemas[section].Parse(in)
+	// Not in the schema: a saved section is read through that too, and an old list that breaks
+	// this rule would take every saved plan back to the shipped ones.
+	if section == "plans" {
+		var list struct {
+			Native plans.NativeList `json:"native"`
+		}
+		err := Decode(value, &list)
+		if msg := list.Native.Problem(); err == nil && msg != "" {
+			err = httpx.NewError(http.StatusUnprocessableEntity, "INVALID_SITE_CONFIG", msg, nil)
+		}
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
 	if err := a.save(c, section, value, by); err != nil {
 		httpx.Fail(c, err)
 		return

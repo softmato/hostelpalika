@@ -110,6 +110,11 @@
 	@test host {$WEB_TEST_HOST:next.hostelpalika.com}
 	header @test X-Robots-Tag "noindex, nofollow"
 
+	# Here a visitor is on our address, whatever they say. Not for /api: while Go is away the
+	# site's own server asks its copy of the API this way, and says whose address it is for.
+	@page not path /api/*
+	request_header @page -X-Brand-Host
+
 	import static
 
 	# Saved photo paths go to Go; without this each would cost the site a request.

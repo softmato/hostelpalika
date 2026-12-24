@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -32,9 +34,20 @@ func Middleware(s *Store) gin.HandlerFunc {
 			// Never known since start-up: our own site must still answer.
 			slog.ErrorContext(c, "native brands: address not checked", "err", err)
 		}
-		if row == nil && err == nil && c.GetHeader(HostHeader) != "" {
+		var refused *httpx.Error
+		switch {
+		case row != nil && crossSite(c.Request, row.Web.Host):
+			refused = httpx.NewError(http.StatusForbidden, "ORIGIN_NOT_ALLOWED", "This was sent from another website.", nil)
+		case row != nil || c.GetHeader(HostHeader) == "":
+		case err != nil:
+			// Whose it is cannot be told, and as ours it would open more than it may.
+			refused = httpx.NewError(http.StatusServiceUnavailable, "BRAND_NOT_READ", "This address could not be checked just now. Please try again.", nil)
+		default:
 			// Caddy names every client address it lets through; one we have not added is nobody's.
-			httpx.Fail(c, httpx.NewError(http.StatusNotFound, "BRAND_NOT_FOUND", "No hostel portal at this address.", nil))
+			refused = httpx.NewError(http.StatusNotFound, "BRAND_NOT_FOUND", "No hostel portal at this address.", nil)
+		}
+		if refused != nil {
+			httpx.Fail(c, refused)
 			c.Abort()
 			return
 		}
@@ -43,6 +56,18 @@ func Middleware(s *Store) gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+// crossSite: a page of another site sent this write. The session cookies are SameSite=Lax,
+// and every other name under the client's domain (wow.com for portal.wow.com) is the same
+// site to a browser. The phone app and other servers send no Origin.
+func crossSite(r *http.Request, host string) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" || r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
+		return false
+	}
+	u, err := url.Parse(origin)
+	return err != nil || !strings.EqualFold(u.Hostname(), host)
 }
 
 // With is ctx on that client's address.
@@ -95,6 +120,17 @@ func (s *Store) Here(ctx context.Context, hostelIDs []string) ([]string, error) 
 		return nil, Refusal(row, time.Now())
 	}
 	return here, nil
+}
+
+// ErrOursOnly answers what would reach past a client's address: a login or a password
+// opens all of a person's hostels.
+var ErrOursOnly = httpx.NewError(http.StatusForbidden, "OUR_ADDRESS_ONLY", "You also have a hostel that is not at this address. Please do this on hostelpalika.com.", nil)
+
+// Elsewhere: whether an account also has a hostel this request's address does not open.
+// Never on ours.
+func (s *Store) Elsewhere(ctx context.Context, hostelIDs []string) (bool, error) {
+	here, err := s.Here(ctx, hostelIDs)
+	return err == nil && len(here) != len(hostelIDs), err
 }
 
 type family struct {

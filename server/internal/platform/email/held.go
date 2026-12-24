@@ -22,6 +22,7 @@ const heldMails = "heldmails"
 
 type heldMail struct {
 	ID       bson.ObjectID `bson:"_id"`
+	Since    time.Time     `bson:"createdAt"`
 	HostelID bson.ObjectID `bson:"hostelId"`
 	Mail     struct {
 		Attachments []Attachment `bson:"attachments"`
@@ -40,7 +41,11 @@ func (s *Sender) hold(ctx context.Context, m Message) error {
 	if s.DB == nil {
 		return errors.New("no database")
 	}
-	row := bson.D{{Key: "createdAt", Value: time.Now()}, {Key: "mail", Value: bson.D{{Key: "attachments", Value: m.Attachments}, {Key: "category", Value: m.Category}, {Key: "html", Value: m.HTML},
+	since := m.since // a mail that waits again keeps its first day, so its week ends
+	if since.IsZero() {
+		since = time.Now()
+	}
+	row := bson.D{{Key: "createdAt", Value: since}, {Key: "mail", Value: bson.D{{Key: "attachments", Value: m.Attachments}, {Key: "category", Value: m.Category}, {Key: "html", Value: m.HTML},
 		{Key: "ours", Value: m.Ours}, {Key: "replyTo", Value: m.ReplyTo}, {Key: "subject", Value: m.Subject}, {Key: "to", Value: m.To}, {Key: "unsubscribe", Value: m.Unsubscribe}}}}
 	if m.HostelID != "" { // ours to a person has none
 		hostel, err := bson.ObjectIDFromHex(m.HostelID)
@@ -79,11 +84,13 @@ func (s *Sender) Release(ctx context.Context) (sent int, err error) {
 	}
 	defer cur.Close(ctx)
 	brands, later := nativebrand.For(s.DB), 0
+	full := false // for mail from a client's own domain, which only Resend takes
 	for cur.Next(ctx) {
 		var h heldMail
 		if err := cur.Decode(&h); err != nil {
 			return sent, err
 		}
+		theirs := false
 		if !h.Mail.Ours {
 			// Asked for every mail: the one before may have found the domain broken again.
 			client, err := brands.Client(ctx, h.HostelID.Hex())
@@ -93,6 +100,11 @@ func (s *Sender) Release(ctx context.Context) (sent int, err error) {
 			if client != nil && client.Mail.Route(false) == nativebrand.Hold {
 				continue
 			}
+			theirs = client != nil && client.Mail.Route(false) == nativebrand.Theirs
+		}
+		if theirs && full {
+			later++
+			continue
 		}
 		r, err := s.sendHeld(ctx, h, cur.Current)
 		if err != nil {
@@ -104,9 +116,10 @@ func (s *Sender) Release(ctx context.Context) (sent int, err error) {
 		if r.later {
 			later++
 		}
-		if r.full {
-			break // for every mail after it too
+		if r.full && !theirs {
+			break // for every mail after it too: Brevo was asked as well
 		}
+		full = full || r.full
 	}
 	if err := cur.Err(); err != nil || later == 0 {
 		return sent, err
@@ -131,7 +144,7 @@ func (s *Sender) sendHeld(ctx context.Context, h heldMail, row bson.Raw) (Result
 	if !h.HostelID.IsZero() {
 		hostel = h.HostelID.Hex()
 	}
-	r := s.Send(ctx, Message{HostelID: hostel, Ours: m.Ours, waited: true, Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
+	r := s.Send(ctx, Message{HostelID: hostel, Ours: m.Ours, waited: true, since: h.Since, Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
 	if !r.Sent {
 		_, err = s.DB.Collection(heldMails).InsertOne(context.WithoutCancel(ctx), row)
 	}

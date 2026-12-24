@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 
 import { connectToDatabase } from "@/lib/db";
 import { SubscriptionError } from "@/modules/billing/subscription.service";
+import { hostelsHere } from "@/modules/native-brand/native-brand.service";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { UserModel } from "@hostel/db/models/User";
 
@@ -22,8 +23,11 @@ import { UserModel } from "@hostel/db/models/User";
  * The widening is by verified-enough identity — an address or a number the
  * account already holds — not by anything the request body says, so a caller
  * cannot nominate whose hostel they would like to pay for.
+ *
+ * A client's address opens that client's hostels only, whatever else its owner has.
  */
 export async function resolveOwnedHostel(hostelId: string, userId: string) {
+  await hostelsHere([hostelId]);
   await connectToDatabase();
 
   if (!Types.ObjectId.isValid(hostelId)) {

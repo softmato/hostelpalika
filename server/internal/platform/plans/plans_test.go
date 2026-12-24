@@ -273,4 +273,19 @@ func TestNativePackages(t *testing.T) {
 			t.Errorf("%s: %q", p.Name, v.List.Lead(p.Parts, p.Cycle))
 		}
 	}
+	// A list is not saved with a web portal that costs nothing. TS: site-config.validation.test.ts.
+	less := func(year, setup int64) NativeList {
+		l := v.List
+		l.Annual, l.Setup = l.Annual-year, l.Setup-setup
+		return l
+	}
+	portal := v.List.Package([]string{})
+	for name, x := range map[string]struct {
+		list NativeList
+		fine bool
+	}{"shipped": {v.List, true}, "one rupee a year": {less(portal.Annual-1, 0), true}, "free year": {less(portal.Annual, 0), false}, "no setup fee": {less(0, portal.Setup), true}, "setup below its parts": {less(0, portal.Setup+1), false}} {
+		if got := x.list.Problem(); (got == "") != x.fine {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
 }

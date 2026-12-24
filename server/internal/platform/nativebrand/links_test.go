@@ -62,7 +62,7 @@ func TestMailRoute(t *testing.T) {
 		{"", "", false, Ours}, {"", "PENDING", false, Ours},
 		{"mail.wow.test", "ACTIVE", false, Theirs}, {"mail.wow.test", "ACTIVE", true, Theirs},
 		{"mail.wow.test", "BROKEN", false, Hold}, {"mail.wow.test", "BROKEN", true, Ours},
-		{"mail.wow.test", "PENDING", false, Hold},
+		{"mail.wow.test", "PENDING", false, Ours}, {"mail.wow.test", "PENDING", true, Ours},
 	} {
 		if got := (Mail{Domain: c.domain, Status: c.status}).Route(c.urgent); got != c.want {
 			t.Errorf("%+v: %s", c, got)

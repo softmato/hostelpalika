@@ -6,7 +6,8 @@ import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
 import { HeldMailModel } from "@hostel/db/models/HeldMail";
 import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import type { DressedEmail, EmailFrom, SendEmailInput } from "@hostel/shared/email/sender";
-import { brandEmail, EMAIL_GREEN } from "@hostel/shared/email/templates/layout";
+import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { brandEmail, EMAIL_GREEN, escapeHtml } from "@hostel/shared/email/templates/layout";
 
 import { brandFamily, forgetNativeBrands, nativeBrandHere, nativeBrandOpens, nativeBrands, nativeBrandShows, type NativeBrandRow } from "./native-brand.service";
 
@@ -74,15 +75,28 @@ async function clientOf(hostelId: string) {
 }
 
 /**
- * Whose domain a hostel's own mail leaves from (§7). While a client's does not work, only a
- * mail somebody is locked out or in danger without goes, from ours; the rest waits. **Pure.**
- * Go: `nativebrand.MailRoute`.
+ * Whose domain a hostel's own mail leaves from (§7). Once a client's stops working, only a
+ * mail somebody is locked out or in danger without goes, from ours; the rest waits. One that
+ * never worked yet holds nothing: its mail goes from ours. **Pure.** Go: `nativebrand.Mail.Route`.
  */
 export function mailRoute(mail: NativeBrandRow["mail"], urgent: boolean): "HOLD" | "OURS" | "THEIRS" {
   if (!mail?.domain) return "OURS";
   if (mail.status === "ACTIVE") return "THEIRS";
 
-  return urgent ? "OURS" : "HOLD";
+  return mail.status === "BROKEN" && !urgent ? "HOLD" : "OURS";
+}
+
+/** Every word of a text, with a tag and the footer's credit line as one. */
+const WORDS = new RegExp(`<[^>]*>|Sent by ${PLATFORM_NAME}|[^ \\n<>]+`, "g");
+/** The word is a link or a mail address. */
+const OUR_ADDRESS = new RegExp(`://|@|${PLATFORM_NAME}\\.[A-Za-z]`);
+
+/**
+ * Puts a client's name where ours stands in its own mail. The footer still says who sent it, and
+ * links and addresses stay. **Pure.** Go: `inTheirName` in `platform/email`, with the same cases.
+ */
+export function inTheirName(text: string, name: string) {
+  return text.replace(WORDS, (word) => (word.startsWith("<") || word.startsWith("Sent by ") || OUR_ADDRESS.test(word) ? word : word.replaceAll(PLATFORM_NAME, () => name)));
 }
 
 /** Keeps a mail that cannot go yet, as it was before it was dressed. Go sends it (`email.Sender.Release`). */
@@ -108,7 +122,9 @@ export async function dressEmail(input: SendEmailInput, looks = new Map<string, 
 
   const ours = outboundUrl();
   const site = await hostelSite(hostelId, ours);
+  const name = client?.brand?.name?.trim().replace(/\s+/g, " "); // no line break in a header
   let html = relink(input.html, ours, site);
+  if (name) html = inTheirName(html, escapeHtml(name));
   if (!input.ours) {
     const look = (looks.get(hostelId) as ReturnType<typeof brandingForHostel> | undefined) ?? brandingForHostel(hostelId).catch(() => null);
     looks.set(hostelId, look);
@@ -116,14 +132,14 @@ export async function dressEmail(input: SendEmailInput, looks = new Map<string, 
   }
 
   // Their colour, name and support address go with it, whichever domain it leaves from.
-  const { color = "", name = "", supportEmail = "" } = client?.brand ?? {};
+  const { color = "", supportEmail = "" } = client?.brand ?? {};
   if (color) html = html.replaceAll(EMAIL_GREEN, color);
 
   return {
     input: {
       ...input,
       html,
-      ...(name ? { fromName: name } : {}),
+      ...(name ? { fromName: name, subject: inTheirName(input.subject, name) } : {}),
       ...(supportEmail && !input.replyTo && input.category !== "noreply" ? { replyTo: supportEmail } : {}),
       ...(input.unsubscribe
         ? { unsubscribe: { oneClickUrl: relink(input.unsubscribe.oneClickUrl, ours, site), pageUrl: relink(input.unsubscribe.pageUrl, ours, site) } }

@@ -25,6 +25,8 @@ export type ClientBrand = {
 export type BrandAnswer = {
   androidApp?: { certificates: string[]; package: string };
   brand: ClientBrand | null;
+  /** Where the app finds them, while that address works, also when `brand` is null. */
+  host?: string | null;
   state: "ENDED" | "LIVE" | "OFF" | "PREVIEW";
 };
 

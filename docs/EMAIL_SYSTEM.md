@@ -192,12 +192,16 @@ goes on like this, in Go (`email.Sender.spare`) and TS (`spare` in `packages/sha
 1. **Brevo**, when `BREVO_API_KEY` is set: 300 a day free. `EMAIL_DOMAIN` must be verified there too. We ask Brevo what is
    left, and only security mail and `urgent` mail (an SOS, a failed job) may use the last 50. A paid Brevo plan has no such limit.
 2. **The waiting line**, `heldmails`: everything else is kept and counts as sent. Go's hourly `native-mail` job sends it
-   when there is room; both limits are days in UTC, which end at 05:45 in Nepal. A mail is dropped after a week.
+   when there is room; both limits are days in UTC, which end at 05:45 in Nepal. A mail is dropped a week after its first day
+   there, also when it was tried and had to wait again.
 3. A code or an SOS never waits. If neither company takes it, the caller is told it was not sent.
 
 - While mail waits, that job fails on purpose, so superadmin gets the "job needs a look" alert (every 6 hours at most).
 - A client's own domain (Native Branding) is known to Resend only: its urgent mail then leaves from our address, in the
-  client's name, and the rest waits.
+  client's name, and the rest waits. In the hourly run that mail does not stop ours behind it, which Brevo can still take.
+- Every request to Resend has an `Idempotency-Key`. When no answer comes, it is asked once more with the same key before Brevo,
+  so a mail it already took is not sent twice. A 409 means our first try is still at work there, and counts as sent.
+- When Resend refuses a whole page (`/emails/batch`) for one bad address, each mail of it goes on its own.
 - Never add a second Resend account to get past the limit: their acceptable use policy forbids it.
 - Brevo's API documents no List-Unsubscribe header, so those mails have only the footer link.
 - Brevo's docs do not say what its API answers past its own limit, so we stop on what `GET /account` says is left.

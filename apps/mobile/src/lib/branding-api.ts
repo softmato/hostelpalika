@@ -47,13 +47,13 @@ export function useShownBranding(enabled = true) {
 }
 
 /** The brand of this app from our own address: theirs may be gone when their time is over. Not `api`, which would send their session along. */
-async function askOurs(): Promise<BrandAnswer | null> {
+async function askOurs(here: string): Promise<BrandAnswer | null> {
   const response = await fetch(`${PLATFORM_SITE_URL}/api/v1/public/brand?app=${Application.applicationId}`);
   if (!response.ok) return null;
   const answer = ((await response.json()) as { data: BrandAnswer }).data;
 
-  // Off, and the address this app lives on does not answer: there is nothing left for it to do here.
-  return answer.state === "OFF" ? { ...answer, state: "ENDED" } : answer;
+  // Off, and the address this app lives on does not answer: there is nothing left for it to do here, unless it has a new one.
+  return answer.state === "OFF" && (answer.host ?? here) === here ? { ...answer, state: "ENDED" } : answer;
 }
 
 /** A client's phone app asks whose name to wear at its next open (`lib/client-brand.ts`). No answer: as it was. */
@@ -67,14 +67,14 @@ export async function refreshClientBrand() {
     .then(unwrap)
     .catch(() => {
       gone = true;
-      return askOurs();
+      return askOurs(here);
     })
     .catch(() => null);
   if (!answer) return;
 
   // The server names only an address that works. Until the new one does, this one stays.
-  const host = answer.brand?.host ?? here;
-  keepBrandAnswer({ ...answer, brand: answer.brand && { ...answer.brand, host } });
+  const host = answer.host ?? answer.brand?.host ?? here;
+  keepBrandAnswer({ ...answer, host });
   // Nothing in the app works at an address that is gone: start again at the new one.
   if (gone && host !== here) await reloadAsync().catch(() => undefined);
 }

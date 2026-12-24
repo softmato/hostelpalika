@@ -121,10 +121,9 @@ type device struct {
 		Auth   string `bson:"auth"`
 		P256dh string `bson:"p256dh"`
 	} `bson:"keys"`
-	Platform  string        `bson:"platform"`
-	Token     string        `bson:"token"`
-	UserAgent string        `bson:"userAgent"`
-	UserID    bson.ObjectID `bson:"userId"`
+	Platform string        `bson:"platform"`
+	Token    string        `bson:"token"`
+	UserID   bson.ObjectID `bson:"userId"`
 }
 
 func objectIDs(ids []string) []bson.ObjectID {

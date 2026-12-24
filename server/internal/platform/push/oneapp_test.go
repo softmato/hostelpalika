@@ -43,8 +43,8 @@ func TestOneApp(t *testing.T) {
 	phone := func(token, client, model string) device {
 		return device{Token: token, Client: client, DeviceID: model, Platform: "ANDROID", UserID: ana}
 	}
-	browser := func(token, client, agent string) device {
-		return device{Token: token, Client: client, UserAgent: agent, Platform: "WEB", UserID: ana}
+	browser := func(token, client string) device {
+		return device{Token: token, Client: client, Platform: "WEB", UserID: ana}
 	}
 	bos := phone("bo", "", "Pixel")
 	bos.UserID = bo
@@ -64,7 +64,10 @@ func TestOneApp(t *testing.T) {
 		"no hostel":                 {both, bson.NilObjectID, "NOTICE", []string{"ours"}},
 		"two phones and a person":   {[]device{phone("old", "", "A15"), phone("theirs", "wow", "Pixel"), bos}, wow, "NOTICE", []string{"old", "theirs", "bo"}},
 		"a model not told":          {[]device{phone("old", "", ""), phone("theirs", "wow", "Pixel")}, wow, "NOTICE", []string{"theirs"}},
-		"browsers":                  {[]device{browser("ours", "", "Chrome"), browser("theirs", "wow", "Chrome"), browser("laptop", "", "Edge"), phone("phone", "", "A15")}, wow, "NOTICE", []string{"theirs", "laptop", "phone"}},
+		"browsers":                  {[]device{browser("ours", ""), browser("theirs", "wow"), phone("phone", "", "A15")}, wow, "NOTICE", []string{"ours", "theirs", "phone"}},
+		"browsers, other hostel":    {[]device{browser("ours", ""), browser("theirs", "wow")}, other, "NOTICE", []string{"ours"}},
+		"urgent":                    {both, wow, "SOS", []string{"ours", "theirs"}},
+		"urgent, other hostel":      {both, other, "SOS", []string{"ours"}},
 		"only theirs, about them":   {theirs, bson.NilObjectID, "ACCOUNT", []string{"theirs"}},
 		"only theirs, our news":     {theirs, bson.NilObjectID, "PLATFORM", nil},
 		"only theirs, other hostel": {theirs, other, "NOTICE", nil},

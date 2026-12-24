@@ -133,7 +133,7 @@ func viewMail(m nativebrand.Mail) mailView {
 
 var (
 	errMailDomain = httpx.NewError(422, "INVALID_DOMAIN", "Use their domain or a name under it, like wowresidency.com or mail.wowresidency.com.", nil)
-	// Its bills and notices would wait from the first day.
+	// They pay for mail from their own domain, and until it works it goes from ours.
 	errMailNotReady    = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
 	errAddressNotReady = httpx.NewError(409, "ADDRESS_NOT_READY", "Their address is not working yet. Connect it first, then go live.", nil)
 	errNotSigned       = httpx.NewError(409, "AGREEMENT_NOT_SIGNED", "The owner has not signed the agreement yet.", nil)

@@ -72,19 +72,25 @@ export function withUnsubscribeLine(html: string, pageUrl: string) {
  * be a notice marked sent that nobody received. Waits the `retry-after` it
  * names, briefly, then gives up as before. Bulk jobs use `sendEmailBatch`, which
  * stays well under the limit in the first place.
+ *
+ * Resend sends what comes with one key once, so no answer is asked once more with the
+ * same key: the mail may be there already.
  */
-async function postToResend(url: string, body: unknown, retries = 2): Promise<Response> {
-  const response = await fetch(url, {
-    body: JSON.stringify(body),
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    method: "POST",
-  });
+async function postToResend(url: string, body: unknown, retries = 2, key: string = crypto.randomUUID()): Promise<Response> {
+  const send = () =>
+    fetch(url, {
+      body: JSON.stringify(body),
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": key,
+      },
+      method: "POST",
+    });
+  const response = await send().catch(send);
 
   // A day's or month's limit is a 429 too, and no second helps it.
-  if (response.status !== 429 || retries <= 0 || (await response.clone().text()).includes("quota_exceeded")) {
+  if ((response.status !== 429 && response.status !== 409) || retries <= 0 || (await response.clone().text()).includes("quota_exceeded")) {
     return response;
   }
 
@@ -93,7 +99,12 @@ async function postToResend(url: string, body: unknown, retries = 2): Promise<Re
 
   await new Promise((resolve) => setTimeout(resolve, waitMs + Math.random() * 500));
 
-  return postToResend(url, body, retries - 1);
+  return postToResend(url, body, retries - 1, key);
+}
+
+/** Resend has the mail. A 409 is its answer while our first try with that key is still at work. */
+function taken({ ok, status }: Response) {
+  return ok || status === 409;
 }
 
 /** A mail ready to go: from a client's own domain when `sender` is set, or `held` until that works. */
@@ -311,7 +322,7 @@ export async function sendEmail(original: SendEmailInput): Promise<SendEmailResu
         : {}),
     });
 
-    if (!response.ok) {
+    if (!taken(response)) {
       const detail = await response.text();
       if (sender?.domain && dresser && domainRefused(response.status, detail)) {
         // Now it is broken, so the second try waits, or leaves from ours when it cannot.
@@ -332,7 +343,8 @@ export async function sendEmail(original: SendEmailInput): Promise<SendEmailResu
       return { sent: false, reason: "send_failed", detail };
     }
 
-    const payload = (await response.json()) as { id?: string };
+    // It went, also when the rest of the answer cannot be read.
+    const payload = (await response.json().catch(() => null)) as { id?: string } | null;
     console.info(
       JSON.stringify({
         level: "info",
@@ -341,10 +353,10 @@ export async function sendEmail(original: SendEmailInput): Promise<SendEmailResu
         from,
         message: "Email dispatched via Resend.",
         subject: input.subject,
-        emailId: payload.id ?? null,
+        emailId: payload?.id ?? null,
       }),
     );
-    return { sent: true, id: payload.id ?? "" };
+    return { sent: true, id: payload?.id ?? "" };
   } catch (error) {
     return spare(original, mail, 0, error instanceof Error ? error.message : "Unknown email error");
   }
@@ -409,11 +421,11 @@ export async function sendEmailBatch(
     try {
       const response = await postToResend(RESEND_BATCH_ENDPOINT, messages);
 
-      if (!response.ok) {
+      if (!taken(response)) {
         const detail = await response.text();
 
-        if (domainRefused(response.status, detail) && slice.some((mail) => mail.sender)) {
-          // One client's broken domain refuses the whole page, so each goes on its own.
+        if ((domainRefused(response.status, detail) && slice.some((mail) => mail.sender)) || (slice.length > 1 && !busy(response.status))) {
+          // One client's broken domain or one bad address refuses the whole page, so each goes on its own.
           await alone((original) => sendEmail(original));
           continue;
         }
@@ -433,7 +445,7 @@ export async function sendEmailBatch(
         continue;
       }
 
-      const payload = (await response.json()) as { data?: Array<{ id?: string }> };
+      const payload = (await response.json().catch(() => null)) as { data?: Array<{ id?: string }> } | null;
 
       console.info(
         JSON.stringify({
@@ -443,7 +455,7 @@ export async function sendEmailBatch(
           message: "Email batch dispatched via Resend.",
         }),
       );
-      answer((index) => ({ sent: true, id: payload.data?.[index]?.id ?? "" }));
+      answer((index) => ({ sent: true, id: payload?.data?.[index]?.id ?? "" }));
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Unknown email error";
       await alone((original, mail) => spare(original, mail, 0, detail));

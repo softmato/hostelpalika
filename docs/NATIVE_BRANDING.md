@@ -75,6 +75,13 @@ The package and price agreed with a client are saved on that client (`nativebran
 list never moves a running agreement. **No `parts` on a client means it was sold before packages: it has everything.** Changing
 a client's package asks for a new signature, like a price does. One package covers all of a hostel's branches.
 
+A part added **before going live** is in the first period: when that is paid already, the difference is billed and must be paid
+before the client goes live. A part added **after going live** works at once and is charged from the next period. A price that
+goes down gives nothing back. Open bills are made again at the new price; one that is half paid, or that a payment is on its
+way for, keeps the old price until that is over, and the morning job then makes it again.
+
+The list is saved only when the web portal itself has a price for every period.
+
 What a package does not have, it does not show: without `webApp` the address has no web app and no Get the app for iPhone;
 without `android` no store link; without `mail` everything leaves from our address with their name and logo on it.
 
@@ -209,7 +216,9 @@ A **Get the app** page and menu item, in the hostel's name:
 
 ## 7. Mail
 
-Every mail of a live client is in its name, with its logo and colour, and replies go to its support email. Only the address differs:
+Every mail of a live client is in its name, with its logo and colour, and replies go to its support email. Its name also stands
+where "HostelPalika" would in the subject and the text; only the "Sent by HostelPalika" line at the bottom, links and addresses keep
+ours. Mail from us to the hostel, such as its bill, stays ours. Only the address differs:
 
 | Package | It comes from | Records |
 |---|---|---|
@@ -221,8 +230,15 @@ sit on `send.` and `resend._domainkey.` below the chosen name, so the client's o
 Resend itself recommends the name with `mail.`: if one of our mails is ever marked as spam, their own mail does not suffer. If their
 domain already has a `send.` name, use `mail.` too. A client with that part cannot go live until Resend says the domain is verified.
 
+A new domain that has never worked holds nothing: until Resend verifies it, mail goes from our address, in their name.
+
 If their mail domain stops working, only login codes and password resets go out from our address, still in their name, so nobody
-is locked out. Everything else waits and superadmin is alerted.
+is locked out. Everything else waits, for a week from its first day, and superadmin and the owner are told once a day. The same
+when Resend's list says "verified" and it still refuses the mail.
+
+The hourly `native-mail` job also asks their web address, as the Check button does. After two times in a row without an answer
+(`web.failingSince`, then `web.status` = `BROKEN`) links in mail open on hostelpalika.com, and superadmin and the owner are told
+once a day. When it answers again, the links are theirs again by themselves.
 
 ## 8. The apps
 
@@ -232,7 +248,17 @@ logo and notification icon. No secrets go in it.
 **The Release button.** GitHub can run our build steps on its own machines. We add one button there.
 The owner presses it and picks "update" (screens and fixes, reaches phones directly) or "new build"
 (goes to the stores). It then does HostelPalika and every live client at the same time. If one
-client's job fails, the others still finish.
+client's job fails, the others still finish. A client's update is looked at before it goes out: without
+the client's address in the bundle nothing is published. The repository is public, so a built file on the
+run's page is locked with a password (`docs/MOBILE_RELEASE.md` §8.4).
+
+**Both apps on one phone.** The hostel's own app rings for its messages, and ours stays quiet. An urgent
+message rings both, because an app that was removed can look alive for a while. When notifications are
+turned off in one app, it tells the server at its next open and the other one takes over. Browsers always
+ring: two computers can look the same.
+
+**A new address.** The server says the address that works in every state of the brand, so the client's app
+follows it there also while the brand is off or in Preview.
 
 **Version check.** Superadmin lists each client with the version its app is on beside ours, for
 example "Wow Residency: 0.1.4, HostelPalika: 0.1.5, one behind". That shows at a glance whose update
@@ -696,7 +722,8 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   signs one into a stand-in bucket. Only the owner's own hand signs. **Left:** the lawyer.
 - ◐ **I6. User guide.** *Needs: I1, F4.* A chapter for owners, and "Get your hostel's app" for residents.
   *2026-12-23:* both written in English and Nepali and pass the guide's own check. Guide text is never kept here (it lives in
-  R2). **Left:** the owner's yes to put them on the live guide, after Release 3.
+  R2). *2026-12-24:* rewritten for packages, for a portal without an app, and for "All my hostels".
+  **Left:** the owner's yes to put them on the live guide.
 
 ## J. Prove it with our own client
 
@@ -744,7 +771,8 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   Point it at tenant access, sign-in codes, cookies, billing dates and the release workflow.
   *2026-12-24:* the branch is too large for it (27,780 lines, the limit is 8,000), and the owner asked for the review here
   instead. Every changed code file of the server, the website and the app was read twice, by the session that built H to J.
-  **Left:** nobody who did not build it has read all of it. If the owner wants that, `/code-review ultra` takes it in two parts.
+  *2026-12-24, second time:* four reviewers that built none of it read it all again: sign-in and addresses, money, mail,
+  client apps. 27 findings, in K3. Not needed any more: `/code-review ultra`.
 - ◐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4
   again afterwards.
   *2026-12-24:* found by K2 and fixed in Go and TypeScript:
@@ -762,12 +790,58 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   11. A slow answer from Resend could bring back a mail domain that had just been changed.
   12. Two words ran together in the Offer Program text, in our own app too.
 
-  **Left:** J2 to J4 again on the live address.
+  *2026-12-24, from the four reviewers.* Sign-in and addresses:
+  1. A page on the client's own website could write as whoever was signed in at the portal. A write from another site
+     gets 403 on a client's address now.
+  2. A session tied to a client's address could make a login that was not tied, or set a new person's password. Refused
+     for somebody who also has another hostel.
+  3. A password reset asked at a client's address went out with a link there, for people with another hostel too. Theirs
+     opens on ours.
+  4. A visitor could name a client's address on our own site, and a wrong answer for one of our files could be kept by
+     Cloudflare for everybody. Caddy takes that header away.
+  5. The bell on a client's address showed the person's other hostels. So did every route that asks only "is this
+     hostel yours": plan, branches, backup, leaving. One check in `ResolveOwned` now.
+  6. With the brand list never read, Go treated a client's address as ours. 503 now.
+
+  Money:
+  7. A part added after the first period was paid was never charged for that period. The difference is billed before
+     go-live; after it, the next period has the new price (§2).
+  8. A bill that could not be made again when the price changed kept the old price for good. It is tried again when they
+     are switched on, when a proof is refused, and every morning.
+  9. The price list could be saved with a free web portal.
+  10. Unticking a part and ticking it again changed the agreed price.
+  11. A signature could survive a price change that came at the same moment.
+  12. With an Android app and no phone web app, the agreement said two different things.
+
+  Mail:
+  13. A live client that added a mail domain had its mail held from that second. Mail goes from ours until the domain works.
+  14. A client's web address that stopped working was never noticed. The hourly job looks, and links open on ours until
+      it is back.
+  15. The mail that can save a closed account could wait or be dropped.
+  16. "Verified" but refused told nobody, and one mail went round for ever.
+  17. A mail could go out twice when Resend's answer did not arrive. Each has a key of its own now.
+  18. One client's waiting mail stopped everybody's when Resend was full.
+  19. Mail in a client's name still said HostelPalika in its subject and text.
+  20. One bad address could lose a page of 100 mails.
+
+  Client apps:
+  21. An update made a client's app into ours, talking to our address. The job looks for the client's address in what it
+      is about to publish.
+  22. Notifications turned off in the client's app silenced that hostel in ours too.
+  23. After the client's app was taken off a phone, an SOS could reach nobody. Urgent ones ring in both apps.
+  24. The app forgot a changed address while the brand was Off or in Preview.
+  25. Two computers with the same browser counted as one.
+  26. Built app files could be downloaded by anybody, as the repository is public. They are locked with a password.
+  27. "Open" from our phone web app lost the sign-in when the package has no phone web app.
+
+  **Left:** J2 to J4 again on the live address. Live notifications arrive on the person's own channel, so an open page on
+  a client's address can still get one of their other hostel's; the list there does not show it.
 
 ## L. Wow Residency
 
-- ☐ **L1. The real offer.** *Needs: C1.* The PDF of 13 December was only a demo (owner, 2026-12-19), so
+- ◐ **L1. The real offer.** *Needs: C1.* The PDF of 13 December was only a demo (owner, 2026-12-19), so
   nothing in it binds us. Write the offer fresh from §2, §4, §6 and §12. **Owner:** send it.
+  *2026-12-24:* written, three pages, marked Draft until the prices are agreed. Not kept here: this repository is public.
 - ☐ **L2. Their side.** *Needs: L1 accepted.* **Wow:** D-U-N-S number and Play account first, as they
   take longest; then our access, logo, colour, store text, privacy page and DNS records.
 - ☐ **L3. Preview.** *Needs: K3, L2.* Their real address, mail and app, for the testers they name only.

@@ -96,19 +96,17 @@ const (
 	Hold   Route = "HOLD"
 )
 
-// Route decides it for a hostel's own mail (§7). While a client's domain does not work, only a
-// mail somebody is locked out or in danger without goes, from ours; the rest waits.
-// TS: mailRoute.
+// Route decides it for a hostel's own mail (§7). Once a client's domain stops working, only a
+// mail somebody is locked out or in danger without goes, from ours; the rest waits. One that
+// never worked yet holds nothing: its mail goes from ours. TS: mailRoute.
 func (m Mail) Route(urgent bool) Route {
 	switch {
-	case m.Domain == "":
-		return Ours
-	case m.Status == "ACTIVE":
+	case m.Domain != "" && m.Status == "ACTIVE":
 		return Theirs
-	case urgent:
-		return Ours
+	case m.Domain != "" && m.Status == "BROKEN" && !urgent:
+		return Hold
 	}
-	return Hold
+	return Ours
 }
 
 // Relink turns the links to our site in a text into links to the client's, where the client

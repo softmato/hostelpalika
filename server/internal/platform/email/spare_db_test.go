@@ -1,6 +1,7 @@
 package email
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // No mail is lost when Resend's day is full: Brevo takes it, or it waits and goes later. TS:
@@ -27,10 +29,21 @@ func TestResendTakesNoMore(t *testing.T) {
 	_ = db.Drop(ctx)
 
 	status, said, asked, got := 200, `{"id":"r1","data":[]}`, 0, []string{}
+	keys, lost := []string{}, 0
 	resend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked++
+		keys = append(keys, r.Header.Get("Idempotency-Key"))
+		raw, _ := io.ReadAll(r.Body)
+		if lost > 0 {
+			lost--
+			panic(http.ErrAbortHandler) // the mail came, and its answer never arrives
+		}
+		if bytes.Contains(raw, []byte("bad@")) {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			return
+		}
 		var one struct{ Subject string }
-		_ = json.NewDecoder(r.Body).Decode(&one)
+		_ = json.Unmarshal(raw, &one)
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(said))
 		if status == 200 {
@@ -162,4 +175,52 @@ func TestResendTakesNoMore(t *testing.T) {
 		t.Fatalf("without Brevo: %+v", r)
 	}
 	waiting(1)
+
+	// One bad address in a page stops nobody else's mail.
+	status, said, got = 200, `{"id":"r3"}`, nil
+	bad := news
+	bad.To = []string{"bad@a.test"}
+	if page := s.SendBatch(ctx, []Message{news, bad, news}); len(page) != 3 || !page[0].Sent || page[1].Sent || !page[2].Sent || strings.Join(got, " ") != "News News" {
+		t.Fatalf("one bad address: %+v, went %v", page, got)
+	}
+
+	// The answer is lost: asked again with the same key, so it is one mail. The next has its own key.
+	s.HTTP = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}} // else Go may ask again itself
+	keys, lost = nil, 1
+	for range 2 {
+		if r := s.Send(ctx, news); !r.Sent || r.Held || r.ID != "r3" {
+			t.Fatalf("a lost answer: %+v", r)
+		}
+	}
+	if len(keys) != 3 || keys[0] == "" || keys[0] != keys[1] || keys[1] == keys[2] {
+		t.Fatalf("keys %q", keys)
+	}
+
+	// Only Resend takes a client's own domain, so its mail at the front says nothing about ours
+	// behind it. Its second one is not tried.
+	wow := bson.NewObjectID()
+	if _, err := db.Collection(nativebrand.Collection).InsertOne(ctx, bson.M{"hostelId": wow, "stage": "LIVE", "period": bson.M{"end": time.Now().Add(24 * time.Hour)},
+		"brand": bson.M{"name": "Wow Residency"}, "mail": bson.M{"domain": "mail.wow.test", "status": "ACTIVE"}}); err != nil {
+		t.Fatal(err)
+	}
+	nativebrand.For(db).Forget()
+	if _, err := db.Collection(heldMails).DeleteMany(ctx, bson.M{}); err != nil {
+		t.Fatal(err)
+	}
+	full()
+	s.BrevoKey = "brevo"
+	left(0)
+	theirs := bill
+	theirs.HostelID = wow.Hex()
+	for _, m := range []Message{theirs, theirs, news} {
+		if r := s.Send(ctx, m); !r.Held {
+			t.Fatalf("%s should wait: %+v", m.Subject, r)
+		}
+	}
+	left(300)
+	asked = 0
+	if n, err := s.Release(ctx); n != 1 || err == nil || !strings.HasPrefix(err.Error(), "2 mails wait") || asked != 2 || box[len(box)-1].Subject != "News" {
+		t.Fatalf("a client's mail in front: %d went, asked %d times, %v", n, asked, err)
+	}
+	waiting(2)
 }

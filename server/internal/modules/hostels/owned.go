@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // owned is the part of a hostel resolveOwnedHostel returns.
@@ -68,8 +69,12 @@ func OwnerIdentities(ctx context.Context, db *mongo.Database, userID string) (ma
 	return ids, nil
 }
 
-// ResolveOwned is resolveOwnedHostel: the hostel, if the caller is its owner.
+// ResolveOwned is resolveOwnedHostel: the hostel, if the caller is its owner. A client's address
+// opens that client's hostels only, whatever else its owner has.
 func ResolveOwned(ctx context.Context, db *mongo.Database, hostelID, userID string) (*owned, error) {
+	if _, err := nativebrand.For(db).Here(ctx, []string{hostelID}); err != nil {
+		return nil, err
+	}
 	id, err := bson.ObjectIDFromHex(hostelID)
 	if err != nil {
 		return nil, httpx.NewError(422, "INVALID_OBJECT_ID", "Invalid hostel id.", nil)

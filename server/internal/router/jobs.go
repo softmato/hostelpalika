@@ -237,7 +237,7 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 			Run: func(ctx context.Context) (any, error) { return j.Safety.RunNightPrompts(ctx, time.Now()) }},
 		&jobs.Job{Name: "push-receipts", Schedule: "0 * * * *", Deadline: minute, Message: "Push receipts checked",
 			Run: func(ctx context.Context) (any, error) { return s.Push.SweepReceipts(ctx) }},
-		&jobs.Job{Name: "native-mail", Schedule: "35 * * * *", Deadline: 2 * minute, Message: "Clients' mail domains checked",
+		&jobs.Job{Name: "native-mail", Schedule: "35 * * * *", Deadline: 5 * minute, Message: "Clients' addresses and mail domains checked",
 			Run: func(ctx context.Context) (any, error) { return j.Native.WatchMail(ctx) }},
 		&jobs.Job{Name: "refresh-nearby-places", Schedule: "0 * * * *", Deadline: minute, Message: "Nearby places refreshed",
 			Run: func(ctx context.Context) (any, error) { return hostels.RefreshStaleNearby(ctx, db, mapsClient) }},

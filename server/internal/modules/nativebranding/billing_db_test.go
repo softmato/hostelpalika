@@ -25,6 +25,7 @@ import (
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
+	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 )
 
 // Native Branding's money: what is billed, what a payment moves, who is told, and that the
@@ -95,6 +96,7 @@ func TestNativeBilling(t *testing.T) {
 	v1 := router.Group("/api/v1")
 	(&Handler{DB: db, Guards: guards, Audit: log, Billing: svc, Now: func() time.Time { return now }}).Register(v1)
 	(&billing.Admin{Service: svc, Guards: guards, Audit: log}).Register(v1)
+	(&platformconfig.Admin{Config: site, DB: db, Guards: guards, Audit: log, Now: func() time.Time { return now }}).Register(v1)
 	call := func(method, path, tok, body string, want int) map[string]any {
 		t.Helper()
 		req := httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body))
@@ -179,8 +181,21 @@ func TestNativeBilling(t *testing.T) {
 	must(err)
 	var section bson.M
 	must(json.Unmarshal(b, &section))
+	// A web portal that costs nothing is not saved, and a list saved like that before is still read.
+	section["native"] = bson.M{"annual": 60_000, "halfYearly": 33_000, "monthly": 6_000, "setup": 25_000}
+	free, err := json.Marshal(section)
+	must(err)
+	if got := call("PUT", "/platform/site-config/plans", asSuper, string(free), 422)["errorCode"]; got != "INVALID_SITE_CONFIG" {
+		t.Fatalf("a free web portal: %v", got)
+	}
+	saved := insert("platformsettings", bson.M{"key": "plans", "value": section})
+	site.Invalidate()
+	if old, err := svc.NativeList(ctx); err != nil || old.Annual != 60_000 {
+		t.Fatalf("the old list reads as %+v %v", old, err)
+	}
 	section["native"] = bson.M{"annual": 200_000, "halfYearly": 110_000, "monthly": 20_000, "setup": 50_000}
-	insert("platformsettings", bson.M{"key": "plans", "value": section})
+	_, err = db.Collection("platformsettings").UpdateOne(ctx, bson.M{"_id": saved}, bson.M{"$set": bson.M{"value": section}})
+	must(err)
 	site.Invalidate() // what saving the page does
 	list, err := svc.NativeList(ctx)
 	must(err)
@@ -316,6 +331,44 @@ func TestNativeBilling(t *testing.T) {
 	}
 	_, err = db.Collection("subscriptionpayments").DeleteOne(ctx, bson.M{"_id": proof})
 	must(err)
+	// The proof came to nothing: the morning job gives the bill the price agreed since.
+	openBill := func() (inv struct {
+		ID            bson.ObjectID `bson:"_id"`
+		Amount        int64         `bson:"amount"`
+		InvoiceNumber string        `bson:"invoiceNumber"`
+	}) {
+		t.Helper()
+		must(db.Collection("subscriptioninvoices").FindOne(ctx, bson.M{"kind": "NATIVE", "status": "OPEN"}).Decode(&inv))
+		return inv
+	}
+	_, err = svc.NativeRenewals(ctx, nil, now)
+	must(err)
+	if got := openBill(); got.Amount != 10_000 {
+		t.Fatalf("after the morning job the bill asks %d", got.Amount)
+	}
+	// The payment partner does not answer: the price is saved, the answer says the bill is not
+	// changed yet, and saving again changes it.
+	_, err = db.Collection("subscriptioninvoices").UpdateOne(ctx, bson.M{"_id": openBill().ID}, bson.M{"$set": bson.M{"softmatoInvoiceNo": "SM-1"}})
+	must(err)
+	svc.Softmato = softmato.New("http://127.0.0.1:1", "x", "x")
+	if got := call("PATCH", one, asSuper, `{"price":{"monthly":11000}}`, 503)["errorCode"]; got != "NATIVE_BILL_NOT_CHANGED" || row().Price.Monthly != 11_000 || openBill().Amount != 10_000 {
+		t.Fatalf("%v: price %d, bill %d", got, row().Price.Monthly, openBill().Amount)
+	}
+	svc.Softmato = nil
+	call("PATCH", one, asSuper, `{"price":{"monthly":11000}}`, 200)
+	if got := openBill(); got.Amount != 11_000 {
+		t.Fatalf("saved again, the bill asks %d", got.Amount)
+	}
+	// While it is off its bill cannot change; switching it on does that.
+	call("POST", one+"/switch", asSuper, `{"on":false,"reason":"A pause"}`, 200)
+	call("PATCH", one, asSuper, `{"price":{"monthly":10000}}`, 200)
+	if got := openBill(); got.Amount != 11_000 {
+		t.Fatalf("while off, the bill asks %d", got.Amount)
+	}
+	call("POST", one+"/switch", asSuper, `{"on":true}`, 200)
+	if got := openBill(); got.Amount != 10_000 {
+		t.Fatalf("switched on again, the bill asks %d", got.Amount)
+	}
 	if monthly = bill(renew, asOwner, `{"cycle":"monthly"}`, 200); monthly["amount"] != 10_000.0 {
 		t.Fatalf("the price agreed now: %v", monthly)
 	}

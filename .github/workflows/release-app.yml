@@ -4,7 +4,8 @@ name: Release the apps
 # Only ever started by hand: Actions → Release the apps → Run workflow.
 #   update:    screens and fixes, straight to installed apps, for HostelPalika and the clients.
 #   new build: a new app file. "real" sends it to Google Play's internal track as a draft,
-#              "test" leaves an APK on the run's page to install by hand.
+#              "test" leaves an APK on the run's page to install by hand. Files on that page
+#              are locked with a password, because the repository is public (§8.4 there).
 # Each app is a job of its own: one that fails does not stop the others. Every job tells the
 # server how it ended, which is the list in superadmin → Native Branding.
 # Android builds only; iPhone comes later. Updates go to both.
@@ -74,7 +75,8 @@ jobs:
       NOTE: ${{ inputs.note }}
       ENVIRONMENT: ${{ inputs.where == 'test' && 'preview' || 'production' }}
       PROFILE: ${{ inputs.where == 'test' && 'preview' || 'store-android' }}
-      # A private repository's runner has 8 GB, where node allows itself 2.
+      # A runner has 16 GB while the repository is public and 8 if it is private, where node
+      # allows itself 2.
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v4
@@ -93,9 +95,10 @@ jobs:
           root="$GITHUB_WORKSPACE"
           if [ "$APP" != hostelpalika ]; then
             root="$RUNNER_TEMP/$APP"
+            # Also gives the next steps the client's name and address (BRAND, EXPO_PUBLIC_…).
             node apps/mobile/scripts/brand-copy.mjs "$APP" "$root"
             # The copy is no git repository.
-            { echo "BRAND=$APP"; echo "EAS_NO_VCS=1"; echo "EAS_PROJECT_ROOT=$root"; } >> "$GITHUB_ENV"
+            { echo "EAS_NO_VCS=1"; echo "EAS_PROJECT_ROOT=$root"; } >> "$GITHUB_ENV"
           fi
           echo "DIR=$root/apps/mobile" >> "$GITHUB_ENV"
           echo "CHANNEL=$(node -p "require('$root/apps/mobile/eas.json').build['$ENVIRONMENT'].channel")" >> "$GITHUB_ENV"
@@ -105,11 +108,16 @@ jobs:
           FIREBASE: ${{ secrets[format('{0}_GOOGLE_SERVICES', matrix.app)] }}
           PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
           SIGNING: ${{ secrets[format('{0}_SIGNING', matrix.app)] }}
+          OUR_PASSWORD: ${{ secrets.HOSTELPALIKA_FILE_PASSWORD }}
         run: |
           cd "$DIR"
           [ -n "$FIREBASE" ] || { echo "::error::The secret ${APP^^}_GOOGLE_SERVICES is not set (docs/MOBILE_RELEASE.md §8)."; exit 1; }
           printf '%s' "$FIREBASE" > google-services.json
           echo "GOOGLE_SERVICES_JSON=$DIR/google-services.json" >> "$GITHUB_ENV"
+          # Said now and not after the build, which "Lock the file" would refuse to leave here.
+          if [ "$APP" = hostelpalika ] && [ "${{ inputs.what }}" = "new build" ] && [ ${#OUR_PASSWORD} -lt 20 ]; then
+            echo "::error::The secret HOSTELPALIKA_FILE_PASSWORD is not set, or shorter than 20 characters (docs/MOBILE_RELEASE.md §8)."; exit 1
+          fi
           # Ours is signed with the key Expo keeps, as before.
           if [ "$APP" != hostelpalika ] && [ "${{ inputs.what }}" = "new build" ]; then
             [ -n "$SIGNING" ] || { echo "::error::The secret ${APP^^}_SIGNING is not set (docs/MOBILE_RELEASE.md §8)."; exit 1; }
@@ -155,10 +163,18 @@ jobs:
           rm builds.json
           [ "$found" -gt 0 ] || { echo "::error::No installed app on $CHANNEL has this update number. It needs a new build."; exit 1; }
 
+      # A client's is exported first, the way `eas update` does it itself, and what was looked at
+      # is what goes out: without the client's values it would be our app on their phones.
       - name: Update
         if: inputs.what == 'update'
         working-directory: ${{ env.DIR }}
-        run: eas update --channel "$CHANNEL" --environment "$ENVIRONMENT" --message "$NOTE" --non-interactive
+        run: |
+          if [ "$APP" != hostelpalika ]; then
+            eas env:exec "$ENVIRONMENT" 'EXPO_NO_DOTENV=1 npx expo export --output-dir dist --source-maps --dump-assetmap --platform ios --platform android' --non-interactive
+            node scripts/brand-check.mjs "$APP" dist
+            exported="--skip-bundler --input-dir dist"
+          fi
+          eas update --channel "$CHANNEL" --environment "$ENVIRONMENT" --message "$NOTE" --non-interactive $exported
 
       - name: Build
         id: build
@@ -169,11 +185,33 @@ jobs:
           eas build --local --platform android --profile "$PROFILE" --non-interactive --output "$file"
           echo "FILE=$file" >> "$GITHUB_ENV"
 
+      # Anybody signed in to GitHub can download what a public repository's run leaves. A client's
+      # file opens with the password of its upload key, ours with one of its own.
+      - name: Lock the file
+        if: inputs.what == 'new build'
+        working-directory: ${{ env.DIR }}
+        env:
+          OUR_PASSWORD: ${{ matrix.app == 'hostelpalika' && secrets.HOSTELPALIKA_FILE_PASSWORD || '' }}
+        run: |
+          export FILE_PASSWORD="${OUR_PASSWORD:-$(node -p "require('./credentials.json').android.keystore.keystorePassword")}"
+          [ ${#FILE_PASSWORD} -ge 20 ] || { echo "::error::No password to lock the file with (docs/MOBILE_RELEASE.md §8.4)."; exit 1; }
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -in "$FILE" -out "$FILE.enc" -pass env:FILE_PASSWORD
+          name=$(basename "$FILE")
+          {
+            echo "### $name"
+            echo "Download **$APP** under *Artifacts*, unpack it, and in that folder (PowerShell):"
+            echo '```powershell'
+            echo '& "C:\Program Files\Git\mingw64\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in '"$name.enc -out $name"
+            echo '```'
+            echo "It asks for the password: docs/MOBILE_RELEASE.md §8.4 says where it is."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         if: inputs.what == 'new build'
         with:
           name: ${{ matrix.app }}
-          path: ${{ env.FILE }}
+          path: ${{ env.FILE }}.enc
+          if-no-files-found: error
           retention-days: 14
 
       # Google takes the first version of a new app only by hand: that run ends red here, and

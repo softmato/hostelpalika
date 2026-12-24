@@ -3,6 +3,24 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [What four reviewers found in Native Branding] — 2026-12-24
+
+### Fixed (Go and TS; the whole list is in `docs/NATIVE_BRANDING.md` K3)
+- On a client's address: 403 `ORIGIN_NOT_ALLOWED` for a write from another site; 403 `OUR_ADDRESS_ONLY` for a temporary login,
+  or a new person's first password, when they also have another hostel; 503 `BRAND_NOT_READ` while the brand list was never
+  read. The notification list, its counts and "read all" keep to that client's hostels, and `ResolveOwned` answers
+  `ACCOUNT_NOT_HERE` for any other hostel of the same owner.
+- A password reset asked there opens on ours for somebody with another hostel too.
+- `POST /platform/native-brands/:hostelId/go-live`: 409 `NATIVE_FIRST_PERIOD_SHORT` while the first period was paid at a lower price
+  than today's. The bill for that period then is the difference. Open bills are made again also when a client is switched on, when
+  a proof is refused, and every morning. 503 `NATIVE_BILL_NOT_CHANGED`: the price is saved, the open bill not yet.
+- The plans section is refused when a Native Branding package would cost nothing. Saved lists are still read.
+- Mail: a mail domain that never worked holds nothing; `native-mail` also looks at clients' web addresses (`web.status` `BROKEN`
+  after two misses, links on ours until it answers); each send has an `Idempotency-Key`; one refused address no longer loses its
+  page of 100; a client's name replaces ours in the subject and text of its own mail.
+- `GET /public/brand` has `host` beside `state`. Push: an urgent message rings in our app and the client's; browsers never
+  count as one device.
+
 ## [A client's mail is in its own name, from any address] — 2026-12-24
 
 ### Changed (Go and TS)

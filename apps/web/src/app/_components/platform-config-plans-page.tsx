@@ -15,6 +15,7 @@ import { currentBsPeriod, formatBsPeriod } from "@hostel/shared/calendar/bs";
 import { addonPrice } from "@hostel/shared/plans/addons";
 import { DEFAULT_NATIVE_PRICE, NATIVE_PART_NAMES, NATIVE_PARTS, NATIVE_PORTAL_NAME, type NativeList, nativePackagePrice, type NativePart, type NativePrice } from "@hostel/shared/plans/native-brand";
 import { ContentIcon } from "@/components/content-icon";
+import { nativeListProblem } from "@/lib/platform-config/site-config.validation";
 import { CONTENT_ICON_SLUGS } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
 
@@ -150,12 +151,13 @@ export const PlatformConfigPlansPageContent = memo(
     );
 
     const dirty = isDirty("plans");
+    const problem = dirty ? nativeListProblem(nativeListOf(catalog)) : null;
 
     return (
       <ConfigPage
         breadcrumb={["Home", "Website Config", "Plans & Pricing"]}
         description="The public Plans & Pricing page, edited in place; prices and the catalogue are in the tabs below."
-        error={error}
+        error={problem ?? error}
         message={message}
         state={state}
         title="Plans & Pricing"
@@ -163,7 +165,9 @@ export const PlatformConfigPlansPageContent = memo(
         <ConfigSaveBar
           dirty={dirty}
           onReset={() => reset("plans")}
-          onSave={() => save("plans")}
+          onSave={() => {
+            if (!problem) void save("plans");
+          }}
           saving={savingSection === "plans"}
         />
 
@@ -730,9 +734,9 @@ function PricingTab({
   onPatchPlan: (planId: string, changes: Partial<PlanTier>) => void;
 }) {
   const free = freeTierOf(catalog);
-  // An API from before this section, or before packages, sends less.
-  const native: NativeList = { ...DEFAULT_NATIVE_PRICE, ...catalog.native };
+  const native = nativeListOf(catalog);
   const portal = nativePackagePrice(native, []);
+  const nativeProblem = nativeListProblem(native);
 
   /** The saved totals are every part together, so they follow each part. */
   function priceNative(part: "portal" | NativePart, key: keyof NativePrice, amount: number) {
@@ -835,6 +839,7 @@ function PricingTab({
           <p className="text-[13px] font-medium tabular-nums">
             Everything together: {NATIVE_PRICES.map(([key, label]) => `${label} NPR ${native[key].toLocaleString("en-IN")}`).join("; ")}
           </p>
+          {nativeProblem ? <p className="text-[13px] text-destructive">{nativeProblem}</p> : null}
         </div>
       </ConfigPanel>
 
@@ -877,6 +882,9 @@ function PricingTab({
     </div>
   );
 }
+
+/** An API from before this section, or before packages, sends less. */
+const nativeListOf = (catalog: PlansConfig): NativeList => ({ ...DEFAULT_NATIVE_PRICE, ...catalog.native });
 
 const NATIVE_PRICES: Array<[keyof NativePrice, string]> = [
   ["setup", "Setup, once"],

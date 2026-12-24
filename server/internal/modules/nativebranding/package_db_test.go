@@ -155,4 +155,95 @@ func TestPackages(t *testing.T) {
 		t.Fatal("another package kept the old signature")
 	}
 	call("PATCH", one, `{"parts":["ios"]}`, 422)
+
+	// Signed at the old price in the same moment as the price changes: that signature never stands.
+	for range 20 {
+		put(old, bson.M{"$set": bson.M{"price.monthly": 9_000}})
+		stop, stopped := make(chan struct{}), make(chan error, 1)
+		go func() {
+			for {
+				select {
+				case <-stop:
+					stopped <- nil
+					return
+				default:
+					if _, err := db.Collection(nativebrand.Collection).UpdateOne(ctx, bson.M{"hostelId": old, "price.monthly": 9_000}, bson.M{"$set": bson.M{"agreement.signedAt": now}}); err != nil {
+						stopped <- err
+						return
+					}
+				}
+			}
+		}()
+		got := call("PATCH", one, `{"price":{"monthly":9500}}`, 200)["brand"].(map[string]any)
+		close(stop)
+		if err := <-stopped; err != nil {
+			t.Fatal(err)
+		}
+		if got["agreement"] != nil {
+			t.Fatal("a signature for the old price stands beside the new one")
+		}
+	}
+
+	// Parts added after the first period is paid: the rest is billed, and going live waits for it.
+	grown := insert("hostels", bson.M{"name": "Grown", "slug": "grown", "ownerId": owner, "status": "PUBLISHED", "isDeleted": false})
+	one = desk + "/" + grown.Hex()
+	call("POST", desk, `{"hostelId":"`+grown.Hex()+`","slug":"grown","parts":[]}`, 200)
+	put(grown, address("grown"))
+	paid := func(body string, want float64) {
+		t.Helper()
+		bill := call("POST", one+"/bills", body, 200)["bill"].(map[string]any)
+		if bill["amount"] != want {
+			t.Fatalf("%s asks %v, want %v", body, bill["amount"], want)
+		}
+		if _, err := db.Collection("subscriptioninvoices").UpdateOne(ctx, bson.M{"invoiceNumber": bill["invoiceNumber"]}, bson.M{"$set": bson.M{"status": "PAID"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	refused := func(path, body, want string) {
+		t.Helper()
+		if got := call("POST", one+path, body, 409)["errorCode"]; got != want {
+			t.Fatalf("%s %s: %v, want %s", path, body, got, want)
+		}
+	}
+	period := func() map[string]any {
+		t.Helper()
+		for _, s := range call("GET", one, "", 200)["brand"].(map[string]any)["steps"].([]any) {
+			if s := s.(map[string]any); s["key"] == "period" {
+				return s
+			}
+		}
+		return nil
+	}
+	yearly := `{"kind":"period","cycle":"annual"}`
+	paid(`{"kind":"setup"}`, 5_000)
+	paid(`{"kind":"setup"}`, 5_000)
+	paid(yearly, 40_000)
+	refused("/bills", yearly, "NATIVE_FIRST_PERIOD_PAID")
+	call("PATCH", one, `{"parts":["webApp","android"],"price":{"annual":90000,"halfYearly":49500,"monthly":9000,"setup":10000}}`, 200)
+	put(grown, bson.M{"$set": bson.M{"agreement.signedAt": now}})
+	refused("/go-live", `{}`, "NATIVE_FIRST_PERIOD_SHORT")
+	refused("/go-live", `{"free":"monthly"}`, "NATIVE_FIRST_PERIOD_SHORT")
+	refused("/bills", `{"kind":"period","cycle":"monthly"}`, "NATIVE_FIRST_PERIOD_PAID")
+	if s := period(); s["done"] != false || s["more"] != 50_000.0 {
+		t.Fatalf("the first period's step: %v", s)
+	}
+	paid(yearly, 50_000)
+	// Dearer once more, then cheaper before that rest is paid: nothing is left to pay, and nothing goes back.
+	call("PATCH", one, `{"price":{"annual":95000}}`, 200)
+	call("POST", one+"/bills", yearly, 200)
+	call("PATCH", one, `{"price":{"annual":80000}}`, 200)
+	if s := period(); s["done"] != true || s["more"] != nil {
+		t.Fatalf("paid in full: %v", s)
+	}
+	put(grown, bson.M{"$set": bson.M{"agreement.signedAt": now}})
+	call("POST", one+"/go-live", `{}`, 200)
+	for status, want := range map[string]int64{"PAID": 2, "OPEN": 0} {
+		filter := bson.M{"hostelId": grown, "kind": "NATIVE", "status": status}
+		if status == "PAID" {
+			filter["periodStart"] = bson.M{"$type": "date"} // both say the days they bought
+		}
+		if n, err := db.Collection("subscriptioninvoices").CountDocuments(ctx, filter); err != nil || n != want {
+			t.Fatalf("%d %s bills, want %d: %v", n, status, want, err)
+		}
+	}
 }

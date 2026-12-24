@@ -41,6 +41,21 @@ describe("sendEmail", () => {
     ).resolves.toEqual({ id: "email-1", sent: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  // As the end of Go's TestResendTakesNoMore.
+  it("asks again with the same key when an answer is lost, so it is one mail", async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error("socket closed"))
+      .mockResolvedValueOnce(reply(409, { name: "concurrent_idempotent_requests" }))
+      // Taken, whatever the rest of the answer is.
+      .mockImplementation(async () => new Response("<html>", { status: 200 }));
+    const mail = { html: "<p>Hi</p>", ours: true as const, subject: "Hi", to: "a@example.com" };
+
+    expect(await sendEmail(mail)).toEqual({ id: "", sent: true });
+    expect(await sendEmail(mail)).toEqual({ id: "", sent: true });
+    const keys = fetchMock.mock.calls.map(([, init]) => (init.headers as Record<string, string>)["Idempotency-Key"]);
+    expect(keys).toEqual([expect.stringMatching(/.{20}/), keys[0], keys[0], expect.not.stringMatching(keys[0]!)]);
+  });
 });
 
 describe("sendEmailBatch", () => {
@@ -80,6 +95,17 @@ describe("sendEmailBatch", () => {
 
     expect(results).toEqual([
       expect.objectContaining({ reason: "send_failed", sent: false }),
+    ]);
+  });
+
+  it("does not lose a page for one bad address", async () => {
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => (String(init.body).includes("bad@") ? reply(422, { message: "bad" }) : reply(200, { id: "1" })));
+    const mail = (to: string) => ({ html: "<p>x</p>", ours: true as const, subject: "x", to });
+
+    expect(await sendEmailBatch([mail("a@example.com"), mail("bad@example.com"), mail("b@example.com")])).toMatchObject([
+      { id: "1", sent: true },
+      { reason: "send_failed", sent: false },
+      { id: "1", sent: true },
     ]);
   });
 });

@@ -225,10 +225,10 @@ func TestMailDomain(t *testing.T) {
 		} `json:"attachments"`
 	}
 	var box []sent
-	refusals, fails := 0, func() {}
+	refusals, refuses, fails := 0, false, func() {}
 	mails := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
-		if strings.Contains(string(raw), "@mail.wow.com") && list["mail.wow.com"] != "verified" {
+		if strings.Contains(string(raw), "@mail.wow.com") && (refuses || list["mail.wow.com"] != "verified") {
 			refusals++
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(`{"statusCode":403,"name":"validation_error","message":"The mail.wow.com domain is not verified. Please, add and verify your domain"}`))
@@ -251,6 +251,8 @@ func TestMailDomain(t *testing.T) {
 	sender := email.NewSender("key", "hostelpalika.com", "", db)
 	sender.URL, sender.Outbound = mails.URL, "https://hostelpalika.com"
 	h.Mail = sender
+	opens := true
+	h.Opens = func(context.Context, string) bool { return opens }
 	insert("hostels", bson.M{"_id": wow, "name": "Wow Residency", "ownerId": owner, "slug": "wow"})
 	if _, err := db.Collection("users").UpdateByID(ctx, owner, bson.M{"$set": bson.M{"email": "owner@wow.test"}}); err != nil {
 		t.Fatal(err)
@@ -297,6 +299,18 @@ func TestMailDomain(t *testing.T) {
 	if m := from(bill, "mail.wow.com"); m.From != "Wow Residency Billing <billing@mail.wow.com>" || m.ReplyTo != "help@wow.test" || m.HTML != "https://portal.wow.com/login" {
 		t.Fatalf("a client's bill: %+v", m)
 	}
+	// Their name stands where ours does, but not in the credit line, and not in our own mail.
+	named := func(m *email.Message) {
+		m.Subject, m.HTML = "Reset your HostelPalika password", "<p>HostelPalika</p>Sent by HostelPalika"
+	}
+	stage(bson.M{"brand.name": "Wow &\r\nTwo"})
+	if m := from(with(named), "mail.wow.com"); m.Subject != "Reset your Wow & Two password" || m.HTML != "<p>Wow &amp; Two</p>Sent by HostelPalika" || m.From != "Wow & Two Billing <billing@mail.wow.com>" {
+		t.Fatalf("in their name: %+v", m)
+	}
+	if m := from(with(func(m *email.Message) { named(m); m.Ours = true }), "hostelpalika.com"); m.Subject != "Reset your HostelPalika password" || strings.Contains(m.HTML, "Wow") {
+		t.Fatalf("our own mail in their name: %+v", m)
+	}
+	stage(bson.M{"brand.name": "Wow Residency"})
 	// A package whose mail we send: our address, their name and their replies.
 	stage(bson.M{"mail.domain": "", "parts": bson.A{}})
 	if m := from(bill, "hostelpalika.com"); m.From != "Wow Residency Billing <billing@hostelpalika.com>" || m.ReplyTo != "help@wow.test" {
@@ -367,6 +381,24 @@ func TestMailDomain(t *testing.T) {
 	}
 	waiting(2)
 
+	// Resend's list says it works and Resend still refuses it: people are told, and a mail that
+	// waits again keeps its first day, so its week ends.
+	first := now.Add(-6 * 24 * time.Hour)
+	if _, err := db.Collection("heldmails").UpdateMany(ctx, bson.M{}, bson.M{"$set": bson.M{"createdAt": first}}); err != nil {
+		t.Fatal(err)
+	}
+	list["mail.wow.com"], refuses = "verified", true
+	stage(bson.M{"mail.toldOn": nil})
+	box = nil
+	watch(1, 0)
+	if len(box) != 2 || !strings.Contains(box[1].HTML, "refuses it") {
+		t.Fatalf("told %+v", box)
+	}
+	if n, err := db.Collection("heldmails").CountDocuments(ctx, bson.M{"createdAt": first}); err != nil || n != 2 {
+		t.Fatalf("%d mails kept their first day, want 2 (%v)", n, err)
+	}
+	list["mail.wow.com"], refuses = "failed", false
+
 	// The standby kept one too: the row as Mongoose writes `HeldMail.ts`.
 	if _, err := db.Collection("heldmails").InsertOne(ctx, bson.M{"__v": 0, "createdAt": now, "hostelId": wow, "mail": bson.M{
 		"attachments": bson.A{bson.M{"content": bson.Binary{Data: []byte("pdf")}, "filename": "a.pdf"}}, "category": "billing", "html": "<p>x</p>",
@@ -386,6 +418,28 @@ func TestMailDomain(t *testing.T) {
 	}
 	waiting(0)
 	watch(0, 0)
+
+	// Their web address stops answering. Once is nothing; after twice their links open on ours and
+	// people are told, once a day. When it answers again it is theirs by itself.
+	link := func(site string) {
+		t.Helper()
+		if m := from(bill, "mail.wow.com"); m.HTML != site+"/login" {
+			t.Fatalf("a link opens on %s, want %s", m.HTML, site)
+		}
+	}
+	opens = false
+	watch(0, 0)
+	link("https://portal.wow.com")
+	box = nil
+	watch(1, 0)
+	if len(box) != 2 || box[0].To[0] != "super@ours.test" || box[1].To[0] != "owner@wow.test" || !strings.Contains(box[1].HTML, "clients.hostelpalika.com") {
+		t.Fatalf("told %+v", box)
+	}
+	link("https://hostelpalika.com")
+	watch(0, 0)
+	opens = true
+	watch(0, 0)
+	link("https://portal.wow.com")
 
 	// The job's time runs out while a mail is on its way and does not go: it is kept.
 	list["mail.wow.com"] = "failed"
@@ -429,6 +483,10 @@ func TestMailDomain(t *testing.T) {
 		t.Fatalf("moved %v", list)
 	}
 	check("PENDING")
+	// A new domain has never worked: its mail goes from ours, and nobody is told that it stopped.
+	stage(bson.M{"mail.toldOn": nil, "period.end": now.Add(240 * time.Hour)})
+	from(bill, "hostelpalika.com")
+	watch(0, 0)
 	call("PUT", wow, "", asSuper, `{"domain":null}`, 200)
 	if row, err := h.store().ByHostel(ctx, wow); len(list) != 1 || err != nil || row.Mail.Domain != "" {
 		t.Fatalf("taken away: %v %v %v", list, row, err)

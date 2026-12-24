@@ -19,6 +19,22 @@ func TestBrandEmail(t *testing.T) {
 	}
 }
 
+// The same cases as links.test.ts.
+func TestInTheirName(t *testing.T) {
+	for in, want := range map[string]string{
+		`Reset your HostelPalika password`:                                                 `Reset your Wow Residency password`,
+		`<p title="HostelPalika">HostelPalika's app, HostelPalika.</p>`:                    `<p title="HostelPalika">Wow Residency's app, Wow Residency.</p>`,
+		"<b>HostelPalika</b>\nHostelPalika&#847;":                                          "<b>Wow Residency</b>\nWow Residency&#847;",
+		`Sent by HostelPalika · Powered by Softmato<br>`:                                   `Sent by HostelPalika · Powered by Softmato<br>`,
+		`<a href="https://x.test/HostelPalika">https://x.test/HostelPalika</a>`:            `<a href="https://x.test/HostelPalika">https://x.test/HostelPalika</a>`,
+		`info@HostelPalika.com, HostelPalika.com and https://hostelpalika.com/a?b=c&amp;d`: `info@HostelPalika.com, HostelPalika.com and https://hostelpalika.com/a?b=c&amp;d`,
+	} {
+		if got := inTheirName(in, "Wow Residency"); got != want {
+			t.Errorf("%s\n got %s\nwant %s", in, got, want)
+		}
+	}
+}
+
 // A hostel's own mail wears its look; what HostelPalika writes to it about its account does not.
 func TestOursKeepsOurLook(t *testing.T) {
 	s := &Sender{Branding: func(context.Context, string) *Brand { return &Brand{Name: "Wow Residency"} }}

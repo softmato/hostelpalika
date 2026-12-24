@@ -1,5 +1,5 @@
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import { DEFAULT_NATIVE_PRICE } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, NATIVE_PARTS, type NativeList, type NativePrice } from "@hostel/shared/plans/native-brand";
 import { z } from "zod";
 
 /**
@@ -521,6 +521,21 @@ const nativePeriodPrice = z
 
 const nativeAmount = z.number().int("Whole rupees only.").min(0).max(10_000_000);
 const nativePart = z.object({ annual: nativeAmount, halfYearly: nativeAmount, monthly: nativeAmount, setup: nativeAmount });
+
+/**
+ * Why a Native Branding list cannot be saved, or null. The web portal is in every package and
+ * is what the parts leave, so it needs a price too. Not in the schema: a saved section is read
+ * through that too, and an old list that breaks this would take every saved plan back to the
+ * shipped ones. Go: `plans.NativeList.Problem`.
+ */
+export function nativeListProblem(list: NativeList) {
+  const portal = (key: keyof NativePrice) => NATIVE_PARTS.reduce((left, part) => left - list.parts[part][key], list[key]);
+
+  if (Math.min(portal("annual"), portal("halfYearly"), portal("monthly")) < 1) return "Native Branding's web portal needs a price for every period.";
+  if (portal("setup") < 0) return "Native Branding's parts have more setup fee than everything together.";
+
+  return null;
+}
 
 export const plansSchema = z.object({
   /** What the billing toggle calls each cycle. */

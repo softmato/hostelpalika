@@ -163,6 +163,22 @@ func (l NativeList) Package(parts []string) NativePrice {
 	return NativePrice{Annual: max(0, p.Annual), HalfYearly: max(0, p.HalfYearly), Monthly: max(0, p.Monthly), Setup: max(0, p.Setup)}
 }
 
+// Problem is nativeListProblem: why this list cannot be saved, or "". The web portal is in every
+// package and is what the parts leave, so it needs a price too.
+func (l NativeList) Problem() string {
+	p := l.NativePrice
+	for _, x := range l.Parts {
+		p.Annual, p.HalfYearly, p.Monthly, p.Setup = p.Annual-x.Annual, p.HalfYearly-x.HalfYearly, p.Monthly-x.Monthly, p.Setup-x.Setup
+	}
+	switch {
+	case min(p.Annual, p.HalfYearly, p.Monthly) < 1:
+		return "Native Branding's web portal needs a price for every period."
+	case p.Setup < 0:
+		return "Native Branding's parts have more setup fee than everything together."
+	}
+	return ""
+}
+
 // Lead is nativeLeadPackage: the package as platform staff read it under a lead.
 func (l NativeList) Lead(parts []string, cycle Cycle) string {
 	names := []string{"Web portal"}

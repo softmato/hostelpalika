@@ -148,6 +148,22 @@ function wayBack({ cookies, nextUrl: { pathname, search } }: NextRequest, host: 
 }
 
 /**
+ * A page of another site sent this write. The session cookies are SameSite=Lax, and every other
+ * name under the client's domain (wow.com for portal.wow.com) is the same site to a browser.
+ * The phone app and other servers send no Origin. Go: `crossSite`.
+ */
+function isCrossSite({ headers, method }: NextRequest, host: string) {
+  const origin = headers.get("origin");
+  if (!origin || ["GET", "HEAD", "OPTIONS"].includes(method)) return false;
+
+  try {
+    return new URL(origin).hostname !== host;
+  } catch {
+    return true; // "null"
+  }
+}
+
+/**
  * A client's own address (docs/NATIVE_BRANDING.md §6). Whose it is and whether it is on is
  * the API's to say, so our switch works here however the client's DNS is set.
  */
@@ -166,6 +182,10 @@ async function onClientAddress(request: NextRequest, host: string) {
     return pathname.startsWith("/api/")
       ? NextResponse.json({ success: false, message, errorCode: "BRAND_NOT_FOUND" }, { status: 404 })
       : new NextResponse(message, { status: 404 });
+  }
+
+  if (pathname.startsWith("/api/") && isCrossSite(request, host)) {
+    return NextResponse.json({ success: false, message: "This was sent from another website.", errorCode: "ORIGIN_NOT_ALLOWED" }, { status: 403 });
   }
 
   // Off: the same page on our site, so a link in an old mail still works. An open tab may finish what it is doing.

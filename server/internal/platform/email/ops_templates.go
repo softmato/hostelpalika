@@ -74,11 +74,28 @@ type DNSRecord struct {
 	Priority          int
 }
 
+// NativeAddressBroken tells superadmin and the owner that a client's web address does not open.
+// target is where its record leads, "" for a name on our own domain. Go only: the check is Go's.
+func NativeAddressBroken(url, host, hostelName, target string) Content {
+	parts := []string{Paragraph("The web address of <strong>" + EscapeHTML(hostelName) + "</strong>, <strong>" + EscapeHTML(host) + "</strong>, does not open."),
+		Paragraph("Links in mails open on HostelPalika until it works again. Then they change back by themselves.")}
+	if target != "" {
+		parts = append(parts, Paragraph("Check that this record is still there, where the domain is managed:"),
+			DetailsTable([]DetailRow{{Label: "Type", Value: "CNAME"}, {Label: "Name", Value: host}, {Label: "Value", Value: target}}))
+	}
+	return Content{Category: Alert, Subject: hostelName + ": " + host + " does not open", HTML: EmailLayout(Layout{
+		Heading: "Your web address stopped working", Urgent: true, BodyHTML: strings.Join(append(parts, CTAButton(url, "Open HostelPalika")), "\n")})}
+}
+
 // NativeMailBroken tells superadmin and the owner that a client's mail domain lost its
-// records. Go only: the check is Go's.
+// records, or that Resend refuses it although it has them. Go only: the check is Go's.
 func NativeMailBroken(url, domain, hostelName string, missing []DNSRecord) Content {
-	parts := []string{Paragraph("Mail for <strong>" + EscapeHTML(hostelName) + "</strong> can no longer leave from <strong>" + EscapeHTML(domain) + "</strong>, because its DNS records are missing."),
-		Paragraph("Login codes and password resets still go, from HostelPalika. Other mail waits up to 7 days and goes by itself when the records are back.")}
+	why := "because its DNS records are missing"
+	if len(missing) == 0 {
+		why = "because our mail provider refuses it, although its DNS records are there"
+	}
+	parts := []string{Paragraph("Mail for <strong>" + EscapeHTML(hostelName) + "</strong> can no longer leave from <strong>" + EscapeHTML(domain) + "</strong>, " + why + "."),
+		Paragraph("Login codes and password resets still go, from HostelPalika. Other mail waits up to 7 days and goes by itself when the domain works again.")}
 	if len(missing) > 0 {
 		parts = append(parts, Paragraph("Add these again where the domain is managed:"))
 	}

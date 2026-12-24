@@ -8,17 +8,17 @@ type Device = {
   client?: string | null;
   deviceId?: string | null;
   platform?: string;
-  userAgent?: string | null;
   userId?: unknown;
 };
 
 /**
  * One phone, one app (docs/NATIVE_BRANDING.md H4). A person may have our app and their hostel's
- * own app on one phone, or our site and the hostel's in one browser. Their hostel's message goes
- * to the hostel's app, everything else to ours, and to the other one only where the first is
- * missing. Go: `Sender.oneApp`.
+ * own app on one phone. Their hostel's message goes to the hostel's app, everything else to ours,
+ * and to the other one only where the first is missing. An urgent message rings both, because an
+ * app that was removed keeps its row until Expo reports it, and so do browsers, because two
+ * computers can look the same. Go: `Sender.oneApp`.
  */
-export async function oneAppPerPhone<T extends Device>(devices: T[], message: { category: string; hostelId?: string }) {
+export async function oneAppPerPhone<T extends Device>(devices: T[], message: { category: string; hostelId?: string; priority?: string }) {
   if (!devices.some((device) => device.client)) return devices;
 
   const brands = new Map((await nativeBrands()).map((row) => [row.slug, row]));
@@ -34,8 +34,8 @@ export async function oneAppPerPhone<T extends Device>(devices: T[], message: { 
     // Another hostel's message could not even be opened there.
     return (await brandFamily(row.hostelId.toString())).has(message.hostelId) ? 3 : 0;
   };
-  // The model of the phone, or the browser. An install that does not say yet may be any of them.
-  const place = (device: Device) => (device.platform === "WEB" ? device.userAgent : device.deviceId) || "";
+  // `isHighPriority` in `push.service.ts`, which imports this file.
+  const everywhere = [message.priority, message.category].includes("URGENT") || message.priority === "HIGH" || message.category === "SOS";
 
   const byPerson = new Map<string, { device: T; rank: number }[]>();
   for (const device of devices) {
@@ -46,8 +46,9 @@ export async function oneAppPerPhone<T extends Device>(devices: T[], message: { 
 
   return [...byPerson.values()].flatMap((mine) =>
     mine
-      .filter((one) => one.rank > 0 && !mine.some((other) =>
+      .filter((one) => one.rank > 0 && (everywhere || one.device.platform === "WEB" || !mine.some((other) =>
         other.rank > one.rank && other.device.platform === one.device.platform &&
-        (!place(other.device) || !place(one.device) || place(other.device) === place(one.device))))
+        // The model of the phone. An install that does not say yet may be any of them.
+        (!other.device.deviceId || !one.device.deviceId || other.device.deviceId === one.device.deviceId))))
       .map((one) => one.device));
 }

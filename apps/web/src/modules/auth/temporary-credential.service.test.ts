@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   credentialFindOneAndUpdate: vi.fn(),
   hashPassword: vi.fn(async (value: string) => `hash:${value}`),
   sessionUpdateMany: vi.fn(),
+  userFindById: vi.fn(),
   userFindOne: vi.fn(),
   verifyPassword: vi.fn(),
 }));
@@ -43,7 +44,16 @@ vi.mock("@hostel/db/models/TemporaryCredential", () => ({
 }));
 
 vi.mock("@hostel/db/models/User", () => ({
-  UserModel: { exists: vi.fn().mockResolvedValue(null), findOne: mocks.userFindOne },
+  UserModel: { exists: vi.fn().mockResolvedValue(null), findById: mocks.userFindById, findOne: mocks.userFindOne },
+}));
+
+/** The hostels a client's own address opens; null while the request is on ours. */
+const client = vi.hoisted(() => ({ hostels: null as string[] | null }));
+
+vi.mock("@/modules/native-brand/native-brand.service", async (original) => ({
+  ...(await original<typeof import("@/modules/native-brand/native-brand.service")>()),
+  hostelsHere: async (ids: string[]) => ids.filter((id) => client.hostels?.includes(id) ?? true),
+  nativeBrandHere: async () => (client.hostels ? { hostelId: client.hostels[0] } : null),
 }));
 
 import {
@@ -86,9 +96,19 @@ describe("temporary credential service", () => {
     vi.clearAllMocks();
     mocks.credentialCountDocuments.mockResolvedValue(0);
     mocks.credentialExists.mockResolvedValue(null);
+    client.hostels = null;
   });
 
   describe("createTemporaryCredential", () => {
+    it("makes none at a client's address for somebody who also has a hostel elsewhere", async () => {
+      client.hostels = ["wow"];
+      mocks.userFindById.mockReturnValue({ select: () => ({ lean: async () => ({ hostelIds: ["wow", "other"] }) }) });
+
+      await expect(createTemporaryCredential(OWNER_ID, { expiresInHours: 24, username: "helper-one" }))
+        .rejects.toMatchObject({ errorCode: "OUR_ADDRESS_ONLY", status: 403 });
+      expect(mocks.credentialCreate).not.toHaveBeenCalled();
+    });
+
     it("returns the password once and persists only its hash", async () => {
       mocks.credentialCreate.mockImplementation(async (data: Record<string, unknown>) => ({
         ...credentialRecord(data),

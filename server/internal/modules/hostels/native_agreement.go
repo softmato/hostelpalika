@@ -48,7 +48,8 @@ func nativeIntro(p agreementParties) string {
 
 // nativeTerms is plain ASCII, hashed into every signature. packages/shared/src/constants/
 // native-agreement-ne.ts is its Nepali, matched line by line: change both. A line follows one
-// part of the package at most, so a package with all of them and one with none say every line.
+// part of the package, but for the browser's, which follows two: a package with all of them,
+// one with none and one with the Android app alone say every line.
 func nativeTerms(d *nativeDeal, company string) []agreementSection {
 	p := d.Price
 	// The first line when the package has the part, else the second.
@@ -67,6 +68,10 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 			"If your app is refused, we fix it free of charge wherever a fix exists.",
 		}
 	}
+	browser := "on a phone"
+	if plans.HasNativePart(d.Parts, plans.NativeAndroid) { // on Android they have the app
+		browser = "on an iPhone"
+	}
 	setup := "There is no setup fee."
 	if p.Setup > 0 {
 		setup = "The setup fee is " + email.Rupees(p.Setup) + ", paid once: half before the work starts and the rest before your branding goes live."
@@ -74,7 +79,7 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 	return []agreementSection{
 		{Heading: "1. What you rent", Points: []string{
 			"Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.",
-			either(plans.NativeWebApp, "Your package has the phone web app: people add your portal to their Home Screen, on Android and iPhone.", "Your package does not have the phone web app: on a phone, people open your portal in the browser."),
+			either(plans.NativeWebApp, "Your package has the phone web app: people add your portal to their Home Screen, on Android and iPhone.", "Your package does not have the phone web app: "+browser+", people open your portal in the browser."),
 			either(plans.NativeAndroid, "Your package has your own Android app on Google Play.", "Your package does not have an Android app."),
 			either(plans.NativeMail, "Your package has mail from your own domain.", "Mail goes out from HostelPalika's address, with your name and logo on it."),
 			"You can add a part later. We agree its price first, and you sign again.",

@@ -29,7 +29,7 @@ vi.mock("@hostel/db/models/NativeBrand", () => ({
 
 import { ctaButton } from "@hostel/shared/email/templates/layout";
 
-import { askedFrom, dressEmail, hostelSite, mailDomainRefused, mailRoute, originHere, relink } from "@/modules/native-brand/links";
+import { askedFrom, dressEmail, hostelSite, inTheirName, mailDomainRefused, mailRoute, originHere, relink } from "@/modules/native-brand/links";
 import { forgetNativeBrands } from "@/modules/native-brand/native-brand.service";
 
 const OURS = "https://hostelpalika.com";
@@ -140,9 +140,34 @@ describe("a mail on its way out", () => {
     [{ domain: "mail.wow.test", status: "ACTIVE" }, true, "THEIRS"],
     [{ domain: "mail.wow.test", status: "BROKEN" }, false, "HOLD"],
     [{ domain: "mail.wow.test", status: "BROKEN" }, true, "OURS"],
-    [{ domain: "mail.wow.test", status: "PENDING" }, false, "HOLD"],
+    [{ domain: "mail.wow.test", status: "PENDING" }, false, "OURS"],
+    [{ domain: "mail.wow.test", status: "PENDING" }, true, "OURS"],
   ] as const)("%o, urgent %s: %s", (state, urgent, want) => {
     expect(mailRoute(state, urgent)).toBe(want);
+  });
+
+  // The same cases as Go's TestInTheirName.
+  it.each([
+    ["Reset your HostelPalika password", "Reset your Wow Residency password"],
+    [`<p title="HostelPalika">HostelPalika's app, HostelPalika.</p>`, `<p title="HostelPalika">Wow Residency's app, Wow Residency.</p>`],
+    ["<b>HostelPalika</b>\nHostelPalika&#847;", "<b>Wow Residency</b>\nWow Residency&#847;"],
+    ["Sent by HostelPalika \u00b7 Powered by Softmato<br>", "Sent by HostelPalika \u00b7 Powered by Softmato<br>"],
+    [`<a href="https://x.test/HostelPalika">https://x.test/HostelPalika</a>`, `<a href="https://x.test/HostelPalika">https://x.test/HostelPalika</a>`],
+    ["info@HostelPalika.com, HostelPalika.com and https://hostelpalika.com/a?b=c&amp;d", "info@HostelPalika.com, HostelPalika.com and https://hostelpalika.com/a?b=c&amp;d"],
+  ])("in their name: %s", (text, want) => {
+    expect(inTheirName(text, "Wow Residency")).toBe(want);
+  });
+
+  it("says the client's name where ours stands, and ours keeps our own", async () => {
+    Object.assign(at.rows[0] as object, { brand: { name: "Wow &\r\nTwo" } });
+    const reset = { ...mail, hostelId: main.toString(), html: "<p>HostelPalika</p>Sent by HostelPalika", subject: "Reset your HostelPalika password" };
+
+    expect((await dressEmail(reset)).input).toMatchObject({
+      fromName: "Wow & Two",
+      html: "<p>Wow &amp; Two</p>Sent by HostelPalika",
+      subject: "Reset your Wow & Two password",
+    });
+    expect((await dressEmail({ ...reset, ours: true })).input).toMatchObject({ html: reset.html, subject: reset.subject });
   });
 
   it("leaves from the client's domain, and waits while that is broken", async () => {

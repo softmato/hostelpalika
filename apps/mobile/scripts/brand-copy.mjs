@@ -12,7 +12,7 @@
  * It stops if a text it expects is gone, or a new one of our names has appeared.
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,6 +39,18 @@ const brand = readBrand(slug);
 const copy = resolve(target);
 if (existsSync(copy) && readdirSync(copy).length) throw new Error(`${copy} is not empty.`);
 if (`${copy}/`.replaceAll("\\", "/").startsWith(`${repo}/`.replaceAll("\\", "/"))) throw new Error("The copy must be outside the repository.");
+
+const env = {
+  BRAND: slug,
+  EXPO_PUBLIC_API_URL: `https://${brand.host}`,
+  EXPO_PUBLIC_CLIENT_HOST: brand.host,
+  EXPO_PUBLIC_CLIENT_NAME: brand.name,
+  ...(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ? { EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID } : {}),
+  EXPO_PUBLIC_SITE_URL: `https://${brand.host}`,
+};
+// GitHub reads one variable a line, so a second line would be a variable of its own.
+const broken = Object.keys(env).find((key) => /[\r\n]/.test(env[key]));
+if (broken) throw new Error(`${broken} is more than one line.`);
 
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...PARTS], { cwd: repo, encoding: "utf8", maxBuffer: 1e8 })
   .split("\0")
@@ -86,15 +98,9 @@ if (JSON.stringify(changed, Object.keys(EXPECTED)) !== JSON.stringify(EXPECTED) 
   throw new Error(`Our names moved in the native code. Expected ${JSON.stringify(EXPECTED)}, found ${JSON.stringify(changed)}.`);
 }
 
-const env = {
-  BRAND: slug,
-  EXPO_PUBLIC_API_URL: `https://${brand.host}`,
-  EXPO_PUBLIC_CLIENT_HOST: brand.host,
-  EXPO_PUBLIC_CLIENT_NAME: brand.name,
-  ...(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ? { EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID } : {}),
-  EXPO_PUBLIC_SITE_URL: `https://${brand.host}`,
-};
 writeFileSync(join(copy, "apps/mobile/.env"), `${Object.entries(env).map(([key, value]) => `${key}=${JSON.stringify(value)}`).join("\n")}\n`);
+// `eas update` reads neither that file nor eas.json, so the release job's next steps get them too.
+if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, Object.entries(env).map(([key, value]) => `${key}=${value}\n`).join(""));
 
 // All clients share one Expo project, so the channel is what keeps their updates apart.
 const eas = JSON.parse(readFileSync(join(copy, "apps/mobile/eas.json"), "utf8"));

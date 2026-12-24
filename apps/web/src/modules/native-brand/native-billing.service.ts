@@ -92,7 +92,8 @@ export async function isNotTheirs(kind: "invoice" | "receipt", number: string, h
 /**
  * The bill for one more period, at the price this client agreed. One is open at a time:
  * asking again answers with it. Another length, or a price that has changed since, replaces
- * it while nothing has been paid on it.
+ * it while nothing has been paid on it. Before the go-live day, a first period that costs more
+ * than what was paid for it is billed for the rest.
  */
 export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: BillingCycle, actorId: string | null, now = new Date()) {
   await connectToDatabase();
@@ -100,20 +101,27 @@ export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: 
   const main = await billingHostelId(hostelId);
   const brand = await brandOf(main);
   const open = await openPeriodBill(main);
-  const amount = brand.price?.[cycle] ?? 0;
+  const end = brand.period?.end ?? null;
+  // Paid and waiting for the go-live day: all of one length. Go: `firstNativePaid`.
+  const first = end
+    ? []
+    : await SubscriptionInvoiceModel.find({ hostelId: main, kind: "NATIVE", periodStart: null, status: "PAID" }).lean<InvoiceRecord[]>();
+  const price = brand.price?.[cycle] ?? 0;
+  const amount = price - first.reduce((sum, bill) => sum + bill.amount, 0);
 
   if (open?.cycle === cycle && open.amount === amount) return open;
   if (brand.offAt) throw switchedOff();
-  if (amount <= 0) throw new SubscriptionError("Choose monthly, half-yearly or yearly.", "NATIVE_PRICE_MISSING", 422);
-
-  const end = brand.period?.end ?? null;
-  const period = end && nativeNextPeriod(end, now, cycleMonths(cycle));
-
-  if (!period && (await SubscriptionInvoiceModel.exists({ hostelId: main, kind: "NATIVE", periodStart: null, status: "PAID" }))) {
-    throw new SubscriptionError("The first period is already paid. It starts on the go-live day.", "NATIVE_FIRST_PERIOD_PAID", 409);
+  if (price <= 0) throw new SubscriptionError("Choose monthly, half-yearly or yearly.", "NATIVE_PRICE_MISSING", 422);
+  if (first[0] && first[0].cycle !== cycle) {
+    throw new SubscriptionError("The first period is already paid, for another length.", "NATIVE_FIRST_PERIOD_PAID", 409);
   }
 
+  const period = end && nativeNextPeriod(end, now, cycleMonths(cycle));
+
   if (open) await voidUnpaidInvoice(open, actorId, now);
+  if (amount <= 0) {
+    throw new SubscriptionError("The first period is already paid. It starts on the go-live day.", "NATIVE_FIRST_PERIOD_PAID", 409);
+  }
 
   const subscription = await getOrCreateSubscription(main);
   const hostel = await HostelModel.findById(main).select("name").lean<{ name?: string } | null>();
@@ -164,6 +172,23 @@ export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: 
   });
 
   return invoice;
+}
+
+/**
+ * Makes an open period's bill again at the price agreed now. One that needs no change, or that
+ * money is on its way for, stays, so it is asked again each morning. Go: `RepriceNative`, which
+ * does the setup bill too.
+ */
+export async function repriceNativeBill(main: Types.ObjectId, actorId: string | null, now = new Date()) {
+  const open = await openPeriodBill(main);
+
+  try {
+    return open && (await raiseNativeBill(main, open.cycle, actorId, now));
+  } catch (error) {
+    if (!(error instanceof SubscriptionError && error.status === 409)) throw error;
+
+    return open;
+  }
 }
 
 /** An open Native Branding bill of this hostel, by its number. */
@@ -242,24 +267,15 @@ export function composeNativeDue(hostel: string, amount: number, invoiceNumber: 
 
 /**
  * Raises the bill of every brand whose period ends within a week and tells its owner, and
- * nobody else, on §4's days. It runs with the plan renewals each morning.
+ * nobody else, on §4's days. It runs with the plan renewals each morning, and first gives
+ * every brand's open bill the price agreed now.
  */
 export async function runNativeRenewals(now = new Date()) {
   const totals = { failed: 0, raised: 0, told: 0 };
 
   for (const brand of await nativeBrands()) {
-    const end = brand.period?.end;
-    const cycle = brand.period?.cycle;
-    const { state } = nativeStatus({ end: end ?? null, offAt: brand.offAt ?? null, stage: brand.stage }, now);
-
-    if (!end || !cycle || brand.offAt || (state !== "LIVE" && state !== "GRACE")) continue;
-
-    const offset = nativeNotice(hostelDaysBetween(now, end));
-
-    if (offset === null) continue;
-
     try {
-      const done = await renew(brand.hostelId, cycle, end, offset, now);
+      const done = await renew(brand, now);
 
       totals.raised += Number(done.raised);
       totals.told += Number(done.told);
@@ -279,8 +295,22 @@ export async function runNativeRenewals(now = new Date()) {
   return totals;
 }
 
-async function renew(main: Types.ObjectId, cycle: BillingCycle, end: Date, offset: number, now: Date) {
+async function renew(brand: NativeBrandRow, now: Date) {
   const done = { raised: false, told: false };
+  const main = brand.hostelId;
+
+  await repriceNativeBill(main, null, now);
+
+  const end = brand.period?.end;
+  const cycle = brand.period?.cycle;
+  const { state } = nativeStatus({ end: end ?? null, offAt: brand.offAt ?? null, stage: brand.stage }, now);
+
+  if (!end || !cycle || brand.offAt || (state !== "LIVE" && state !== "GRACE")) return done;
+
+  const offset = nativeNotice(hostelDaysBetween(now, end));
+
+  if (offset === null) return done;
+
   const hostel = await HostelModel.findById(main)
     .select("isDeleted name ownerId slug")
     .lean<{ isDeleted?: boolean; name?: string; ownerId?: Types.ObjectId | null; slug?: string } | null>();

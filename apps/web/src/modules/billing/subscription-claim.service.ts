@@ -22,7 +22,7 @@ import {
   type InvoiceRecord,
 } from "@/modules/billing/subscription.service";
 import { formatEmailDate } from "@/modules/hostels/hostel-registration.events";
-import { payableNativeInvoice } from "@/modules/native-brand/native-billing.service";
+import { payableNativeInvoice, repriceNativeBill } from "@/modules/native-brand/native-billing.service";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
 import type { PlanPaymentInstructions, PlanPaymentClaim } from "@/lib/billing/billing.types";
 export type { PlanPaymentInstructions, PlanPaymentClaim } from "@/lib/billing/billing.types";
@@ -585,19 +585,21 @@ export async function reviewPlanPaymentClaim(
     },
   });
 
-  const { outstanding } = await outstandingFor(invoice);
+  // Its price may have changed while the proof was with us. If that fails, the morning job tries again.
+  const bill = (invoice.kind === "NATIVE" && (await repriceNativeBill(invoice.hostelId, actorId).catch(() => null))) || invoice;
+  const { outstanding } = await outstandingFor(bill);
 
   await deliver(
-    String(invoice.hostelId),
+    String(bill.hostelId),
     "subscription_claim_rejected",
-    invoice.billedTo?.email,
+    bill.billedTo?.email,
     subscriptionClaimRejectedEmail({
       amount: claim.amount,
-      hostelName: invoice.billedTo?.hostelName || "your hostel",
-      invoiceNumber: invoice.invoiceNumber,
+      hostelName: bill.billedTo?.hostelName || "your hostel",
+      invoiceNumber: bill.invoiceNumber,
       outstanding,
-      ownerName: invoice.billedTo?.name,
-      planName: invoice.planName,
+      ownerName: bill.billedTo?.name,
+      planName: bill.planName,
       reason: note,
     }),
   );

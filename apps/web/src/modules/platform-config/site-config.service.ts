@@ -11,6 +11,7 @@ import { PlatformSettingModel } from "@hostel/db/models/PlatformSetting";
 import { DEFAULT_SITE_CONFIG } from "@/lib/platform-config/site-config.defaults";
 import {
   isSiteConfigSection,
+  nativeListProblem,
   siteConfigSectionSchemas,
   SITE_CONFIG_SECTIONS,
   type SiteConfig,
@@ -156,6 +157,10 @@ export async function updateSiteConfigSection(
       422,
     );
   }
+
+  // Not in the schema: a list saved before this rule must still be read.
+  const problem = section === "plans" ? nativeListProblem((parsed.data as SiteConfig["plans"]).native) : null;
+  if (problem) throw new SiteConfigServiceError(problem, "INVALID_SITE_CONFIG", 422);
 
   await connectToDatabase();
 

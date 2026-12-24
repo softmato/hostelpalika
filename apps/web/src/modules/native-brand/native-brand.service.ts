@@ -44,7 +44,7 @@ export type NativeBrandRow = {
   slug: string;
   stage: NativeStage;
   testers?: Types.ObjectId[];
-  web?: { host?: string | null; status?: "ACTIVE" | "PENDING" };
+  web?: { host?: string | null; status?: "ACTIVE" | "BROKEN" | "PENDING" };
 };
 
 /** How long an old answer may be kept after a change. With the answer's own 30 s, Off shows within a minute. */
@@ -241,7 +241,8 @@ export function nativeBrandShowsTo(row: NativeBrandRow | null, readerId?: string
  * What anyone may know about a brand: `GET /public/brand`. Null is "no such portal", which is
  * also the answer while it is being set up. Grace reads as live, because only the owner is
  * told about it. A Preview brand gives strangers its state and nothing else, so the address
- * can still show a login page for its testers.
+ * can still show a login page for its testers. The address that works is said in every state:
+ * their app has to follow it there also while the brand is off.
  */
 export function publicBrand(row: NativeBrandRow | null, readerId?: string | null, now = new Date()) {
   if (!row) return null;
@@ -257,7 +258,7 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
       ? {
           androidUrl: (hasNativePart(row.parts, "android") && row.android?.storeUrl) || null,
           color: brand?.color || null,
-          // Their app moves to the address it reads here.
+          // Also where an app from before the answer's own `host` reads it.
           host: nativeBrandOpens(row) ? row.web!.host! : null,
           iconUrl: brand?.iconUrl || null,
           iosUrl: row.ios?.storeUrl || null,
@@ -270,6 +271,7 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
           ...(hasNativePart(row.parts, "webApp") ? {} : { webApp: false }),
         }
       : null,
+    ...(nativeBrandOpens(row) ? { host: row.web!.host! } : {}),
     state: state === "GRACE" ? ("LIVE" as const) : state,
   };
 }

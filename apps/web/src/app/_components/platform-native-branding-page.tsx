@@ -119,7 +119,8 @@ type NativeBrand = {
   state: NativeState;
   /** Only on one brand's own page. */
   bills?: Bill[];
-  steps?: { done: boolean; hand: boolean; key: string }[];
+  /** `more`: the first period was paid, and costs this much more now. */
+  steps?: { done: boolean; hand: boolean; key: string; more?: number }[];
   testers?: { email: string | null; id: string; name: string }[];
 };
 
@@ -259,7 +260,7 @@ export function PlatformNativeBrandingPageContent() {
 const useNativeList = (): NativeList => ({ ...DEFAULT_NATIVE_PRICE, ...useSiteConfig().plans.native });
 
 /** What a client takes beside its web portal, which every package has. */
-function PartsField({ onChange, parts }: { onChange: (parts: NativePart[], part: NativePart, on: boolean) => void; parts: NativePart[] }) {
+function PartsField({ onChange, parts }: { onChange: (parts: NativePart[]) => void; parts: NativePart[] }) {
   return (
     <fieldset className="grid gap-2.5 text-[13.5px]">
       <legend className="mb-2 font-medium">Package</legend>
@@ -272,7 +273,7 @@ function PartsField({ onChange, parts }: { onChange: (parts: NativePart[], part:
           <input
             checked={parts.includes(part)}
             className="size-4 accent-primary"
-            onChange={(event) => onChange(NATIVE_PARTS.filter((other) => (other === part ? event.target.checked : parts.includes(other))), part, event.target.checked)}
+            onChange={(event) => onChange(NATIVE_PARTS.filter((other) => (other === part ? event.target.checked : parts.includes(other))))}
             type="checkbox"
           />
           {NATIVE_PART_NAMES[part]}
@@ -520,7 +521,8 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   const { confirm, confirmDialog } = useConfirm();
   const steps = row.steps ?? [];
   const at = platformEndpoints.nativeBrand(row.hostel.id);
-  const paid = steps.some((step) => step.key === "period" && step.done);
+  // Paid at an older price still: going live then says what is missing, and offers no free month.
+  const paid = steps.some((step) => step.key === "period" && (step.done || step.more));
   const ready = nativeCanGoLive(steps);
 
   function tick(key: string) {
@@ -562,6 +564,8 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
               <a className="font-medium text-brand-teal hover:underline" href={`${at}/agreement?format=pdf`} rel="noreferrer" target="_blank">
                 {row.agreement?.refCode ?? `Signed at the old prices: ${row.oldCopy}`}
               </a>
+            ) : step.more ? (
+              <span className="font-medium tabular-nums">{rupees(step.more)} more to pay</span>
             ) : null}
           </li>
         ))}
@@ -596,20 +600,25 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   const samePackage = parts.join() === nativePartsOf(row.parts).join();
   const same = samePackage && (Object.keys(PRICES) as (keyof typeof PRICES)[]).every((key) => price[key] === row.price[key]);
 
-  /** A part put in or taken out moves their own price by what the part costs today, so a discount stays. */
-  function changeParts(next: NativePart[], part: NativePart, on: boolean) {
-    const by = (key: keyof NativePrice, least: number) => Math.max(least, price[key] + (on ? 1 : -1) * list.parts[part][key]);
+  /**
+   * A part put in or taken out moves the price they agreed by what the part costs today, so a
+   * discount stays. Counted from the saved package each time: undoing a click gives it back.
+   */
+  function changeParts(next: NativePart[]) {
+    const cost = (of: NativePart[], key: keyof NativePrice) => of.reduce((sum, part) => sum + list.parts[part][key], 0);
+    const by = (key: keyof NativePrice, least: number) => Math.max(least, row.price[key] + cost(next, key) - cost(nativePartsOf(row.parts), key));
     setParts(next);
     setPrice({ annual: by("annual", 1), halfYearly: by("halfYearly", 1), monthly: by("monthly", 1), setup: by("setup", 0) });
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    const adds = row.end && parts.some((part) => !hasNativePart(row.parts, part));
     const sure =
       !row.agreement ||
       (await confirm({
         actionLabel: "Change it",
-        description: "The signed agreement names the old package and prices, so the owner has to sign again.",
+        description: `The signed agreement names the old package and prices, so the owner has to sign again.${adds ? " A new part works at once and is charged from the next period." : ""}`,
         title: samePackage ? "Change the prices?" : "Change the package?",
         tone: "destructive",
       }));

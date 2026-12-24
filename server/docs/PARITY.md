@@ -178,7 +178,7 @@ switched off.
 | ☑ | `meal-call-reminders` | every 15 min | `*/15 * * * *` | tells cooks a meal's "Food ready" is due |
 | ☑ | `night-status-prompt` | every 15 min | `*/15 * * * *` | night-status prompts per hostel hour |
 | ☑ | `push-receipts` | hourly :00 | `0 * * * *` | reads Expo receipts (batches of ≤1000 ids) |
-| ☑ | `native-mail` | hourly :35 | `35 * * * *` | Go only: checks clients' mail domains, tells people once a day, sends what waited |
+| ☑ | `native-mail` | hourly :35 | `35 * * * *` | Go only: checks clients' mail domains and web addresses, tells people once a day, sends what waited |
 | ☑ | `refresh-nearby-places` | hourly :00 | `0 * * * *` | refreshes nearby-places caches (1 s/req politeness) |
 | ☑ | `customer-backup` | hourly :05 | `5 * * * *` | each connected hostel's daily encrypted Drive backup, oldest first |
 | ☑ | `billing-cycle` | daily 00:15 | `15 0 * * *` | issues the BS month's invoices |

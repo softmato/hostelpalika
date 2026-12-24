@@ -50,6 +50,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "हामीले HostelPalika मा गरेको हरेक सुधार तपाईंकोमा पनि आउँछ।",
   "Your package does not have the phone web app: on a phone, people open your portal in the browser.":
     "तपाईंको प्याकेजमा फोनको वेब एप छैन: फोनमा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
+  "Your package does not have the phone web app: on an iPhone, people open your portal in the browser.":
+    "तपाईंको प्याकेजमा फोनको वेब एप छैन: iPhone मा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
   "Your package does not have an Android app.":
     "तपाईंको प्याकेजमा Android एप छैन।",
   "Mail goes out from HostelPalika's address, with your name and logo on it.":

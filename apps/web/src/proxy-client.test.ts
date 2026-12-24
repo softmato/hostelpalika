@@ -39,11 +39,12 @@ function routes(folder = APP, address = ""): string[] {
   });
 }
 
-async function open(address: string, { host = "portal.wow.test", role, headers = {} }: { host?: string; role?: Role; headers?: Record<string, string> } = {}) {
+async function open(address: string, { host = "portal.wow.test", method = "GET", role, headers = {} }: { host?: string; method?: string; role?: Role; headers?: Record<string, string> } = {}) {
   const token = role && (await new SignJWT({ role, sessionId: "s1", tokenType: "access" })
     .setProtectedHeader({ alg: "HS256" }).setSubject("u1").setExpirationTime("5m").sign(new TextEncoder().encode(SECRET)));
 
   return proxy(new NextRequest(`https://${host}${address}`, {
+    method,
     headers: { host, ...(token ? { cookie: `hostelpalika_access_token=${token}` } : {}), ...headers },
   }));
 }
@@ -180,6 +181,19 @@ describe("a client's own address", () => {
       expect(response.headers.get("x-middleware-request-x-brand-host")).toBe("portal.wow.test");
     }
     expect((await open("/api/v1/auth/arrive", { host: "hostelpalika.com" })).headers.get("x-middleware-request-x-brand-host")).toBeNull();
+  });
+
+  it("takes no write from another site's page, which a browser sends with the session's cookies", async () => {
+    const from = async (origin?: string, more: { host?: string; method?: string; headers?: Record<string, string> } = {}) =>
+      (await open("/api/v1/users/temporary-credentials", { method: "POST", ...more, headers: { ...(origin ? { origin } : {}), ...more.headers } })).status;
+
+    for (const origin of ["https://wow.test", "https://portal.wow.test.evil.test", "null"]) expect(await from(origin), origin).toBe(403);
+    for (const origin of [undefined, "https://portal.wow.test", "http://portal.wow.test:3000"]) expect(await from(origin), origin).toBe(200);
+    expect(await from("https://wow.test", { method: "GET" })).toBe(200);
+    // On the standby the host is Vercel's and the header names theirs.
+    expect(await from("https://portal.wow.test", { headers: { "x-brand-host": "portal.wow.test" }, host: "web.vercel.app" })).toBe(200);
+    // Google's answer lands on ours.
+    expect(await from("https://accounts.google.com", { host: "hostelpalika.com" })).toBe(200);
   });
 
   it("off: whoever is signed in comes back to our site by way of their session", async () => {

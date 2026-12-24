@@ -115,7 +115,7 @@ func (h *Handler) list(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	mine := append(bson.D{{Key: "userId", Value: uid}}, feedScope(c, p)...)
+	mine := append(bson.D{{Key: "userId", Value: uid}}, feedScope(c, p, overall(c))...)
 	unread := append(bson.D{}, append(mine, bson.E{Key: "readAt", Value: bson.D{{Key: "$exists", Value: false}}})...)
 	action := append(bson.D{}, append(mine, bson.E{Key: "actionState", Value: "PENDING"}, bson.E{Key: "kind", Value: "ACTION"})...)
 	filter := mine
@@ -166,17 +166,27 @@ func (h *Handler) list(c *gin.Context) {
 // OverallHostel is what the app's Overall view sends as x-hostel-id: every branch at once.
 const OverallHostel = "overall"
 
+func overall(c *gin.Context) bool {
+	return strings.EqualFold(strings.TrimSpace(c.GetHeader(authz.ActiveHostelHeader)), OverallHostel)
+}
+
 // feedScope keeps an owner's branches apart in the bell: with several hostels, a
 // request sees the active hostel's rows plus the account-wide ones (no hostelId);
 // Overall sees all of them. Feed, both counts and read-all share it, so a badge
-// never counts a row its list does not show.
-func feedScope(c *gin.Context, p *authz.Principal) bson.D {
-	// A support session is in one hostel, though the owner whose feed it reads may have more.
-	if p.Support == nil && len(p.AllHostelIDs) <= 1 || strings.EqualFold(strings.TrimSpace(c.GetHeader(authz.ActiveHostelHeader)), OverallHostel) {
+// never counts a row its list does not show. On a client's own address it never opens the
+// person's other hostels: Overall there is that client's branches.
+func feedScope(c *gin.Context, p *authz.Principal, overall bool) bson.D {
+	hostels := p.HostelIDs
+	if nativebrand.At(c.Request.Context()) != nil {
+		if overall && p.AllHostelIDs != nil {
+			hostels = p.AllHostelIDs
+		}
+	} else if overall || p.Support == nil && len(p.AllHostelIDs) <= 1 {
+		// A support session is in one hostel, though the owner whose feed it reads may have more.
 		return nil
 	}
-	ids := make([]bson.ObjectID, 0, len(p.HostelIDs))
-	for _, id := range p.HostelIDs {
+	ids := make([]bson.ObjectID, 0, len(hostels))
+	for _, id := range hostels {
 		if oid, err := bson.ObjectIDFromHex(id); err == nil {
 			ids = append(ids, oid)
 		}
@@ -207,9 +217,11 @@ func (h *Handler) updateOwn(c *gin.Context, p *authz.Principal, extra bson.D, se
 	}
 	filter := append(bson.D{{Key: "_id", Value: id}}, extra...)
 	filter = append(filter, bson.E{Key: "userId", Value: uid})
+	// Any row of theirs, whichever branch is open; less in a support session or on a client's address.
+	filter = append(filter, feedScope(c, p, p.Support == nil)...)
 	var raw bson.Raw
 	if p.Support != nil { // the owner's bell: looked at, never marked read or answered for them
-		err := h.db.Collection("notifications").FindOne(c, append(filter, feedScope(c, p)...)).Decode(&raw)
+		err := h.db.Collection("notifications").FindOne(c, filter).Decode(&raw)
 		if err == mongo.ErrNoDocuments {
 			return oneNotification{}, notFound()
 		}
@@ -289,7 +301,7 @@ func (h *Handler) readAll(c *gin.Context) {
 	}
 	now := time.Now().UTC()
 	res, err := h.db.Collection("notifications").UpdateMany(c,
-		append(bson.D{{Key: "readAt", Value: bson.D{{Key: "$exists", Value: false}}}, {Key: "userId", Value: uid}}, feedScope(c, p)...),
+		append(bson.D{{Key: "readAt", Value: bson.D{{Key: "$exists", Value: false}}}, {Key: "userId", Value: uid}}, feedScope(c, p, overall(c))...),
 		bson.D{{Key: "$set", Value: bson.D{{Key: "readAt", Value: now}, {Key: "updatedBy", Value: uid}, {Key: "updatedAt", Value: now}}}})
 	if err != nil {
 		httpx.Fail(c, err)

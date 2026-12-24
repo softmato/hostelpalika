@@ -68,9 +68,29 @@ func (s *Service) openNative(ctx context.Context, main bson.ObjectID, kind strin
 	return s.oneInvoice(ctx, bson.D{{Key: "hostelId", Value: main}, {Key: "kind", Value: kind}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}})
 }
 
-// firstNativePaid is a paid period waiting for the go-live day.
-func (s *Service) firstNativePaid(ctx context.Context, main bson.ObjectID) (*planInvoice, error) {
-	return s.oneInvoice(ctx, bson.D{{Key: "hostelId", Value: main}, {Key: "kind", Value: plans.KindNative}, {Key: "status", Value: "PAID"}, {Key: "periodStart", Value: nil}})
+// firstPaid is the paid period waiting for the go-live day: its bill, and one more for each
+// time its price went up after that. All are of one length; none yet: no cycle.
+type firstPaid struct {
+	bills  []bson.ObjectID
+	cycle  plans.Cycle
+	months int
+	paid   int64
+}
+
+func (s *Service) firstNativePaid(ctx context.Context, main bson.ObjectID) (first firstPaid, err error) {
+	cur, err := s.DB.Collection("subscriptioninvoices").Find(ctx, bson.D{{Key: "hostelId", Value: main}, {Key: "kind", Value: plans.KindNative}, {Key: "status", Value: "PAID"}, {Key: "periodStart", Value: nil}})
+	if err != nil {
+		return first, err
+	}
+	var rows []planInvoice
+	if err := cur.All(ctx, &rows); err != nil {
+		return first, err
+	}
+	for _, r := range rows {
+		first.bills, first.paid = append(first.bills, r.ID), first.paid+r.Amount
+		first.cycle, first.months = plans.Cycle(r.Cycle), max(1, r.CycleMonths)
+	}
+	return first, nil
 }
 
 // nativeSetup is how much of the setup fee was billed, and how much of that is paid.
@@ -103,7 +123,8 @@ type NativeOpen struct {
 type NativeMoney struct {
 	Open       []NativeOpen
 	SetupPaid  int64
-	PeriodPaid bool // a paid period is waiting for the go-live day
+	FirstCycle plans.Cycle // of the paid period waiting for the go-live day; "" is none
+	FirstPaid  int64       // for that period
 }
 
 func (s *Service) NativeMoney(ctx context.Context, main bson.ObjectID) (NativeMoney, error) {
@@ -117,7 +138,7 @@ func (s *Service) NativeMoney(ctx context.Context, main bson.ObjectID) (NativeMo
 	if err != nil {
 		return m, err
 	}
-	m.PeriodPaid = first != nil
+	m.FirstCycle, m.FirstPaid = first.cycle, first.paid
 	for _, kind := range []string{plans.KindNativeSetup, plans.KindNative} {
 		inv, err := s.openNative(ctx, main, kind)
 		if err != nil || inv == nil {
@@ -147,7 +168,8 @@ type NativeBill struct {
 
 // RaiseNativeBill raises one bill at the price this client agreed. One of each kind is
 // open at a time: asking again answers with it. Another length, or a price that has changed
-// since, replaces it while nothing has been paid on it.
+// since, replaces it while nothing has been paid on it. Before the go-live day, a first period
+// that costs more than what was paid for it is billed for the rest.
 func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b NativeBill, actor *bson.ObjectID, now time.Time) (*planInvoice, error) {
 	main, err := BillingHostelID(ctx, s.DB, hostelID)
 	if err != nil {
@@ -165,6 +187,7 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 	if err != nil {
 		return nil, err
 	}
+	var nothingLeft error // what it answers when there is nothing to bill
 	if b.Setup {
 		billed, _, err := s.nativeSetup(ctx, main)
 		if err != nil {
@@ -179,25 +202,29 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 		if open != nil && open.Amount == f.Amount {
 			return open, nil
 		}
-		if f.Amount <= 0 {
-			if open != nil {
-				if err := s.voidUnpaid(ctx, open, actor, now); err != nil {
-					return nil, err
-				}
-			}
-			return nil, payErr(409, "NATIVE_SETUP_BILLED", "The whole setup fee is already billed.")
-		}
+		nothingLeft = payErr(409, "NATIVE_SETUP_BILLED", "The whole setup fee is already billed.")
 	} else {
-		f.Amount = brand.Price.For(b.Cycle)
+		var first firstPaid
+		if brand.Period.End == nil {
+			if first, err = s.firstNativePaid(ctx, main); err != nil {
+				return nil, err
+			}
+		}
+		price := brand.Price.For(b.Cycle)
+		f.Amount = price - first.paid
 		if open != nil && open.Cycle == f.Cycle && open.Amount == f.Amount {
 			return open, nil
 		}
 		if brand.OffAt != nil {
 			return nil, errNativeOff
 		}
-		if f.Amount <= 0 {
+		if price <= 0 {
 			return nil, payErr(422, "NATIVE_PRICE_MISSING", "Choose monthly, half-yearly or yearly.")
 		}
+		if first.cycle != "" && first.cycle != b.Cycle {
+			return nil, payErr(409, "NATIVE_FIRST_PERIOD_PAID", "The first period is already paid, for another length.")
+		}
+		nothingLeft = payErr(409, "NATIVE_FIRST_PERIOD_PAID", "The first period is already paid. It starts on the go-live day.")
 		if end := brand.Period.End; end != nil {
 			start, stop, err := nativebrand.NextPeriod(end, now, f.CycleMonths)
 			if err != nil {
@@ -207,16 +234,15 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 			if end.After(now) {
 				f.DueAt = end
 			}
-		} else if waiting, err := s.firstNativePaid(ctx, main); err != nil {
-			return nil, err
-		} else if waiting != nil {
-			return nil, payErr(409, "NATIVE_FIRST_PERIOD_PAID", "The first period is already paid. It starts on the go-live day.")
 		}
 	}
 	if open != nil {
 		if err := s.voidUnpaid(ctx, open, actor, now); err != nil {
 			return nil, err
 		}
+	}
+	if f.Amount <= 0 {
+		return nil, nothingLeft
 	}
 	sub, err := s.subscription(ctx, main, "PUBLIC", nil)
 	if err != nil {
@@ -247,8 +273,9 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 	return inv, s.Audit.Write(ctx, entry)
 }
 
-// RepriceNative makes a client's open bills again after its prices changed. One that money is
-// on its way for, or that needs no change, stays.
+// RepriceNative makes a client's open bills again at the prices agreed now. One that needs no
+// change, or that money is on its way for, stays: so it also runs when they are switched on
+// again and every morning (NativeRenewals), when that money may have turned out not to be.
 func (s *Service) RepriceNative(ctx context.Context, main bson.ObjectID, actor *bson.ObjectID, now time.Time) error {
 	for _, kind := range []string{plans.KindNativeSetup, plans.KindNative} {
 		open, err := s.openNative(ctx, main, kind)
@@ -289,13 +316,13 @@ func (s *Service) payableNative(ctx context.Context, hostelID bson.ObjectID, num
 	return inv, nil
 }
 
-func (s *Service) setNativePeriod(ctx context.Context, brand *nativebrand.Row, inv *planInvoice, cycle string, start, end, now time.Time) error {
+func (s *Service) setNativePeriod(ctx context.Context, brand *nativebrand.Row, bills []bson.ObjectID, cycle string, start, end, now time.Time) error {
 	if _, err := s.DB.Collection(nativebrand.Collection).UpdateOne(ctx, bson.D{{Key: "_id", Value: brand.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "stage", Value: nativebrand.Live},
-		{Key: "period", Value: bson.D{{Key: "cycle", Value: cycle}, {Key: "start", Value: start}, {Key: "end", Value: end}}}, {Key: "updatedAt", Value: now}}}}); err != nil || inv == nil {
+		{Key: "period", Value: bson.D{{Key: "cycle", Value: cycle}, {Key: "start", Value: start}, {Key: "end", Value: end}}}, {Key: "updatedAt", Value: now}}}}); err != nil || len(bills) == 0 {
 		return err
 	}
 	// The bill says the days it really bought: paid after Off, they moved.
-	_, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: inv.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "periodStart", Value: start}, {Key: "periodEnd", Value: end}}}})
+	_, err := s.DB.Collection("subscriptioninvoices").UpdateMany(ctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: bills}}}}, bson.D{{Key: "$set", Value: bson.D{{Key: "periodStart", Value: start}, {Key: "periodEnd", Value: end}}}})
 	return err
 }
 
@@ -321,11 +348,11 @@ func (s *Service) startNative(ctx context.Context, inv *planInvoice, claimed *ti
 	if err != nil {
 		return err
 	}
-	return s.setNativePeriod(ctx, brand, inv, inv.Cycle, start, end, now)
+	return s.setNativePeriod(ctx, brand, []bson.ObjectID{inv.ID}, inv.Cycle, start, end, now)
 }
 
 // NativeGoLive starts the first period today. The setup fee and that period must be paid
-// first; free is our own demo or a gift, and names the period's length.
+// first, at the prices agreed now; free is our own demo or a gift, and names the period's length.
 func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free plans.Cycle, now time.Time) error {
 	brand, err := s.nativeBrand(ctx, main)
 	if err != nil {
@@ -337,11 +364,14 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 	case brand.Brand.Name == "":
 		return payErr(422, "NATIVE_NAME_MISSING", "Fill in the brand's name first.")
 	}
-	bill, err := s.firstNativePaid(ctx, main)
+	first, err := s.firstNativePaid(ctx, main)
 	if err != nil {
 		return err
 	}
-	if free != "" && bill != nil { // asked from a page opened before the money came
+	if more := brand.Price.For(first.cycle) - first.paid; more > 0 {
+		return payErr(409, "NATIVE_FIRST_PERIOD_SHORT", "The first period costs "+email.Rupees(more)+" more now. Bill it for the same length. Go live after it is paid.")
+	}
+	if free != "" && first.cycle != "" { // asked from a page opened before the money came
 		return payErr(409, "NATIVE_FIRST_PERIOD_PAID", "The first period is already paid. Load this page again, then go live.")
 	}
 	cycle, months := string(free), plans.CycleMonths(free)
@@ -353,16 +383,24 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 		if paid < brand.Price.Setup {
 			return payErr(409, "NATIVE_SETUP_UNPAID", "The setup fee is not fully paid yet.")
 		}
-		if bill == nil {
+		if first.cycle == "" {
 			return payErr(409, "NATIVE_FIRST_PERIOD_UNPAID", "The first period is not paid yet.")
 		}
-		cycle, months = bill.Cycle, max(1, bill.CycleMonths)
+		// Still open is a rest that a lower price no longer asks: paid later, it would buy a whole period.
+		if open, err := s.openNative(ctx, main, plans.KindNative); err != nil {
+			return err
+		} else if open != nil {
+			if err := s.voidUnpaid(ctx, open, nil, now); err != nil {
+				return err
+			}
+		}
+		cycle, months = string(first.cycle), first.months
 	}
 	end, err := bs.MonthsEnd(now, months)
 	if err != nil {
 		return err
 	}
-	return s.setNativePeriod(ctx, brand, bill, cycle, now, end, now)
+	return s.setNativePeriod(ctx, brand, first.bills, cycle, now, end, now)
 }
 
 // nativeNotice is which notice a day calls for: 7, 3 and 1 days before the end, then every
@@ -390,7 +428,8 @@ func (s *Service) claimNotice(ctx context.Context, inv *planInvoice, channel str
 }
 
 // NativeRenewals raises the bill of every brand whose period ends within a week and tells
-// its owner, and nobody else, on §4's days. It runs with the plan renewals each morning.
+// its owner, and nobody else, on §4's days. It runs with the plan renewals each morning, and
+// first gives every brand's open bills the price agreed now.
 func (s *Service) NativeRenewals(ctx context.Context, n *notifications.Service, now time.Time) (ordered.Map, error) {
 	rows, err := nativebrand.For(s.DB).All(ctx)
 	if err != nil {
@@ -398,15 +437,7 @@ func (s *Service) NativeRenewals(ctx context.Context, n *notifications.Service, 
 	}
 	failed, told, raised := 0, 0, 0
 	for _, b := range rows {
-		state := b.Status(now).State
-		if b.OffAt != nil || (state != nativebrand.Live && state != nativebrand.Grace) || b.Period.Cycle == nil {
-			continue
-		}
-		offset, due := nativeNotice(bs.DaysBetween(now, *b.Period.End))
-		if !due {
-			continue
-		}
-		fresh, sent, err := s.renewNative(ctx, n, b, offset, now)
+		fresh, sent, err := s.renewNative(ctx, n, b, now)
 		if fresh {
 			raised++
 		}
@@ -421,7 +452,18 @@ func (s *Service) NativeRenewals(ctx context.Context, n *notifications.Service, 
 	return ordered.Map{{Key: "failed", Value: failed}, {Key: "raised", Value: raised}, {Key: "told", Value: told}}, nil
 }
 
-func (s *Service) renewNative(ctx context.Context, n *notifications.Service, b *nativebrand.Row, offset int, now time.Time) (raised, told bool, err error) {
+func (s *Service) renewNative(ctx context.Context, n *notifications.Service, b *nativebrand.Row, now time.Time) (raised, told bool, err error) {
+	if err := s.RepriceNative(ctx, b.HostelID, nil, now); err != nil {
+		return false, false, err
+	}
+	state := b.Status(now).State
+	if b.OffAt != nil || (state != nativebrand.Live && state != nativebrand.Grace) || b.Period.Cycle == nil {
+		return false, false, nil
+	}
+	offset, due := nativeNotice(bs.DaysBetween(now, *b.Period.End))
+	if !due {
+		return false, false, nil
+	}
 	var h struct {
 		IsDeleted bool           `bson:"isDeleted"`
 		Name      string         `bson:"name"`

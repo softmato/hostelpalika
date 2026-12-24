@@ -87,9 +87,13 @@ const nativeBrandSchema = new Schema(
     /** Their portal's address, e.g. `portal.wowresidency.com`. */
     web: {
       cloudflareId: { default: null, type: String },
+      /** Its first hourly check in a row without an answer. */
+      failingSince: { default: null, type: Date },
       host: { default: null, lowercase: true, trim: true, type: String },
       records: dnsRecords,
       status: { default: "PENDING", enum: NATIVE_BRAND_LINK_STATUSES, type: String },
+      /** The Nepal day people were last told it does not open, `YYYY-MM-DD`. */
+      toldOn: { default: null, type: String },
     },
     /** The mail domain in Resend, e.g. `mail.wowresidency.com`. */
     mail: {

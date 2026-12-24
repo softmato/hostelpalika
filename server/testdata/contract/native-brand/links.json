@@ -24,6 +24,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -55,6 +56,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -86,6 +88,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -117,6 +120,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -148,6 +152,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -324,6 +329,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }

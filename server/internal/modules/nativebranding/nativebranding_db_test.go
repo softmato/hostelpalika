@@ -222,7 +222,7 @@ func TestNativeBranding(t *testing.T) {
 		if got["androidApp"].(map[string]any)["package"] != "com.softmato.wow" {
 			t.Fatal("Android cannot check a tester's links:", got)
 		}
-		if got["state"] != "PREVIEW" || (got["brand"] != nil) != sees || got["cache"] != "private, no-store" {
+		if got["state"] != "PREVIEW" || (got["brand"] != nil) != sees || got["host"] != "portal.wow.test" || got["cache"] != "private, no-store" {
 			t.Fatalf("preview, sees %v: %v", sees, got)
 		}
 	}
@@ -266,9 +266,15 @@ func TestNativeBranding(t *testing.T) {
 	if off["state"] != "OFF" || off["offReason"] != "Unpaid" {
 		t.Fatalf("off %v", off)
 	}
-	if got := call("GET", at, asTester, "", 200); got["state"] != "OFF" || got["brand"] != nil {
+	// Off, their app still has to find the address that works, and only that one.
+	if got := call("GET", app, asTester, "", 200); got["state"] != "OFF" || got["brand"] != nil || got["host"] != "portal.wow.test" {
 		t.Fatalf("off, public: %v", got)
 	}
+	put(bson.M{"web.status": "PENDING"})
+	if got := call("GET", app, "", "", 200); got["host"] != nil {
+		t.Fatalf("an address that does not work yet: %v", got)
+	}
+	put(bson.M{"web.status": "ACTIVE"})
 	if mail() != "" || hostelAdmin.Letterhead(ctx, main).Branded {
 		t.Fatal("still branded after Off")
 	}

@@ -232,7 +232,6 @@ type DeviceRow = {
   keys?: { auth?: string; p256dh?: string } | null;
   platform?: string;
   token: string;
-  userAgent?: string | null;
   userId?: unknown;
 };
 
@@ -264,7 +263,6 @@ async function activeDevicesFor(userIds: string[], message: PushPayload) {
       keys: 1,
       platform: 1,
       token: 1,
-      userAgent: 1,
       userId: 1,
     })
     .lean<DeviceRow[]>();

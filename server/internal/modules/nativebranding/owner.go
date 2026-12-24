@@ -137,6 +137,7 @@ type step struct {
 	Done bool   `json:"done"`
 	Hand bool   `json:"hand"`
 	Key  string `json:"key"`
+	More int64  `json:"more,omitempty"` // the first period was paid, and costs this much more now
 }
 
 // handSteps are the ones ticked by hand, kept in `checklist`.
@@ -150,6 +151,7 @@ func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 		ticked[k] = true
 	}
 	b := r.Brand
+	more := max(0, r.Price.For(money.FirstCycle)-money.FirstPaid)
 	all := []step{
 		{Key: "agreement", Done: r.Agreement.SignedAt != nil},
 		{Key: "setupHalf", Done: money.SetupPaid*2 >= r.Price.Setup},
@@ -161,7 +163,7 @@ func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 		{Key: "preview", Done: r.Stage != nativebrand.Setup},
 		{Key: "approved", Done: ticked["approved"], Hand: true},
 		{Key: "setupRest", Done: money.SetupPaid >= r.Price.Setup},
-		{Key: "period", Done: money.PeriodPaid || r.Period.End != nil},
+		{Key: "period", Done: r.Period.End != nil || (money.FirstCycle != "" && more == 0), More: more},
 		{Key: "store", Done: r.Android.StoreURL != ""},
 		{Key: "live", Done: r.Stage == nativebrand.Live},
 	}

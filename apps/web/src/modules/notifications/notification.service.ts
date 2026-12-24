@@ -314,13 +314,22 @@ export type NotificationFilter = "all" | "unread" | "action";
  * sees the active hostel's rows plus the account-wide ones (no `hostelId`); the
  * Overall view (`x-hostel-id: overall`) sees all of them. Feed, both counts and
  * read-all share it, so a badge never counts a row its list does not show.
+ *
+ * On a client's own address it never opens the person's other hostels: Overall
+ * there is that client's branches.
  */
-function feedScope(principal: ApiPrincipal, overall: boolean) {
-  if (overall || (principal.allHostelIds?.length ?? 0) <= 1) return {};
+async function feedScope(principal: ApiPrincipal, overall: boolean) {
+  let hostels = principal.hostelIds;
+
+  if (await nativeBrandHere()) {
+    if (overall) hostels = principal.allHostelIds ?? hostels;
+  } else if (overall || (principal.allHostelIds?.length ?? 0) <= 1) {
+    return {};
+  }
 
   return {
     $or: [
-      { hostelId: { $in: principal.hostelIds.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id)) } },
+      { hostelId: { $in: hostels.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id)) } },
       { hostelId: null },
     ],
   };
@@ -336,7 +345,7 @@ export async function listNotifications(
 ) {
   await connectToDatabase();
 
-  const mine = { userId: normalizeObjectId(principal.userId, "user id"), ...feedScope(principal, overall) };
+  const mine = { userId: normalizeObjectId(principal.userId, "user id"), ...(await feedScope(principal, overall)) };
   const unreadFilter = { ...mine, readAt: { $exists: false } };
   // "Needs action" is not "unread": an admin can read "a hostel is waiting for
   // approval" and still not have approved it, so this queue keys off
@@ -380,6 +389,8 @@ export async function markNotificationRead(
     {
       _id: normalizeObjectId(notificationId, "notification id"),
       userId: normalizeObjectId(principal.userId, "user id"),
+      // Any row of theirs, whichever branch is open; less on a client's address.
+      ...(await feedScope(principal, true)),
     },
     { $set: { readAt: new Date(), updatedBy: principal.userId } },
     { new: true },
@@ -408,7 +419,7 @@ export async function markAllNotificationsRead(principal: ApiPrincipal, overall 
     {
       readAt: { $exists: false },
       userId: normalizeObjectId(principal.userId, "user id"),
-      ...feedScope(principal, overall),
+      ...(await feedScope(principal, overall)),
     },
     { $set: { readAt: new Date(), updatedBy: principal.userId } },
   );
@@ -514,6 +525,7 @@ export async function resolveNotificationAction(
       _id: normalizeObjectId(notificationId, "notification id"),
       kind: "ACTION",
       userId: normalizeObjectId(principal.userId, "user id"),
+      ...(await feedScope(principal, true)),
     },
     {
       $set: {

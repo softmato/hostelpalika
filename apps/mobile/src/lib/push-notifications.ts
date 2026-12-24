@@ -74,6 +74,7 @@
  * GET. Push is an accelerator, not a dependency.
  */
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -384,6 +385,9 @@ async function fetchExpoPushToken(): Promise<string | null> {
 
 let lastRegisteredToken: string | null = null;
 
+/** The same token on the phone: the server still has it after a restart, when permission may be gone. */
+const TOKEN_KEY = "hostelpalika.pushToken";
+
 /** The token this install last sent to the server, for logout to revoke. */
 export function currentPushToken() {
   return lastRegisteredToken;
@@ -420,6 +424,10 @@ export async function registerPushToken(
   const permission = await requestPushPermission({ ask: options.ask });
 
   if (permission !== "granted") {
+    // Turned off since. Until the server hears it, a client's app still counts as the one that
+    // rings on this phone, and ours beside it stays silent (`client-devices.ts`).
+    await revokePushToken();
+
     return { permission, registered: false, token: null };
   }
 
@@ -470,6 +478,7 @@ export async function registerPushToken(
     });
 
     lastRegisteredToken = token;
+    await AsyncStorage.setItem(TOKEN_KEY, token).catch(() => undefined);
 
     return { permission, registered: true, token };
   } catch {
@@ -492,7 +501,8 @@ export function forgetPushToken() {
 }
 
 /**
- * Tells the server to stop sending to this device, on sign-out.
+ * Tells the server to stop sending to this device, on sign-out and when the
+ * phone's own permission is gone.
  *
  * ## Why forgetting locally was never enough
  *
@@ -517,7 +527,7 @@ export function forgetPushToken() {
  * in next).
  */
 export async function revokePushToken() {
-  const token = lastRegisteredToken;
+  const token = lastRegisteredToken ?? (await AsyncStorage.getItem(TOKEN_KEY).catch(() => null));
 
   forgetPushToken();
 
@@ -527,7 +537,11 @@ export async function revokePushToken() {
 
   // `data` on a DELETE, because the token is long and credential-adjacent — a
   // query string would put it in every access log between here and the server.
-  await api.delete("/mobile/device-token", { data: { token } }).catch(() => undefined);
+  // Kept on the phone until the server has taken it, so an offline try is repeated.
+  await api
+    .delete("/mobile/device-token", { data: { token } })
+    .then(() => AsyncStorage.removeItem(TOKEN_KEY))
+    .catch(() => undefined);
 }
 
 /**

@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
 
@@ -442,6 +443,13 @@ func (p *Platform) review(c *gin.Context) {
 	}
 	_ = p.Audit.Write(c, audit.Entry{Action: "SUBSCRIPTION_PAYMENT_CLAIM_REJECTED", ActorID: actor, EntityID: claim.ID.Hex(), EntityType: "SubscriptionPayment", HostelID: claim.HostelID, Metadata: meta})
 	svc := p.Settler.Service
+	if plans.IsNativeBill(inv.Kind) { // its price may have changed while the proof was with us
+		if err := svc.RepriceNative(c, inv.HostelID, &actor, now); err != nil {
+			slog.WarnContext(c, "native_reprice_failed", "hostelId", inv.HostelID.Hex(), "message", err.Error()) // the morning job tries again
+		} else if open, err := svc.openNative(c, inv.HostelID, inv.Kind); err == nil && open != nil {
+			inv = *open
+		}
+	}
 	if inv.BilledTo.Email != "" && svc.Mail != nil {
 		owed, err := svc.outstanding(c, &inv)
 		if err != nil {

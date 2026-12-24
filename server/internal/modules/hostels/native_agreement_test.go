@@ -14,9 +14,9 @@ import (
 // here, then the Nepali.
 func TestNativeTermsMatchTheKeptText(t *testing.T) {
 	const kept = "../../../../packages/shared/src/constants/native-agreement.en.json"
-	// Every part, and none: between them, every line there is.
+	// Every part, none, and the Android app alone: between them, every line there is.
 	got := map[string][]agreementSection{}
-	for name, parts := range map[string][]string{"everything": nil, "portalOnly": {}} {
+	for name, parts := range map[string][]string{"androidOnly": {plans.NativeAndroid}, "everything": nil, "portalOnly": {}} {
 		got[name] = nativeTerms(&nativeDeal{Parts: parts, Price: plans.NativePrice{Annual: 100000, HalfYearly: 55000, Monthly: 10000, Setup: 35000}}, "Softmato Technology Private Limited")
 	}
 	if os.Getenv("UPDATE_GOLDEN") != "" {

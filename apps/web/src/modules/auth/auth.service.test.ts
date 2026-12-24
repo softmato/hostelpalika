@@ -128,8 +128,18 @@ vi.mock("@/modules/auth/temporary-credential.service", () => ({
   isTemporaryCredentialActive: serviceMocks.isTemporaryCredentialActive,
 }));
 
+/** The hostels a client's own address opens; null while the request is on ours. */
+const client = vi.hoisted(() => ({ hostels: null as string[] | null }));
+
+vi.mock("@/modules/native-brand/native-brand.service", async (original) => ({
+  ...(await original<typeof import("@/modules/native-brand/native-brand.service")>()),
+  hostelsHere: async (ids: string[]) => ids.filter((id) => client.hostels?.includes(id) ?? true),
+  nativeBrandHere: async () => (client.hostels ? { hostelId: client.hostels[0] } : null),
+}));
+
 import {
   authenticateWithGoogle,
+  changePassword,
   getCurrentUser,
   login,
   logout,
@@ -186,6 +196,7 @@ function createSession(overrides: Record<string, unknown> = {}) {
 
 describe("auth service", () => {
   beforeEach(() => {
+    client.hostels = null;
     vi.clearAllMocks();
     serviceMocks.sessionInstances.length = 0;
     serviceMocks.signAccessToken.mockResolvedValue("access-token");
@@ -815,6 +826,21 @@ describe("auth service", () => {
       );
     });
 
+    it("sends our own link from a client's address to somebody who also has a hostel elsewhere", async () => {
+      client.hostels = ["wow"];
+      serviceMocks.signPurposeToken.mockResolvedValue("reset-token");
+      serviceMocks.sendEmail.mockResolvedValue({ sent: true, id: "email-1" });
+
+      serviceMocks.userFindOne.mockResolvedValue(createUserDoc({ hostelIds: ["wow", "other"] }));
+      await requestPasswordReset({ email: "owner@example.com" });
+      expect(serviceMocks.sendEmail.mock.lastCall![0]).toMatchObject({ ours: true });
+      expect(serviceMocks.sendEmail.mock.lastCall![0]).not.toHaveProperty("hostelId");
+
+      serviceMocks.userFindOne.mockResolvedValue(createUserDoc({ hostelIds: ["wow"] }));
+      await requestPasswordReset({ email: "owner@example.com" });
+      expect(serviceMocks.sendEmail.mock.lastCall![0]).toMatchObject({ hostelId: "wow" });
+    });
+
     it("says so when no account uses the email", async () => {
       serviceMocks.userFindOne.mockResolvedValue(null);
 
@@ -833,6 +859,18 @@ describe("auth service", () => {
         requestPasswordReset({ email: "owner@example.com" }),
       ).rejects.toMatchObject({ errorCode: "EMAIL_SEND_FAILED", status: 502 });
     });
+  });
+});
+
+describe("changePassword", () => {
+  it("sets no first password at a client's address for somebody who also has a hostel elsewhere", async () => {
+    client.hostels = ["wow"];
+    const user = createUserDoc({ hostelIds: ["wow", "other"], mustChangePassword: true });
+    serviceMocks.userFindOne.mockReturnValue({ select: async () => user });
+
+    await expect(changePassword("user-1", { newPassword: "a-new-password" })).rejects.toMatchObject({ errorCode: "OUR_ADDRESS_ONLY", status: 403 });
+    expect(user.save).not.toHaveBeenCalled();
+    client.hostels = null;
   });
 });
 

@@ -10,6 +10,7 @@ import { UserModel } from "@hostel/db/models/User";
 
 import { AuthServiceError, type GoogleAccount, issueSessionForUser, signInGoogleAccount, verifyGoogleIdToken } from "./auth.service";
 import type { ArriveInput, MoveGoogleInput, MoveInput } from "./auth.validation";
+import { hasHostelElsewhere } from "./elsewhere";
 import { isTemporaryCredentialActive } from "./temporary-credential.service";
 
 /**
@@ -70,7 +71,7 @@ export async function makeMoveCode(principal: ApiPrincipal, input: MoveInput) {
     // only way out of it: with the branding over, and for somebody who has no other hostel to
     // open. Anybody else signs in at ours.
     if (!["ENDED", "OFF"].includes(nativeBrandState(here))) throw notAllowed();
-    if ((await hostelsOfBrand(here, hostelIds)).length !== hostelIds.length) throw notAllowed();
+    if (await hasHostelElsewhere(hostelIds)) throw notAllowed();
   } else {
     const row = await nativeBrandAtHost(to);
     if (!row || !nativeBrandShowsTo(row, principal.userId)) throw notAllowed();

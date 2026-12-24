@@ -73,7 +73,8 @@ it("a client's phone app lives where the server last said, not only where it was
   const { wear } = await app();
 
   expect(wear({ brand: { ...WOW, host: "portal.wow.test" }, state: "LIVE" }).movedTo).toBeUndefined();
-  expect(wear({ brand: { ...WOW, host: "app.wow.test" }, state: "LIVE" }).movedTo).toBe("app.wow.test");
+  expect(wear({ brand: { ...WOW, host: "app.wow.test" }, state: "LIVE" }).movedTo).toBe("app.wow.test"); // an older server
+  for (const state of ["PREVIEW", "OFF", "ENDED"] as const) expect(wear({ brand: null, host: "app.wow.test", state }).movedTo, state).toBe("app.wow.test");
   vi.unstubAllEnvs();
 
   vi.doMock("@/lib/client-brand", () => ({ MOVED_TO: "app.wow.test" }));

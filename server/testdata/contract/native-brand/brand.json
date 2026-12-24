@@ -24,6 +24,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -55,6 +56,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -86,6 +88,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -117,6 +120,7 @@
             "supportEmail": "help@live.test",
             "supportPhone": null
           },
+          "host": "portal.live.test",
           "state": "LIVE"
         }
       }
@@ -148,6 +152,7 @@
             "supportEmail": "help@grace.test",
             "supportPhone": null
           },
+          "host": "portal.grace.test",
           "state": "LIVE"
         }
       }
@@ -168,6 +173,7 @@
         "message": "Brand loaded",
         "data": {
           "brand": null,
+          "host": "portal.off.test",
           "state": "OFF"
         }
       }
@@ -188,6 +194,7 @@
         "message": "Brand loaded",
         "data": {
           "brand": null,
+          "host": "portal.lapsed.test",
           "state": "OFF"
         }
       }
@@ -208,6 +215,7 @@
         "message": "Brand loaded",
         "data": {
           "brand": null,
+          "host": "portal.gone.test",
           "state": "ENDED"
         }
       }
@@ -279,6 +287,7 @@
         "message": "Brand loaded",
         "data": {
           "brand": null,
+          "host": "portal.preview.test",
           "state": "PREVIEW"
         }
       }
@@ -302,6 +311,7 @@
         "message": "Brand loaded",
         "data": {
           "brand": null,
+          "host": "portal.preview.test",
           "state": "PREVIEW"
         }
       }
@@ -336,6 +346,7 @@
             "supportEmail": "help@preview.test",
             "supportPhone": null
           },
+          "host": "portal.preview.test",
           "state": "PREVIEW"
         }
       }

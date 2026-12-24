@@ -13,18 +13,11 @@ import (
 // ours are HostelPalika's own messages: never in a client's app while it wears the client's name.
 var ours = map[string]bool{"COMMUNITY": true, "PLATFORM": true, "STORE_ORDER": true}
 
-// place is the model of a phone, or a browser. An install that does not say yet may be any of them.
-func (d device) place() string {
-	if d.Platform == "WEB" {
-		return d.UserAgent
-	}
-	return d.DeviceID
-}
-
 // oneApp is oneAppPerPhone (docs/NATIVE_BRANDING.md H4). A person may have our app and their
-// hostel's own app on one phone, or our site and the hostel's in one browser. Their hostel's
-// message goes to the hostel's app, everything else to ours, and to the other one only where
-// the first is missing. A failed read rings both: twice is better than not at all.
+// hostel's own app on one phone. Their hostel's message goes to the hostel's app, everything
+// else to ours, and to the other one only where the first is missing. A failed read rings both:
+// twice is better than not at all. So do an urgent message, because an app that was removed
+// keeps its row until Expo reports it, and browsers, because two computers can look the same.
 func (s *Sender) oneApp(ctx context.Context, devices []device, p Payload) []device {
 	theirs := false
 	for _, d := range devices {
@@ -66,11 +59,13 @@ func (s *Sender) oneApp(ctx context.Context, devices []device, p Payload) []devi
 	for _, d := range devices {
 		byPerson[d.UserID] = append(byPerson[d.UserID], d)
 	}
+	everywhere := highPriority(p)
 	kept := make([]device, 0, len(devices))
 	for _, d := range devices {
 		mine, rings := rank(d), true
 		for _, o := range byPerson[d.UserID] {
-			if rank(o) > mine && o.Platform == d.Platform && (o.place() == "" || d.place() == "" || o.place() == d.place()) {
+			// The model of the phone. An install that does not say yet may be any of them.
+			if !everywhere && d.Platform != "WEB" && rank(o) > mine && o.Platform == d.Platform && (o.DeviceID == "" || d.DeviceID == "" || o.DeviceID == d.DeviceID) {
 				rings = false
 			}
 		}

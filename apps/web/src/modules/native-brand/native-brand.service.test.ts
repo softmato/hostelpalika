@@ -103,18 +103,18 @@ describe("what anyone may read", () => {
   it("hides a brand that is being set up or in Preview, except from its testers", () => {
     expect(publicBrand(null)).toBeNull();
     expect(publicBrand(row({ stage: "SETUP" }))).toBeNull();
-    expect(publicBrand(row({ stage: "PREVIEW" }))).toEqual({ brand: null, state: "PREVIEW" });
+    expect(publicBrand(row({ stage: "PREVIEW" }))).toEqual({ brand: null, host: "portal.wow.test", state: "PREVIEW" });
     expect(publicBrand(row({ stage: "PREVIEW" }), new Types.ObjectId().toString())?.brand).toBeNull();
     expect(publicBrand(row({ stage: "PREVIEW" }), tester.toString())?.brand?.name).toBe("Wow Residency");
   });
 
   it("tells Android which app opens the links, in Preview too, once a certificate is known", () => {
     const app = { certificates: ["AA:BB"], package: "com.softmato.wow" };
-    expect(publicBrand(row({ android: app, stage: "PREVIEW" }))).toEqual({ androidApp: app, brand: null, state: "PREVIEW" });
+    expect(publicBrand(row({ android: app, stage: "PREVIEW" }))).toEqual({ androidApp: app, brand: null, host: "portal.wow.test", state: "PREVIEW" });
     expect(publicBrand(row({ android: { ...app, certificates: [] } }))).not.toHaveProperty("androidApp");
   });
 
-  it("shows only public fields, calls grace live, and nothing once off", () => {
+  it("shows only public fields, calls grace live, and once off only the address that works", () => {
     expect(publicBrand(row({}))).toEqual({
       brand: {
         androidUrl: null,
@@ -128,12 +128,14 @@ describe("what anyone may read", () => {
         supportEmail: null,
         supportPhone: null,
       },
+      host: "portal.wow.test",
       state: "LIVE",
     });
     expect(publicBrand(row({ web: { host: "portal.wow.test", status: "PENDING" } }))?.brand?.host).toBeNull();
     expect(publicBrand(row({ period: { end: new Date(Date.now() - DAY) } }))?.state).toBe("LIVE");
-    expect(publicBrand(row({ period: { end: new Date(Date.now() - 5 * DAY) } }))).toEqual({ brand: null, state: "OFF" });
-    expect(publicBrand(row({ offAt: new Date() }), tester.toString())).toEqual({ brand: null, state: "OFF" });
+    expect(publicBrand(row({ period: { end: new Date(Date.now() - 5 * DAY) } }))).toEqual({ brand: null, host: "portal.wow.test", state: "OFF" });
+    expect(publicBrand(row({ offAt: new Date() }), tester.toString())).toEqual({ brand: null, host: "portal.wow.test", state: "OFF" });
+    expect(publicBrand(row({ offAt: new Date(), web: { host: "portal.wow.test", status: "PENDING" } }))).toEqual({ brand: null, state: "OFF" });
   });
 });
 

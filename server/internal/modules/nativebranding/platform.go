@@ -2,6 +2,7 @@ package nativebranding
 
 import (
 	"errors"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
@@ -387,6 +388,7 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 	}
 	found := true
 	if len(set) > 0 {
+		one := bson.D{{Key: "hostelId", Value: id}}
 		// Taken out of the package while it is connected, their domain would go on sending unpaid.
 		if at := slices.IndexFunc(set, func(e bson.E) bool { return e.Key == "parts" }); at >= 0 && !slices.Contains(set[at].Value.([]string), plans.NativeMail) {
 			n, err := h.DB.Collection(nativebrand.Collection).CountDocuments(c, bson.D{{Key: "hostelId", Value: id}, {Key: "mail.domain", Value: bson.D{{Key: "$type", Value: "string"}}}})
@@ -398,21 +400,21 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 				return
 			}
 		}
-		// The signed agreement names the package and its prices: others need another signature. The signed copy stays.
+		// The signed agreement names the package and its prices: others need another signature. The signed copy
+		// stays. In one write with the new terms, or the owner could sign the old ones in between.
+		found = false
 		other := termsOtherThan(set)
 		if len(other) > 0 {
-			if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: id}, {Key: "$or", Value: other}}, bson.D{{Key: "$set", Value: bson.D{{Key: "agreement.signedAt", Value: nil}}}}); err != nil {
-				httpx.Fail(c, err)
-				return
-			}
+			found, err = h.write(c, append(slices.Clone(one), bson.E{Key: "$or", Value: other}), append(slices.Clone(set), bson.E{Key: "agreement.signedAt", Value: nil}))
 		}
-		found, err = h.write(c, bson.D{{Key: "hostelId", Value: id}}, set)
+		if err == nil && !found {
+			found, err = h.write(c, one, set)
+		}
 		if err == nil && found {
 			err = h.changed(c, id, "NATIVE_BRAND_UPDATED", bson.D{{Key: "fields", Value: fields}})
 		}
 		if err == nil && found && len(other) > 0 {
-			actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
-			err = h.Billing.RepriceNative(c, id, &actor, h.now())
+			err = h.reprice(c, id)
 		}
 	}
 	if err == nil && !found {
@@ -423,6 +425,18 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 		return
 	}
 	h.answer(c, id, "Brand saved")
+}
+
+// reprice gives the open bills the price agreed now. What was saved stands when that fails:
+// trying again finishes it, and so does the morning job.
+func (h *Handler) reprice(c *gin.Context, id bson.ObjectID) error {
+	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
+	err := h.Billing.RepriceNative(c, id, &actor, h.now())
+	if err == nil {
+		return nil
+	}
+	slog.ErrorContext(c, "native_reprice_failed", "hostelId", id.Hex(), "message", err.Error())
+	return httpx.NewError(503, "NATIVE_BILL_NOT_CHANGED", "Saved, but the open bill still has the old price. Try again in a minute, or it changes by itself in the morning.", nil)
 }
 
 // termsOtherThan matches a brand whose package or price is about to change.
@@ -594,6 +608,9 @@ func (h *Handler) toggle(c *gin.Context) {
 	moved, err := h.write(c, filter, set)
 	if err == nil && moved {
 		err = h.changed(c, id, action, meta)
+	}
+	if err == nil && on { // a period's bill kept its old price while it was off
+		err = h.reprice(c, id)
 	}
 	if err != nil {
 		httpx.Fail(c, err)

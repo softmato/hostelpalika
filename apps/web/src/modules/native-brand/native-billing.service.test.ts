@@ -180,6 +180,20 @@ describe("the bill", () => {
     expect(open()[0]?.invoiceNumber).not.toBe(old.invoiceNumber);
   });
 
+  it("changes with the price once a payment that was on its way comes to nothing", async () => {
+    const old = await raiseNativeBill(main, "monthly", null, on(-20));
+    const proof = await payments.create({ invoiceId: old._id, status: "IN_REVIEW" });
+
+    seed({ price: { annual: 90000, halfYearly: 50000, monthly: 8000, setup: 0 } });
+    await runNativeRenewals(on(-19));
+    expect(open()).toMatchObject([{ amount: 9000, invoiceNumber: old.invoiceNumber }]);
+
+    await payments.updateOne({ _id: proof._id }, { $set: { status: "FAILED" } });
+    await runNativeRenewals(on(-18));
+    expect(open()).toMatchObject([{ amount: 8000 }]);
+    expect(sent.bells).toHaveLength(0);
+  });
+
   it("is refused while we have it switched off, and dropped when the hostel leaves", async () => {
     await raiseNativeBill(main, "monthly", null, on(-6));
     await endNativeBranding(main, on(-5));
@@ -223,6 +237,22 @@ describe("the days a payment buys", () => {
     await expect(raiseNativeBill(main, "monthly", null, on(-4))).rejects.toMatchObject({ errorCode: "NATIVE_FIRST_PERIOD_PAID" });
     expect(subscriptions.docs[0]).toEqual(plan);
     expect(sent.commission).toBe(0);
+  });
+
+  it("before go-live: a price that went up asks for the rest, for the same length", async () => {
+    const waiting = { period: { cycle: null, end: null, start: null }, stage: "APP" };
+
+    seed(waiting);
+    await raiseNativeBill(main, "annual", null, on(-6));
+    await pay(null, on(-5));
+    seed({ ...waiting, price: { annual: 120000, halfYearly: 60000, monthly: 12000, setup: 0 } });
+    await expect(raiseNativeBill(main, "monthly", null, on(-4))).rejects.toMatchObject({ errorCode: "NATIVE_FIRST_PERIOD_PAID" });
+    expect(await raiseNativeBill(main, "annual", null, on(-4))).toMatchObject({ amount: 30000, periodStart: null });
+
+    // Cheaper again before the rest is paid: nothing is left to pay.
+    seed({ ...waiting, price: { annual: 80000, halfYearly: 60000, monthly: 12000, setup: 0 } });
+    await expect(raiseNativeBill(main, "annual", null, on(-4))).rejects.toMatchObject({ errorCode: "NATIVE_FIRST_PERIOD_PAID" });
+    expect(open()).toHaveLength(0);
   });
 });
 

@@ -6,6 +6,7 @@ package email
 import (
 	"bytes"
 	"context"
+	cryptorand "crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -130,8 +131,9 @@ type Message struct {
 	Ours bool
 	// Urgent: somebody is in danger without it (an SOS). It and Security mail never wait.
 	Urgent bool
-	// waited: it comes from the waiting line, which puts it back itself.
+	// waited: it comes from the waiting line, which puts it back itself. since: its first day there.
 	waited bool
+	since  time.Time
 	// fromName is the client's name on its own mail, from any domain and by any way (dress).
 	fromName string
 }
@@ -352,6 +354,23 @@ type dressed struct {
 	before Message
 }
 
+// words is every word of a text, with a tag and the footer's credit line as one.
+var words = regexp.MustCompile(`<[^>]*>|Sent by ` + PlatformName + `|[^ \n<>]+`)
+
+// ourAddress: the word is a link or a mail address.
+var ourAddress = regexp.MustCompile(`://|@|` + PlatformName + `\.[A-Za-z]`)
+
+// inTheirName puts a client's name where ours stands in its own mail. The footer still says who
+// sent it, and links and addresses stay. TS: inTheirName, with the same cases in its test.
+func inTheirName(text, name string) string {
+	return words.ReplaceAllStringFunc(text, func(word string) string {
+		if word[0] == '<' || strings.HasPrefix(word, "Sent by ") || ourAddress.MatchString(word) {
+			return word
+		}
+		return strings.ReplaceAll(word, PlatformName, name)
+	})
+}
+
 // dress gives a mail its hostel's look, its sender, and where its links open. Every link is
 // made on our address and turned here, so no mail can be missed. TS: dressEmail.
 func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[string]*Brand) dressed {
@@ -367,7 +386,7 @@ func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[st
 				slog.WarnContext(ctx, "native brands: mail left from our domain", "err", err)
 			}
 			if client != nil {
-				d.fromName = client.Brand.Name
+				d.fromName = strings.Join(strings.Fields(client.Brand.Name), " ") // no line break in a header
 				if client.Brand.Color != "" {
 					colour = client.Brand.Color
 				}
@@ -392,6 +411,9 @@ func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[st
 		}
 		site := nativebrand.For(s.DB).Site(ctx, m.HostelID, s.Outbound)
 		d.HTML = strings.ReplaceAll(nativebrand.Relink(m.HTML, s.Outbound, site), colorBrand, colour)
+		if d.fromName != "" {
+			d.Subject, d.HTML = inTheirName(m.Subject, d.fromName), inTheirName(d.HTML, EscapeHTML(d.fromName))
+		}
 		if u := m.Unsubscribe; u != nil {
 			d.Unsubscribe = &Unsubscribe{OneClickURL: nativebrand.Relink(u.OneClickURL, s.Outbound, site), PageURL: nativebrand.Relink(u.PageURL, s.Outbound, site)}
 		}
@@ -434,7 +456,7 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 		payload["attachments"] = list
 	}
 	b, _ := json.Marshal(payload)
-	res, err := s.post(ctx, s.URL, b, 2)
+	res, err := s.post(ctx, s.URL, b, cryptorand.Text(), 2)
 	if err != nil {
 		return s.spare(ctx, d, 0, err.Error())
 	}
@@ -446,7 +468,7 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 	if busy(res.StatusCode) {
 		return s.spare(ctx, d, res.StatusCode, string(raw))
 	}
-	if res.StatusCode < 200 || res.StatusCode > 299 {
+	if !taken(res.StatusCode) {
 		slog.ErrorContext(ctx, fmt.Sprintf("Resend returned %d", res.StatusCode), "action", "email_send_failed", "category", cat, "from", from, "subject", m.Subject)
 		return Result{Reason: "send_failed", Detail: string(raw)}
 	}
@@ -459,16 +481,24 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 }
 
 // post retries a 429 after its retry-after (capped at 2 s), twice, as postToResend. A day's or
-// month's limit is a 429 too, and no second helps it.
-func (s *Sender) post(ctx context.Context, url string, body []byte, retries int) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(context.WithoutCancel(ctx), http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, err
+// month's limit is a 429 too, and no second helps it. Resend sends what comes with one key once,
+// so no answer is asked once more with the same key: the mail may be there already.
+func (s *Sender) post(ctx context.Context, url string, body []byte, key string, retries int) (*http.Response, error) {
+	send := func() (*http.Response, error) {
+		req, err := http.NewRequestWithContext(context.WithoutCancel(ctx), http.MethodPost, url, bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+s.APIKey)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Idempotency-Key", key)
+		return s.HTTP.Do(req)
 	}
-	req.Header.Set("Authorization", "Bearer "+s.APIKey)
-	req.Header.Set("Content-Type", "application/json")
-	res, err := s.HTTP.Do(req)
-	if err != nil || res.StatusCode != http.StatusTooManyRequests || retries <= 0 {
+	res, err := send()
+	if err != nil {
+		res, err = send()
+	}
+	if err != nil || res.StatusCode != http.StatusTooManyRequests && res.StatusCode != http.StatusConflict || retries <= 0 {
 		return res, err
 	}
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
@@ -486,7 +516,12 @@ func (s *Sender) post(ctx context.Context, url string, body []byte, retries int)
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	return s.post(ctx, url, body, retries-1)
+	return s.post(ctx, url, body, key, retries-1)
+}
+
+// taken: Resend has the mail. A 409 is its answer while our first try with that key is still at work.
+func taken(status int) bool {
+	return status >= 200 && status <= 299 || status == http.StatusConflict
 }
 
 // batchLimit is Resend's per-request cap.
@@ -545,15 +580,15 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 			continue
 		}
 		b, _ := json.Marshal(bodies)
-		res, err := s.post(ctx, s.URL+"/batch", b, 2)
+		res, err := s.post(ctx, s.URL+"/batch", b, cryptorand.Text(), 2)
 		if err != nil {
 			answer(func(i int) Result { return s.spare(ctx, slice[i], 0, err.Error()) })
 			continue
 		}
 		raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 		_ = res.Body.Close()
-		if theirs && res.StatusCode == http.StatusForbidden && domainGone.Match(raw) {
-			// One client's broken domain refuses the whole page, so each goes on its own.
+		if theirs && res.StatusCode == http.StatusForbidden && domainGone.Match(raw) || len(slice) > 1 && !taken(res.StatusCode) && !busy(res.StatusCode) {
+			// One client's broken domain or one bad address refuses the whole page, so each goes on its own.
 			answer(func(i int) Result { return s.Send(ctx, slice[i].before) })
 			continue
 		}
@@ -561,7 +596,7 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 			answer(func(i int) Result { return s.spare(ctx, slice[i], res.StatusCode, string(raw)) })
 			continue
 		}
-		if res.StatusCode < 200 || res.StatusCode > 299 {
+		if !taken(res.StatusCode) {
 			slog.ErrorContext(ctx, fmt.Sprintf("Resend returned %d", res.StatusCode), "action", "email_batch_failed", "count", len(slice))
 			fail("send_failed", string(raw))
 			continue

@@ -6,7 +6,8 @@
  *
  * Two files land in the folder and nowhere else: `<client>-upload.jks`, the key, and
  * `<client>-signing.json`, the key with its password, which goes into GitHub's secret
- * `<CLIENT>_SIGNING`. Keep the folder offline. Needs `keytool`, which comes with Java.
+ * `<CLIENT>_SIGNING`. Its `keystorePassword` also opens the app files the Release button leaves
+ * on GitHub. Keep the folder offline. Needs `keytool`, which comes with Java.
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";

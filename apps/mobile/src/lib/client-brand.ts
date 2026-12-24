@@ -32,7 +32,7 @@ function kept(): BrandAnswer | null {
 /** Whose name a client's phone app wears on that word. `over` is why it wears ours; `movedTo` is `MOVED_TO`. */
 export function wear(last: BrandAnswer | null) {
   const over = last?.state === "OFF" || last?.state === "ENDED" ? last.state : null;
-  const host = last?.brand?.host;
+  const host = last?.host ?? last?.brand?.host;
 
   return { ...(host && host !== HOST ? { movedTo: host } : {}), client: over ? null : (last?.brand ?? { ...UNNAMED_BRAND, name: BUILT_NAME, shortName: BUILT_NAME }), over };
 }

@@ -31,15 +31,33 @@ beforeEach(() => Object.assign(phone, { kept: null, movedTo: null, reloads: 0, t
 it("follows its client to a new address once that one works", async () => {
   ours(null); // changed, and the new one does not answer yet
   await refreshClientBrand();
-  expect(phone).toMatchObject({ kept: { brand: { host: "portal.wow.test" } }, reloads: 0 });
+  expect(phone).toMatchObject({ kept: { host: "portal.wow.test" }, reloads: 0 });
 
   ours("app.wow.test");
   await refreshClientBrand();
-  expect(phone).toMatchObject({ kept: { brand: { host: "app.wow.test" } }, reloads: 1 });
+  expect(phone).toMatchObject({ kept: { host: "app.wow.test" }, reloads: 1 });
 
   Object.assign(phone, { movedTo: "app.wow.test", reloads: 0, theirs: { host: null, name: "Wow" } }); // opened there
   await refreshClientBrand();
-  expect(phone).toMatchObject({ kept: { brand: { asked: "app.wow.test", host: "app.wow.test" } }, reloads: 0 });
+  expect(phone).toMatchObject({ kept: { brand: { asked: "app.wow.test" }, host: "app.wow.test" }, reloads: 0 });
+});
+
+it("follows it also while the brand is off or in Preview", async () => {
+  const answer = (state: string, host?: string) => vi.stubGlobal("fetch", async () => Response.json({ data: { brand: null, host, state } }));
+
+  for (const state of ["OFF", "PREVIEW"]) {
+    phone.reloads = 0;
+    answer(state, "app.wow.test");
+    await refreshClientBrand();
+    expect(phone).toMatchObject({ kept: { brand: null, host: "app.wow.test", state }, reloads: 1 });
+  }
+
+  Object.assign(phone, { movedTo: "app.wow.test", reloads: 0 }); // moved, and that one is gone too
+  for (const host of ["app.wow.test", undefined]) {
+    answer("OFF", host);
+    await refreshClientBrand();
+    expect(phone).toMatchObject({ kept: { host: "app.wow.test", state: "ENDED" }, reloads: 0 });
+  }
 });
 
 it("stays as it was without internet", async () => {

@@ -12,9 +12,9 @@ import { oneAppPerPhone } from "@/modules/notifications/client-devices";
 
 /** Go: `TestOneApp`, the same cases. */
 const phone = (token: string, client?: string, deviceId?: string, userId = "ana") => ({ client, deviceId, platform: "ANDROID", token, userId });
-const browser = (token: string, client?: string, userAgent?: string) => ({ client, platform: "WEB", token, userAgent, userId: "ana" });
+const browser = (token: string, client?: string) => ({ client, platform: "WEB", token, userId: "ana" });
 
-const rings = async (devices: ReturnType<typeof phone | typeof browser>[], message: { category?: string; hostelId?: string } = { hostelId: "wow" }) =>
+const rings = async (devices: ReturnType<typeof phone | typeof browser>[], message: { category?: string; hostelId?: string; priority?: string } = { hostelId: "wow" }) =>
   (await oneAppPerPhone(devices, { category: "NOTICE", ...message })).map(({ token }) => token);
 
 describe("oneAppPerPhone", () => {
@@ -38,7 +38,21 @@ describe("oneAppPerPhone", () => {
     expect(await rings([phone("old", undefined, "A15"), phone("theirs", "wow", "Pixel"), phone("bo", undefined, "Pixel", "bo")])).toEqual(["old", "theirs", "bo"]);
     // An install that does not say its model yet is taken for the same phone.
     expect(await rings([phone("old"), phone("theirs", "wow", "Pixel")])).toEqual(["theirs"]);
-    expect(await rings([browser("ours", undefined, "Chrome"), browser("theirs", "wow", "Chrome"), browser("laptop", undefined, "Edge"), phone("phone", undefined, "A15")])).toEqual(["theirs", "laptop", "phone"]);
+  });
+
+  it("rings every browser: two computers can look the same", async () => {
+    expect(await rings([browser("ours"), browser("theirs", "wow"), phone("phone", undefined, "A15")])).toEqual(["ours", "theirs", "phone"]);
+    expect(await rings([browser("ours"), browser("theirs", "wow")], { hostelId: "other" })).toEqual(["ours"]);
+  });
+
+  it("rings both apps for an urgent message: the hostel's may have been removed", async () => {
+    const both = [phone("ours", undefined, "A15"), phone("theirs", "wow", "A15")];
+
+    for (const urgent of [{ category: "SOS" }, { category: "URGENT" }, { priority: "URGENT" }, { priority: "HIGH" }]) {
+      expect(await rings(both, { hostelId: "wow", ...urgent })).toEqual(["ours", "theirs"]);
+    }
+    expect(await rings(both, { hostelId: "wow", priority: "NORMAL" })).toEqual(["theirs"]);
+    expect(await rings(both, { category: "SOS", hostelId: "other" })).toEqual(["ours"]);
   });
 
   it("uses the app that is there, but never for another hostel or for our own news", async () => {

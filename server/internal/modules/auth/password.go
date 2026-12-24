@@ -131,9 +131,15 @@ func (s *Service) ForgotPassword(ctx context.Context, addr string) (map[string]a
 			return nil, err
 		}
 	}
-	if nativebrand.At(ctx) != nil && u != nil {
-		if _, err := s.here(ctx, u); err != nil {
+	hostel := nativebrand.HostelAt(ctx)
+	if u != nil {
+		elsewhere, err := nativebrand.For(s.db).Elsewhere(ctx, u.hostelIDs())
+		if err != nil {
 			return nil, err
+		}
+		// The link opens all their hostels, so it is ours and never opens at one client's address.
+		if elsewhere {
+			hostel = ""
 		}
 	}
 	if u == nil || u.Email == nil || *u.Email == "" {
@@ -151,7 +157,7 @@ func (s *Service) ForgotPassword(ctx context.Context, addr string) (map[string]a
 		return nil, err
 	}
 	c := email.PasswordReset(s.cfg.OutboundURL()+"/reset-password?token="+linkToken(token), int(passwordResetTTL.Minutes()))
-	r := s.email.Send(ctx, email.Message{HostelID: nativebrand.HostelAt(ctx), Category: c.Category, To: []string{*u.Email}, Subject: c.Subject, HTML: c.HTML})
+	r := s.email.Send(ctx, email.Message{HostelID: hostel, Ours: hostel == "", Category: c.Category, To: []string{*u.Email}, Subject: c.Subject, HTML: c.HTML})
 	if !r.Sent && r.Reason == "send_failed" {
 		return nil, fail(http.StatusBadGateway, "EMAIL_SEND_FAILED", "We could not send the reset email. Try again in a minute.")
 	}
@@ -219,8 +225,9 @@ func (s *Service) ResetPassword(ctx context.Context, token, password string) (ma
 	return map[string]any{"reset": true}, nil
 }
 
-// ChangePassword: the current password unless the account must change it;
-// every session revoked, a fresh one issued so the caller stays signed in.
+// ChangePassword: the current password unless the account must change it, which at a
+// client's address nobody with another hostel can do; every session revoked, a fresh one
+// issued so the caller stays signed in.
 func (s *Service) ChangePassword(ctx context.Context, userID string, current *string, password string, rc reqCtx) (*Issued, error) {
 	id, err := bson.ObjectIDFromHex(userID)
 	if err != nil {
@@ -240,6 +247,10 @@ func (s *Service) ChangePassword(ctx context.Context, userID string, current *st
 		if u.PasswordHash == "" || !platauth.VerifyPassword(*current, u.PasswordHash) {
 			return nil, fail(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Current password is incorrect.")
 		}
+	} else if elsewhere, err := nativebrand.For(s.db).Elsewhere(ctx, u.hostelIDs()); err != nil {
+		return nil, err
+	} else if elsewhere {
+		return nil, nativebrand.ErrOursOnly
 	}
 	if err := s.setPassword(ctx, u, password); err != nil {
 		return nil, err

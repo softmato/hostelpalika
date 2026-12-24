@@ -23,6 +23,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
@@ -218,9 +219,40 @@ var neverExpires = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
 
 var errUsernameTaken = httpx.NewError(409, "TEMPORARY_CREDENTIAL_USERNAME_TAKEN", "That username is already taken. Try another.", nil)
 
+// atWholeAccount refuses, at a client's address, somebody who also has a hostel elsewhere:
+// a login made here would open that one too, at our address.
+func (s *SelfService) atWholeAccount(ctx context.Context, userID string) error {
+	if nativebrand.At(ctx) == nil {
+		return nil
+	}
+	uid, err := bson.ObjectIDFromHex(userID)
+	if err != nil {
+		return err
+	}
+	var u struct {
+		HostelIDs []bson.ObjectID `bson:"hostelIds"`
+	}
+	if err := s.DB.Collection("users").FindOne(ctx, bson.D{{Key: "_id", Value: uid}}, options.FindOne().SetProjection(bson.D{{Key: "hostelIds", Value: 1}})).Decode(&u); err != nil {
+		return err
+	}
+	ids := make([]string, len(u.HostelIDs))
+	for i, id := range u.HostelIDs {
+		ids[i] = id.Hex()
+	}
+	elsewhere, err := nativebrand.For(s.DB).Elsewhere(ctx, ids)
+	if err == nil && elsewhere {
+		err = nativebrand.ErrOursOnly
+	}
+	return err
+}
+
 func (s *SelfService) createCredential(c *gin.Context) {
 	p, ok := s.primary(c)
 	if !ok {
+		return
+	}
+	if err := s.atWholeAccount(c, p.UserID); err != nil {
+		httpx.Fail(c, err)
 		return
 	}
 	if err := s.Limiter.AuthAttempts(c, "auth-temporary-credentials"); err != nil {

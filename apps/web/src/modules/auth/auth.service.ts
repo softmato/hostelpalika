@@ -39,6 +39,7 @@ import { COOK_LOGIN_DOMAIN } from "@/modules/food/cook-identity";
 import { OtpChallengeModel } from "@hostel/db/models/OtpChallenge";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { assertOurAddress, hostelsHere } from "@/modules/native-brand/native-brand.service";
+import { hasHostelElsewhere, OUR_ADDRESS_ONLY } from "@/modules/auth/elsewhere";
 import { linkDeskIntakeOnSignIn } from "@/modules/residents/desk-intake-link";
 import { TemporaryCredentialModel } from "@hostel/db/models/TemporaryCredential";
 import { SessionModel } from "@hostel/db/models/Session";
@@ -1448,7 +1449,8 @@ export async function requestPasswordReset(input: ForgotPasswordInput) {
     ? await UserModel.findOne({ email, isDeleted: { $ne: true } })
     : null;
 
-  if (user) await hostelsHere(publicUser(user).hostelIds);
+  // The link opens all their hostels, so it is ours and never opens at one client's address.
+  const elsewhere = user ? await hasHostelElsewhere(publicUser(user).hostelIds) : false;
 
   if (!user?.email) {
     await assertOurAddress();
@@ -1475,7 +1477,7 @@ export async function requestPasswordReset(input: ForgotPasswordInput) {
   });
   const resetUrl = `${appBaseUrl()}/reset-password?token=${encodeURIComponent(token)}`;
   const result = await sendEmail({
-    ...(await askedFrom()),
+    ...(elsewhere ? { ours: true as const } : await askedFrom()),
     to: user.email,
     ...passwordResetEmail({ resetUrl, expiresInMinutes: PASSWORD_RESET_TTL_MINUTES }),
   });
@@ -1551,8 +1553,8 @@ export async function resetPasswordWithToken(input: ResetPasswordInput) {
 /**
  * Change password for the authenticated user. `currentPassword` is required
  * unless the account is flagged `mustChangePassword` (admin-issued temp
- * password, API.md §2). Revokes every session and issues a fresh one so the
- * caller stays logged in.
+ * password, API.md §2), which at a client's address nobody with another hostel
+ * can do. Revokes every session and issues a fresh one so the caller stays logged in.
  */
 export async function changePassword(
   userId: string,
@@ -1591,6 +1593,8 @@ export async function changePassword(
         401,
       );
     }
+  } else if (await hasHostelElsewhere(publicUser(user).hostelIds)) {
+    throw new AuthServiceError(...OUR_ADDRESS_ONLY);
   }
 
   user.passwordHash = await hashPassword(input.newPassword);
