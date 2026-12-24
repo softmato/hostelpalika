@@ -209,7 +209,7 @@ for (const id of asked.length ? asked : Object.keys(SHOTS)) {
   for (const size of shot.widths) await sharp(out, { raw: { channels: 4, height, width } }).resize(size).webp({ alphaQuality: 90, effort: 6, quality: 80 }).toFile(join(OUT, `${id}-${size}.webp`));
   // A name written in the brand's own colour differs between the two.
   list[id] = { h: shot.h, spots: black.spots.map((spot, at) => (spot.color && spot.color !== grey.spots[at]?.color ? { ...spot, color: "accent" } : spot)), w: shot.w, widths: shot.widths };
-  writeFileSync(LIST, `${JSON.stringify(Object.fromEntries(Object.entries(list).sort()), null, 1)}\n`);
+  writeFileSync(LIST, `${JSON.stringify(Object.fromEntries(Object.entries(list).sort()), null, 2)}\n`);
 }
 await cdp("Browser.close");
 chrome.kill();

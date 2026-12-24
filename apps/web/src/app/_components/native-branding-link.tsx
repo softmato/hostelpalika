@@ -15,7 +15,7 @@ export function NativeBrandingLink({ className }: { className?: string }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">Native Branding</span>
-        <span className="block text-[13.5px] text-muted-foreground">Your hostel&apos;s own app, web address and mail, in your name.</span>
+        <span className="block text-[13.5px] text-muted-foreground">Your own portal, app and mail, in your name. Take only what you need.</span>
       </span>
       <ArrowUpRight className="size-5 shrink-0 text-muted-foreground transition group-hover:text-brand-teal" />
     </Link>

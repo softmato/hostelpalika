@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { AuthHeading, authPrimaryButtonClass } from "@/app/(auth)/auth-fields";
 import { AuthShell } from "@/app/(auth)/auth-shell";
 import { BrandSpinner } from "@/components/brand-mark";
+import { useClientBrand } from "@/components/site-config-provider";
 import { apiFetch } from "@/lib/api-url";
 import { destinationForRole } from "@/lib/route-access";
 import type { Role } from "@/lib/roles";
@@ -22,6 +23,7 @@ type SignedIn = { accessToken: string; refreshToken?: string; user: { role: Role
  */
 export function ArrivePage({ ours }: { ours: string }) {
   const query = useSearchParams();
+  const webApp = useClientBrand()?.webApp !== false;
   const started = useRef(false);
   const [failure, setFailure] = useState("");
 
@@ -34,7 +36,9 @@ export function ArrivePage({ ours }: { ours: string }) {
     const app = query.get("app") === "1";
     const theirs = Boolean(clientOrigin());
 
+    /** Signed in as they came, except where the package has no phone web app: there it is the website. */
     async function spend() {
+      const app = query.get("app") === "1" && webApp;
       // Off the address before anything else can read or copy it.
       history.replaceState(null, "", location.pathname + location.search);
       const trip = takeMove();
@@ -82,7 +86,7 @@ export function ArrivePage({ ours }: { ours: string }) {
     (code === null ? fetchCode() : spend()).catch((caught: unknown) =>
       setFailure(caught instanceof Error && caught.message ? caught.message : "Could not sign you in. Please sign in again."),
     );
-  }, [ours, query]);
+  }, [ours, query, webApp]);
 
   if (!failure) return <Moving />;
 

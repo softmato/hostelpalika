@@ -238,7 +238,7 @@
       {
         "kind": "name",
         "center": false,
-        "color": "rgb(10, 138, 75)",
+        "color": "accent",
         "font": "body",
         "h": 22,
         "room": 514,

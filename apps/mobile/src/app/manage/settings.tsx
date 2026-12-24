@@ -522,7 +522,7 @@ export default function ManageSettingsScreen() {
                   icon="globe"
                   iconBgColor="#5856D6"
                   onPress={() => router.push("/manage/native-branding")}
-                  subtitle="Your own app, address and mail"
+                  subtitle="Your hostel under its own name"
                   title="Native Branding"
                 />
               </>

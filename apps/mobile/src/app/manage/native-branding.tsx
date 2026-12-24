@@ -62,7 +62,7 @@ export default function NativeBrandingScreen() {
         {native.error ? (
           <ErrorState message={native.error} onRetry={native.refresh} />
         ) : (
-          <EmptyState icon="globe" title="Your hostel has no app of its own yet" />
+          <EmptyState icon="globe" title="Your hostel does not have Native Branding yet" />
         )}
       </Screen>
     );
@@ -130,7 +130,7 @@ export default function NativeBrandingScreen() {
         </Card>
 
         <View>
-          <SectionHeader title="Look" />
+          <SectionHeader title="Brand" />
           <Card className="gap-4">
             <Picture label="Logo" onPick={(logoAssetId, logoUrl) => set({ logoAssetId, logoUrl })} url={look.logoUrl} />
             <Picture label="App icon" onPick={(iconAssetId, iconUrl) => set({ iconAssetId, iconUrl })} url={look.iconUrl} />

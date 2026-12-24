@@ -401,7 +401,7 @@ function GoodToKnow({ parts }: { parts: NativePart[] }) {
             ["You sign and pay half of the setup", "Both in your portal."],
             ["We put it together", app ? "Your address, your app and your look." : "Your address and your look."],
             ["You try it", "With your own people first."],
-            ["You pay the rest and it goes live", "Your first period starts that day."],
+            ["You pay the rest and your first period", "It goes live, and the period starts that day."],
           ].map(([title, body]) => (
             <li key={title}>
               <p className="font-semibold">{title}</p>

@@ -151,7 +151,7 @@ export function GetAppDialog({
               ? "Opens in its own window with a shortcut on this computer — no browser tabs."
               : platform === "android"
               ? `Opens ${appName}${client && !client.androidUrl ? "" : " on Google Play"} on the phone that scans it.`
-              : "Opens the website; tap Share → Add to Home Screen to install it. The iPhone app is coming soon."}
+              : `Opens the website; tap Share → Add to Home Screen to install it.${client ? "" : " The iPhone app is coming soon."}`}
           </DialogDescription>
         </DialogHeader>
 
