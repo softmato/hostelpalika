@@ -29,11 +29,12 @@ function kept(): BrandAnswer | null {
   }
 }
 
-/** Whose name a client's phone app wears on that word. `over` is why it wears ours. */
+/** Whose name a client's phone app wears on that word. `over` is why it wears ours; `movedTo` is `MOVED_TO`. */
 export function wear(last: BrandAnswer | null) {
   const over = last?.state === "OFF" || last?.state === "ENDED" ? last.state : null;
+  const host = last?.brand?.host;
 
-  return { client: over ? null : (last?.brand ?? { ...UNNAMED_BRAND, name: BUILT_NAME, shortName: BUILT_NAME }), over };
+  return { ...(host && host !== HOST ? { movedTo: host } : {}), client: over ? null : (last?.brand ?? { ...UNNAMED_BRAND, name: BUILT_NAME, shortName: BUILT_NAME }), over };
 }
 
 const worn = HOST && !IN_BROWSER ? wear(kept()) : null;
@@ -51,6 +52,9 @@ export const CLIENT: ClientBrand | null = IN_BROWSER
 /** The client a phone app was built for, whether or not its brand is on. Null in ours and in a browser. */
 export const BUILT_FOR = HOST ?? null;
 
+/** The client's address when it was changed after this phone app was built: its server and its pages are there now. */
+export const MOVED_TO = worn?.movedTo ?? null;
+
 /** Keeps the server's answer for the next open. */
 export function keepBrandAnswer(answer: BrandAnswer) {
   store().setItem(KEY, JSON.stringify(answer));
@@ -58,7 +62,7 @@ export function keepBrandAnswer(answer: BrandAnswer) {
 
 /** Their logo, their icon, or the letter the site draws for a client with neither. */
 export const CLIENT_LOGO = CLIENT
-  ? { uri: CLIENT.logoUrl ?? CLIENT.iconUrl ?? `${HOST ? `https://${HOST}` : ""}/pwa-icon-192.png` }
+  ? { uri: CLIENT.logoUrl ?? CLIENT.iconUrl ?? `${HOST ? `https://${MOVED_TO ?? HOST}` : ""}/pwa-icon-192.png` }
   : null;
 
 /**

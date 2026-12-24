@@ -43,7 +43,7 @@ const (
 	keepOnDrive  = 30 // older Drive files are deleted, their history rows stay
 	stateTTL     = 10 * time.Minute
 	tokenPurpose = "DRIVE_REFRESH_TOKEN"
-	appReturn    = "hostelpalika://manage/backup"
+	appReturn    = "://manage/backup" // after the app's own link name
 )
 
 type Handler struct {
@@ -463,10 +463,15 @@ func (h *Handler) callback(c *gin.Context) {
 	target := h.AppURL + "/hostel-admin/backup"
 	if raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(strings.SplitN(state, ".", 2)[0], "=")); err == nil {
 		var s oauthState
-		if json.Unmarshal(raw, &s) == nil && s.F == "app" {
-			target = appReturn
-		} else if at, _ := nativebrand.For(h.DB).ByHost(c, s.O); at != nil {
-			// Only an address on our own list, so the unsigned word cannot send them elsewhere.
+		_ = json.Unmarshal(raw, &s)
+		// Only an address on our own list, so the unsigned word cannot send them elsewhere.
+		at, _ := nativebrand.For(h.DB).ByHost(c, s.O)
+		switch {
+		case s.F == "app" && at != nil:
+			target = at.Slug + appReturn // a client's app is named after its slug (apps/mobile/brands/index.js)
+		case s.F == "app":
+			target = "hostelpalika" + appReturn
+		case at != nil:
 			target = "https://" + at.Web.Host + "/hostel-admin/backup"
 		}
 	}

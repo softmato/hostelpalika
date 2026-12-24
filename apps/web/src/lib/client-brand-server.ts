@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 import type { BrandAnswer } from "@hostel/shared/brand/client-brand";
 
-import { clientHost } from "@/lib/client-brand";
+import { BRAND_HOST_HEADER, clientHost } from "@/lib/client-brand";
 import { serverBreaker } from "@/lib/server-api";
 
 export type { BrandAnswer };
@@ -18,7 +18,8 @@ const kept = new Map<string, { answer: BrandAnswer | null; at: number }>();
 async function ask(host: string, cookie?: string | null) {
   const response = await serverBreaker().fetch(`/api/v1/public/brand?host=${encodeURIComponent(host)}`, {
     cache: "no-store",
-    headers: { accept: "application/json", ...(cookie ? { cookie } : {}) },
+    // A session made on a client's address is good only there, so it says where it is from.
+    headers: { accept: "application/json", ...(cookie ? { [BRAND_HOST_HEADER]: host, cookie } : {}) },
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Brand of ${host}: API ${response.status}`);

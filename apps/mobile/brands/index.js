@@ -30,6 +30,8 @@ function readBrand(slug) {
     if (!shape.test(brand[key] ?? "")) throw new Error(`${slug}/brand.json: "${key}" is missing or not right.`);
   }
   if (brand.package !== `com.softmato.${slug}`) throw new Error(`${slug}/brand.json: "package" has to end in the folder's name.`);
+  // The server sends people back to `<slug>://` (Google Drive, `backup.go`).
+  if (brand.scheme !== slug) throw new Error(`${slug}/brand.json: "scheme" has to be the folder's name.`);
   // Ours: two apps of one name would open each other's links and refuse to install side by side.
   if (brand.package === "com.softmato.hostelpalika" || brand.scheme === "hostelpalika" || brand.host === "hostelpalika.com") {
     throw new Error(`${slug}/brand.json names HostelPalika's own app.`);

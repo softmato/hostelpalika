@@ -135,6 +135,7 @@ var (
 	errMailNotReady    = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
 	errAddressNotReady = httpx.NewError(409, "ADDRESS_NOT_READY", "Their address is not working yet. Connect it first, then go live.", nil)
 	errNotSigned       = httpx.NewError(409, "AGREEMENT_NOT_SIGNED", "The owner has not signed the agreement yet.", nil)
+	errMailChanged     = httpx.NewError(409, "MAIL_CHANGED", "The mail domain was just changed. Load this page again.", nil)
 	errNoResend        = httpx.NewError(503, "RESEND_NOT_CONNECTED", "Resend is not connected yet, so a mail domain cannot be added.", nil)
 	errResend          = httpx.NewError(502, "RESEND_FAILED", "Resend did not take this domain. Try again.", nil)
 )
@@ -161,7 +162,7 @@ func (h *Handler) setMail(c *gin.Context) {
 	}
 	switch {
 	case domain == "":
-	case !hostRe.MatchString(domain), strings.HasSuffix(domain, ".softmato.com"), h.ours(domain) && !strings.HasPrefix(domain, "mail."):
+	case !under(domain), strings.HasSuffix(domain, ".softmato.com"), h.ours(domain) && !strings.HasPrefix(domain, "mail."):
 		err = errMailDomain
 	case h.Resend == nil:
 		err = errNoResend
@@ -181,7 +182,7 @@ func (h *Handler) setMail(c *gin.Context) {
 	if domain != row.Mail.Domain {
 		old := row.Mail
 		row.Mail = nativebrand.Mail{Domain: domain}
-		if err = h.saveMail(c, row); err == nil {
+		if err = h.saveMail(c, row, old.Domain); err == nil {
 			err = h.changed(c, row.HostelID, "NATIVE_BRAND_MAIL_CHANGED", bson.D{{Key: "from", Value: orNull(old.Domain)}, {Key: "to", Value: orNull(domain)}})
 		}
 		if err != nil {
@@ -211,7 +212,10 @@ func (h *Handler) mail(c *gin.Context, row *nativebrand.Row, message string) {
 			httpx.Fail(c, errNoResend)
 			return
 		}
-		if err := h.askResend(c, row); err != nil {
+		if err := h.askResend(c, row); errors.Is(err, errMailChanged) {
+			httpx.Fail(c, err)
+			return
+		} else if err != nil {
 			slog.ErrorContext(c, "native brands: resend", "domain", row.Mail.Domain, "err", err)
 			httpx.Fail(c, errResend)
 			return
@@ -252,10 +256,12 @@ func (h *Handler) askResend(ctx context.Context, row *nativebrand.Row) error {
 	for _, r := range d.Records {
 		row.Mail.Records = append(row.Mail.Records, nativebrand.MailRecord{Name: r.Name, OK: r.Status == "verified", Priority: r.Priority, Type: r.Type, Value: r.Value})
 	}
-	return h.saveMail(ctx, row)
+	return h.saveMail(ctx, row, row.Mail.Domain)
 }
 
-func (h *Handler) saveMail(ctx context.Context, row *nativebrand.Row) error {
+// saveMail writes only where `was` is still the domain: Resend takes its time to answer, and a
+// late answer must not bring back a domain that was changed or taken away meanwhile.
+func (h *Handler) saveMail(ctx context.Context, row *nativebrand.Row, was string) error {
 	m := row.Mail
 	if m.Status == "" {
 		m.Status = "PENDING"
@@ -264,8 +270,11 @@ func (h *Handler) saveMail(ctx context.Context, row *nativebrand.Row) error {
 		m.Records = []nativebrand.MailRecord{}
 	}
 	row.Mail = m
-	_, err := h.DB.Collection(nativebrand.Collection).UpdateOne(ctx, bson.D{{Key: "hostelId", Value: row.HostelID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "mail.domain", Value: orNull(m.Domain)},
+	res, err := h.DB.Collection(nativebrand.Collection).UpdateOne(ctx, bson.D{{Key: "hostelId", Value: row.HostelID}, {Key: "mail.domain", Value: orNull(was)}}, bson.D{{Key: "$set", Value: bson.D{{Key: "mail.domain", Value: orNull(m.Domain)},
 		{Key: "mail.records", Value: m.Records}, {Key: "mail.resendId", Value: orNull(m.ResendID)}, {Key: "mail.status", Value: m.Status}, {Key: "updatedAt", Value: h.now()}}}})
 	h.store().Forget()
+	if err == nil && res.MatchedCount == 0 {
+		return errMailChanged
+	}
 	return err
 }

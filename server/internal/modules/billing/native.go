@@ -146,8 +146,8 @@ type NativeBill struct {
 }
 
 // RaiseNativeBill raises one bill at the price this client agreed. One of each kind is
-// open at a time: asking again answers with it, and asking for another length replaces it
-// while nothing has been paid on it.
+// open at a time: asking again answers with it. Another length, or a price that has changed
+// since, replaces it while nothing has been paid on it.
 func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b NativeBill, actor *bson.ObjectID, now time.Time) (*planInvoice, error) {
 	main, err := BillingHostelID(ctx, s.DB, hostelID)
 	if err != nil {
@@ -162,25 +162,40 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 		f.Cycle, f.CycleMonths, f.Kind, f.PlanName = string(b.Cycle), plans.CycleMonths(b.Cycle), plans.KindNative, "Native Branding"
 	}
 	open, err := s.openNative(ctx, main, f.Kind)
-	if err != nil || (open != nil && (b.Setup || open.Cycle == f.Cycle)) {
-		return open, err
+	if err != nil {
+		return nil, err
 	}
 	if b.Setup {
 		billed, _, err := s.nativeSetup(ctx, main)
 		if err != nil {
 			return nil, err
 		}
+		if open != nil {
+			billed -= open.Amount // what it would ask if it were made today
+		}
 		if f.Amount = brand.Price.Setup - billed; billed == 0 {
 			f.Amount = (brand.Price.Setup + 1) / 2
 		}
+		if open != nil && open.Amount == f.Amount {
+			return open, nil
+		}
 		if f.Amount <= 0 {
+			if open != nil {
+				if err := s.voidUnpaid(ctx, open, actor, now); err != nil {
+					return nil, err
+				}
+			}
 			return nil, payErr(409, "NATIVE_SETUP_BILLED", "The whole setup fee is already billed.")
 		}
 	} else {
+		f.Amount = brand.Price.For(b.Cycle)
+		if open != nil && open.Cycle == f.Cycle && open.Amount == f.Amount {
+			return open, nil
+		}
 		if brand.OffAt != nil {
 			return nil, errNativeOff
 		}
-		if f.Amount = brand.Price.For(b.Cycle); f.Amount <= 0 {
+		if f.Amount <= 0 {
 			return nil, payErr(422, "NATIVE_PRICE_MISSING", "Choose monthly, half-yearly or yearly.")
 		}
 		if end := brand.Period.End; end != nil {
@@ -197,10 +212,10 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 		} else if waiting != nil {
 			return nil, payErr(409, "NATIVE_FIRST_PERIOD_PAID", "The first period is already paid. It starts on the go-live day.")
 		}
-		if open != nil {
-			if err := s.voidUnpaid(ctx, open, actor, now); err != nil {
-				return nil, err
-			}
+	}
+	if open != nil {
+		if err := s.voidUnpaid(ctx, open, actor, now); err != nil {
+			return nil, err
 		}
 	}
 	sub, err := s.subscription(ctx, main, "PUBLIC", nil)
@@ -230,6 +245,22 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 		entry.ActorID, entry.ActorType = *actor, "USER"
 	}
 	return inv, s.Audit.Write(ctx, entry)
+}
+
+// RepriceNative makes a client's open bills again after its prices changed. One that money is
+// on its way for, or that needs no change, stays.
+func (s *Service) RepriceNative(ctx context.Context, main bson.ObjectID, actor *bson.ObjectID, now time.Time) error {
+	for _, kind := range []string{plans.KindNativeSetup, plans.KindNative} {
+		open, err := s.openNative(ctx, main, kind)
+		if err == nil && open != nil {
+			_, err = s.RaiseNativeBill(ctx, main, NativeBill{Cycle: plans.Cycle(open.Cycle), Setup: kind == plans.KindNativeSetup}, actor, now)
+		}
+		var refused *httpx.Error
+		if err != nil && !(errors.As(err, &refused) && refused.Status == 409) {
+			return err
+		}
+	}
+	return nil
 }
 
 // payableNative is an open Native Branding bill of this hostel, by its number.
@@ -306,7 +337,13 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 	case brand.Brand.Name == "":
 		return payErr(422, "NATIVE_NAME_MISSING", "Fill in the brand's name first.")
 	}
-	var bill *planInvoice
+	bill, err := s.firstNativePaid(ctx, main)
+	if err != nil {
+		return err
+	}
+	if free != "" && bill != nil { // asked from a page opened before the money came
+		return payErr(409, "NATIVE_FIRST_PERIOD_PAID", "The first period is already paid. Load this page again, then go live.")
+	}
 	cycle, months := string(free), plans.CycleMonths(free)
 	if free == "" {
 		_, paid, err := s.nativeSetup(ctx, main)
@@ -315,9 +352,6 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 		}
 		if paid < brand.Price.Setup {
 			return payErr(409, "NATIVE_SETUP_UNPAID", "The setup fee is not fully paid yet.")
-		}
-		if bill, err = s.firstNativePaid(ctx, main); err != nil {
-			return err
 		}
 		if bill == nil {
 			return payErr(409, "NATIVE_FIRST_PERIOD_UNPAID", "The first period is not paid yet.")

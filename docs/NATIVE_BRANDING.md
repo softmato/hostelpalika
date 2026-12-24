@@ -709,10 +709,29 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
      neither server bills it. The web's printed recovery kit also named us at a client's address.
 
   **Left:** once more after J, on the live address, with phases A and J.
-- ☐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.
+- ◐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.
   Point it at tenant access, sign-in codes, cookies, billing dates and the release workflow.
-- ☐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4
+  *2026-12-24:* the branch is too large for it (27,780 lines, the limit is 8,000), and the owner asked for the review here
+  instead. Every changed code file of the server, the website and the app was read twice, by the session that built H to J.
+  **Left:** nobody who did not build it has read all of it. If the owner wants that, `/code-review ultra` takes it in two parts.
+- ◐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4
   again afterwards.
+  *2026-12-24:* found by K2 and fixed in Go and TypeScript:
+  1. In Preview on a client's own domain, testers saw no brand: the site did not say where their session was from.
+  2. "Go live, one month free" from an old page skipped a period the owner had just paid. Refused now.
+  3. After a price change the open bill kept the old amount. It is made again now, unless money is on its way for it.
+  4. Waiting mail went round in a loop when the domain broke again while it was being sent.
+  5. A waiting mail was lost when the job's time ran out in the middle of it.
+  6. Links used a new address before it worked. They stay on ours until it answers (`Row.Opens`).
+  7. A changed address stopped the client's installed app for good. It moves over by itself now, once the new one answers;
+     a tap on a mailed link and the parts in Kotlin and Swift still need a new build, and superadmin is told so.
+  8. On a client's address the website's copy of the API did not take over when Caddy itself said 503.
+  9. Google Drive's sign-in did not come back to a client's app. A brand's `scheme` is its folder's name now.
+  10. A bare `.com.np` domain was accepted as a portal address and as a mail domain.
+  11. A slow answer from Resend could bring back a mail domain that had just been changed.
+  12. Two words ran together in the Offer Program text, in our own app too.
+
+  **Left:** J2 to J4 again on the live address.
 
 ## L. Wow Residency
 

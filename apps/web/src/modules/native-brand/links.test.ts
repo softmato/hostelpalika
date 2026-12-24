@@ -33,8 +33,8 @@ import { forgetNativeBrands } from "@/modules/native-brand/native-brand.service"
 const OURS = "https://hostelpalika.com";
 const THEIRS = "https://portal.wow.test";
 
-function brand(stage: string, days: number) {
-  at.rows = [{ hostelId: main, period: { end: new Date(Date.now() + days * 86_400_000) }, stage, web: { host: "portal.wow.test" } }];
+function brand(stage: string, days: number, status = "ACTIVE") {
+  at.rows = [{ hostelId: main, period: { end: new Date(Date.now() + days * 86_400_000) }, stage, web: { host: "portal.wow.test", status } }];
   forgetNativeBrands();
 }
 
@@ -78,6 +78,13 @@ describe("where links open", () => {
       expect(await hostelSite(main, OURS)).toBe(THEIRS);
       expect(await hostelSite(other, OURS)).toBe(OURS);
     }
+  });
+
+  it("stays on ours while a new address does not work yet", async () => {
+    brand("LIVE", 10, "PENDING");
+    expect(await hostelSite(main, OURS)).toBe(OURS);
+    at.host = "portal.wow.test";
+    expect(await hostelSite(main, OURS)).toBe(THEIRS);
   });
 
   it("goes back to the page the person is on", async () => {

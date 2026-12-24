@@ -67,3 +67,16 @@ it("a client's phone app wears the server's last word, and ours once its time is
   expect(wear({ brand: null, state: "PREVIEW" }).client).not.toBeNull();
   for (const state of ["OFF", "ENDED"] as const) expect(wear({ brand: null, state })).toEqual({ client: null, over: state });
 });
+
+it("a client's phone app lives where the server last said, not only where it was built for", async () => {
+  vi.stubEnv("EXPO_PUBLIC_CLIENT_HOST", "portal.wow.test");
+  const { wear } = await app();
+
+  expect(wear({ brand: { ...WOW, host: "portal.wow.test" }, state: "LIVE" }).movedTo).toBeUndefined();
+  expect(wear({ brand: { ...WOW, host: "app.wow.test" }, state: "LIVE" }).movedTo).toBe("app.wow.test");
+  vi.unstubAllEnvs();
+
+  vi.doMock("@/lib/client-brand", () => ({ MOVED_TO: "app.wow.test" }));
+  expect((await import("@/lib/site-url")).SITE_URL).toBe("https://app.wow.test");
+  vi.doUnmock("@/lib/client-brand");
+});

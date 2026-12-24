@@ -67,41 +67,44 @@ func (s *Sender) Release(ctx context.Context) (sent int, err error) {
 		return 0, err
 	}
 	defer cur.Close(ctx)
-	brands, waits := nativebrand.For(s.DB), map[bson.ObjectID]bool{}
+	brands := nativebrand.For(s.DB)
 	for cur.Next(ctx) {
 		var h heldMail
 		if err := cur.Decode(&h); err != nil {
 			return sent, err
 		}
-		wait, known := waits[h.HostelID]
-		if !known {
-			client, err := brands.Client(ctx, h.HostelID.Hex())
-			if err != nil {
-				return sent, err
-			}
-			wait = client != nil && client.Mail.Route(false) == nativebrand.Hold
-			waits[h.HostelID] = wait
+		// Asked for every mail: the one before may have found the domain broken again.
+		client, err := brands.Client(ctx, h.HostelID.Hex())
+		if err != nil {
+			return sent, err
 		}
-		if wait {
+		if client != nil && client.Mail.Route(false) == nativebrand.Hold {
 			continue
 		}
-		// Taken first, so a second run cannot send it twice; put back when it did not go.
-		gone, err := s.DB.Collection(heldMails).DeleteOne(ctx, bson.D{{Key: "_id", Value: h.ID}})
-		if err != nil || gone.DeletedCount == 0 {
-			if err != nil {
-				return sent, err
-			}
-			continue
+		went, err := s.sendHeld(ctx, h, cur.Current)
+		if err != nil {
+			return sent, err
 		}
-		m := h.Mail
-		r := s.Send(ctx, Message{HostelID: h.HostelID.Hex(), Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
-		if !r.Sent {
-			if _, err := s.DB.Collection(heldMails).InsertOne(ctx, cur.Current); err != nil {
-				return sent, err
-			}
-			continue
+		if went {
+			sent++
 		}
-		sent++
 	}
 	return sent, cur.Err()
+}
+
+// sendHeld sends one mail that waited. Taken first, so a second run cannot send it twice, and
+// put back when it did not go. Once taken it is finished, even if the job's own time is over.
+func (s *Sender) sendHeld(ctx context.Context, h heldMail, row bson.Raw) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	defer cancel()
+	gone, err := s.DB.Collection(heldMails).DeleteOne(ctx, bson.D{{Key: "_id", Value: h.ID}})
+	if err != nil || gone.DeletedCount == 0 {
+		return false, err
+	}
+	m := h.Mail
+	r := s.Send(ctx, Message{HostelID: h.HostelID.Hex(), Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
+	if !r.Sent {
+		_, err = s.DB.Collection(heldMails).InsertOne(context.WithoutCancel(ctx), row)
+	}
+	return r.Sent && !r.Held, err
 }

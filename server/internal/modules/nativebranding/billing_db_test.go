@@ -196,6 +196,16 @@ func TestNativeBilling(t *testing.T) {
 	if again := bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200); first["amount"] != 17_500.0 || again["invoiceNumber"] != first["invoiceNumber"] {
 		t.Fatalf("first half %v, again %v", first, again)
 	}
+	// Another price: the open bill is made again. With money on its way it stays.
+	setup := func(price string, want float64) {
+		t.Helper()
+		call("PATCH", one, asSuper, `{"price":{"setup":`+price+`}}`, 200)
+		if first = bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200); first["amount"] != want {
+			t.Fatalf("setup at %s asks %v, want %v", price, first["amount"], want)
+		}
+	}
+	setup("30000", 15_000)
+	setup("35000", 17_500)
 	planUntouched("setup owed")
 	for _, x := range []struct {
 		waits string
@@ -228,6 +238,9 @@ func TestNativeBilling(t *testing.T) {
 		t.Fatalf("started before go-live: %+v", r.Period)
 	}
 	bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 409)
+	if got := call("POST", one+"/go-live", asSuper, `{"free":"monthly"}`, 409)["errorCode"]; got != "NATIVE_FIRST_PERIOD_PAID" {
+		t.Fatalf("a free start beside a paid period: %v", got)
+	}
 	offered := func() bool {
 		list, err := svc.Addons(ctx, main)
 		must(err)
@@ -256,9 +269,9 @@ func TestNativeBilling(t *testing.T) {
 		ReceiptNumber string `bson:"receiptNumber"`
 	}
 	must(db.Collection("subscriptionpayments").FindOne(ctx, bson.M{"hostelId": main, "status": "SETTLED"}).Decode(&paid))
-	for tok, want := range map[string]int{asOwner: 3, asPartner: 0} {
+	for tok, want := range map[string]int{asOwner: 3, asPartner: 0} { // and the owner sees the two cancelled ones
 		h := call("GET", "/hostel-admin/billing", tok, "", 200)["history"].(map[string]any)
-		if len(h["invoices"].([]any)) != want || len(h["payments"].([]any)) != want {
+		if len(h["invoices"].([]any)) != want+want/3*2 || len(h["payments"].([]any)) != want {
 			t.Fatalf("bills %v, payments %v, want %d of each", h["invoices"], h["payments"], want)
 		}
 	}
@@ -287,6 +300,24 @@ func TestNativeBilling(t *testing.T) {
 	}
 	if n, _ := db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.M{"kind": "NATIVE", "status": "OPEN"}); n != 1 {
 		t.Fatalf("%d open bills", n)
+	}
+	call("PATCH", one, asSuper, `{"price":{"monthly":12000}}`, 200)
+	dearer := bill(renew, asOwner, `{"cycle":"monthly"}`, 200)
+	var held struct {
+		ID bson.ObjectID `bson:"_id"`
+	}
+	must(db.Collection("subscriptioninvoices").FindOne(ctx, bson.M{"invoiceNumber": dearer["invoiceNumber"]}).Decode(&held))
+	proof := insert("subscriptionpayments", bson.M{"invoiceId": held.ID, "status": "IN_REVIEW"})
+	call("PATCH", one, asSuper, `{"price":{"monthly":10000}}`, 200)
+	var still struct{ Status string }
+	must(db.Collection("subscriptioninvoices").FindOne(ctx, bson.M{"_id": held.ID}).Decode(&still))
+	if dearer["amount"] != 12_000.0 || still.Status != "OPEN" {
+		t.Fatalf("a new price bills %v, and with proof sent the bill is %s", dearer["amount"], still.Status)
+	}
+	_, err = db.Collection("subscriptionpayments").DeleteOne(ctx, bson.M{"_id": proof})
+	must(err)
+	if monthly = bill(renew, asOwner, `{"cycle":"monthly"}`, 200); monthly["amount"] != 10_000.0 {
+		t.Fatalf("the price agreed now: %v", monthly)
 	}
 	number := monthly["invoiceNumber"].(string)
 	pays := "/hostel-admin/billing/pay-instructions"

@@ -53,7 +53,8 @@ the plan does not: how to work here, what was learned, and what the owner still 
 
 1. **J1 on the live address:** Demo Residency needs Release 1 on `main`, the DNS and the mail domain, all with the owner's
    yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
-2. **K1** again after that, for phases A and J. What it found so far is under it, fixed. K2, L and M wait for the owner.
+2. **K1** again after that, for phases A and J. What it found so far is under it, fixed. K2 was done here, at the owner's
+   wish; its twelve findings are under K3, fixed. L and M wait for the owner.
 
 Things worth knowing:
 

@@ -159,8 +159,9 @@ https:// {
 	}
 
 	# Go is away: the site's own copy of the API answers, as it does on our site
-	# (packages/shared/src/constants/api-failover.ts).
-	handle_errors 502 504 {
+	# (packages/shared/src/constants/api-failover.ts). 503 is Caddy's own too: no API
+	# container that it trusts. What Go itself answers never comes here.
+	handle_errors 502 503 504 {
 		@api path /api/*
 		handle @api {
 			import to_site

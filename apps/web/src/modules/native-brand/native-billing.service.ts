@@ -91,8 +91,8 @@ export async function isNotTheirs(kind: "invoice" | "receipt", number: string, h
 
 /**
  * The bill for one more period, at the price this client agreed. One is open at a time:
- * asking again answers with it, and asking for another length replaces it while nothing
- * has been paid on it.
+ * asking again answers with it. Another length, or a price that has changed since, replaces
+ * it while nothing has been paid on it.
  */
 export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: BillingCycle, actorId: string | null, now = new Date()) {
   await connectToDatabase();
@@ -100,12 +100,10 @@ export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: 
   const main = await billingHostelId(hostelId);
   const brand = await brandOf(main);
   const open = await openPeriodBill(main);
-
-  if (open?.cycle === cycle) return open;
-  if (brand.offAt) throw switchedOff();
-
   const amount = brand.price?.[cycle] ?? 0;
 
+  if (open?.cycle === cycle && open.amount === amount) return open;
+  if (brand.offAt) throw switchedOff();
   if (amount <= 0) throw new SubscriptionError("Choose monthly, half-yearly or yearly.", "NATIVE_PRICE_MISSING", 422);
 
   const end = brand.period?.end ?? null;

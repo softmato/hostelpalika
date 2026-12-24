@@ -8,7 +8,7 @@ import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import type { DressedEmail, EmailFrom, SendEmailInput } from "@hostel/shared/email/sender";
 import { brandEmail } from "@hostel/shared/email/templates/layout";
 
-import { brandFamily, forgetNativeBrands, nativeBrandHere, nativeBrands, nativeBrandShows, type NativeBrandRow } from "./native-brand.service";
+import { brandFamily, forgetNativeBrands, nativeBrandHere, nativeBrandOpens, nativeBrands, nativeBrandShows, type NativeBrandRow } from "./native-brand.service";
 
 /**
  * Which address a link opens on (docs/NATIVE_BRANDING.md D8). Go: `platform/nativebrand/links.go`.
@@ -22,8 +22,8 @@ export async function originHere(ours = siteUrl()) {
 }
 
 /**
- * Where links about a hostel open: the client's address while the brand shows, or when it was
- * asked for from there; else ours. Without a brand it is always ours.
+ * Where links about a hostel open: the client's address while the brand shows and the address
+ * works, or when it was asked for from there; else ours. Without a brand it is always ours.
  */
 export async function hostelSite(hostelId: string | Types.ObjectId, ours = outboundUrl()) {
   try {
@@ -32,7 +32,7 @@ export async function hostelSite(hostelId: string | Types.ObjectId, ours = outbo
 
     for (const row of await nativeBrands()) {
       const asked = here?.hostelId.toString() === row.hostelId.toString();
-      if (!row.web?.host || !(asked || nativeBrandShows(row))) continue;
+      if (!row.web?.host || !(asked || (nativeBrandOpens(row) && nativeBrandShows(row)))) continue;
       if ((await brandFamily(row.hostelId.toString())).has(id)) return `https://${row.web.host}`;
     }
   } catch (error) {

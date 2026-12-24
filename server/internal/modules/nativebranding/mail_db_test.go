@@ -36,6 +36,7 @@ func TestMailDomain(t *testing.T) {
 	gin.SetMode(gin.ReleaseMode)
 
 	list, down, looks := map[string]string{"hostelpalika.com": "verified"}, false, 0
+	var meanwhile func() // what happens while Resend thinks
 	show := func(name string) map[string]any {
 		return map[string]any{"id": "id-" + name, "name": name, "status": list[name], "records": []any{
 			map[string]any{"record": "SPF", "name": "send", "type": "MX", "value": "feedback-smtp.amazonses.com", "priority": 10, "status": list[name]},
@@ -73,7 +74,9 @@ func TestMailDomain(t *testing.T) {
 			delete(list, name)
 			out = map[string]any{"deleted": true}
 		default:
-			out = show(name)
+			if out = show(name); meanwhile != nil {
+				meanwhile()
+			}
 		}
 		_ = json.NewEncoder(w).Encode(out)
 	}))
@@ -142,7 +145,7 @@ func TestMailDomain(t *testing.T) {
 	put(wow, "mail.wow.com", 503) // no key yet
 	h.Resend = NewResend("full")
 	h.Resend.URL = resend.URL
-	for _, bad := range []string{"wow.com", "hostelpalika.com", "demo-residency.hostelpalika.com", "x.softmato.com", "a@wow.com", "mail_1.wow.com"} {
+	for _, bad := range []string{"wow.com", "wow.com.np", "hostelpalika.com", "demo-residency.hostelpalika.com", "x.softmato.com", "a@wow.com", "mail_1.wow.com"} {
 		put(wow, bad, 422)
 	}
 	call("PUT", wow, "", asSuper, `{}`, 422)
@@ -190,6 +193,21 @@ func TestMailDomain(t *testing.T) {
 	list["mail.wow.com"] = "verified"
 	check("ACTIVE")
 
+	// Another domain is saved while Resend still answers about this one: the late answer is dropped.
+	domain := func(to string) {
+		if _, err := db.Collection(nativebrand.Collection).UpdateOne(ctx, bson.M{"hostelId": wow}, bson.M{"$set": bson.M{"mail.domain": to}}); err != nil {
+			t.Error(err)
+		}
+	}
+	meanwhile = func() { domain("mail.new.com") }
+	call("POST", wow, "/check", asSuper, "", 409)
+	meanwhile = nil
+	if row, err := h.store().ByHostel(ctx, wow); err != nil || row.Mail.Domain != "mail.new.com" {
+		t.Fatalf("a late answer brought the old domain back: %+v %v", row.Mail, err)
+	}
+	domain("mail.wow.com")
+	check("ACTIVE")
+
 	// Its own mail. Live: from their domain, in their name. Everything else is untouched.
 	type sent struct {
 		From    string   `json:"from"`
@@ -202,11 +220,18 @@ func TestMailDomain(t *testing.T) {
 		} `json:"attachments"`
 	}
 	var box []sent
+	refusals, fails := 0, func() {}
 	mails := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		if strings.Contains(string(raw), "@mail.wow.com") && list["mail.wow.com"] != "verified" {
+			refusals++
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(`{"statusCode":403,"name":"validation_error","message":"The mail.wow.com domain is not verified. Please, add and verify your domain"}`))
+			return
+		}
+		if strings.Contains(string(raw), "Fails") {
+			fails()
+			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 		page := []sent{}
@@ -263,7 +288,7 @@ func TestMailDomain(t *testing.T) {
 	}
 
 	from(bill, "hostelpalika.com") // still setting up
-	stage(bson.M{"stage": "LIVE", "period": bson.M{"cycle": "monthly", "start": now.Add(-time.Hour), "end": now.Add(240 * time.Hour)}, "brand": bson.M{"name": "Wow Residency", "supportEmail": "help@wow.test"}, "web.host": "portal.wow.com"})
+	stage(bson.M{"stage": "LIVE", "period": bson.M{"cycle": "monthly", "start": now.Add(-time.Hour), "end": now.Add(240 * time.Hour)}, "brand": bson.M{"name": "Wow Residency", "supportEmail": "help@wow.test"}, "web.host": "portal.wow.com", "web.status": "ACTIVE"})
 	if m := from(bill, "mail.wow.com"); m.From != "Wow Residency Billing <billing@mail.wow.com>" || m.ReplyTo != "help@wow.test" || m.HTML != "https://portal.wow.com/login" {
 		t.Fatalf("a client's bill: %+v", m)
 	}
@@ -309,6 +334,14 @@ func TestMailDomain(t *testing.T) {
 	watch(0, 0)
 	waiting(2)
 
+	// Our record says it works and Resend says no: the first mail finds out, and the rest are not tried.
+	stage(bson.M{"mail.status": "ACTIVE"})
+	refusals = 0
+	if n, err := sender.Release(ctx); n != 0 || err != nil || refusals != 1 {
+		t.Fatalf("broken again: %d went, asked %d times, %v", n, refusals, err)
+	}
+	waiting(2)
+
 	// The standby kept one too: the row as Mongoose writes `HeldMail.ts`.
 	if _, err := db.Collection("heldmails").InsertOne(ctx, bson.M{"__v": 0, "createdAt": now, "hostelId": wow, "mail": bson.M{
 		"attachments": bson.A{bson.M{"content": bson.Binary{Data: []byte("pdf")}, "filename": "a.pdf"}}, "category": "billing", "html": "<p>x</p>",
@@ -328,6 +361,21 @@ func TestMailDomain(t *testing.T) {
 	}
 	waiting(0)
 	watch(0, 0)
+
+	// The job's time runs out while a mail is on its way and does not go: it is kept.
+	list["mail.wow.com"] = "failed"
+	from(with(func(m *email.Message) { m.Subject = "Fails" }), "")
+	list["mail.wow.com"] = "verified"
+	stage(bson.M{"mail.status": "ACTIVE"})
+	short, stop := context.WithCancel(ctx)
+	fails = stop
+	if n, _ := sender.Release(short); n != 0 || short.Err() == nil {
+		t.Fatalf("went %d, and the job's time is %v", n, short.Err())
+	}
+	waiting(1)
+	if _, err := db.Collection("heldmails").DeleteMany(ctx, bson.M{}); err != nil {
+		t.Fatal(err)
+	}
 
 	// Switched off while something waits: it goes as ours.
 	list["mail.wow.com"] = "failed"

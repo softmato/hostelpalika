@@ -25,8 +25,12 @@ func Origin(ctx context.Context, ours string) string {
 	return ours
 }
 
-// Site is where links about a hostel open: the client's address while the brand shows, or
-// when it was asked for from there; else ours. Without a brand it is always ours.
+// Opens is whether the client's address was seen to answer: a new one waits for its DNS record
+// and certificate, and until then its links stay on ours.
+func (r *Row) Opens() bool { return r.Web.Host != "" && r.Web.Status == "ACTIVE" }
+
+// Site is where links about a hostel open: the client's address while the brand shows and the
+// address works, or when it was asked for from there; else ours. Without a brand it is always ours.
 func (s *Store) Site(ctx context.Context, hostelID, ours string) string {
 	if s == nil || s.db == nil || hostelID == "" {
 		return ours
@@ -37,7 +41,7 @@ func (s *Store) Site(ctx context.Context, hostelID, ours string) string {
 		slog.WarnContext(ctx, "native brands: link kept on our address", "err", err)
 	}
 	for _, r := range rows {
-		if r.Web.Host == "" || !(asked != nil && asked.HostelID == r.HostelID || r.Status(time.Now()).State.Shows()) {
+		if r.Web.Host == "" || !(asked != nil && asked.HostelID == r.HostelID || r.Opens() && r.Status(time.Now()).State.Shows()) {
 			continue
 		}
 		family, err := s.family(ctx, r.HostelID)

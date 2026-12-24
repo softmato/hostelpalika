@@ -125,7 +125,7 @@ func TestAddress(t *testing.T) {
 	}
 
 	call("PUT", wow, "", token(owner, authz.HostelAdmin), `{"host":"portal.wow.com"}`, 403)
-	for _, bad := range []string{"wowresidency.com", "https://portal.wow.com", "portal.wow.com/x", "portal_1.wow.com", "10.0.0.1", "hostelpalika.com", "www.hostelpalika.com", "api.hostelpalika.com", "clients.hostelpalika.com", "a.b.hostelpalika.com", "hostelpalika.softmato.com"} {
+	for _, bad := range []string{"wowresidency.com", "wowresidency.com.np", "com.np", "https://portal.wow.com", "portal.wow.com/x", "portal_1.wow.com", "10.0.0.1", "hostelpalika.com", "www.hostelpalika.com", "api.hostelpalika.com", "clients.hostelpalika.com", "a.b.hostelpalika.com", "hostelpalika.softmato.com"} {
 		put(wow, bad, 422)
 	}
 	call("PUT", wow, "", asSuper, `{}`, 422)
@@ -150,6 +150,28 @@ func TestAddress(t *testing.T) {
 		t.Fatalf("known at once: %v %v", row, err)
 	}
 	put(other, "portal.wow.com", 409)
+	if !under("portal.wowresidency.com.np") {
+		t.Fatal("a name under a .com.np domain is refused")
+	}
+
+	// Live, on an address that does not answer yet: links stay on ours until it does.
+	links := func(want string) {
+		t.Helper()
+		got := h.store().Site(ctx, wow.Hex(), h.SiteURL)
+		row, err := h.withAddress(ctx, wow.Hex())
+		if got != want || err != nil || (row != nil) != (want != h.SiteURL) {
+			t.Fatalf("links open on %s, want %s (%v %v)", got, want, row, err)
+		}
+	}
+	if _, err := db.Collection(nativebrand.Collection).UpdateOne(ctx, bson.M{"hostelId": wow}, bson.M{"$set": bson.M{"stage": "LIVE", "period.end": time.Now().Add(time.Hour)}}); err != nil {
+		t.Fatal(err)
+	}
+	h.store().Forget()
+	links(h.SiteURL)
+	open["portal.wow.com"] = true
+	call("POST", wow, "/check", asSuper, "", 200)
+	links("https://portal.wow.com")
+	open["portal.wow.com"] = false
 
 	list["portal.wow.com"]["ssl"] = map[string]any{"status": "pending_validation", "validation_errors": []any{map[string]any{"message": "caa_error: portal.wow.com"}}}
 	if v := call("POST", wow, "/check", asSuper, "", 200); v["problem"] != "caa_error: portal.wow.com" || len(list) != 1 {

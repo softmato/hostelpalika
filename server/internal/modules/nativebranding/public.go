@@ -171,10 +171,13 @@ func (h *Handler) public(c *gin.Context) {
 
 func publicOf(row *nativebrand.Row) *publicBrand {
 	b := row.Brand
-	out := &publicBrand{AndroidURL: orNull(row.Android.StoreURL), Color: orNull(b.Color), Host: orNull(row.Web.Host), IconURL: orNull(b.IconURL), IOSURL: orNull(row.IOS.StoreURL),
+	out := &publicBrand{AndroidURL: orNull(row.Android.StoreURL), Color: orNull(b.Color), IconURL: orNull(b.IconURL), IOSURL: orNull(row.IOS.StoreURL),
 		LogoURL: orNull(b.LogoURL), Name: b.Name, ShortName: b.ShortName, SupportEmail: orNull(b.SupportEmail), SupportPhone: orNull(b.SupportPhone)}
 	if b.ShortName == "" {
 		out.ShortName = b.Name
+	}
+	if row.Opens() { // their app moves to the address it reads here
+		out.Host = &row.Web.Host
 	}
 	return out
 }
@@ -191,8 +194,8 @@ var oldLinks = []struct{ prefix, collection, field string }{
 	{"/guardian-invite/", "guardianaccesses", "invitationToken"},
 }
 
-// ofLink is the client whose hostel a link of ours is about, while the brand shows and has an
-// address; else nil.
+// ofLink is the client whose hostel a link of ours is about, while the brand shows and its
+// address works; else nil.
 func (h *Handler) ofLink(ctx context.Context, link string) (*nativebrand.Row, error) {
 	rows, err := h.store().All(ctx)
 	if err != nil || len(rows) == 0 {
@@ -220,7 +223,7 @@ func (h *Handler) ofLink(ctx context.Context, link string) (*nativebrand.Row, er
 
 func (h *Handler) withAddress(ctx context.Context, hostelID string) (*nativebrand.Row, error) {
 	row, err := h.store().Client(ctx, hostelID)
-	if err != nil || row == nil || row.Web.Host == "" {
+	if err != nil || row == nil || !row.Opens() {
 		return nil, err
 	}
 	return row, nil

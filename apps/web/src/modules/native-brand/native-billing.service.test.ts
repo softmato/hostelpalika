@@ -171,6 +171,15 @@ describe("the bill", () => {
     expect(open().map((row) => row.invoiceNumber)).toEqual([year.invoiceNumber]);
   });
 
+  it("asks the price agreed now, not the one it was made at", async () => {
+    const old = await raiseNativeBill(main, "monthly", null, on(-6));
+
+    seed({ price: { annual: 90000, halfYearly: 50000, monthly: 8000, setup: 0 } });
+    expect(await raiseNativeBill(main, "monthly", null, on(-6))).toMatchObject({ amount: 8000 });
+    expect(open()).toHaveLength(1);
+    expect(open()[0]?.invoiceNumber).not.toBe(old.invoiceNumber);
+  });
+
   it("is refused while we have it switched off, and dropped when the hostel leaves", async () => {
     await raiseNativeBill(main, "monthly", null, on(-6));
     await endNativeBranding(main, on(-5));

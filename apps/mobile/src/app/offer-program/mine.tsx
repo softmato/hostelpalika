@@ -254,8 +254,9 @@ export default function OfferProgramScreen() {
             </Text>
             {perk.description ? <Text>{perk.description}</Text> : null}
             <Text variant="caption">
-              Pay every bill with its reference code. At the end of each quarter
-              {CLIENT ? "Perks are for residents with certified receipts." : "HostelPalika gives perks to residents with certified receipts."}
+              {CLIENT
+                ? "Pay every bill with its reference code. Perks are for residents with certified receipts."
+                : "Pay every bill with its reference code. At the end of each quarter HostelPalika gives perks to residents with certified receipts."}
             </Text>
           </View>
         ) : null}

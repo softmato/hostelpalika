@@ -16,6 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"golang.org/x/net/publicsuffix"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
@@ -138,7 +139,6 @@ type addressView struct {
 }
 
 var (
-	// At least three parts: a CNAME cannot sit on a bare domain, and that is their website.
 	hostRe       = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,24}$`)
 	reservedHere = map[string]bool{"api": true, "clients": true, "next": true, "www": true}
 	errAddress   = httpx.NewError(422, "INVALID_ADDRESS", "Use a full name like portal.wowresidency.com.", nil)
@@ -148,6 +148,13 @@ var (
 )
 
 const uploadsRule = "hostelpalika-client-addresses"
+
+// under: a name below somebody's domain, like portal.wow.com.np. A CNAME cannot sit on the
+// bare domain, and that is their website and their mailboxes.
+func under(host string) bool {
+	bare, err := publicsuffix.EffectiveTLDPlusOne(host)
+	return err == nil && host != bare && hostRe.MatchString(host)
+}
 
 func (h *Handler) domain() string {
 	u, _ := url.Parse(h.SiteURL)
@@ -180,7 +187,7 @@ func (h *Handler) setAddress(c *gin.Context) {
 	}
 	switch {
 	case host == "":
-	case !hostRe.MatchString(host):
+	case !under(host):
 		err = errAddress
 	case h.ours(host) && (reservedHere[strings.TrimSuffix(host, "."+h.domain())] || strings.Count(host, ".") != strings.Count(h.domain(), ".")+1),
 		host == h.domain(), strings.HasSuffix(host, ".softmato.com"):
@@ -283,6 +290,7 @@ func (h *Handler) address(c *gin.Context, host, message string) {
 		httpx.Fail(c, err)
 		return
 	}
+	h.store().Forget() // links open there from now on, or no longer
 	httpx.OK(c, gin.H{"address": v}, message)
 }
 

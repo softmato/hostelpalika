@@ -30,6 +30,7 @@ import {
 } from "axios";
 
 import { getRequestHostelId, loadActiveHostel } from "@/lib/active-hostel";
+import { MOVED_TO } from "@/lib/client-brand";
 import { SITE_URL } from "@/lib/site-url";
 import { AUTH_CLIENT_HEADER, MOBILE_AUTH_CLIENT } from "@/lib/api-contract";
 import {
@@ -76,8 +77,9 @@ function trimTrailingSlash(value?: string | null) {
  * this function made from the Metro host.
  */
 export function resolveApiBaseUrl() {
-  // The web build on a client's own address: Caddy hands its `/api/*` to Go.
-  return clientOrigin() ?? (trimTrailingSlash(process.env.EXPO_PUBLIC_API_URL) || PRODUCTION_API_URL);
+  // The web build on a client's own address: Caddy hands its `/api/*` to Go. So does a phone
+  // app's whose client has another address now than the one it was built with.
+  return clientOrigin() ?? (MOVED_TO ? `https://${MOVED_TO}` : null) ?? (trimTrailingSlash(process.env.EXPO_PUBLIC_API_URL) || PRODUCTION_API_URL);
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();

@@ -33,7 +33,9 @@ func (h *Handler) WatchMail(ctx context.Context) (ordered.Map, error) {
 		}
 		if h.Resend != nil {
 			// Not answering says nothing about the domain, so what we knew stands.
-			if err := h.askResend(ctx, &row); err != nil {
+			if err := h.askResend(ctx, &row); errors.Is(err, errMailChanged) {
+				continue
+			} else if err != nil {
 				slog.ErrorContext(ctx, "native brands: resend", "domain", row.Mail.Domain, "err", err)
 			}
 			looked++

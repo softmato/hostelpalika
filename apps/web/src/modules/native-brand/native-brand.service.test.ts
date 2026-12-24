@@ -53,7 +53,7 @@ function row(part: Partial<NativeBrandRow>): NativeBrandRow {
     slug: "wow",
     stage: "LIVE",
     testers: [tester],
-    web: { host: "portal.wow.test" },
+    web: { host: "portal.wow.test", status: "ACTIVE" },
     ...part,
   };
 }
@@ -122,6 +122,7 @@ describe("what anyone may read", () => {
       },
       state: "LIVE",
     });
+    expect(publicBrand(row({ web: { host: "portal.wow.test", status: "PENDING" } }))?.brand?.host).toBeNull();
     expect(publicBrand(row({ period: { end: new Date(Date.now() - DAY) } }))?.state).toBe("LIVE");
     expect(publicBrand(row({ period: { end: new Date(Date.now() - 5 * DAY) } }))).toEqual({ brand: null, state: "OFF" });
     expect(publicBrand(row({ offAt: new Date() }), tester.toString())).toEqual({ brand: null, state: "OFF" });

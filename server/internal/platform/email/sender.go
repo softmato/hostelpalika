@@ -101,6 +101,7 @@ func (id Identity) ReplyToFor(cat Category) string {
 // Result is SendEmailResult. Reason: "not_configured" | "send_failed".
 type Result struct {
 	Sent   bool
+	Held   bool // it waits for its client's mail domain, and counts as sent
 	ID     string
 	Reason string
 	Detail string
@@ -379,7 +380,7 @@ func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[st
 func (s *Sender) Send(ctx context.Context, m Message) Result {
 	d := s.dress(ctx, m, s.Identity(ctx), map[string]*Brand{})
 	if d.held {
-		return Result{Sent: true} // it goes by itself when the client's domain works again
+		return Result{Sent: true, Held: true} // it goes by itself when the client's domain works again
 	}
 	m = d.Message
 	cat := m.Category

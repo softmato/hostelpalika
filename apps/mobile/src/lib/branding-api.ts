@@ -1,11 +1,12 @@
 import { PLATFORM_SITE_URL } from "@hostel/brand/brand";
 import type { BrandAnswer } from "@hostel/brand/client-brand";
 import * as Application from "expo-application";
+import { reloadAsync } from "expo-updates";
 
 import { useResource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
-import { BUILT_FOR, keepBrandAnswer } from "@/lib/client-brand";
+import { BUILT_FOR, keepBrandAnswer, MOVED_TO } from "@/lib/client-brand";
 import { invalidateQuery } from "@/lib/query-cache";
 
 /**
@@ -59,10 +60,21 @@ async function askOurs(): Promise<BrandAnswer | null> {
 export async function refreshClientBrand() {
   if (!BUILT_FOR) return;
 
+  const here = MOVED_TO ?? BUILT_FOR;
+  let gone = false;
   const answer = await api
-    .get<ApiEnvelope<BrandAnswer>>("/public/brand", { params: { host: BUILT_FOR } })
+    .get<ApiEnvelope<BrandAnswer>>("/public/brand", { params: { host: here } })
     .then(unwrap)
-    .catch(askOurs)
+    .catch(() => {
+      gone = true;
+      return askOurs();
+    })
     .catch(() => null);
-  if (answer) keepBrandAnswer(answer);
+  if (!answer) return;
+
+  // The server names only an address that works. Until the new one does, this one stays.
+  const host = answer.brand?.host ?? here;
+  keepBrandAnswer({ ...answer, brand: answer.brand && { ...answer.brand, host } });
+  // Nothing in the app works at an address that is gone: start again at the new one.
+  if (gone && host !== here) await reloadAsync().catch(() => undefined);
 }

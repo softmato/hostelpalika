@@ -27,7 +27,7 @@ func init() {
 				{Key: "period", Value: d{{Key: "cycle", Value: "monthly"}, {Key: "start", Value: nil}, {Key: "end", Value: end}}}, {Key: "offAt", Value: offAt},
 				{Key: "brand", Value: d{{Key: "name", Value: "Brand " + slug}, {Key: "shortName", Value: slug}, {Key: "color", Value: "#7a1f2b"}, {Key: "logoUrl", Value: "https://files.example.test/" + slug + ".png"},
 					{Key: "iconUrl", Value: ""}, {Key: "supportEmail", Value: "help@" + slug + ".test"}, {Key: "supportPhone", Value: ""}}},
-				{Key: "web", Value: d{{Key: "host", Value: "portal." + slug + ".test"}}},
+				{Key: "web", Value: d{{Key: "host", Value: "portal." + slug + ".test"}, {Key: "status", Value: "ACTIVE"}}},
 				{Key: "android", Value: d{{Key: "package", Value: "com.softmato." + slug}, {Key: "storeUrl", Value: nil}}},
 				{Key: "ios", Value: d{{Key: "bundleId", Value: "com.softmato." + slug + ".ios"}, {Key: "storeUrl", Value: "https://apps.apple.com/app/" + slug}}},
 				{Key: "testers", Value: bson.A{UserPublic}}, {Key: "createdAt", Value: fixedAt}, {Key: "updatedAt", Value: fixedAt}, {Key: "__v", Value: 0}}

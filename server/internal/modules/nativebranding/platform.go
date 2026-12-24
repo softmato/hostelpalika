@@ -373,7 +373,8 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 	found := true
 	if len(set) > 0 {
 		// The signed agreement names the prices: other prices need another signature. The signed copy stays.
-		if other := pricesOtherThan(set); len(other) > 0 {
+		other := pricesOtherThan(set)
+		if len(other) > 0 {
 			if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: id}, {Key: "$or", Value: other}}, bson.D{{Key: "$set", Value: bson.D{{Key: "agreement.signedAt", Value: nil}}}}); err != nil {
 				httpx.Fail(c, err)
 				return
@@ -382,6 +383,10 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 		found, err = h.write(c, bson.D{{Key: "hostelId", Value: id}}, set)
 		if err == nil && found {
 			err = h.changed(c, id, "NATIVE_BRAND_UPDATED", bson.D{{Key: "fields", Value: fields}})
+		}
+		if err == nil && found && len(other) > 0 {
+			actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
+			err = h.Billing.RepriceNative(c, id, &actor, h.now())
 		}
 	}
 	if err == nil && !found {

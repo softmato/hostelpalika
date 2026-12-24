@@ -703,7 +703,9 @@ function AddressPanel({ onChanged, row }: { onChanged: () => void; row: NativeBr
   async function save(to: string | null) {
     const sure = !row.host || (await confirm({
       actionLabel: to ? "Change address" : "Remove address",
-      description: `${row.host} stops opening for everyone at once.`,
+      description: to
+        ? `${row.host} stops opening for everyone at once. Their installed app moves over when the new address works; then send out a new build.`
+        : `${row.host} stops opening for everyone at once, and their installed app stops working.`,
       title: to ? "Change the address?" : "Remove the address?",
       tone: "destructive",
     }));

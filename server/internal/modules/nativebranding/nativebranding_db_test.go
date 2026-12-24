@@ -179,7 +179,7 @@ func TestNativeBranding(t *testing.T) {
 		}
 		nativebrand.For(db).Forget()
 	}
-	put(bson.M{"web.host": "portal.wow.test", "testers": bson.A{tester}})
+	put(bson.M{"web.host": "portal.wow.test", "web.status": "ACTIVE", "testers": bson.A{tester}})
 	at, app := "/public/brand?host=portal.wow.test", "/public/brand?app=com.softmato.wow"
 	mail := func() string {
 		if b := hostelAdmin.BrandingFor(ctx, branch.Hex()); b != nil {

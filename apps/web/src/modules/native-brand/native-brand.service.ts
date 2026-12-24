@@ -41,7 +41,7 @@ export type NativeBrandRow = {
   slug: string;
   stage: NativeStage;
   testers?: Types.ObjectId[];
-  web?: { host?: string | null };
+  web?: { host?: string | null; status?: "ACTIVE" | "PENDING" };
 };
 
 /** How long an old answer may be kept after a change. With the answer's own 30 s, Off shows within a minute. */
@@ -157,10 +157,10 @@ export async function hostelsOfBrand(row: NativeBrandRow, hostelIds: string[]) {
   return here;
 }
 
-/** The client a hostel belongs to, while its brand shows and has an address; or null. */
+/** The client a hostel belongs to, while its brand shows and its address works; or null. */
 async function shownBrandOf(hostelId: string) {
   for (const row of await nativeBrands()) {
-    if (row.web?.host && nativeBrandShows(row) && (await brandFamily(row.hostelId.toString())).has(hostelId)) return row;
+    if (nativeBrandOpens(row) && nativeBrandShows(row) && (await brandFamily(row.hostelId.toString())).has(hostelId)) return row;
   }
 
   return null;
@@ -215,6 +215,12 @@ export const nativeBrandState = (row: NativeBrandRow, now = new Date()) => statu
 /** Whether everyone sees it: live or in grace. */
 export const nativeBrandShows = (row: NativeBrandRow, now = new Date()) => nativeShows(statusOf(row, now).state);
 
+/**
+ * Whether the client's address was seen to answer: a new one waits for its DNS record and
+ * certificate, and until then its links stay on ours. Go: `Row.Opens`.
+ */
+export const nativeBrandOpens = (row: NativeBrandRow) => Boolean(row.web?.host) && row.web?.status === "ACTIVE";
+
 /** Whether this reader sees the brand: everyone while it is live or in grace, only its testers in Preview. */
 export function nativeBrandShowsTo(row: NativeBrandRow | null, readerId?: string | null, now = new Date()) {
   if (!row) return false;
@@ -245,7 +251,8 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
       ? {
           androidUrl: row.android?.storeUrl || null,
           color: brand?.color || null,
-          host: row.web?.host || null,
+          // Their app moves to the address it reads here.
+          host: nativeBrandOpens(row) ? row.web!.host! : null,
           iconUrl: brand?.iconUrl || null,
           iosUrl: row.ios?.storeUrl || null,
           logoUrl: brand?.logoUrl || null,

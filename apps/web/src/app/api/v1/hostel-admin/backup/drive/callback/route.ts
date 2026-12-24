@@ -6,7 +6,8 @@ import { nativeBrandAtHost } from "@/modules/native-brand/native-brand.service";
 
 export const runtime = "nodejs";
 
-const APP_RETURN = "hostelpalika://manage/backup";
+/** After the app's own link name. */
+const APP_RETURN = "://manage/backup";
 
 /**
  * Google's redirect after the owner allows Drive. No session rides on it — the
@@ -16,21 +17,19 @@ const APP_RETURN = "hostelpalika://manage/backup";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state") ?? "";
-  let web = new URL("/hostel-admin/backup", siteUrl()).toString();
   // Read only to pick where to send the owner back; its signature is checked in the service.
-  let fromApp = false;
+  let target = new URL("/hostel-admin/backup", siteUrl()).toString();
 
   try {
     const said = JSON.parse(Buffer.from(state.split(".")[0] ?? "", "base64url").toString("utf8"));
-    fromApp = said?.f === "app";
     // Only an address on our own list, so the unsigned word cannot send them elsewhere.
     const at = typeof said?.o === "string" ? await nativeBrandAtHost(said.o) : null;
-    if (at?.web?.host) web = `https://${at.web.host}/hostel-admin/backup`;
+    // A client's app is named after its slug (apps/mobile/brands/index.js).
+    if (said?.f === "app") target = `${at?.slug ?? "hostelpalika"}${APP_RETURN}`;
+    else if (at?.web?.host) target = `https://${at.web.host}/hostel-admin/backup`;
   } catch {
     // unreadable state: the web page is safe either way
   }
-
-  const target = fromApp ? APP_RETURN : web;
 
   try {
     if (!code) throw new Error("no code");
