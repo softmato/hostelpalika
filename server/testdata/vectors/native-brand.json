@@ -41,6 +41,6 @@
     { "name": "web portal only", "parts": [], "price": { "annual": 40000, "halfYearly": 22000, "monthly": 4000, "setup": 10000 }, "cycle": "monthly", "lead": "Package: Web portal\nPrice: setup NPR 10,000, then NPR 4,000 for 1 month" },
     { "name": "phones without an app in the store", "parts": ["webApp"], "price": { "annual": 55000, "halfYearly": 30250, "monthly": 5500, "setup": 15000 }, "cycle": "halfYearly", "lead": "Package: Web portal, Phone web app\nPrice: setup NPR 15,000, then NPR 30,250 for 6 months" },
     { "name": "both apps, mail from us", "parts": ["android", "webApp"], "price": { "annual": 90000, "halfYearly": 49500, "monthly": 9000, "setup": 30000 }, "cycle": "annual", "lead": "Package: Web portal, Phone web app, Android app\nPrice: setup NPR 30,000, then NPR 90,000 for 1 year" },
-    { "name": "own mail only", "parts": ["mail"], "price": { "annual": 50000, "halfYearly": 27500, "monthly": 5000, "setup": 15000 }, "cycle": "annual", "lead": "Package: Web portal, Mail from their own domain\nPrice: setup NPR 15,000, then NPR 50,000 for 1 year" }
+    { "name": "own mail only", "parts": ["mail"], "price": { "annual": 50000, "halfYearly": 27500, "monthly": 5000, "setup": 15000 }, "cycle": "annual", "lead": "Package: Web portal, Own mail domain\nPrice: setup NPR 15,000, then NPR 50,000 for 1 year" }
   ]
 }

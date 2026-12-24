@@ -51,15 +51,28 @@ Checks, from the repository root: `npm run web:typecheck`, `web:lint`, `web:test
 - **Native Branding** — new and standalone, on top of any plan, Free included. It includes
   everything in Custom Branding, plus the client's exact brand colour.
 
-| Native Branding | NPR |
-|---|---|
-| Setup, once: half to start, half at go-live | 35,000 |
-| Monthly | 10,000 |
-| Half-yearly | 55,000 |
-| Yearly | 1,00,000 |
+A hostel puts its own package together. The web portal at its own address is in every one; the rest are parts it adds
+(owner, 2026-12-24). Everything together costs what the one package cost before.
 
-These are defaults in superadmin. The price agreed with a client is saved on that client, so a later
-change never moves a running agreement. One package covers all of a hostel's branches.
+| Part (NPR) | Setup, once | Monthly | Half-yearly | Yearly |
+|---|---|---|---|---|
+| Web portal, always | 10,000 | 4,000 | 22,000 | 40,000 |
+| `webApp`: phone web app | 5,000 | 1,500 | 8,250 | 15,000 |
+| `android`: Android app | 15,000 | 3,500 | 19,250 | 35,000 |
+| `mail`: mail from their own domain (from ours is free) | 5,000 | 1,000 | 5,500 | 10,000 |
+| **Everything** | **35,000** | **10,000** | **55,000** | **1,00,000** |
+
+These are defaults in superadmin (Plans → Native Branding), and **the owner has not yet agreed the split**. `plans.native`
+keeps the four totals of everything together and, in `parts`, how much of them each part is; the portal is the rest. The sum
+is `nativePackagePrice` in `packages/shared/src/plans/native-brand.ts` and `NativeList.Package` in Go's `plans.go`, both held
+by `testdata/vectors/native-brand.json`. Setup is paid half to start, half at go-live.
+
+The package and price agreed with a client are saved on that client (`nativebrands.parts`, `.price`), so a later change of the
+list never moves a running agreement. **No `parts` on a client means it was sold before packages: it has everything.** Changing
+a client's package asks for a new signature, like a price does. One package covers all of a hostel's branches.
+
+What a package does not have, it does not show: without `webApp` the address has no web app and no Get the app for iPhone;
+without `android` no store link; without `mail` everything leaves from our address with their name and logo on it.
 
 ## 3. How the data is organised
 
@@ -75,7 +88,7 @@ touching either.
 | Its bills | `subscriptioninvoices`, kinds `NATIVE_SETUP` and `NATIVE` | two new kinds |
 | Who changed what | `auditlogs` | new actions |
 
-`nativebrands` holds: `hostelId` (main hostel, unique), `slug` (unique), `stage`, `price`, `period`
+`nativebrands` holds: `hostelId` (main hostel, unique), `slug` (unique), `stage`, `parts` (§2), `price`, `period`
 (`start`, `end`, `cycle`), `offAt` / `offReason` (our manual switch), `brand` (name, short name, logo,
 icon, colour, support email and phone), `web` (`host`, unique, and its DNS status), `mail` (`domain`,
 Resend id, records, status), `android` (package, store link, live version, status), `ios`,
@@ -186,15 +199,16 @@ with Wow Residency". Search engines are told not to list it.
 
 ### Getting the app from their portal
 A **Get the app** page and menu item, in the hostel's name:
-- **Android:** their Play Store app.
-- **iPhone:** their web app, with the Add to Home Screen steps.
+- **Android:** their Play Store app, when their package has one.
+- **iPhone:** their web app, with the Add to Home Screen steps, when their package has it.
 - **Desktop:** installs the portal in its own window from Chrome or Edge.
 
 ## 7. Mail
 
-Mail for a live client comes from **their** domain. We add `mail.<client domain>` in Resend, which
+A package without the `mail` part sends from our address with the client's name and logo on the mail, needs no records and goes
+live without them. With the part, mail for a live client comes from **their** domain. We add `mail.<client domain>` in Resend, which
 gives the DNS records to copy. It is a subdomain, so their existing mailboxes are not touched. A
-client cannot go live until Resend says the domain is verified. Replies go to their support email.
+client with that part cannot go live until Resend says the domain is verified. Replies go to their support email.
 
 If their mail domain stops working, only login codes and password resets go out from ours, so nobody
 is locked out. Everything else waits and superadmin is alerted.
@@ -652,12 +666,18 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   new client can be taken from lead to Preview without touching code, except its icon files.
   *2026-12-23:* also `manage/platform/native-branding.tsx` in the app; a new client, its prices and its addresses are typed on
   the website. A price that changes after signing asks for a new signature.
-  Go live waits for the mail domain, the address, the signed agreement and both payments.
+  Go live waits for the address, the signed agreement, both payments and, when the package has it, the mail domain.
+  *2026-12-24:* the package is chosen when a hostel is added and can be changed beside its prices. The steps, the mail and app
+  panels and the Go live button follow it.
 - ☑ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing, the header, the footer and Custom
   Branding: type a name and add a logo to see the phone icon, splash, login page and address; how it
   works; what the client provides; what stays ours; price; what happens if they stop. Contact sales
   makes a lead in superadmin. *Done when:* a lead arrives, and the page is in the sitemap.
   *2026-12-23:* leads wait in the Feedback inbox as "Sales", with the phone number to call.
+  *2026-12-24:* made again. The visitor builds a package and the price follows; the lead says the package, the period and the
+  price of that day. The pictures are **our real screens** with a made-up hostel, in the name, logo and colour the visitor
+  types. After a portal or app screen changes, take them again: `go run ./cmd/dev showcase`, then
+  `node apps/web/scripts/native-shots.mjs` (its head says what must be running).
 - ◐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
   and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
   it. *Done when:* a signed copy is stored in the private bucket.
@@ -753,7 +773,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## 11. Adding a client, every time
 
-1. Lead arrives from the sales page.
+1. Lead arrives from the sales page with the package they built. Add the hostel with the same one. Skip below what it does not have.
 2. Agreement signed, first half of setup paid.
 3. Name, logo, icon, colour and support contact filled in.
 4. DNS: one address record and the mail records. Checked automatically.
@@ -764,7 +784,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## 12. The agreement
 
-**The agreement says:** it is rented and the software stays Softmato's; start, end, 3 grace days, and
+**The agreement says:** what is in the package and its price, and only the terms that package needs; it is rented and the software stays Softmato's; start, end, 3 grace days, and
 what Off and Ended mean; removing our store access or the DNS records ends the service, and fees paid
 are not returned; store approval is not guaranteed, and a rejection is fixed free where a fix exists;
 our credit stays; whose data it is, and that Softmato processes it.

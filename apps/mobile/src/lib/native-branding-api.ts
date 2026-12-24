@@ -1,4 +1,4 @@
-import type { NativeState } from "@hostel/plans/native-brand";
+import type { NativePart, NativeState } from "@hostel/plans/native-brand";
 
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
@@ -34,6 +34,8 @@ export type OwnNativeBrand = {
   look: NativeLook;
   mail: Mail;
   offSince: string | null;
+  /** Of its package, beside the web portal. */
+  parts: NativePart[];
   state: NativeState;
 };
 
@@ -77,6 +79,7 @@ export type NativeClient = {
   offAt: string | null;
   offReason: string;
   offSince: string | null;
+  parts: NativePart[];
   price: Record<NativeCycle | "setup", number>;
   release: { at: string | null; behind: number; failed: boolean; needsBuild: boolean; number: number | null } | null;
   slug: string;

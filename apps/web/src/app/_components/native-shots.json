@@ -1,0 +1,506 @@
+{
+  "admin-laptop": {
+    "h": 800,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(26.8896 2.20039 3.95836)",
+        "font": "body",
+        "h": 15,
+        "room": 200,
+        "size": 11.5,
+        "text": "Himal Residency",
+        "weight": 500,
+        "x": 96,
+        "y": 35.88
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(2.86037 0.455312 0.568903)",
+        "font": "body",
+        "h": 16,
+        "room": 95.05,
+        "size": 12,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 865.64,
+        "y": 24
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 27.5,
+        "y": 20
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 32,
+        "y": 20
+      }
+    ],
+    "w": 1280,
+    "widths": [
+      800,
+      1600
+    ]
+  },
+  "admin-people": {
+    "h": 800,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(26.8896 2.20039 3.95836)",
+        "font": "body",
+        "h": 15,
+        "room": 200,
+        "size": 11.5,
+        "text": "Himal Residency",
+        "weight": 500,
+        "x": 96,
+        "y": 35.88
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(2.86037 0.455312 0.568903)",
+        "font": "body",
+        "h": 16,
+        "room": 95.05,
+        "size": 12,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 865.64,
+        "y": 24
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 27.5,
+        "y": 20
+      }
+    ],
+    "w": 1280,
+    "widths": [
+      800,
+      1600
+    ]
+  },
+  "admin-phone": {
+    "h": 844,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(28, 25, 23)",
+        "font": "body",
+        "h": 19,
+        "room": 276.5,
+        "size": 14,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 52.25,
+        "y": 47.75
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(255, 255, 255)",
+        "font": "body",
+        "h": 21,
+        "room": 275.44,
+        "size": 16,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 30,
+        "y": 106
+      },
+      {
+        "kind": "logo",
+        "h": 26,
+        "radius": "0px",
+        "w": 26,
+        "x": 17.5,
+        "y": 43.75
+      }
+    ],
+    "w": 390,
+    "widths": [
+      390,
+      780
+    ]
+  },
+  "bill": {
+    "h": 844,
+    "spots": [],
+    "w": 390,
+    "widths": [
+      390,
+      780
+    ]
+  },
+  "login-laptop": {
+    "h": 800,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(15, 23, 42)",
+        "font": "body",
+        "h": 26,
+        "room": 154.67,
+        "size": 19,
+        "tail": true,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 948.86,
+        "y": 33
+      },
+      {
+        "kind": "name",
+        "center": true,
+        "color": "rgb(255, 255, 255)",
+        "font": "body",
+        "h": 41,
+        "room": 244.2,
+        "size": 30,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 249.09,
+        "y": 449
+      },
+      {
+        "kind": "logo",
+        "h": 80,
+        "radius": "0px",
+        "w": 80,
+        "x": 331.19,
+        "y": 332
+      },
+      {
+        "kind": "logo",
+        "h": 22,
+        "radius": "0px",
+        "w": 22,
+        "x": 918.86,
+        "y": 35.25
+      }
+    ],
+    "w": 1280,
+    "widths": [
+      800,
+      1600
+    ]
+  },
+  "login-phone": {
+    "h": 844,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(28, 25, 23)",
+        "font": "body",
+        "h": 35,
+        "room": 185.89,
+        "size": 26.25,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 102.05,
+        "y": 162.5
+      },
+      {
+        "kind": "logo",
+        "h": 64,
+        "radius": "0px",
+        "w": 64,
+        "x": 163,
+        "y": 90
+      }
+    ],
+    "w": 390,
+    "widths": [
+      390,
+      780
+    ]
+  },
+  "mail": {
+    "h": 560,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(10, 138, 75)",
+        "font": "body",
+        "h": 22,
+        "room": 514,
+        "size": 17,
+        "text": "Himal Residency",
+        "weight": 700,
+        "x": 66,
+        "y": 37
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(63, 63, 70)",
+        "font": "body",
+        "h": 20,
+        "room": 494,
+        "size": 15,
+        "text": "Hi Prabin, Himal Residency got your payment. Thank you.",
+        "weight": 400,
+        "x": 53,
+        "y": 165
+      },
+      {
+        "kind": "logo",
+        "h": 32,
+        "radius": "6px",
+        "w": 32,
+        "x": 24,
+        "y": 32
+      }
+    ],
+    "w": 600,
+    "widths": [
+      600,
+      1200
+    ]
+  },
+  "notices": {
+    "h": 844,
+    "spots": [],
+    "w": 390,
+    "widths": [
+      390,
+      780
+    ]
+  },
+  "resident-laptop": {
+    "h": 800,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(2.86037 0.455312 0.568903)",
+        "font": "body",
+        "h": 22,
+        "room": 200,
+        "size": 16,
+        "text": "Himal Residency",
+        "weight": 700,
+        "x": 96,
+        "y": 11.88
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(255, 255, 255)",
+        "font": "body",
+        "h": 17,
+        "room": 214.59,
+        "size": 12.5,
+        "text": "Himal Residency · Single Sitter Room",
+        "weight": 500,
+        "x": 412,
+        "y": 131
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 27.5,
+        "y": 20
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 32,
+        "y": 20
+      }
+    ],
+    "w": 1280,
+    "widths": [
+      800,
+      1600
+    ]
+  },
+  "resident-phone": {
+    "h": 844,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(28, 25, 23)",
+        "font": "body",
+        "h": 19,
+        "room": 216.63,
+        "size": 14,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 52.25,
+        "y": 49.75
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(255, 255, 255)",
+        "font": "body",
+        "h": 21,
+        "room": 248.61,
+        "size": 16,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 30,
+        "y": 106
+      },
+      {
+        "kind": "name",
+        "center": true,
+        "color": "rgb(120, 113, 108)",
+        "font": "body",
+        "h": 14,
+        "room": 75.81,
+        "size": 10.5,
+        "text": "Himal Residency",
+        "weight": 400,
+        "x": 157.09,
+        "y": 312.5
+      },
+      {
+        "kind": "logo",
+        "h": 26,
+        "radius": "0px",
+        "w": 26,
+        "x": 17.5,
+        "y": 43.75
+      }
+    ],
+    "w": 390,
+    "widths": [
+      390,
+      780
+    ]
+  },
+  "warden-laptop": {
+    "h": 800,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(26.8896 2.20039 3.95836)",
+        "font": "body",
+        "h": 15,
+        "room": 200,
+        "size": 11.5,
+        "text": "Himal Residency",
+        "weight": 500,
+        "x": 96,
+        "y": 35.88
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "lab(2.86037 0.455312 0.568903)",
+        "font": "body",
+        "h": 16,
+        "room": 95.05,
+        "size": 12,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 847.48,
+        "y": 24
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 27.5,
+        "y": 20
+      },
+      {
+        "kind": "logo",
+        "h": 24,
+        "radius": "4px",
+        "w": 24,
+        "x": 32,
+        "y": 20
+      }
+    ],
+    "w": 1280,
+    "widths": [
+      800,
+      1600
+    ]
+  },
+  "warden-phone": {
+    "h": 844,
+    "spots": [
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(28, 25, 23)",
+        "font": "body",
+        "h": 19,
+        "room": 276.5,
+        "size": 14,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 52.25,
+        "y": 47.75
+      },
+      {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(255, 255, 255)",
+        "font": "body",
+        "h": 21,
+        "room": 275.44,
+        "size": 16,
+        "text": "Himal Residency",
+        "weight": 600,
+        "x": 30,
+        "y": 106
+      },
+      {
+        "kind": "name",
+        "center": true,
+        "color": "rgb(28, 25, 23)",
+        "font": "body",
+        "h": 23,
+        "room": 130.48,
+        "size": 17.5,
+        "text": "Himal Residency",
+        "weight": 500,
+        "x": 129.75,
+        "y": 267
+      },
+      {
+        "kind": "logo",
+        "h": 26,
+        "radius": "0px",
+        "w": 26,
+        "x": 17.5,
+        "y": 43.75
+      }
+    ],
+    "w": 390,
+    "widths": [
+      390,
+      780
+    ]
+  }
+}

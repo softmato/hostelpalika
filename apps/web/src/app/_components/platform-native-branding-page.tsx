@@ -2,13 +2,27 @@
 
 import { BRAND_COLOR, hostelTheme, readableBrandColor } from "@hostel/shared/brand/themes";
 import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/bs";
-import type { NativeState } from "@hostel/shared/plans/native-brand";
+import {
+  DEFAULT_NATIVE_PRICE,
+  hasNativePart,
+  NATIVE_PART_NAMES,
+  NATIVE_PARTS,
+  NATIVE_PORTAL_NAME,
+  nativeCanGoLive,
+  type NativeList,
+  nativePackageLabel,
+  nativePackagePrice,
+  type NativePart,
+  nativePartsOf,
+  type NativePrice,
+  type NativeState,
+} from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
-import { ThemePreview } from "@/app/_components/branding-panel";
+import { Phone } from "@/app/_components/native-screen";
 import { CopyButton } from "@/app/_components/payment-method-ui";
 import {
   DataTable,
@@ -25,6 +39,7 @@ import {
 } from "@/app/_components/portal-dashboard-ui";
 import { EmptyState, Input, LoadingRows, Panel, TextArea } from "@/app/_components/shared-ui";
 import { CheckCircle2, Circle, Plus } from "@/components/icons";
+import { useSiteConfig } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUploader } from "@/components/uploads";
@@ -95,7 +110,9 @@ type NativeBrand = {
   offAt: string | null;
   offReason: string;
   offSince: string | null;
-  price: { annual: number; halfYearly: number; monthly: number; setup: number };
+  /** Of its package, beside the web portal. */
+  parts: NativePart[];
+  price: NativePrice;
   release: Release | null;
   slug: string;
   start: string | null;
@@ -178,10 +195,11 @@ export function PlatformNativeBrandingPageContent() {
         {resource.state === "error" ? <EmptyState label="Native Branding could not be loaded." /> : null}
         {resource.state === "ready" && brands.length === 0 ? <EmptyState action={add} label="No hostel has its own brand yet." /> : null}
         {brands.length > 0 ? (
-          <DataTable className="min-w-[860px]">
+          <DataTable className="min-w-[1000px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <Th>Hostel</Th>
+                <Th>Package</Th>
                 <Th>Address</Th>
                 <Th>State</Th>
                 <Th>Runs until</Th>
@@ -205,12 +223,13 @@ export function PlatformNativeBrandingPageContent() {
                       </div>
                     </div>
                   </TableCell>
+                  <TableCell>{nativePackageLabel(row.parts)}</TableCell>
                   <TableCell>{row.host ?? "—"}</TableCell>
                   <TableCell>
                     <SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>
                   </TableCell>
                   <TableCell>{formatHostelDate(row.end)}</TableCell>
-                  <TableCell><AppRelease release={row.release} /></TableCell>
+                  <TableCell>{hasNativePart(row.parts, "android") ? <AppRelease release={row.release} /> : "—"}</TableCell>
                   <TableCell>
                     <div className="flex justify-end">
                       <Button asChild size="sm" variant="outline">
@@ -236,7 +255,34 @@ export function PlatformNativeBrandingPageContent() {
   );
 }
 
-/** Pick the hostel, then the short name its app and address files are kept under. */
+/** The list price of today; an API from before packages sends no parts. */
+const useNativeList = (): NativeList => ({ ...DEFAULT_NATIVE_PRICE, ...useSiteConfig().plans.native });
+
+/** What a client takes beside its web portal, which every package has. */
+function PartsField({ onChange, parts }: { onChange: (parts: NativePart[], part: NativePart, on: boolean) => void; parts: NativePart[] }) {
+  return (
+    <fieldset className="grid gap-2.5 text-[13.5px]">
+      <legend className="mb-2 font-medium">Package</legend>
+      <label className="flex items-center gap-2.5 text-muted-foreground">
+        <input checked className="size-4 accent-primary" disabled readOnly type="checkbox" />
+        {NATIVE_PORTAL_NAME}
+      </label>
+      {NATIVE_PARTS.map((part) => (
+        <label className="flex cursor-pointer items-center gap-2.5" key={part}>
+          <input
+            checked={parts.includes(part)}
+            className="size-4 accent-primary"
+            onChange={(event) => onChange(NATIVE_PARTS.filter((other) => (other === part ? event.target.checked : parts.includes(other))), part, event.target.checked)}
+            type="checkbox"
+          />
+          {NATIVE_PART_NAMES[part]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Pick the hostel, the package it agreed, then the short name its app and address files are kept under. */
 function AddDialog({ onClose, taken }: { onClose: () => void; taken: string[] }) {
   const router = useRouter();
   const invalidate = useInvalidateResources();
@@ -244,6 +290,8 @@ function AddDialog({ onClose, taken }: { onClose: () => void; taken: string[] })
   const [search, setSearch] = useState("");
   const [hostel, setHostel] = useState<Hostel | null>(null);
   const [slug, setSlug] = useState("");
+  const [parts, setParts] = useState<NativePart[]>([...NATIVE_PARTS]);
+  const price = nativePackagePrice(useNativeList(), parts);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -264,7 +312,7 @@ function AddDialog({ onClose, taken }: { onClose: () => void; taken: string[] })
     setMessage("");
     try {
       const { brand } = await browserApi<{ brand: NativeBrand }>(platformEndpoints.nativeBrands, {
-        body: JSON.stringify({ hostelId: hostel.id, slug }),
+        body: JSON.stringify({ hostelId: hostel.id, parts, slug }),
         method: "POST",
       });
       invalidate(platformEndpoints.nativeBrands);
@@ -319,6 +367,14 @@ function AddDialog({ onClose, taken }: { onClose: () => void; taken: string[] })
               onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 31))}
               value={slug}
             />
+          ) : null}
+          {hostel ? (
+            <>
+              <PartsField onChange={setParts} parts={parts} />
+              <p className="text-[13.5px] text-muted-foreground">
+                Setup {rupees(price.setup)}, then {rupees(price.monthly)} a month. You can change the price after this.
+              </p>
+            </>
           ) : null}
           <Message value={message} />
           <DialogFooter>
@@ -386,6 +442,7 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
   }
 
   const facts: Array<[string, string]> = [
+    ["Package", nativePackageLabel(row.parts)],
     ["Paid", row.cycle ? CYCLES[row.cycle] : "—"],
     ["Started", formatHostelDate(row.start)],
     ["Runs until", formatHostelDate(row.end)],
@@ -415,11 +472,11 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
             </dl>
           </Panel>
           <StepsPanel onChanged={changed} row={row} />
-          <MoneyPanel key={JSON.stringify(row.price)} onChanged={changed} row={row} />
+          <MoneyPanel key={JSON.stringify([row.price, row.parts])} onChanged={changed} row={row} />
           <TestersPanel onChanged={changed} row={row} />
           <AddressPanel onChanged={() => changed("")} row={row} />
-          <MailPanel onChanged={() => changed("")} row={row} />
-          <AppPanel key={JSON.stringify(row.android)} onSaved={() => changed("App saved.")} row={row} />
+          {hasNativePart(row.parts, "mail") ? <MailPanel onChanged={() => changed("")} row={row} /> : null}
+          {hasNativePart(row.parts, "android") ? <AppPanel key={JSON.stringify(row.android)} onSaved={() => changed("App saved.")} row={row} /> : null}
         </div>
         <LookPanel
           endpoint={platformEndpoints.nativeBrand(hostelId)}
@@ -464,6 +521,7 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   const steps = row.steps ?? [];
   const at = platformEndpoints.nativeBrand(row.hostel.id);
   const paid = steps.some((step) => step.key === "period" && step.done);
+  const ready = nativeCanGoLive(steps);
 
   function tick(key: string) {
     const checklist = steps.filter((step) => step.hand && step.done !== (step.key === key)).map((step) => step.key);
@@ -514,9 +572,10 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
           <Button disabled={busy} onClick={() => void change("Saved.", `${at}/preview`, "POST", { on: row.state === "SETUP" })} size="sm" variant="outline">
             {row.state === "SETUP" ? "Show to testers" : "Hide from testers"}
           </Button>
-          <Button disabled={busy} onClick={() => void goLive()} size="sm" variant={paid ? "default" : "outline"}>
+          <Button disabled={busy || !ready} onClick={() => void goLive()} size="sm" variant={paid ? "default" : "outline"}>
             {paid ? "Go live" : "Go live, one month free"}
           </Button>
+          {ready ? null : <p className="w-full text-[13px] text-muted-foreground">{steps.some((step) => step.key === "mail") ? "The address and the mail must work first." : "The address must work first."}</p>}
         </div>
       ) : null}
       {confirmDialog}
@@ -526,30 +585,41 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
 
 const PRICES = { setup: "Setup, once", ...CYCLES } as const;
 
-/** What this client agreed, and the bills that wait. */
+/** The package and price this client agreed, and the bills that wait. */
 function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
   const { busy, change, message } = useChange(onChanged);
   const { confirm, confirmDialog } = useConfirm();
+  const list = useNativeList();
   const [price, setPrice] = useState(row.price);
+  const [parts, setParts] = useState(() => nativePartsOf(row.parts));
   const at = platformEndpoints.nativeBrand(row.hostel.id);
-  const same = (Object.keys(PRICES) as (keyof typeof PRICES)[]).every((key) => price[key] === row.price[key]);
+  const samePackage = parts.join() === nativePartsOf(row.parts).join();
+  const same = samePackage && (Object.keys(PRICES) as (keyof typeof PRICES)[]).every((key) => price[key] === row.price[key]);
+
+  /** A part put in or taken out moves their own price by what the part costs today, so a discount stays. */
+  function changeParts(next: NativePart[], part: NativePart, on: boolean) {
+    const by = (key: keyof NativePrice, least: number) => Math.max(least, price[key] + (on ? 1 : -1) * list.parts[part][key]);
+    setParts(next);
+    setPrice({ annual: by("annual", 1), halfYearly: by("halfYearly", 1), monthly: by("monthly", 1), setup: by("setup", 0) });
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
     const sure =
       !row.agreement ||
       (await confirm({
-        actionLabel: "Change prices",
-        description: "The signed agreement names the old prices, so the owner has to sign again.",
-        title: "Change the prices?",
+        actionLabel: "Change it",
+        description: "The signed agreement names the old package and prices, so the owner has to sign again.",
+        title: samePackage ? "Change the prices?" : "Change the package?",
         tone: "destructive",
       }));
-    if (sure) await change("Prices saved.", at, "PATCH", { price });
+    if (sure) await change("Saved.", at, "PATCH", samePackage ? { price } : { parts, price });
   }
 
   return (
-    <Panel title="Prices and bills">
+    <Panel title="Package, prices and bills">
       <form className="grid gap-4" onSubmit={(event) => void save(event)}>
+        <PartsField onChange={changeParts} parts={parts} />
         <div className="grid grid-cols-2 gap-3">
           {(Object.keys(PRICES) as (keyof typeof PRICES)[]).map((key) => (
             <Input
@@ -566,7 +636,7 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
         {same ? null : (
           <div>
             <Button disabled={busy} size="sm" type="submit">
-              Save prices
+              Save
             </Button>
           </div>
         )}
@@ -926,7 +996,7 @@ export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { e
 
   return (
     <Panel title="Brand">
-      <form className="grid items-start gap-5 md:grid-cols-[1fr_auto]" onSubmit={(event) => void save(event)}>
+      <form className="grid items-start gap-5 md:grid-cols-[1fr_13rem]" onSubmit={(event) => void save(event)}>
         <fieldset className="grid min-w-0 gap-4" disabled={busy}>
           <Input label="Name" name="name" onChange={(event) => set({ name: event.target.value.slice(0, 40) })} readOnly={owner} value={look.name} />
           <Input
@@ -991,7 +1061,13 @@ export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { e
             </Button>
           </div>
         </fieldset>
-        <ThemePreview logoUrl={look.logoUrl} name={look.name || hostel} theme={hostelTheme(valid ? nearest : null)} />
+        <Phone
+          alt="The owner's Home in this name, logo and colour"
+          className="mx-auto w-full max-w-[13rem] self-start"
+          id="admin-phone"
+          look={{ color: hostelTheme(valid ? nearest : null).light.accent, logo: look.logoUrl, name: look.name || hostel }}
+          sizes="208px"
+        />
       </form>
     </Panel>
   );

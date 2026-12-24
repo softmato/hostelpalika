@@ -124,7 +124,7 @@ const CLIENT_FILES: Record<string, string> = {
 
 /** A file of ours that their pages may draw. Not every address with a dot: `/ref/a.b` is a page. */
 const PUBLIC_FILE =
-  /^\/(?:(?:\.well-known|brand|creators|guide|home|lottie|mockups|payment-logos|share-guide|sounds)\/)?[^/]+\.[a-z0-9]+$|^\/(?:_next|uploads)\/.+\.[a-z0-9]+$/i;
+  /^\/(?:(?:\.well-known|brand|creators|guide|home|lottie|mockups|native|payment-logos|share-guide|sounds)\/)?[^/]+\.[a-z0-9]+$|^\/(?:_next|uploads)\/.+\.[a-z0-9]+$/i;
 
 function clientFile({ method, nextUrl: { pathname } }: NextRequest) {
   // Any screen of the phone web app is its one page. A receipt shared to it is a POST, and not for here.

@@ -13,7 +13,7 @@ import {
 import { useSiteConfig } from "@/components/site-config-provider";
 import { currentBsPeriod, formatBsPeriod } from "@hostel/shared/calendar/bs";
 import { addonPrice } from "@hostel/shared/plans/addons";
-import { DEFAULT_NATIVE_PRICE, type NativePrice } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, NATIVE_PART_NAMES, NATIVE_PARTS, NATIVE_PORTAL_NAME, type NativeList, nativePackagePrice, type NativePart, type NativePrice } from "@hostel/shared/plans/native-brand";
 import { ContentIcon } from "@/components/content-icon";
 import { CONTENT_ICON_SLUGS } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
@@ -730,8 +730,16 @@ function PricingTab({
   onPatchPlan: (planId: string, changes: Partial<PlanTier>) => void;
 }) {
   const free = freeTierOf(catalog);
-  // An API from before this section sends none.
-  const native = catalog.native ?? DEFAULT_NATIVE_PRICE;
+  // An API from before this section, or before packages, sends less.
+  const native: NativeList = { ...DEFAULT_NATIVE_PRICE, ...catalog.native };
+  const portal = nativePackagePrice(native, []);
+
+  /** The saved totals are every part together, so they follow each part. */
+  function priceNative(part: "portal" | NativePart, key: keyof NativePrice, amount: number) {
+    const parts = part === "portal" ? native.parts : { ...native.parts, [part]: { ...native.parts[part], [key]: amount } };
+    const total = NATIVE_PARTS.reduce((sum, one) => sum + parts[one][key], part === "portal" ? amount : portal[key]);
+    onPatch({ native: { ...native, [key]: total, parts } });
+  }
 
   function addPlan() {
     const taken = new Set(catalog.plans.map((plan) => plan.id));
@@ -806,17 +814,27 @@ function PricingTab({
         description="The list price for the next client. A client already added keeps the price agreed with them."
         title="Native Branding"
       >
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {NATIVE_PRICES.map(([key, label]) => (
-            <NumberField
-              key={key}
-              label={label}
-              max={10_000_000}
-              onChange={(amount) => onPatch({ native: { ...native, [key]: amount ?? 0 } })}
-              prefix="NPR"
-              value={native[key]}
-            />
+        <div className="grid gap-5">
+          {(["portal", ...NATIVE_PARTS] as const).map((part) => (
+            <fieldset key={part}>
+              <legend className="mb-2 text-[13px] font-semibold">{part === "portal" ? `${NATIVE_PORTAL_NAME}, in every package` : NATIVE_PART_NAMES[part]}</legend>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {NATIVE_PRICES.map(([key, label]) => (
+                  <NumberField
+                    key={key}
+                    label={label}
+                    max={10_000_000}
+                    onChange={(amount) => priceNative(part, key, amount ?? 0)}
+                    prefix="NPR"
+                    value={part === "portal" ? portal[key] : native.parts[part][key]}
+                  />
+                ))}
+              </div>
+            </fieldset>
           ))}
+          <p className="text-[13px] font-medium tabular-nums">
+            Everything together: {NATIVE_PRICES.map(([key, label]) => `${label} NPR ${native[key].toLocaleString("en-IN")}`).join("; ")}
+          </p>
         </div>
       </ConfigPanel>
 

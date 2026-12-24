@@ -1,115 +1,298 @@
 "use client";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import type { NativePrice } from "@hostel/shared/plans/native-brand";
-import { type FormEvent, useState } from "react";
+import { NATIVE_CYCLE_NAMES, type NativeList, nativePackageNames, nativePackagePrice, type NativePart, nativePartsOf, type NativePrice } from "@hostel/shared/plans/native-brand";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
-import { NativePreview } from "@/app/_components/native-branding-preview";
+import { Laptop, type NativeLook, NativeScreen, Phone, SAMPLE_HOSTEL, type ScreenId, shownDomain, shownName } from "@/app/_components/native-screen";
 import { PublicShell } from "@/app/_components/shared";
 import { Input, TextArea } from "@/app/_components/shared-ui";
-import { Bell, CheckCircle2, Globe, Mail, Smartphone } from "@/components/icons";
+import { CheckCircle2, Globe, ImagePlus, Mail, Smartphone } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { browserApi } from "@/lib/browser-api";
+import { cn } from "@/lib/utils";
 
-/** `/native-branding`: what a hostel gets under its own name, and Contact sales (docs/NATIVE_BRANDING.md I4). */
-const GETS: { body: string; icon: typeof Globe; title: string }[] = [
-  { body: "Residents, wardens and cooks log in at your address, like portal.yourhostel.com.", icon: Globe, title: "Your own address" },
-  { body: "Your name and icon on Google Play. On iPhone, people add it to their Home Screen.", icon: Smartphone, title: "Your own app" },
-  { body: "Bills, receipts and notices come from your domain.", icon: Mail, title: "Your own mail" },
-  { body: "Every notification shows your name and icon.", icon: Bell, title: "Your own notifications" },
-];
+type Cycle = keyof typeof NATIVE_CYCLE_NAMES;
+type Choice = { cycle: Cycle; parts: NativePart[] };
 
-const STEPS = [
-  "Send us your name and number. We call you.",
-  "Sign the agreement in your portal and pay half of the setup.",
-  "Send your logo and colour. We build the app and set up your address and mail.",
-  "Try it with your own people first.",
-  "Pay the rest. We put it live, and your first period starts that day.",
-];
-
-const LISTS = [
-  { items: ["A logo and a colour", "A domain name, and one or two records added to it", "A Google Play account in your hostel's name, which Google charges for once"], title: "You give" },
-  { items: ["The software, which you rent", "\"Powered by Softmato\" when the app opens", `The ${PLATFORM_NAME} name under the login form and at the end of documents`], title: "Stays ours" },
-  { items: [`${PLATFORM_NAME}'s name and look come back after 3 days`, "Your residents, rooms, bills and logins stay as they are", "Everybody keeps working at hostelpalika.com"], title: "If you stop paying" },
+const MONTHS: Record<Cycle, number> = { annual: 12, halfYearly: 6, monthly: 1 };
+const COLOURS = { Blue: "#1d5fd6", Maroon: "#7a1f2b", Orange: "#b45309", Teal: "#0b7a82", Violet: "#6d3fd1" };
+const TABS: { alt: string; laptop: ScreenId; name: string; phone: ScreenId }[] = [
+  { alt: "Residents, their rooms and what they owe", laptop: "admin-people", name: "Owner", phone: "admin-phone" },
+  { alt: "Tonight's night check and daily work", laptop: "warden-laptop", name: "Warden", phone: "warden-phone" },
+  { alt: "Rent, meals and notices", laptop: "resident-laptop", name: "Resident", phone: "resident-phone" },
+  { alt: "The login page", laptop: "login-laptop", name: "Login", phone: "login-phone" },
 ];
 
 const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
+const every = (cycle: Cycle) => (cycle === "monthly" ? "a month" : `for ${NATIVE_CYCLE_NAMES[cycle]}`);
 
-export function PublicNativeBrandingPage({ price }: { price: NativePrice }) {
+/** `/native-branding`: our real screens in the visitor's name, and a package they put together themselves (docs/NATIVE_BRANDING.md I4). */
+export function PublicNativeBrandingPage({ price: list }: { price: NativeList }) {
+  const [look, setLook] = useState<NativeLook>({ color: COLOURS.Blue, logo: null, name: "" });
+  const [choice, setChoice] = useState<Choice>({ cycle: "monthly", parts: [] });
+  const price = nativePackagePrice(list, choice.parts);
+
+  useEffect(() => () => {
+    if (look.logo) URL.revokeObjectURL(look.logo);
+  }, [look.logo]);
+
   return (
     <PublicShell>
-      <div className="mx-auto grid max-w-5xl gap-16 px-6 py-16">
-        <section className="grid gap-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Your hostel&apos;s own app</h1>
-            <p className="mt-3 text-muted-foreground">Everything in {PLATFORM_NAME}, under your name, logo and web address.</p>
-            <Button asChild className="mt-6">
-              <a href="#contact">Contact sales</a>
+      <div className="mx-auto grid max-w-7xl gap-20 px-4 py-10 sm:px-6 sm:py-14 lg:gap-28">
+        <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+          <div>
+            <h1 className="font-heading text-4xl font-bold tracking-tight text-balance xl:text-5xl">Your hostel, under its own name</h1>
+            <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">The portal, the app and the mail wear your name, logo and colour. Take only what you need.</p>
+            <LookFields look={look} set={setLook} />
+            <Button asChild className="mt-6 h-11 px-5">
+              <a href="#build">Build your package</a>
             </Button>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-5 sm:p-8">
-            <h2 className="mb-5 text-[17px] font-bold">See it with your name</h2>
-            <NativePreview />
+          <div className="relative px-[3%] pb-[9%]">
+            <Laptop alt={`${shownName(look)}: the owner's portal on a laptop`} eager id="admin-laptop" look={look} sizes="(min-width: 1024px) 700px, 92vw" />
+            <Phone alt={`${shownName(look)}: the resident's app on a phone`} className="absolute right-0 bottom-0 w-[24%]" eager id="resident-phone" look={look} sizes="(min-width: 1024px) 180px, 24vw" />
           </div>
         </section>
 
-        <section aria-label="What you get" className="grid gap-4 sm:grid-cols-2">
-          {GETS.map(({ body, icon: Icon, title }) => (
-            <div className="rounded-2xl border border-border bg-card p-5" key={title}>
-              <span className="mb-3 grid size-10 place-items-center rounded-xl bg-brand-teal-soft text-brand-teal">
-                <Icon className="size-5" />
-              </span>
-              <h2 className="font-semibold">{title}</h2>
-              <p className="mt-1 text-[14px] leading-6 text-muted-foreground">{body}</p>
-            </div>
-          ))}
-        </section>
-
-        <section>
-          <h2 className="mb-5 font-heading text-2xl font-bold tracking-tight">Price</h2>
-          <div className="grid gap-4 sm:grid-cols-4">
-            {[["Setup, once", price.setup], ["1 month", price.monthly], ["6 months", price.halfYearly], ["1 year", price.annual]].map(([label, amount]) => (
-              <div className="rounded-2xl border border-border bg-card p-5" key={label}>
-                <p className="text-[13px] text-muted-foreground">{label}</p>
-                <p className="mt-1 text-xl font-bold">{rupees(amount as number)}</p>
+        <Tabs aria-labelledby="screens" className="gap-6" defaultValue="Owner">
+          <div className="grid justify-items-center gap-5 text-center">
+            <h2 className="font-heading text-2xl font-bold tracking-tight text-balance sm:text-3xl" id="screens">
+              Every screen says {shownName(look)}
+            </h2>
+            <TabsList className="group-data-horizontal/tabs:h-11">
+              {TABS.map((tab) => (
+                <TabsTrigger className="px-3.5 sm:px-5" key={tab.name} value={tab.name}>
+                  {tab.name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+          {TABS.map((tab) => (
+            <TabsContent className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" key={tab.name} value={tab.name}>
+              <div className="grid items-center gap-8 rounded-3xl bg-muted/60 p-5 sm:p-10 md:grid-cols-[minmax(0,1fr)_24%] lg:p-14">
+                <figure className="grid gap-4">
+                  <Laptop alt={`${tab.name}, on a laptop: ${tab.alt}`} className="mx-[4%]" id={tab.laptop} look={look} sizes="(min-width: 1280px) 780px, 88vw" />
+                  <figcaption className="flex items-center justify-center gap-1.5 text-[13.5px] text-muted-foreground">
+                    <Globe className="size-4 shrink-0" />
+                    <span className="truncate">portal.{shownDomain(look)}</span>
+                  </figcaption>
+                </figure>
+                <Phone alt={`${tab.name}, in the app: ${tab.alt}`} className="mx-auto w-3/5 max-w-64 md:w-full" id={tab.phone} look={look} sizes="256px" />
               </div>
-            ))}
-          </div>
-          <p className="mt-3 text-[13px] text-muted-foreground">On top of your {PLATFORM_NAME} plan. All your branches are included.</p>
-        </section>
-
-        <section>
-          <h2 className="mb-5 font-heading text-2xl font-bold tracking-tight">How it works</h2>
-          <ol className="grid gap-3">
-            {STEPS.map((step, at) => (
-              <li className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4" key={step}>
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-teal text-[13px] font-bold text-white">{at + 1}</span>
-                <span className="pt-0.5 text-[14.5px]">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="grid gap-4 md:grid-cols-3">
-          {LISTS.map((list) => (
-            <div className="rounded-2xl border border-border bg-card p-5" key={list.title}>
-              <h2 className="mb-3 font-semibold">{list.title}</h2>
-              <ul className="grid gap-2 text-[14px] text-muted-foreground">
-                {list.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
+            </TabsContent>
           ))}
+        </Tabs>
+
+        <section aria-labelledby="sent">
+          <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl" id="sent">
+            Bills, receipts and notices too
+          </h2>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <Tile className="max-lg:col-span-2" title="Mail">
+              <NativeScreen alt="A receipt by mail" className="mx-auto w-full max-w-[540px] rounded-t-xl shadow-lg" id="mail" look={look} sizes="540px" />
+            </Tile>
+            <Tile title="Bills and receipts">
+              <Phone alt="A paid rent bill in the app" className="mx-auto max-w-60 sm:w-4/5" id="bill" look={look} sizes="240px" />
+            </Tile>
+            <Tile title="Notifications">
+              <Phone alt="Notifications in the app" className="mx-auto max-w-60 sm:w-4/5" id="notices" look={look} sizes="240px" />
+            </Tile>
+          </div>
         </section>
 
-        <ContactSales />
+        <Builder choice={choice} list={list} look={look} price={price} set={setChoice} />
+        <ContactSales choice={choice} look={look} price={price} />
+        <GoodToKnow parts={choice.parts} />
       </div>
     </PublicShell>
   );
 }
 
-function ContactSales() {
+function LookFields({ look, set }: { look: NativeLook; set: (look: NativeLook) => void }) {
+  return (
+    <div className="mt-7 grid max-w-md gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+        <Input label="Try it with your hostel" name="preview-name" onChange={(event) => set({ ...look, name: event.target.value.slice(0, 40) })} placeholder={SAMPLE_HOSTEL} value={look.name} />
+        <label className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors hover:bg-muted has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
+          <ImagePlus className="size-4" />
+          {look.logo ? "Change logo" : "Add logo"}
+          <input
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) set({ ...look, logo: URL.createObjectURL(file) });
+            }}
+            type="file"
+          />
+        </label>
+      </div>
+      <fieldset className="flex items-center gap-2.5">
+        <legend className="sr-only">Your colour</legend>
+        {Object.entries(COLOURS).map(([name, color]) => (
+          <label className="grid size-9 cursor-pointer place-items-center rounded-full ring-offset-2 ring-offset-background transition-transform active:scale-95 has-[:checked]:ring-2 has-[:checked]:ring-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring" key={name} style={{ background: color }}>
+            <input aria-label={name} checked={look.color === color} className="sr-only" name="preview-color" onChange={() => set({ ...look, color })} type="radio" />
+          </label>
+        ))}
+        <label className="ml-1 flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border pr-3.5 pl-1.5 text-[13px] font-medium transition-colors hover:bg-muted has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
+          <input className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0" onChange={(event) => set({ ...look, color: event.target.value.toLowerCase() })} type="color" value={look.color} />
+          Yours
+        </label>
+      </fieldset>
+    </div>
+  );
+}
+
+function Tile({ children, className, title }: { children: ReactNode; className?: string; title: string }) {
+  return (
+    <div className={cn("flex flex-col gap-4 overflow-hidden rounded-3xl bg-muted/60 p-4 pb-0 sm:gap-6 sm:p-6 sm:pb-0", className)}>
+      <h3 className="font-semibold">{title}</h3>
+      <div className="max-h-60 sm:max-h-[380px]">{children}</div>
+    </div>
+  );
+}
+
+function Builder({ choice, list, look, price, set }: { choice: Choice; list: NativeList; look: NativeLook; price: NativePrice; set: (choice: Choice) => void }) {
+  const has = (part: NativePart) => choice.parts.includes(part);
+  const put = (part: NativePart, on: boolean) => set({ ...choice, parts: nativePartsOf(on ? [...choice.parts, part] : choice.parts.filter((other) => other !== part)) });
+  const more = (part: NativePart) => `+ ${rupees(list.parts[part][choice.cycle])}`;
+  const from = `billing@mail.${shownDomain(look)}`;
+
+  return (
+    <section aria-labelledby="build-title" className="scroll-mt-24" id="build">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl" id="build-title">
+          Build your package
+        </h2>
+        <div className="flex gap-2">
+          <Button className="h-9 px-3.5" onClick={() => set({ ...choice, parts: [] })} type="button" variant="outline">
+            Portal only
+          </Button>
+          <Button className="h-9 px-3.5" onClick={() => set({ ...choice, parts: nativePartsOf(null) })} type="button" variant="outline">
+            Everything
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <Stage from={has("mail") ? from : null} look={look} parts={choice.parts} />
+        </div>
+
+        <div className="grid gap-8">
+          <Group title="Web portal">
+            <Option body={`For the owner, wardens, cooks and residents, at portal.${shownDomain(look)}`} icon={Globe} price="Included" title="Your own portal" />
+          </Group>
+
+          <Group note={has("android") && !has("webApp") ? "On an iPhone, people open your portal in the browser." : null} title="On the phone">
+            <Option body="People add it to the Home Screen, on iPhone and Android, with your icon." checked={has("webApp")} icon={Smartphone} onChange={(on) => put("webApp", on)} price={more("webApp")} title="Phone web app" />
+            <Option body="Your own app on Google Play, with your name and icon on every notification." checked={has("android")} icon={Smartphone} onChange={(on) => put("android", on)} price={more("android")} title="Android app" />
+          </Group>
+
+          <Group title="Mail">
+            <Option body="Your name and logo in the mail. It comes from our address." checked={!has("mail")} icon={Mail} name="mail" onChange={() => put("mail", false)} price="Included" title="Sent by us" />
+            <Option body={`It comes from ${from}`} checked={has("mail")} icon={Mail} name="mail" onChange={() => put("mail", true)} price={more("mail")} title="From your own domain" />
+          </Group>
+
+          <Group note={`On top of your ${PLATFORM_NAME} plan. All your branches are included.`} title="Pay for">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(["monthly", "halfYearly", "annual"] as const).map((cycle) => {
+                const saved = price.monthly * MONTHS[cycle] - price[cycle];
+
+                return (
+                  <label className={cn(CARD, "flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 sm:flex-col sm:justify-start sm:gap-y-0.5")} key={cycle}>
+                    <input checked={choice.cycle === cycle} className="sr-only" name="cycle" onChange={() => set({ ...choice, cycle })} type="radio" />
+                    <span className="text-[13.5px] font-medium">{NATIVE_CYCLE_NAMES[cycle]}</span>
+                    {saved > 0 ? <span className="text-[12.5px] text-muted-foreground tabular-nums max-sm:ml-auto sm:order-last">Save {rupees(saved)}</span> : null}
+                    <span className="font-semibold tabular-nums">{rupees(price[cycle])}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </Group>
+        </div>
+      </div>
+
+      <div className="sticky bottom-3 z-10 mt-8 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 pl-4 shadow-lg sm:p-4 sm:pl-6">
+        <p aria-live="polite" className="grid min-w-0 tabular-nums">
+          <span className="text-lg font-bold sm:text-2xl">
+            {rupees(price[choice.cycle])} <span className="text-[14px] font-medium text-muted-foreground">{every(choice.cycle)}</span>
+          </span>
+          <span className="text-[13px] text-muted-foreground sm:text-[13.5px]">Setup {rupees(price.setup)}, once</span>
+        </p>
+        <Button asChild className="h-11 px-4 sm:px-5">
+          <a href="#contact">Contact sales</a>
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The package as it grows: the portal is always there, the rest comes in when it is chosen. */
+function Stage({ from, look, parts }: { from: string | null; look: NativeLook; parts: NativePart[] }) {
+  const has = (part: NativePart) => parts.includes(part);
+  const shown = (on: boolean) => cn("absolute transition-[opacity,transform] duration-300 motion-reduce:transition-none", on ? "opacity-100" : "pointer-events-none invisible translate-y-6 opacity-0");
+  const phones = has("webApp") || has("android");
+
+  return (
+    <div className="rounded-3xl bg-muted/60 p-5 sm:p-8">
+      <div className="relative aspect-[10/9]">
+        <Laptop
+          alt="The owner's portal"
+          className={cn("absolute inset-x-[5%] top-0 transition-transform duration-300 motion-reduce:transition-none", !phones && !from && "translate-y-[24%]")}
+          id="admin-laptop"
+          look={look}
+          sizes="(min-width: 1024px) 560px, 84vw"
+        />
+        <NativeScreen alt="A receipt from your own domain" className={cn(shown(Boolean(from)), "bottom-0 left-0 w-[46%] rounded-xl shadow-xl ring-1 ring-black/10")} id="mail" look={look} sizes="300px" />
+        <Phone alt="The phone web app" className={cn(shown(has("webApp")), "bottom-0 w-[23%]", has("android") ? "right-[25%]" : "right-0")} id="resident-phone" look={look} sizes="160px" />
+        <Phone alt="The Android app" className={cn(shown(has("android")), "right-0 bottom-0 w-[23%]")} id="admin-phone" look={look} sizes="160px" />
+      </div>
+      <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13.5px] font-medium">
+        {nativePackageNames(parts).map((name) => (
+          <li className="flex items-center gap-1.5" key={name}>
+            <CheckCircle2 className="size-4 text-primary" />
+            {name}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const CARD =
+  "relative cursor-pointer rounded-2xl border border-border bg-card transition-[border-color,box-shadow,background-color] hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
+
+function Group({ children, note, title }: { children: ReactNode; note?: string | null; title: string }) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-3 text-[17px] font-semibold">{title}</legend>
+      {children}
+      {note ? <p className="text-[13.5px] text-muted-foreground">{note}</p> : null}
+    </fieldset>
+  );
+}
+
+/** One thing to choose: a checkbox, or a radio when it has a `name`. With no `onChange` every package has it. */
+function Option({ body, checked = true, icon: Icon, name, onChange, price, title }: { body: string; checked?: boolean; icon: typeof Globe; name?: string; onChange?: (on: boolean) => void; price: string; title: string }) {
+  return (
+    <label className={cn(CARD, "flex gap-3.5 p-4", !onChange && "cursor-default")}>
+      <input checked={checked} className="sr-only" disabled={!onChange} name={name} onChange={(event) => onChange?.(event.target.checked)} type={name ? "radio" : "checkbox"} />
+      <Icon className={cn("mt-0.5 size-5 shrink-0", checked ? "text-primary" : "text-muted-foreground")} />
+      <span className="grid min-w-0 flex-1 gap-1">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="font-semibold">{title}</span>
+          <span className="text-[14px] font-medium tabular-nums">{price}</span>
+        </span>
+        <span className="text-[13.5px] leading-5 break-words text-muted-foreground">{body}</span>
+      </span>
+    </label>
+  );
+}
+
+function ContactSales({ choice, look, price }: { choice: Choice; look: NativeLook; price: NativePrice }) {
   const [state, setState] = useState<"busy" | "idle" | "sent">("idle");
   const [error, setError] = useState("");
 
@@ -119,7 +302,7 @@ function ContactSales() {
     setState("busy");
     setError("");
     try {
-      await browserApi("/api/v1/public/sales-leads", { body: JSON.stringify({ ...fields, ...(message?.trim() ? { message } : {}) }), method: "POST" });
+      await browserApi("/api/v1/public/sales-leads", { body: JSON.stringify({ ...fields, ...(message?.trim() ? { message } : {}), package: choice }), method: "POST" });
       setState("sent");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not send. Try again.");
@@ -128,30 +311,99 @@ function ContactSales() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-xl scroll-mt-24 rounded-2xl border border-border bg-card p-6 sm:p-8" id="contact">
-      <h2 className="mb-5 font-heading text-2xl font-bold tracking-tight">Contact sales</h2>
-      {state === "sent" ? (
-        <p className="flex items-center gap-2 font-semibold" role="status">
-          <CheckCircle2 className="size-5 text-brand-teal" /> Thanks. We will call you.
+    <section aria-labelledby="contact-title" className="grid scroll-mt-24 overflow-hidden rounded-3xl border border-border bg-card md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" id="contact">
+      <div className="bg-muted/60 p-6 sm:p-10">
+        <h2 className="font-heading text-2xl font-bold tracking-tight" id="contact-title">
+          Contact sales
+        </h2>
+        <ul className="mt-6 grid gap-2.5 text-[14.5px]">
+          {nativePackageNames(choice.parts).map((name) => (
+            <li className="flex items-center gap-2" key={name}>
+              <CheckCircle2 className="size-4 shrink-0 text-primary" />
+              {name}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-xl font-bold tabular-nums">
+          {rupees(price[choice.cycle])} <span className="text-[14px] font-medium text-muted-foreground">{every(choice.cycle)}</span>
         </p>
-      ) : (
-        <form className="grid gap-4" onSubmit={(event) => void send(event)}>
-          <Input label="Hostel name" name="hostelName" required />
-          <Input autoComplete="name" label="Your name" name="name" required />
-          <Input autoComplete="tel" label="Phone" name="phone" required type="tel" />
-          <TextArea label="Message (optional)" name="message" />
-          {error ? (
-            <p className="text-[13px] text-destructive" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div>
-            <Button disabled={state === "busy"} type="submit">
-              Send
+        <p className="mt-0.5 text-[13.5px] text-muted-foreground tabular-nums">Setup {rupees(price.setup)}, once</p>
+        <Button asChild className="mt-5 h-9 px-3.5" variant="outline">
+          <a href="#build">Change</a>
+        </Button>
+      </div>
+      <div className="p-6 sm:p-10">
+        {state === "sent" ? (
+          <p className="flex items-center gap-2 font-semibold" role="status">
+            <CheckCircle2 className="size-5 text-primary" /> Thanks. We will call you.
+          </p>
+        ) : (
+          <form className="grid gap-4" onSubmit={(event) => void send(event)}>
+            <Input defaultValue={look.name} key={look.name} label="Hostel name" name="hostelName" required />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input autoComplete="name" label="Your name" name="name" required />
+              <Input autoComplete="tel" label="Phone" name="phone" required type="tel" />
+            </div>
+            <TextArea label="Message (optional)" name="message" />
+            {error ? (
+              <p className="text-[13.5px] text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button className="h-11 justify-self-start px-6" disabled={state === "busy"} type="submit">
+              {state === "busy" ? "Sending" : "Send"}
             </Button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function GoodToKnow({ parts }: { parts: NativePart[] }) {
+  const android = parts.includes("android"), app = android || parts.includes("webApp"), mail = parts.includes("mail");
+  const lists = [
+    {
+      items: ["A logo and a colour", mail ? "A domain name, with a few records we send you" : "A domain name, with one record we send you", android && "A Google Play account in your hostel's name. Google charges for it once."],
+      title: "You give",
+    },
+    { items: ["The software. You rent it.", app && "\"Powered by Softmato\" when the app opens", `The ${PLATFORM_NAME} name under the login form and at the end of documents`], title: "Stays ours" },
+    { items: [`${PLATFORM_NAME}'s name and look come back after 3 days`, "Your residents, rooms, bills and logins stay as they are"], title: "If you stop paying" },
+  ];
+
+  return (
+    <section aria-labelledby="live" className="grid gap-10 md:grid-cols-2 lg:gap-16">
+      <div>
+        <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl" id="live">
+          How it goes live
+        </h2>
+        <ol className="mt-6 grid gap-5 border-l border-border pl-6">
+          {[
+            ["We call you", "And agree the package."],
+            ["You sign and pay half of the setup", "Both in your portal."],
+            ["We put it together", app ? "Your address, your app and your look." : "Your address and your look."],
+            ["You try it", "With your own people first."],
+            ["You pay the rest and it goes live", "Your first period starts that day."],
+          ].map(([title, body]) => (
+            <li key={title}>
+              <p className="font-semibold">{title}</p>
+              <p className="text-[14.5px] text-muted-foreground">{body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="grid content-start gap-7">
+        {lists.map((entry) => (
+          <div key={entry.title}>
+            <h3 className="font-semibold">{entry.title}</h3>
+            <ul className="mt-1.5 grid gap-1 text-[14.5px] text-muted-foreground">
+              {entry.items.filter((item) => typeof item === "string").map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </div>
-        </form>
-      )}
+        ))}
+      </div>
     </section>
   );
 }

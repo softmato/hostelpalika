@@ -23,7 +23,7 @@ export type NativePart = (typeof NATIVE_PARTS)[number];
 export const NATIVE_PORTAL_NAME = "Web portal";
 export const NATIVE_PART_NAMES: Record<NativePart, string> = {
   android: "Android app",
-  mail: "Mail from their own domain",
+  mail: "Own mail domain",
   webApp: "Phone web app",
 };
 
@@ -57,6 +57,11 @@ export function nativePackagePrice(list: NativeList, parts: readonly string[] | 
 
 export const nativePackageNames = (parts: readonly string[] | null | undefined) =>
   [NATIVE_PORTAL_NAME, ...nativePartsOf(parts).map((part) => NATIVE_PART_NAMES[part])];
+
+/** A package in a few words, for a list. */
+export function nativePackageLabel(parts: readonly string[] | null | undefined) {
+  return nativePartsOf(parts).length === NATIVE_PARTS.length ? "Everything" : nativePackageNames(parts).join(", ");
+}
 
 /** The package as platform staff read it under a lead. Go: `plans.NativeList.Lead`. */
 export function nativeLeadPackage(list: NativeList, parts: readonly string[], cycle: keyof typeof NATIVE_CYCLE_NAMES) {

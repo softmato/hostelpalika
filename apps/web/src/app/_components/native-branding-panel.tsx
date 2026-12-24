@@ -3,14 +3,14 @@
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { NATIVE_AGREEMENT_INTRO_NE, nativeAgreementInNepali } from "@hostel/shared/constants/native-agreement-ne";
-import type { NativePrice, NativeState } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, hasNativePart, nativePackageNames, nativePackagePrice, type NativePart, type NativePrice, type NativeState } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
 import { useState } from "react";
 
 import { CheckoutHandoffButton } from "@/app/_components/checkout-handoff";
 import { GuideLangSwitch, useGuideLang } from "@/app/_components/guide/guide-lang";
 import { AgreementText, SignAgreement } from "@/app/_components/kyc-steps";
-import { NativePreview } from "@/app/_components/native-branding-preview";
+import { Laptop, type NativeLook, Phone } from "@/app/_components/native-screen";
 import {
   type Address,
   type Bill,
@@ -25,6 +25,7 @@ import {
 } from "@/app/_components/platform-native-branding-page";
 import { SoftBadge } from "@/app/_components/portal-dashboard-ui";
 import { Panel } from "@/app/_components/shared-ui";
+import { useSiteConfig } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { browserApi } from "@/lib/browser-api";
 import { downloadFile } from "@/lib/downloads/downloader";
@@ -51,6 +52,8 @@ type Brand = {
   look: Look;
   mail: Mail;
   offSince: string | null;
+  /** Of its package, beside the web portal. */
+  parts: NativePart[];
   paused: boolean;
   start: string | null;
   state: NativeState;
@@ -66,28 +69,30 @@ export default function NativeBrandingPanel() {
 
   if (!data) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
 
-  return data.brand ? <Rented brand={data.brand} hostel={data.hostelName} onChanged={() => void resource.refresh()} price={data.price} /> : <Offer hostel={data.hostelName} price={data.price} />;
+  return data.brand ? <Rented brand={data.brand} hostel={data.hostelName} onChanged={() => void resource.refresh()} price={data.price} /> : <Offer hostel={data.hostelName} />;
 }
 
-function Offer({ hostel, price }: { hostel: string; price: NativePrice }) {
+function Offer({ hostel }: { hostel: string }) {
+  const list = { ...DEFAULT_NATIVE_PRICE, ...useSiteConfig().plans.native };
   // Their logo from Custom Branding, when they have one.
   const logo = usePortalResource<{ branding: { logoUrl: string | null } }>("/api/v1/hostel-admin/branding").data?.branding.logoUrl ?? null;
+  const look: NativeLook = { color: "#1d5fd6", logo, name: hostel };
 
   return (
     <Panel title={`${PLATFORM_NAME} under your own name`}>
-      <p className="mb-5 text-[13.5px] text-muted-foreground">Your own web address, your own app and mail from your own domain.</p>
-      <NativePreview logoUrl={logo} name={hostel} />
-      <dl className="my-4 divide-y divide-border/60 text-[13.5px]">
-        {[["Setup, once", price.setup] as const, ...Object.entries(CYCLES).map(([key, label]) => [label, price[key as keyof typeof CYCLES]] as const)].map(([label, amount]) => (
-          <div className="flex justify-between gap-4 py-2" key={label}>
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="font-medium">{rupees(amount)}</dd>
-          </div>
-        ))}
-      </dl>
-      <Button asChild size="sm">
-        <Link href="/native-branding#contact">Contact sales</Link>
-      </Button>
+      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="relative px-[3%] pb-[9%]">
+          <Laptop alt="Your portal on a laptop" id="admin-laptop" look={look} sizes="(min-width: 1024px) 480px, 84vw" />
+          <Phone alt="Your app on a phone" className="absolute right-0 bottom-0 w-[24%]" id="resident-phone" look={look} sizes="130px" />
+        </div>
+        <div>
+          <p className="text-[14px] leading-6 text-muted-foreground">Your own web address. Add your own app and mail if you need them.</p>
+          <p className="mt-3 text-[15px] font-semibold tabular-nums">From {rupees(nativePackagePrice(list, []).monthly)} a month</p>
+          <Button asChild className="mt-4" size="sm">
+            <Link href="/native-branding">Build your package</Link>
+          </Button>
+        </div>
+      </div>
     </Panel>
   );
 }
@@ -95,8 +100,9 @@ function Offer({ hostel, price }: { hostel: string; price: NativePrice }) {
 function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: string; onChanged: () => void; price: NativePrice }) {
   const settingUp = brand.state === "SETUP" || brand.state === "PREVIEW";
   const facts: [string, string][] = [
+    ["Package", nativePackageNames(brand.parts).join(", ")],
     ["Address", brand.host ?? "Not set yet"],
-    ["App", brand.app.version ? `Release ${brand.app.version}, ${formatHostelDate(brand.app.updatedAt)}` : "Not out yet"],
+    ...(hasNativePart(brand.parts, "android") ? ([["App", brand.app.version ? `Release ${brand.app.version}, ${formatHostelDate(brand.app.updatedAt)}` : "Not out yet"]] as [string, string][]) : []),
     ...(brand.end ? ([["Runs until", `${formatHostelDate(brand.end)}${brand.daysLeft ? ` (${brand.daysLeft} ${brand.daysLeft === 1 ? "day" : "days"} left)` : ""}`]] as [string, string][]) : []),
     ...(brand.state === "GRACE" ? ([["Turns off after", formatHostelDate(brand.graceUntil)]] as [string, string][]) : []),
     ...(brand.offSince && (brand.state === "OFF" || brand.state === "ENDED") ? ([["Off since", formatHostelDate(brand.offSince)]] as [string, string][]) : []),
@@ -109,15 +115,21 @@ function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: str
           {facts.map(([label, value]) => (
             <div className="flex justify-between gap-4 py-2" key={label}>
               <dt className="text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 truncate text-right font-medium">{value}</dd>
+              <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
             </div>
           ))}
         </dl>
-        {brand.app.storeUrl ? (
-          <Button asChild className="mt-3" size="sm" variant="outline">
-            <a href={brand.app.storeUrl} rel="noreferrer" target="_blank">Google Play</a>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {brand.app.storeUrl ? (
+            <Button asChild size="sm" variant="outline">
+              <a href={brand.app.storeUrl} rel="noreferrer" target="_blank">Google Play</a>
+            </Button>
+          ) : null}
+          <Button asChild size="sm" variant="outline">
+            {/* On their own address this page is not there. */}
+            <a href={`${PLATFORM_SITE_URL}/native-branding#build`} rel="noreferrer" target="_blank">See other packages</a>
           </Button>
-        ) : null}
+        </div>
       </Panel>
       <Agreement onSigned={onChanged} signed={brand.agreement} />
       <Pay brand={brand} onChanged={onChanged} price={price} />

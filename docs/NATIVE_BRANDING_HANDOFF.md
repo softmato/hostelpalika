@@ -80,7 +80,7 @@ Things worth knowing:
 
 - Hostels with Custom Branding get their look on a few more mails than before.
 - While a client's mail domain is broken, all security mail and SOS go from ours; other mail waits, up to 7 days.
-- A client cannot go live before its mail domain and its address work and the owner has signed. A free start needs no
+- A client cannot go live before its address works, its mail domain works (only when its package has one) and the owner has signed. A free start needs no
   signature.
 - Native Branding's bills are the owner's alone: wardens and partner admins do not see them on Plan billing.
 - A person with a second hostel signs in once at our address after a client is switched off (G1's security fix).
@@ -88,6 +88,15 @@ Things worth knowing:
 - An owner cannot pay in the app or see what Native Branding costs, because of Google's rules. They pay on the website.
   Bills already raised are listed in the app's Billing, as the plan's are.
 - Not from this work: 20 web lint errors and 3 app lint errors.
+
+## Packages and the new page (2026-12-24, branch `claude/native-branding-page-2f8b25`)
+
+- The owner asked for a page where a hostel builds its own package, like Apple's store, with our real screens on it. What was
+  built is in `NATIVE_BRANDING.md` §2 and I4.
+- **Waiting for the owner:** the split of the price between the parts, and the yes for `main`.
+- **For the mail work:** a client's mail wears its name and logo but not its colour; the name and the button in it stay our
+  green (`internal/platform/email/layout.go`). Not touched here.
+- The two guide chapters (I6) describe the package with everything. Read them again before they go on the live guide.
 
 ## Waiting for the owner
 

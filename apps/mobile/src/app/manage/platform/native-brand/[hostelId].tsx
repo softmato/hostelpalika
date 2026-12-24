@@ -1,3 +1,4 @@
+import { hasNativePart, nativeCanGoLive, nativePackageLabel } from "@hostel/plans/native-brand";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -34,7 +35,7 @@ import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
  * One Native Branding client: how far it is, its bills, who may see it early, and the
- * switches. A new client, its prices, addresses and app keys are typed on the website.
+ * switches. A new client, its package, prices, addresses and app keys are typed on the website.
  */
 const STEPS: Record<string, string> = {
   address: "Address works",
@@ -91,6 +92,7 @@ export default function NativeClientScreen() {
 
   const steps = data.steps ?? [];
   const paid = steps.some((step) => step.key === "period" && step.done);
+  const ready = nativeCanGoLive(steps);
   const settingUp = data.state === "SETUP" || data.state === "PREVIEW";
   const state = NATIVE_STATES[data.state];
 
@@ -108,13 +110,16 @@ export default function NativeClientScreen() {
       <View className="gap-6">
         <View>
           <FactRow label="Now" value={<Badge className="self-end" label={state.label} tone={state.tone} />} />
+          <FactRow label="Package" value={nativePackageLabel(data.parts)} />
           <FactRow label="Address" value={data.host ?? "Not set yet"} />
           {data.end ? <FactRow label="Runs until" value={dates.date(data.end)} /> : null}
           {data.offAt ? <FactRow label="Switched off" value={data.offReason} /> : null}
-          <FactRow
-            label="App"
-            value={data.release?.number ? `Release ${data.release.number}${data.release.needsBuild ? ", needs a new build" : data.release.behind ? `, ${data.release.behind} behind` : ""}` : "Not out yet"}
-          />
+          {hasNativePart(data.parts, "android") ? (
+            <FactRow
+              label="App"
+              value={data.release?.number ? `Release ${data.release.number}${data.release.needsBuild ? ", needs a new build" : data.release.behind ? `, ${data.release.behind} behind` : ""}` : "Not out yet"}
+            />
+          ) : null}
         </View>
 
         <Section count={steps.filter((step) => step.done).length} title="Steps done">
@@ -189,7 +194,8 @@ export default function NativeClientScreen() {
         <View className="gap-2">
           {settingUp ? (
             <>
-              <Button disabled={busy} label={paid ? "Go live" : "Go live, one month free"} onPress={goLive} />
+              <Button disabled={busy || !ready} label={paid ? "Go live" : "Go live, one month free"} onPress={goLive} />
+              {ready ? null : <Text variant="caption">{steps.some((step) => step.key === "mail") ? "The address and the mail must work first." : "The address must work first."}</Text>}
               <Button
                 disabled={busy}
                 label={data.state === "SETUP" ? "Show to testers" : "Hide from testers"}

@@ -1,3 +1,4 @@
+import { nativePackageLabel } from "@hostel/plans/native-brand";
 import { router } from "expo-router";
 import { View } from "react-native";
 
@@ -34,6 +35,7 @@ export default function NativeClientsScreen() {
                 onPress={() => router.push({ params: { hostelId: client.hostel.id }, pathname: "/manage/platform/native-brand/[hostelId]" })}
                 right={<Badge label={NATIVE_STATES[client.state].label} tone={NATIVE_STATES[client.state].tone} />}
                 subtitle={[
+                  nativePackageLabel(client.parts),
                   client.host,
                   client.end ? `until ${dates.date(client.end)}` : null,
                   client.release?.behind ? `app ${client.release.behind} behind` : null,

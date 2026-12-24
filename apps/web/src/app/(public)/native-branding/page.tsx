@@ -26,7 +26,7 @@ export default async function NativeBrandingPage() {
           { name: "Native Branding", path: "/native-branding" },
         ])}
       />
-      <PublicNativeBrandingPage price={plans.native ?? DEFAULT_NATIVE_PRICE} />
+      <PublicNativeBrandingPage price={{ ...DEFAULT_NATIVE_PRICE, ...plans.native }} />
     </>
   );
 }

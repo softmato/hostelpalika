@@ -76,7 +76,7 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 			"Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.",
 			either(plans.NativeWebApp, "Your package has the phone web app: people add your portal to their Home Screen, on Android and iPhone.", "Your package does not have the phone web app: on a phone, people open your portal in the browser."),
 			either(plans.NativeAndroid, "Your package has your own Android app on Google Play.", "Your package does not have an Android app."),
-			either(plans.NativeMail, "Your package has mail from your own domain.", "Mail goes out from HostelPalika's address, with your logo and colour in it."),
+			either(plans.NativeMail, "Your package has mail from your own domain.", "Mail goes out from HostelPalika's address, with your name and logo on it."),
 			"You can add a part later. We agree its price first, and you sign again.",
 			"It is rented. The software, its design and its source code stay the property of " + company + ". This agreement sells you none of them.",
 			"It sits on top of your HostelPalika plan. The plan keeps its own price, dates and agreement.",

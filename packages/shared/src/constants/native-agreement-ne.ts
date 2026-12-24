@@ -52,8 +52,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "तपाईंको प्याकेजमा फोनको वेब एप छैन: फोनमा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
   "Your package does not have an Android app.":
     "तपाईंको प्याकेजमा Android एप छैन।",
-  "Mail goes out from HostelPalika's address, with your logo and colour in it.":
-    "इमेल HostelPalika को एड्रेसबाट जान्छ, त्यसमा तपाईंको लोगो र रङ हुन्छ।",
+  "Mail goes out from HostelPalika's address, with your name and logo on it.":
+    "इमेल HostelPalika को एड्रेसबाट जान्छ, त्यसमा तपाईंको नाम र लोगो हुन्छ।",
   "2. What it costs":
     "२. कति पैसा लाग्छ",
   "The setup fee is Rs # paid once: half before the work starts and the rest before your branding goes live.":

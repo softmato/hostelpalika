@@ -279,7 +279,7 @@ const nextConfig: NextConfig = {
       // `sw.js` is left alone so a new worker is picked up at once.
       {
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
-        source: "/:folder(brand|home|lottie|payment-logos|sounds|share-guide|mockups)/:path*",
+        source: "/:folder(brand|home|lottie|payment-logos|sounds|share-guide|mockups|native)/:path*",
       },
       // The installable app's bundles carry a content hash in their names.
       {
