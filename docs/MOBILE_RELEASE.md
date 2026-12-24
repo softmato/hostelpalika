@@ -490,7 +490,7 @@ capitals, for example `DEMORESIDENCY`.
    the run's page. Check a notification tap and a mailed link with our app installed beside it.
 8. **The first store build.** The same with *real*. It ends red at *Send to Google Play*, because Google takes the first
    version of a new app only by hand: download the file from the run's page and upload it under **Testing → Internal
-   testing**. Every later one is sent by the button.
+   testing**. Every later one is sent by the button. Superadmin counts this first build as released.
 9. **Live.** Fill in the store page and the data safety form, send it for review, and put the app's Play link in
    superadmin.
 

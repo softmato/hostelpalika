@@ -161,6 +161,7 @@ jobs:
         run: eas update --channel "$CHANNEL" --environment "$ENVIRONMENT" --message "$NOTE" --non-interactive
 
       - name: Build
+        id: build
         if: inputs.what == 'new build'
         working-directory: ${{ env.DIR }}
         run: |
@@ -187,9 +188,10 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.BACKUP_CRON_SECRET }}
           OK: ${{ job.status == 'success' }}
+          BUILT: ${{ steps.build.outcome == 'success' }}
           RUNTIME: ${{ steps.runtime.outputs.runtime }}
         run: |
           jq -n --arg app "$APP" --arg kind "${{ inputs.what == 'update' && 'UPDATE' || 'BUILD' }}" --arg channel "${{ inputs.where == 'test' && 'TEST' || 'REAL' }}" \
-            --argjson run "$GITHUB_RUN_NUMBER" --arg commit "$GITHUB_SHA" --argjson ok "$OK" --arg runtime "$RUNTIME" --arg note "$NOTE" \
+            --argjson run "$GITHUB_RUN_NUMBER" --arg commit "$GITHUB_SHA" --argjson ok "$OK" --argjson built "$BUILT" --arg runtime "$RUNTIME" --arg note "$NOTE" \
             --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '$ARGS.named' |
             curl -fsS --retry 3 -o /dev/null -X POST -H "content-type: application/json" -H "x-cron-secret: $CRON_SECRET" --data-binary @- https://api.hostelpalika.com/api/v1/cron/app-release

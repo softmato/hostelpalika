@@ -547,10 +547,14 @@ func (s *Service) localReceiptNumber(ctx context.Context, pay *planPayment) (str
 	return number, nil
 }
 
+func receiptOf(number string, hostelIDs []string) bson.D {
+	return bson.D{{Key: "hostelId", Value: scopeIn(hostelIDs)},
+		{Key: "$or", Value: bson.A{bson.D{{Key: "softmatoTransactionNo", Value: number}}, bson.D{{Key: "localTransactionNo", Value: number}}, bson.D{{Key: "receiptNumber", Value: number}}}}}
+}
+
 func (s *Service) resolveReceipt(ctx context.Context, number string, hostelIDs []string) (*resolvedDoc, error) {
 	var pay planPayment
-	err := s.DB.Collection("subscriptionpayments").FindOne(ctx, bson.D{{Key: "hostelId", Value: scopeIn(hostelIDs)},
-		{Key: "$or", Value: bson.A{bson.D{{Key: "softmatoTransactionNo", Value: number}}, bson.D{{Key: "localTransactionNo", Value: number}}, bson.D{{Key: "receiptNumber", Value: number}}}}}).Decode(&pay)
+	err := s.DB.Collection("subscriptionpayments").FindOne(ctx, receiptOf(number, hostelIDs)).Decode(&pay)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, nil
 	}
@@ -618,6 +622,15 @@ func (a *Admin) document(c *gin.Context) {
 	number, err := url.PathUnescape(c.Param("number"))
 	if err != nil {
 		number = c.Param("number")
+	}
+	hidden, err := a.notTheirs(c, kind, number, p.HostelIDs)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if hidden {
+		notFound()
+		return
 	}
 	var doc *resolvedDoc
 	if kind == "invoice" {

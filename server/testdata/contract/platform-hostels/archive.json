@@ -847,9 +847,11 @@
           "counts": {
             "all": 7,
             "approved": 2,
+            "live": 2,
             "owner": 4,
             "pending": 1,
-            "rejected": 0
+            "rejected": 0,
+            "suspended": 0
           },
           "cities": [
             "Kathmandu"
@@ -857,7 +859,8 @@
         }
       }
     },
-    "recorded": "http://localhost:3100 84aee2ae+wt"
+    "recorded": "http://localhost:3100 84aee2ae+wt",
+    "corrected": "SP-3"
   },
   {
     "name": "restore live hostel",

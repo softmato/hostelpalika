@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useOwnerBranches } from "@/components/hostel-switcher";
 import { useKycText } from "@/components/kyc/kyc-lang";
 import { useKycDraft } from "@/components/manage/kyc-draft";
 import { Glyph } from "@/components/ui/glyph";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { addKycDocument, removeKycDocument, type HostelKyc } from "@/lib/admin-api";
+import { addKycDocument, copyKycDocument, removeKycDocument, type HostelKyc } from "@/lib/admin-api";
 import { openConfirm } from "@/lib/confirm";
 import { API_BASE_URL } from "@/lib/api";
 import { readApiError } from "@/lib/api-contract";
@@ -53,6 +54,24 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
   const sent = !data.review || data.review.status === "SUBMITTED" || data.review.status === "APPROVED";
   const [busy, setBusy] = useState("");
   useKycDraft({ dirty: false, busy: Boolean(busy), save: async () => true });
+  // On a branch, the main hostel's papers can be attached instead of photographed again.
+  const { current, rows: hostels } = useOwnerBranches();
+  const main = current?.isBranch ? hostels.find((hostel) => !hostel.isBranch) : undefined;
+
+  async function copyFromMain(type: string, label: string) {
+    if (!main) return;
+
+    setBusy(type);
+    try {
+      await copyKycDocument({ fromHostelId: main.id, kind: /pan|vat/i.test(type) ? "PAN_VAT" : "OWNER_ID" });
+      await onSaved();
+      toastSuccess(`${label} added`);
+    } catch (error) {
+      toastError("Could not copy it", readApiError(error));
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function upload(type: string, label: string, source: "camera" | "file" | "gallery") {
     let asset: PickedDocument | null = null;
@@ -138,6 +157,9 @@ export function DocumentsStep({ data, onSaved }: { data: HostelKyc; onSaved: () 
                 <Button className="flex-1" disabled={Boolean(busy)} icon="camera" label={busy === doc.type ? "Uploading…" : t("Camera")} onPress={() => void upload(doc.type, doc.label, "camera")} variant="secondary" />
                 <Button className="flex-1" disabled={Boolean(busy)} icon="images" label={t("Gallery")} onPress={() => void upload(doc.type, doc.label, "gallery")} variant="secondary" />
               </View>
+              {main ? (
+                <Button disabled={Boolean(busy)} icon="documents" label={t("Copy from main hostel")} onPress={() => void copyFromMain(doc.type, doc.label)} variant="secondary" />
+              ) : null}
               <Button disabled={Boolean(busy)} label={t("PDF file")} onPress={() => void upload(doc.type, doc.label, "file")} size="sm" variant="ghost" />
             </View>
           </StepSection>

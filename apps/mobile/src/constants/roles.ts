@@ -15,6 +15,8 @@ export const ROLE = {
   CREATOR: "CREATOR",
   GUARDIAN: "GUARDIAN",
   HOSTEL_ADMIN: "HOSTEL_ADMIN",
+  /** A field agent: registers hostels and collects the setup fee. */
+  PLATFORM_AGENT: "PLATFORM_AGENT",
   PLATFORM_MODERATOR: "PLATFORM_MODERATOR",
   PUBLIC: "PUBLIC",
   RESIDENT: "RESIDENT",
@@ -34,6 +36,7 @@ export type HomeRoute =
   | "/(platform)"
   | "/(provider)"
   | "/(resident)"
+  | "/(team)"
   | "/activate";
 
 export type AccountShape = {
@@ -98,16 +101,15 @@ export function resolveHome(account: AccountShape | null): HomeRoute {
     case ROLE.WARDEN:
       return "/(admin)";
     case ROLE.SUPERADMIN:
-      // Owner, 2026-11-03: the superadmin runs the platform from the phone too.
-      return "/(platform)";
     case ROLE.PLATFORM_MODERATOR:
-      // The System area is superadmin-only (route-access.ts) and no moderator
-      // screen is native yet, so a moderator keeps the browsing app.
-      return "/(browse)";
+      // One shell: a moderator's has fewer doors (`usePlatformOwner`).
+      return "/(platform)";
+    case ROLE.PLATFORM_AGENT:
+      return "/(team)";
     case ROLE.PUBLIC:
       return account.isApprovedProvider ? "/(provider)" : "/(browse)";
     case ROLE.CREATOR:
-      // A creator's earnings page is /c/username on the web; the app browses.
+      // A creator browses like anyone; their earnings are the first row of Profile.
       return "/(browse)";
     default:
       // An unrecognised role still has a session, so it still needs a way out.
@@ -130,6 +132,7 @@ const HOME_NAMES: ReadonlySet<string> = new Set([
   "(platform)",
   "(provider)",
   "(resident)",
+  "(team)",
   "activate",
 ]);
 
@@ -171,6 +174,7 @@ export function accentForAccount(account: AccountShape | null): RoleAccentKey {
       return "ADMIN";
     case ROLE.SUPERADMIN:
     case ROLE.PLATFORM_MODERATOR:
+    case ROLE.PLATFORM_AGENT:
       return "PLATFORM";
     case ROLE.PUBLIC:
       return account.isApprovedProvider ? "PROVIDER" : "PUBLIC";
@@ -183,6 +187,8 @@ export function readableRole(role: Role): string {
   switch (role) {
     case ROLE.HOSTEL_ADMIN:
       return "Hostel admin";
+    case ROLE.PLATFORM_AGENT:
+      return "Field team";
     case ROLE.PLATFORM_MODERATOR:
       return "Moderator";
     case ROLE.SUPERADMIN:

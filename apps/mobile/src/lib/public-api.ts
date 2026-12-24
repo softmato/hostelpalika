@@ -350,3 +350,64 @@ export async function searchPlaces(query: string) {
 
   return unwrap(response).places;
 }
+
+/** Counts one visit to a hostel's page — the owner's "page views". Silent: a figure is never worth an error. */
+export function countHostelView(slug: string) {
+  void publicApi.post(`/public/hostels/${encodeURIComponent(slug)}/views`).catch(() => undefined);
+}
+
+/**
+ * "girls hostel near KU under 10k" → filters. The server's keyword pass answers
+ * most sentences; the rest it reads with a model, within a small quota.
+ */
+export async function understandSearch(query: string): Promise<HostelFilters> {
+  const response = await publicApi.post<ApiEnvelope<{ filters: HostelFilters }>>(
+    "/public/search/parse",
+    { query },
+    { timeout: 2500 },
+  );
+
+  return unwrap(response).filters;
+}
+
+export type PublicReview = {
+  comment: string;
+  createdAt?: string;
+  id: string;
+  isVerifiedResident: boolean;
+  overallRating: number;
+  reviewerName: string;
+};
+
+export type PublicReviews = {
+  reviews: PublicReview[];
+  summary: { averageRating: number; categories: Record<string, number | null>; total: number };
+};
+
+export async function getHostelReviews(slug: string) {
+  return unwrap(
+    await publicApi.get<ApiEnvelope<PublicReviews>>(`/public/hostels/${encodeURIComponent(slug)}/reviews`),
+  );
+}
+
+export type ReceiptVerification =
+  | { found: false }
+  | {
+      amount: number;
+      certificationCode: string;
+      found: true;
+      hostelName: string;
+      issuedAt: string;
+      period: string | null;
+      receiptNumber: string;
+      residentName: string;
+      voidedAt: string | null;
+    };
+
+export async function verifyReceipt(code: string) {
+  return unwrap(
+    await publicApi.get<ApiEnvelope<{ verification: ReceiptVerification }>>("/public/receipts/verify", {
+      params: { code },
+    }),
+  ).verification;
+}

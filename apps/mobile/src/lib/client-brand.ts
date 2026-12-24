@@ -65,10 +65,10 @@ export const CLIENT_LOGO = CLIENT
  * HostelPalika's own surfaces: the hostel directory and its map, bookings made there, the
  * community, the supply store, referrals, joining the platform, and what is written about it: the guide, the booking rules
  * and the Offer Program's.
- * A client's app has none.
+ * A client's app has none. A new screen has to be put on one side or the other: `client-brand.test.ts`.
  */
 const OURS_ONLY =
-  /^\/(?:\((?:browse|platform|provider|store)\)|search|compare|map|directions|hostels?|saved|book|bookings?|inquiry|community|community-reports|store|cart|categories|orders|card|job|pricing|about|contact|register|register-hostel|service-providers|referrals|ref|guide|manage\/(?:referrals|invite-hostels|backlink|community-settings|platform|system)|legal\/(?:how-booking-works|refund-policy)|offer-program\/rules|ui-preview)(?:[/?]|$)/;
+  /^\/(?:\((?:browse|platform|provider|store|team)\)|search|compare|map|directions|hostels?|saved|book|bookings?|inquiry|community|community-reports|store|cart|categories|orders|card|job|team|creators?|pricing|about|contact|register|register-hostel|service-providers|referrals|ref|guide|manage\/(?:referrals|invite-hostels|backlink|community-settings|platform|system)|legal\/(?:how-booking-works|refund-policy)|offer-program\/rules|ui-preview)(?:[/?]|$)/;
 
 /** Is this screen part of the app that is open? Everything is, in ours. */
 export function isHere(href: string) {

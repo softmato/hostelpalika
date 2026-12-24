@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PublicHostel } from "@/lib/public-api";
-import { refreshedSnapshots, savedSnapshot } from "@/lib/saved-hostels";
+import { adoptAccountIds, refreshedSnapshots, savedSnapshot } from "@/lib/saved-hostels";
 
 function hostel(overrides: Partial<PublicHostel> = {}): PublicHostel {
   return {
@@ -133,5 +133,16 @@ describe("refreshedSnapshots", () => {
     expect(next?.[0].name).toBe("Sagarmatha Boys Hostel");
     // Untouched entries keep their identity, not just their value.
     expect(next?.[1]).toBe(fresh);
+  });
+});
+
+describe("adoptAccountIds", () => {
+  it("keeps the phone's own row, adds the account's, drops what the account no longer has", () => {
+    const kept = savedSnapshot(hostel({ id: "1" }), 1);
+    const gone = savedSnapshot(hostel({ id: "2" }), 2);
+    const next = adoptAccountIds([kept, gone], ["1", "3", "unlisted"], [hostel({ id: "1" }), hostel({ id: "3" })]);
+
+    expect(next.map((item) => item.id)).toEqual(["1", "3"]);
+    expect(next[0]).toBe(kept);
   });
 });

@@ -165,7 +165,7 @@ func TestNativeBilling(t *testing.T) {
 		if s.Status != "ACTIVE" || !s.CurrentPeriodEnd.Equal(planEnd) || state.Invoice != nil || state.Outstanding != 0 {
 			t.Fatalf("%s, the plan: %+v, its bill %+v", when, s, state.Invoice)
 		}
-		if h, err := svc.History(ctx, main); err != nil || h.Plan == nil || h.Plan.AmountDue != 0 {
+		if h, err := svc.History(ctx, main, true); err != nil || h.Plan == nil || h.Plan.AmountDue != 0 {
 			t.Fatalf("%s, the plan's own dues: %+v %v", when, h.Plan, err)
 		}
 	}
@@ -196,12 +196,18 @@ func TestNativeBilling(t *testing.T) {
 		t.Fatalf("first half %v, again %v", first, again)
 	}
 	planUntouched("setup owed")
-	call("POST", one+"/go-live", asSuper, `{}`, 409) // no mail domain yet
-	if _, err := db.Collection(nativebrand.Collection).UpdateMany(ctx, bson.M{}, bson.M{"$set": bson.M{"mail.domain": "mail.wow.test", "mail.status": "ACTIVE"}}); err != nil {
-		t.Fatal(err)
+	for _, x := range []struct {
+		waits string
+		then  bson.M
+	}{{"MAIL_NOT_READY", bson.M{"mail.domain": "mail.wow.test", "mail.status": "ACTIVE"}}, {"ADDRESS_NOT_READY", bson.M{"web.host": "portal.wow.test", "web.status": "ACTIVE"}},
+		{"AGREEMENT_NOT_SIGNED", bson.M{"agreement.signedAt": now}}, {"NATIVE_SETUP_UNPAID", bson.M{}}} {
+		if got := call("POST", one+"/go-live", asSuper, `{}`, 409)["errorCode"]; got != x.waits {
+			t.Fatalf("going live waits for %v, want %s", got, x.waits)
+		}
+		if len(x.then) > 0 {
+			put(x.then)
+		}
 	}
-	nativebrand.For(db).Forget()
-	call("POST", one+"/go-live", asSuper, `{}`, 409)
 	pay(first["invoiceNumber"].(string), nil)
 	second := bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200)
 	if second["amount"] != 17_500.0 || second["invoiceNumber"] == first["invoiceNumber"] {
@@ -229,6 +235,31 @@ func TestNativeBilling(t *testing.T) {
 		t.Fatalf("first period ends %v, want %v", end, want)
 	}
 	planUntouched("live")
+
+	// These bills and receipts are the owner's alone, on the pages all staff open.
+	var paid struct {
+		ReceiptNumber string `bson:"receiptNumber"`
+	}
+	must(db.Collection("subscriptionpayments").FindOne(ctx, bson.M{"hostelId": main, "status": "SETTLED"}).Decode(&paid))
+	for tok, want := range map[string]int{asOwner: 3, asPartner: 0} {
+		h := call("GET", "/hostel-admin/billing", tok, "", 200)["history"].(map[string]any)
+		if len(h["invoices"].([]any)) != want || len(h["payments"].([]any)) != want {
+			t.Fatalf("bills %v, payments %v, want %d of each", h["invoices"], h["payments"], want)
+		}
+	}
+	for _, path := range []string{"invoice/" + period["invoiceNumber"].(string), "receipt/" + paid.ReceiptNumber} {
+		req := httptest.NewRequest("GET", "/api/v1/hostel-admin/billing/documents/"+path, nil)
+		req.Header.Set("Authorization", "Bearer "+asPartner)
+		w := httptest.NewRecorder()
+		if router.ServeHTTP(w, req); w.Code != 404 {
+			t.Fatalf("a partner opened %s: %d", path, w.Code)
+		}
+	}
+	for kind, number := range map[string]string{"invoice": period["invoiceNumber"].(string), "receipt": paid.ReceiptNumber} {
+		if hidden, err := svc.NativeDocument(ctx, kind, number, []string{main.Hex()}); err != nil || hidden == nil {
+			t.Fatalf("%s %s is not known as Native Branding's: %v", kind, number, err)
+		}
+	}
 
 	// Only the owner renews, for the length they pick; the partner admin cannot even see it.
 	renew := "/hostel-admin/native-branding/bill"

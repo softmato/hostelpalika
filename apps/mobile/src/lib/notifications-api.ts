@@ -82,6 +82,11 @@ export async function markNotificationRead(id: string) {
   await api.patch(`/notifications/${encodeURIComponent(id)}/read`);
 }
 
+/** Takes a row out of "Needs you" without acting on it. */
+export async function dismissNotification(id: string) {
+  await api.patch(`/notifications/${encodeURIComponent(id)}/resolve`, { state: "DISMISSED" });
+}
+
 export async function markAllNotificationsRead() {
   await api.patch("/notifications/read-all", undefined, { headers: scope() });
 }

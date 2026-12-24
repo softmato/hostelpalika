@@ -103,8 +103,10 @@ export function useTrialEndedBlock(tone: string, pathname: string) {
 /** The portal, closed behind a frosted card: finish the KYC, or call us. */
 export function TrialEndedOverlay({ status }: { status: string }) {
   const { identity } = useSiteConfig();
-  const contact = identity.supportPhone
-    ? `tel:${identity.supportPhone.replace(/\s/g, "")}`
+  // The technical support line (Website Config) comes first: this is about their account.
+  const phone = identity.supportLines?.[0]?.phone || identity.supportPhone;
+  const contact = phone
+    ? `tel:${phone.replace(/[^\d+]/g, "")}`
     : identity.supportEmail
       ? `mailto:${identity.supportEmail}`
       : "/contact";
@@ -113,7 +115,7 @@ export function TrialEndedOverlay({ status }: { status: string }) {
     <div
       aria-labelledby="trial-ended-title"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/60 p-4 backdrop-blur-md"
+      className="fixed inset-0 top-(--support-bar,0px) z-50 flex items-center justify-center bg-background/60 p-4 backdrop-blur-md"
       role="dialog"
     >
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-xl">
@@ -134,7 +136,8 @@ export function TrialEndedOverlay({ status }: { status: string }) {
             <Link href="/hostel-admin/kyc">{status === "SUBMITTED" ? "View KYC" : "Complete KYC"}</Link>
           </Button>
           <Button asChild variant="outline">
-            <a href={contact}>Contact us</a>
+            {/* The number in words too: a computer cannot dial it. */}
+            <a href={contact}>{phone ? `Contact us · ${phone}` : "Contact us"}</a>
           </Button>
         </div>
       </div>

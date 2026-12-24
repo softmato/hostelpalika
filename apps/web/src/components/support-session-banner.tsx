@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ApiRequestError, browserApi } from "@/lib/browser-api";
+import { holdSupportTab } from "@/lib/support-tab";
 import { useSessionStore } from "@/stores/session-store";
 import { toast } from "@/stores/toast-store";
 
@@ -13,7 +14,10 @@ const SUPPORT_DESK = "/platform/support";
  * On top of a hostel's portal while a superadmin is working in it: whose portal,
  * how long is left, and the way out. The session comes with `/auth/me`
  * (`PortalAccount` stores it); everyone else renders nothing. In the page's
- * flow, so the shell below is shortened by its height rather than covered.
+ * flow, so the shell below is shortened by its height rather than covered, and
+ * with no layer of its own: a drawer or a dialog opens over it. The gates nobody
+ * can dismiss start under it instead (`--support-bar`, globals.css), so the way
+ * out stays in reach.
  */
 export function SupportSessionBanner() {
   const session = useSessionStore((state) => state.user?.supportSession ?? null);
@@ -33,6 +37,10 @@ export function SupportSessionBanner() {
 
     return () => window.clearInterval(timer);
   }, [endsAt]);
+
+  // Tells the Support page this portal is open, until the tab closes.
+  const sessionId = session?.id;
+  useEffect(() => (sessionId ? holdSupportTab(sessionId) : undefined), [sessionId]);
 
   if (!session) return null;
 
@@ -59,7 +67,8 @@ export function SupportSessionBanner() {
 
   return (
     <div
-      className="relative z-[110] flex h-10 shrink-0 items-center gap-3 border-b border-warning/40 bg-[color-mix(in_oklch,var(--warning)_14%,var(--background))] px-3.5 text-[13px] text-foreground md:px-6 [&~[data-portal-shell]]:h-[calc(100dvh-2.5rem)]"
+      className="flex h-10 shrink-0 items-center gap-3 border-b border-warning/40 bg-[color-mix(in_oklch,var(--warning)_14%,var(--background))] px-3.5 text-[13px] text-foreground md:px-6 [&~[data-portal-shell]]:h-[calc(100dvh-2.5rem)]"
+      data-support-bar
       role="status"
     >
       <p className="min-w-0 flex-1 truncate">

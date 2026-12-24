@@ -39,5 +39,6 @@ export const noticeUpdateSchema = z.object({
   isUrgent: z.boolean().optional(),
   targetAudience: z.enum(["ALL", "RESIDENTS", "GUARDIANS"]).optional(),
   publishedAt: z.coerce.date().optional(),
-  expiresAt: z.coerce.date().optional(),
+  /** `null` takes the end date off: the notice never expires. */
+  expiresAt: z.coerce.date().nullable().optional(),
 });

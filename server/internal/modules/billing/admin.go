@@ -118,7 +118,12 @@ func (a *Admin) history(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	h, err := a.Service.History(c, id)
+	_, owned, err := a.Service.owns(c, id)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h, err := a.Service.History(c, id, owned)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

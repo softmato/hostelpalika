@@ -61,6 +61,7 @@ type app struct {
 
 type view struct {
 	Agreement  *signedView       `json:"agreement"`
+	OldCopy    *string           `json:"oldCopy"` // signed before a price changed, and still to be read
 	Android    app               `json:"android"`
 	Brand      look              `json:"brand"`
 	CreatedAt  string            `json:"createdAt"`
@@ -104,7 +105,7 @@ func iso(t *time.Time) *string {
 
 func (r *record) view(hostel hostelRef, now time.Time) view {
 	s := r.Status(now)
-	return view{Agreement: viewSigned(r), Android: app{append([]string{}, r.Android.Certificates...), orNull(r.Android.Package), orNull(r.Android.StoreURL)},
+	return view{Agreement: viewSigned(r), OldCopy: oldCopy(r), Android: app{append([]string{}, r.Android.Certificates...), orNull(r.Android.Package), orNull(r.Android.StoreURL)},
 		Brand:     look{Color: r.Brand.Color, IconAssetID: hexOf(r.Brand.IconAssetID), IconURL: orNull(r.Brand.IconURL), LogoAssetID: hexOf(r.Brand.LogoAssetID), LogoURL: orNull(r.Brand.LogoURL), Name: r.Brand.Name, ShortName: r.Brand.ShortName, SupportEmail: r.Brand.SupportEmail, SupportPhone: r.Brand.SupportPhone},
 		CreatedAt: httpx.ISO(r.CreatedAt), Cycle: r.Period.Cycle, End: iso(r.Period.End), EndedAt: iso(s.EndedAt), GraceUntil: iso(s.GraceUntil), Host: orNull(r.Web.Host), Hostel: hostel, Mail: viewMail(r.Mail),
 		OffAt: iso(r.OffAt), OffReason: r.OffReason, OffSince: iso(s.OffSince), Price: r.Price, Slug: r.Slug, Start: iso(r.Period.Start), State: s.State}
@@ -371,9 +372,9 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 	}
 	found := true
 	if len(set) > 0 {
-		// The signed agreement names the prices: other prices need another signature.
+		// The signed agreement names the prices: other prices need another signature. The signed copy stays.
 		if other := pricesOtherThan(set); len(other) > 0 {
-			if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: id}, {Key: "$or", Value: other}}, bson.D{{Key: "$set", Value: bson.D{{Key: "agreement", Value: bson.D{}}}}}); err != nil {
+			if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: id}, {Key: "$or", Value: other}}, bson.D{{Key: "$set", Value: bson.D{{Key: "agreement.signedAt", Value: nil}}}}); err != nil {
 				httpx.Fail(c, err)
 				return
 			}
@@ -612,6 +613,11 @@ func (h *Handler) goLive(c *gin.Context) {
 		httpx.Fail(c, errMailNotReady)
 		return
 	}
+	// From this moment every link in their mail opens there.
+	if row.Web.Host == "" || row.Web.Status != "ACTIVE" {
+		httpx.Fail(c, errAddressNotReady)
+		return
+	}
 	body, err := valid.Body(c)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -619,7 +625,13 @@ func (h *Handler) goLive(c *gin.Context) {
 	}
 	f := valid.NewForm(body)
 	free := billing.NativeCycle(f, "free", true)
-	if err = f.Err(); err == nil {
+	if err = f.Err(); err == nil && free == "" { // a free start is our own demo, or a gift
+		var signed int64
+		if signed, err = h.DB.Collection(nativebrand.Collection).CountDocuments(c, bson.D{{Key: "hostelId", Value: id}, {Key: "agreement.signedAt", Value: bson.D{{Key: "$type", Value: "date"}}}}); err == nil && signed == 0 {
+			err = errNotSigned
+		}
+	}
+	if err == nil {
 		err = h.Billing.NativeGoLive(c, id, free, h.now())
 	}
 	if err == nil {

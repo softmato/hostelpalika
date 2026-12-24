@@ -652,6 +652,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   new client can be taken from lead to Preview without touching code, except its icon files.
   *2026-12-23:* also `manage/platform/native-branding.tsx` in the app; a new client, its prices and its addresses are typed on
   the website. A price that changes after signing asks for a new signature.
+  Go live waits for the mail domain, the address, the signed agreement and both payments.
 - ☑ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
   Branding: type a name and add a logo to see the phone icon, splash, login page and address; how it
   works; what the client provides; what stays ours; price; what happens if they stop. Contact sales
@@ -668,21 +669,44 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## J. Prove it with our own client
 
-- ☐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel at `demo-residency.hostelpalika.com` with mail from
+- ◐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel at `demo-residency.hostelpalika.com` with mail from
   `mail.demo-residency.hostelpalika.com` (§10b), taken through §11 from lead to Live.
-- ☐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
+  *2026-12-23:* its brand folder is ready. **Left:** Release 1 on `main`, then the owner's DNS and mail records.
+- ◐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
   iPhone, Android and desktop at each state, and that mail changes sender.
-- ☐ **J3. Every role, every way in.** *Needs: J1.* All five roles on web, iPhone and Android: sign in,
+  *2026-12-23, on this computer:* Live, Grace, Off, paid, Live, Ended and switched off by hand. The login page, the phone web
+  app and the installed name followed within half a minute each time, and our own address never changed. The sender in each
+  state is in `TestMailDomain`. **Left:** the same on real phones with Demo Residency.
+- ◐ **J3. Every role, every way in.** *Needs: J1.* All five roles on web, iPhone and Android: sign in,
   pay, upload, get a notification, sign out, reset a password.
-- ☐ **J4. Our own side is unchanged.** *Needs: J1.* Contract suite green with no recording changed; our
+  *2026-12-23, on this computer:* all five sign in on the web portal and the phone web app at a client's address. Found and
+  fixed: our name showed in the side menu while a page woke up. Signing out, resets, codes and Google are in the
+  recordings (`native-brand/*.json`). **Left:** paying, uploading and notifications, which need the live services and phones.
+- ◐ **J4. Our own side is unchanged.** *Needs: J1.* Contract suite green with no recording changed; our
   app's fingerprint the same; hostelpalika.com's cookies, CORS, mail and app checked against before.
+  *2026-12-23, on this computer, with that day's `main` merged in:* every recording replays the same on Go. Against `main`
+  the older recordings differ only in the new name "Inside Custom Branding" and the new prices. The app's fingerprint is
+  the same, the CORS list is untouched, and the cookie tests kept every value. **Left:** the same look at
+  hostelpalika.com itself after Release 1.
 - ☐ **J5. Load.** *Needs: A7.* The site and API together on the VPS under a busy evening's traffic, with
   memory and response times written here.
 
 ## K. Final review
 
-- ☐ **K1. Our own pass.** *Needs: J.* Every ☑ above re-checked against its "done when" by a session that
+- ◐ **K1. Our own pass.** *Needs: J.* Every ☑ above re-checked against its "done when" by a session that
   did not build it.
+  *2026-12-24:* B to G by the session that built H to J: they hold, and G1's sign-in codes were read again line by line.
+  F3, H7, I1, I3 and I4 by a reviewer that built nothing. Found, fixed and tested:
+  1. A warden or a partner admin saw Native Branding's bills and receipts on Plan billing. Now only the owner does.
+  2. Its payments counted as the plan's own, so the plan's reminder could say "we are checking your payment".
+  3. An owner could sign prices other than the ones read. The signature now carries the text that was on the screen.
+  4. New screens of ours from `main` opened in a client's app. A test now walks the folder: each screen is on one side.
+  5. The first store build, sent to Google by hand, read as failed for good.
+  6. A new price hid the copy signed before. It stays, and older ones are kept in `pastAgreements`.
+  7. Going live did not ask for a working address or a signed agreement. A free start still needs no agreement.
+  8. An address of ours ending like a file (`/ref/a.b`) was drawn on a client's address.
+
+  **Left:** once more after J, on the live address, with phases A and J.
 - ☐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.
   Point it at tenant access, sign-in codes, cookies, billing dates and the release workflow.
 - ☐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4

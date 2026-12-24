@@ -1,6 +1,22 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const WOW = { androidUrl: null, color: "#7a1f2b", iconUrl: null, iosUrl: null, logoUrl: "https://cdn.test/wow.png", name: "Wow Residency", shortName: "Wow", supportEmail: null, supportPhone: null };
+
+/** What a client's app has. A new screen goes here, or in `OURS_ONLY`. */
+const THEIRS = [
+  "/(admin)", "/(auth)", "/(cook)", "/(guardian)", "/(resident)", "/access-logins", "/activate", "/attendance", "/checkout", "/complaints",
+  "/cook-invite", "/expenses", "/guardian-invite", "/guardians", "/help", "/id-card", "/index", "/invoice", "/join", "/khata", "/khata-asks",
+  "/kitchen-stock", "/leaving", "/legal", "/manage", "/manage/announcements", "/manage/applications", "/manage/attendance",
+  "/manage/attendance-settings", "/manage/backup", "/manage/billing", "/manage/bookings", "/manage/branch-new", "/manage/branches", "/manage/branding",
+  "/manage/check", "/manage/complaints", "/manage/cook", "/manage/existing-residents", "/manage/finance", "/manage/floors", "/manage/food",
+  "/manage/form-details", "/manage/form-qr", "/manage/inquiries", "/manage/join-link", "/manage/join-requests", "/manage/kyc", "/manage/leave",
+  "/manage/maintenance", "/manage/move-history", "/manage/native-branding", "/manage/night-status-settings", "/manage/notices", "/manage/overall",
+  "/manage/push-notices", "/manage/reports", "/manage/resident", "/manage/roll-call", "/manage/rooms", "/manage/scan", "/manage/settings",
+  "/manage/statements", "/manage/support-access", "/manage/wardens", "/my-room", "/night-status", "/night-status-history", "/notifications",
+  "/offer-program", "/overall", "/profile", "/review", "/settings", "/share-payment", "/sos", "/stock", "/verify-receipt",
+];
 
 const app = async (client?: object) => {
   vi.stubGlobal("document", {});
@@ -33,6 +49,14 @@ it("a client's app is its five portals and a sign-in, in its name", async () => 
   for (const role of ["SUPERADMIN", "PUBLIC", "CREATOR"] as const) expect(resolveHome({ role }), role).toBe("/(auth)/login");
   expect(resolveHome(null)).toBe("/(auth)/login");
   expect([resolveHome({ role: "COOK" }), resolveHome({ role: "WARDEN" })]).toEqual(["/(cook)", "/(admin)"]);
+});
+
+it("every screen is on one side or the other", async () => {
+  const { isHere } = await app(WOW);
+  const screens = (folder: string) =>
+    readdirSync(path.join(process.cwd(), "src/app", folder)).filter((name) => !/^[_+]/.test(name)).map((name) => `/${folder}${name.replace(/\.tsx$/, "")}`);
+
+  expect([...screens(""), ...screens("manage/")].filter(isHere).sort()).toEqual(THEIRS);
 });
 
 it("a client's phone app wears the server's last word, and ours once its time is over", async () => {

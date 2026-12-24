@@ -7,6 +7,7 @@ import { hostelCode } from "@/lib/hostel-code";
 import { getBillingHistory } from "@/modules/billing/billing-history.service";
 import { getPlanAddons } from "@/modules/billing/plan-addons.service";
 import { getSubscriptionState } from "@/modules/billing/subscription.service";
+import { isNativeOwner } from "@/modules/native-brand/native-billing.service";
 
 export const runtime = "nodejs";
 
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
 
     const [addons, history, state] = await Promise.all([
       getPlanAddons(hostelId),
-      getBillingHistory(hostelId),
+      isNativeOwner(hostelId, principal.userId).then((owner) => getBillingHistory(hostelId, owner)),
       getSubscriptionState(hostelId),
     ]);
 

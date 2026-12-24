@@ -152,6 +152,12 @@ export async function revalidateSession(): Promise<ApiUser | null> {
     return null;
   }
 
+  // A support session that ran out: stop naming its hostel, and forget its data.
+  if (before.account?.supportSession && !account.supportSession) {
+    await setActiveHostelId(null);
+    clearQueryCache();
+  }
+
   store.dispatch(setAccount(account));
 
   const roleChanged = before.account?.role !== account.role;

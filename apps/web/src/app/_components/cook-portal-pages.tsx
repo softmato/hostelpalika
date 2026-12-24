@@ -58,6 +58,7 @@ const DAYS = [
 
 const TODAY_URL = "/api/v1/cook/today";
 const PHOTOS_URL = "/api/v1/cook/food-photos";
+const SENT_URL = "/api/v1/cook/food-ready";
 
 type Meal = {
   dayOfWeek: (typeof DAYS)[number];
@@ -225,7 +226,7 @@ export function CookTodayPage() {
           ? `${humanize(mealType)} announced. ${announcement.notifiedCount} resident(s) notified.${staff}`
           : `${humanize(mealType)} recorded, but no resident here has an app account yet.${staff}`,
       );
-      invalidate(TODAY_URL);
+      invalidate(TODAY_URL, SENT_URL);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Not announced.");
     } finally {
@@ -342,9 +343,66 @@ export function CookTodayPage() {
           {/* The menu is the office's to change: a cook who made something else
               announces it and tells residents in person. */}
           <p className="text-[12.5px] text-muted-foreground">The message is built from today&apos;s menu.</p>
+          <SentBefore />
         </>
       )}
     </div>
+  );
+}
+
+/** What this kitchen announced before, newest first. */
+function SentBefore() {
+  const sent = usePortalResource<{ logs: { announcedAt: string; mealType: MealType; message: string }[] }>(SENT_URL, {
+    errorMessage: "Earlier announcements could not be loaded.",
+  });
+  const logs = sent.data?.logs ?? [];
+
+  if (!logs.length) return null;
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-heading text-[15px] font-semibold">Sent before</h2>
+      <ul className="divide-y divide-border rounded-2xl border border-border/70 bg-card">
+        {logs.slice(0, 20).map((log) => (
+          <li className="flex items-center gap-3 px-4 py-3" key={`${log.announcedAt}-${log.mealType}`}>
+            <MealIcon mealType={log.mealType} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold">{humanize(log.mealType)}</p>
+              <p className="truncate text-[12.5px] text-muted-foreground">{log.message}</p>
+            </div>
+            <time className="shrink-0 text-right text-[12.5px] text-muted-foreground" dateTime={log.announcedAt}>
+              {formatHostelDate(log.announcedAt)}
+              <br />
+              {clock(log.announcedAt)}
+            </time>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Who is eating tonight: names and rooms only, which is all a kitchen needs. */
+function WhoIsEating() {
+  const list = usePortalResource<{ residents: { fullName: string; id: string; roomType: string | null }[] }>("/api/v1/cook/residents", {
+    errorMessage: "The residents could not be loaded.",
+  });
+  const residents = list.data?.residents ?? [];
+
+  if (!residents.length) return null;
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-heading text-[15px] font-semibold">Who is eating · {residents.length}</h2>
+      <ul className="grid gap-x-6 rounded-2xl border border-border/70 bg-card px-4 py-1 sm:grid-cols-2 lg:grid-cols-3">
+        {residents.map((resident) => (
+          <li className="flex min-w-0 items-baseline justify-between gap-3 py-2 text-[13.5px]" key={resident.id}>
+            <span className="truncate font-medium">{resident.fullName}</span>
+            <span className="shrink-0 text-[12.5px] text-muted-foreground">{resident.roomType ?? ""}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -416,6 +474,7 @@ export function CookMenuPage() {
           )}
         </section>
       )}
+      <WhoIsEating />
     </div>
   );
 }

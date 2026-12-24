@@ -50,8 +50,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: mocks.connectToDatabase }));
 vi.mock("@/modules/hostel-referrals/hostel-referral.service", () => ({
+  settleCouponPurchase: vi.fn(),
   settleHostelReferrals: vi.fn(),
 }));
+// Loaded only once a payment settles; the real ones pull in half the server and time the first test out.
+vi.mock("@/modules/hostels/hostel-suspension", () => ({ liftHostelSuspension: vi.fn() }));
+vi.mock("@/modules/hostels/hostel.service", () => ({ grantHostelOwnerAccess: vi.fn() }));
 
 vi.mock("@hostel/db/models/AuditLog", () => ({
   AuditLogModel: { create: mocks.auditCreate },
@@ -77,6 +81,7 @@ vi.mock("@hostel/db/models/HostelSubscription", () => ({
 vi.mock("@hostel/db/models/SubscriptionInvoice", () => ({
   SubscriptionInvoiceModel: {
     create: mocks.invoiceCreate,
+    distinct: async () => [],
     exists: mocks.invoiceExists,
     findById: mocks.invoiceFindById,
     findOne: mocks.invoiceFindOne,

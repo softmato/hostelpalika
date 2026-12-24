@@ -73,6 +73,7 @@ import {
 import type { StockEntryRow, StockHome, StockItemRow, StockReport, StockUsage, StockUsageRange } from "@/lib/stock/stock.types";
 import { STOCK_EXPENSE_CATEGORIES, type StockReportRange } from "@/lib/stock/stock.validation";
 
+import { ReasonBox, SupplierSheet } from "./hostel-admin-stock-supplier";
 import { EmptyState, LoadingRows, currency } from "./shared-ui";
 import { MoreMenu } from "./hostel-admin-page-ui";
 import { MetricCard, PortalPageHeader, SectionCard } from "./portal-dashboard-ui";
@@ -217,59 +218,6 @@ function StatusPill({ entry }: { entry: StockEntryRow }) {
           : [null, ""];
 
   return label ? <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", tone)}>{label}</span> : null;
-}
-
-/** A small "why" box under a row, for Cancel and Turn down. */
-function ReasonBox({
-  action,
-  onBack,
-  onConfirm,
-  placeholder,
-}: {
-  action: string;
-  onBack: () => void;
-  onConfirm: (reason: string) => Promise<void>;
-  placeholder: string;
-}) {
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <form
-      className="flex flex-wrap items-center gap-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
-
-        if (reason.trim().length < 3) {
-          toast.error("Write why — a few words.");
-          return;
-        }
-
-        setBusy(true);
-
-        try {
-          await onConfirm(reason.trim());
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <input
-        autoFocus
-        className={cn(field, "min-w-56 flex-1")}
-        maxLength={300}
-        onChange={(event) => setReason(event.target.value)}
-        placeholder={placeholder}
-        value={reason}
-      />
-      <Button disabled={busy} size="sm" type="submit" variant="destructive">
-        {action}
-      </Button>
-      <Button onClick={onBack} size="sm" type="button" variant="ghost">
-        Back
-      </Button>
-    </form>
-  );
 }
 
 export const HostelAdminStockPageContent = memo(function HostelAdminStockPageContent() {
@@ -1601,6 +1549,7 @@ function SuppliersCard({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [owedText, setOwedText] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
   const [paying, setPaying] = useState<StockHome["suppliers"][number] | null>(null);
   const [payText, setPayText] = useState("");
   const [payBy, setPayBy] = useState<ExpensePaidBy>("CASH");
@@ -1747,7 +1696,9 @@ function SuppliersCard({
               {suppliers.map((supplier) => (
                 <tr key={supplier.id}>
                   <td className="py-2.5 pr-3">
-                    <p className="font-medium">{supplier.name}</p>
+                    <button className="font-medium underline-offset-4 hover:underline focus-visible:underline" onClick={() => setOpenId(supplier.id)} type="button">
+                      {supplier.name}
+                    </button>
                     {supplier.phone ? <p className="text-xs text-muted-foreground">{supplier.phone}</p> : null}
                   </td>
                   <td className="py-2.5 pr-3 text-muted-foreground">
@@ -1789,6 +1740,8 @@ function SuppliersCard({
           </table>
         </div>
       )}
+
+      <SupplierSheet canEdit={home.canSpend} canSetDue={home.owner} id={openId} onChanged={onChanged} onClose={() => setOpenId(null)} />
 
       <Dialog onOpenChange={(next) => (next ? undefined : setPaying(null))} open={paying !== null}>
         <DialogContent className="sm:max-w-md">

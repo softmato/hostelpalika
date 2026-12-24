@@ -30,6 +30,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Skeleton, SkeletonRows } from "@/components/ui/skeleton";
 import { EmptyCard, ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
+import { Toggle } from "@/components/ui/toggle";
 import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
@@ -45,7 +46,7 @@ import {
   groupExpensesByDay,
   monthChange,
 } from "@/lib/expenses";
-import { cancelExpense, expenseQuery, type ExpenseLoad, walletQuery } from "@/lib/expenses-api";
+import { cancelExpense, expenseQuery, updateExpenseCategory, type ExpenseLoad, walletQuery } from "@/lib/expenses-api";
 import { formatMoney } from "@/lib/format";
 import { adminQuery } from "@/lib/admin-queries";
 import { invalidateQuery, prefetchQuery } from "@/lib/query-cache";
@@ -183,6 +184,30 @@ export default function ExpensesScreen() {
       setBusy(false);
     }
   }, [audience, closeSheet, open, reason, resource]);
+
+  /* Moves on the tap; the server's answer, or a refusal, settles it. */
+  const showCategory = async (id: string, shown: boolean) => {
+    const set = (hidden: boolean) =>
+      resource.setData((now) =>
+        now?.kind === "ok"
+          ? {
+              ...now,
+              home: {
+                ...now.home,
+                categories: now.home.categories.map((row) => (row.id === id ? { ...row, hidden } : row)),
+              },
+            }
+          : now,
+      );
+
+    set(!shown);
+    try {
+      await updateExpenseCategory(id, { hidden: !shown });
+    } catch (error) {
+      set(shown);
+      toastError("Could not change it", readApiError(error));
+    }
+  };
 
   const addButton = (
     <FloatingButton
@@ -430,6 +455,28 @@ export default function ExpensesScreen() {
             ))}
           </Stagger>
         </View>
+        {isOwner && home && home.categories.length > 0 ? (
+          <View className="px-5 pt-6">
+            <SectionHeader subtitle="Off hides it from new expenses" title="Your categories" />
+            <Card padding="px-4 py-1">
+              {home.categories.map((category, index) => (
+                <View key={category.id}>
+                  {index > 0 ? <RowDivider /> : null}
+                  <View className="min-h-12 flex-row items-center justify-between gap-3">
+                    <Text className={`flex-1 ${category.hidden ? "text-muted-foreground" : ""}`} variant="body">
+                      {category.name}
+                    </Text>
+                    <Toggle
+                      accessibilityLabel={`Show ${category.name}`}
+                      onChange={(shown) => void showCategory(category.id, shown)}
+                      value={!category.hidden}
+                    />
+                  </View>
+                </View>
+              ))}
+            </Card>
+          </View>
+        ) : null}
         {Platform.OS === "web" ? <View className="mx-5 my-2"><Button label="Import payment receipt" variant="outline" onPress={() => window.location.assign("/app/receipt-sheet.html")} /></View> : null}
         <ReceiptShareSettings />
       </Screen>

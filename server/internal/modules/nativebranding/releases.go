@@ -28,6 +28,7 @@ type appRelease struct {
 	Commit    string    `bson:"commit"`
 	Note      string    `bson:"note"`
 	OK        bool      `bson:"ok"`
+	Built     bool      `bson:"built"`   // the app file was made, whatever came after
 	Runtime   string    `bson:"runtime"` // which builds an update reaches
 	URL       string    `bson:"url"`
 	CreatedAt time.Time `bson:"createdAt"`
@@ -68,6 +69,7 @@ func (h *Handler) reportRelease(c *gin.Context) {
 	r.Commit, _ = f.Str("commit", valid.S{Max: 64})
 	r.Note, _ = f.Str("note", valid.S{Opt: true, Trim: true, Max: 500})
 	r.OK, _ = f.Bool("ok", false, nil)
+	r.Built, _ = f.Bool("built", true, nil)
 	r.Runtime, _ = f.Str("runtime", valid.S{Opt: true, Max: 100})
 	r.URL, _ = f.Str("url", valid.S{Opt: true, Max: 300})
 	if err = f.Err(); err == nil {
@@ -100,6 +102,14 @@ func (h *Handler) releases(ctx context.Context) (map[string]*release, error) {
 
 // standings reads jobs newest first.
 func standings(rows []appRelease) map[string]*release {
+	// Google takes a new app's first file only by hand, so that job always fails at sending
+	// it (docs/MOBILE_RELEASE.md §8.2): it is this app's first release all the same.
+	started := map[string]bool{ourApp: true}
+	for i := len(rows) - 1; i >= 0; i-- {
+		if r := &rows[i]; r.Kind == "BUILD" && (r.OK || r.Built) && !started[r.App] {
+			r.OK, started[r.App] = true, true
+		}
+	}
 	out, builds := map[string]*release{}, map[string]string{}
 	for i, r := range rows {
 		s := out[r.App]

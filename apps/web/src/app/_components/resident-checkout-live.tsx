@@ -1,5 +1,7 @@
 "use client";
 
+import { FONEPAY_SAME_PHONE } from "@hostel/shared/utils/fonepay-setup";
+
 import { openDocument } from "@/components/document-viewer";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -195,7 +197,7 @@ export function ResidentCheckoutLive({
     <div className="mx-auto flex max-w-sm flex-col items-center gap-4 py-2">
       <div className="flex flex-col items-center gap-1.5 text-center">
         <WalletMark name={status?.provider ?? "FONEPAY"} size={40} />
-        <p className="text-[12.5px] font-medium text-muted-foreground">Checkout by Fonepay</p>
+        <p className="text-[12.5px] font-medium text-muted-foreground">{qr?.banks.length === 0 ? "Fonepay" : "Checkout by Fonepay"}</p>
         {status ? (
           <p className="font-heading text-[30px] font-bold leading-none tracking-tight text-foreground tabular-nums">
             {currency(status.amount)}
@@ -254,6 +256,7 @@ export function ResidentCheckoutLive({
       {qr ? (
         <p className="-mt-2 text-center text-[12.5px] text-muted-foreground">
           Scan with any bank app or wallet. The amount is already in it.
+          {mobile && qr.banks.length === 0 ? ` ${FONEPAY_SAME_PHONE}` : null}
         </p>
       ) : null}
 

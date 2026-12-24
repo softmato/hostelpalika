@@ -511,21 +511,79 @@ func (s *Service) OwnedHostel(c *gin.Context) (bson.ObjectID, error) {
 }
 
 func (s *Service) ownedMain(c *gin.Context, hostelID bson.ObjectID) (bson.ObjectID, error) {
+	main, owned, err := s.owns(c, hostelID)
+	if err == nil && !owned {
+		err = payErr(403, "OWNER_ONLY", "Only the hostel's owner can open Native Branding.")
+	}
+	return main, err
+}
+
+// owns is the hostel that is billed, and whether whoever asks is its owner.
+func (s *Service) owns(c *gin.Context, hostelID bson.ObjectID) (bson.ObjectID, bool, error) {
 	main, err := BillingHostelID(c, s.DB, hostelID)
 	if err != nil {
-		return main, err
+		return main, false, err
 	}
 	var h struct {
 		OwnerID *bson.ObjectID `bson:"ownerId"`
 	}
 	err = s.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: main}}, options.FindOne().SetProjection(bson.D{{Key: "ownerId", Value: 1}})).Decode(&h)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
-		return main, err
+		return main, false, err
 	}
-	if h.OwnerID == nil || h.OwnerID.Hex() != authz.From(c).OwnerUserID() {
-		return main, payErr(403, "OWNER_ONLY", "Only the hostel's owner can open Native Branding.")
+	return main, h.OwnerID != nil && h.OwnerID.Hex() == authz.From(c).OwnerUserID(), nil
+}
+
+// notTheirs: a bill or receipt of Native Branding, asked for by staff who are not the owner.
+func (a *Admin) notTheirs(c *gin.Context, kind, number string, hostelIDs []string) (bool, error) {
+	of, err := a.Service.NativeDocument(c, kind, number, hostelIDs)
+	if err != nil || of == nil {
+		return false, err
 	}
-	return main, nil
+	_, owned, err := a.Service.owns(c, *of)
+	return !owned, err
+}
+
+// NativeDocument is the hostel a bill or receipt of Native Branding is for; nil for any other.
+func (s *Service) NativeDocument(c context.Context, kind, number string, hostelIDs []string) (*bson.ObjectID, error) {
+	filter := bson.D{{Key: "invoiceNumber", Value: number}}
+	if kind == "receipt" {
+		var pay struct {
+			InvoiceID bson.ObjectID `bson:"invoiceId"`
+		}
+		err := s.DB.Collection("subscriptionpayments").FindOne(c, receiptOf(number, hostelIDs)).Decode(&pay)
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		filter = bson.D{{Key: "_id", Value: pay.InvoiceID}}
+	}
+	var inv struct {
+		HostelID bson.ObjectID `bson:"hostelId"`
+	}
+	err := s.DB.Collection("subscriptioninvoices").FindOne(c, append(filter, bson.E{Key: "hostelId", Value: scopeIn(hostelIDs)}, isNative)).Decode(&inv)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, nil
+	}
+	return &inv.HostelID, err
+}
+
+var (
+	nativeKinds = bson.A{plans.KindNativeSetup, plans.KindNative}
+	isNative    = bson.E{Key: "kind", Value: bson.D{{Key: "$in", Value: nativeKinds}}}
+)
+
+// withoutNative leaves the payments of Native Branding's bills out of a filter: they are not
+// the plan's, and staff do not see them.
+func (s *Service) withoutNative(ctx context.Context, main bson.ObjectID, filter bson.D) (bson.D, error) {
+	ids := []bson.ObjectID{}
+	err := s.DB.Collection("subscriptioninvoices").Distinct(ctx, "_id", bson.D{{Key: "hostelId", Value: main}, isNative}).Decode(&ids)
+	if err == nil && len(ids) > 0 {
+		filter = append(filter, bson.E{Key: "invoiceId", Value: bson.D{{Key: "$nin", Value: ids}}})
+	}
+	return filter, err
 }
 
 // nativeNumber is the native bill a pay route was asked for ("" = the plan's own bill).

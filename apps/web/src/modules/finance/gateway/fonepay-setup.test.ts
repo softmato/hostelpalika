@@ -1,13 +1,20 @@
 import { createPublicKey } from "node:crypto";
 
-import { fonepayKeyFile, fonepayProgress, keyPasteProblem, publicKeyPem } from "@hostel/shared/utils/fonepay-setup";
+import {
+  fonepayKeyFile,
+  fonepayProgress,
+  fonepayType,
+  keyPasteProblem,
+  publicKeyPem,
+  secretKeyProblem,
+} from "@hostel/shared/utils/fonepay-setup";
 import { describe, expect, it } from "vitest";
 
 import { generateFonepayKey } from "./fonepay.provider";
 
 const on = { configured: true };
 const off = { configured: false };
-const blank = { merchantCode: null, password: off, payable: false, secret: off, username: off };
+const blank = { merchantCode: null, password: off, payable: false, publicKey: null, secret: off, username: off };
 
 describe("Fonepay setup", () => {
   it("wraps the public key we make as a .pem a bank can open", () => {
@@ -27,6 +34,23 @@ describe("Fonepay setup", () => {
     expect(fonepayProgress({ ...blank, secret: on })).toMatchObject({ key: true, ready: false });
     expect(fonepayProgress({ ...blank, merchantCode: "1", secret: on, username: on }).ready).toBe(false);
     expect(fonepayProgress({ ...blank, merchantCode: "1", password: on, secret: on, username: on }).ready).toBe(true);
+  });
+
+  it("reads the product off the key, and counts nothing of the other one", () => {
+    const dynamic = { ...blank, merchantCode: "1", password: on, secret: on, username: on };
+    const checkout = { ...dynamic, publicKey: "MIIB" };
+
+    expect([blank, dynamic, checkout].map(fonepayType)).toEqual([null, "DYNAMIC_QR", "CHECKOUT"]);
+    expect(fonepayProgress(dynamic, "DYNAMIC_QR").ready).toBe(true);
+    expect(fonepayProgress(dynamic, "CHECKOUT")).toMatchObject({ key: false, login: false, ready: false });
+    expect(fonepayProgress(checkout, "DYNAMIC_QR")).toMatchObject({ key: false, login: false, ready: false });
+  });
+
+  it("catches the bank's link, a key file or a broken copy pasted as the secret key", () => {
+    for (const wrong of ["https://bank.example/s/1", "-----BEGIN PRIVATE KEY-----", "x".repeat(513), "two words"]) {
+      expect(secretKeyProblem(wrong)).not.toBeNull();
+    }
+    expect(secretKeyProblem("  a7e3512f5032480a83137793cb2021dc\n")).toBeNull();
   });
 
   it("catches the public key pasted as the private one", () => {

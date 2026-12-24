@@ -479,6 +479,46 @@ describe("Fonepay setup", () => {
     expect(mocks.putSecret).not.toHaveBeenCalled();
   });
 
+  it("stores the bank's secret key as it came, with no public half", async () => {
+    await saveGatewayConfig(hostelId, { ...fonepay, secretKey: "s3cret" }, principal);
+
+    expect(mocks.putSecret.mock.calls.map((call) => [call[0].purpose, call[0].plaintext])).toEqual([
+      ["GATEWAY_SECRET", "s3cret"],
+    ]);
+    expect(mocks.profileUpdateOne.mock.calls[1]![1].$push.gateways.publicKey).toBeNull();
+    expect(mocks.secretDeleteMany).not.toHaveBeenCalled();
+  });
+
+  it("drops the other product's login and number when the key changes product", async () => {
+    mocks.describeSecret.mockResolvedValue({ ...noSecret, configured: true });
+    mocks.profileUpdateOne.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
+    const stored = (publicKey: string | null) =>
+      mocks.profileFindOne.mockReturnValue(
+        chain({ gateways: [{ merchantCode: "MERCH1", mode: "LIVE", provider: "FONEPAY", publicKey }] }),
+      );
+    const deleted = () => mocks.secretDeleteMany.mock.calls.map((call) => call[0].purpose.$in);
+    const login = { ...fonepay, merchantCode: undefined };
+
+    // The same product again keeps them.
+    stored("MIIBIjAN");
+    await saveGatewayConfig(hostelId, { ...login, generateKey: true }, principal);
+    expect(deleted()).toEqual([]);
+
+    stored(null);
+    await saveGatewayConfig(hostelId, { ...login, generateKey: true }, principal);
+    expect(deleted()).toEqual([["GATEWAY_USERNAME", "GATEWAY_PASSWORD"]]);
+    expect(JSON.stringify(mocks.profileUpdateOne.mock.calls.at(-1))).not.toContain("MERCH1");
+
+    // What came with the new key stays.
+    stored("MIIBIjAN");
+    await saveGatewayConfig(
+      hostelId,
+      { ...fonepay, password: "pa55", secretKey: "s3cret", username: "merchant" },
+      principal,
+    );
+    expect(deleted().at(-1)).toEqual([]);
+  });
+
   it("will not go live without the login", async () => {
     mocks.describeSecret.mockImplementation(async (_hostel: unknown, _provider: unknown, purpose: string) =>
       purpose === "GATEWAY_SECRET" ? { ...noSecret, configured: true } : noSecret,

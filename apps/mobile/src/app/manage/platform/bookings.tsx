@@ -1,5 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -17,6 +18,7 @@ import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
 import { openAssetViewer } from "@/lib/asset-viewer";
+import { openConfirm } from "@/lib/confirm";
 import { fileAssetUrl } from "@/lib/finance-api";
 import { formatMoney } from "@/lib/format";
 import {
@@ -28,6 +30,7 @@ import {
   listPlatformBookings,
   markTransferSent,
   type PayoutAccountForReview,
+  type PlatformBooking,
   type RevealedAccount,
   revealPayoutAccount,
   revealTransferAccount,
@@ -35,6 +38,7 @@ import {
   reviewPayoutAccount,
   statusLabel,
 } from "@/lib/platform-admin-api";
+import { cancelBooking, listPausedHostels, type PausedHostel, pauseHostelBookings } from "@/lib/platform-owner-api";
 import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
@@ -63,7 +67,9 @@ export default function PlatformBookingsScreen() {
   const transfers = useResource(listBookingTransfers, { cacheKey: "platform:bookings:transfers" });
   const accounts = useResource(listPendingPayoutAccounts, { cacheKey: "platform:bookings:payout-accounts:pending" });
   const recent = useResource(loadRecent, { cacheKey: "platform:bookings:all" });
+  const paused = useResource(listPausedHostels, { cacheKey: "platform:bookings:paused" });
   const [open, setOpen] = useState<BookingTransfer | null>(null);
+  const [booking, setBooking] = useState<PlatformBooking | null>(null);
   const [account, setAccount] = useState<PayoutAccountForReview | null>(null);
   const dates = useDates();
 
@@ -73,10 +79,27 @@ export default function PlatformBookingsScreen() {
     transfers.refresh();
     accounts.refresh();
     recent.refresh();
+    paused.refresh();
   };
 
+  const resume = (row: PausedHostel) =>
+    openConfirm({
+      confirmLabel: "Resume",
+      message: row.reason || "People can book it again.",
+      onConfirm: async () => {
+        try {
+          await pauseHostelBookings(row.id, false);
+          toastSuccess("Bookings resumed", row.name);
+          paused.refresh();
+        } catch (error) {
+          toastError("Not saved", readApiError(error));
+        }
+      },
+      title: `Resume bookings for ${row.name}?`,
+    });
+
   return (
-    <Screen header={<AppBar showBack title="Bookings" />} onRefresh={refresh} refreshing={payments.refreshing || transfers.refreshing} scroll>
+    <Screen header={<AppBar actions={<Button icon="settings" label="Settings" onPress={() => router.push("/manage/platform/booking-settings")} size="sm" variant="ghost" />} showBack title="Bookings" />} onRefresh={refresh} refreshing={payments.refreshing || transfers.refreshing} scroll>
       <View className="gap-6 pt-2">
         <Figures
           items={[
@@ -143,6 +166,23 @@ export default function PlatformBookingsScreen() {
           )}
         </Section>
 
+        {paused.data?.length ? (
+          <Section count={paused.data.length} title="Bookings paused">
+            <Rows>
+              {paused.data.map((row) => (
+                <TintRow
+                  icon="pause-circle"
+                  key={row.id}
+                  onPress={() => resume(row)}
+                  subtitle={[row.automatic ? "Strikes" : "By us", dates.ago(row.pausedAt), row.reason].filter(Boolean).join(" · ")}
+                  title={row.name}
+                  tone="warning"
+                />
+              ))}
+            </Rows>
+          </Section>
+        ) : null}
+
         <Section count={recent.data?.bookings.length} title="Latest bookings">
           {recent.loading ? (
             <SkeletonRows rows={4} />
@@ -154,6 +194,7 @@ export default function PlatformBookingsScreen() {
                 <TintRow
                   icon="bed"
                   key={row.id}
+                  onPress={() => setBooking(row)}
                   subtitle={[row.guest.name, row.code, dates.ago(row.createdAt)].filter(Boolean).join(" · ")}
                   title={row.hostel.name}
                   tone={BOOKING_TINT[row.status] ?? "neutral"}
@@ -174,6 +215,19 @@ export default function PlatformBookingsScreen() {
         }}
       />
 
+      <Sheet onClose={() => setBooking(null)} open={booking !== null} title={booking ? `Booking ${booking.code}` : ""}>
+        {booking ? (
+          <BookingActions
+            booking={booking}
+            key={booking.id}
+            onDone={() => {
+              setBooking(null);
+              refresh();
+            }}
+          />
+        ) : null}
+      </Sheet>
+
       <TransferSheet
         onClose={() => setOpen(null)}
         onSent={() => {
@@ -183,6 +237,65 @@ export default function PlatformBookingsScreen() {
         transfer={open}
       />
     </Screen>
+  );
+}
+
+/** Both steps are read by people: the reason goes to the hostel, and on a cancel to the guest too. */
+function BookingActions({ booking, onDone }: { booking: PlatformBooking; onDone: () => void }) {
+  const dates = useDates();
+  const [asking, setAsking] = useState<"cancel" | "pause" | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const cancellable = booking.status === "AWAITING_HOSTEL" || booking.status === "CONFIRMED";
+
+  async function submit() {
+    setBusy(true);
+    try {
+      if (asking === "cancel") await cancelBooking(booking.id, reason.trim());
+      else await pauseHostelBookings(booking.hostel.id, true, reason.trim());
+      toastSuccess(asking === "cancel" ? "Cancelled with a full refund" : "Bookings paused", booking.hostel.name);
+      onDone();
+    } catch (error) {
+      toastError("That did not go through", readApiError(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View className="gap-4 pb-2">
+      <View>
+        <FactRow label="Guest" value={[booking.guest.name, booking.guest.phone].filter(Boolean).join(" · ")} />
+        <FactRow label="Hostel" value={booking.hostel.name} />
+        <FactRow label="Fee" value={formatMoney(booking.fee)} />
+        {booking.plannedMoveIn ? <FactRow label="Moving in" value={dates.date(booking.plannedMoveIn)} /> : null}
+        <FactRow label="Status" value={statusLabel(booking.status)} />
+      </View>
+      {asking ? (
+        <>
+          <Input
+            autoFocus
+            hint={asking === "cancel" ? "The guest and the hostel both read it." : "The hostel reads it."}
+            label="Why"
+            maxLength={500}
+            multiline
+            onChangeText={setReason}
+            value={reason}
+          />
+          <Button
+            disabled={reason.trim().length < 3}
+            label={asking === "cancel" ? "Cancel and refund in full" : "Pause this hostel's bookings"}
+            loading={busy}
+            onPress={() => void submit()}
+            variant="danger"
+          />
+        </>
+      ) : (
+        <View>
+          {cancellable ? <TintRow icon="close-circle" onPress={() => setAsking("cancel")} title="Cancel with a full refund" tone="danger" /> : null}
+          <TintRow icon="pause-circle" onPress={() => setAsking("pause")} title="Pause this hostel's bookings" tone="warning" />
+        </View>
+      )}
+    </View>
   );
 }
 

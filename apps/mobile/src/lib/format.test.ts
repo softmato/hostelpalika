@@ -135,23 +135,23 @@ describe("formatDateBs / formatDateBoth", () => {
     // The five dates the library was adopted on. BS month lengths vary per year
     // and are tabulated data, so these are the checks that say the table is the
     // real one rather than something that merely looks plausible.
-    expect(formatDateBs("2013-04-14T06:00:00.000Z")).toBe("Baisakh · 2070-01-01");
-    expect(formatDateBs("2023-04-14T06:00:00.000Z")).toBe("Baisakh · 2080-01-01");
-    expect(formatDateBs("2024-04-13T06:00:00.000Z")).toBe("Baisakh · 2081-01-01");
-    expect(formatDateBs("2025-04-14T06:00:00.000Z")).toBe("Baisakh · 2082-01-01");
-    expect(formatDateBs("2026-04-14T06:00:00.000Z")).toBe("Baisakh · 2083-01-01");
+    expect(formatDateBs("2013-04-14T06:00:00.000Z")).toBe("Baisakh 1, 2070 BS");
+    expect(formatDateBs("2023-04-14T06:00:00.000Z")).toBe("Baisakh 1, 2080 BS");
+    expect(formatDateBs("2024-04-13T06:00:00.000Z")).toBe("Baisakh 1, 2081 BS");
+    expect(formatDateBs("2025-04-14T06:00:00.000Z")).toBe("Baisakh 1, 2082 BS");
+    expect(formatDateBs("2026-04-14T06:00:00.000Z")).toBe("Baisakh 1, 2083 BS");
   });
 
   it("shows both calendars, BS first", () => {
     // BS leads because it is the calendar the hostel quotes; AD follows because
     // it is the one the bank statement and the phone agree on.
-    expect(formatDateBoth("2026-08-18T06:00:00.000Z")).toBe("Bhadra · 2083-05-02");
+    expect(formatDateBoth("2026-08-18T06:00:00.000Z")).toBe("Bhadra 2, 2083 BS");
   });
 
   it("converts on the Nepal day, not the device's", () => {
     // 18:30 UTC is already the next day in Kathmandu (+05:45). A phone left on
     // another timezone must still read the date the hostel means.
-    expect(formatDateBs("2026-08-18T18:30:00.000Z")).toBe("Bhadra · 2083-05-03");
+    expect(formatDateBs("2026-08-18T18:30:00.000Z")).toBe("Bhadra 3, 2083 BS");
   });
 
   it("returns an em dash for nothing, like every other formatter here", () => {
@@ -190,11 +190,11 @@ describe("formatDateBs / formatDateBoth", () => {
         process.env.TZ = timezone;
 
         expect(formatDateBoth("2026-08-18T06:00:00.000Z")).toBe(
-          "Bhadra · 2083-05-02",
+          "Bhadra 2, 2083 BS",
         );
         // And across the Nepal midnight, where the AD side moves too.
         expect(formatDateBoth("2026-08-18T18:30:00.000Z")).toBe(
-          "Bhadra · 2083-05-03",
+          "Bhadra 3, 2083 BS",
         );
         expect(formatPeriodBs("2083-05")).toBe("Bhadra 2083 BS");
       }

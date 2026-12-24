@@ -12,10 +12,10 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
 import { type ApiEnvelope, readApiError, unwrap } from "@/lib/api-contract";
-import { formatDateBs } from "@/lib/format";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { backlinkBadgeHtml } from "@hostel/brand/backlink-badge";
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/brand/brand";
@@ -101,6 +101,7 @@ function Diagram({ pageUrl }: { pageUrl: string }) {
 
 /** Settings → Link to us: the page to link to, ready to paste, and a check that the link is there. Optional. */
 export default function BacklinkScreen() {
+  const dates = useDates();
   const { colors } = useAppTheme();
   const resource = useResource<Backlink>(getBacklink, { cacheKey: "admin-backlink" });
   const [url, setUrl] = useState<string | null>(null);
@@ -182,7 +183,7 @@ export default function BacklinkScreen() {
                 <Glyph color={status.done ? colors.success : colors.warning} name={status.done ? "checkmark-circle" : "alert-circle"} size={18} />
                 <Text className="flex-1" variant="caption">
                   {status.text}
-                  {data.backlink.checkedAt ? ` · ${formatDateBs(data.backlink.checkedAt)}` : ""}
+                  {data.backlink.checkedAt ? ` · ${dates.date(data.backlink.checkedAt)}` : ""}
                 </Text>
               </View>
             ) : null}

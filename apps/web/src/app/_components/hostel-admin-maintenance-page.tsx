@@ -43,6 +43,7 @@ import {
   type ServiceProvider,
 } from "./portal-shared";
 import { PageHeader } from "./core-portal-shared";
+import { RepairSheet } from "./hostel-admin-repair-sheet";
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 const STATUS_ACTIONS = ["CONTACTED", "SCHEDULED", "COMPLETED", "CANCELLED"];
@@ -68,6 +69,7 @@ export const HostelAdminMaintenancePageContent = React.memo(
     // Once the admin picks a role by hand we stop overwriting it from keywords.
     const [manualRole, setManualRole] = useState("");
     const [providerId, setProviderId] = useState("");
+    const [openId, setOpenId] = useState<string | null>(null);
     const [raising, setRaising] = useState(false);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
@@ -164,6 +166,14 @@ export const HostelAdminMaintenancePageContent = React.memo(
       },
       [invalidate, priority, problem, providerId, role],
     );
+
+    const chargesResource = usePortalResource<{ minimumCharges: { amount: number; category: string }[] }>(
+      hostelAdminEndpoints.maintenanceSettings,
+    );
+    const charge = role
+      ? (chargesResource.data?.minimumCharges.find((row) => row.category === categoryForRole(role))?.amount ?? 0)
+      : 0;
+    const openRequest = requests.find((request) => request.id === openId) ?? null;
 
     const updateStatus = useCallback(
       async (requestId: string, status: string) => {
@@ -306,6 +316,11 @@ export const HostelAdminMaintenancePageContent = React.memo(
                     </option>
                   ))}
                 </Select>
+                {charge > 0 ? (
+                  <p className="text-[12.5px] font-medium text-foreground">
+                    Call-out charge from Rs {charge.toLocaleString("en-IN")}
+                  </p>
+                ) : null}
                 {role && matchingProviders.length === 0 ? (
                   <p className="text-[11.5px] text-muted-foreground">
                     No approved {providerRoleLabel(role).toLowerCase()} yet — any provider can accept it.
@@ -371,7 +386,13 @@ export const HostelAdminMaintenancePageContent = React.memo(
                     tone={request.priority === "URGENT" || request.priority === "HIGH" ? "warn" : "brand"}
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-[13.5px] font-semibold text-foreground">{request.title}</p>
+                    <button
+                      className="text-left text-[13.5px] font-semibold text-foreground underline-offset-4 hover:underline focus-visible:underline"
+                      onClick={() => setOpenId(request.id)}
+                      type="button"
+                    >
+                      {request.title}
+                    </button>
                     {request.description || request.costNote ? (
                       <p className="line-clamp-2 text-[13px] text-muted-foreground">
                         {request.description || request.costNote}
@@ -383,8 +404,12 @@ export const HostelAdminMaintenancePageContent = React.memo(
                       <Chip glyph="flag" tone={request.priority === "URGENT" ? "warn" : "neutral"}>
                         {words(request.priority)}
                       </Chip>
+                      {request.voiceNoteAssetId ? <Chip glyph="mic">Voice note</Chip> : null}
                     </div>
                   </div>
+                  <Button onClick={() => setOpenId(request.id)} size="sm" type="button" variant="ghost">
+                    Open
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="sm" type="button" variant="outline">
@@ -433,6 +458,13 @@ export const HostelAdminMaintenancePageContent = React.memo(
             </div>
           </Panel>
         </div>
+        <RepairSheet
+          onChanged={() => invalidate(hostelAdminEndpoints.maintenanceRequests, hostelAdminEndpoints.maintenanceReport)}
+          onClose={() => setOpenId(null)}
+          providers={providers}
+          request={openRequest}
+          tone={(openRequest ? STATUS_TONE[openRequest.status] : undefined) ?? "neutral"}
+        />
       </div>
     );
   },

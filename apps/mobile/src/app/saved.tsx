@@ -70,7 +70,7 @@ export default function SavedHostelsScreen() {
 
   const confirmRemove = useCallback(
     (item: SavedHostel) => {
-      Alert.alert(`Remove ${item.name}?`, "It comes off your shortlist on this phone.", [
+      Alert.alert(`Remove ${item.name}?`, "It comes off your shortlist.", [
         { style: "cancel", text: "Keep it" },
         { onPress: () => remove(item.id), style: "destructive", text: "Remove" },
       ]);
@@ -85,8 +85,8 @@ export default function SavedHostelsScreen() {
           showBack
           subtitle={
             items.length > 0
-              ? `${items.length} kept on this phone`
-              : "Kept on this phone"
+              ? `${items.length} saved`
+              : "Your shortlist"
           }
           title="Saved hostels"
         />
@@ -103,7 +103,7 @@ export default function SavedHostelsScreen() {
               onPress={() => router.push("/(browse)/search")}
             />
           }
-          description="Tap the heart on any hostel and it lands here. The list stays on this phone — it does not follow your account to another device."
+          description="Tap the heart on any hostel and it lands here."
           title="Nothing shortlisted yet"
         />
       ) : (

@@ -121,7 +121,7 @@ func (p *Platform) list(c *gin.Context) {
 	archived := valid.QueryEnum(q, "archived", &is, "exclude", "only")
 	status := valid.QueryEnum(q, "status", &is, "DRAFT", "PENDING_APPROVAL", "APPROVED", "PUBLISHED", "REJECTED", "SUSPENDED")
 	verification := valid.QueryEnum(q, "verificationStatus", &is, "UNVERIFIED", "PENDING", "VERIFIED", "REJECTED")
-	stage := valid.QueryEnum(q, "stage", &is, "pending", "owner", "approved", "rejected")
+	stage := valid.QueryEnum(q, "stage", &is, "pending", "owner", "approved", "rejected", "live", "suspended")
 	billable := valid.QueryEnum(q, "billable", &is, "true", "false")
 	plan := valid.QueryEnum(q, "plan", &is, "active", "attention", "free", "none", "suspended")
 	search := valid.QueryString(q, "search", 0, 100, &is)

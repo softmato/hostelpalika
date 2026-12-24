@@ -33,6 +33,7 @@ const nativeAgreementTitle = "Native Branding Agreement"
 var (
 	errNativeOwnerSigns = httpx.NewError(403, "AGREEMENT_OWNER_ONLY", "Only the hostel owner can sign the agreement.", nil)
 	errNativeSigned     = httpx.NewError(409, "AGREEMENT_FINAL", "This agreement is already signed.", nil)
+	errNativeChanged    = httpx.NewError(409, "AGREEMENT_CHANGED", "The agreement has changed since you opened it. Reload the page and read it again.", nil)
 	errNativeUnsigned   = httpx.NewError(404, "AGREEMENT_NOT_SIGNED", "This agreement is not signed yet.", nil)
 )
 
@@ -116,7 +117,7 @@ type nativeSigned struct {
 }
 
 type nativeDeal struct {
-	Agreement nativeSigned      `bson:"agreement"`
+	Agreement nativeSigned      `bson:"agreement"` // SignedAt is empty again once a price changed
 	CreatedAt time.Time         `bson:"createdAt"`
 	HostelID  bson.ObjectID     `bson:"hostelId"`
 	Price     plans.NativePrice `bson:"price"`
@@ -150,7 +151,13 @@ func (a *Admin) NativeAgreement(c *gin.Context) {
 			httpx.Fail(c, err)
 			return
 		}
-		httpx.OK(c, gin.H{"agreement": gin.H{"intro": nativeIntro(p), "terms": nativeTerms(d.Price, p.Company.LegalName), "title": nativeAgreementTitle}}, "Agreement")
+		terms := nativeTerms(d.Price, p.Company.LegalName)
+		hash, err := fingerprintOf(nativeIntro(p), p, terms)
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		httpx.OK(c, gin.H{"agreement": gin.H{"hash": hash, "intro": nativeIntro(p), "terms": terms, "title": nativeAgreementTitle}}, "Agreement")
 		return
 	}
 	file, err := a.nativeCopy(c, d)
@@ -219,7 +226,16 @@ func (a *Admin) SignNativeAgreement(c *gin.Context) {
 	}
 	signature := parseSignature(f)
 	name, _ := f.Str("signerName", valid.S{Trim: true, Min: 2, MinMsg: "Type your full name.", Max: 80})
+	read, _ := f.Str("hash", valid.S{Max: 200})
 	if err := f.Err(); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	// The words and prices they read, not the ones of this moment.
+	if now, err := fingerprintOf(nativeIntro(parties), parties, nativeTerms(d.Price, parties.Company.LegalName)); err != nil || now != read {
+		if err == nil {
+			err = errNativeChanged
+		}
 		httpx.Fail(c, err)
 		return
 	}
@@ -285,10 +301,14 @@ func (a *Admin) keepNativeSignature(c *gin.Context, d *nativeDeal, parties agree
 		{Key: "variants", Value: bson.A{}}, {Key: "isDeleted", Value: false}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}}); err != nil {
 		return nil, "", err
 	}
-	// Against the prices the text named: one changed while the owner was reading is a new offer.
+	set := bson.D{{Key: "$set", Value: bson.D{{Key: "agreement", Value: bson.D{{Key: "assetId", Value: asset}, {Key: "refCode", Value: ref}, {Key: "signedAt", Value: now}, {Key: "signerName", Value: name}}}, {Key: "updatedAt", Value: now}}}}
+	if d.Agreement.AssetID != nil {
+		set = append(set, bson.E{Key: "$push", Value: bson.D{{Key: "pastAgreements", Value: bson.D{{Key: "assetId", Value: d.Agreement.AssetID}, {Key: "refCode", Value: d.Agreement.RefCode}}}}})
+	}
+	// Against the prices the text named: one changed in between is a new offer.
 	res, err := a.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "hostelId", Value: d.HostelID}, {Key: "agreement.signedAt", Value: nil}, {Key: "price.annual", Value: d.Price.Annual},
 		{Key: "price.halfYearly", Value: d.Price.HalfYearly}, {Key: "price.monthly", Value: d.Price.Monthly}, {Key: "price.setup", Value: d.Price.Setup}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "agreement", Value: bson.D{{Key: "assetId", Value: asset}, {Key: "refCode", Value: ref}, {Key: "signedAt", Value: now}, {Key: "signerName", Value: name}}}, {Key: "updatedAt", Value: now}}}})
+		set)
 	if err == nil && res.ModifiedCount == 0 {
 		err = errNativeSigned
 	}

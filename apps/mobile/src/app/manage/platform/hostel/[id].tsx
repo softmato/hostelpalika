@@ -16,10 +16,12 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useDates } from "@/hooks/use-dates";
+import { usePlatformOwner } from "@/hooks/use-platform-owner";
 import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
 import { openAssetViewer } from "@/lib/asset-viewer";
 import { openConfirm } from "@/lib/confirm";
+import { eraseHostel } from "@/lib/platform-owner-api";
 import { formatMoney } from "@/lib/format";
 import {
   getPlatformHostel,
@@ -63,6 +65,7 @@ const ACTIONS: Record<HostelAction, { label: string; past: string; reason?: stri
 export default function PlatformHostelScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const dates = useDates();
+  const isOwner = usePlatformOwner();
   const loadDetail = useCallback(() => getPlatformHostel(id), [id]);
   const loadBilling = useCallback(() => getPlatformHostelBilling(id), [id]);
   const detail = useResource(loadDetail, { cacheKey: `platform:hostel:${id}` });
@@ -73,6 +76,8 @@ export default function PlatformHostelScreen() {
   const [asked, setAsked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [recharging, setRecharging] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const [typedName, setTypedName] = useState("");
   const [planId, setPlanId] = useState("");
   const [months, setMonths] = useState<number>(1);
   const plans = useResource(listCatalogPlans, { cacheKey: "platform:plan-catalogue" });
@@ -183,6 +188,21 @@ export default function PlatformHostelScreen() {
     });
   }
 
+  async function erase() {
+    setBusy(true);
+    try {
+      const gone = await eraseHostel(id);
+      setErasing(false);
+      invalidateQuery("platform:hostels");
+      toastSuccess("Hostel erased", `${gone.documentsDeleted} records, ${gone.objectsDeleted} files`);
+      router.back();
+    } catch (error) {
+      toastError("Not erased", readApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const header = <AppBar showBack subtitle={hostel?.location.area} title={hostel?.name ?? "Hostel"} />;
 
   if (detail.loading) {
@@ -205,7 +225,7 @@ export default function PlatformHostelScreen() {
   }
 
   const plan = billing.data?.plan;
-  const actions = hostelActions(hostel).filter((action) => action !== "archive");
+  const actions = hostelActions(hostel).filter((action) => action !== "archive" && (isOwner || action !== "restore"));
   const live = hostel.status === "APPROVED" || hostel.status === "PUBLISHED";
   const chosenPlan = planId || billingPlanId();
   const chosenPrice = (plans.data ?? []).find((item) => item.id === chosenPlan)?.monthly ?? 0;
@@ -377,7 +397,7 @@ export default function PlatformHostelScreen() {
           </View>
         ) : null}
 
-        {!hostel.isArchived ? (
+        {isOwner && !hostel.isArchived ? (
           <View>
             <SectionHeader title="Manage" />
             <Card padding="px-4 py-1">
@@ -409,10 +429,27 @@ export default function PlatformHostelScreen() {
           </View>
         ) : null}
 
+        {isOwner && hostel.isArchived ? <Button icon="trash" label="Erase for good" onPress={() => setErasing(true)} variant="danger" /> : null}
+
         {hostel.status === "PUBLISHED" ? (
           <Button icon="open" label="See the public page" onPress={() => router.push(`/hostel/${hostel.slug}` as never)} variant="ghost" />
         ) : null}
       </View>
+
+      <Sheet
+        footer={<Button disabled={busy || typedName.trim() !== hostel.name.trim()} label="Erase for good" loading={busy} onPress={() => void erase()} variant="danger" />}
+        onClose={() => {
+          setErasing(false);
+          setTypedName("");
+        }}
+        open={erasing}
+        title={`Erase ${hostel.name}?`}
+      >
+        <View className="gap-3">
+          <Text variant="muted">Every resident, bill, photo and paper goes with it. Nothing brings it back.</Text>
+          <Input autoCorrect={false} label={`Type ${hostel.name} to confirm`} onChangeText={setTypedName} value={typedName} />
+        </View>
+      </Sheet>
 
       <Sheet
         footer={

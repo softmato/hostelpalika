@@ -5,16 +5,26 @@ import { usePathname } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import {
-  FONEPAY_BENEFITS,
+  FONEPAY_DYNAMIC_QR_NEEDS,
+  FONEPAY_LINK_WARNING,
   FONEPAY_MERCHANT_DOCUMENTS,
   FONEPAY_PROTECTIONS,
+  FONEPAY_SECRET_MAX,
+  FONEPAY_TYPES,
+  FONEPAY_TYPES_NOTE,
+  fonepayBenefits,
   fonepayKeyFile,
   fonepayProgress,
+  fonepayRemoveWarning,
+  fonepayReplaceWarning,
   fonepayShareWarning,
   type FonepaySource,
   fonepaySourceLine,
+  type FonepayType,
+  fonepayType,
   keyPasteProblem,
   publicKeyPem,
+  secretKeyProblem,
 } from "@hostel/shared/utils/fonepay-setup";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
@@ -47,19 +57,27 @@ import { toast } from "@/stores/toast-store";
  *   a hostel only ever has live details; every save says LIVE.
  * - Nothing stored is ever shown, only replaced. The public key is the one
  *   exception, because it is made to be handed over.
+ * - **A bank gives one of two products** (`FonepayType`). Dynamic QR's secret key
+ *   comes behind a link that opens once, so its form saves the key on its own if
+ *   the login has not come yet, and never opens for somebody who has no PIN.
  */
 
-type Edit = "bank" | "make" | "paste";
+type Edit = "bank" | "make" | "paste" | "secret";
 
 const messageOf = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
 export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refresh: () => Promise<unknown> }) {
-  const { key, live, login, ready } = fonepayProgress(config);
+  const stored = fonepayType(config);
+  /** What the owner is looking at; the stored key decides once it is taking payments. */
+  const [choice, setChoice] = useState<FonepayType | null>(null);
+  const type = (config.payable ? stored : (choice ?? stored)) ?? "CHECKOUT";
+  const dynamic = type === "DYNAMIC_QR";
+  const { key, live, login, ready } = fonepayProgress(config, type);
   const { confirm, confirmDialog } = useConfirm();
   const setupHref = usePathname().replace("payment-gateways", "payment-setup");
   /** Nothing stores this answer: having a key or a login is what proves it later. */
   const [answer, setAnswer] = useState<boolean | null>(null);
-  const hasQr = answer ?? (key || login ? true : null);
+  const hasQr = answer ?? (stored || login ? true : null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [help, setHelp] = useState(false);
   const [picked, setPicked] = useState<FonepaySource | null>(null);
@@ -106,13 +124,14 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
     }, "Online payment is on.");
 
   const replaceKey = async (next: Edit) => {
+    const warning = fonepayReplaceWarning(stored, next === "secret" ? "DYNAMIC_QR" : "CHECKOUT");
+
     if (
-      key &&
+      warning &&
       !(await confirm({
         actionLabel: "Replace key",
-        description:
-          "Only do this if your bank asked for a new key. Online payment stays off until the bank registers the new one.",
-        title: "Replace the key your bank has?",
+        description: warning,
+        title: stored === "DYNAMIC_QR" ? "Delete the secret key?" : "Replace the key your bank has?",
         tone: "destructive",
       }))
     ) {
@@ -121,12 +140,30 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
     setEdit(next);
   };
 
+  /** Everything that could stop the save is found before the owner opens the bank's link. */
+  const enterSecret = async () => {
+    const user = await browserApi<{ user: { hasLockPin?: boolean; viaTemporaryCredential?: boolean } }>("/api/v1/auth/me").then(
+      (me) => me.user,
+      () => null,
+    );
+
+    if (user?.viaTemporaryCredential) {
+      toast.error("Temporary access cannot change where payments go.");
+    } else if (user && !user.hasLockPin) {
+      toast.error("Set your app lock PIN first, in Settings → Security.");
+    } else if (stored === "CHECKOUT") {
+      await replaceKey("secret");
+    } else {
+      setEdit("secret");
+    }
+  };
+
   const remove = async () => {
     if (
       await confirm({
         actionLabel: "Remove Fonepay",
         description:
-          "Deletes the key and the bank login. To use Fonepay again, the bank must register a new key." +
+          fonepayRemoveWarning(stored) +
           (usedBy.length > 0 ? ` Online payment also stops in ${usedBy.join(", ")}.` : ""),
         title: "Remove Fonepay?",
         tone: "destructive",
@@ -137,6 +174,7 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
         "Fonepay removed.",
       );
       setAnswer(null);
+      setChoice(null);
     }
   };
 
@@ -164,13 +202,13 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
         current={from?.id}
         onPick={setPicked}
         sources={sources}
-        title={from || key ? "Use another branch's Fonepay" : "Same bank account as another branch?"}
+        title={from || stored ? "Use another branch's Fonepay" : "Same bank account as another branch?"}
       />
     ) : null;
 
   // Step 2 is done when the bank has answered, not when the key is made: a key
   // sitting here has not been sent to anyone.
-  const done = [hasQr === true, ready, login, live];
+  const done = [hasQr === true, ready, dynamic ? ready : login, live];
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -180,7 +218,12 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <WalletMark name="FONEPAY" size={44} />
-            <h3 className="font-heading text-[17px] font-bold text-foreground">Fonepay</h3>
+            <div>
+              <h3 className="font-heading text-[17px] font-bold text-foreground">Fonepay</h3>
+              {stored ? (
+                <p className="text-[13px] text-muted-foreground">{FONEPAY_TYPES.find((one) => one.type === stored)?.name}</p>
+              ) : null}
+            </div>
           </div>
           {live ? (
             <Chip glyph="checkmark-circle" tone="brand">Taking payments</Chip>
@@ -210,7 +253,7 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
                     : `Online payment is off in ${from.name}, so it is off here too.`}
                 </p>
               </div>
-              {config.merchantCode ? <Chip glyph="pricetag">Terminal {config.merchantCode}</Chip> : null}
+              {config.merchantCode ? <Chip glyph="pricetag">{idName(stored)} {config.merchantCode}</Chip> : null}
             </div>
             {problem ? (
               <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-[13.5px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
@@ -239,7 +282,9 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
             <div className="mt-4">
               <ShareBar label="steps done" total={done.length} value={done.filter(Boolean).length} />
             </div>
-            {key ? null : branches}
+            {stored ? null : branches}
+
+            {live ? null : <TypePicker onPick={setChoice} type={type} />}
 
             <ol className="mt-6">
               <Step current={hasQr !== true} done={done[0]} number={1} title="Business Fonepay QR from your bank">
@@ -279,6 +324,16 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
                 ) : null}
               </Step>
 
+              {dynamic ? (
+                <Step current={hasQr === true && !ready} done={done[1]} number={2} title="Get these from your bank">
+                  <p>There is no key to send: the bank makes it.</p>
+                  <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+                    {FONEPAY_DYNAMIC_QR_NEEDS.map((need) => (
+                      <Item glyph={need.glyph} key={need.title} text={need.text} title={need.title} />
+                    ))}
+                  </ul>
+                </Step>
+              ) : (
               <Step current={hasQr === true && !ready} done={done[1]} number={2} title="Send these three to your bank">
                 <p>Ask for “Checkout by Fonepay”. The bank needs all three together.</p>
                 <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
@@ -333,17 +388,40 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
                   </TextButton>
                 </div>
               </Step>
+              )}
 
+              {dynamic ? (
+                <Step current={hasQr === true && !ready} done={done[2]} number={3} title="Enter them here">
+                  <p>{FONEPAY_LINK_WARNING}</p>
+                  {key ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {config.merchantCode ? <Chip glyph="pricetag">{idName(type)} {config.merchantCode}</Chip> : null}
+                      <Chip glyph="key" tone="brand">Secret key saved</Chip>
+                      <Chip glyph="lock-closed" tone={login ? "brand" : "warn"}>{login ? "Login saved" : "Login missing"}</Chip>
+                    </div>
+                  ) : null}
+                  <Button
+                    className="h-10 rounded-lg px-4"
+                    onClick={() => void enterSecret()}
+                    type="button"
+                    variant={ready ? "outline" : "default"}
+                  >
+                    {key ? "Change bank details" : "Enter bank details"}
+                  </Button>
+                </Step>
+              ) : (
               <Step current={key && !login} done={done[2]} number={3} title="Enter what the bank sends back">
                 <p>When the bank approves, it sends a terminal ID, a username and a password.</p>
-                {config.merchantCode || login ? (
+                {stored !== "DYNAMIC_QR" && (config.merchantCode || login) ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {config.merchantCode ? <Chip glyph="pricetag">Terminal {config.merchantCode}</Chip> : null}
+                    {config.merchantCode ? <Chip glyph="pricetag">{idName(type)} {config.merchantCode}</Chip> : null}
                     <Chip glyph="lock-closed" tone={login ? "brand" : "warn"}>{login ? "Login saved" : "Login missing"}</Chip>
                   </div>
                 ) : null}
                 <Button
                   className="h-10 rounded-lg px-4"
+                  // The bank's login is for its own product: it would sit beside the other's key.
+                  disabled={stored === "DYNAMIC_QR"}
                   onClick={() => setEdit("bank")}
                   type="button"
                   variant={key && !login ? "default" : "outline"}
@@ -351,9 +429,14 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
                   {login ? "Change bank details" : "Enter bank details"}
                 </Button>
               </Step>
+              )}
 
               <Step current={ready && !live} done={done[3]} last number={4} title="Check it and switch it on">
-                <p>We log in to Fonepay with your details to test them. No money moves.</p>
+                <p>
+                  {dynamic
+                    ? "We ask Fonepay for a NPR 1 QR to test your details. Nobody pays it, so no money moves."
+                    : "We log in to Fonepay with your details to test them. No money moves."}
+                </p>
                 {problem ? (
                   <p className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
                     <Glyph className="mt-0.5 size-4 shrink-0" name="warning" />
@@ -391,9 +474,9 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
               </Step>
             </ol>
 
-            {key ? branches : null}
+            {stored ? branches : null}
 
-            {key || config.merchantCode ? (
+            {stored || config.merchantCode ? (
               <div className="mt-2 border-t border-border/70 pt-4">
                 <Button className="text-muted-foreground hover:text-destructive" disabled={busy} onClick={() => void remove()} type="button" variant="ghost">
                   <Glyph className="size-4" name="trash" />
@@ -406,7 +489,7 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
       </section>
 
       <aside className="space-y-4">
-        <Facts facts={FONEPAY_BENEFITS} title="When it is on" />
+        <Facts facts={fonepayBenefits(type)} title="When it is on" />
         <Facts facts={FONEPAY_PROTECTIONS} title="How your bank details are stored" />
 
         <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 text-[13px] leading-5 text-muted-foreground sm:p-5">
@@ -429,7 +512,7 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
             await refresh();
           }}
           source={picked}
-          warning={fonepayShareWarning(picked, !from && (key || Boolean(config.merchantCode)))}
+          warning={fonepayShareWarning(picked, !from && (stored !== null || Boolean(config.merchantCode)))}
         />
       ) : null}
       {edit ? (
@@ -446,6 +529,43 @@ export function FonepaySetup({ config, refresh }: { config: GatewayConfig; refre
         />
       ) : null}
     </div>
+  );
+}
+
+/** What the bank calls the number: a terminal ID for Checkout, a merchant code for Dynamic QR. */
+const idName = (type: FonepayType | null) => (type === "DYNAMIC_QR" ? "Merchant code" : "Terminal");
+
+/** Which of Fonepay's two products the bank gave. Choosing here saves nothing. */
+function TypePicker({ onPick, type }: { onPick: (type: FonepayType) => void; type: FonepayType }) {
+  return (
+    <section className="mt-6 space-y-3">
+      <div>
+        <h4 className="text-[15px] font-semibold text-foreground">Which Fonepay did your bank give you?</h4>
+        <p className="text-[13.5px] text-muted-foreground">{FONEPAY_TYPES_NOTE}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {FONEPAY_TYPES.map((one) => (
+          <button
+            aria-pressed={type === one.type}
+            className={cn(
+              "flex flex-col gap-1.5 rounded-xl border border-border/70 p-4 text-left text-[13.5px] leading-5 text-muted-foreground transition hover:bg-muted/60",
+              type === one.type && "border-primary ring-1 ring-primary",
+            )}
+            key={one.type}
+            onClick={() => onPick(one.type)}
+            type="button"
+          >
+            <span className="flex items-center justify-between gap-2 text-[15px] font-semibold text-foreground">
+              {one.name}
+              {type === one.type ? <Glyph className="size-5 shrink-0 text-primary" name="checkmark-circle" /> : null}
+            </span>
+            <span className={cn("font-semibold", one.type === "CHECKOUT" ? "text-primary" : "text-foreground")}>{one.recommended}</span>
+            <span>{one.why}</span>
+            <span className="font-medium text-foreground">{one.sign}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -545,7 +665,7 @@ function ShareDialog({
   );
 }
 
-function Facts({ facts, title }: { facts: typeof FONEPAY_BENEFITS; title: string }) {
+function Facts({ facts, title }: { facts: typeof FONEPAY_PROTECTIONS; title: string }) {
   return (
     <section className="space-y-4 rounded-2xl border border-border/70 bg-card p-4 sm:p-5">
       <h4 className="text-[15px] font-semibold text-foreground">{title}</h4>
@@ -652,6 +772,11 @@ const EDIT_COPY: Record<Edit, { submit: string; text: string; title: string }> =
     text: "Only if your bank already has a public key from you. Paste the private key that matches it.",
     title: "Use the key you already have",
   },
+  secret: {
+    submit: "Continue",
+    text: FONEPAY_LINK_WARNING,
+    title: "Dynamic QR details",
+  },
 };
 
 /** One change, then the PIN. The form stays mounted behind the PIN so Back loses nothing. */
@@ -668,6 +793,12 @@ function EditDialog({
 }) {
   const copy = EDIT_COPY[edit];
   const loginSaved = Boolean(config.username?.configured && config.password?.configured);
+  const stored = fonepayType(config);
+  /** Details saved for Checkout by Fonepay are no use to Dynamic QR, so all are asked again. */
+  const sameType = stored === null || stored === "DYNAMIC_QR";
+  const secretSaved = stored === "DYNAMIC_QR";
+  const secretLoginHint =
+    loginSaved && sameType ? "Leave blank to keep the saved one." : loginSaved ? undefined : "Not sent yet? Leave it blank and add it later.";
   const [pending, setPending] = useState<Record<string, unknown> | null>(null);
   const [pin, setPin] = useState("");
   const [saving, setSaving] = useState(false);
@@ -691,6 +822,14 @@ function EditDialog({
       return;
     }
 
+    const secretKey = value("secretKey");
+    const wrong = secretKey ? secretKeyProblem(secretKey) : null;
+
+    if (wrong) {
+      setError(wrong);
+      return;
+    }
+
     // A blank field keeps what is stored, so it is left out rather than sent empty.
     const username = value("username");
     const password = String(form.get("password") ?? "");
@@ -698,6 +837,7 @@ function EditDialog({
       merchantCode: value("merchantCode"),
       ...(username ? { username } : {}),
       ...(password ? { password } : {}),
+      ...(secretKey ? { secretKey } : {}),
     });
   };
 
@@ -707,7 +847,7 @@ function EditDialog({
 
     try {
       await onSave({ ...pending, pin: entered });
-      toast.success(edit === "bank" ? "Bank details saved." : "Key saved. Download the public key for your bank.");
+      toast.success(edit === "bank" || edit === "secret" ? "Bank details saved." : "Key saved. Download the public key for your bank.");
       onClose();
     } catch (failure) {
       setError(messageOf(failure, "Could not save. Try again."));
@@ -755,6 +895,23 @@ function EditDialog({
               </Field>
               <Field hint={loginSaved ? "Leave blank to keep the saved one." : undefined} label="Password">
                 <Input autoComplete="new-password" maxLength={256} name="password" placeholder={loginSaved ? "Saved" : ""} required={!loginSaved} type="password" />
+              </Field>
+            </div>
+          ) : null}
+
+          {edit === "secret" ? (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field className="sm:col-span-2" hint="Usually the merchant ID. If Fonepay refuses it, try the terminal ID." label="Merchant code">
+                <Input autoComplete="off" defaultValue={sameType ? (config.merchantCode ?? "") : ""} maxLength={64} name="merchantCode" required spellCheck={false} />
+              </Field>
+              <Field className="sm:col-span-2" hint={secretSaved ? "Leave blank to keep the saved one." : "The key itself, not the link."} label="Secret key">
+                <Input autoComplete="off" className="font-mono" maxLength={FONEPAY_SECRET_MAX} name="secretKey" placeholder={secretSaved ? "Saved" : ""} required={!secretSaved} spellCheck={false} />
+              </Field>
+              <Field hint={secretLoginHint} label="Username">
+                <Input autoComplete="off" maxLength={128} name="username" placeholder={loginSaved && sameType ? "Saved" : ""} required={loginSaved && !sameType} spellCheck={false} />
+              </Field>
+              <Field hint={secretLoginHint} label="Password">
+                <Input autoComplete="new-password" maxLength={256} name="password" placeholder={loginSaved && sameType ? "Saved" : ""} required={loginSaved && !sameType} type="password" />
               </Field>
             </div>
           ) : null}

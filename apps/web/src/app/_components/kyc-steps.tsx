@@ -1052,8 +1052,8 @@ export function AgreementText({ english, words }: { english: boolean; words: Agr
   );
 }
 
-/** Name, drawn signature and the tick, sent to the agreement's own address. */
-export function SignAgreement({ endpoint, onSigned }: { endpoint: string; onSigned: () => Promise<void> | void }) {
+/** Name, drawn signature and the tick, sent to the agreement's own address. `hash`: the words that were read. */
+export function SignAgreement({ endpoint, hash, onSigned }: { endpoint: string; hash?: string; onSigned: () => Promise<void> | void }) {
   const [name, setName] = useState("");
   const [signature, setSignature] = useState("");
   const [agree, setAgree] = useState(false);
@@ -1064,7 +1064,7 @@ export function SignAgreement({ endpoint, onSigned }: { endpoint: string; onSign
       disabled={name.trim().length < 2 || !isSignatureComplete(signature) || !agree}
       label={t("Sign the agreement")}
       onSave={async () => {
-        await browserApi(endpoint, { body: JSON.stringify({ agree, signature, signerName: name.trim() }), method: "POST" });
+        await browserApi(endpoint, { body: JSON.stringify({ agree, hash, signature, signerName: name.trim() }), method: "POST" });
         await onSigned();
       }}
     >

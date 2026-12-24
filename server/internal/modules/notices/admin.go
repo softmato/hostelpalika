@@ -151,7 +151,10 @@ func parseNotice(body any, update bool) (createIn, map[string]bool, error) {
 	if t, ok := opsscope.OptDate(f, "publishedAt"); ok {
 		in.PublishedAt, set["publishedAt"] = t, true
 	}
-	if t, ok := opsscope.OptDate(f, "expiresAt"); ok {
+	// null on an update takes the end date off: the notice never expires.
+	if v, present := f.M["expiresAt"]; update && present && v == nil {
+		set["expiresAt"] = true
+	} else if t, ok := opsscope.OptDate(f, "expiresAt"); ok {
 		in.ExpiresAt, set["expiresAt"] = t, true
 	}
 	return in, set, f.Err()
@@ -362,13 +365,17 @@ func (a *Admin) update(c *gin.Context) {
 	if set["publishedAt"] {
 		fields = append(fields, bson.E{Key: "publishedAt", Value: *in.PublishedAt})
 	}
-	if set["expiresAt"] {
+	update := bson.D{}
+	if set["expiresAt"] && in.ExpiresAt == nil {
+		update = append(update, bson.E{Key: "$unset", Value: bson.D{{Key: "expiresAt", Value: ""}}})
+	} else if set["expiresAt"] {
 		fields = append(fields, bson.E{Key: "expiresAt", Value: *in.ExpiresAt})
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	fields = append(fields, bson.E{Key: "updatedBy", Value: uid}, bson.E{Key: "updatedAt", Value: now})
+	update = append(update, bson.E{Key: "$set", Value: fields})
 	var row Row
-	err = coll.FindOneAndUpdate(c, bson.D{{Key: "_id", Value: existing.ID}}, bson.D{{Key: "$set", Value: fields}}, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&row)
+	err = coll.FindOneAndUpdate(c, bson.D{{Key: "_id", Value: existing.ID}}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&row)
 	if err == mongo.ErrNoDocuments {
 		httpx.Fail(c, notFound())
 		return

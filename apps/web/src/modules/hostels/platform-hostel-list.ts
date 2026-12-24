@@ -11,7 +11,9 @@ import { HostelModel } from "@hostel/db/models/Hostel";
  *
  * - `stage` is `hostel-approval-rules.ts`: pending = awaiting our decision, owner
  *   = still with the owner (KYC unsent or sent back, an older draft never
- *   submitted or asked for more), approved (published too), rejected.
+ *   submitted or asked for more), approved (published too), rejected. Support
+ *   adds live = approved or published and not suspended, and suspended = by
+ *   status or by a plan suspension that has started, its grace days included.
  * - `billable` is Subscriptions: approved, published or suspended main hostels.
  * - `plan` is a Subscriptions tab, from the hostel's plan as it stands
  *   (`standingOf` on that page); read only with `billable`.
@@ -70,6 +72,26 @@ function stageExpr(): Expr {
     },
   };
 }
+
+/** `hostel-suspension.ts` stage(now) is set: started, with a grace end. */
+const suspendedExpr = (now: Date): Expr => ({
+  $and: [
+    isDate("$suspension.startedAt"),
+    isDate("$suspension.graceEndsAt"),
+    { $lte: ["$suspension.startedAt", now] },
+  ],
+});
+
+/** live / suspended, read after $_stage. */
+const accessExpr = (now: Date): Expr => ({
+  $switch: {
+    branches: [
+      when({ $or: [eq("$status", "SUSPENDED"), suspendedExpr(now)] }, "suspended"),
+      when(eq("$_stage", "approved"), "live"),
+    ],
+    default: "other",
+  },
+});
 
 /**
  * standingOf folded into the Subscriptions tabs: active (ACTIVE, LIFETIME),
@@ -153,12 +175,14 @@ function pipeline(f: PlatformHostelListFilter): PipelineStage[] {
       },
     },
     { $addFields: { _stage: stageExpr() } },
+    { $addFields: { _access: accessExpr(f.now) } },
   ];
   const narrow: Record<string, unknown> = {};
-  if (f.stage) narrow._stage = f.stage;
+  if (f.stage) narrow[f.stage === "live" || f.stage === "suspended" ? "_access" : "_stage"] = f.stage;
   if (f.city) narrow["location.city"] = f.city;
   const searchIn = ["name", "slug", "location.area", "location.city"];
   const facets: Record<string, PipelineStage.FacetPipelineStage[]> = {
+    access: [{ $group: { _id: "$_access", n: { $sum: 1 } } }],
     cities: [{ $group: { _id: "$location.city" } }],
     stages: [{ $group: { _id: "$_stage", n: { $sum: 1 } } }],
   };
@@ -185,13 +209,7 @@ function pipeline(f: PlatformHostelListFilter): PipelineStage[] {
               notWithin("$_plan.freeUntil"),
             ],
           },
-          _suspended: {
-            $and: [
-              isDate("$suspension.startedAt"),
-              isDate("$suspension.graceEndsAt"),
-              { $lte: ["$suspension.startedAt", f.now] },
-            ],
-          },
+          _suspended: suspendedExpr(f.now),
           _tab: planTabExpr(f.now),
         },
       },
@@ -232,6 +250,7 @@ function pipeline(f: PlatformHostelListFilter): PipelineStage[] {
 }
 
 type Facets = {
+  access: Array<{ _id: string; n: number }>;
   cities: Array<{ _id: string | null }>;
   plans?: Array<Record<string, number>>;
   rows: Array<{ _id: Types.ObjectId }>;
@@ -258,6 +277,7 @@ async function liveBranches(mains: Types.ObjectId[]) {
 export async function runPlatformHostelList(f: PlatformHostelListFilter) {
   const [out] = await HostelModel.aggregate<Facets>(pipeline(f));
   const stageCount = new Map((out?.stages ?? []).map((row) => [row._id, row.n]));
+  const accessCount = new Map((out?.access ?? []).map((row) => [row._id, row.n]));
   const ids = (out?.rows ?? []).map((row) => row._id);
   const all = [...stageCount.values()].reduce((sum, n) => sum + n, 0);
   const plans = out?.plans?.[0];
@@ -270,9 +290,11 @@ export async function runPlatformHostelList(f: PlatformHostelListFilter) {
     counts: {
       all,
       approved: stageCount.get("approved") ?? 0,
+      live: accessCount.get("live") ?? 0,
       owner: stageCount.get("owner") ?? 0,
       pending: stageCount.get("pending") ?? 0,
       rejected: stageCount.get("rejected") ?? 0,
+      suspended: accessCount.get("suspended") ?? 0,
     },
     ids,
     plans: f.billable

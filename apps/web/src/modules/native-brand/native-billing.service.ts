@@ -5,6 +5,7 @@ import type { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/db";
 import { billingHostelId } from "@/modules/billing/billing-hostel";
 import { voidUnpaidInvoice } from "@/modules/billing/cancel-invoice.service";
+import { receiptFilter } from "@/modules/billing/documents/deliver";
 import {
   allocateNumber,
   ensureInvoiceRaised,
@@ -66,11 +67,26 @@ function openPeriodBill(main: Types.ObjectId) {
 }
 
 /** Native Branding is the owner's business: nobody else may see it or pay it. */
-export async function assertNativeOwner(hostelId: string, userId: string) {
-  const main = await billingHostelId(hostelId);
-  const owned = await HostelModel.exists({ _id: main, ownerId: userId });
+export async function isNativeOwner(hostelId: string, userId: string) {
+  return Boolean(await HostelModel.exists({ _id: await billingHostelId(hostelId), ownerId: userId }));
+}
 
-  if (!owned) throw new SubscriptionError("Only the hostel's owner can open Native Branding.", "OWNER_ONLY", 403);
+export async function assertNativeOwner(hostelId: string, userId: string) {
+  if (!(await isNativeOwner(hostelId, userId))) throw new SubscriptionError("Only the hostel's owner can open Native Branding.", "OWNER_ONLY", 403);
+}
+
+/** A bill or receipt of Native Branding, asked for by staff who are not the owner. */
+export async function isNotTheirs(kind: "invoice" | "receipt", number: string, hostelIds: string[], userId: string) {
+  await connectToDatabase();
+  const paid = kind === "receipt" ? await SubscriptionPaymentModel.findOne(receiptFilter(number, hostelIds)).select("invoiceId").lean<{ invoiceId: Types.ObjectId } | null>() : null;
+  if (kind === "receipt" && !paid) return false;
+  const bill = await SubscriptionInvoiceModel.findOne({
+    ...(paid ? { _id: paid.invoiceId } : { invoiceNumber: number }),
+    hostelId: { $in: hostelIds },
+    kind: { $in: NATIVE_BILL_KINDS },
+  }).select("hostelId").lean<{ hostelId: Types.ObjectId } | null>();
+
+  return bill !== null && !(await isNativeOwner(String(bill.hostelId), userId));
 }
 
 /**

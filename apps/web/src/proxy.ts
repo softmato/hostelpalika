@@ -69,12 +69,16 @@ function redirectHome(request: NextRequest) {
   return NextResponse.redirect(homeUrl);
 }
 
-/** The hostel workspace this navigation was made from, on this site only. */
+/**
+ * The hostel workspace this navigation was made from, on this site only. The
+ * site is the `Host` the browser asked for: in a container `nextUrl.host` is the
+ * address Next listens on (`0.0.0.0:3000`), so no link ever matched it.
+ */
 function workspaceOfReferer(request: NextRequest) {
   try {
     const from = new URL(request.headers.get("referer") ?? "");
 
-    return from.host === request.nextUrl.host && isHostelWorkspacePath(from.pathname)
+    return from.host === (request.headers.get("host") ?? request.nextUrl.host) && isHostelWorkspacePath(from.pathname)
       ? from.pathname.split("/")[1]
       : null;
   } catch {
@@ -117,6 +121,10 @@ const CLIENT_FILES: Record<string, string> = {
   "/pwa-icon-512.png": "/client/brand-icon/512",
   "/pwa-icon-maskable-512.png": "/client/brand-icon/512-maskable",
 };
+
+/** A file of ours that their pages may draw. Not every address with a dot: `/ref/a.b` is a page. */
+const PUBLIC_FILE =
+  /^\/(?:(?:\.well-known|brand|creators|guide|home|lottie|mockups|payment-logos|share-guide|sounds)\/)?[^/]+\.[a-z0-9]+$|^\/(?:_next|uploads)\/.+\.[a-z0-9]+$/i;
 
 function clientFile({ method, nextUrl: { pathname } }: NextRequest) {
   // Any screen of the phone web app is its one page. A receipt shared to it is a POST, and not for here.
@@ -186,7 +194,7 @@ async function onClientAddress(request: NextRequest, host: string) {
     response = new NextResponse("User-agent: *\nDisallow:\n", { headers: { "content-type": "text/plain" } });
   } else if (pathname === "/sitemap.xml" || pathname.startsWith("/llms") || pathname === "/.well-known/apple-app-site-association") {
     response = new NextResponse(null, { status: 404 });
-  } else if (pathname.startsWith("/api/") || isClientPage(pathname) || /\.[a-z0-9]+$/i.test(pathname)) {
+  } else if (pathname.startsWith("/api/") || isClientPage(pathname) || PUBLIC_FILE.test(pathname)) {
     response = await onOurAddress(request);
   } else {
     const login = request.nextUrl.clone();

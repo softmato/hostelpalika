@@ -20,8 +20,8 @@ import { toastError, toastSuccess } from "@/lib/toast";
 /**
  * Website Config › Feature Flags and Announcements — the two switches the
  * owner flips from a phone. Flags save on the tap (the whole section, as the
- * server replaces it); the announcement bar saves with its button. Longer copy
- * sections (SEO, legal, page content) stay on the web, where there is a keyboard.
+ * server replaces it); the announcement bar saves with its button. Every other
+ * section is in `config/`.
  */
 
 const FLAGS: { hint: string; key: keyof FeatureFlags; label: string }[] = [
@@ -74,7 +74,7 @@ export default function SiteConfigScreen() {
   const edit = (patch: Partial<Announcement>) => setDraft({ ...announcement, ...patch });
 
   return (
-    <Screen header={<AppBar showBack title="Website config" />} onRefresh={config.refresh} refreshing={config.refreshing} scroll>
+    <Screen header={<AppBar showBack title="Features & announcement" />} onRefresh={config.refresh} refreshing={config.refreshing} scroll>
       {config.loading ? (
         <View className="gap-4">
           <SkeletonCard rows={5} />

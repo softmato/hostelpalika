@@ -131,7 +131,7 @@ function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: str
 function Agreement({ onSigned, signed }: { onSigned: () => void; signed: Brand["agreement"] }) {
   const endpoint = `${OWNER_NATIVE}/agreement`;
   const nepali = useGuideLang() === "ne";
-  const text = usePortalResource<{ agreement: { intro: string; terms: { heading: string; points: string[] }[]; title: string } }>(signed ? null : endpoint);
+  const text = usePortalResource<{ agreement: { hash: string; intro: string; terms: { heading: string; points: string[] }[]; title: string } }>(signed ? null : endpoint);
   const words = text.data?.agreement;
 
   if (signed) {
@@ -168,7 +168,7 @@ function Agreement({ onSigned, signed }: { onSigned: () => void; signed: Brand["
             english={!nepali}
             words={nepali ? { intro: NATIVE_AGREEMENT_INTRO_NE, terms: nativeAgreementInNepali(words.terms), title: words.title } : words}
           />
-          <SignAgreement endpoint={endpoint} onSigned={onSigned} />
+          <SignAgreement endpoint={endpoint} hash={words.hash} onSigned={onSigned} />
         </div>
       ) : (
         <div className="h-40 animate-pulse rounded-2xl bg-muted" />

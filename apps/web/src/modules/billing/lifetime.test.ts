@@ -73,6 +73,7 @@ vi.mock("@hostel/db/models/HostelSubscription", () => ({
 vi.mock("@hostel/db/models/SubscriptionInvoice", () => ({
   SubscriptionInvoiceModel: {
     create: mocks.invoiceCreate,
+    distinct: async () => [],
     exists: mocks.invoiceExists,
     findById: mocks.invoiceFindById,
     findOne: mocks.invoiceFindOne,

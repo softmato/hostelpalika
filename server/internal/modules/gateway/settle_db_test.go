@@ -12,6 +12,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/contract/fixture"
+	"github.com/softmato/hostelpalika/server/internal/modules/finance"
 	"github.com/softmato/hostelpalika/server/internal/modules/ledger"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
@@ -24,10 +25,22 @@ import (
 type scriptedFonepay struct {
 	made int
 	paid map[string]int64
+	held map[string]bool // numbers Fonepay already has
+	drop bool            // makes the QR, then the answer never reaches us
 }
 
 func (f *scriptedFonepay) Name() string { return "FONEPAY" }
 func (f *scriptedFonepay) CreateIntent(_ context.Context, r IntentRequest) (Intent, error) {
+	if f.held[r.Reference] {
+		return Intent{}, numberTaken{finance.Err("GATEWAY_VERIFICATION_FAILED", "taken")}
+	}
+	if f.held == nil {
+		f.held = map[string]bool{}
+	}
+	f.held[r.Reference] = true
+	if f.drop {
+		return Intent{}, unreachable("Fonepay")
+	}
 	f.made++
 	return Intent{Handoff: ordered.Map{{Key: "kind", Value: "QR"}, {Key: "payload", Value: "QR-" + r.Reference}}, ProviderRef: &r.Reference,
 		QR: ordered.Map{{Key: "banks", Value: []ordered.Map{}}, {Key: "payload", Value: "QR-" + r.Reference}}}, nil
@@ -116,6 +129,15 @@ func TestOnlinePaymentFromQRToReceipt(t *testing.T) {
 		return out
 	}
 
+	// Two QRs Fonepay made and we never heard about: their numbers are spent, and
+	// the bill must still be payable.
+	fonepay.drop = true
+	for range 2 {
+		if _, err := s.CreateIntent(ctx, p, invoice.Hex(), "FONEPAY", 5000); err == nil {
+			t.Fatal("a lost answer passed for a QR")
+		}
+	}
+	fonepay.drop = false
 	if _, err := s.CreateIntent(ctx, p, invoice.Hex(), "FONEPAY", 12001); err == nil || !strings.Contains(err.Error(), "12,000") {
 		t.Fatal("more than is due was accepted:", err)
 	}

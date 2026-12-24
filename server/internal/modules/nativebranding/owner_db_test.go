@@ -156,8 +156,16 @@ func TestNativeOwnerDesk(t *testing.T) {
 		t.Fatalf("the text to sign: %s", text)
 	}
 	call("GET", mine+"/agreement?format=pdf", asOwner, "", http.StatusNotFound)
-	sign := `{"agree":true,"signerName":"Sita Owner","signature":"M0 0L100 100L200 50L300 150L400 20L500 180L550 90L600 200"}`
+	read := func() string {
+		return call("GET", mine+"/agreement", asOwner, "", 200)["agreement"].(map[string]any)["hash"].(string)
+	}
+	hash := read()
+	sign := `{"agree":true,"hash":"` + hash + `","signerName":"Sita Owner","signature":"M0 0L100 100L200 50L300 150L400 20L500 180L550 90L600 200"}`
 	call("POST", mine+"/agreement", asOwner, strings.Replace(sign, "true", "false", 1), http.StatusUnprocessableEntity)
+	// Other prices while the owner was reading: they did not agree to those.
+	call("PATCH", one, asSuper, `{"price":{"monthly":9500}}`, 200)
+	call("POST", mine+"/agreement", asOwner, sign, http.StatusConflict)
+	call("PATCH", one, asSuper, `{"price":{"monthly":9000}}`, 200)
 	call("POST", mine+"/agreement", asOwner, sign, 200)
 	call("POST", mine+"/agreement", asOwner, sign, http.StatusConflict)
 	pdf := raw("GET", mine+"/agreement?format=pdf", asOwner, "", 200)
@@ -171,6 +179,16 @@ func TestNativeOwnerDesk(t *testing.T) {
 	}
 	if signed := brand(call("GET", mine, asOwner, "", 200))["agreement"].(map[string]any); signed["signerName"] != "Sita Owner" || !strings.HasPrefix(signed["refCode"].(string), "SMT/NB/") {
 		t.Fatalf("signed: %v", signed)
+	}
+
+	// A new price asks for a new signature, and the copy signed before is kept.
+	call("PATCH", one, asSuper, `{"price":{"monthly":9500}}`, 200)
+	if b := brand(call("GET", one, asSuper, "", 200)); b["agreement"] != nil || b["oldCopy"] == nil || !bytes.Equal(pdf, raw("GET", one+"/agreement?format=pdf", asSuper, "", 200)) {
+		t.Fatalf("after a new price: %v, %v", b["agreement"], b["oldCopy"])
+	}
+	call("POST", mine+"/agreement", asOwner, strings.Replace(sign, hash, read(), 1), 200)
+	if n, err := db.Collection("nativebrands").CountDocuments(ctx, bson.M{"hostelId": main, "pastAgreements.0.refCode": bson.M{"$type": "string"}}); err != nil || n != 1 {
+		t.Fatalf("the first signed copy is not kept: %d %v", n, err)
 	}
 
 	// The steps: the server sees most of them, and only two are ticked by hand.
@@ -214,7 +232,7 @@ func TestNativeOwnerDesk(t *testing.T) {
 	// A bill is on the owner's page with what is left of it.
 	call("POST", one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)
 	bills := brand(call("GET", mine, asOwner, "", 200))["bills"].([]any)
-	if len(bills) != 1 || bills[0].(map[string]any)["amountDue"] != 9000.0 || bills[0].(map[string]any)["kind"] != "NATIVE" {
+	if len(bills) != 1 || bills[0].(map[string]any)["amountDue"] != 9500.0 || bills[0].(map[string]any)["kind"] != "NATIVE" {
 		t.Fatalf("bills: %v", bills)
 	}
 }

@@ -121,6 +121,7 @@ export type Notice = {
   id: string;
   isUrgent: boolean;
   publishedAt?: string;
+  targetAudience?: string;
   title: string;
 };
 

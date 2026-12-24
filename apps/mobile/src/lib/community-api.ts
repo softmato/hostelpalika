@@ -241,3 +241,24 @@ export async function reportPost(postId: string, reason: string) {
 export function communityMediaUrl(assetId: string, variant = "ORIGINAL") {
   return `${API_BASE_URL}/api/v1/files/${assetId}/url?variant=${variant}`;
 }
+
+export type CommunitySponsor = {
+  accentColor: string;
+  ctaLabel: string;
+  highlight: string;
+  id: string;
+  imageAssetId: string;
+  imageUrl: string;
+  linkUrl: string;
+  name: string;
+  subtitle: string;
+};
+
+export async function getCommunitySponsors() {
+  return unwrap(await api.get<ApiEnvelope<{ sponsors: CommunitySponsor[] }>>("/community/sidebar")).sponsors;
+}
+
+/** Fire and forget: opening the link never waits on our count. */
+export function countSponsorClick(id: string) {
+  void api.post(`/community/sponsors/${encodeURIComponent(id)}/click`).catch(() => undefined);
+}

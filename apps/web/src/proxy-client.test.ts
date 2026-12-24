@@ -96,6 +96,17 @@ describe("a client's own address", () => {
     ]);
   });
 
+  it("has every file of ours that a page may draw, and no page with a dot in its address", async () => {
+    const files = readdirSync(path.join(process.cwd(), "public"), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.relative(path.join(process.cwd(), "public"), path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+      .filter((file) => file !== "app/index.html" && !file.includes("apple-app-site") && /\.[a-z0-9]+$/i.test(file));
+
+    expect(files.length).toBeGreaterThan(50);
+    for (const file of files) expect(sentTo(await open(`/${file}`)), file).toBeNull();
+    for (const page of ["/ref/a.b", "/hostels/a.b", "/c/a.b", "/community/posts/a.b"]) expect(sentTo(await open(page)), page).toBe("/login");
+  });
+
   it("draws each of those screens from a page of its own", () => {
     for (const address of new Set(routes())) {
       if (!isClientScreen(address)) continue;

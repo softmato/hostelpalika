@@ -97,7 +97,7 @@ export default function NativeClientScreen() {
   function goLive() {
     openConfirm({
       confirmLabel: "Go live",
-      message: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody.",
+      message: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
       onConfirm: () => run("Live", () => nativeGoLive(hostelId, paid ? undefined : "monthly")),
       title: `Put ${data!.brand.name || data!.hostel.name} live?`,
     });

@@ -48,11 +48,10 @@ describe("resolveHome", () => {
     expect(resolveHome({ role: ROLE.HOSTEL_ADMIN })).toBe("/(admin)");
   });
 
-  it("gives the superadmin the platform shell and a moderator the browsing app", () => {
-    // Owner, 2026-11-03: superadmin screens in the app. Moderators have no
-    // native screen yet, so they browse.
+  it("gives the superadmin and a moderator the platform shell", () => {
     expect(resolveHome({ role: ROLE.SUPERADMIN })).toBe("/(platform)");
-    expect(resolveHome({ role: ROLE.PLATFORM_MODERATOR })).toBe("/(browse)");
+    expect(resolveHome({ role: ROLE.PLATFORM_MODERATOR })).toBe("/(platform)");
+    expect(resolveHome({ role: ROLE.PLATFORM_AGENT })).toBe("/(team)");
   });
 
   it("separates an approved service provider from an ordinary public account", () => {

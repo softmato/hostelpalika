@@ -14,6 +14,7 @@ import { SkeletonRows } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
+import { loadNothing, usePlatformOwner } from "@/hooks/use-platform-owner";
 import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
 import { openAssetViewer } from "@/lib/asset-viewer";
@@ -41,11 +42,12 @@ import { toastError, toastSuccess } from "@/lib/toast";
  */
 
 export default function PlatformMoneyScreen() {
+  const owner = usePlatformOwner();
   const ledger = useResource(getPlanLedger, { cacheKey: "platform:plan-ledger" });
   const claims = useResource(listPlanClaims, { cacheKey: "platform:plan-claims" });
   const cash = useResource(listFieldCash, { cacheKey: "platform:field-cash" });
-  const bookingPayments = useResource(listBookingPayments, { cacheKey: "platform:bookings:payments" });
-  const transfers = useResource(listBookingTransfers, { cacheKey: "platform:bookings:transfers" });
+  const bookingPayments = useResource(owner ? listBookingPayments : loadNothing, { cacheKey: "platform:bookings:payments" });
+  const transfers = useResource(owner ? listBookingTransfers : loadNothing, { cacheKey: "platform:bookings:transfers" });
   const totals = ledger.data?.totals;
   const bookingWork = (bookingPayments.data?.length ?? 0) + (transfers.data?.length ?? 0);
 
@@ -121,6 +123,7 @@ export default function PlatformMoneyScreen() {
               tone={bookingWork ? "warning" : "brand"}
             />
             <TintRow icon="card" onPress={() => router.push("/manage/platform/hostel-plans")} subtitle="Who is paid, due, expired; recharge" title="Hostel plans" />
+            <TintRow icon="wallet" onPress={() => router.push("/manage/platform/payments" as never)} subtitle="What residents are billed and paid" title="Hostel payments" />
             <TintRow icon="receipt" onPress={() => router.push("/manage/platform/plan-billing")} subtitle="Every plan invoice and payment" title="Plan billing" />
             <TintRow icon="cart" onPress={() => router.push("/manage/platform/store-orders")} subtitle="Confirm, pack, ship, deliver" title="Store orders" />
             <TintRow icon="briefcase" onPress={() => router.push("/manage/platform/team")} subtitle="Agents, cash held, what is owed" title="Field team" />

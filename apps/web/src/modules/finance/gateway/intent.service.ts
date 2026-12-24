@@ -9,11 +9,12 @@ import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { notifyClaimReviewed, notifyOnlinePayment } from "@/modules/finance/finance-notify";
 import { getGatewayCredentials } from "@/modules/finance/gateway/secret-store";
 import { getProvider } from "@/modules/finance/gateway/registry";
-import type {
-  CheckoutQr,
-  GatewayProviderName,
-  IntentHandoff,
-  VerificationResult,
+import {
+  type CheckoutQr,
+  type GatewayProviderName,
+  type IntentHandoff,
+  ProviderNumberTakenError,
+  type VerificationResult,
 } from "@/modules/finance/gateway/provider.types";
 import { appendEvent, settleEvent } from "@/modules/finance/payment-event.service";
 import { findCurrentResident } from "@/modules/residents/resident-access";
@@ -47,6 +48,9 @@ const DEFAULT_INTENT_TTL_MS = 15 * 60 * 1000;
 
 /** An open QR with less than this left is not handed out again. */
 const REUSE_MIN_LEFT_MS = 5 * 60 * 1000;
+
+/** How many numbers a provider already holds are stepped over in one checkout. */
+const NUMBER_RETRIES = 3;
 
 export type PaymentIntentView = {
   amount: number;
@@ -229,27 +233,46 @@ export async function createPaymentIntent(
     };
   }
 
-  const attempt =
+  const base = siteUrl();
+  // Back to the page they paid from; the provider reports to our own address.
+  const back = await originHere(base);
+  const { referenceCode } = invoice;
+  const ask = (attempt: number) => {
+    const reference = `${referenceCode}-${attempt}`;
+
+    return adapter.createIntent({
+      amount,
+      attempt,
+      callbackUrl: `${base}/api/v1/webhooks/${provider.toLowerCase()}`,
+      credentials,
+      failureUrl: `${back}/resident/payments/checkout/${reference}?outcome=failed`,
+      invoiceId: invoice._id.toString(),
+      reference,
+      referenceCode,
+      returnUrl: `${back}/resident/payments/checkout/${reference}`,
+    });
+  };
+
+  let attempt =
     (await PaymentIntentModel.countDocuments({
       invoiceId: invoice._id,
       provider,
     })) + 1;
-  const reference = `${invoice.referenceCode}-${attempt}`;
-  const base = siteUrl();
-  // Back to the page they paid from; the provider reports to our own address.
-  const back = await originHere(base);
+  let intent: Awaited<ReturnType<typeof ask>> | null = null;
 
-  const intent = await adapter.createIntent({
-    amount,
-    attempt,
-    callbackUrl: `${base}/api/v1/webhooks/${provider.toLowerCase()}`,
-    credentials,
-    failureUrl: `${back}/resident/payments/checkout/${reference}?outcome=failed`,
-    invoiceId: invoice._id.toString(),
-    reference,
-    referenceCode: invoice.referenceCode,
-    returnUrl: `${back}/resident/payments/checkout/${reference}`,
-  });
+  for (let left = NUMBER_RETRIES; !intent; left -= 1) {
+    try {
+      intent = await ask(attempt);
+    } catch (error) {
+      if (!(error instanceof ProviderNumberTakenError) || left === 0) {
+        throw error;
+      }
+
+      attempt += 1;
+    }
+  }
+
+  const reference = `${referenceCode}-${attempt}`;
 
   const expiresAt = intent.expiresAt ?? new Date(Date.now() + DEFAULT_INTENT_TTL_MS);
 

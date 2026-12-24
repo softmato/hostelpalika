@@ -10,6 +10,7 @@ import { Screen } from "@/components/ui/screen";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { type GlyphName } from "@hostel/constants/glyphs";
 import { useAppSelector } from "@/hooks/redux";
+import { loadNothing, usePlatformOwner } from "@/hooks/use-platform-owner";
 import { useResource } from "@/hooks/use-resource";
 import { getActiveUsers } from "@/lib/platform-api";
 import {
@@ -58,24 +59,27 @@ const TILES: Omit<ActionTile, "onPress">[] = [
 ];
 
 const tiles: ActionTile[] = TILES.map((tile) => ({ ...tile, onPress: () => router.push(tile.key as never) }));
+const OWNER_TILES = new Set(["/manage/platform/bookings", "/manage/platform/team", "/manage/platform/push", "/manage/system/analytics"]);
+const moderatorTiles = tiles.filter((tile) => !OWNER_TILES.has(tile.key));
 
 type Queue = { count: number; href: string; icon: GlyphName; subtitle: string; title: string; tone: Tint };
 
 export default function PlatformHomeScreen() {
   const account = useAppSelector((state) => state.auth.account);
+  const owner = usePlatformOwner();
   const dashboard = useResource(getPlatformDashboard, { cacheKey: "platform:dashboard" });
-  const active = useResource(getActiveUsers, { cacheKey: "platform:active-users:today" });
+  const active = useResource(owner ? getActiveUsers : loadNothing, { cacheKey: "platform:active-users:today" });
   const claims = useResource(listPlanClaims, { cacheKey: "platform:plan-claims" });
   const cash = useResource(listFieldCash, { cacheKey: "platform:field-cash" });
-  const orders = useResource(openOrders, { cacheKey: "platform:store-orders:open" });
-  const bookingPayments = useResource(listBookingPayments, { cacheKey: "platform:bookings:payments" });
-  const transfers = useResource(listBookingTransfers, { cacheKey: "platform:bookings:transfers" });
-  const deletions = useResource(pendingDeletions, { cacheKey: "platform:account-deletions:PENDING" });
-  const leaves = useResource(pendingLeaves, { cacheKey: "platform:hostel-leaves:PENDING" });
+  const orders = useResource(owner ? openOrders : loadNothing, { cacheKey: "platform:store-orders:open" });
+  const bookingPayments = useResource(owner ? listBookingPayments : loadNothing, { cacheKey: "platform:bookings:payments" });
+  const transfers = useResource(owner ? listBookingTransfers : loadNothing, { cacheKey: "platform:bookings:transfers" });
+  const deletions = useResource(owner ? pendingDeletions : loadNothing, { cacheKey: "platform:account-deletions:PENDING" });
+  const leaves = useResource(owner ? pendingLeaves : loadNothing, { cacheKey: "platform:hostel-leaves:PENDING" });
   const providers = useResource(pendingProviders, { cacheKey: "platform:providers:PENDING_APPROVAL" });
   const feedback = useResource(newFeedback, { cacheKey: "platform:feedback:NEW" });
   const review = useResource(reviewQueue, { cacheKey: "platform:hostels:pending||" });
-  const payoutAccounts = useResource(listPendingPayoutAccounts, { cacheKey: "platform:bookings:payout-accounts:pending" });
+  const payoutAccounts = useResource(owner ? listPendingPayoutAccounts : loadNothing, { cacheKey: "platform:bookings:payout-accounts:pending" });
 
   const all = [dashboard, active, claims, cash, orders, bookingPayments, transfers, deletions, leaves, providers, feedback, review, payoutAccounts];
   const refresh = () => all.forEach((resource) => resource.refresh());
@@ -108,7 +112,7 @@ export default function PlatformHomeScreen() {
             items={[
               { label: "Hostels", loading: dashboard.loading && review.loading, value: counts?.all ?? data?.totalHostels },
               { label: "Residents", loading: dashboard.loading, value: data?.activeResidents },
-              { label: "Active today", loading: active.loading, tone: "brand", value: active.data?.dau },
+              ...(owner ? [{ label: "Active today", loading: active.loading, tone: "brand" as const, value: active.data?.dau }] : []),
             ]}
           />
         </View>
@@ -143,7 +147,7 @@ export default function PlatformHomeScreen() {
 
         <Section title="Go to">
           <View className="pt-3">
-            <ActionTiles bare tiles={tiles} />
+            <ActionTiles bare tiles={owner ? tiles : moderatorTiles} />
           </View>
         </Section>
       </View>

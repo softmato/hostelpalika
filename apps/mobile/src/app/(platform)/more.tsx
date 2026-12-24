@@ -8,6 +8,7 @@ import { PersonAvatar } from "@/components/ui/avatar";
 import { Screen } from "@/components/ui/screen";
 import { readableRole } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
+import { usePlatformOwner } from "@/hooks/use-platform-owner";
 import { prefetchCommunity } from "@/lib/community-queries";
 
 /**
@@ -19,6 +20,7 @@ import { prefetchCommunity } from "@/lib/community-queries";
  */
 export default function PlatformMoreScreen() {
   const account = useAppSelector((state) => state.auth.account);
+  const owner = usePlatformOwner();
   const [search, setSearch] = useState("");
   const go = (href: string) => () => router.push(href as never);
 
@@ -33,23 +35,28 @@ export default function PlatformMoreScreen() {
         <MenuGroups>
           <MenuGroup title="Hostels">
             <MenuRow icon="hostel" onPress={go("/(platform)/approvals")} title="Approvals & listings" />
-            <MenuRow icon="globe" onPress={go("/manage/platform/native-branding")} title="Native Branding" />
-            <MenuRow icon="log-out" onPress={go("/manage/platform/hostel-leaves")} title="Hostel leaves" tone="danger" />
+            {owner ? <MenuRow icon="globe" onPress={go("/manage/platform/native-branding")} title="Native Branding" /> : null}
+            {owner ? <MenuRow icon="key" onPress={go("/manage/platform/support")} title="Support" /> : null}
+            {owner ? <MenuRow icon="log-out" onPress={go("/manage/platform/hostel-leaves")} title="Hostel leaves" tone="danger" /> : null}
             <MenuRow icon="flag" onPress={go("/manage/platform/listing-flags")} title="Abuse flags" tone="warning" />
             <MenuRow icon="search" onPress={go("/hostels")} title="Explore hostels" tone="neutral" />
           </MenuGroup>
           <MenuGroup title="People">
             <MenuRow icon="people" onPress={go("/manage/platform/users")} title="Users" />
-            <MenuRow icon="briefcase" onPress={go("/manage/platform/team")} title="Field team" />
+            {owner ? <MenuRow icon="shield-checkmark" onPress={go("/manage/platform/admins")} title="Platform admins" /> : null}
+            {owner ? <MenuRow icon="briefcase" onPress={go("/manage/platform/team")} title="Field team" /> : null}
             <MenuRow icon="build" onPress={go("/manage/platform/providers")} title="Service providers" />
-            <MenuRow icon="person-remove" onPress={go("/manage/platform/account-deletions")} title="Account deletions" tone="danger" />
+            {owner ? <MenuRow icon="person-remove" onPress={go("/manage/platform/account-deletions")} title="Account deletions" tone="danger" /> : null}
           </MenuGroup>
           <MenuGroup title="Money">
             <MenuRow icon="wallet" onPress={go("/(platform)/money")} title="Payment proofs & field cash" />
-            <MenuRow icon="bed" onPress={go("/manage/platform/bookings")} title="Bookings, refunds & payouts" />
+            {owner ? <MenuRow icon="bed" onPress={go("/manage/platform/bookings")} title="Bookings, refunds & payouts" /> : null}
             <MenuRow icon="card" onPress={go("/manage/platform/hostel-plans")} title="Hostel plans" />
             <MenuRow icon="receipt" onPress={go("/manage/platform/plan-billing")} title="Plan billing" />
-            <MenuRow icon="cart" onPress={go("/manage/platform/store-orders")} title="Store orders" />
+            {owner ? <MenuRow icon="cart" onPress={go("/manage/platform/store-orders")} title="Store orders" /> : null}
+            {owner ? <MenuRow icon="storefront" onPress={go("/manage/platform/store")} title="Supply store" /> : null}
+            {owner ? <MenuRow icon="gift" onPress={go("/manage/platform/offer-program")} title="Offer program" /> : null}
+            {owner ? <MenuRow icon="pricetag" onPress={go("/manage/platform/referrals")} title="Referrals & coupons" /> : null}
           </MenuGroup>
           <MenuGroup title="Inbox">
             <MenuRow icon="chatbubbles" onPress={go("/manage/platform/feedback")} title="Feedback" />
@@ -58,14 +65,22 @@ export default function PlatformMoreScreen() {
             <MenuRow icon="chatbox-alert" onPress={go("/manage/platform/community-reports")} title="Community reports" tone="warning" />
             <MenuRow icon="chatbubbles" onPress={go("/community")} onPressIn={prefetchCommunity} title="Community" tone="neutral" />
           </MenuGroup>
-          <MenuGroup title="Website & push">
-            <MenuRow icon="megaphone" onPress={go("/manage/platform/push")} title="Push notifications" />
-            <MenuRow icon="toggle" onPress={go("/manage/platform/site-config")} title="Feature flags & announcement" />
-          </MenuGroup>
+          {owner ? (
+            <MenuGroup title="Website & push">
+              <MenuRow icon="globe" onPress={go("/manage/platform/config")} title="Website config" />
+              <MenuRow icon="megaphone" onPress={go("/manage/platform/announcements")} title="Announcements" />
+              <MenuRow icon="notifications" onPress={go("/manage/platform/push")} title="Push notifications" />
+              <MenuRow icon="ribbon" onPress={go("/manage/platform/sponsors")} title="Sponsors" />
+            </MenuGroup>
+          ) : null}
           <MenuGroup title="System">
-            {SYSTEM_TILES.map((tile) => (
-              <MenuRow icon={tile.icon} key={tile.href} onPress={() => router.push(tile.href)} title={tile.label} tone="neutral" />
-            ))}
+            <MenuRow icon="stats-chart" onPress={go("/manage/platform/reports")} title="Reports" />
+            {owner
+              ? SYSTEM_TILES.map((tile) => (
+                  <MenuRow icon={tile.icon} key={tile.href} onPress={() => router.push(tile.href)} title={tile.label} tone="neutral" />
+                ))
+              : null}
+            {owner ? <MenuRow icon="settings" onPress={go("/manage/platform/operations")} title="Platform settings" tone="neutral" /> : null}
             <MenuRow icon="shield-checkmark" onPress={go("/manage/platform/audit-log")} title="Audit log" tone="neutral" />
           </MenuGroup>
           <AppRows />

@@ -79,6 +79,8 @@ export type Bill = {
 
 type NativeBrand = {
   agreement: { refCode: string; signedAt: string; signerName: string } | null;
+  /** The copy signed before a price changed. */
+  oldCopy: string | null;
   android: { certificates: string[]; package: string | null; storeUrl: string | null };
   brand: Look;
   createdAt: string;
@@ -471,7 +473,7 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   async function goLive() {
     const sure = await confirm({
       actionLabel: "Go live",
-      description: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody.",
+      description: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
       title: `Put ${row.brand.name || row.hostel.name} live?`,
     });
     if (sure) await change("Live.", `${at}/go-live`, "POST", paid ? {} : { free: "monthly" });
@@ -498,9 +500,9 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
               <Button disabled={busy} onClick={() => tick(step.key)} size="sm" variant="outline">
                 {step.done ? "Undo" : "Mark done"}
               </Button>
-            ) : step.key === "agreement" && row.agreement ? (
+            ) : step.key === "agreement" && (row.agreement?.refCode ?? row.oldCopy) ? (
               <a className="font-medium text-brand-teal hover:underline" href={`${at}/agreement?format=pdf`} rel="noreferrer" target="_blank">
-                {row.agreement.refCode}
+                {row.agreement?.refCode ?? `Signed at the old prices: ${row.oldCopy}`}
               </a>
             ) : null}
           </li>

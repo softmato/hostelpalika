@@ -6,6 +6,7 @@ import {
   resolveInvoiceDocument,
   resolveReceiptDocument,
 } from "@/modules/billing/documents/deliver";
+import { isNotTheirs } from "@/modules/native-brand/native-billing.service";
 
 type RouteContext = { params: Promise<{ kind: string; number: string }> };
 
@@ -55,6 +56,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }
 
     const documentNumber = decodeURIComponent(number);
+    if (await isNotTheirs(kind, documentNumber, hostelIds, principal.userId)) {
+      return new Response("Not found", { status: 404 });
+    }
+
     const document =
       kind === "invoice"
         ? await resolveInvoiceDocument(documentNumber, hostelIds)

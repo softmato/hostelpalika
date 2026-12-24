@@ -37,6 +37,13 @@ type signedView struct {
 	SignerName string  `json:"signerName"`
 }
 
+func oldCopy(r *record) *string {
+	if r.Agreement.SignedAt != nil {
+		return nil
+	}
+	return orNull(r.Agreement.RefCode)
+}
+
 func viewSigned(r *record) *signedView {
 	if r.Agreement.SignedAt == nil {
 		return nil

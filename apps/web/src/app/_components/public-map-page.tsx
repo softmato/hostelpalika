@@ -21,6 +21,7 @@ import {
   Star,
   X,
 } from "@/components/icons";
+import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -31,6 +32,7 @@ import { MediaLightbox, type LightboxItem } from "@/components/media-lightbox";
 import { useDeviceLocation, type DeviceLocation } from "@/hooks/use-device-location";
 import { useGuidance, type Guidance, type GuidanceStatus } from "@/hooks/use-guidance";
 import { useHostels } from "@/hooks/use-hostels";
+import { ApiRequestError, browserApi } from "@/lib/browser-api";
 import { formatDistance, hostelCoordinates } from "@/lib/maps/geo";
 import { searchHostels } from "@/lib/maps/hostel-search";
 import { MAP_LAYERS, type MapLayerId } from "@/lib/maps/layers";
@@ -44,6 +46,7 @@ import {
 } from "@/lib/maps/routing";
 import type { Coordinates } from "@/lib/maps/types";
 import { cn } from "@/lib/utils";
+import { toast } from "@/stores/toast-store";
 
 import {
   DEFAULT_HOSTEL_IMAGE,
@@ -66,10 +69,9 @@ import { formatMoney, PublicShell } from "./shared";
  * ## Everything on it is the platform's own catalogue
  *
  * Pins, results and the panel are all `/public/hostels` — the same payload the
- * browse page renders. There is no place search, no geocoder and no third-party
- * POI layer: a map that finds "hostels near Baneshwor" and offers you one that
- * is not on the platform is a map that sends people somewhere the app cannot
- * help them. Searching narrows what is already here.
+ * browse page renders. The search also finds a place (a college, an office),
+ * and that only puts our own hostels in order of distance from it: a map that
+ * offers one that is not on the platform sends people somewhere we cannot help.
  *
  * ## It reads like Google Maps, not like the phone screen scaled up
  *
@@ -124,6 +126,8 @@ const MAX_RESULTS = 8;
  */
 const NAVIGATION_ZOOM = 17;
 
+type Place = Coordinates & { name: string };
+
 const HOSTEL_TYPE_LABELS: Record<PublicHostel["hostelType"], string> = {
   BOYS: "Boys",
   CO_LIVING: "Co-living",
@@ -166,6 +170,8 @@ export function PublicMapPage() {
    * reader for the selection.
    */
   const [choice, setChoice] = useState<Choice | null>(null);
+  /** "My college / office", as in the app: hostels are listed by distance from it. */
+  const [place, setPlace] = useState<Place | null>(null);
 
   const all = useMemo(() => data?.hostels ?? [], [data]);
 
@@ -200,6 +206,21 @@ export function PublicMapPage() {
 
   const search = query.trim() ? settled : query;
   const matches = useMemo(() => searchHostels(placed, search), [placed, search]);
+
+  const term = search.trim();
+  const places = useQuery({
+    enabled: term.length >= 3,
+    queryFn: async () => (await browserApi<{ places: Place[] }>(`/api/v1/public/places?q=${encodeURIComponent(term)}`)).places,
+    queryKey: ["map-places", term],
+    retry: false,
+    staleTime: Infinity,
+  }).data;
+  const aroundPlace = useMemo(() => {
+    if (!place) return [];
+    const far = (hostel: PublicHostel) => haversineMeters(place, hostelCoordinates(hostel)!);
+
+    return [...placed].sort((a, b) => far(a) - far(b)).slice(0, MAX_RESULTS);
+  }, [place, placed]);
 
   /** True while the reader is mid-word: the field has moved on, the map has not. */
   const settling = query.trim() !== search.trim();
@@ -515,7 +536,7 @@ export function PublicMapPage() {
               }}
               onChange={(event) => setQuery(event.target.value)}
               onFocus={() => setSearching(true)}
-              placeholder="Search hostels by name or area"
+              placeholder="Hostel, area, college or office"
               type="search"
               value={query}
             />
@@ -547,7 +568,7 @@ export function PublicMapPage() {
             <div className="pointer-events-auto max-h-[45dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg md:max-h-[min(28rem,calc(100dvh-11rem))]">
               {settling && !search.trim() ? (
                 <p className="px-3 py-3 text-xs text-muted-foreground">Searching…</p>
-              ) : matches.length === 0 ? (
+              ) : matches.length === 0 && !places?.length ? (
                 <p className="px-3 py-3 text-sm text-muted-foreground">
                   {`No hostels match “${search.trim()}”.`}
                 </p>
@@ -567,6 +588,29 @@ export function PublicMapPage() {
                       {`${matches.length - MAX_RESULTS} more are on the map — type a little more to narrow it down.`}
                     </p>
                   ) : null}
+
+                  {places?.length ? (
+                    <p className="border-t border-border px-3 pb-1 pt-3 text-[11px] font-semibold text-muted-foreground">Places</p>
+                  ) : null}
+                  {places?.map((found) => (
+                    <button
+                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition hover:bg-muted"
+                      key={`${found.lat},${found.lng}`}
+                      onClick={() => {
+                        setPlace(found);
+                        setChoice(NOTHING_CHOSEN);
+                        setQuery("");
+                        setSearching(false);
+                        map.current?.center(found, 14);
+                      }}
+                      // Keeps the field's blur from closing this list before the click lands.
+                      onMouseDown={(event) => event.preventDefault()}
+                      type="button"
+                    >
+                      <Search className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="line-clamp-2">{found.name}</span>
+                    </button>
+                  ))}
                 </>
               )}
             </div>
@@ -576,6 +620,7 @@ export function PublicMapPage() {
                 <NavigationPanel
                   guidance={guidance}
                   hostel={selected}
+                  mode={mode}
                   onStop={arrived ? finishArrival : guidance.stop}
                 />
               ) : directions ? (
@@ -604,6 +649,15 @@ export function PublicMapPage() {
                   onDirections={() => setChoice({ directions: true, id: selectedId })}
                 />
               )}
+            </div>
+          ) : place ? (
+            <div className="pointer-events-auto max-h-[45dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg md:max-h-[min(28rem,calc(100dvh-11rem))]">
+              <PanelHeader onClose={() => setPlace(null)} title={`Near ${place.name.split(",")[0]}`} />
+              <div className="pt-2">
+                {aroundPlace.map((hostel) => (
+                  <ResultRow hostel={hostel} key={hostel.id} me={place} onPick={openResult} />
+                ))}
+              </div>
             </div>
           ) : isLoading ? (
             <div className="pointer-events-auto rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground shadow-lg">
@@ -868,9 +922,9 @@ function ResultRow({
   return (
     <button
       className="flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition last:border-b-0 hover:bg-muted"
-      // `onMouseDown` rather than `onClick`: the input's blur handler closes
-      // this list, and mousedown lands first.
-      onMouseDown={() => onPick(hostel)}
+      onClick={() => onPick(hostel)}
+      // Keeps the field's blur from closing this list before the click lands.
+      onMouseDown={(event) => event.preventDefault()}
       type="button"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-teal-soft text-brand-teal">
@@ -1328,13 +1382,54 @@ function ModeTab({
  * Stop is full width and always in the same place. Leaving must be one click,
  * and one that cannot be missed while moving.
  */
+/** Tells the hostel's staff a signed-in traveller is on the way: only the minutes and the mode, never a position. */
+function TellHostel({ hostel, minutes, mode }: { hostel: PublicHostel; minutes: number; mode: RouteMode }) {
+  const [state, setState] = useState<"idle" | "sending" | "told">("idle");
+
+  if (state === "told") {
+    return (
+      <p aria-live="polite" className="text-xs text-muted-foreground">
+        {hostel.name} knows you are coming.
+      </p>
+    );
+  }
+
+  return (
+    <button
+      className="w-full rounded-lg bg-brand-teal px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+      disabled={state === "sending"}
+      onClick={async () => {
+        setState("sending");
+        try {
+          await browserApi(`/api/v1/public/hostels/${encodeURIComponent(hostel.slug)}/arriving`, {
+            body: JSON.stringify({ minutes, mode }),
+            method: "POST",
+          });
+          setState("told");
+        } catch (error) {
+          setState("idle");
+          toast.error({
+            description: error instanceof ApiRequestError && error.status === 401 ? "Sign in first." : undefined,
+            title: "Could not reach the hostel",
+          });
+        }
+      }}
+      type="button"
+    >
+      Tell the hostel I am coming
+    </button>
+  );
+}
+
 function NavigationPanel({
   guidance,
   hostel,
+  mode,
   onStop,
 }: {
   guidance: Guidance;
   hostel: PublicHostel;
+  mode: RouteMode;
   onStop: () => void;
 }) {
   const { remainingMeters, remainingSeconds, rerouting, stale, status, step } = guidance;
@@ -1420,6 +1515,8 @@ function NavigationPanel({
                   .join(" · ") || `Heading to ${hostel.name}`}
         </span>
       </p>
+
+      {minutes === null ? null : <TellHostel hostel={hostel} minutes={minutes} mode={mode} />}
 
       <button
         className="w-full rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-muted"

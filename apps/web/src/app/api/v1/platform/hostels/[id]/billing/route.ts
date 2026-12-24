@@ -16,7 +16,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     const { id } = await context.params;
 
-    return withEtag(request, successResponse(await getBillingHistory(id), "Hostel billing loaded"));
+    return withEtag(request, successResponse(await getBillingHistory(id, true), "Hostel billing loaded"));
   } catch (error) {
     return handleRouteError(error);
   }

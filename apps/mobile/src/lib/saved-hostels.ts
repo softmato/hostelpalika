@@ -1,14 +1,11 @@
 /**
  * Favourites, and the snapshot that makes them work offline.
  *
- * ## These live on the device, and only on the device
+ * ## On the phone first, on the account once signed in
  *
- * There is no favourites collection on the server — no route, no model, nothing
- * (docs/mockups/mobile/README.md §"What these need from the server"). The heart
- * in the mockups was therefore cut along with the Saved tab. What is here
- * instead is honest about its scope: a list held in Redux, persisted by
- * `redux-persist`, that never leaves the phone. Sign in on another device and it
- * is empty, which is why the section says so.
+ * The list is held in Redux and persisted, so a heart works signed out and
+ * offline. Signed in, `useSavedSync` binds it to the account
+ * (`/account/saved-hostels`), the same list the website shows.
  *
  * ## Why a snapshot rather than a list of ids
  *
@@ -62,6 +59,19 @@ export function savedSnapshot(
     savedAt,
     slug: hostel.slug,
   };
+}
+
+/**
+ * The phone's list made to match the account's ids: what the account no longer
+ * has goes, what it has and the phone does not is built from the public list.
+ * An id in neither is a hostel that is no longer listed, and is left out.
+ */
+export function adoptAccountIds(items: SavedHostel[], ids: readonly string[], hostels: readonly PublicHostel[]): SavedHostel[] {
+  const wanted = new Set(ids);
+  const kept = items.filter((item) => wanted.has(item.id));
+  const have = new Set(kept.map((item) => item.id));
+
+  return [...kept, ...hostels.filter((hostel) => wanted.has(hostel.id) && !have.has(hostel.id)).map((hostel) => savedSnapshot(hostel))];
 }
 
 /**

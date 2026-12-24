@@ -1,4 +1,5 @@
 import { RoleTabs, type TabDef } from "@/components/role-tabs";
+import { usePlatformOwner } from "@/hooks/use-platform-owner";
 
 /**
  * The superadmin's own shell (owner, 2026-11-03: "majority of task can be done
@@ -19,6 +20,11 @@ const TABS: readonly TabDef[] = [
   { icon: "grid", label: "More", name: "more" },
 ];
 
+/** The server's own health is the owner's; a moderator has the other four. */
+const MODERATOR_TABS = TABS.filter((tab) => tab.name !== "system");
+
 export default function PlatformLayout() {
-  return <RoleTabs accent="PLATFORM" hidden={["community"]} tabs={TABS} />;
+  const owner = usePlatformOwner();
+
+  return <RoleTabs accent="PLATFORM" hidden={owner ? ["community"] : ["community", "system"]} tabs={owner ? TABS : MODERATOR_TABS} />;
 }

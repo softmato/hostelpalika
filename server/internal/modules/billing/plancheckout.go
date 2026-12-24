@@ -570,7 +570,7 @@ func isoOrNil(t *time.Time) any {
 // checkoutView is what the checkout shows around an invoice: the plan the
 // hostel will be on once it is paid, its history, and how to pay.
 func (s *Service) checkoutView(ctx context.Context, hostelID bson.ObjectID, inv *planInvoice) (ordered.Map, error) {
-	history, err := s.History(ctx, hostelID)
+	history, err := s.History(ctx, hostelID, false)
 	if err != nil {
 		return nil, err
 	}

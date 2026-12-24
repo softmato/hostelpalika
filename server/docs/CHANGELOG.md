@@ -12,6 +12,8 @@ Plan and state of every task: `docs/NATIVE_BRANDING.md`. With no brand nothing b
   (Go and TS). `/platform/native-brands/*` and `/hostel-admin/native-branding/bill*` (Go; the bill page also in TS).
 - `NATIVE_SETUP` and `NATIVE` bills: they never block, renew or suspend the hostel's own plan, and paying one
   moves only the brand's dates.
+- Those bills and their receipts are the owner's alone: for other staff `GET /hostel-admin/billing` leaves them out and
+  their document is 404. Their payments are never in the plan's own `state`.
 - A client's own address. The request names it (`Host`, or `X-Brand-Host` from Caddy, the site or the standby
   switch) and `nativebrand.At(ctx)` is that client. There: only its hostel and branches may sign in (403
   `ACCOUNT_NOT_HERE`), an unknown address is 404 `BRAND_NOT_FOUND`, and cookies are for that exact name, except for a
@@ -33,6 +35,22 @@ Plan and state of every task: `docs/NATIVE_BRANDING.md`. With no brand nothing b
 
 ### Fixed in TS
 - Google sign-in to an account whose address was never proven now removes a password set before (P11-7; Go had it).
+
+## [Fonepay Dynamic QR beside Checkout by Fonepay] — 2026-12-23
+
+### Added (Go and TS; findings FQ-1 and FQ-2 in `review_fixes_needed.md`)
+- `PUT /hostel-admin/finance/payment-gateways`: optional `secretKey` (Fonepay only), the bank's shared secret for Dynamic
+  QR. Not together with `secret` or `generateKey`. A pasted link or key file is a 422.
+- Which product a hostel has is read off the stored key: an RSA key is Checkout by Fonepay, anything else is Dynamic QR and
+  `publicKey` is null. No new stored field.
+- Dynamic QR has no login call and no bank list (`banks: []`), so a resident's bank app cannot be opened from the checkout.
+  Its check asks for a NPR 1 QR nobody sees. Only `success` for the same number settles; every other status keeps waiting.
+
+## [Support page: filters and open portals] — 2026-12-23
+
+### Added (findings SP-1 to SP-6 in `review_fixes_needed.md`)
+- `GET /platform/hostels` (Go and TS): `stage=live` (approved or published, not suspended) and `stage=suspended`; `counts.live` and `counts.suspended`.
+- `/platform/support-sessions` (Go only): `isMine` marks a session opened by the login that asks. Ending one ends that login's sessions on the hostel, not the same admin's on another device.
 
 ## [Whole-system audit: a running hostel moving in] — 2026-12-23
 

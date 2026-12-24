@@ -329,3 +329,39 @@ export function privateAssetSource(
     uri: assetUrl(assetId, variant),
   };
 }
+
+/**
+ * A file the website itself hands out — the APK, the demo video. Straight to
+ * public storage; the row is live only once its config section is saved.
+ */
+export async function uploadSiteFile(picked: { name: string; uri: string }, label: string): Promise<string> {
+  const rowId = startUpload(label);
+
+  try {
+    const file = new File(picked.uri);
+    const target = unwrap(
+      await api.post<ApiEnvelope<{ contentType: string; uploadUrl: string; url: string }>>("/platform/app-apk", {
+        fileName: picked.name,
+        size: file.size,
+      }),
+    );
+    const result = await file.upload(target.uploadUrl, {
+      headers: { "Content-Type": target.contentType },
+      httpMethod: "PUT",
+      mimeType: target.contentType,
+      onProgress: ({ bytesSent, totalBytes }) =>
+        updateUpload(rowId, { fraction: totalBytes > 0 ? bytesSent / totalBytes : null, stage: "uploading" }),
+      uploadType: UploadType.BINARY_CONTENT,
+    });
+
+    if (!result || result.status < 200 || result.status >= 300) {
+      throw new UploadError(`Our storage refused this file (error ${result?.status ?? "—"}).`, "uploading");
+    }
+
+    finishUpload(rowId);
+    return target.url;
+  } catch (caught) {
+    finishUpload(rowId, { error: readApiError(caught, "That upload did not go through.") });
+    throw caught;
+  }
+}

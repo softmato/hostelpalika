@@ -11,7 +11,7 @@ import { isSoftmatoDown } from "@/modules/billing/softmato/client";
 import { rememberTask } from "@/modules/billing/softmato/outage";
 import { servicePeriod } from "@/modules/billing/softmato/invoice";
 import { buildPresentation } from "@/modules/billing/softmato/presentation";
-import { assertBranchesFit, billingHostelId } from "@/modules/billing/billing-hostel";
+import { assertBranchesFit, billingHostelId, planPaymentsOnly } from "@/modules/billing/billing-hostel";
 import { freeMonthOf } from "@/modules/billing/free-months";
 import {
   getLifetimeAvailability,
@@ -522,6 +522,7 @@ export async function getSubscriptionState(hostelId: string) {
 
   const payments = await SubscriptionPaymentModel.find({
     subscriptionId: subscription._id,
+    ...(await planPaymentsOnly(objectId)),
   })
     .sort({ createdAt: -1 })
     .lean<PaymentRecord[]>();

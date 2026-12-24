@@ -294,7 +294,7 @@ func (p *Platform) billingHistory(c *gin.Context) {
 	if !ok {
 		return
 	}
-	h, err := p.Settler.History(c, id)
+	h, err := p.Settler.History(c, id, true)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

@@ -254,8 +254,13 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 	if err != nil {
 		return nil, err
 	}
-	count, err := s.intents().CountDocuments(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}, {Key: "provider", Value: provider}})
-	if err != nil {
+	// The last number used, not how many rows there are: a number the provider
+	// holds and we do not leaves a gap.
+	var last struct {
+		Attempt int `bson:"attempt"`
+	}
+	if err := s.intents().FindOne(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}, {Key: "provider", Value: provider}}, options.FindOne().SetSort(bson.D{{Key: "attempt", Value: -1}}).
+		SetProjection(bson.D{{Key: "attempt", Value: 1}})).Decode(&last); err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, err
 	}
 	createdBy, _ := bson.ObjectIDFromHex(p.UserID)
@@ -277,13 +282,16 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 	}
 	back := nativebrand.Origin(ctx, s.SiteURL)
 	for try := 0; ; try++ {
-		attempt := int(count) + 1 + try
+		attempt := last.Attempt + 1 + try
 		reference := *inv.ReferenceCode + "-" + strconv.Itoa(attempt)
 		intent, err := adapter.CreateIntent(ctx, IntentRequest{Amount: amount, Attempt: attempt, Credentials: creds,
 			CallbackURL: s.SiteURL + "/api/v1/webhooks/" + lower(provider),
 			FailureURL:  back + "/resident/payments/checkout/" + reference + "?outcome=failed",
 			Reference:   reference, ReferenceCode: *inv.ReferenceCode,
 			ReturnURL: back + "/resident/payments/checkout/" + reference})
+		if taken := (numberTaken{}); errors.As(err, &taken) && try < attemptRetries {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}

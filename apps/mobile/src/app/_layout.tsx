@@ -60,6 +60,7 @@ import { primeColorScheme, useAppTheme } from "@/hooks/use-app-theme";
 import { usePush } from "@/hooks/use-push";
 import { useRealtime } from "@/hooks/use-realtime";
 import { useRoleSync } from "@/hooks/use-role-sync";
+import { useSavedSync } from "@/hooks/use-saved";
 import { useUploads } from "@/hooks/use-uploads";
 import { coversAnotherHome, resolveHome, restsOnAnotherHome, SIGNED_OUT_HOME } from "@/constants/roles";
 import { bootstrapSession, homeOf, revalidateSession } from "@/lib/auth-session";
@@ -298,6 +299,7 @@ function RootShell() {
    * approvals actually land. See `useRoleSync`.
    */
   useRoleSync();
+  useSavedSync();
 
   /*
    * The shade's half of the universal uploader.
@@ -493,6 +495,7 @@ function RootShell() {
         <Stack.Screen name="(guardian)" />
         <Stack.Screen name="(cook)" />
         <Stack.Screen name="(platform)" />
+        <Stack.Screen name="(team)" />
         <Stack.Screen name="(provider)" />
         <Stack.Screen name="(admin)" />
         {/*

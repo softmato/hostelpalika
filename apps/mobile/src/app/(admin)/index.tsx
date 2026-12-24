@@ -2,6 +2,7 @@ import { OverallTabScreen } from "@/components/overall-views";
 import { PlanLimitBanner, usePlanUsage } from "@/components/plan-usage-section";
 import { router } from "expo-router";
 
+import { SupportStrip } from "@/components/support-strip";
 import { CardRow } from "@/components/ui/list-row";
 import { Money } from "@/components/ui/money";
 import { useCallback, useMemo } from "react";
@@ -22,6 +23,7 @@ import {
 } from "@/components/admin-home";
 import { useIsOverall } from "@/components/hostel-switcher";
 import { KycCard } from "@/components/manage/kyc-card";
+import { RequestedPapers } from "@/components/manage/requested-papers";
 import { Badge } from "@/components/ui/badge";
 import { REALTIME_TOPIC } from "@/constants/topics";
 import { listHostelBookings } from "@/lib/admin-bookings-api";
@@ -353,6 +355,11 @@ function BranchAdminHomeScreen() {
         refreshing={overview.refreshing || alerts.refreshing}
         scroll
       >
+        {account?.supportSession ? (
+          <View className="px-5 pt-3">
+            <SupportStrip />
+          </View>
+        ) : null}
         {planUsage?.overLimit && planUsage.readOnlyFrom ? (
           <View className="px-5 pt-3">
             <PlanLimitBanner usage={planUsage} />
@@ -413,6 +420,7 @@ function BranchAdminHomeScreen() {
 
         <View className="gap-6 px-5 pt-6">
           <KycCard />
+          {account?.role === ROLE.HOSTEL_ADMIN ? <RequestedPapers /> : null}
 
           {/*
             Floor & room is on and somebody has no room yet — usually residents

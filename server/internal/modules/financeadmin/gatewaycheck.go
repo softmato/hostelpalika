@@ -46,9 +46,9 @@ func (h *Handler) readSecret(ctx context.Context, hostel bson.ObjectID, provider
 }
 
 // testGateway is POST /hostel-admin/finance/payment-gateways/test: does the
-// stored Fonepay login, with this hostel's key, get past Fonepay's login? It
-// pays nothing and creates nothing. Run it once the bank says it has registered
-// the public key, before switching Fonepay on. Works before the gateway is
+// stored Fonepay login, with this hostel's key, get past Fonepay? It pays
+// nothing. Run it once the bank has approved the hostel, before switching
+// Fonepay on. Works before the gateway is
 // enabled, which is the point: checkout refuses a gateway that is not.
 func (h *Handler) testGateway(c *gin.Context) {
 	p, err := h.Guards.RequireHostelCapability(c, "managePaymentProfile")
@@ -87,10 +87,6 @@ func (h *Handler) testGateway(c *gin.Context) {
 		return
 	}
 	if err := h.Fonepay.TestLogin(c, creds); err != nil {
-		var he *httpx.Error
-		if errors.As(err, &he) && he.ErrorCode == "GATEWAY_VERIFICATION_FAILED" {
-			err = finance.Err("GATEWAY_VERIFICATION_FAILED", "Fonepay refused the login. Check the username and password, and ask your bank to confirm it has registered this hostel's public key.")
-		}
 		httpx.Fail(c, err)
 		return
 	}

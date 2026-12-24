@@ -10,7 +10,11 @@ const SECRET = "test-access-secret-at-least-32-characters";
 async function open(
   path: string,
   role: Role,
-  { claims = {}, headers = {} }: { claims?: Record<string, unknown>; headers?: Record<string, string> } = {},
+  { claims = {}, headers = {}, origin = "https://site.test" }: {
+    claims?: Record<string, unknown>;
+    headers?: Record<string, string>;
+    origin?: string;
+  } = {},
 ) {
   const token = await new SignJWT({ role, sessionId: "s1", tokenType: "access", ...claims })
     .setProtectedHeader({ alg: "HS256" })
@@ -19,7 +23,7 @@ async function open(
     .sign(new TextEncoder().encode(SECRET));
 
   return proxy(
-    new NextRequest(`https://site.test${path}`, {
+    new NextRequest(`${origin}${path}`, {
       headers: { cookie: `hostelpalika_access_token=${token}`, ...headers },
     }),
   );
@@ -57,6 +61,17 @@ describe("a superadmin in a hostel's portal", () => {
 
     expect(inside.headers.get("location")).toBe("https://site.test/green-view/admin/payments?tab=due");
     expect(new URL(elsewhere.headers.get("location")!).pathname).toBe("/platform/dashboard");
+  });
+
+  it("follows it in the container too, where Next's own address is not the site's", async () => {
+    for (const screen of ["billing", "kyc"]) {
+      const response = await open(`/hostel-admin/${screen}`, Role.SUPERADMIN, {
+        headers: { host: "hostelpalika.com", referer: "https://hostelpalika.com/green-view/admin/dashboard" },
+        origin: "https://0.0.0.0:3000",
+      });
+
+      expect(new URL(response.headers.get("location")!).pathname).toBe(`/green-view/admin/${screen}`);
+    }
   });
 
   it("opens the portal for nobody else", async () => {

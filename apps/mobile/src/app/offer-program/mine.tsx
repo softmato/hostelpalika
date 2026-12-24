@@ -13,6 +13,7 @@ import { AppBar } from "@/components/ui/app-bar";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Glyph, type GlyphName } from "@/components/ui/glyph";
 import { Grid, InfoTile } from "@/components/ui/layout";
+import { Button } from "@/components/ui/button";
 import { ListRow, RowDivider } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
 import { Sheet } from "@/components/ui/sheet";
@@ -219,8 +220,9 @@ export default function OfferProgramScreen() {
         <Card className="gap-2">
           <Text variant="caption">
             A receipt is certified when your payment had its reference code and was
-            verified. Anyone can check one at hostelpalika.com/verify-receipt.
+            verified. Anyone can check one{CLIENT ? " here" : " at hostelpalika.com/verify-receipt"}.
           </Text>
+          <Button label="Check a receipt" onPress={() => router.push("/verify-receipt")} size="sm" variant="outline" />
           <Text variant="caption">
             A receipt cannot be uploaded back as proof of a payment — for that, use the
             confirmation from the app or bank you paid with.

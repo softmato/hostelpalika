@@ -117,6 +117,8 @@ const nativeBrandSchema = new Schema(
       signedAt: { default: null, type: Date },
       signerName: { default: null, type: String },
     },
+    /** Signed copies a newer one took the place of. */
+    pastAgreements: [{ assetId: { ref: "FileAsset", type: Schema.Types.ObjectId }, refCode: String }],
     /** Who sees the brand while the stage is `PREVIEW`. */
     testers: [{ ref: "User", type: Schema.Types.ObjectId }],
     /** The onboarding steps ticked by hand; the rest are checked by the server. */

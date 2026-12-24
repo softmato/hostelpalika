@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -26,7 +27,7 @@ func TestSalesLead(t *testing.T) {
 	_ = db.Drop(ctx)
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	NewHandler(db, nil, &ratelimit.Limiter{}).Register(r.Group("/v1"))
+	NewHandler(db, nil, ratelimit.New(nil, 5, time.Minute)).Register(r.Group("/v1"))
 
 	ask := func(body string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()

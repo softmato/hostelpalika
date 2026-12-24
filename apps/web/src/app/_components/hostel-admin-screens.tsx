@@ -9,6 +9,7 @@ import { HostelAdminBookingsPage } from "@/app/_components/hostel-admin-bookings
 import { HostelBranchesPageContent } from "@/app/_components/hostel-branches-page";
 import { HostelAdminCommunityPageContent } from "@/app/_components/hostel-admin-community-page";
 import { HostelAdminComplaintsPage } from "@/app/_components/hostel-admin-complaints-page";
+import { HostelAdminCorrectionsPageContent } from "@/app/_components/hostel-admin-corrections-page";
 import { HostelAdminCooksPage } from "@/app/_components/hostel-admin-cooks-page";
 import { HostelAdminDashboardPageContent } from "@/app/_components/hostel-admin-dashboard-page";
 import { HostelAdminExistingResidentsPage } from "@/app/_components/hostel-admin-existing-residents-page";
@@ -41,6 +42,7 @@ import { HostelAdminResidentsPage } from "@/app/_components/hostel-admin-residen
 import { HostelAdminRoomsPageContent } from "@/app/_components/hostel-admin-rooms-page";
 import { PortalSettingsPage } from "@/app/_components/portal-settings";
 import { HostelAdminSOSAlertsPage } from "@/app/_components/hostel-admin-sos-alerts-page";
+import { HostelAdminStorePageContent } from "@/app/_components/hostel-admin-store-page";
 import { HostelAdminStockPageContent } from "@/app/_components/hostel-admin-stock-page";
 import { HostelAdminSupportAccessPage } from "@/app/_components/hostel-admin-support-access-page";
 import { HostelAdminTransactionsPageContent } from "@/app/_components/hostel-admin-transactions-page";
@@ -62,6 +64,7 @@ export const HOSTEL_ADMIN_SCREENS: Record<string, (slug: string) => ReactNode> =
   community: () => <HostelAdminCommunityPageContent />,
   cooks: () => <HostelAdminCooksPage />,
   complaints: () => <HostelAdminComplaintsPage />,
+  corrections: () => <HostelAdminCorrectionsPageContent />,
   dashboard: () => <HostelAdminDashboardPageContent />,
   // Deviation §3.4: the fee-schedule editor **replaces** the old Fee Plans page.
   // The key stays so bookmarked links still resolve.
@@ -114,6 +117,8 @@ export const HOSTEL_ADMIN_SCREENS: Record<string, (slug: string) => ReactNode> =
   // Money in and out by day — the app's Finance → Statement (docs/PORTAL_POLISH_2026_10.md).
   statement: () => <HostelAdminStatementPageContent />,
   inventory: () => <HostelAdminStockPageContent />,
+  // The supply store — in the menu once STORE_OPEN is on, as in the app.
+  store: () => <HostelAdminStorePageContent />,
   // The old address, kept so bookmarks and pushes from before the rename still open it.
   stock: () => <HostelAdminStockPageContent />,
   // When HostelPalika opened this portal, and what changed — owner only.

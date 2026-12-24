@@ -1,4 +1,4 @@
-# Native Branding: handoff, 2026-12-23
+# Native Branding: handoff, 2026-12-24
 
 The plan and the state of every task are in `docs/NATIVE_BRANDING.md`; read it whole first. This file holds only what
 the plan does not: how to work here, what was learned, and what the owner still has to hear or do.
@@ -53,7 +53,7 @@ the plan does not: how to work here, what was learned, and what the owner still 
 
 1. **J1 on the live address:** Demo Residency needs Release 1 on `main`, the DNS and the mail domain, all with the owner's
    yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
-2. **K1**, by a session that did not build it. K2, L and M wait for the owner.
+2. **K1** again after that, for phases A and J. What it found so far is under it, fixed. K2, L and M wait for the owner.
 
 Things worth knowing:
 
@@ -80,12 +80,14 @@ Things worth knowing:
 
 - Hostels with Inside Custom Branding get their look on a few more mails than before.
 - While a client's mail domain is broken, all security mail and SOS go from ours; other mail waits, up to 7 days.
-- A client cannot go live before its mail domain works.
+- A client cannot go live before its mail domain and its address work and the owner has signed. A free start needs no
+  signature.
+- Native Branding's bills are the owner's alone: wardens and partner admins do not see them on Plan billing.
 - A person with a second hostel signs in once at our address after a client is switched off (G1's security fix).
 - A client's short name is one word, because an app id cannot hold a hyphen: Demo Residency is `demoresidency`.
-- An owner cannot pay or see a price in the app, because of Google's rules. They pay on the website.
-- Not from this work: 14 old failing app tests and one test file (calendar, format, hostel statement, public queries),
-  20 web lint errors and 3 app lint errors.
+- An owner cannot pay in the app or see what Native Branding costs, because of Google's rules. They pay on the website.
+  Bills already raised are listed in the app's Billing, as the plan's are.
+- Not from this work: 20 web lint errors and 3 app lint errors.
 
 ## Waiting for the owner
 

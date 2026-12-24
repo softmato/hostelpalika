@@ -269,7 +269,7 @@ type CheckoutInvoice = {
 
 /** The pay step: the invoice, the hostel's billing trace, and where the plan lands once paid. */
 async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
-  const history = await getBillingHistory(hostelId);
+  const history = await getBillingHistory(hostelId, false);
 
   // Add-ons for the period already running: the plan stays exactly as it is.
   if (invoice?.kind === "ADDON") {

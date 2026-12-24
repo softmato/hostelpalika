@@ -14,8 +14,8 @@ import type { StoreOrder, StoreOrderStatus } from "@/lib/store-api";
  * `platform-api.ts`.
  */
 
-const get = async <T>(path: string) => unwrap(await api.get<ApiEnvelope<T>>(path));
-const send = async <T>(method: "delete" | "patch" | "post" | "put", path: string, body?: unknown) =>
+export const get = async <T>(path: string) => unwrap(await api.get<ApiEnvelope<T>>(path));
+export const send = async <T>(method: "delete" | "patch" | "post" | "put", path: string, body?: unknown) =>
   unwrap(await api[method]<ApiEnvelope<T>>(path, body as never));
 
 /* -------------------------------------------------------------------------- */
@@ -106,7 +106,8 @@ type HostelPage = { hostels: PlatformHostel[]; pagination: { total: number } };
 export const listPlatformHostels = async (archived = false) =>
   (await get<HostelPage>(`/platform/hostels?pageSize=100${archived ? "&archived=only" : ""}`)).hostels;
 
-export type HostelStage = "approved" | "owner" | "pending" | "rejected";
+/** `live` and `suspended` are the Support page's: a suspended hostel is never live. */
+export type HostelStage = "approved" | "live" | "owner" | "pending" | "rejected" | "suspended";
 
 export type HostelPlanTab = "active" | "attention" | "free" | "none" | "suspended";
 

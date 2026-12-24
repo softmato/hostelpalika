@@ -3,9 +3,8 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { SavedHostel } from "@/lib/saved-hostels";
 
 /**
- * Favourites — device-local, and deliberately so. See `lib/saved-hostels.ts` for
- * why there is no server behind this and why each entry is a snapshot rather
- * than an id.
+ * Favourites. See `lib/saved-hostels.ts` for why each entry is a snapshot
+ * rather than an id, and `useSavedSync` for how the account keeps a copy.
  *
  * Persisted (whitelisted in `store/index.ts`) and therefore **wiped on logout**
  * along with every other slice, because `RESET_STORE` returns the whole tree to

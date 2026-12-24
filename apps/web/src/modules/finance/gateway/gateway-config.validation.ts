@@ -1,3 +1,4 @@
+import { FONEPAY_SECRET_MAX, secretKeyProblem } from "@hostel/shared/utils/fonepay-setup";
 import { z } from "zod";
 
 /**
@@ -50,6 +51,8 @@ export const gatewayConfigSaveSchema = z.object({
    * private half never leaves it; the owner sends the bank the public half.
    */
   generateKey: z.boolean().optional(),
+  /** Fonepay Dynamic QR only: the bank's secret key, in place of a key pair. */
+  secretKey: z.string().trim().min(1).max(FONEPAY_SECRET_MAX).optional(),
   /** Fonepay only: use the setup of another of the owner's branches (its hostel id). */
   useFrom: z.string().optional(),
   /**
@@ -62,13 +65,22 @@ export const gatewayConfigSaveSchema = z.object({
   hostelId: z.string().optional(),
 }).superRefine((input, ctx) => {
   if (input.provider !== "FONEPAY") {
-    for (const key of ["username", "password", "generateKey", "useFrom"] as const) {
+    for (const key of ["username", "password", "generateKey", "secretKey", "useFrom"] as const) {
       if (input[key]) {
         ctx.addIssue({ code: "custom", message: "Only Fonepay takes this.", path: [key] });
       }
     }
   } else if (input.generateKey && input.secret) {
     ctx.addIssue({ code: "custom", message: "Paste a key or generate one, not both.", path: ["secret"] });
+  } else if (input.secretKey) {
+    const problem =
+      input.generateKey || input.secret
+        ? "A hostel has a key pair or the bank's secret key, not both."
+        : secretKeyProblem(input.secretKey);
+
+    if (problem) {
+      ctx.addIssue({ code: "custom", message: problem, path: ["secretKey"] });
+    }
   }
 });
 

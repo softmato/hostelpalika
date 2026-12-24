@@ -132,9 +132,11 @@ func viewMail(m nativebrand.Mail) mailView {
 var (
 	errMailDomain = httpx.NewError(422, "INVALID_DOMAIN", "Use a name under their domain, like mail.wowresidency.com. Their own mailboxes stay as they are.", nil)
 	// Its bills and notices would wait from the first day.
-	errMailNotReady = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
-	errNoResend     = httpx.NewError(503, "RESEND_NOT_CONNECTED", "Resend is not connected yet, so a mail domain cannot be added.", nil)
-	errResend       = httpx.NewError(502, "RESEND_FAILED", "Resend did not take this domain. Try again.", nil)
+	errMailNotReady    = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
+	errAddressNotReady = httpx.NewError(409, "ADDRESS_NOT_READY", "Their address is not working yet. Connect it first, then go live.", nil)
+	errNotSigned       = httpx.NewError(409, "AGREEMENT_NOT_SIGNED", "The owner has not signed the agreement yet.", nil)
+	errNoResend        = httpx.NewError(503, "RESEND_NOT_CONNECTED", "Resend is not connected yet, so a mail domain cannot be added.", nil)
+	errResend          = httpx.NewError(502, "RESEND_FAILED", "Resend did not take this domain. Try again.", nil)
 )
 
 // setMail is the domain a client's mail is sent from; null takes it away.

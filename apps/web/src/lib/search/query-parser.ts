@@ -1,3 +1,4 @@
+import { AMOUNT, parseAmount } from "@hostel/shared/constants/hostel-match";
 import { NEPAL_COLLEGES } from "@/lib/maps/nepal-colleges";
 
 /**
@@ -146,26 +147,6 @@ function stripFillerWords(query: string): string {
   // than reduced to nothing.
   return joined || query;
 }
-
-/** "8k" / "8 thousand" / "8,000" / "8 hajar" → 8000. */
-export function parseAmount(raw: string, suffix?: string): number {
-  const base = Number(raw.replace(/[, ]/g, ""));
-  if (!Number.isFinite(base)) {
-    return Number.NaN;
-  }
-
-  const isThousands = suffix ? /^(k|thousand|hajar|hazar)$/i.test(suffix.trim()) : false;
-
-  // A bare number under 1000 in a rent query is almost always thousands
-  // ("under 8" means 8000), while 8000 is already absolute.
-  if (isThousands || base < 1000) {
-    return base * 1000;
-  }
-
-  return base;
-}
-
-export const AMOUNT = String.raw`(\d[\d,]*)\s*(k|thousand|hajar|hazar)?`;
 
 function matchArea(query: string): string | undefined {
   // Longest first so "New Baneshwor" wins over "Baneshwor".

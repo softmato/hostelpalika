@@ -1023,6 +1023,558 @@
     "corrected": "FONEPAY-SHARE: one Fonepay for several branches (2026-12-22)"
   },
   {
+    "name": "fonepay secret key is the link",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "FONEPAY",
+        "mode": "LIVE",
+        "enabled": false,
+        "merchantCode": "MERCH1",
+        "secretKey": "https://secret.example/s/abc",
+        "username": "merchant",
+        "password": "pa55",
+        "pin": "1234"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "secretKey": [
+              "That is the link, not the key. Open the link and paste the key it shows."
+            ]
+          },
+          "issues": [
+            {
+              "message": "That is the link, not the key. Open the link and paste the key it shows.",
+              "path": "secretKey"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
+    "name": "fonepay secret key and key pair",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "FONEPAY",
+        "mode": "LIVE",
+        "enabled": false,
+        "merchantCode": "MERCH1",
+        "secretKey": " a7e3512f5032480a83137793cb2021dc ",
+        "username": "merchant",
+        "password": "pa55",
+        "pin": "1234",
+        "generateKey": true
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "secretKey": [
+              "A hostel has a key pair or the bank's secret key, not both."
+            ]
+          },
+          "issues": [
+            {
+              "message": "A hostel has a key pair or the bank's secret key, not both.",
+              "path": "secretKey"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
+    "name": "khalti takes no secret key",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "KHALTI",
+        "secretKey": "a7e3512f5032480a83137793cb2021dc",
+        "pin": "1234"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "secretKey": [
+              "Only Fonepay takes this."
+            ]
+          },
+          "issues": [
+            {
+              "message": "Only Fonepay takes this.",
+              "path": "secretKey"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
+    "name": "fonepay secret key no pin",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "FONEPAY",
+        "mode": "LIVE",
+        "enabled": false,
+        "merchantCode": "MERCH1",
+        "secretKey": " a7e3512f5032480a83137793cb2021dc ",
+        "username": "merchant",
+        "password": "pa55"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Enter your PIN to change where payments go.",
+        "errorCode": "LOCK_PIN_REQUIRED"
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
+    "name": "fonepay secret key saved",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "FONEPAY",
+        "mode": "LIVE",
+        "enabled": false,
+        "merchantCode": "MERCH1",
+        "secretKey": " a7e3512f5032480a83137793cb2021dc ",
+        "username": "merchant",
+        "password": "pa55",
+        "pin": "1234"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment gateway saved",
+        "data": {
+          "gateways": [
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": true,
+              "enabledAt": "2026-12-12T01:23:26.147Z",
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": "EPAYTEST",
+              "mode": "SANDBOX",
+              "password": null,
+              "payable": true,
+              "provider": "ESEWA",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": null,
+              "username": null,
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            },
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": false,
+              "enabledAt": null,
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": "MERCH1",
+              "mode": "LIVE",
+              "password": {
+                "configured": true,
+                "fingerprint": "3983939e6bde2f3f",
+                "rotatedAt": null
+              },
+              "payable": false,
+              "provider": "FONEPAY",
+              "publicKey": null,
+              "secret": {
+                "configured": true,
+                "fingerprint": "a658f71cc5d7c238",
+                "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
+              },
+              "username": {
+                "configured": true,
+                "fingerprint": "d181346629ba8aec",
+                "rotatedAt": null
+              },
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            },
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": false,
+              "enabledAt": null,
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": null,
+              "mode": "SANDBOX",
+              "password": null,
+              "payable": false,
+              "provider": "KHALTI",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": null,
+              "username": null,
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
+    "name": "fonepay moves to a key pair",
+    "request": {
+      "method": "PUT",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      },
+      "body": {
+        "provider": "FONEPAY",
+        "mode": "LIVE",
+        "enabled": false,
+        "generateKey": true,
+        "pin": "1234"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.gateways.*.publicKey",
+      "data.gateways.*.secret.fingerprint"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment gateway saved",
+        "data": {
+          "gateways": [
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": true,
+              "enabledAt": "2026-12-12T01:23:26.147Z",
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": "EPAYTEST",
+              "mode": "SANDBOX",
+              "password": null,
+              "payable": true,
+              "provider": "ESEWA",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": null,
+              "username": null,
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            },
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": "Add the Terminal ID (from your bank's Fonepay team) first.",
+              "enabled": false,
+              "enabledAt": null,
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": null,
+              "mode": "LIVE",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "payable": false,
+              "provider": "FONEPAY",
+              "publicKey": "masked",
+              "secret": {
+                "configured": true,
+                "fingerprint": "masked",
+                "rotatedAt": "2026-12-23T00:00:00.000Z"
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
+              },
+              "username": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            },
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": false,
+              "enabledAt": null,
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": null,
+              "mode": "SANDBOX",
+              "password": null,
+              "payable": false,
+              "provider": "KHALTI",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": null,
+              "username": null,
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
+    "name": "gateway delete fonepay",
+    "request": {
+      "method": "DELETE",
+      "path": "/api/v1/hostel-admin/finance/payment-gateways?provider=FONEPAY",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6d0900000000000000000002}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment gateway removed",
+        "data": {
+          "gateways": [
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": true,
+              "enabledAt": "2026-12-12T01:23:26.147Z",
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": "EPAYTEST",
+              "mode": "SANDBOX",
+              "password": null,
+              "payable": true,
+              "provider": "ESEWA",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": null,
+              "username": null,
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            },
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": false,
+              "enabledAt": null,
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": null,
+              "mode": "SANDBOX",
+              "password": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "payable": false,
+              "provider": "FONEPAY",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": {
+                "from": null,
+                "sources": [],
+                "usedBy": []
+              },
+              "username": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            },
+            {
+              "accountKind": "MERCHANT",
+              "blockedReason": null,
+              "enabled": false,
+              "enabledAt": null,
+              "health": null,
+              "lastEventAt": null,
+              "lastVerifiedAt": null,
+              "merchantCode": null,
+              "mode": "SANDBOX",
+              "password": null,
+              "payable": false,
+              "provider": "KHALTI",
+              "publicKey": null,
+              "secret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              },
+              "sharing": null,
+              "username": null,
+              "webhookSecret": {
+                "configured": false,
+                "fingerprint": null,
+                "rotatedAt": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100 95231a01",
+    "corrected": "FONEPAY-DYNAMIC-QR: the bank's secret key in place of a key pair (2026-12-23)"
+  },
+  {
     "name": "profile resident",
     "request": {
       "method": "GET",

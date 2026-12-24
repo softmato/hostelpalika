@@ -7,6 +7,23 @@ Open findings live in `server/docs/review_fixes_needed.md`. All repo work is Cla
 outside work, Claude does what it can reach and the owner helps or does the rest
 (`MISSION.md` addition 4).
 
+## One product, two screens: web and app stay the same
+
+The web portal and the mobile app are the same product. **A feature is done when
+it is in both**, in the same piece of work: new page, button, filter, field,
+export, setting, for every role. The same goes for changing or removing one.
+Same feature, not same layout: each side uses its own components.
+
+1. Before building, find the same screen on the other side.
+2. Build both. A label, limit, reason or default that both show goes in
+   `packages/shared/src/constants`, once.
+3. Run `npm run parity`. It lists every API route only one side calls, and it
+   runs in CI, so a one-sided feature fails the build. It sees calls, not
+   buttons: also compare the two screens yourself.
+4. The only excuse for one side is a reason from outside this repo (Google Play
+   policy, a browser-only or phone-only ability). Write it in
+   `scripts/web-app-parity.json` and in `docs/WEB_APP_PARITY.md` §5.
+
 ## Never quote a schedule, and never treat the repo as a ceiling
 
 Two rules that apply to every plan, review, estimate and answer in this project.

@@ -15,6 +15,8 @@ package gateway
 //     which means nobody has paid yet, never that it can no longer be paid;
 //   - Fonepay's WebSocket is unsigned, late and single-delivery, so it settles
 //     nothing: the status API is the only authority, and the page polls it.
+//
+// Some banks issue Fonepay's other product, Dynamic QR, instead: see fonepaysecret.go.
 
 import (
 	"bytes"
@@ -39,6 +41,7 @@ import (
 	"time"
 
 	"github.com/softmato/hostelpalika/server/internal/modules/finance"
+	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 )
 
@@ -186,10 +189,10 @@ type fonepayReply struct {
 	raw    []byte
 }
 
-// send signs body (when there is one) and posts it. The error is a resident-safe
+// send posts body, signed when there is a key (Dynamic QR signs inside the body). The error is a resident-safe
 // GATEWAY_UNREACHABLE; what Fonepay actually said goes to the log, never the
 // client, and never for the login, whose reply is about our credentials.
-func (f *Fonepay) send(ctx context.Context, method, path string, body any, key *rsa.PrivateKey, headers map[string]string, c Credentials) (fonepayReply, error) {
+func (f *Fonepay) send(ctx context.Context, method, base, path string, body any, key *rsa.PrivateKey, headers map[string]string) (fonepayReply, error) {
 	var payload []byte
 	if body != nil {
 		var err error
@@ -199,18 +202,20 @@ func (f *Fonepay) send(ctx context.Context, method, path string, body any, key *
 	}
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, method, f.base(c)+path, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, method, base+path, bytes.NewReader(payload))
 	if err != nil {
 		return fonepayReply{}, err
 	}
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if body != nil && key != nil {
 		digest := sha256.Sum256(payload)
 		sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])
 		if err != nil {
 			return fonepayReply{}, err
 		}
-		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("signature", base64.StdEncoding.EncodeToString(sig))
 	}
 	for k, v := range headers {
@@ -239,7 +244,11 @@ func (f *Fonepay) reject(ctx context.Context, path string, r fonepayReply) error
 	if r.status >= 500 || r.status == 0 {
 		return finance.Err("GATEWAY_UNREACHABLE", "Fonepay is unavailable right now.")
 	}
-	return finance.Err("GATEWAY_VERIFICATION_FAILED", "Fonepay refused the request. The hostel's Fonepay setup needs checking.")
+	err := finance.Err("GATEWAY_VERIFICATION_FAILED", "Fonepay refused the request. The hostel's Fonepay setup needs checking.")
+	if path == "/generate-intent-qr" && r.status == http.StatusConflict {
+		return numberTaken{err}
+	}
+	return err
 }
 
 func (f *Fonepay) login(ctx context.Context, key *rsa.PrivateKey, c Credentials) (string, error) {
@@ -248,8 +257,8 @@ func (f *Fonepay) login(ctx context.Context, key *rsa.PrivateKey, c Credentials)
 		return t, nil
 	}
 	basic := base64.StdEncoding.EncodeToString([]byte(c.Username + ":" + c.Password))
-	r, err := f.send(ctx, http.MethodPost, "/login", ordered.Map{{Key: "username", Value: c.Username}, {Key: "password", Value: c.Password}}, key,
-		map[string]string{"Authorization": "Basic " + basic}, c)
+	r, err := f.send(ctx, http.MethodPost, f.base(c), "/login", ordered.Map{{Key: "username", Value: c.Username}, {Key: "password", Value: c.Password}}, key,
+		map[string]string{"Authorization": "Basic " + basic})
 	if err != nil {
 		return "", err
 	}
@@ -291,7 +300,7 @@ func (f *Fonepay) call(ctx context.Context, method, path string, body any, heade
 		for k, v := range headers {
 			h[k] = v
 		}
-		if r, err = f.send(ctx, method, path, body, key, h, c); err != nil {
+		if r, err = f.send(ctx, method, f.base(c), path, body, key, h); err != nil {
 			return nil, err
 		}
 		if r.status != http.StatusUnauthorized {
@@ -306,18 +315,28 @@ func (f *Fonepay) call(ctx context.Context, method, path string, body any, heade
 }
 
 // TestLogin is what payment setup's "Check connection" asks: do these
-// credentials and this key log in? Nothing is paid or created.
+// credentials and this key get in? Nothing is paid.
 func (f *Fonepay) TestLogin(ctx context.Context, c Credentials) error {
+	if fonepayDynamicQR(c) {
+		return f.testSecret(ctx, c)
+	}
 	key, err := ParseFonepayKey(c.Secret)
 	if err != nil {
 		return finance.Err("GATEWAY_NOT_CONFIGURED", "The Fonepay private key is unreadable.")
 	}
 	f.dropToken(f.tokenKey(c))
 	_, err = f.login(ctx, key, c)
+	var he *httpx.Error
+	if errors.As(err, &he) && he.ErrorCode == "GATEWAY_VERIFICATION_FAILED" {
+		return finance.Err("GATEWAY_VERIFICATION_FAILED", "Fonepay refused the login. Check the username and password, and ask your bank to confirm it has registered this hostel's public key.")
+	}
 	return err
 }
 
 func (f *Fonepay) CreateIntent(ctx context.Context, r IntentRequest) (Intent, error) {
+	if fonepayDynamicQR(r.Credentials) {
+		return f.createSecretIntent(ctx, r)
+	}
 	label := FonepayLabel(r.Reference)
 	bill := r.Reference
 	if len(bill) > fonepayBillMax {
@@ -351,7 +370,10 @@ func (f *Fonepay) Reference(string) string { return "" }
 // WebSocket. The resident's page polls Verify instead.
 func (f *Fonepay) ParseWebhook(string, map[string]string, Credentials) *Claim { return nil }
 
-func (f *Fonepay) Verify(ctx context.Context, _ int64, _ *string, reference string, c Credentials) (Verification, error) {
+func (f *Fonepay) Verify(ctx context.Context, amount int64, _ *string, reference string, c Credentials) (Verification, error) {
+	if fonepayDynamicQR(c) {
+		return f.verifySecret(ctx, amount, reference, c)
+	}
 	label := FonepayLabel(reference)
 	body, err := f.call(ctx, http.MethodPost, "/thirdPartyDynamicQrGetStatus", ordered.Map{{Key: "terminalId", Value: c.MerchantCode}, {Key: "referenceLabel", Value: label}}, nil, c)
 	if err != nil {
@@ -367,22 +389,29 @@ func (f *Fonepay) Verify(ctx context.Context, _ int64, _ *string, reference stri
 	// What was paid, not what we asked: a disagreement is what Verify's exact-amount
 	// rule exists to catch. An unpaid QR already reports the asked amount, which is
 	// harmless because only SUCCESS settles.
-	amount := int64(-1)
+	return Verification{Amount: fonepayAmount(body), ProviderTxnID: fonepayTxn(body, label), Status: st}, nil
+}
+
+// fonepayAmount is the paid amount in rupees, floored; -1 when unreadable.
+func fonepayAmount(body map[string]any) int64 {
 	switch v := body["totalTransactionAmount"].(type) {
 	case float64:
 		if !math.IsInf(v, 0) && !math.IsNaN(v) {
-			amount = int64(math.Floor(v))
+			return int64(math.Floor(v))
 		}
 	case string:
 		if n, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil && !math.IsInf(n, 0) && !math.IsNaN(n) {
-			amount = int64(math.Floor(n))
+			return int64(math.Floor(n))
 		}
 	}
-	txn := strings.TrimSpace(text(body["fonepayTraceId"]))
-	if txn == "" || txn == "null" {
-		txn = label
+	return -1
+}
+
+func fonepayTxn(body map[string]any, label string) string {
+	if txn := strings.TrimSpace(text(body["fonepayTraceId"])); txn != "" && txn != "null" {
+		return txn
 	}
-	return Verification{Amount: amount, ProviderTxnID: txn, Status: st}, nil
+	return label
 }
 
 var blockedSchemes = map[string]bool{"javascript": true, "data": true, "vbscript": true, "file": true, "blob": true, "about": true, "intent": true, "http": true, "https": true}

@@ -6,6 +6,7 @@
  * place and be missing from the other.
  */
 
+import { STORE_OPEN } from "@hostel/shared/constants/store";
 import { PLATFORM_FIELDS } from "./platform-field-index.generated";
 import { isClientPage } from "./route-access";
 
@@ -866,6 +867,12 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
             ],
             label: "Bank and wallet statements",
           },
+          {
+            description: "Bills you cancelled and fines you took off, with the undo.",
+            href: "/hostel-admin/corrections",
+            keywords: ["void", "voided", "waive", "waived", "restore", "undo", "cancelled bill"],
+            label: "Voided & waived",
+          },
         ],
         href: "/hostel-admin/fee-schedule",
         icon: "settings",
@@ -891,6 +898,17 @@ export const HOSTEL_ADMIN_NAV: PortalNavGroup[] = [
         keywords: ["inventory", "stock", "rice", "daal", "vegetables", "store", "godown", "bill", "supplier", "send", "count"],
         label: "Inventory",
       },
+      ...(STORE_OPEN
+        ? [
+            {
+              description: "Supplies delivered to your hostel, paid on delivery.",
+              href: "/hostel-admin/store",
+              icon: "tag" as const,
+              keywords: ["store", "shop", "buy", "order", "supplies", "basket"],
+              label: "Store",
+            },
+          ]
+        : []),
       {
         description: "Who is in tonight, manual overrides, and absence follow-up.",
         href: "/hostel-admin/night-status",
@@ -1048,6 +1066,7 @@ export const RESIDENT_NAV: PortalNavGroup[] = [
     items: [
       { href: "/resident/dashboard", icon: "dashboard", label: "Dashboard" },
       { href: "/resident/profile", icon: "user", label: "My Profile" },
+      { href: "/resident/room", icon: "building", keywords: ["room", "bed", "floor", "change room"], label: "My Room" },
       // Their own copy of the booking pages, inside the portal: a resident who booked before moving in finds its receipt here.
       { href: "/resident/bookings", icon: "calendar", keywords: ["booking", "refund"], label: "My Bookings" },
     ],
@@ -1163,6 +1182,7 @@ export const GUARDIAN_NAV: PortalNavGroup[] = [
   {
     items: [
       { href: "/guardian/notifications", icon: "bell", label: "Notifications" },
+      { href: "/guardian/settings", icon: "settings", keywords: ["settings", "quiet", "mute", "push"], label: "Settings" },
       { href: "/guide", icon: "help", keywords: ["guide", "help", "how to", "manual"], label: "Guide" },
     ],
     label: "Account",
@@ -1176,8 +1196,11 @@ export const COOK_NAV: PortalNavGroup[] = [
       { href: "/cook", icon: "food", keywords: ["food ready", "announce", "meal"], label: "Today" },
       { href: "/cook/menu", icon: "calendar", keywords: ["week", "routine"], label: "Menu" },
       { href: "/cook/photos", icon: "camera", keywords: ["upload", "picture"], label: "Photos" },
+      { href: "/cook/inventory", icon: "clipboard", keywords: ["stock", "rice", "used", "waste", "store"], label: "Inventory" },
+      { href: "/cook/expenses", icon: "receipt", keywords: ["expense", "spent", "bill", "money"], label: "Expenses" },
       { href: "/cook/khata", icon: "card", keywords: ["khata", "ask", "egg", "give"], label: "Khata" },
       { href: "/cook/notifications", icon: "bell", label: "Notifications" },
+      { href: "/cook/settings", icon: "settings", keywords: ["settings", "quiet", "mute", "push"], label: "Settings" },
       { href: "/guide", icon: "help", keywords: ["guide", "help", "how to", "manual"], label: "Guide" },
     ],
   },
@@ -1190,6 +1213,7 @@ export const PROVIDER_NAV: PortalNavGroup[] = [
       { href: "/jobs", icon: "wrench", keywords: ["work", "maintenance"], label: "Jobs" },
       { href: "/jobs/card", icon: "card", keywords: ["profile", "application", "id"], label: "My card" },
       { href: "/jobs/notifications", icon: "bell", label: "Notifications" },
+      { href: "/jobs/settings", icon: "settings", keywords: ["settings", "quiet", "mute", "push"], label: "Settings" },
     ],
   },
 ];

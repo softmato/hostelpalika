@@ -273,7 +273,11 @@ func (s *Service) State(ctx context.Context, hostelID bson.ObjectID) (*State, er
 		outstanding = max(0, latest.Amount-paid)
 	}
 	// ponytail: a plan has a handful of payments; the TS read is unbounded too, capped here so a runaway row set cannot load.
-	cur, err := s.DB.Collection("subscriptionpayments").Find(ctx, bson.D{{Key: "subscriptionId", Value: sub.ID}},
+	paymentFilter, err := s.withoutNative(ctx, id, bson.D{{Key: "subscriptionId", Value: sub.ID}})
+	if err != nil {
+		return nil, err
+	}
+	cur, err := s.DB.Collection("subscriptionpayments").Find(ctx, paymentFilter,
 		options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(500))
 	if err != nil {
 		return nil, err
@@ -443,8 +447,9 @@ func daysSpanned(start, end *time.Time) any {
 	return max(1, bs.DaysBetween(*start, *end)+1)
 }
 
-// History is getBillingHistory.
-func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History, error) {
+// History is getBillingHistory. native: with the bills and payments of Native Branding, which
+// are the owner's and ours to see.
+func (s *Service) History(ctx context.Context, hostelID bson.ObjectID, native bool) (History, error) {
 	id, err := BillingHostelID(ctx, s.DB, hostelID)
 	if err != nil {
 		return History{}, err
@@ -457,7 +462,14 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 		}
 		hasSub = false
 	}
-	cur, err := s.DB.Collection("subscriptioninvoices").Find(ctx, bson.D{{Key: "hostelId", Value: id}}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
+	invoiceFilter, paymentFilter := bson.D{{Key: "hostelId", Value: id}}, append(bson.D{{Key: "hostelId", Value: id}}, excludeCheckoutAttempts...)
+	if !native {
+		invoiceFilter = append(invoiceFilter, bson.E{Key: "kind", Value: bson.D{{Key: "$nin", Value: nativeKinds}}})
+		if paymentFilter, err = s.withoutNative(ctx, id, paymentFilter); err != nil {
+			return History{}, err
+		}
+	}
+	cur, err := s.DB.Collection("subscriptioninvoices").Find(ctx, invoiceFilter, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
 	if err != nil {
 		return History{}, err
 	}
@@ -465,7 +477,7 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 	if err := cur.All(ctx, &invoices); err != nil {
 		return History{}, err
 	}
-	pcur, err := s.DB.Collection("subscriptionpayments").Find(ctx, append(bson.D{{Key: "hostelId", Value: id}}, excludeCheckoutAttempts...), options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
+	pcur, err := s.DB.Collection("subscriptionpayments").Find(ctx, paymentFilter, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
 	if err != nil {
 		return History{}, err
 	}

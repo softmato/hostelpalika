@@ -178,7 +178,7 @@ export const platformHostelListQuerySchema = z.object({
     .enum(["UNVERIFIED", "PENDING", "VERIFIED", "REJECTED"])
     .optional(),
   /** Hostel Approvals' tabs, read as `hostel-approval-rules.ts` reads them. */
-  stage: z.enum(["pending", "owner", "approved", "rejected"]).optional(),
+  stage: z.enum(["pending", "owner", "approved", "rejected", "live", "suspended"]).optional(),
   /** Subscriptions: approved, published or suspended main hostels only. */
   billable: z.enum(["true", "false"]).optional(),
   /** A Subscriptions tab, by the plan as it stands. Read only with `billable`. */

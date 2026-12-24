@@ -1,7 +1,12 @@
 "use client";
 
-import { formatHostelDateTime, formatHostelTime } from "@hostel/shared/calendar/bs";
-import { type FormEvent, useEffect, useState } from "react";
+import { formatHostelDate, formatHostelDateTime, formatHostelTime } from "@hostel/shared/calendar/bs";
+import {
+  SUPPORT_FILTERS,
+  type SupportFilter,
+  supportStage,
+} from "@hostel/shared/constants/support";
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
   DataTable,
@@ -10,13 +15,16 @@ import {
   PortalPageHeader,
   SearchField,
   SoftBadge,
+  TabBar,
   TableBody,
   TableCell,
   TableHeader,
   TableRow,
   Th,
 } from "@/app/_components/portal-dashboard-ui";
+import { titleCase } from "@/app/_components/daily-portal-ui";
 import { EmptyState, LoadingRows, Panel } from "@/app/_components/shared-ui";
+import { FilterButton, FilterChoice } from "@/components/filter-panel";
 import { ExternalLink } from "@/components/icons";
 import { PinSetupDialog } from "@/components/pin-setup-dialog";
 import { Button } from "@/components/ui/button";
@@ -31,6 +39,14 @@ import {
 import { ApiRequestError, browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
+import { Role } from "@/lib/roles";
+import {
+  type ClosedSince,
+  closedPortals,
+  expectSupportTab,
+  forgetSupportTab,
+  openSupportTabs,
+} from "@/lib/support-tab";
 import { type Hostel, Message } from "./core-portal-shared";
 
 type SupportSession = {
@@ -44,16 +60,42 @@ type SupportSession = {
   hostelSlug: string;
   id: string;
   isActive: boolean;
+  /** Opened by this very login: its portal opens again without the PIN. */
+  isMine?: boolean;
 };
 
 const PAGE_SIZE = 12;
+const PAST_PAGE_SIZE = 10;
+/** How often the open portals are looked at. */
+const WATCH_MS = 3_000;
 
 const portalHref = (session: SupportSession) => `/${session.hostelSlug}/admin/dashboard`;
 
-function statusTone(status: string) {
-  if (status === "PUBLISHED" || status === "APPROVED") return "green" as const;
-  if (status === "SUSPENDED" || status === "REJECTED") return "rose" as const;
-  return "amber" as const;
+/** A plan suspension runs beside the listing's own status, so it is read first. */
+function standing(hostel: Hostel) {
+  if (hostel.suspension) {
+    return hostel.suspension.stage === "SUSPENDED"
+      ? { label: "SUSPENDED", tone: "rose" as const }
+      : { label: "SUSPENDING", tone: "amber" as const };
+  }
+  const tone =
+    hostel.status === "PUBLISHED" || hostel.status === "APPROVED"
+      ? ("green" as const)
+      : hostel.status === "SUSPENDED" || hostel.status === "REJECTED"
+        ? ("rose" as const)
+        : ("amber" as const);
+  return { label: hostel.status.replaceAll("_", " "), tone };
+}
+
+/** Beds taken out of all beds, and when its own admin last came in. */
+function beds(hostel: Hostel) {
+  const { totalBeds = 0, vacantBeds = 0 } = hostel.capacitySummary ?? {};
+  return totalBeds > 0 ? `${Math.max(0, totalBeds - vacantBeds)} / ${totalBeds}` : "—";
+}
+
+function adminLastIn(hostel: Hostel) {
+  const at = hostel.portals?.find((portal) => portal.role === Role.HOSTEL_ADMIN)?.lastOpenedAt;
+  return at ? formatHostelDate(at) : "Never";
 }
 
 /**
@@ -65,14 +107,15 @@ export function PlatformSupportPageContent() {
   const invalidate = useInvalidateResources();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<SupportFilter>("live");
+  const [city, setCity] = useState("");
   const [page, setPage] = useState(1);
-  const [asking, setAsking] = useState<Hostel | null>(null);
+  const [pastPage, setPastPage] = useState(1);
+  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
-  // A session belongs to the login that typed the PIN, and the list does not say
-  // whose it is: only the ones opened on this page get "Open" without a PIN.
-  // After a reload the PIN is asked again and the server hands back the live one.
-  const [mine, setMine] = useState<string[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const closedSince = useRef<ClosedSince>(new Map());
 
   // Debounced, so typing a name is one request, not one per keystroke.
   useEffect(() => {
@@ -84,65 +127,247 @@ export function PlatformSupportPageContent() {
   }, [query]);
 
   const hostelsResource = usePortalResource<{
+    cities?: string[];
+    counts?: Partial<Record<SupportFilter, number>>;
     hostels: Hostel[];
     pagination: { total: number };
-  }>(platformEndpoints.hostelList({ page, pageSize: PAGE_SIZE, search }), {
-    errorMessage: "Could not load hostels.",
-    keepPrevious: true,
-  });
+  }>(
+    platformEndpoints.hostelList({
+      city,
+      page,
+      pageSize: PAGE_SIZE,
+      search,
+      stage: supportStage(filter),
+    }),
+    { errorMessage: "Could not load hostels.", keepPrevious: true },
+  );
   const sessionsResource = usePortalResource<{ sessions: SupportSession[] }>(
     platformEndpoints.supportSessions,
     { errorMessage: "Could not load support sessions." },
   );
   const hostels = hostelsResource.data?.hostels ?? [];
+  const cities = hostelsResource.data?.cities ?? [];
   const sessions = sessionsResource.data?.sessions ?? [];
+  // By the clock too: an hour that ran out while this page sat open is over.
+  const open = sessions.filter((row) => row.isActive && Date.parse(row.expiresAt) > now);
+  const past = sessions.filter((row) => !open.includes(row));
+  const pastRows = past.slice((pastPage - 1) * PAST_PAGE_SIZE, pastPage * PAST_PAGE_SIZE);
 
-  async function end(session: SupportSession) {
-    setBusy(true);
-    setActionMessage("");
+  async function end(session: SupportSession, message: string) {
     try {
       await browserApi(platformEndpoints.supportSessionEnd(session.id), { method: "POST" });
-      setActionMessage(`Support access to ${session.hostelName} ended.`);
+      forgetSupportTab(session.id);
+      setActionMessage(message);
     } catch (error) {
       setActionMessage(error instanceof Error ? error.message : "Could not end the session.");
     } finally {
       invalidate(platformEndpoints.supportSessions);
-      setBusy(false);
     }
   }
+
+  async function endByHand(session: SupportSession) {
+    setBusy(true);
+    setActionMessage("");
+    await end(session, `Support access to ${session.hostelName} ended.`);
+    setBusy(false);
+  }
+
+  /*
+   * A portal tab closed without "End" is over as well. Only this login's own
+   * are judged: another device's tabs are not in this browser.
+   * ponytail: works while this page is open; otherwise the hour ends it.
+   */
+  const watchPortals = useEffectEvent(async () => {
+    const mine = open.filter((row) => row.isMine);
+    const ids = mine.map((row) => row.id);
+    const tabs = await openSupportTabs(ids);
+    if (!tabs) return;
+
+    // Just gone: the portal's own "End session" may be why.
+    if (ids.some((id) => !tabs.has(id) && !closedSince.current.has(id))) {
+      invalidate(platformEndpoints.supportSessions);
+    }
+    for (const id of closedPortals(closedSince.current, ids, tabs)) {
+      const session = mine.find((row) => row.id === id);
+      closedSince.current.delete(id);
+      if (session) {
+        void end(session, `The portal of ${session.hostelName} was closed, so support access ended.`);
+      }
+    }
+  });
+  const anyOpen = open.length > 0;
+  useEffect(() => {
+    if (!anyOpen) return;
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      void watchPortals();
+    }, WATCH_MS);
+    return () => window.clearInterval(timer);
+  }, [anyOpen]);
+
+  // Back on this tab: whatever was opened or ended elsewhere meanwhile.
+  const refreshSessions = sessionsResource.refresh;
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
+      refreshSessions();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refreshSessions]);
+
+  function show(next: SupportFilter) {
+    setFilter(next);
+    setPage(1);
+  }
+
+  const openLink = (session: SupportSession) => (
+    <Button asChild size="sm">
+      <a
+        href={portalHref(session)}
+        onClick={() => expectSupportTab(closedSince.current, session.id)}
+        rel="noreferrer"
+        target="_blank"
+      >
+        <ExternalLink className="size-3.5" />
+        Open
+      </a>
+    </Button>
+  );
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-4">
       <PortalPageHeader title="Support" />
       <Message value={actionMessage || hostelsResource.message || sessionsResource.message} />
 
+      {open.length > 0 ? (
+        <Panel title={`Open now (${open.length})`}>
+          <DataTable className="min-w-[720px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <Th>Hostel</Th>
+                <Th>Opened by</Th>
+                <Th>Opened</Th>
+                <Th>Time left</Th>
+                <Th align="right">Changes</Th>
+                <Th align="right" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {open.map((session) => (
+                <TableRow key={session.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <InitialsAvatar name={session.hostelName} size="sm" tone="team" />
+                      <p className="truncate text-[13.5px] font-semibold text-foreground">
+                        {session.hostelName}
+                      </p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <p className="text-[12.5px] text-foreground">{session.adminName}</p>
+                    {session.isMine ? null : (
+                      <p className="text-[11px] text-muted-foreground">On another device</p>
+                    )}
+                  </TableCell>
+                  <TableCell>{formatHostelTime(session.createdAt)}</TableCell>
+                  <TableCell>
+                    <p className="font-semibold tabular-nums text-foreground">
+                      {Math.max(1, Math.ceil((Date.parse(session.expiresAt) - now) / 60_000))} min
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      until {formatHostelTime(session.expiresAt)}
+                    </p>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{session.changes}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-2">
+                      {session.isMine ? openLink(session) : null}
+                      <Button
+                        aria-label={`End support access to ${session.hostelName}`}
+                        disabled={busy}
+                        onClick={() => void endByHand(session)}
+                        size="sm"
+                        variant="outline"
+                      >
+                        End
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </DataTable>
+        </Panel>
+      ) : null}
+
       <Panel title="Hostels">
-        <div className="mb-3">
+        <TabBar
+          className="mb-3"
+          onChange={(key) => show(key as SupportFilter)}
+          tabs={SUPPORT_FILTERS.map((item) => ({
+            ...item,
+            count: hostelsResource.data?.counts?.[item.key],
+          }))}
+          value={filter}
+        />
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <SearchField onChange={setQuery} placeholder="Search hostels..." value={query} />
+          <FilterButton
+            active={city ? 1 : 0}
+            onClear={() => {
+              setCity("");
+              setPage(1);
+            }}
+          >
+            <FilterChoice
+              label="City"
+              onChange={(next) => {
+                setCity(next);
+                setPage(1);
+              }}
+              options={[
+                { label: "All", value: "" },
+                ...cities.map((name) => ({ label: name, value: name })),
+              ]}
+              value={city}
+            />
+          </FilterButton>
         </div>
         {hostelsResource.state === "loading" ? <LoadingRows /> : null}
         {hostelsResource.state === "error" ? (
           <EmptyState label="Hostels could not be loaded." />
         ) : null}
         {hostelsResource.state === "ready" && hostels.length === 0 ? (
-          <EmptyState label="No hostels match." />
+          <EmptyState
+            action={
+              filter !== "all" && (search || city) ? (
+                <Button onClick={() => show("all")} size="sm" variant="outline">
+                  Search all hostels
+                </Button>
+              ) : null
+            }
+            label={search || city ? "No hostels match." : "No hostels here."}
+          />
         ) : null}
         {hostels.length > 0 ? (
           <>
-            <DataTable className="min-w-[720px]">
+            <DataTable className="min-w-[860px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <Th>Hostel</Th>
                   <Th>Owner</Th>
+                  <Th>Beds taken</Th>
+                  <Th>Admin last in</Th>
                   <Th>Status</Th>
                   <Th align="right" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {hostels.map((hostel) => {
-                  const live = sessions.find(
-                    (row) => row.hostelId === hostel.id && row.isActive && mine.includes(row.id),
-                  );
+                  const live = open.find((row) => row.hostelId === hostel.id && row.isMine);
+                  const status = standing(hostel);
 
                   return (
                     <TableRow key={hostel.id}>
@@ -167,35 +392,27 @@ export function PlatformSupportPageContent() {
                       </TableCell>
                       <TableCell>
                         <p className="text-[12.5px] text-foreground">{hostel.owner?.name || "—"}</p>
-                        <p className="text-[11px] text-muted-foreground">{hostel.owner?.phone}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {[hostel.owner?.phone, hostel.owner?.email].filter(Boolean).join(" · ")}
+                        </p>
+                      </TableCell>
+                      <TableCell className="tabular-nums">{beds(hostel)}</TableCell>
+                      <TableCell>{adminLastIn(hostel)}</TableCell>
+                      <TableCell>
+                        <SoftBadge tone={status.tone}>{status.label}</SoftBadge>
+                        {hostel.suspension?.reason ? (
+                          <p
+                            className="mt-1 max-w-[180px] truncate text-[11px] text-muted-foreground"
+                            title={titleCase(hostel.suspension.reason)}
+                          >
+                            {titleCase(hostel.suspension.reason)}
+                          </p>
+                        ) : null}
                       </TableCell>
                       <TableCell>
-                        <SoftBadge tone={statusTone(hostel.status)}>
-                          {hostel.status.replaceAll("_", " ")}
-                        </SoftBadge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex justify-end">
                           {live ? (
-                            <>
-                              <span className="text-[11px] text-muted-foreground">
-                                until {formatHostelTime(live.expiresAt)}
-                              </span>
-                              <Button asChild size="sm">
-                                <a href={portalHref(live)} rel="noreferrer" target="_blank">
-                                  <ExternalLink className="size-3.5" />
-                                  Open
-                                </a>
-                              </Button>
-                              <Button
-                                disabled={busy}
-                                onClick={() => void end(live)}
-                                size="sm"
-                                variant="outline"
-                              >
-                                End
-                              </Button>
-                            </>
+                            openLink(live)
                           ) : (
                             <Button
                               aria-label={`Open portal of ${hostel.name}`}
@@ -225,61 +442,50 @@ export function PlatformSupportPageContent() {
         ) : null}
       </Panel>
 
-      <Panel title="Recent sessions">
+      <Panel title="Past sessions">
         {sessionsResource.state === "loading" ? <LoadingRows /> : null}
         {sessionsResource.state === "error" ? (
           <EmptyState label="Support sessions could not be loaded." />
         ) : null}
-        {sessionsResource.state === "ready" && sessions.length === 0 ? (
-          <EmptyState label="No support sessions yet." />
+        {sessionsResource.state === "ready" && past.length === 0 ? (
+          <EmptyState label="No past sessions yet." />
         ) : null}
-        {sessions.length > 0 ? (
-          <DataTable className="min-w-[720px]">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <Th>Hostel</Th>
-                <Th>Opened by</Th>
-                <Th>Opened</Th>
-                <Th align="right">Changes</Th>
-                <Th>Status</Th>
-                <Th align="right" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sessions.map((session) => (
-                <TableRow key={session.id}>
-                  <TableCell className="font-semibold text-foreground">{session.hostelName}</TableCell>
-                  <TableCell>{session.adminName}</TableCell>
-                  <TableCell>{formatHostelDateTime(session.createdAt)}</TableCell>
-                  <TableCell className="text-right">{session.changes}</TableCell>
-                  <TableCell>
-                    {session.isActive ? (
-                      <SoftBadge tone="green">ACTIVE</SoftBadge>
-                    ) : (
-                      <span className="text-[12px] text-muted-foreground">
-                        Ended {formatHostelTime(session.endedAt ?? session.expiresAt)}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {session.isActive ? (
-                      <div className="flex justify-end">
-                        <Button
-                          aria-label={`End support access to ${session.hostelName}`}
-                          disabled={busy}
-                          onClick={() => void end(session)}
-                          size="sm"
-                          variant="outline"
-                        >
-                          End
-                        </Button>
-                      </div>
-                    ) : null}
-                  </TableCell>
+        {past.length > 0 ? (
+          <>
+            <DataTable className="min-w-[720px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <Th>Hostel</Th>
+                  <Th>Opened by</Th>
+                  <Th>Opened</Th>
+                  <Th>Ended</Th>
+                  <Th align="right">Changes</Th>
                 </TableRow>
-              ))}
-            </TableBody>
-          </DataTable>
+              </TableHeader>
+              <TableBody>
+                {pastRows.map((session) => (
+                  <TableRow key={session.id}>
+                    <TableCell className="font-semibold text-foreground">
+                      {session.hostelName}
+                    </TableCell>
+                    <TableCell>{session.adminName}</TableCell>
+                    <TableCell>{formatHostelDateTime(session.createdAt)}</TableCell>
+                    <TableCell>{formatHostelTime(session.endedAt ?? session.expiresAt)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{session.changes}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </DataTable>
+            {past.length > PAST_PAGE_SIZE ? (
+              <ListPager
+                onPageChange={setPastPage}
+                page={pastPage}
+                pageSize={PAST_PAGE_SIZE}
+                total={past.length}
+                unit="sessions"
+              />
+            ) : null}
+          </>
         ) : null}
       </Panel>
 
@@ -289,7 +495,7 @@ export function PlatformSupportPageContent() {
           key={asking.id}
           onClose={() => setAsking(null)}
           onOpened={(session) => {
-            setMine((ids) => [...ids, session.id]);
+            expectSupportTab(closedSince.current, session.id);
             invalidate(platformEndpoints.supportSessions);
           }}
         />
@@ -303,7 +509,7 @@ function OpenPortalDialog({
   onClose,
   onOpened,
 }: {
-  hostel: Hostel;
+  hostel: { id: string; name: string };
   onClose: () => void;
   onOpened: (session: SupportSession) => void;
 }) {

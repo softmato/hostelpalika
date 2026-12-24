@@ -32,7 +32,7 @@ import type { ProviderRegisterPayload } from "@/lib/provider-registration";
 
 export type HostelApplicationStatus =
   | "APPROVED"
-  | "INFO_REQUESTED"
+  | "NEEDS_MORE_INFO"
   | "PENDING"
   | "REJECTED";
 
@@ -44,7 +44,7 @@ export type HostelApplicationStatus =
  * route file. The two fields worth knowing about:
  *
  * - **`requestedDocuments`** is the reviewer asking for something specific.
- *   `INFO_REQUESTED` with an empty list would be a dead end, which is why the
+ *   `NEEDS_MORE_INFO` with an empty list would be a dead end, which is why the
  *   note rides along with it.
  * - **`hostelStatus`** is the hostel record's status, not the application's.
  *   They diverge: an application can be `APPROVED` while the hostel is still
@@ -70,6 +70,10 @@ export async function listOwnHostelApplications() {
 
   return unwrap(response).applications;
 }
+
+/** The papers our team asked for, each already uploaded privately. */
+export const resubmitDocuments = async (hostelId: string, documents: { claimToken: string; documentType: string; fileAssetId: string }[]) =>
+  unwrap(await api.post<ApiEnvelope<unknown>>(`/public/hostel-applications/${hostelId}/resubmit-documents`, { documents }));
 
 /** One match from the location lookup — `GeocodeResult` in `apps/web/src/lib/maps/types.ts`. */
 export type LocationMatch = {

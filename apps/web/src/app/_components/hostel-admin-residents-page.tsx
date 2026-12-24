@@ -53,6 +53,7 @@ import { Glyph } from "@/components/glyph";
 import { SiteName } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/app/_components/confirm-dialog";
+import { ResidentLeavingDay } from "@/app/_components/resident-leaving-day";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -91,6 +92,7 @@ import {
   type RegistrationOutcome,
   ResidentRegisteredSummary,
 } from "./resident-registered-summary";
+import { ResidentFeeDialog } from "./resident-fee-dialog";
 import { ResidentDaysAway } from "./money-rules-panel";
 import { IntakeTermsFields, isoDay, rs, useIntakeTerms } from "./intake-terms";
 import { ResidentMoveOutDialog } from "./resident-move-out-dialog";
@@ -1951,6 +1953,15 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                         ) : (
                           <span className="font-normal text-muted-foreground">No rent set for this room type</span>
                         )}
+                        {selectedResident.dailyRate == null && selectedResident.status !== "MOVED_OUT" ? (
+                          <ResidentFeeDialog
+                            current={selectedResident.monthlyRent ?? null}
+                            hasOwnFee={Boolean(selectedResident.specialFee)}
+                            key={selectedResident.id}
+                            onSaved={() => void residentsQuery.refreshAsync()}
+                            residentId={selectedResident.id}
+                          />
+                        ) : null}
                       </dd>
                     </div>
                     {selectedResident.billsOn ? (
@@ -1959,7 +1970,14 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                         <dd className="font-medium text-foreground">{selectedResident.billsOn}</dd>
                       </div>
                     ) : null}
-                    {selectedResident.leavingOn ? (
+                    {selectedResident.status === "ACTIVE" && selectedResident.dailyRate == null ? (
+                      <ResidentLeavingDay
+                        key={selectedResident.id}
+                        leavingOn={selectedResident.leavingOn ?? null}
+                        reason={selectedResident.leavingReason}
+                        residentId={selectedResident.id}
+                      />
+                    ) : selectedResident.leavingOn ? (
                       <div className="flex justify-between gap-3">
                         <dt className="text-muted-foreground">{selectedResident.dailyRate != null ? "Checks out" : "Leaving on"}</dt>
                         <dd className="font-medium text-foreground">
