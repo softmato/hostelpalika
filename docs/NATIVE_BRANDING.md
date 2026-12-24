@@ -632,7 +632,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   **Left:** the owner's secrets and card, then a first run.
 - ☑ **H7. Version list.** *Needs: H6, B7.* Each release job tells the server what went out. Superadmin
   shows it as in §8. *Done when:* a failed client job shows as behind.
-  *2026-12-23:* `POST /jobs/app-releases`, `nativebranding/releases.go`; a failed or missed release reads "behind" in its test.
+  *2026-12-23:* `POST /cron/app-release`, `nativebranding/releases.go`; a failed or missed release reads "behind" in its test.
 
 ## I. The pages people use
 
