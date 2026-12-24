@@ -201,7 +201,7 @@ export function HostelAdminBillingPageContent() {
       <HostelFreeMonthCard showBillingLink={false} />
 
       {plan ? (
-        <PlanCard addons={heldAddons(addons)} onRaised={reload} plan={plan} />
+        <PlanCard addons={heldAddons(addons)} onRaised={reload} plan={plan} sold={addons.map((addon) => addon.slug)} />
       ) : null}
 
       {/*
@@ -468,13 +468,20 @@ function PlansDialog({
   onClose,
   onRaised,
   plan,
+  sold,
 }: {
   addons: string[];
   onClose: () => void;
   onRaised: () => void;
   plan: BillingPlan;
+  /** The add-ons this hostel may buy: Native Branding already includes one of them. */
+  sold: string[];
 }) {
-  const { identity, lifetime, plans: catalog } = useSiteConfig();
+  const { identity, lifetime, plans } = useSiteConfig();
+  const catalog = {
+    ...plans,
+    services: plans.services.map((service) => (sold.includes(service.slug) ? service : { ...service, addonYearly: 0 })),
+  };
   const [cycle, setCycle] = useState<BillingCycle>(
     (["monthly", "halfYearly", "annual"] as const).find((id) => id === plan.cycle) ?? "annual",
   );
@@ -631,10 +638,12 @@ function PlanCard({
   addons,
   onRaised,
   plan,
+  sold,
 }: {
   addons: string[];
   onRaised: () => void;
   plan: BillingPlan;
+  sold: string[];
 }) {
   const { plans: catalog } = useSiteConfig();
   const [upgrading, setUpgrading] = useState(false);
@@ -812,7 +821,7 @@ function PlanCard({
       </div>
 
       {plansOpen ? (
-        <PlansDialog addons={addons} onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} />
+        <PlansDialog addons={addons} onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} sold={sold} />
       ) : null}
       {upgrading ? (
         <UpgradeDialog

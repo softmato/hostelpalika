@@ -705,6 +705,8 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   6. A new price hid the copy signed before. It stays, and older ones are kept in `pastAgreements`.
   7. Going live did not ask for a working address or a signed agreement. A free start still needs no agreement.
   8. An address of ours ending like a file (`/ref/a.b`) was drawn on a client's address.
+  9. A client was still offered Inside Custom Branding, which Native Branding includes. Not sold beside it now, and
+     neither server bills it. The web's printed recovery kit also named us at a client's address.
 
   **Left:** once more after J, on the live address, with phases A and J.
 - ☐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.

@@ -274,7 +274,7 @@
             "claim": null,
             "dueBy": "2030-01-14T18:14:59.999Z",
             "invoice": {
-              "id": "6b2c92f828dd32ffc5e1db3b",
+              "id": "6b2c9dd4ad32df9ca344d0e9",
               "invoiceNumber": "SUB-0002-000A",
               "planName": "Native Branding"
             },
@@ -412,8 +412,8 @@
         "data": {
           "claim": {
             "amount": 55000,
-            "claimedAt": "2026-12-24T03:35:21.912Z",
-            "id": "6b2c92f928dd32ffc5e1db3d",
+            "claimedAt": "2026-12-24T04:21:42.371Z",
+            "id": "6b2c9dd6ad32df9ca344d0eb",
             "invoiceNumber": "SUB-0002-000A"
           }
         }
@@ -469,12 +469,12 @@
             "amountDue": 55000,
             "claim": {
               "amount": 55000,
-              "claimedAt": "2026-12-24T03:35:21.863Z",
+              "claimedAt": "2026-12-24T04:21:42.274Z",
               "reference": "REF-9"
             },
             "dueBy": "2030-01-14T18:14:59.999Z",
             "invoice": {
-              "id": "6b2c92f828dd32ffc5e1db3b",
+              "id": "6b2c9dd4ad32df9ca344d0e9",
               "invoiceNumber": "SUB-0002-000A",
               "planName": "Native Branding"
             },
@@ -532,19 +532,7 @@
         "success": true,
         "message": "Billing loaded",
         "data": {
-          "addons": [
-            {
-              "amount": 7651,
-              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
-              "monthly": 208,
-              "name": "Inside Custom Branding",
-              "on": false,
-              "slug": "public-page-branding",
-              "until": null,
-              "yearly": 2500,
-              "state": "off"
-            }
-          ],
+          "addons": [],
           "history": {
             "docsUrl": null,
             "invoices": [
@@ -555,7 +543,7 @@
                 "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-000A",
                 "dueAt": "2030-01-14T18:14:59.999Z",
                 "invoiceNumber": "SUB-0002-000A",
-                "issuedAt": "2026-12-24T03:35:20.183Z",
+                "issuedAt": "2026-12-24T04:21:40.016Z",
                 "issuedBy": "platform",
                 "outstanding": 55000,
                 "paid": 0,
@@ -572,7 +560,7 @@
                 "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-000A",
                 "dueAt": "2030-01-14T18:14:59.999Z",
                 "invoiceNumber": "SUB-0001-000A",
-                "issuedAt": "2026-12-24T03:35:19.899Z",
+                "issuedAt": "2026-12-24T04:21:39.723Z",
                 "issuedBy": "platform",
                 "outstanding": 0,
                 "paid": 0,
@@ -673,19 +661,7 @@
         "success": true,
         "message": "Billing loaded",
         "data": {
-          "addons": [
-            {
-              "amount": 7651,
-              "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
-              "monthly": 208,
-              "name": "Inside Custom Branding",
-              "on": false,
-              "slug": "public-page-branding",
-              "until": null,
-              "yearly": 2500,
-              "state": "off"
-            }
-          ],
+          "addons": [],
           "history": {
             "docsUrl": null,
             "invoices": [],
@@ -759,6 +735,100 @@
     "response": {
       "status": 404,
       "contentType": "text/plain;charset=UTF-8"
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "Inside Custom Branding beside it: not sold",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This add-on is not sold on your plan.",
+        "errorCode": "ADDON_NOT_OFFERED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a renewal that asks for it all the same",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "addons": [
+          "public-page-branding"
+        ],
+        "cycle": "annual",
+        "planId": "pro"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice raised",
+        "data": {
+          "reused": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay that renewal: the plan alone",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 17534,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b2c9de3ad32df9ca344d0ed",
+              "invoiceNumber": "SUB-0003-000A",
+              "planName": "Pro"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0003-000A"
+          }
+        }
+      }
     },
     "recorded": "http://localhost:3100"
   }

@@ -14,6 +14,7 @@ Plan and state of every task: `docs/NATIVE_BRANDING.md`. With no brand nothing b
   moves only the brand's dates.
 - Those bills and their receipts are the owner's alone: for other staff `GET /hostel-admin/billing` leaves them out and
   their document is 404. Their payments are never in the plan's own `state`.
+- While Native Branding shows, the add-on `public-page-branding` is not listed, and asking for it adds nothing.
 - A client's own address. The request names it (`Host`, or `X-Brand-Host` from Caddy, the site or the standby
   switch) and `nativebrand.At(ctx)` is that client. There: only its hostel and branches may sign in (403
   `ACCOUNT_NOT_HERE`), an unknown address is 404 `BRAND_NOT_FOUND`, and cookies are for that exact name, except for a
