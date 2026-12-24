@@ -11,6 +11,11 @@ these docs.
   Security and urgent mail never waits, and has the last 50 of Brevo's free 300 a day for itself.
 - `heldmails`: `hostelId` is no longer required (our own mail to a person has none), and `mail.ours` is new. No index changed.
 - `native-mail` fails while mail waits for a limit, which alerts superadmin. That alert mail is now urgent.
+- The live server sends from hostelpalika.com, from HostelPalika's own Resend account (`.env`, 2026-12-24).
+
+### Fixed
+- `deploy.sh` by hand (a rollback, a restart for a new `.env`): it stopped at the image pull, which needs CI's registry
+  login, although the image was on the server. A restart on the same version also removed the image kept for a rollback.
 
 ## [Online payment only, and the PIN on every change to a bill] — 2026-12-24
 

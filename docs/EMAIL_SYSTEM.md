@@ -15,6 +15,11 @@ leaves the building.
 
 ### 0.1 The shared Softmato domain
 
+> **Since 2026-12-24 the live server sends from `hostelpalika.com`**, from HostelPalika's own Resend account: `RESEND_API_KEY`
+> (may only send), `EMAIL_DOMAIN` and `RESEND_DOMAINS_KEY` (full access, adds clients' domains; on the VPS only) belong to
+> that one account and change together. The Softmato pair stays in the VPS `.env`, commented out, as the way back. The Vercel
+> standby and the root `.env` still send from `softmato.com`. What follows describes that shared domain.
+
 This product does not own an email domain. It sends through Softmato's central
 one, which every Softmato SaaS shares:
 
@@ -195,6 +200,7 @@ goes on like this, in Go (`email.Sender.spare`) and TS (`spare` in `packages/sha
 - Never add a second Resend account to get past the limit: their acceptable use policy forbids it.
 - Brevo's API documents no List-Unsubscribe header, so those mails have only the footer link.
 - Brevo's docs do not say what its API answers past its own limit, so we stop on what `GET /account` says is left.
+- Brevo's key page says a key expires after 90 days unused. **Not handled yet:** before the key goes in, let a daily job use it.
 
 ---
 
