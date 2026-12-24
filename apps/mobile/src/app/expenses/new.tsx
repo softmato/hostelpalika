@@ -565,7 +565,7 @@ export default function AddExpenseScreen() {
           <View className="gap-2.5">
             <View className="flex-row items-end justify-between">
               <FieldLabel>Date</FieldLabel>
-              <Text className="font-semibold text-foreground" variant="caption">
+              <Text className="font-semibold" variant="caption">
                 {typedDay && !dayError ? bsDayLong(typedDay) : " "}
               </Text>
             </View>

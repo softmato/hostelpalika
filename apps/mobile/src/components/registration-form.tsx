@@ -59,7 +59,7 @@ export function UploadPreview({
     <View className="gap-1.5">
       <View className="overflow-hidden rounded-2xl bg-muted">
         {text !== undefined ? (
-          <Text className="p-4 pr-11 leading-5 text-foreground" numberOfLines={10} variant="caption">
+          <Text className="p-4 pr-11 leading-5" numberOfLines={10} variant="caption">
             {text}
           </Text>
         ) : (

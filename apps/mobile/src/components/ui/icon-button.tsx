@@ -70,7 +70,7 @@ export function IconButton({
         >
           <Text
             className={`text-[10px] font-bold ${
-              onAccent ? "text-[#0e7490]" : "text-primary-foreground"
+              onAccent ? "text-[#1c1917]" : "text-primary-foreground"
             }`}
           >
             {badge > 9 ? "9+" : badge}
