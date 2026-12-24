@@ -44,6 +44,9 @@ func (h *Handler) WatchMail(ctx context.Context) (ordered.Map, error) {
 			looked++
 		}
 	}
+	if err := h.watchDead(ctx); err != nil {
+		slog.ErrorContext(ctx, "dead email addresses not read from Resend", "err", err)
+	}
 	sent, err := h.Mail.Release(ctx)
 	// Mail first: an address that hangs takes its time. And people are told whatever failed.
 	err = errors.Join(err, h.watchAddresses(ctx, rows))

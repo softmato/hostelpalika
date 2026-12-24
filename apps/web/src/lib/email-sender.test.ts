@@ -170,6 +170,50 @@ describe("a client's own domain", () => {
   });
 });
 
+describe("an address that does not work", () => {
+  const kept: SendEmailInput[] = [];
+  const mail = (to: string) => ({ html: "<p>x</p>", ours: true as const, subject: to, to });
+  const page = [mail("dead@x.test"), mail("a@x.test"), mail("held@x.test"), mail("dead@x.test"), mail("b@x.test")];
+
+  beforeEach(() => {
+    kept.length = 0;
+    vi.stubEnv("BREVO_API_KEY", "");
+    setEmailDresser({
+      dress: async (input) => ({ dead: input.to === "dead@x.test", held: input.to === "held@x.test", input }),
+      hold: async (input) => void kept.push(input),
+      refused: async () => {},
+    });
+  });
+  afterEach(() => setEmailDresser(null));
+
+  it("is not mailed, and the mail does not wait", async () => {
+    expect(await sendEmail(mail("dead@x.test"))).toEqual({ reason: "dead_address", sent: false });
+    expect(await sendEmailBatch([mail("dead@x.test")])).toEqual([{ reason: "dead_address", sent: false }]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(kept).toEqual([]);
+  });
+
+  it("is answered in its own place in a page", async () => {
+    fetchMock.mockImplementation(async () => reply(200, { data: [{ id: "a" }, { id: "b" }] }));
+
+    expect(await sendEmailBatch(page)).toEqual([
+      { reason: "dead_address", sent: false },
+      { id: "a", sent: true },
+      { id: "", sent: true },
+      { reason: "dead_address", sent: false },
+      { id: "b", sent: true },
+    ]);
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1].body)).map((one: { to: string[] }) => one.to)).toEqual([["a@x.test"], ["b@x.test"]]);
+  });
+
+  it("keeps its place when Resend takes no more and the rest waits", async () => {
+    fetchMock.mockImplementation(async () => reply(429, { name: "daily_quota_exceeded" }));
+
+    expect((await sendEmailBatch(page)).map((one) => one.sent)).toEqual([false, true, true, false, true]);
+    expect(kept).toEqual([page[1], page[4]]);
+  });
+});
+
 // The same as Go's TestResendTakesNoMore.
 describe("when Resend takes no more", () => {
   const news = { html: "<p>n</p>", ours: true as const, subject: "News", to: "n@example.com" };

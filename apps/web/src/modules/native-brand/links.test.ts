@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const main = new Types.ObjectId();
 const branch = new Types.ObjectId();
 const other = new Types.ObjectId();
-const at = vi.hoisted(() => ({ held: [] as { hostelId: string; mail: { html: string } }[], host: "", rows: [] as unknown[] }));
+const at = vi.hoisted(() => ({ dead: [] as string[], held: [] as { hostelId: string; mail: { html: string } }[], host: "", rows: [] as unknown[] }));
 
 vi.mock("@/lib/db", () => ({ connectToDatabase: vi.fn() }));
 vi.mock("next/headers", () => ({
@@ -15,6 +15,13 @@ vi.mock("next/headers", () => ({
   },
 }));
 vi.mock("@hostel/db/models/Hostel", () => ({ HostelModel: { find: () => ({ select: () => ({ lean: async () => [{ _id: branch }] }) }) } }));
+vi.mock("@hostel/db/models/EmailPreference", () => ({
+  EmailPreferenceModel: {
+    find: ({ email }: { email: { $in: string[] } }) => ({
+      select: () => ({ lean: async () => at.dead.filter((one) => email.$in.includes(one)).map((one) => ({ email: one })) }),
+    }),
+  },
+}));
 vi.mock("@hostel/db/models/HeldMail", () => ({ HeldMailModel: { create: async (row: (typeof at.held)[number]) => void at.held.push(row) } }));
 vi.mock("@hostel/db/models/NativeBrand", () => ({
   NativeBrandModel: {
@@ -41,6 +48,7 @@ function brand(stage: string, days: number, status = "ACTIVE") {
 }
 
 beforeEach(() => {
+  at.dead = [];
   at.host = "";
   brand("LIVE", 10);
 });
@@ -111,6 +119,17 @@ describe("a mail on its way out", () => {
   it("is not touched for a hostel without a brand, or when it is ours", async () => {
     expect(await dressEmail({ ...mail, hostelId: other.toString() })).toEqual({ input: { ...mail, hostelId: other.toString() } });
     expect(await dressEmail({ ...mail, ours: true })).toEqual({ input: { ...mail, ours: true } });
+  });
+
+  it("leaves out an address that does not work, but always tries a code or an SOS", async () => {
+    at.dead = ["dead@wow.test"];
+    const both = { ...mail, ours: true as const, to: [" Dead@wow.test", "r@wow.test"] };
+    expect(await dressEmail(both)).toEqual({ input: { ...both, to: ["r@wow.test"] } });
+
+    const one = { ...mail, hostelId: other.toString(), to: "dead@wow.test" };
+    expect(await dressEmail(one)).toEqual({ dead: true, input: one });
+    expect(await dressEmail({ ...one, category: "security" })).toEqual({ input: { ...one, category: "security" } });
+    expect(await dressEmail({ ...one, urgent: true })).toEqual({ input: { ...one, urgent: true } });
   });
 
   it("opens on the client's address, by its hostel or by where it was asked for", async () => {
@@ -193,6 +212,9 @@ describe("a mail on its way out", () => {
     }
     expect(at.held).toHaveLength(0);
     expect((await dressEmail(bill)).held).toBe(true);
+    at.dead = [mail.to];
+    // A dead address is dropped first, so nothing waits for it.
+    expect(await dressEmail(bill)).toEqual({ dead: true, input: bill });
     // Kept as it was, to be dressed on the day it goes.
     expect(at.held).toMatchObject([{ hostelId: branch.toString(), mail: { html: mail.html } }]);
     expect(at.held[0]).not.toHaveProperty("mail.fromName");

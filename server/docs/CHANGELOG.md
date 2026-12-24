@@ -30,6 +30,17 @@ these docs.
   itself does not change. HostelPalika's own mail (`Ours`) is as it was.
 - `PUT /platform/native-brands/:hostelId/mail` also takes the client's own domain (`wowresidency.com`), not only a name under it.
   Ours and softmato.com are refused as before, and so is a public ending such as `com.np`.
+## [Fewer mails] — 2026-12-24
+
+### Changed (Go and TS; owner, 2026-12-24)
+- A resident gets one "please pay" email a week, about every bill they have to pay (`feesUnpaid` when there are several).
+  Before, each bill had its own ladder, and somebody with three bills got a mail every day or two. Bell and push are as before.
+  `residents.feeMailedAt` is their last one; it is written only when the mail left.
+
+### Added
+- Addresses that do not work: Resend's suppression list is copied every hour into `emailpreferences.deadAt`, nothing but
+  security and urgent mail is sent there, and the hostel is told whose email to correct (`docs/EMAIL_SYSTEM.md` §0.7).
+  `GET /hostel-admin/residents/:id` answers `emailNotWorking: true` for them, and leaves the key out otherwise.
 
 ## [No mail is lost at Resend's daily limit] — 2026-12-24
 

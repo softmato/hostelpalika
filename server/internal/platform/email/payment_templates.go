@@ -124,6 +124,44 @@ func PaymentDueReminder(amount int64, dueDate time.Time, hostelName, month, paym
 	})}
 }
 
+// FeeBill is one unpaid bill in FeesUnpaid.
+type FeeBill struct {
+	Amount  int64
+	DueDate time.Time
+	Month   string
+}
+
+// FeesUnpaid is feesUnpaidEmail: the one reminder of the week, for a resident with several
+// unpaid bills. late is whether one of them is past its day.
+func FeesUnpaid(bills []FeeBill, hostelName string, late bool, paymentsURL, residentName string) Content {
+	c := Content{Category: Billing, Subject: "Please pay your hostel fees — " + strconv.Itoa(len(bills)) + " unpaid bills · " + hostelName}
+	heading := "Please pay your hostel fees soon"
+	if late {
+		c.Category, heading = Alert, "Your hostel fees are late"
+	}
+	var sum int64
+	rows := make([][]string, 0, len(bills))
+	for _, b := range bills {
+		sum += b.Amount
+		month := MonthName(b.Month)
+		if month == "" {
+			month = "Other"
+		}
+		rows = append(rows, []string{month, EmailDate(b.DueDate), money.FormatNPR(b.Amount)})
+	}
+	c.HTML = EmailLayout(Layout{
+		Heading: heading,
+		Urgent:  late,
+		BodyHTML: strings.Join([]string{
+			Paragraph("Hi " + EscapeHTML(residentName) + ", you have <strong>" + strconv.Itoa(len(bills)) + " unpaid bills</strong> at " + EscapeHTML(hostelName) + "."),
+			ListTable([]ListColumn{{Label: "Month"}, {Label: "Pay by"}, {Label: "To pay", Right: true}}, rows, []string{"Total", "", money.FormatNPR(sum)}),
+			Paragraph("Already paid? Send a photo of the payment so the hostel can check it."),
+			CTAButton(paymentsURL, "Send payment photo"),
+		}, "\n"),
+	})
+	return c
+}
+
 // PaymentOverdue is paymentOverdueEmail (currency NPR).
 func PaymentOverdue(amount int64, daysOverdue int, dueDate time.Time, hostelName, month, paymentsURL, residentName string) Content {
 	label := "days"

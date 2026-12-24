@@ -350,7 +350,9 @@ type dressed struct {
 	// theirs is the client's domain it leaves from, "" from ours.
 	theirs string
 	// held: it waits in the database until that domain works.
-	held   bool
+	held bool
+	// dead: nobody on it can get mail.
+	dead   bool
 	before Message
 }
 
@@ -374,6 +376,11 @@ func inTheirName(text, name string) string {
 // dress gives a mail its hostel's look, its sender, and where its links open. Every link is
 // made on our address and turned here, so no mail can be missed. TS: dressEmail.
 func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[string]*Brand) dressed {
+	to := s.reachable(ctx, m)
+	if len(to) == 0 && len(m.To) > 0 {
+		return dressed{Message: m, dead: true}
+	}
+	m.To = to
 	d := dressed{Message: m, from: id, before: m}
 	if m.HostelID == "" {
 		return d
@@ -435,6 +442,9 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 	d := s.dress(ctx, m, s.Identity(ctx), map[string]*Brand{})
 	if d.held {
 		return Result{Sent: true, Held: true} // it goes by itself when the client's domain works again
+	}
+	if d.dead {
+		return Result{Reason: ReasonDead}
 	}
 	m = d.Message
 	cat := m.Category
@@ -540,7 +550,7 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		for _, m := range msgs[start:min(start+batchLimit, len(msgs))] {
 			d := s.dress(ctx, m, id, brands)
 			all = append(all, d)
-			if !d.held {
+			if !d.held && !d.dead {
 				slice = append(slice, d)
 			}
 		}
@@ -550,6 +560,10 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 			for _, d := range all {
 				if d.held {
 					results = append(results, Result{Sent: true})
+					continue
+				}
+				if d.dead {
+					results = append(results, Result{Reason: ReasonDead})
 					continue
 				}
 				results = append(results, of(next))

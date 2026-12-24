@@ -16,6 +16,7 @@ import {
 import { InvoiceBalanceModel } from "@hostel/db/models/InvoiceBalance";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { ResidentModel } from "@hostel/db/models/Resident";
+import { feesUnpaidEmail } from "@hostel/shared/email/templates/payment/fees-unpaid";
 import { paymentDueReminderEmail } from "@hostel/shared/email/templates/payment/payment-due-reminder";
 import type { ReminderStage } from "@hostel/shared/email/templates/payment/payment-due-reminder";
 import { paymentOverdueEmail } from "@hostel/shared/email/templates/payment/payment-overdue";
@@ -91,11 +92,15 @@ type InvoiceRow = {
 type ResidentRow = {
   _id: Types.ObjectId;
   email?: string;
+  /** Their last rent email. The bell and the push do not count. */
+  feeMailedAt?: Date | null;
   firstName: string;
   hostelId: Types.ObjectId;
   lastName: string;
   userId?: Types.ObjectId;
 };
+
+type FeeBill = Parameters<typeof feesUnpaidEmail>[0]["bills"][number];
 
 const OPEN_STATUSES = ["OPEN", "PARTIAL", "OVERDUE"];
 const BATCH_SIZE = 200;
@@ -129,6 +134,9 @@ const REMINDER_SOON_DAYS = 3;
  */
 const OVERDUE_FIRST_DAYS = 3;
 const OVERDUE_SECOND_DAYS = 7;
+
+/** One rent email a week per resident, whichever of their bills moved. */
+const FEE_MAIL_DAYS = 7;
 
 /**
  * Whole days in Kathmandu. The local `setHours` this replaced counted UTC days
@@ -264,8 +272,9 @@ export async function runPaymentReminders(now = new Date()): Promise<PaymentRemi
       };
 
       const hostelNames = new Map<string, string>();
-      // One rent email per resident per run, however many of their bills moved a
-      // rung today; the bell still gets a row per bill.
+      // One rent email a week per resident, about everything they have to pay;
+      // the bell still gets a row per bill. The set covers this run, `feeMailedAt`
+      // the runs before it.
       const emailedResidents = new Set<string>();
       // Owners hear about every resident who ran out of reminders in one email.
       const escalations = new Map<string, PaymentLine[]>();
@@ -378,43 +387,66 @@ export async function runPaymentReminders(now = new Date()): Promise<PaymentRemi
         // hostel with three hundred overdue invoices ran three hundred round
         // trips end to end and routinely hit the function timeout — at which
         // point the tail of the list was silently never contacted.
-        // Late notices first, so a resident's one email is about what is overdue.
+        // Late notices first, so an email about a single bill is about the overdue one.
         // ponytail: per batch — bills of one resident split across batches keep id order.
         planned.sort(
           (a, b) => Number(a.action.kind === "reminder") - Number(b.action.kind === "reminder"),
         );
 
+        const getsEmail = planned.map(({ action, resident }) => {
+          const key = resident._id.toString();
+          // The three-days-out rung is bell only: the fee push already goes
+          // twice a day from then on.
+          const email =
+            config.sendPaymentEmails &&
+            (action.kind === "reminder" || action.kind === "overdue" || action.kind === "chase") &&
+            action.stage !== "REMINDED_SOON" &&
+            !emailedResidents.has(key) &&
+            (!resident.feeMailedAt || daysBetween(resident.feeMailedAt, now) >= FEE_MAIL_DAYS);
+
+          if (email) {
+            emailedResidents.add(key);
+          }
+
+          return email;
+        });
+        const billsByResident = await unpaidBills(
+          planned.filter((_, index) => getsEmail[index]).map((item) => item.resident._id),
+          now,
+          Math.max(config.paymentReminderDaysBefore, REMINDER_SOON_DAYS),
+        );
+
         // Residents' emails are collected here and go out as one Resend batch
         // per page: two hundred single sends at once overran the per-second
         // limit, and a 429 was a reminder marked sent that nobody received.
-        const emails: ResidentEmail[] = [];
+        const emails: { mail: ResidentEmail; residentId: Types.ObjectId }[] = [];
         const outcomes = await Promise.all(
-          planned.map((item) => {
-            const residentKey = item.resident._id.toString();
-            // The three-days-out rung is bell only: the fee push already goes
-            // twice a day from then on.
-            const email =
-              config.sendPaymentEmails &&
-              item.action.stage !== "REMINDED_SOON" &&
-              !emailedResidents.has(residentKey);
-
-            if (email) {
-              emailedResidents.add(residentKey);
-            }
-
-            return deliver({
+          planned.map((item, index) =>
+            deliver({
               action: item.action,
-              email,
+              bills: billsByResident.get(item.resident._id.toString()) ?? [],
+              email: getsEmail[index]!,
               emails,
               hostelName: hostelNames.get(item.invoice.hostelId.toString()) ?? "",
               invoice: item.invoice,
+              now,
               outstanding: item.outstanding,
               resident: item.resident,
-            });
-          }),
+            }),
+          ),
         );
 
-        await sendNotificationEmailBatch(emails);
+        const sent = await sendNotificationEmailBatch(emails.map(({ mail }) => mail));
+        const mailedTo = emails.filter((_, index) => sent[index]).map(({ residentId }) => residentId);
+
+        if (mailedTo.length > 0) {
+          // A mail is not an edit of the resident, so `updatedAt` stays.
+          await ResidentModel.updateMany(
+            { _id: { $in: mailedTo } },
+            { $set: { feeMailedAt: now } },
+            { timestamps: false },
+          );
+        }
 
         for (let index = 0; index < planned.length; index += 1) {
           const item = planned[index]!;
@@ -501,6 +533,48 @@ export async function runPaymentReminders(now = new Date()): Promise<PaymentRemi
 }
 
 /**
+ * What each of these residents has to pay now: every open bill that is late or
+ * due within the days we remind for, the oldest first.
+ */
+async function unpaidBills(residentIds: Types.ObjectId[], now: Date, within: number) {
+  const byResident = new Map<string, FeeBill[]>();
+
+  if (residentIds.length === 0) {
+    return byResident;
+  }
+
+  const open = await InvoiceModel.find({
+    residentId: { $in: residentIds },
+    status: { $in: OPEN_STATUSES },
+  })
+    .sort({ dueDate: 1, _id: 1 })
+    .lean<InvoiceRow[]>();
+  const balances = await InvoiceBalanceModel.find({
+    invoiceId: { $in: open.map((invoice) => invoice._id) },
+  }).lean<{ invoiceId: Types.ObjectId; settledAmount: number }[]>();
+  const settled = new Map(
+    balances.map((balance) => [balance.invoiceId.toString(), balance.settledAmount]),
+  );
+
+  for (const invoice of open) {
+    const amount = invoice.totalAmount - (settled.get(invoice._id.toString()) ?? 0);
+
+    if (amount <= 0 || daysBetween(now, invoice.dueDate) > within) {
+      continue;
+    }
+
+    const key = invoice.residentId.toString();
+
+    byResident.set(key, [
+      ...(byResident.get(key) ?? []),
+      { amount, dueDate: invoice.dueDate, month: invoice.period },
+    ]);
+  }
+
+  return byResident;
+}
+
+/**
  * Sends one rung of the ladder. Returns false if nothing could be delivered.
  *
  * The in-app notification always fires; `email` gates only the email — it
@@ -512,12 +586,15 @@ type ResidentEmail = Parameters<typeof sendNotificationEmailBatch>[0][number];
 
 async function deliver(input: {
   action: DunningAction;
+  /** All they have to pay, when they get the email. */
+  bills: FeeBill[];
   /** Whether this rung may email the resident. The run decides — see above. */
   email: boolean;
   /** Where the resident's email is left for the page's one batch send. */
-  emails: ResidentEmail[];
+  emails: { mail: ResidentEmail; residentId: Types.ObjectId }[];
   hostelName: string;
   invoice: InvoiceRow;
+  now: Date;
   outstanding: number;
   resident: ResidentRow;
 }): Promise<boolean> {
@@ -541,7 +618,7 @@ async function deliver(input: {
     }
 
     const overdue = action.kind !== "reminder";
-    const daysOverdue = Math.max(0, -daysBetween(new Date(), invoice.dueDate));
+    const daysOverdue = Math.max(0, -daysBetween(input.now, invoice.dueDate));
 
     /*
      * Which of the three pre-due notices this is. The stage is the only thing
@@ -584,34 +661,36 @@ async function deliver(input: {
       return true;
     }
 
-    const email = overdue
-      ? paymentOverdueEmail({
-          amount: input.outstanding,
-          daysOverdue,
-          dueDate: invoice.dueDate,
-          hostelName: input.hostelName,
-          month: period,
-          paymentsUrl: appUrl("/resident/payments"),
-          residentName: contact.name,
-        })
-      : paymentDueReminderEmail({
-          amount: input.outstanding,
-          dueDate: invoice.dueDate,
-          hostelName: input.hostelName,
-          month: period,
-          paymentsUrl: appUrl("/resident/payments"),
-          residentName: contact.name,
-          stage: reminderStage,
-        });
+    const several = input.bills.length > 1;
+    const late = several ? daysBetween(input.now, input.bills[0]!.dueDate) < 0 : overdue;
+    const common = {
+      hostelName: input.hostelName,
+      paymentsUrl: appUrl("/resident/payments"),
+      residentName: contact.name,
+    };
+    const one = {
+      ...common,
+      amount: input.outstanding,
+      dueDate: invoice.dueDate,
+      month: period,
+    };
+    const email = several
+      ? feesUnpaidEmail({ ...common, bills: input.bills, late })
+      : overdue
+        ? paymentOverdueEmail({ ...one, daysOverdue })
+        : paymentDueReminderEmail({ ...one, stage: reminderStage });
 
     input.emails.push({
-      action: overdue ? "payment_overdue" : "payment_due_reminder",
-      category: email.category,
-      hostelId: input.invoice.hostelId,
-      html: email.html,
-      subject: email.subject,
-      to: contact.email,
-      topic: "RENT_REMINDERS",
+      mail: {
+        action: late ? "payment_overdue" : "payment_due_reminder",
+        category: email.category,
+        hostelId: input.invoice.hostelId,
+        html: email.html,
+        subject: email.subject,
+        to: contact.email,
+        topic: "RENT_REMINDERS",
+      },
+      residentId: resident._id,
     });
 
     return true;

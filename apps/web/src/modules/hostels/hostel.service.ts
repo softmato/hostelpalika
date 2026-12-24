@@ -145,7 +145,7 @@ type HostelArchiveInput = z.infer<typeof hostelArchiveSchema>;
  * owner was (or was not) actually reached.
  */
 export type OwnerNotification = {
-  reason?: "no_owner_email" | "not_configured" | "send_failed";
+  reason?: "dead_address" | "no_owner_email" | "not_configured" | "send_failed";
   sent: boolean;
   to?: string;
 };

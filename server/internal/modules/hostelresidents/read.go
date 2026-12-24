@@ -3,6 +3,7 @@ package hostelresidents
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"regexp"
 
@@ -12,6 +13,7 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/modules/hostelrooms"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/pagination"
@@ -161,7 +163,20 @@ func (s *Service) Get(ctx context.Context, id, hostelID string, p *authz.Princip
 		return nil, err
 	}
 	m = append(m, ordered.Pair{Key: "details", Value: s.openDetails(r.DetailsData)}, ordered.Pair{Key: "documents", Value: docs})
-	return ordered.Map{{Key: "resident", Value: withAccount(m, r, accts)}}, nil
+	m = withAccount(m, r, accts)
+	// The address our mail goes to: residents.ResolveContact.
+	addr := r.Email
+	if addr == "" && r.UserID != nil && accts[*r.UserID] != nil {
+		addr = accts[*r.UserID].Email
+	}
+	dead, err := email.DeadAddresses(ctx, s.DB, addr)
+	if err != nil {
+		slog.WarnContext(ctx, "dead addresses not read", "err", err)
+	}
+	if len(dead) > 0 {
+		m = append(m, ordered.Pair{Key: "emailNotWorking", Value: true})
+	}
+	return ordered.Map{{Key: "resident", Value: m}}, nil
 }
 
 func serializeContact(row bson.M, fields ...string) ordered.Map {

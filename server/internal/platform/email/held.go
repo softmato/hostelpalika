@@ -145,7 +145,7 @@ func (s *Sender) sendHeld(ctx context.Context, h heldMail, row bson.Raw) (Result
 		hostel = h.HostelID.Hex()
 	}
 	r := s.Send(ctx, Message{HostelID: hostel, Ours: m.Ours, waited: true, since: h.Since, Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
-	if !r.Sent {
+	if !r.Sent && r.Reason != ReasonDead {
 		_, err = s.DB.Collection(heldMails).InsertOne(context.WithoutCancel(ctx), row)
 	}
 	return r, err

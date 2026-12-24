@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   invoiceUpdateOne: vi.fn(),
   residentContact: vi.fn(),
   residentFind: vi.fn(),
+  residentUpdateMany: vi.fn(),
   runCreate: vi.fn(),
   runUpdateOne: vi.fn(),
   sendEmail: vi.fn(),
@@ -55,7 +56,7 @@ vi.mock("@hostel/db/models/InvoiceBalance", () => ({
   InvoiceBalanceModel: { find: mocks.balanceFind },
 }));
 vi.mock("@hostel/db/models/Resident", () => ({
-  ResidentModel: { find: mocks.residentFind },
+  ResidentModel: { find: mocks.residentFind, updateMany: mocks.residentUpdateMany },
 }));
 vi.mock("@hostel/db/models/ReconciliationRun", () => ({
   ReconciliationRunModel: { create: mocks.runCreate, updateOne: mocks.runUpdateOne },
@@ -247,9 +248,22 @@ function invoiceAt(index: number, overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** Pages `invoices` the way the cursor query would, 200 at a time. */
-function wirePaging(invoices: ReturnType<typeof invoiceAt>[]) {
+/**
+ * Pages `invoices` the way the cursor query would, 200 at a time, and answers
+ * the second query: every open bill of the residents who get an email.
+ */
+function wirePaging(invoices: ReturnType<typeof invoiceAt>[], feeMailedAt?: Date) {
   mocks.invoiceFind.mockImplementation((filter: Record<string, unknown>) => {
+    const residents = (filter.residentId as { $in: Types.ObjectId[] } | undefined)?.$in;
+
+    if (residents) {
+      return chain(
+        invoices
+          .filter((one) => residents.some((id) => id.equals(one.residentId)))
+          .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime()),
+      );
+    }
+
     const after = (filter._id as { $gt?: Types.ObjectId } | undefined)?.$gt;
     const start = after
       ? invoices.findIndex((one) => one._id.equals(after)) + 1
@@ -261,6 +275,7 @@ function wirePaging(invoices: ReturnType<typeof invoiceAt>[]) {
     chain(
       ((filter._id as { $in: Types.ObjectId[] }).$in ?? []).map((id) => ({
         _id: id,
+        feeMailedAt,
         firstName: "Resident",
         hostelId,
         lastName: id.toString().slice(-4),
@@ -276,6 +291,7 @@ beforeEach(() => {
   mocks.runCreate.mockResolvedValue({ _id: runId });
   mocks.runUpdateOne.mockResolvedValue({});
   mocks.invoiceUpdateOne.mockResolvedValue({});
+  mocks.residentUpdateMany.mockResolvedValue({});
   mocks.sendEmail.mockResolvedValue(true);
   mocks.adminContacts.mockResolvedValue([]);
   mocks.residentContact.mockResolvedValue({
@@ -388,6 +404,95 @@ describe("running the job", () => {
     expect(mocks.createNotification).toHaveBeenCalledTimes(2);
     expect(mocks.sendEmail).toHaveBeenCalledOnce();
     expect(mocks.sendEmail.mock.calls[0]![0].action).toBe("payment_overdue");
+  });
+
+  it("sends the bell but no email three days after the last one", async () => {
+    wirePaging([invoiceAt(12, { dueDate: NOW })], new Date(2026, 7, 17));
+
+    const result = await runPaymentReminders(NOW);
+
+    expect(result.reminded).toBe(1);
+    expect(mocks.createNotification).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    expect(mocks.residentUpdateMany).not.toHaveBeenCalled();
+    // Nobody to mail, so nobody's bills are looked up.
+    expect(mocks.invoiceFind).toHaveBeenCalledOnce();
+  });
+
+  it("emails again seven days after the last one, and remembers the day", async () => {
+    const invoice = invoiceAt(13, { dueDate: NOW });
+
+    wirePaging([invoice], new Date(2026, 7, 13));
+
+    await runPaymentReminders(NOW);
+
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail.mock.calls[0]![0].action).toBe("payment_due_reminder");
+    expect(mocks.residentUpdateMany).toHaveBeenCalledOnce();
+    const [filter, update] = mocks.residentUpdateMany.mock.calls[0]!;
+    expect(filter._id.$in.map(String)).toEqual([String(invoice.residentId)]);
+    expect(update).toEqual({ $set: { feeMailedAt: NOW } });
+  });
+
+  it("lists every unpaid bill in the one email, less what is already paid", async () => {
+    const residentId = new Types.ObjectId();
+    const partPaid = invoiceAt(15, {
+      dueDate: new Date(2026, 6, 20),
+      dunning: { chaseCount: 0, lastNotifiedAt: new Date(2026, 7, 18), stage: "OVERDUE_SECOND" },
+      residentId,
+      status: "OVERDUE",
+      totalAmount: 7000,
+    });
+
+    wirePaging([
+      invoiceAt(14, { dueDate: NOW, residentId }),
+      partPaid,
+      // Not due for a month: outside the days we remind for.
+      invoiceAt(16, { dueDate: new Date(2026, 8, 20), residentId, totalAmount: 9111 }),
+    ]);
+    mocks.balanceFind.mockReturnValue(chain([{ invoiceId: partPaid._id, settledAmount: 2000 }]));
+
+    await runPaymentReminders(NOW);
+
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    const { action, html, subject } = mocks.sendEmail.mock.calls[0]![0];
+    // Only the bill due today moved, but the oldest one is late.
+    expect(action).toBe("payment_overdue");
+    expect(subject).toContain("2 unpaid bills");
+    expect(html).toContain("NPR 8,000");
+    expect(html).toContain("NPR 5,000");
+    expect(html).toContain("NPR 13,000");
+    expect(html).not.toContain("NPR 9,111");
+  });
+
+  it("does not remember an email that was not sent", async () => {
+    mocks.sendEmail.mockResolvedValue(false);
+    wirePaging([invoiceAt(17, { dueDate: NOW })]);
+
+    await runPaymentReminders(NOW);
+
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    expect(mocks.residentUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("still emails about a due bill when another bill goes to the hostel", async () => {
+    const residentId = new Types.ObjectId();
+
+    wirePaging([
+      invoiceAt(18, {
+        dueDate: new Date(2026, 5, 1),
+        dunning: { chaseCount: MAX_CHASES, lastNotifiedAt: new Date(2026, 7, 1), stage: "CHASING" },
+        residentId,
+        status: "OVERDUE",
+      }),
+      invoiceAt(19, { dueDate: NOW, residentId }),
+    ]);
+
+    const result = await runPaymentReminders(NOW);
+
+    expect(result.escalated).toBe(1);
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail.mock.calls[0]![0].to).toBe("resident@example.test");
   });
 
   it("tells an owner about every escalated resident in one email", async () => {

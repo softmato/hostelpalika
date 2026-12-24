@@ -60,7 +60,7 @@ func (r *Resend) call(ctx context.Context, method, path string, body, out any) e
 			return err
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, r.URL+"/domains"+path, bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, method, r.URL+path, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
@@ -92,7 +92,7 @@ func (r *Resend) add(ctx context.Context, name string) (*resendDomain, error) {
 	var list struct {
 		Data []resendDomain `json:"data"`
 	}
-	if err := r.call(ctx, http.MethodGet, "", nil, &list); err != nil {
+	if err := r.call(ctx, http.MethodGet, "/domains", nil, &list); err != nil {
 		return nil, err
 	}
 	for _, d := range list.Data {
@@ -101,17 +101,17 @@ func (r *Resend) add(ctx context.Context, name string) (*resendDomain, error) {
 		}
 	}
 	var made resendDomain
-	err := r.call(ctx, http.MethodPost, "", gin.H{"name": name}, &made)
+	err := r.call(ctx, http.MethodPost, "/domains", gin.H{"name": name}, &made)
 	return &made, err
 }
 
 func (r *Resend) get(ctx context.Context, id string) (*resendDomain, error) {
 	var d resendDomain
-	return &d, r.call(ctx, http.MethodGet, "/"+id, nil, &d)
+	return &d, r.call(ctx, http.MethodGet, "/domains/"+id, nil, &d)
 }
 
 func (r *Resend) remove(ctx context.Context, id string) error {
-	if err := r.call(ctx, http.MethodDelete, "/"+id, nil, nil); !errors.Is(err, errNoSuchDomain) {
+	if err := r.call(ctx, http.MethodDelete, "/domains/"+id, nil, nil); !errors.Is(err, errNoSuchDomain) {
 		return err
 	}
 	return nil

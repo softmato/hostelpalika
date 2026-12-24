@@ -207,6 +207,18 @@ goes on like this, in Go (`email.Sender.spare`) and TS (`spare` in `packages/sha
 - Brevo's docs do not say what its API answers past its own limit, so we stop on what `GET /account` says is left.
 - Brevo's key page says a key expires after 90 days unused. **Not handled yet:** before the key goes in, let a daily job use it.
 
+### 0.7 Addresses that do not work
+
+Resend puts an address that bounced for good on its suppression list, and may pause an account with more than 4% bounces.
+Go's hourly `native-mail` job copies that list (`GET /suppressions`, with `RESEND_DOMAINS_KEY`) into `emailpreferences.deadAt`.
+
+- Such an address gets no mail from us; the caller hears `dead_address`. Security and urgent mail is always tried.
+- The hostel's admins get one bell row naming the residents, and the resident's page (web and app) says
+  "This email does not work. Please correct it." until the address is changed.
+- Somebody who marked us as spam is on the list as `complaint`. Their address is fine, so it is left out; Resend drops that mail.
+- Works again: take the address off the list in Resend (**Emails → Suppressions**); the next hour clears it here.
+- The list belongs to one Resend account. A new account starts empty.
+
 ---
 
 ## 1. Authentication & Account Emails
@@ -542,6 +554,8 @@ Note: Multiple cooks can share these credentials.
 
 **Trigger:** `payment-reminders` cron (`dunning.service`): the hostel's window
 (`paymentReminderDaysBefore`) and the due day. The 3-days-out rung is bell only.
+**At most one of 3.1 and 3.2 a week per resident** (`residents.feeMailedAt`), about everything they have to pay:
+`payment/fees-unpaid` when that is more than one bill.
 **Recipients:** Resident + Guardian (if guardian has `feeStatus` permission enabled)
 **Template:** `payment/payment-due-reminder`
 **Subject:** "Payment due on [Date] - [Hostel Name]"
