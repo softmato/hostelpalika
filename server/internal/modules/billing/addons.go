@@ -121,7 +121,7 @@ type AddonRow struct {
 	State   string  `json:"state"` // included | active | due | next | off
 }
 
-// hasNativeBranding: while it shows, it includes Inside Custom Branding, and nobody buys that beside it.
+// hasNativeBranding: while it shows, it includes Custom Branding, and nobody buys that beside it.
 func (s *Service) hasNativeBranding(ctx context.Context, main bson.ObjectID, now time.Time) (bool, error) {
 	row, err := nativebrand.For(s.DB).ByHostel(ctx, main)
 	return row.Status(now).State.Shows(), err

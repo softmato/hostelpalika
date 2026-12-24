@@ -78,7 +78,7 @@ Things worth knowing:
 
 ## To tell the owner with the next report
 
-- Hostels with Inside Custom Branding get their look on a few more mails than before.
+- Hostels with Custom Branding get their look on a few more mails than before.
 - While a client's mail domain is broken, all security mail and SOS go from ours; other mail waits, up to 7 days.
 - A client cannot go live before its mail domain and its address work and the owner has signed. A free start needs no
   signature.
@@ -91,10 +91,14 @@ Things worth knowing:
 
 ## Waiting for the owner
 
-- ☑ The release to `main`: all three together, 2026-12-24 (`cd6d0ba8`), with the owner's yes.
+- ◐ The release: merged into `main` 2026-12-24 (`cd6d0ba8`) with the owner's yes, but both GitHub jobs failed, so the VPS
+  kept the old version (the Vercel standby has the new one). Causes, fixed on the branch: `/get-app` waited for the
+  database on our own address, and calls to Resend and Cloudflare kept gin's `c` (a data race). The next push to `main`
+  needs the owner's yes.
 - ☑ The index migration on the live database, 2026-12-24: ten indexes on `heldmails`, `movecodes`, `nativebrands` and
   `subscriptioninvoices`, all empty of Native Branding rows before it.
-- Now: rename "Custom Branding" to "Inside Custom Branding" on the live Plans page.
+- ☑ Names, owner 2026-12-24: **Custom Branding** and **Native Branding**. "Inside Custom Branding" is dropped everywhere;
+  the live Plans page never had it.
 - Cloudflare, for Demo Residency: records `clients.hostelpalika.com` and `demo-residency.hostelpalika.com`, and the changed
   standby switch. Before the first outside client: the card, Cloudflare for SaaS, and a token for custom hostnames only
   (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN` on the VPS).

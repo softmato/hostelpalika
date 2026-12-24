@@ -217,7 +217,7 @@ func (h *Handler) setAddress(c *gin.Context) {
 			return
 		}
 		if old := row.Web.Host; old != "" && !h.ours(old) && h.Cloudflare != nil {
-			if err := h.Cloudflare.remove(c, old); err != nil {
+			if err := h.Cloudflare.remove(c.Request.Context(), old); err != nil {
 				// Nobody's address any more, so it opens nothing. It only stays in Cloudflare's list.
 				slog.ErrorContext(c, "native brands: old address left in cloudflare", "host", old, "err", err)
 			}
@@ -252,7 +252,9 @@ func (h *Handler) brandOf(c *gin.Context) (*nativebrand.Row, bool) {
 // address connects a saved address (certificate, uploads) and says how far it is.
 func (h *Handler) address(c *gin.Context, host, message string) {
 	v := addressView{Host: host}
-	err := h.allowUploads(c)
+	// Outside calls get the request's context, not c: gin gives c to the next request while a
+	// connection may still read it.
+	err := h.allowUploads(c.Request.Context())
 	if v.Uploads = err == nil && host != ""; err != nil {
 		slog.ErrorContext(c, "native brands: upload addresses not updated", "err", err)
 	}
@@ -267,7 +269,7 @@ func (h *Handler) address(c *gin.Context, host, message string) {
 			httpx.Fail(c, errNoCloud)
 			return
 		}
-		at, err := h.Cloudflare.add(c, host)
+		at, err := h.Cloudflare.add(c.Request.Context(), host)
 		if err != nil {
 			slog.ErrorContext(c, "native brands: cloudflare", "host", host, "err", err)
 			httpx.Fail(c, errCloud)
@@ -283,7 +285,7 @@ func (h *Handler) address(c *gin.Context, host, message string) {
 		}
 	}
 	status := "ACTIVE"
-	if v.Ready = h.opens(c, host); !v.Ready {
+	if v.Ready = h.opens(c.Request.Context(), host); !v.Ready {
 		v.Problem, status = &waiting, "PENDING"
 	}
 	if _, err := h.DB.Collection(nativebrand.Collection).UpdateOne(c, bson.D{{Key: "web.host", Value: host}}, bson.D{{Key: "$set", Value: bson.D{{Key: "web.status", Value: status}}}}); err != nil {

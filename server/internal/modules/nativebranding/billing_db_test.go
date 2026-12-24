@@ -247,7 +247,7 @@ func TestNativeBilling(t *testing.T) {
 		return slices.ContainsFunc(list, func(a billing.AddonRow) bool { return a.Slug == billing.BrandingService })
 	}
 	if !offered() {
-		t.Fatal("Inside Custom Branding is not offered before Native Branding shows")
+		t.Fatal("Custom Branding is not offered before Native Branding shows")
 	}
 	now = at("2026-12-31T06:00:00Z") // 16 Poush 2083
 	call("POST", one+"/go-live", asSuper, `{}`, 200)
@@ -257,10 +257,10 @@ func TestNativeBilling(t *testing.T) {
 		t.Fatalf("first period ends %v, want %v", end, want)
 	}
 	planUntouched("live")
-	// It includes Inside Custom Branding: nobody buys that beside it.
+	// It includes Custom Branding: nobody buys that beside it.
 	put(bson.M{"period.end": time.Now().AddDate(0, 1, 0)}) // the list reads the real clock
 	if offered() {
-		t.Fatal("Inside Custom Branding is offered beside Native Branding")
+		t.Fatal("Custom Branding is offered beside Native Branding")
 	}
 	put(bson.M{"period.end": end})
 

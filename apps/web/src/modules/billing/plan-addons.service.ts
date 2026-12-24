@@ -54,7 +54,7 @@ function addonBill(subscription: SubscriptionRecord, now: Date) {
   };
 }
 
-/** Native Branding, while it shows, includes Inside Custom Branding: nobody buys that beside it. */
+/** Native Branding, while it shows, includes Custom Branding: nobody buys that beside it. */
 const hasNativeBranding = async (main: Parameters<typeof nativeBrandOfHostel>[0], now = new Date()) =>
   nativeBrandShowsTo(await nativeBrandOfHostel(main), null, now);
 

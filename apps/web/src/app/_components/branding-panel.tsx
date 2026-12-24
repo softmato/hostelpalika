@@ -81,8 +81,8 @@ export function BrandingPanel() {
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 p-3">
           <p className="text-[13.5px]">
             {data.addonYearly
-              ? `Add Inside Custom Branding to your plan for NPR ${data.addonYearly.toLocaleString("en-IN")} a year. It comes with ${data.requiredPlan ?? "a higher plan"}.`
-              : `Inside Custom Branding comes with ${data.requiredPlan ?? "a higher plan"}.`}
+              ? `Add Custom Branding to your plan for NPR ${data.addonYearly.toLocaleString("en-IN")} a year. It comes with ${data.requiredPlan ?? "a higher plan"}.`
+              : `Custom Branding comes with ${data.requiredPlan ?? "a higher plan"}.`}
           </p>
           <Link className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold hover:bg-muted" href="/hostel-admin/billing">
             {data.addonYearly ? "Add" : "Upgrade"}

@@ -190,7 +190,7 @@ func (h *Handler) setMail(c *gin.Context) {
 			return
 		}
 		if old.ResendID != "" && h.Resend != nil {
-			if err := h.Resend.remove(c, old.ResendID); err != nil {
+			if err := h.Resend.remove(c.Request.Context(), old.ResendID); err != nil {
 				// Nothing is sent from it any more. It only stays in Resend's list.
 				slog.ErrorContext(c, "native brands: old mail domain left in resend", "domain", old.Domain, "err", err)
 			}
@@ -212,7 +212,8 @@ func (h *Handler) mail(c *gin.Context, row *nativebrand.Row, message string) {
 			httpx.Fail(c, errNoResend)
 			return
 		}
-		if err := h.askResend(c, row); errors.Is(err, errMailChanged) {
+		// Not c itself: gin gives it to the next request while the connection may still read it.
+		if err := h.askResend(c.Request.Context(), row); errors.Is(err, errMailChanged) {
 			httpx.Fail(c, err)
 			return
 		} else if err != nil {

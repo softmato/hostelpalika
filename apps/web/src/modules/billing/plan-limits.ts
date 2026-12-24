@@ -123,7 +123,7 @@ export function serviceUnlocked(catalog: PlansCatalog, sub: PlanSub | null, slug
   );
 }
 
-/** The plans service behind Inside Custom Branding. Native Branding includes it, on any plan. */
+/** The plans service behind Custom Branding. Native Branding includes it, on any plan. */
 export const BRANDING_SERVICE = "public-page-branding";
 
 /** {@link serviceUnlocked} for a hostel; a branch answers for its main hostel. */

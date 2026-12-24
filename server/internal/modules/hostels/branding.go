@@ -96,7 +96,7 @@ func (a *Admin) brandingState(ctx context.Context, hostelID bson.ObjectID) (main
 }
 
 // shownBranding is what a hostel's screens, mail and papers carry: its Native Brand while
-// that shows (or to one of its testers in Preview), over its Inside Custom Branding while
+// that shows (or to one of its testers in Preview), over its Custom Branding while
 // the plan has it. shown=false is the platform's own look. A zero reader is a stranger.
 func (a *Admin) shownBranding(ctx context.Context, hostelID, reader bson.ObjectID) (main bson.ObjectID, row brandingRow, shown bool, err error) {
 	main, _, _, unlocked, err := a.brandingState(ctx, hostelID)
@@ -201,7 +201,7 @@ func (a *Admin) brandingPut(c *gin.Context) {
 		if addon != nil {
 			which += ", or as an add-on to your plan"
 		}
-		httpx.Fail(c, httpx.NewError(403, "PLAN_FEATURE_LOCKED", "Inside Custom Branding comes with "+which+".", nil))
+		httpx.Fail(c, httpx.NewError(403, "PLAN_FEATURE_LOCKED", "Custom Branding comes with "+which+".", nil))
 		return
 	}
 	if theme == "" {

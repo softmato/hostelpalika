@@ -739,7 +739,7 @@
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "Inside Custom Branding beside it: not sold",
+    "name": "Custom Branding beside it: not sold",
     "request": {
       "method": "POST",
       "path": "/api/v1/hostel-admin/billing/addons",

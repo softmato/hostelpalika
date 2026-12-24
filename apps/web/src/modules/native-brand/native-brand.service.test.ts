@@ -77,6 +77,14 @@ describe("a brand's address", () => {
     expect(await nativeBrandOfApp("")).toBeNull();
   });
 
+  it("answers on our own addresses without the database", async () => {
+    db.fail = true;
+    for (const ours of ["hostelpalika.com", "www.hostelpalika.com", "HostelPalika.softmato.com", "localhost:3000", "127.0.0.1:3300"]) {
+      expect(await nativeBrandAtHost(ours)).toBeNull();
+    }
+    await expect(nativeBrandAtHost("demo-residency.hostelpalika.com")).rejects.toThrow();
+  });
+
   it("keeps the last good answer when the database is away", async () => {
     db.rows = [row({})];
     await nativeBrandAtHost("portal.wow.test");
@@ -129,7 +137,7 @@ describe("what anyone may read", () => {
   });
 });
 
-describe("Native Branding includes Inside Custom Branding", () => {
+describe("Native Branding includes Custom Branding", () => {
   it("dresses a hostel with no plan while it shows, and stops when off", async () => {
     db.rows = [row({})];
     expect(await hostelServiceUnlocked(hostelId, "public-page-branding")).toBe(true);

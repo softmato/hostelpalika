@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Smartphone } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-/** From pricing and from Inside Custom Branding to the page about a hostel's own app. */
+/** From pricing and from Custom Branding to the page about a hostel's own app. */
 export function NativeBrandingLink({ className }: { className?: string }) {
   return (
     <Link
@@ -14,8 +14,8 @@ export function NativeBrandingLink({ className }: { className?: string }) {
         <Smartphone className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">Your hostel&apos;s own app</span>
-        <span className="block text-[13.5px] text-muted-foreground">Your own web address, app and mail: Native Branding.</span>
+        <span className="block font-semibold">Native Branding</span>
+        <span className="block text-[13.5px] text-muted-foreground">Your hostel&apos;s own app, web address and mail, in your name.</span>
       </span>
       <ArrowUpRight className="size-5 shrink-0 text-muted-foreground transition group-hover:text-brand-teal" />
     </Link>

@@ -104,7 +104,7 @@ export async function saveBranding(principal: ApiPrincipal, input: z.infer<typeo
     const catalog = await getSiteConfigSection("plans");
     const plan = planNameFor(catalog, BRANDING_SERVICE) ?? "a higher plan";
     const addon = addonYearlyFor(catalog, BRANDING_SERVICE) ? ", or as an add-on to your plan" : "";
-    throw new BrandingError(`Inside Custom Branding comes with ${plan}${addon}.`, "PLAN_FEATURE_LOCKED", 403);
+    throw new BrandingError(`Custom Branding comes with ${plan}${addon}.`, "PLAN_FEATURE_LOCKED", 403);
   }
 
   let logoUrl = "";

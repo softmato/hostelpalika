@@ -46,10 +46,10 @@ Checks, from the repository root: `npm run web:typecheck`, `web:lint`, `web:test
 
 ## 2. The packages
 
-- **Inside Custom Branding** — today's Custom Branding, renamed. Name, logo and one of six themes
+- **Custom Branding** — as sold today (the owner dropped the new name "Inside Custom Branding" on 2026-12-24). Name, logo and one of six themes
   inside HostelPalika. Its slug stays `public-page-branding`, so nothing stored or billed changes.
 - **Native Branding** — new and standalone, on top of any plan, Free included. It includes
-  everything in Inside Custom Branding, plus the client's exact brand colour.
+  everything in Custom Branding, plus the client's exact brand colour.
 
 | Native Branding | NPR |
 |---|---|
@@ -70,7 +70,7 @@ touching either.
 |---|---|---|
 | Hostel, rooms, residents, money | as today | none |
 | Plan (Free, Go, Pro, Max) | `hostelsubscriptions` | none |
-| Inside Custom Branding | `hostelsettings.branding` | none |
+| Custom Branding | `hostelsettings.branding` | none |
 | **Native Branding** | **`nativebrands`**, one per main hostel | new |
 | Its bills | `subscriptioninvoices`, kinds `NATIVE_SETUP` and `NATIVE` | two new kinds |
 | Who changed what | `auditlogs` | new actions |
@@ -424,7 +424,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   *2026-12-23:* `npm run mobile:fingerprint` and `app-fingerprint.yml`. Same number on Windows and on a clean Linux
   install. This app's `package.json` scripts, `eas.json`, `.gitignore`, plugins, native modules and icons all move it, so a
   client's versions of them go in the build's temporary copy only (H).
-- ◐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
+- ☑ **B2. Rename to Inside Custom Branding.** *Undone 2026-12-24 by the owner: it stays Custom Branding.* *Needs: nothing.* `plans.defaults.ts`,
   `server/internal/platform/plans/defaults.json`, `branding-panel.tsx`, the app's
   `manage/branding.tsx`, and the messages in `branding.go`. The superadmin's saved plan config holds
   the name too: rename it there. The slug does not change. *Done when:* no screen says "Custom
@@ -653,7 +653,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   *2026-12-23:* also `manage/platform/native-branding.tsx` in the app; a new client, its prices and its addresses are typed on
   the website. A price that changes after signing asks for a new signature.
   Go live waits for the mail domain, the address, the signed agreement and both payments.
-- ☑ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
+- ☑ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing, the header, the footer and Custom
   Branding: type a name and add a logo to see the phone icon, splash, login page and address; how it
   works; what the client provides; what stays ours; price; what happens if they stop. Contact sales
   makes a lead in superadmin. *Done when:* a lead arrives, and the page is in the sitemap.
@@ -671,7 +671,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 - ◐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel at `demo-residency.hostelpalika.com` with mail from
   `mail.demo-residency.hostelpalika.com` (§10b), taken through §11 from lead to Live.
-  *2026-12-23:* its brand folder is ready. Released to `main` 2026-12-24. **Left:** the owner's DNS and mail records.
+  *2026-12-23:* its brand folder is ready. Merged into `main` 2026-12-24; that release failed on GitHub. **Left:** the release, then the owner's DNS and mail records.
 - ◐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
   iPhone, Android and desktop at each state, and that mail changes sender.
   *2026-12-23, on this computer:* Live, Grace, Off, paid, Live, Ended and switched off by hand. The login page, the phone web
@@ -685,9 +685,9 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 - ◐ **J4. Our own side is unchanged.** *Needs: J1.* Contract suite green with no recording changed; our
   app's fingerprint the same; hostelpalika.com's cookies, CORS, mail and app checked against before.
   *2026-12-23, on this computer, with that day's `main` merged in:* every recording replays the same on Go. Against `main`
-  the older recordings differ only in the new name "Inside Custom Branding" and the new prices. The app's fingerprint is
+  the older recordings differ only in the new prices. The app's fingerprint is
   the same, the CORS list is untouched, and the cookie tests kept every value. **Left:** the same look at
-  hostelpalika.com itself, now that it is released.
+  hostelpalika.com itself after the release.
 - ☐ **J5. Load.** *Needs: A7.* The site and API together on the VPS under a busy evening's traffic, with
   memory and response times written here.
 
@@ -705,7 +705,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   6. A new price hid the copy signed before. It stays, and older ones are kept in `pastAgreements`.
   7. Going live did not ask for a working address or a signed agreement. A free start still needs no agreement.
   8. An address of ours ending like a file (`/ref/a.b`) was drawn on a client's address.
-  9. A client was still offered Inside Custom Branding, which Native Branding includes. Not sold beside it now, and
+  9. A client was still offered Custom Branding, which Native Branding includes. Not sold beside it now, and
      neither server bills it. The web's printed recovery kit also named us at a client's address.
 
   **Left:** once more after J, on the live address, with phases A and J.
