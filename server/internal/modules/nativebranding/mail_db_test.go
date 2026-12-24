@@ -145,9 +145,14 @@ func TestMailDomain(t *testing.T) {
 	put(wow, "mail.wow.com", 503) // no key yet
 	h.Resend = NewResend("full")
 	h.Resend.URL = resend.URL
-	for _, bad := range []string{"wow.com", "wow.com.np", "hostelpalika.com", "demo-residency.hostelpalika.com", "x.softmato.com", "a@wow.com", "mail_1.wow.com"} {
+	for _, bad := range []string{"com", "com.np", "hostelpalika.com", "demo-residency.hostelpalika.com", "softmato.com", "x.softmato.com", "a@wow.com", "mail_1.wow.com"} {
 		put(wow, bad, 422)
 	}
+	for _, own := range []string{"wow.com", "wow.com.np", "mail.demo-residency.hostelpalika.com"} { // their own domain, not only a name under it
+		put(wow, own, 200)
+	}
+	call("PUT", wow, "", asSuper, `{"domain":null}`, 200)
+	looks = 0
 	call("PUT", wow, "", asSuper, `{}`, 422)
 	if v := call("POST", wow, "/check", asSuper, "", 200); v["domain"] != "" || len(list) != 1 {
 		t.Fatalf("no domain: %v, list %v", v, list)
@@ -288,12 +293,30 @@ func TestMailDomain(t *testing.T) {
 	}
 
 	from(bill, "hostelpalika.com") // still setting up
-	stage(bson.M{"stage": "LIVE", "period": bson.M{"cycle": "monthly", "start": now.Add(-time.Hour), "end": now.Add(240 * time.Hour)}, "brand": bson.M{"name": "Wow Residency", "supportEmail": "help@wow.test"}, "web.host": "portal.wow.com", "web.status": "ACTIVE"})
+	stage(bson.M{"stage": "LIVE", "period": bson.M{"cycle": "monthly", "start": now.Add(-time.Hour), "end": now.Add(240 * time.Hour)}, "brand": bson.M{"color": "#7a1f2b", "name": "Wow Residency", "supportEmail": "help@wow.test"}, "web.host": "portal.wow.com", "web.status": "ACTIVE"})
 	if m := from(bill, "mail.wow.com"); m.From != "Wow Residency Billing <billing@mail.wow.com>" || m.ReplyTo != "help@wow.test" || m.HTML != "https://portal.wow.com/login" {
 		t.Fatalf("a client's bill: %+v", m)
 	}
-	from(with(func(m *email.Message) { m.Ours = true }), "hostelpalika.com")
+	// A package whose mail we send: our address, their name and their replies.
+	stage(bson.M{"mail.domain": "", "parts": bson.A{}})
+	if m := from(bill, "hostelpalika.com"); m.From != "Wow Residency Billing <billing@hostelpalika.com>" || m.ReplyTo != "help@wow.test" {
+		t.Fatalf("a client's bill from ours: %+v", m)
+	}
+	if m := from(with(func(m *email.Message) { m.Category = email.NoReply }), "hostelpalika.com"); m.ReplyTo != "" {
+		t.Fatalf("nobody answers this one: %+v", m)
+	}
+	stage(bson.M{"mail.domain": "mail.wow.com", "parts": bson.A{"mail"}})
+	if m := from(with(func(m *email.Message) { m.Ours = true }), "hostelpalika.com"); strings.Contains(m.From, "Wow") {
+		t.Fatalf("our own mail in their name: %+v", m)
+	}
 	from(with(func(m *email.Message) { m.HostelID = other.Hex() }), "hostelpalika.com")
+	button := func(m *email.Message) { m.HTML = email.CTAButton("https://hostelpalika.com/login", "Pay") }
+	if m := from(with(button), "mail.wow.com"); !strings.Contains(m.HTML, "background:#7a1f2b;") || strings.Contains(m.HTML, "#0a8a4b") {
+		t.Fatalf("the button is not in their colour: %s", m.HTML)
+	}
+	if m := from(with(func(m *email.Message) { button(m); m.Ours = true }), "hostelpalika.com"); !strings.Contains(m.HTML, "background:#0a8a4b;") {
+		t.Fatalf("our own button is not green: %s", m.HTML)
+	}
 	stage(bson.M{"brand.supportEmail": ""})
 	if m := from(bill, "mail.wow.com"); m.ReplyTo != from(with(func(m *email.Message) { m.Ours = true }), "hostelpalika.com").ReplyTo {
 		t.Fatalf("no support address, so replies are ours: %+v", m)
@@ -310,7 +333,9 @@ func TestMailDomain(t *testing.T) {
 	from(bill, "")
 	waiting(2)
 	from(with(func(m *email.Message) { m.Category = email.Security }), "hostelpalika.com")
-	from(with(func(m *email.Message) { m.Urgent = true }), "hostelpalika.com")
+	if m := from(with(func(m *email.Message) { m.Urgent = true }), "hostelpalika.com"); !strings.HasPrefix(m.From, "Wow Residency Billing <") {
+		t.Fatalf("an SOS from ours, still in their name: %+v", m)
+	}
 
 	// The job says so once a day, to superadmin and the owner, from ours.
 	watch := func(told int, went int) {

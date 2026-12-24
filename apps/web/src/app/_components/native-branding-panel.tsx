@@ -3,7 +3,7 @@
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { NATIVE_AGREEMENT_INTRO_NE, nativeAgreementInNepali } from "@hostel/shared/constants/native-agreement-ne";
-import { DEFAULT_NATIVE_PRICE, hasNativePart, nativePackageNames, nativePackagePrice, type NativePart, type NativePrice, type NativeState } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, hasNativePart, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, type NativePart, type NativePrice, type NativeState } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -101,6 +101,7 @@ function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: str
   const settingUp = brand.state === "SETUP" || brand.state === "PREVIEW";
   const facts: [string, string][] = [
     ["Package", nativePackageNames(brand.parts).join(", ")],
+    ["Included", NATIVE_INCLUDED_NAMES],
     ["Address", brand.host ?? "Not set yet"],
     ...(hasNativePart(brand.parts, "android") ? ([["App", brand.app.version ? `Release ${brand.app.version}, ${formatHostelDate(brand.app.updatedAt)}` : "Not out yet"]] as [string, string][]) : []),
     ...(brand.end ? ([["Runs until", `${formatHostelDate(brand.end)}${brand.daysLeft ? ` (${brand.daysLeft} ${brand.daysLeft === 1 ? "day" : "days"} left)` : ""}`]] as [string, string][]) : []),

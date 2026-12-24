@@ -60,7 +60,11 @@ A hostel puts its own package together. The web portal at its own address is in 
 | `webApp`: phone web app | 5,000 | 1,500 | 8,250 | 15,000 |
 | `android`: Android app | 15,000 | 3,500 | 19,250 | 35,000 |
 | `mail`: mail from their own domain (from ours is free) | 5,000 | 1,000 | 5,500 | 10,000 |
+| Server, database, file storage, backup, security, updates, always | Free | Free | Free | Free |
 | **Everything** | **35,000** | **10,000** | **55,000** | **1,00,000** |
+
+The free row is `NATIVE_INCLUDED` (owner, 2026-12-24: free for now, bigger ones later). It is shown, not chosen, and is not in
+the agreement. A bigger one that is sold, such as a server of their own, becomes a part with a price.
 
 These are defaults in superadmin (Plans → Native Branding), and **the owner has not yet agreed the split**. `plans.native`
 keeps the four totals of everything together and, in `parts`, how much of them each part is; the portal is the rest. The sum
@@ -205,12 +209,19 @@ A **Get the app** page and menu item, in the hostel's name:
 
 ## 7. Mail
 
-A package without the `mail` part sends from our address with the client's name and logo on the mail, needs no records and goes
-live without them. With the part, mail for a live client comes from **their** domain. We add `mail.<client domain>` in Resend, which
-gives the DNS records to copy. It is a subdomain, so their existing mailboxes are not touched. A
-client with that part cannot go live until Resend says the domain is verified. Replies go to their support email.
+Every mail of a live client is in its name, with its logo and colour, and replies go to its support email. Only the address differs:
 
-If their mail domain stops working, only login codes and password resets go out from ours, so nobody
+| Package | It comes from | Records |
+|---|---|---|
+| Without `mail` | `Wow Residency Billing <billing@hostelpalika.com>` | None |
+| With `mail` | `Wow Residency Billing <billing@wowresidency.com>`, or `billing@mail.wowresidency.com` | Resend gives them to copy |
+
+The words before the @ (`info`, `alert`, `billing`, `security`, `support`, `noreply`) are the same for every client. Resend's records
+sit on `send.` and `resend._domainkey.` below the chosen name, so the client's own mailboxes and website are not touched on either.
+Resend itself recommends the name with `mail.`: if one of our mails is ever marked as spam, their own mail does not suffer. If their
+domain already has a `send.` name, use `mail.` too. A client with that part cannot go live until Resend says the domain is verified.
+
+If their mail domain stops working, only login codes and password resets go out from our address, still in their name, so nobody
 is locked out. Everything else waits and superadmin is alerted.
 
 ## 8. The apps

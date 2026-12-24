@@ -191,7 +191,8 @@ goes on like this, in Go (`email.Sender.spare`) and TS (`spare` in `packages/sha
 3. A code or an SOS never waits. If neither company takes it, the caller is told it was not sent.
 
 - While mail waits, that job fails on purpose, so superadmin gets the "job needs a look" alert (every 6 hours at most).
-- A client's own domain (Native Branding) is known to Resend only: its urgent mail then leaves from ours, the rest waits.
+- A client's own domain (Native Branding) is known to Resend only: its urgent mail then leaves from our address, in the
+  client's name, and the rest waits.
 - Never add a second Resend account to get past the limit: their acceptable use policy forbids it.
 - Brevo's API documents no List-Unsubscribe header, so those mails have only the footer link.
 - Brevo's docs do not say what its API answers past its own limit, so we stop on what `GET /account` says is left.

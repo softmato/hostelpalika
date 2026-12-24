@@ -27,6 +27,8 @@ vi.mock("@hostel/db/models/NativeBrand", () => ({
   },
 }));
 
+import { ctaButton } from "@hostel/shared/email/templates/layout";
+
 import { askedFrom, dressEmail, hostelSite, mailDomainRefused, mailRoute, originHere, relink } from "@/modules/native-brand/links";
 import { forgetNativeBrands } from "@/modules/native-brand/native-brand.service";
 
@@ -144,11 +146,17 @@ describe("a mail on its way out", () => {
   });
 
   it("leaves from the client's domain, and waits while that is broken", async () => {
-    Object.assign(at.rows[0] as object, { brand: { name: "Wow Residency", supportEmail: "help@wow.test" }, mail: { domain: "mail.wow.test", status: "ACTIVE" } });
+    Object.assign(at.rows[0] as object, { brand: { color: "#7a1f2b", name: "Wow Residency", supportEmail: "help@wow.test" }, mail: { domain: "mail.wow.test", status: "ACTIVE" } });
     const bill = { ...mail, hostelId: branch.toString() };
-    const theirs = { domain: "mail.wow.test", replyTo: "help@wow.test", senderName: "Wow Residency" };
+    const theirs = { fromName: "Wow Residency", replyTo: "help@wow.test" };
 
-    expect((await dressEmail(bill)).sender).toEqual(theirs);
+    expect(await dressEmail(bill)).toMatchObject({ input: theirs, sender: { domain: "mail.wow.test" } });
+    expect((await dressEmail({ ...bill, replyTo: "x@wow.test" })).input.replyTo).toBe("x@wow.test");
+    expect((await dressEmail({ ...bill, category: "noreply" })).input.replyTo).toBeUndefined();
+    expect((await dressEmail({ ...bill, ours: true })).input.fromName).toBeUndefined();
+    const button = { ...bill, html: ctaButton("https://hostelpalika.com/login", "Pay") };
+    expect((await dressEmail(button)).input.html).toMatch(/background:#7a1f2b;(?![^]*#0a8a4b)/);
+    expect((await dressEmail({ ...button, ours: true })).input.html).toContain("background:#0a8a4b;");
     expect((await dressEmail({ ...bill, ours: true })).sender).toBeUndefined();
     expect((await dressEmail({ ...bill, hostelId: other.toString() })).sender).toBeUndefined();
 
@@ -156,10 +164,17 @@ describe("a mail on its way out", () => {
     for (const urgent of [{ category: "security" as const }, { urgent: true }]) {
       const code = await dressEmail({ ...bill, ...urgent });
       expect([code.held, code.sender, code.input.html]).toEqual([undefined, undefined, `${THEIRS}/login ${OURS}/plans-pricing`]);
+      expect(code.input).toMatchObject(theirs);
     }
     expect(at.held).toHaveLength(0);
     expect((await dressEmail(bill)).held).toBe(true);
     // Kept as it was, to be dressed on the day it goes.
     expect(at.held).toMatchObject([{ hostelId: branch.toString(), mail: { html: mail.html } }]);
+    expect(at.held[0]).not.toHaveProperty("mail.fromName");
+
+    // A package whose mail we send: our address, their name and their replies.
+    Object.assign(at.rows[0] as object, { mail: undefined });
+    const fromOurs = await dressEmail(bill);
+    expect([fromOurs.input.fromName, fromOurs.input.replyTo, fromOurs.sender]).toEqual([theirs.fromName, theirs.replyTo, undefined]);
   });
 });

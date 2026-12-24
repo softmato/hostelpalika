@@ -45,6 +45,8 @@ export type SendEmailInput = {
   unsubscribe?: { oneClickUrl: string; pageUrl: string };
   /** Somebody is locked out or in danger: a code, a reset, an SOS. Never waits. */
   urgent?: boolean;
+  /** The client's name on its own mail, from any domain and by any way. Only the dresser sets it. */
+  fromName?: string;
 } & EmailFrom;
 
 /**
@@ -95,7 +97,7 @@ async function postToResend(url: string, body: unknown, retries = 2): Promise<Re
 }
 
 /** A mail ready to go: from a client's own domain when `sender` is set, or `held` until that works. */
-export type DressedEmail = { held?: boolean; input: SendEmailInput; sender?: Pick<EmailIdentity, "domain" | "replyTo" | "senderName"> };
+export type DressedEmail = { held?: boolean; input: SendEmailInput; sender?: Pick<EmailIdentity, "domain"> };
 
 type EmailDresser = {
   /** `looks` lives as long as one send, so a page of one hostel's mail asks for its look once. */
@@ -120,7 +122,7 @@ async function dressed(input: SendEmailInput, looks = new Map<string, Promise<un
 
 /** A client without a support address gets its replies at ours: nobody reads a mailbox on their mail domain. */
 function identityOf(ours: EmailIdentity, sender: DressedEmail["sender"]): EmailIdentity {
-  return sender ? { ...ours, ...sender, replyTo: sender.replyTo || replyToFor("info", ours) } : ours;
+  return sender ? { ...ours, ...sender, replyTo: replyToFor("info", ours) } : ours;
 }
 
 /** Resend's answer for a domain whose records are gone. A wrong key is a 403 too, and is not this. */
@@ -152,7 +154,10 @@ function messageBody(input: SendEmailInput, from: string, replyTo: string | null
 function between(input: SendEmailInput, identity: EmailIdentity) {
   const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
 
-  return { from: fromHeaderFor(category, identity), replyTo: input.replyTo ?? replyToFor(category, identity) };
+  return {
+    from: fromHeaderFor(category, input.fromName ? { ...identity, senderName: input.fromName } : identity),
+    replyTo: input.replyTo ?? replyToFor(category, identity),
+  };
 }
 
 /** Resend's answer is not about the mail itself, so it may go another way or later. */

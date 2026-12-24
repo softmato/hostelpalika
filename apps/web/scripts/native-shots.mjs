@@ -51,7 +51,7 @@ const fronts = Object.entries(COLOURS).map(([colour, port]) =>
   .createServer((request, response) => {
     if (request.url === "/showcase-mail.html") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return response.end(readFileSync(join(tmpdir(), "showcase-mail.html")));
+      return response.end(readFileSync(join(tmpdir(), "showcase-mail.html"), "utf8").replaceAll("#0a8a4b", colour));
     }
     if (request.url.startsWith("/showcase-")) {
       response.writeHead(200, { "Content-Type": "image/svg+xml" });

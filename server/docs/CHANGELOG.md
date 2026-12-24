@@ -3,6 +3,16 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [A client's mail is in its own name, from any address] — 2026-12-24
+
+### Changed (Go and TS)
+- A live Native Branding client's own mail now has its name in the From line and its support email as the reply address also when
+  it leaves from our address: a package without `mail`, its urgent mail while its own domain is broken, and Brevo. Before, those
+  said HostelPalika. The name on top, the button and the links are in the client's colour, no longer our green. The address
+  itself does not change. HostelPalika's own mail (`Ours`) is as it was.
+- `PUT /platform/native-brands/:hostelId/mail` also takes the client's own domain (`wowresidency.com`), not only a name under it.
+  Ours and softmato.com are refused as before, and so is a public ending such as `com.np`.
+
 ## [No mail is lost at Resend's daily limit] — 2026-12-24
 
 ### Changed (Go and TS; owner, 2026-12-24)

@@ -49,10 +49,13 @@ export { escapeHtml };
  */
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
+/** Our green in a mail. A Native Branding client's own mail has the client's colour in its place (`dressEmail`). */
+export const EMAIL_GREEN = "#0a8a4b";
+
 const COLOR = {
   body: "#3f3f46",
   border: "#e4e4e7",
-  brand: "#0a8a4b",
+  brand: EMAIL_GREEN,
   canvas: "#f4f4f5",
   card: "#ffffff",
   danger: "#dc2626",

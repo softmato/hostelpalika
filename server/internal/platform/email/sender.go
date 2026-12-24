@@ -132,6 +132,8 @@ type Message struct {
 	Urgent bool
 	// waited: it comes from the waiting line, which puts it back itself.
 	waited bool
+	// fromName is the client's name on its own mail, from any domain and by any way (dress).
+	fromName string
 }
 
 // between is a mail's From and Reply-To under an identity.
@@ -142,6 +144,9 @@ func (m Message) between(id Identity) (from, replyTo string) {
 	}
 	if replyTo = m.ReplyTo; replyTo == "" {
 		replyTo = id.ReplyToFor(cat)
+	}
+	if m.fromName != "" {
+		id.SenderName = m.fromName
 	}
 	return id.From(cat), replyTo
 }
@@ -355,22 +360,27 @@ func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[st
 		return d
 	}
 	if s.DB != nil {
+		colour := colorBrand
 		if !m.Ours {
 			client, err := nativebrand.For(s.DB).Client(ctx, m.HostelID)
 			if err != nil {
 				slog.WarnContext(ctx, "native brands: mail left from our domain", "err", err)
 			}
 			if client != nil {
+				d.fromName = client.Brand.Name
+				if client.Brand.Color != "" {
+					colour = client.Brand.Color
+				}
+				if m.ReplyTo == "" && m.Category != NoReply {
+					d.ReplyTo = client.Brand.SupportEmail
+				}
 				switch client.Mail.Route(m.Urgent || m.Category == Security) {
 				case nativebrand.Theirs:
+					d.theirs = client.Mail.Domain
+					d.from.Domain = client.Mail.Domain
 					// A client without a support address gets its replies at ours: nobody reads
 					// a mailbox on their mail domain.
-					reply := client.Brand.SupportEmail
-					if reply == "" {
-						reply = id.ReplyToFor(Info)
-					}
-					d.theirs = client.Mail.Domain
-					d.from = Identity{Domain: client.Mail.Domain, Mailboxes: id.Mailboxes, ReplyTo: reply, SenderName: client.Brand.Name}
+					d.from.ReplyTo = id.ReplyToFor(Info)
 				case nativebrand.Hold:
 					if err := s.hold(ctx, m); err == nil {
 						d.held = true
@@ -381,7 +391,7 @@ func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[st
 			}
 		}
 		site := nativebrand.For(s.DB).Site(ctx, m.HostelID, s.Outbound)
-		d.HTML = nativebrand.Relink(m.HTML, s.Outbound, site)
+		d.HTML = strings.ReplaceAll(nativebrand.Relink(m.HTML, s.Outbound, site), colorBrand, colour)
 		if u := m.Unsubscribe; u != nil {
 			d.Unsubscribe = &Unsubscribe{OneClickURL: nativebrand.Relink(u.OneClickURL, s.Outbound, site), PageURL: nativebrand.Relink(u.PageURL, s.Outbound, site)}
 		}

@@ -94,7 +94,11 @@ describe("a client's own domain", () => {
     broken = false;
     setEmailDresser({
       dress: async (input) =>
-        input.hostelId !== "wow" ? { input } : broken ? (input.urgent ? { input } : { held: true, input }) : { input, sender: { domain: "mail.wow.test", replyTo: "", senderName: "Wow Residency" } },
+        {
+        if (input.hostelId !== "wow") return { input };
+        const named = { ...input, fromName: "Wow Residency" };
+        return broken ? (input.urgent ? { input: named } : { held: true, input }) : { input: named, sender: { domain: "mail.wow.test" } };
+      },
       hold: async (input) => void kept.push(input),
       refused: async () => void (broken = true),
     });
@@ -113,13 +117,13 @@ describe("a client's own domain", () => {
     expect(from(1).from).not.toContain("wow");
   });
 
-  it("waits when Resend refuses it, but a code goes from ours", async () => {
+  it("waits when Resend refuses it, but a code goes from ours in the client's name", async () => {
     fetchMock.mockImplementationOnce(async () => refusal()).mockImplementation(async () => reply(200, { id: "1" }));
 
     expect(await sendEmail({ ...mail, hostelId: "wow" })).toEqual({ id: "", sent: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(await sendEmail({ ...mail, hostelId: "wow", urgent: true })).toEqual({ id: "1", sent: true });
-    expect(from(1).from).not.toContain("wow");
+    expect(from(1).from).toMatch(/^Wow Residency .*<(?!.*wow)/);
   });
 
   it("does not stop another hostel's mail in the same page", async () => {

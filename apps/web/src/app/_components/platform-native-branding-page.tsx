@@ -866,7 +866,7 @@ function MailPanel({ onChanged, row }: { onChanged: () => void; row: NativeBrand
           void save(domain.trim());
         }}
       >
-        <Input label="Mail domain" name="domain" onChange={(event) => setDomain(event.target.value)} placeholder="mail.wowresidency.com" value={domain} />
+        <Input label="Mail domain" name="domain" onChange={(event) => setDomain(event.target.value)} placeholder="wowresidency.com or mail.wowresidency.com" value={domain} />
         {mail.records.map((record) => <DnsRecord key={`${record.type} ${record.name}`} record={record} />)}
         <Message value={message} />
         <div className="flex flex-wrap gap-2">

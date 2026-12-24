@@ -6,7 +6,7 @@ import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
 import { HeldMailModel } from "@hostel/db/models/HeldMail";
 import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import type { DressedEmail, EmailFrom, SendEmailInput } from "@hostel/shared/email/sender";
-import { brandEmail } from "@hostel/shared/email/templates/layout";
+import { brandEmail, EMAIL_GREEN } from "@hostel/shared/email/templates/layout";
 
 import { brandFamily, forgetNativeBrands, nativeBrandHere, nativeBrandOpens, nativeBrands, nativeBrandShows, type NativeBrandRow } from "./native-brand.service";
 
@@ -115,17 +115,21 @@ export async function dressEmail(input: SendEmailInput, looks = new Map<string, 
     html = brandEmail(html, await look);
   }
 
+  // Their colour, name and support address go with it, whichever domain it leaves from.
+  const { color = "", name = "", supportEmail = "" } = client?.brand ?? {};
+  if (color) html = html.replaceAll(EMAIL_GREEN, color);
+
   return {
     input: {
       ...input,
       html,
+      ...(name ? { fromName: name } : {}),
+      ...(supportEmail && !input.replyTo && input.category !== "noreply" ? { replyTo: supportEmail } : {}),
       ...(input.unsubscribe
         ? { unsubscribe: { oneClickUrl: relink(input.unsubscribe.oneClickUrl, ours, site), pageUrl: relink(input.unsubscribe.pageUrl, ours, site) } }
         : {}),
     },
-    ...(route === "THEIRS"
-      ? { sender: { domain: client?.mail?.domain ?? "", replyTo: client?.brand?.supportEmail ?? "", senderName: client?.brand?.name ?? "" } }
-      : {}),
+    ...(route === "THEIRS" ? { sender: { domain: client?.mail?.domain ?? "" } } : {}),
   };
 }
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import { NATIVE_CYCLE_NAMES, type NativeList, nativePackageNames, nativePackagePrice, type NativePart, nativePartsOf, type NativePrice } from "@hostel/shared/plans/native-brand";
+import { NATIVE_CYCLE_NAMES, NATIVE_INCLUDED, type NativeList, nativePackageNames, nativePackagePrice, type NativePart, nativePartsOf, type NativePrice } from "@hostel/shared/plans/native-brand";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { Laptop, type NativeLook, NativeScreen, Phone, SAMPLE_HOSTEL, type ScreenId, shownDomain, shownName } from "@/app/_components/native-screen";
 import { PublicShell } from "@/app/_components/shared";
 import { Input, TextArea } from "@/app/_components/shared-ui";
+import { Glyph } from "@/components/glyph";
 import { CheckCircle2, Globe, ImagePlus, Mail, Smartphone } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -158,7 +159,7 @@ function Builder({ choice, list, look, price, set }: { choice: Choice; list: Nat
   const has = (part: NativePart) => choice.parts.includes(part);
   const put = (part: NativePart, on: boolean) => set({ ...choice, parts: nativePartsOf(on ? [...choice.parts, part] : choice.parts.filter((other) => other !== part)) });
   const more = (part: NativePart) => `+ ${rupees(list.parts[part][choice.cycle])}`;
-  const from = `billing@mail.${shownDomain(look)}`;
+  const from = `billing@${shownDomain(look)}`;
 
   return (
     <section aria-labelledby="build-title" className="scroll-mt-24" id="build">
@@ -192,8 +193,25 @@ function Builder({ choice, list, look, price, set }: { choice: Choice; list: Nat
           </Group>
 
           <Group title="Mail">
-            <Option body="Your name and logo in the mail. It comes from our address." checked={!has("mail")} icon={Mail} name="mail" onChange={() => put("mail", false)} price="Included" title="Sent by us" />
-            <Option body={`It comes from ${from}`} checked={has("mail")} icon={Mail} name="mail" onChange={() => put("mail", true)} price={more("mail")} title="From your own domain" />
+            <Option body={`It says ${shownName(look)} and comes from our address. Replies go to you.`} checked={!has("mail")} icon={Mail} name="mail" onChange={() => put("mail", false)} price="Included" title="Sent by us" />
+            <Option body={`It says ${shownName(look)} and comes from ${from}. Replies go to you.`} checked={has("mail")} icon={Mail} name="mail" onChange={() => put("mail", true)} price={more("mail")} title="From your own domain" />
+          </Group>
+
+          <Group title="Server and data">
+            <ul className="grid gap-x-6 gap-y-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2">
+              {NATIVE_INCLUDED.map((one) => (
+                <li className="flex gap-3" key={one.name}>
+                  <Glyph className="mt-0.5 size-5 shrink-0 text-primary" name={one.icon} />
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold">{one.name}</span>
+                      <span className="text-[14px] font-medium">Free</span>
+                    </span>
+                    <span className="text-[13.5px] leading-5 text-muted-foreground">{one.note}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </Group>
 
           <Group note={`On top of your ${PLATFORM_NAME} plan. All your branches are included.`} title="Pay for">

@@ -1,5 +1,5 @@
 import { BRAND_COLOR, readableBrandColor } from "@hostel/brand/themes";
-import { hasNativePart, nativePackageNames } from "@hostel/plans/native-brand";
+import { hasNativePart, NATIVE_INCLUDED_NAMES, nativePackageNames } from "@hostel/plans/native-brand";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -115,6 +115,7 @@ export default function NativeBrandingScreen() {
             <Badge className="self-center" label={state.label} tone={state.tone} />
           </View>
           <FactRow label="Package" value={nativePackageNames(brand.parts).join(", ")} />
+          <FactRow label="Included" value={NATIVE_INCLUDED_NAMES} />
           <FactRow label="Address" value={brand.host ?? "Not set yet"} />
           {hasNativePart(brand.parts, "android") ? (
             <FactRow label="App" value={brand.app.version ? `Release ${brand.app.version}, ${dates.date(brand.app.updatedAt)}` : "Not out yet"} />

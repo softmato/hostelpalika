@@ -93,9 +93,12 @@ Things worth knowing:
 
 - The owner asked for a page where a hostel builds its own package, like Apple's store, with our real screens on it. What was
   built is in `NATIVE_BRANDING.md` §2 and I4.
-- **Waiting for the owner:** the split of the price between the parts, and the yes for `main`.
-- **For the mail work:** a client's mail wears its name and logo but not its colour; the name and the button in it stay our
-  green (`internal/platform/email/layout.go`). Not touched here.
+- **Waiting for the owner:** the split of the price between the parts, the two mail choices as built, and the yes for `main`.
+- **Mail, two choices** (`NATIVE_BRANDING.md` §7): from our address, or from their own domain, short (`billing@theirhostel.com`)
+  or with `mail.`. Both are in their name and answer to their support email. The page shows the short one.
+- **Server and data** (owner, 2026-12-24: "include more like server, database, and all, for now free, later more advanced"): one list,
+  `NATIVE_INCLUDED`, on the page and in the owner's panel, web and app. Not in the agreement, so it can change later. A bigger one
+  that is sold, such as their own server, becomes a part with a price.
 - The two guide chapters (I6) describe the package with everything. Read them again before they go on the live guide.
 - Checked on the branch, all green: types and lint of the website and the app, 3,847 website tests, 1,643 app tests, parity, `go vet`,
   `staticcheck`, `govulncheck`, and every Go test with `-race -tags=sonic`, the contract suite included. Tried by hand on a

@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"golang.org/x/net/publicsuffix"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
@@ -131,7 +132,7 @@ func viewMail(m nativebrand.Mail) mailView {
 }
 
 var (
-	errMailDomain = httpx.NewError(422, "INVALID_DOMAIN", "Use a name under their domain, like mail.wowresidency.com. Their own mailboxes stay as they are.", nil)
+	errMailDomain = httpx.NewError(422, "INVALID_DOMAIN", "Use their domain or a name under it, like wowresidency.com or mail.wowresidency.com.", nil)
 	// Its bills and notices would wait from the first day.
 	errMailNotReady    = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
 	errAddressNotReady = httpx.NewError(409, "ADDRESS_NOT_READY", "Their address is not working yet. Connect it first, then go live.", nil)
@@ -142,6 +143,15 @@ var (
 	errNoResend        = httpx.NewError(503, "RESEND_NOT_CONNECTED", "Resend is not connected yet, so a mail domain cannot be added.", nil)
 	errResend          = httpx.NewError(502, "RESEND_FAILED", "Resend did not take this domain. Try again.", nil)
 )
+
+// mailable: somebody's own domain, or a name under it. Resend's records sit on `send.` and
+// `resend._domainkey.` below it, so the mailboxes they have on it stay as they are. Of ours,
+// only a client's `mail.` name.
+func (h *Handler) mailable(domain string) bool {
+	_, err := publicsuffix.EffectiveTLDPlusOne(domain)
+	ours := domain == h.domain() || h.ours(domain) && !strings.HasPrefix(domain, "mail.")
+	return err == nil && hostRe.MatchString("x."+domain) && !ours && !strings.HasSuffix("."+domain, ".softmato.com")
+}
 
 // setMail is the domain a client's mail is sent from; null takes it away.
 func (h *Handler) setMail(c *gin.Context) {
@@ -167,7 +177,7 @@ func (h *Handler) setMail(c *gin.Context) {
 	case domain == "":
 	case !row.Has(plans.NativeMail):
 		err = errMailNotRented
-	case !under(domain), strings.HasSuffix(domain, ".softmato.com"), h.ours(domain) && !strings.HasPrefix(domain, "mail."):
+	case !h.mailable(domain):
 		err = errMailDomain
 	case h.Resend == nil:
 		err = errNoResend

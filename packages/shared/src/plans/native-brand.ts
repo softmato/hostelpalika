@@ -27,6 +27,20 @@ export const NATIVE_PART_NAMES: Record<NativePart, string> = {
   webApp: "Phone web app",
 };
 
+/**
+ * What we run behind every package, free of charge for now (owner, 2026-12-24). To sell a bigger
+ * one, such as a server of their own, make that a part: `NATIVE_PARTS` has the prices.
+ */
+export const NATIVE_INCLUDED = [
+  { icon: "server", name: "Server", note: "In Kathmandu. We look after it." },
+  { icon: "layers", name: "Database", note: "For your residents, rooms and bills." },
+  { icon: "folder-open", name: "File storage", note: "For photos, papers and receipts." },
+  { icon: "archive", name: "Backup", note: "A locked copy every night." },
+  { icon: "lock-closed", name: "Security", note: "Https on your address, renewed for you." },
+  { icon: "refresh", name: "Updates", note: "New features as we make them." },
+] as const;
+export const NATIVE_INCLUDED_NAMES = NATIVE_INCLUDED.map((one) => one.name).join(", ");
+
 /** The list: every part together, and how much of that each part is. The web portal is the rest. */
 export type NativeList = NativePrice & { parts: Record<NativePart, NativePrice> };
 
