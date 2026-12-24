@@ -51,8 +51,7 @@ the plan does not: how to work here, what was learned, and what the owner still 
 
 ## What to do next
 
-1. **J1 on the live address:** Demo Residency needs the index migration, the DNS and the mail domain, all with the
-   owner's yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
+1. **J1 on the live address:** Demo Residency needs the DNS and the mail domain, all with the owner's yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
 2. **K1** again after that, for phases A and J. What it found so far is under it, fixed. K2 was done here, at the owner's
    wish; its twelve findings are under K3, fixed. L and M wait for the owner.
 
@@ -93,8 +92,9 @@ Things worth knowing:
 ## Waiting for the owner
 
 - ☑ The release to `main`: all three together, 2026-12-24 (`cd6d0ba8`), with the owner's yes.
-- Now: rename "Custom Branding" to "Inside Custom Branding" on the live Plans page, and OK the index migration
-  (`heldmails`, `movecodes`).
+- ☑ The index migration on the live database, 2026-12-24: ten indexes on `heldmails`, `movecodes`, `nativebrands` and
+  `subscriptioninvoices`, all empty of Native Branding rows before it.
+- Now: rename "Custom Branding" to "Inside Custom Branding" on the live Plans page.
 - Cloudflare, for Demo Residency: records `clients.hostelpalika.com` and `demo-residency.hostelpalika.com`, and the changed
   standby switch. Before the first outside client: the card, Cloudflare for SaaS, and a token for custom hostnames only
   (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN` on the VPS).
