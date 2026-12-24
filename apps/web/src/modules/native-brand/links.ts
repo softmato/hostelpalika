@@ -3,6 +3,7 @@ import type { Types } from "mongoose";
 import { isClientPage } from "@/lib/route-access";
 import { outboundUrl, siteUrl } from "@/lib/site";
 import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
+import { deadAddresses } from "@/modules/notifications/email-preference.service";
 import { HeldMailModel } from "@hostel/db/models/HeldMail";
 import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import type { DressedEmail, EmailFrom, SendEmailInput } from "@hostel/shared/email/sender";
@@ -93,13 +94,25 @@ export async function holdMail(input: SendEmailInput) {
   });
 }
 
-/** Every mail passes here on its way out (`setEmailDresser`): the hostel's look, its sender, and where its links open. */
+/** Every mail passes here on its way out (`setEmailDresser`): who can get it, the hostel's look, its sender, and where its links open. */
 export async function dressEmail(input: SendEmailInput, looks = new Map<string, Promise<unknown>>()): Promise<DressedEmail> {
+  const urgent = input.category === "security" || input.urgent === true;
+  // A login code or an SOS is always tried: the list can be wrong.
+  if (!urgent) {
+    const all = [input.to].flat();
+    const dead = await deadAddresses(all);
+    if (dead.size > 0) {
+      const to = all.filter((address) => !dead.has(address.trim().toLowerCase()));
+      if (to.length === 0) return { dead: true, input };
+      input = { ...input, to };
+    }
+  }
+
   const { hostelId } = input;
   if (!hostelId) return { input };
 
   const client = input.ours ? null : await clientOf(hostelId);
-  const route = mailRoute(client?.mail, input.category === "security" || input.urgent === true);
+  const route = mailRoute(client?.mail, urgent);
   if (route === "HOLD") {
     await holdMail(input);
 

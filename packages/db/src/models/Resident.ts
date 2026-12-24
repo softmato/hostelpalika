@@ -174,6 +174,8 @@ const residentSchema = new Schema(
     leavingOn: { type: Date, default: null },
     leavingReason: { type: String, default: null, trim: true, maxlength: 300 },
     leavingNoticeAt: { type: Date, default: null },
+    /** Their last rent email (`dunning.service`): one a week at most. */
+    feeMailedAt: { type: Date },
     /**
      * Registered at the desk with an email the person was standing there to
      * confirm. If that address has no account yet, signing in with it later

@@ -77,6 +77,16 @@ func handWritten(name string, in map[string]any) (Content, bool) {
 		got = PaymentDueReminder(i64(in["amount"]), dueAt(in), s("hostelName"), s("month"), s("paymentsUrl"), s("residentName"), ReminderStage(s("stage")))
 	case "paymentOverdue":
 		got = PaymentOverdue(i64(in["amount"]), int(i64(in["daysOverdue"])), dueAt(in), s("hostelName"), s("month"), s("paymentsUrl"), s("residentName"))
+	case "feesUnpaid":
+		var bills []FeeBill
+		for _, r := range in["bills"].([]any) {
+			m := r.(map[string]any)
+			bill := FeeBill{Amount: i64(m["amount"]), DueDate: dueAt(m)}
+			bill.Month, _ = m["month"].(string)
+			bills = append(bills, bill)
+		}
+		late, _ := in["late"].(bool)
+		got = FeesUnpaid(bills, s("hostelName"), late, s("paymentsUrl"), s("residentName"))
 	case "unpaidFees":
 		var rows []PaymentLine
 		for _, r := range in["residents"].([]any) {

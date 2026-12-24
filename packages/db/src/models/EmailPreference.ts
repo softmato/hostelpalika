@@ -16,6 +16,8 @@ const emailPreferenceSchema = new Schema(
     email: { lowercase: true, required: true, trim: true, type: String, unique: true },
     /** `EmailTopic` values; a deny-list, so a topic added later reaches everyone. */
     mutedTopics: { default: [], type: [String] },
+    /** The address does not work: Resend says it bounces. A Go job sets and clears it every hour. */
+    deadAt: { type: Date },
   },
   { timestamps: true },
 );

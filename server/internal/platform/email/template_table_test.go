@@ -103,6 +103,7 @@ var templateTable = map[string]struct {
 	"subscriptionClaimRejected":           {SubscriptionClaimRejected, []string{"amount", "hostelName", "invoiceNumber", "outstanding", "ownerName", "planName", "reason"}},
 	"subscriptionInvoice":                 {SubscriptionInvoice, []string{"actionLabel", "actionURL", "amount", "attached", "cycleLabel", "documentURL", "dueAt", "goesLiveOnPayment", "hostelName", "invoiceNumber", "ownerName", "planName"}},
 	"subscriptionReceipt":                 {SubscriptionReceipt, []string{"amount", "attached", "dueBy", "hostelName", "invoiceNumber", "method", "outstanding", "planName", "native"}},
+	"feesUnpaid":                          {FeesUnpaid, []string{"bills", "hostelName", "late", "paymentsURL", "residentName"}},
 	"unpaidFees":                          {UnpaidFees, []string{"hostelName", "paymentsURL", "reminders", "residents"}},
 	"verification":                        {Verification, []string{"verifyURL", "expiresInHours"}},
 	"wardRegistered":                      {WardRegistered, []string{"guardianName", "hostelName", "hostelPhone", "moveInDate", "relation", "residentName", "roomType"}},

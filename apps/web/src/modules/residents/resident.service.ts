@@ -26,6 +26,7 @@ import { UserResidentProfileModel } from "@hostel/db/models/UserResidentProfile"
 import { SessionModel } from "@hostel/db/models/Session";
 import { sendEmail } from "@hostel/shared/email/sender";
 import { afterResponse } from "@/lib/after-response";
+import { deadAddresses } from "@/modules/notifications/email-preference.service";
 import {
   notifyResidentRoomChanged,
   notifyResidentStatusChanged,
@@ -1750,6 +1751,9 @@ export async function getResidentById(
     findCardPhotos(resident.userId ? [resident.userId] : []),
     rentReader([resident]),
   ]);
+  const account = resident.userId ? (accounts.get(resident.userId.toString()) ?? null) : null;
+  // Where our mail to them goes: `resolveResidentContact`.
+  const mailedAt = resident.email || account?.email;
 
   return {
     resident: {
@@ -1758,9 +1762,8 @@ export async function getResidentById(
       details: openDetails(resident.detailsData),
       /** Citizenship / ID scans on file, opened by asset id through the staff-only file route. */
       documents: await withCardDocuments(resident.userId, await listResidentDocuments(resident._id)),
-      account: resident.userId
-        ? (accounts.get(resident.userId.toString()) ?? null)
-        : null,
+      account,
+      ...(mailedAt && (await deadAddresses([mailedAt])).size > 0 ? { emailNotWorking: true } : {}),
     },
   };
 }

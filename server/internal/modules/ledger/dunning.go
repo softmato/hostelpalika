@@ -33,6 +33,7 @@ const (
 	overdueFirstDays   = 3
 	overdueSecondDays  = 7
 	dunningBatch       = 200
+	feeMailDays        = 7 // one rent email a week per resident, whatever moved
 	stageNone          = "NONE"
 	stageReminded      = "REMINDED"
 	stageRemindedSoon  = "REMINDED_SOON"
@@ -110,6 +111,8 @@ type dunningResident struct {
 	First  string         `bson:"firstName"`
 	Last   string         `bson:"lastName"`
 	UserID *bson.ObjectID `bson:"userId"`
+	// MailedAt is their last rent email. The bell and the push do not count.
+	MailedAt *time.Time `bson:"feeMailedAt"`
 }
 
 func (r dunningResident) name() string { return strings.TrimSpace(r.First + " " + r.Last) }
@@ -120,11 +123,12 @@ type dunningItem struct {
 	outstanding int64
 	res         dunningResident
 	email       bool
+	bills       []email.FeeBill // all they have to pay, when they get the email
 }
 
 // RunPaymentReminders is runPaymentReminders: pages every open invoice by id,
-// marks the late ones OVERDUE, moves each one rung, one rent email per resident
-// per run, and mails each hostel's admins once about everyone escalated.
+// marks the late ones OVERDUE, moves each one rung, one rent email a week per resident
+// about everything they have to pay, and mails each hostel's admins once about everyone escalated.
 func (e *Engine) RunPaymentReminders(ctx context.Context, now time.Time) (ordered.Map, error) {
 	return e.RunPaymentRemindersFor(ctx, now, nil)
 }
@@ -242,17 +246,31 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 			sort.SliceStable(planned, func(i, j int) bool {
 				return planned[i].action.Kind != "reminder" && planned[j].action.Kind == "reminder"
 			})
+			var toMail []bson.ObjectID
 			for i := range planned {
 				it := &planned[i]
+				toResident := it.action.Kind == "reminder" || it.action.Kind == "overdue" || it.action.Kind == "chase"
 				// Three days out is bell only: the fee push already goes twice a day from then on.
-				it.email = cfg.SendPaymentEmails && it.action.Stage != stageRemindedSoon && !emailed[it.res.ID]
+				it.email = cfg.SendPaymentEmails && toResident && it.action.Stage != stageRemindedSoon && !emailed[it.res.ID] &&
+					(it.res.MailedAt == nil || bs.DaysBetween(*it.res.MailedAt, now) >= feeMailDays)
 				if it.email {
 					emailed[it.res.ID] = true
+					toMail = append(toMail, it.res.ID)
+				}
+			}
+			bills, err := e.unpaidBills(ctx, toMail, now, max(cfg.PaymentReminderDaysBefore, reminderSoonDays))
+			if err != nil {
+				return err
+			}
+			for i := range planned {
+				if planned[i].email {
+					planned[i].bills = bills[planned[i].res.ID]
 				}
 			}
 
 			var mu sync.Mutex
 			var mails []email.Notification
+			var mailedTo []bson.ObjectID
 			delivered := make([]bool, len(planned))
 			sends := make([]func(), len(planned))
 			for i := range planned {
@@ -261,14 +279,26 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 					delivered[i] = ok
 					if m != nil {
 						mu.Lock()
-						mails = append(mails, *m)
+						mails, mailedTo = append(mails, *m), append(mailedTo, planned[i].res.ID)
 						mu.Unlock()
 					}
 				}
 			}
 			background.Parallel(ctx, sends...)
 			if len(mails) > 0 && e.Mail != nil {
-				e.Mail.NotifyBatch(ctx, mails)
+				gone := bson.A{}
+				for i, sent := range e.Mail.NotifyBatch(ctx, mails) {
+					if sent {
+						gone = append(gone, mailedTo[i])
+					}
+				}
+				// Written whatever the job's clock says, like the stages below.
+				wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+				_, err := e.DB.Collection("residents").UpdateMany(wctx, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: gone}}}}, bson.D{{Key: "$set", Value: bson.D{{Key: "feeMailedAt", Value: now}}}})
+				cancel()
+				if err != nil {
+					return err
+				}
 			}
 
 			var stages []mongo.WriteModel
@@ -346,6 +376,55 @@ func (e *Engine) RunPaymentRemindersFor(ctx context.Context, now time.Time, only
 		{Key: "reminded", Value: reminded}, {Key: "scanned", Value: scanned}, {Key: "stopped", Value: stopped}}, nil
 }
 
+// unpaidBills is what each of these residents has to pay now: every open bill that is late or
+// due within the days we remind for, the oldest first.
+func (e *Engine) unpaidBills(ctx context.Context, residents []bson.ObjectID, now time.Time, within int) (map[bson.ObjectID][]email.FeeBill, error) {
+	out := map[bson.ObjectID][]email.FeeBill{}
+	if len(residents) == 0 {
+		return out, nil
+	}
+	cur, err := e.DB.Collection("invoices").Find(ctx, bson.D{{Key: "residentId", Value: bson.D{{Key: "$in", Value: residents}}}, {Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL", "OVERDUE"}}}}},
+		options.Find().SetSort(bson.D{{Key: "dueDate", Value: 1}, {Key: "_id", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var open []dunningInvoice
+	if err := cur.All(ctx, &open); err != nil {
+		return nil, err
+	}
+	ids := make(bson.A, len(open))
+	for i, inv := range open {
+		ids[i] = inv.ID
+	}
+	bcur, err := e.DB.Collection("invoicebalances").Find(ctx, bson.D{{Key: "invoiceId", Value: bson.D{{Key: "$in", Value: ids}}}})
+	if err != nil {
+		return nil, err
+	}
+	var balances []struct {
+		InvoiceID bson.ObjectID `bson:"invoiceId"`
+		Settled   int64         `bson:"settledAmount"`
+	}
+	if err := bcur.All(ctx, &balances); err != nil {
+		return nil, err
+	}
+	settled := map[bson.ObjectID]int64{}
+	for _, b := range balances {
+		settled[b.InvoiceID] = b.Settled
+	}
+	for _, inv := range open {
+		left := inv.Total - settled[inv.ID]
+		if left <= 0 || bs.DaysBetween(now, inv.DueDate) > within {
+			continue
+		}
+		month := ""
+		if inv.Period != nil {
+			month = *inv.Period
+		}
+		out[inv.Resident] = append(out[inv.Resident], email.FeeBill{Amount: left, DueDate: inv.DueDate, Month: month})
+	}
+	return out, nil
+}
+
 // deliverDunning sends one rung's bell rows and returns the resident's email for
 // the page's one batch. false = nothing delivered; the stage is not advanced so
 // the next run retries this rung.
@@ -415,10 +494,17 @@ func (e *Engine) deliverDunning(ctx context.Context, it dunningItem, hostelName 
 	url := e.AppURL("/resident/payments")
 	var c email.Content
 	action := "payment_due_reminder"
-	if overdue {
+	switch {
+	case len(it.bills) > 1:
+		late := bs.DaysBetween(now, it.bills[0].DueDate) < 0
+		if late {
+			action = "payment_overdue"
+		}
+		c = email.FeesUnpaid(it.bills, hostelName, late, url, contact.Name)
+	case overdue:
 		action = "payment_overdue"
 		c = email.PaymentOverdue(it.outstanding, max(0, -bs.DaysBetween(now, it.inv.DueDate)), it.inv.DueDate, hostelName, period, url, contact.Name)
-	} else {
+	default:
 		c = email.PaymentDueReminder(it.outstanding, it.inv.DueDate, hostelName, period, url, contact.Name, stage)
 	}
 	return &email.Notification{Action: action, Category: c.Category, HTML: c.HTML, Subject: c.Subject, To: contact.Email, Topic: "RENT_REMINDERS", HostelID: it.inv.HostelID.Hex()}, true

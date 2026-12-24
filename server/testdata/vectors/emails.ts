@@ -121,6 +121,7 @@ add("storeOrderStatusBuyer", storeStatus.storeOrderStatusBuyerEmail as never, [
 
 const dueReminder = await t("payment/payment-due-reminder");
 const overdue = await t("payment/payment-overdue");
+const feesUnpaid = await t("payment/fees-unpaid");
 const staffAlerts = await t("hostel/staff-alerts");
 const due = new Date("2026-11-14T18:15:00.000Z");
 add("paymentDueReminder", dueReminder.paymentDueReminderEmail as never, [
@@ -131,6 +132,10 @@ add("paymentDueReminder", dueReminder.paymentDueReminderEmail as never, [
 add("paymentOverdue", overdue.paymentOverdueEmail as never, [
   { amount: 1250000, daysOverdue: 1, dueDate: due, hostelName: "Sun <Hostel>", month: "2083-07", paymentsUrl: "https://x.test/resident/payments", residentName: "Ram & Sita" },
   { amount: 9, daysOverdue: 12, dueDate: due, hostelName: "H", month: "odd", paymentsUrl: "https://x.test/p", residentName: "R" },
+]);
+add("feesUnpaid", feesUnpaid.feesUnpaidEmail as never, [
+  { bills: [{ amount: 1250000, dueDate: due, month: "2083-07" }, { amount: 500, dueDate: new Date("2026-11-20T18:14:59.999Z") }], hostelName: "Sun <Hostel> & Co", late: true, paymentsUrl: "https://x.test/resident/payments?a=1&b=2", residentName: "Ram & <Sita>" },
+  { bills: [{ amount: 8000, dueDate: due, month: "2083-07" }, { amount: 5, dueDate: due, month: "2026-03" }, { amount: 12000, dueDate: new Date("2026-12-15T18:14:59.999Z"), month: "2083-08" }], hostelName: "H", late: false, paymentsUrl: "https://x.test/p", residentName: "R" },
 ]);
 add("unpaidFees", staffAlerts.unpaidFeesEmail as never, [
   { hostelName: "Sun <Hostel>", paymentsUrl: "https://x.test/hostel-admin/payments", reminders: 4, residents: [{ amount: 1250000, month: "2083-07", name: "Ram <R>" }, { amount: 5, name: "Sita" }] },

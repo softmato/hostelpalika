@@ -48,6 +48,7 @@ import {
 } from "@/app/_components/shared-ui";
 import { floorName } from "@/app/_components/hostel-admin-floors-panel";
 import { ResidentRoomDialog } from "@/app/_components/resident-room-dialog";
+import { EMAIL_NOT_WORKING } from "@hostel/constants/email-not-working";
 import { suggestEmail } from "@hostel/constants/email-typos";
 import { Glyph } from "@/components/glyph";
 import { SiteName } from "@/components/site-config-provider";
@@ -554,9 +555,20 @@ type ResidentDossier = {
   resident: {
     details?: { signature?: string } | null;
     documents?: { assetId: string; id: string; label: string }[];
+    /** The address our mail to them goes to bounces: their own email, else the login's. */
+    emailNotWorking?: true;
     photo?: string | null;
   };
 };
+
+/** Below the address that bounces. The dossier is the one the documents below read, so no extra request. */
+function EmailNotWorking({ residentId }: { residentId: string }) {
+  const dossier = usePortalResource<ResidentDossier>(`/api/v1/hostel-admin/residents/${residentId}`);
+
+  return dossier.data?.resident.emailNotWorking ? (
+    <span className="block text-xs font-normal text-destructive">{EMAIL_NOT_WORKING}</span>
+  ) : null;
+}
 
 /** One file on the resident; a PDF has no thumbnail, so it falls back to an icon. */
 function FileTile({ href, label, src }: { href: string; label: string; src: string }) {
@@ -1905,8 +1917,9 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                     </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-muted-foreground">Email</dt>
-                      <dd className="font-medium text-foreground">
+                      <dd className="text-right font-medium text-foreground">
                         {selectedResident.email || "—"}
+                        {selectedResident.email ? <EmailNotWorking residentId={selectedResident.id} /> : null}
                       </dd>
                     </div>
                     {/*
@@ -1931,10 +1944,14 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
                         {selectedResident.account?.signedIn === false ? (
                           <span className="block text-xs font-normal text-warning">Not signed in yet</span>
                         ) : null}
+                        {selectedResident.email ? null : <EmailNotWorking residentId={selectedResident.id} />}
                       </dd>
                     </div>
                     <LoginEmailEditor
-                      onSaved={() => void residentsQuery.refreshAsync()}
+                      onSaved={() => {
+                        invalidate(`/api/v1/hostel-admin/residents/${selectedResident.id}`);
+                        void residentsQuery.refreshAsync();
+                      }}
                       resident={selectedResident}
                     />
                     <div className="flex justify-between gap-3">
@@ -2187,11 +2204,13 @@ function LoginEmailEditor({ onSaved, resident }: { onSaved: () => void; resident
       toast.error({ title: "Write the full address, like name@gmail.com." });
       return;
     }
-    if (next === current.toLowerCase()) {
+    // Their login already, while our mail goes to another address on the record: only that one is corrected.
+    const isLogin = next === current.toLowerCase();
+    if (isLogin && (!resident.email || resident.email.toLowerCase() === next)) {
       setValue(null);
       return;
     }
-    const ok = await confirm({
+    const ok = isLogin || await confirm({
       actionLabel: "Move login",
       description: current
         ? `${current} loses access to this hostel. ${next} becomes their login and gets a sign-in email.${resident.account?.signedIn ? " They have already signed in with the old address." : ""}`
@@ -2205,7 +2224,7 @@ function LoginEmailEditor({ onSaved, resident }: { onSaved: () => void; resident
         body: JSON.stringify({ email: next }),
         method: "PATCH",
       });
-      toast.success({ title: "Login email changed" });
+      toast.success({ title: isLogin ? "Email corrected" : "Login email changed" });
       setValue(null);
       onSaved();
     } catch (error) {

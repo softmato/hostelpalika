@@ -1639,6 +1639,8 @@ export type ManagedResident = {
   documents?: import("@/lib/admission-form-api").AdmissionDocumentView[];
   /** Null until they activate a login. See {@link ResidentAccount}. */
   account?: ResidentAccount | null;
+  /** The address our mail to them goes to bounces: `email`, else the login's. Only on the one-resident read. */
+  emailNotWorking?: true;
   /** What was levied at intake. Null — not zero — when none was. */
   admissionFee: number | null;
   admissionFeeDiscount: number;

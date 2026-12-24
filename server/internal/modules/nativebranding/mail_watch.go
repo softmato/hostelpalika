@@ -57,6 +57,9 @@ func (h *Handler) WatchMail(ctx context.Context) (ordered.Map, error) {
 		}
 		told++
 	}
+	if err := h.watchDead(ctx); err != nil {
+		slog.ErrorContext(ctx, "dead email addresses not read from Resend", "err", err)
+	}
 	sent, err := h.Mail.Release(ctx)
 	if err != nil {
 		return nil, err

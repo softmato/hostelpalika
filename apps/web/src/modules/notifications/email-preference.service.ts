@@ -83,6 +83,24 @@ export async function emailTopicMuted(email: string, topic: EmailTopic) {
   }
 }
 
+/** Which of these addresses do not work, in lower case. A failed read means none: the mail goes. Go: `email.DeadAddresses`. */
+export async function deadAddresses(addresses: string[]): Promise<Set<string>> {
+  try {
+    await connectToDatabase();
+
+    const rows = await EmailPreferenceModel.find({
+      deadAt: { $ne: null },
+      email: { $in: addresses.map(normalize) },
+    })
+      .select("email")
+      .lean<{ email: string }[]>();
+
+    return new Set(rows.map((row) => row.email));
+  } catch {
+    return new Set();
+  }
+}
+
 export async function getMutedTopics(email: string): Promise<EmailTopic[]> {
   await connectToDatabase();
 

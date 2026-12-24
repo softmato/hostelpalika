@@ -1,3 +1,4 @@
+import { EMAIL_NOT_WORKING } from "@hostel/constants/email-not-working";
 import { roomTypeLabel } from "@hostel/constants/room-types";
 import { router, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
@@ -435,7 +436,23 @@ export default function ManageResidentScreen() {
           />
           <FactRow
             label="Email"
-            value={resident.email || <Text variant="muted">Not on file</Text>}
+            value={
+              resident.email && resident.emailNotWorking ? (
+                <>
+                  <Text className="text-right text-sm font-medium text-foreground">{resident.email}</Text>
+                  <Text
+                    accessibilityRole="button"
+                    className="text-right text-destructive"
+                    onPress={() => openPanel("email")}
+                    variant="caption"
+                  >
+                    {EMAIL_NOT_WORKING}
+                  </Text>
+                </>
+              ) : (
+                resident.email || <Text variant="muted">Not on file</Text>
+              )
+            }
           />
           <FactRow label="They are a" value={humanizeEnum(resident.residentType)} />
         </DetailSection>
@@ -581,6 +598,12 @@ export default function ManageResidentScreen() {
               subtitle={resident.account?.email || resident.email || "Not on file"}
               title="Login email"
             />
+            {/* The login can be another address than the one that bounces. */}
+            {resident.emailNotWorking && (!resident.email || !resident.account?.email || resident.email === resident.account.email) ? (
+              <Text className="-mt-2 pb-3 pl-11 text-destructive" onPress={() => openPanel("email")} variant="caption">
+                {EMAIL_NOT_WORKING}
+              </Text>
+            ) : null}
             <RowDivider inset />
             <ListRow
               icon="cash"
@@ -816,7 +839,9 @@ export default function ManageResidentScreen() {
                 return;
               }
               if (next === current.toLowerCase()) {
-                setPanel(null);
+                // Their login already. Our mail may go to another address on the record: only that one is corrected.
+                if (!resident.email || resident.email.toLowerCase() === next) setPanel(null);
+                else run(() => updateResident(id, { email: next }), "Email corrected");
                 return;
               }
               openConfirm({

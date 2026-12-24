@@ -94,8 +94,8 @@ async function postToResend(url: string, body: unknown, retries = 2): Promise<Re
   return postToResend(url, body, retries - 1);
 }
 
-/** A mail ready to go: from a client's own domain when `sender` is set, or `held` until that works. */
-export type DressedEmail = { held?: boolean; input: SendEmailInput; sender?: Pick<EmailIdentity, "domain" | "replyTo" | "senderName"> };
+/** A mail ready to go: from a client's own domain when `sender` is set, `held` until that works, or `dead` when no address on it works. */
+export type DressedEmail = { dead?: boolean; held?: boolean; input: SendEmailInput; sender?: Pick<EmailIdentity, "domain" | "replyTo" | "senderName"> };
 
 type EmailDresser = {
   /** `looks` lives as long as one send, so a page of one hostel's mail asks for its look once. */
@@ -116,6 +116,13 @@ export function setEmailDresser(next: EmailDresser | null) {
 /** A mail that cannot be dressed still goes, as it is. */
 async function dressed(input: SendEmailInput, looks = new Map<string, Promise<unknown>>()): Promise<DressedEmail> {
   return dresser ? dresser.dress(input, looks).catch(() => ({ input })) : { input };
+}
+
+/** The answer for a mail that does not go to Resend now. A held one goes by itself later, so to the caller it is sent. */
+function settled({ dead, held }: DressedEmail): SendEmailResult | null {
+  if (dead) return { sent: false, reason: "dead_address" };
+
+  return held ? { sent: true, id: "" } : null;
 }
 
 /** A client without a support address gets its replies at ours: nobody reads a mailbox on their mail domain. */
@@ -255,7 +262,7 @@ async function spare(original: SendEmailInput, { input, sender }: DressedEmail, 
 
 export type SendEmailResult =
   | { sent: true; id: string }
-  | { sent: false; reason: "not_configured" | "send_failed"; detail?: string };
+  | { sent: false; reason: "dead_address" | "not_configured" | "send_failed"; detail?: string };
 
 /**
  * Sends a transactional email through Resend (docs/EMAIL_SYSTEM.md).
@@ -272,9 +279,9 @@ export type SendEmailResult =
 export async function sendEmail(original: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const mail = await dressed(original);
-  const { held, input, sender } = mail;
-  // It goes by itself when the client's domain works again, so to the caller it is sent.
-  if (held) return { sent: true, id: "" };
+  const { input, sender } = mail;
+  const answered = settled(mail);
+  if (answered) return answered;
 
   const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
   const { from, replyTo } = between(input, identityOf(await resolveEmailIdentity(), sender));
@@ -365,17 +372,17 @@ export async function sendEmailBatch(
   for (let start = 0; start < inputs.length; start += BATCH_LIMIT) {
     const originals = inputs.slice(start, start + BATCH_LIMIT);
     const all = await Promise.all(originals.map((input) => dressed(input, looks)));
-    const slice = all.filter((mail) => !mail.held);
+    const slice = all.filter((mail) => !settled(mail));
     /** Each on its own, when the page as a whole was refused. */
     const alone = async (send: (original: SendEmailInput, mail: DressedEmail) => Promise<SendEmailResult>) => {
       const sent: SendEmailResult[] = [];
-      for (const [index, mail] of all.entries()) if (!mail.held) sent.push(await send(originals[index]!, mail));
+      for (const [index, mail] of all.entries()) if (!settled(mail)) sent.push(await send(originals[index]!, mail));
       answer((index) => sent[index]!);
     };
-    // One result per input, in order, with a held one answered as sent.
+    // One result per input, in order, with a held or dead one answered in its own place.
     const answer = (of: (index: number) => SendEmailResult) => {
       let next = 0;
-      results.push(...all.map((mail) => (mail.held ? { sent: true as const, id: "" } : of(next++))));
+      results.push(...all.map((mail) => settled(mail) ?? of(next++)));
     };
     if (slice.length === 0) {
       answer(() => ({ sent: true, id: "" }));
