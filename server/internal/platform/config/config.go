@@ -116,6 +116,7 @@ func (r R2) Configured() bool {
 
 type Email struct {
 	ResendAPIKey string
+	BrevoKey     string // BREVO_API_KEY: takes over when Resend's limit is reached or it is down; empty = such mail waits
 	DomainsKey   string // RESEND_DOMAINS_KEY, full access: clients' own mail domains (Native Branding); empty = none can be added
 	Domain       string // the only part of the sender kept in env; the rest is site config
 	ReplyTo      string
@@ -306,6 +307,7 @@ func Parse(lookup func(string) (string, bool)) (*Config, []string, error) {
 
 	c.Email = Email{
 		ResendAPIKey: r.str("RESEND_API_KEY"),
+		BrevoKey:     r.str("BREVO_API_KEY"),
 		DomainsKey:   r.str("RESEND_DOMAINS_KEY"),
 		Domain:       strings.TrimSpace(r.str("EMAIL_DOMAIN")),
 		ReplyTo:      strings.TrimSpace(r.str("EMAIL_REPLY_TO")),

@@ -1,17 +1,19 @@
 import { model, models, Schema } from "mongoose";
 
 /**
- * A client's mail that waits while its own mail domain does not work (docs/NATIVE_BRANDING.md
- * §7). Written by either server as it was before it was dressed, and sent by Go when the
- * domain is back or the brand is off (`email.Sender.Release`).
+ * Mail that waits: a client's while its own mail domain does not work (docs/NATIVE_BRANDING.md
+ * §7), and anybody's while Resend and Brevo take no more (docs/EMAIL_SYSTEM.md §0.6). Written by
+ * either server as it was before it was dressed, and sent by Go (`email.Sender.Release`).
  */
 const heldMailSchema = new Schema({
   createdAt: { default: Date.now, type: Date },
-  hostelId: { ref: "Hostel", required: true, type: Schema.Types.ObjectId },
+  // None on our own mail to a person.
+  hostelId: { ref: "Hostel", type: Schema.Types.ObjectId },
   mail: {
     attachments: [{ _id: false, content: Buffer, filename: String }],
     category: { default: "", type: String },
     html: { required: true, type: String },
+    ours: { default: false, type: Boolean },
     replyTo: { default: "", type: String },
     subject: { required: true, type: String },
     to: [String],

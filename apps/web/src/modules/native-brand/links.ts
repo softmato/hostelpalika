@@ -85,6 +85,14 @@ export function mailRoute(mail: NativeBrandRow["mail"], urgent: boolean): "HOLD"
   return urgent ? "OURS" : "HOLD";
 }
 
+/** Keeps a mail that cannot go yet, as it was before it was dressed. Go sends it (`email.Sender.Release`). */
+export async function holdMail(input: SendEmailInput) {
+  await HeldMailModel.create({
+    hostelId: input.hostelId,
+    mail: { ...input, attachments: input.attachments?.map((file) => ({ content: Buffer.from(file.content), filename: file.filename })) },
+  });
+}
+
 /** Every mail passes here on its way out (`setEmailDresser`): the hostel's look, its sender, and where its links open. */
 export async function dressEmail(input: SendEmailInput, looks = new Map<string, Promise<unknown>>()): Promise<DressedEmail> {
   const { hostelId } = input;
@@ -93,10 +101,7 @@ export async function dressEmail(input: SendEmailInput, looks = new Map<string, 
   const client = input.ours ? null : await clientOf(hostelId);
   const route = mailRoute(client?.mail, input.category === "security" || input.urgent === true);
   if (route === "HOLD") {
-    await HeldMailModel.create({
-      hostelId,
-      mail: { ...input, attachments: input.attachments?.map((file) => ({ content: Buffer.from(file.content), filename: file.filename })) },
-    });
+    await holdMail(input);
 
     return { held: true, input };
   }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_MAILBOXES, setEmailIdentityResolver } from "@hostel/shared/email/identity";
-import { sendEmail, sendEmailBatch, setEmailDresser } from "@hostel/shared/email/sender";
+import { sendEmail, sendEmailBatch, setEmailDresser, type SendEmailInput } from "@hostel/shared/email/sender";
 
 const fetchMock = vi.fn();
 
@@ -86,6 +86,7 @@ describe("sendEmailBatch", () => {
 
 describe("a client's own domain", () => {
   let broken = false;
+  const kept: unknown[] = [];
   const refusal = () => reply(403, { message: "The mail.wow.test domain is not verified. Please, add and verify your domain" });
   const from = (call: number) => JSON.parse(String(fetchMock.mock.calls[call]![1].body)) as { from: string; reply_to: string };
 
@@ -94,6 +95,7 @@ describe("a client's own domain", () => {
     setEmailDresser({
       dress: async (input) =>
         input.hostelId !== "wow" ? { input } : broken ? (input.urgent ? { input } : { held: true, input }) : { input, sender: { domain: "mail.wow.test", replyTo: "", senderName: "Wow Residency" } },
+      hold: async (input) => void kept.push(input),
       refused: async () => void (broken = true),
     });
   });
@@ -132,7 +134,98 @@ describe("a client's own domain", () => {
   it("is not blamed for a wrong key", async () => {
     fetchMock.mockImplementation(async () => reply(403, { message: "API key is invalid" }));
 
-    expect(await sendEmail({ ...mail, hostelId: "wow" })).toMatchObject({ reason: "send_failed", sent: false });
+    expect(await sendEmail({ ...mail, hostelId: "wow" })).toEqual({ id: "", sent: true });
+    expect(kept).toMatchObject([{ ...mail, hostelId: "wow" }]);
     expect(broken).toBe(false);
+  });
+});
+
+// The same as Go's TestResendTakesNoMore.
+describe("when Resend takes no more", () => {
+  const news = { html: "<p>n</p>", ours: true as const, subject: "News", to: "n@example.com" };
+  const code = { ...news, category: "security" as const, subject: "Code" };
+  let credits = 300;
+  let kept: SendEmailInput[] = [];
+  let resend = () => reply(429, { name: "daily_quota_exceeded" });
+  const to = (host: string) => fetchMock.mock.calls.filter(([url]) => String(url).includes(host));
+  const box = () => to("brevo.com/v3/smtp/email").map(([, init]) => JSON.parse(String(init.body)));
+  let hour = 0;
+
+  beforeEach(() => {
+    credits = 300;
+    kept = [];
+    resend = () => reply(429, { name: "daily_quota_exceeded" });
+    vi.stubEnv("BREVO_API_KEY", "brevo");
+    // What is left is remembered for a minute.
+    vi.useFakeTimers({ now: Date.now() + (hour += 1) * 3_600_000, toFake: ["Date"] });
+    setEmailDresser({ dress: async (input) => ({ input }), hold: async (input) => void kept.push(input), refused: async () => {} });
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/account")) return reply(200, { plan: [{ credits, creditsType: "sendLimit", type: "free" }] });
+      if (url.includes("brevo")) return init?.method === "POST" ? reply(201, { messageId: "<b1>" }) : reply(404);
+
+      return resend();
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    setEmailDresser(null);
+  });
+
+  it("goes through Brevo, whole, and does not ask Resend again and again", async () => {
+    const bill = {
+      attachments: [{ content: Buffer.from("pdf"), filename: "a.pdf" }],
+      category: "billing" as const,
+      hostelId: "h",
+      html: "<p>x</p>",
+      subject: "Bill",
+      to: "r@example.com",
+      unsubscribe: { oneClickUrl: "https://x.test/u", pageUrl: "https://x.test/p" },
+    };
+
+    expect(await sendEmail(bill)).toEqual({ id: "<b1>", sent: true });
+    expect(to("resend.com")).toHaveLength(1);
+    expect(box()).toMatchObject([
+      {
+        attachment: [{ content: "cGRm", name: "a.pdf" }],
+        replyTo: { email: "support@softmato.com" },
+        sender: { email: "billing@softmato.com", name: "HostelPalika Billing" },
+        subject: "Bill",
+        to: [{ email: "r@example.com" }],
+      },
+    ]);
+    expect(box()[0].htmlContent).toContain("https://x.test/p");
+  });
+
+  it("keeps the last 50 of the day for codes, and the rest waits", async () => {
+    credits = 51;
+    expect(await sendEmailBatch([news, news, code])).toEqual([
+      { id: "<b1>", sent: true },
+      { id: "", sent: true },
+      { id: "<b1>", sent: true },
+    ]);
+    expect(kept).toEqual([news]);
+    expect(box().map((mail) => mail.subject)).toEqual(["News", "Code"]);
+  });
+
+  it("says so when a code cannot go", async () => {
+    credits = 0;
+    expect(await sendEmail(code)).toMatchObject({ reason: "send_failed", sent: false });
+    expect(kept).toEqual([]);
+  });
+
+  it("waits without Brevo, and when Resend does not answer", async () => {
+    vi.stubEnv("BREVO_API_KEY", "");
+    resend = () => {
+      throw new Error("socket closed");
+    };
+    expect(await sendEmail(news)).toEqual({ id: "", sent: true });
+    expect(kept).toEqual([news]);
+  });
+
+  it("does not keep a mail that is itself wrong", async () => {
+    resend = () => reply(422, { name: "validation_error" });
+    expect(await sendEmail(news)).toMatchObject({ reason: "send_failed", sent: false });
+    expect(kept).toEqual([]);
+    expect(box()).toEqual([]);
   });
 });
