@@ -91,10 +91,11 @@ Things worth knowing:
 
 ## Waiting for the owner
 
-- ◐ The release: merged into `main` 2026-12-24 (`cd6d0ba8`) with the owner's yes, but both GitHub jobs failed, so the VPS
-  kept the old version (the Vercel standby has the new one). Causes, fixed on the branch: `/get-app` waited for the
-  database on our own address, and calls to Resend and Cloudflare kept gin's `c` (a data race). The next push to `main`
-  needs the owner's yes.
+- ☑ The release: live 2026-12-24 (`299c3dbf`), website, server and standby, together with the online payment work. Two
+  earlier tries failed on GitHub: `/get-app` waited for the database on our own address, calls to Resend and Cloudflare
+  kept gin's `c` (a data race), and staticcheck found an unused value. A branch without a pull request never runs these
+  checks, so before the next release run on the branch: `go test -race -tags=sonic`, `staticcheck`, `govulncheck`, and
+  `/get-app` with a dead `MONGODB_URI`. Do not build the API image on the owner's computer: it stops the test database.
 - ☑ The index migration on the live database, 2026-12-24: ten indexes on `heldmails`, `movecodes`, `nativebrands` and
   `subscriptioninvoices`, all empty of Native Branding rows before it.
 - ☑ Names, owner 2026-12-24: **Custom Branding** and **Native Branding**. "Inside Custom Branding" is dropped everywhere;

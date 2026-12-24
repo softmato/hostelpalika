@@ -671,7 +671,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 - ◐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel at `demo-residency.hostelpalika.com` with mail from
   `mail.demo-residency.hostelpalika.com` (§10b), taken through §11 from lead to Live.
-  *2026-12-23:* its brand folder is ready. Merged into `main` 2026-12-24; that release failed on GitHub. **Left:** the release, then the owner's DNS and mail records.
+  *2026-12-23:* its brand folder is ready. Released 2026-12-24. **Left:** the owner's DNS and mail records.
 - ◐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
   iPhone, Android and desktop at each state, and that mail changes sender.
   *2026-12-23, on this computer:* Live, Grace, Off, paid, Live, Ended and switched off by hand. The login page, the phone web
@@ -686,8 +686,8 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   app's fingerprint the same; hostelpalika.com's cookies, CORS, mail and app checked against before.
   *2026-12-23, on this computer, with that day's `main` merged in:* every recording replays the same on Go. Against `main`
   the older recordings differ only in the new prices. The app's fingerprint is
-  the same, the CORS list is untouched, and the cookie tests kept every value. **Left:** the same look at
-  hostelpalika.com itself after the release.
+  the same, the CORS list is untouched, and the cookie tests kept every value. *2026-12-24, live:* the pages, `/get-app`, sign-in page, app and
+  API answer as before. **Left:** the same look signed in.
 - ☐ **J5. Load.** *Needs: A7.* The site and API together on the VPS under a busy evening's traffic, with
   memory and response times written here.
 
