@@ -97,6 +97,11 @@ Things worth knowing:
 - **For the mail work:** a client's mail wears its name and logo but not its colour; the name and the button in it stay our
   green (`internal/platform/email/layout.go`). Not touched here.
 - The two guide chapters (I6) describe the package with everything. Read them again before they go on the live guide.
+- Checked on the branch, all green: types and lint of the website and the app, 3,847 website tests, 1,643 app tests, parity, `go vet`,
+  `staticcheck`, `govulncheck`, and every Go test with `-race -tags=sonic`, the contract suite included. Tried by hand on a
+  local demo hostel: a package chosen on the page reaches the Feedback inbox, a client added with a small package gets only
+  its own steps, and a part's price changed in superadmin changes the page.
+- A big Go run can fill drive C: on the owner's computer. Put `GOCACHE` and `GOTMPDIR` on E: first.
 
 ## Waiting for the owner
 
