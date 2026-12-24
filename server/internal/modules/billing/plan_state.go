@@ -283,7 +283,7 @@ func serviceUnlocked(c plans.Catalog, sub *capsSubscription, slug string, now ti
 	return false
 }
 
-// BrandingService is BRANDING_SERVICE: the plans service behind Inside Custom Branding, so
+// BrandingService is BRANDING_SERVICE: the plans service behind Custom Branding, so
 // the superadmin moves it between plans without a deploy. Native Branding includes it, on
 // any plan.
 const BrandingService = "public-page-branding"

@@ -142,6 +142,7 @@ const providerNavItems = [
  * neither exists today, and both are a feature rather than a copy change.
  */
 const moreItems = [
+  { href: "/native-branding", id: "native-branding", label: "Native Branding" },
   // Under More rather than top level: the page is reached by its own link from
   // every payment email and receipt, so it does not need to hold a tab. Labelled
   // short — the page itself carries the full "Resident Offer Program" name.

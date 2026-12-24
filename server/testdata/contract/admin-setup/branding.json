@@ -169,7 +169,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "Inside Custom Branding comes with Max, or as an add-on to your plan.",
+        "message": "Custom Branding comes with Max, or as an add-on to your plan.",
         "errorCode": "PLAN_FEATURE_LOCKED"
       }
     },
@@ -193,7 +193,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "Inside Custom Branding comes with Max, or as an add-on to your plan.",
+        "message": "Custom Branding comes with Max, or as an add-on to your plan.",
         "errorCode": "PLAN_FEATURE_LOCKED"
       }
     },

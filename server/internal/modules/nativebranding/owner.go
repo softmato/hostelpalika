@@ -187,7 +187,8 @@ func (h *Handler) setTester(c *gin.Context) {
 		return
 	}
 	var err error
-	change, action, meta := bson.D{}, "NATIVE_BRAND_TESTER_REMOVED", bson.D{}
+	var change, meta bson.D
+	action := "NATIVE_BRAND_TESTER_REMOVED"
 	if c.Request.Method == http.MethodDelete {
 		var id bson.ObjectID
 		id, err = httpx.OID(c.Param("userId"), "user id")

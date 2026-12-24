@@ -89,6 +89,7 @@ function SiteFooter() {
         ["Hostel management software", "/hostel-management-software"],
         ["Features", "/features"],
         ["Plans & pricing", "/plans-pricing"],
+        ["Native Branding", "/native-branding"],
         ["User guide", "/guide"],
         ["Guides for owners", "/blog"],
         ["Recharge your hostel", "/plans-pricing/checkout"],

@@ -11,6 +11,7 @@ import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import { PaymentIntentModel } from "@hostel/db/models/PaymentIntent";
 import { ResidentJoinLinkModel } from "@hostel/db/models/ResidentJoinLink";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
+import { isOurHost } from "@hostel/shared/brand/our-hosts";
 import type { BillingCycle } from "@hostel/shared/plans/catalog";
 import { nativeShows, nativeStatus, type NativePrice, type NativeStage } from "@hostel/shared/plans/native-brand";
 
@@ -81,11 +82,14 @@ export async function nativeBrandOfHostel(main: string | Types.ObjectId) {
   return (await nativeBrands()).find((row) => row.hostelId.toString() === id) ?? null;
 }
 
-/** The brand at a web address, or null. The port and letter case do not matter. */
+/**
+ * The brand at a web address, or null. The port and letter case do not matter. Our own addresses
+ * are nobody's without asking: `/get-app` and the like must answer while the database is down.
+ */
 export async function nativeBrandAtHost(host: string) {
   const name = host.trim().toLowerCase().replace(/:\d*$/, "").replace(/\.$/, "");
 
-  return (name && (await nativeBrands()).find((row) => row.web?.host === name)) || null;
+  return isOurHost(name) ? null : ((await nativeBrands()).find((row) => row.web?.host === name) ?? null);
 }
 
 /** The client whose address this request came in on, whatever the brand's state, or null on ours. */

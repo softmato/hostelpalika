@@ -132,7 +132,7 @@ export default function BrandingScreen() {
         {locked ? (
           <Card className="flex-row items-center gap-3">
             <Glyph color={colors.primary} name="lock-closed" size={20} />
-            <Text className="flex-1" variant="caption">{`Inside Custom Branding comes with ${data.requiredPlan ?? "a higher plan"}${data.addonYearly ? ", or as an add-on to your plan" : ""}. You can try it here; saving needs it.`}</Text>
+            <Text className="flex-1" variant="caption">{`Custom Branding comes with ${data.requiredPlan ?? "a higher plan"}${data.addonYearly ? ", or as an add-on to your plan" : ""}. You can try it here; saving needs it.`}</Text>
           </Card>
         ) : null}
 

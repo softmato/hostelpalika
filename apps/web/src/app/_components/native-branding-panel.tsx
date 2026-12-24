@@ -70,7 +70,7 @@ export default function NativeBrandingPanel() {
 }
 
 function Offer({ hostel, price }: { hostel: string; price: NativePrice }) {
-  // Their logo from Inside Custom Branding, when they have one.
+  // Their logo from Custom Branding, when they have one.
   const logo = usePortalResource<{ branding: { logoUrl: string | null } }>("/api/v1/hostel-admin/branding").data?.branding.logoUrl ?? null;
 
   return (
