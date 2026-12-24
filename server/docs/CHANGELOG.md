@@ -3,6 +3,15 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [No mail is lost at Resend's daily limit] — 2026-12-24
+
+### Changed (Go and TS; owner, 2026-12-24)
+- A mail Resend does not take for a reason of its own (limit reached, down, wrong key) goes through Brevo when
+  `BREVO_API_KEY` is set, and otherwise waits in `heldmails` until `native-mail` can send it. Before, it was dropped.
+  Security and urgent mail never waits, and has the last 50 of Brevo's free 300 a day for itself.
+- `heldmails`: `hostelId` is no longer required (our own mail to a person has none), and `mail.ours` is new. No index changed.
+- `native-mail` fails while mail waits for a limit, which alerts superadmin. That alert mail is now urgent.
+
 ## [Online payment only, and the PIN on every change to a bill] — 2026-12-24
 
 ### Changed (Go and TS; owner, 2026-12-24)

@@ -23,7 +23,7 @@ folder) — never the root `.env`, which points at production.
 | OTP | `OTP_TTL_MINUTES`, `OTP_RESEND_COOLDOWN_SECONDS`, `OTP_RATE_LIMIT_WINDOW_MINUTES`, `OTP_RATE_LIMIT_MAX`, `OTP_HASH_SECRET` |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` |
 | R2 | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_PUBLIC`, `R2_BUCKET_PRIVATE`, `R2_KEY_PREFIX`, `R2_PUBLIC_URL`, `R2_CORS_ORIGINS` |
-| Email | `RESEND_API_KEY`, `EMAIL_DOMAIN`, `EMAIL_REPLY_TO` |
+| Email | `RESEND_API_KEY`, `EMAIL_DOMAIN`, `EMAIL_REPLY_TO`; optional `BREVO_API_KEY` (sends when Resend is full or down; without it such mail waits, `docs/EMAIL_SYSTEM.md` §0.6) |
 | Clients' own mail domains | `RESEND_DOMAINS_KEY` (full access, unlike the sending key; empty = Native Branding cannot add one) |
 | Cron | `CRON_SECRET` |
 | Clients' own addresses | `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN` (may edit custom hostnames only; empty = Native Branding works only on names under our own domain) |

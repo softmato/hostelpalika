@@ -43,7 +43,7 @@ export type SendEmailInput = {
    * Gmail and Yahoo show as their own Unsubscribe button.
    */
   unsubscribe?: { oneClickUrl: string; pageUrl: string };
-  /** Somebody is locked out or in danger: a code, a reset, an SOS. Never waits for a client's domain. */
+  /** Somebody is locked out or in danger: a code, a reset, an SOS. Never waits. */
   urgent?: boolean;
 } & EmailFrom;
 
@@ -81,7 +81,8 @@ async function postToResend(url: string, body: unknown, retries = 2): Promise<Re
     method: "POST",
   });
 
-  if (response.status !== 429 || retries <= 0) {
+  // A day's or month's limit is a 429 too, and no second helps it.
+  if (response.status !== 429 || retries <= 0 || (await response.clone().text()).includes("quota_exceeded")) {
     return response;
   }
 
@@ -101,6 +102,8 @@ type EmailDresser = {
   dress(input: SendEmailInput, looks: Map<string, Promise<unknown>>): Promise<DressedEmail>;
   /** The client's domain was refused: it is broken until somebody looks. */
   refused(domain: string): Promise<void>;
+  /** Keeps a mail nobody takes now. Go sends it when it can. */
+  hold(input: SendEmailInput): Promise<void>;
 };
 
 let dresser: EmailDresser | null = null;
@@ -145,6 +148,111 @@ function messageBody(input: SendEmailInput, from: string, replyTo: string | null
   };
 }
 
+/** From and Reply-To under an identity. */
+function between(input: SendEmailInput, identity: EmailIdentity) {
+  const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
+
+  return { from: fromHeaderFor(category, identity), replyTo: input.replyTo ?? replyToFor(category, identity) };
+}
+
+/** Resend's answer is not about the mail itself, so it may go another way or later. */
+function busy(status: number) {
+  return status === 401 || status === 403 || status === 429 || status >= 500;
+}
+
+const BREVO = "https://api.brevo.com/v3";
+/** How many of the free plan's 300 a day only urgent mail may use. */
+const BREVO_RESERVE = 50;
+const brevoDay = { at: 0, credits: 0, free: false };
+
+async function brevo(path: string, body?: unknown) {
+  const response = await fetch(BREVO + path, {
+    headers: { "Content-Type": "application/json", "api-key": process.env.BREVO_API_KEY ?? "" },
+    ...(body ? { body: JSON.stringify(body), method: "POST" } : {}),
+  });
+  if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+
+  return (await response.json()) as unknown;
+}
+
+/** How many mails Brevo still takes, asked at most once a minute. Endless on a paid plan, or when it does not say. */
+async function brevoLeft() {
+  if (Date.now() - brevoDay.at > 60_000) {
+    const account = (await brevo("/account").catch(() => ({}))) as { plan?: { credits: number; type: string }[] };
+    const plan = account.plan?.find((one) => one.type === "free");
+    Object.assign(brevoDay, { at: Date.now(), credits: plan?.credits ?? 0, free: Boolean(plan) });
+  }
+
+  return brevoDay.free ? brevoDay.credits : Infinity;
+}
+
+/** `Name <a@b.c>` or a bare address, in Brevo's shape. */
+function brevoPerson(address: string) {
+  const named = /^(.+) <([^<>]+)>$/.exec(address);
+
+  return named ? { email: named[2]!, name: named[1]! } : { email: address };
+}
+
+/** One mail through Brevo, which has our own domain only. It takes no List-Unsubscribe header; the footer's line stays. */
+async function viaBrevo(input: SendEmailInput, identity: EmailIdentity, urgent: boolean) {
+  const { from, replyTo } = between(input, identity);
+  if (!process.env.BREVO_API_KEY || !from) throw new Error("not configured");
+  const left = await brevoLeft();
+  if (left <= (urgent ? 0 : BREVO_RESERVE)) throw new Error(`${left} left today`);
+
+  const { html, to } = messageBody(input, from, replyTo);
+  const sent = (await brevo("/smtp/email", {
+    htmlContent: html,
+    sender: brevoPerson(from),
+    subject: input.subject,
+    to: to.map(brevoPerson),
+    ...(replyTo ? { replyTo: brevoPerson(replyTo) } : {}),
+    ...(input.attachments?.length
+      ? { attachment: input.attachments.map((file) => ({ content: Buffer.from(file.content).toString("base64"), name: file.filename })) }
+      : {}),
+  })) as { messageId?: string };
+  brevoDay.credits -= 1;
+
+  return sent.messageId ?? "";
+}
+
+/**
+ * Another way for a mail Resend did not take: its free plan takes 100 a day and drops the rest, or
+ * it is down (`status` 0). Brevo first; what does not fit there waits in the database, and Go tries
+ * it every hour. A code or an SOS cannot wait, so the last of Brevo's day is kept for those. Go:
+ * `Sender.spare`.
+ */
+async function spare(original: SendEmailInput, { input, sender }: DressedEmail, status: number, detail: string): Promise<SendEmailResult> {
+  const { category, subject } = input;
+  const urgent = category === "security" || input.urgent === true;
+  const log = (level: "error" | "info", action: string, message: string) => console[level](JSON.stringify({ level, action, category, message, subject }));
+  let why = `Resend returned ${status}: ${detail}`;
+
+  // Only Resend knows a client's own domain, so its urgent mail leaves from ours, as when that
+  // domain is broken, and the rest waits.
+  if (!sender || urgent) {
+    try {
+      const id = await viaBrevo(input, await resolveEmailIdentity(), urgent);
+      log("info", "email_sent", "Email dispatched via Brevo.");
+      return { sent: true, id };
+    } catch (error) {
+      why += `; Brevo: ${error instanceof Error ? error.message : error}`;
+    }
+  }
+  if (!urgent && dresser) {
+    try {
+      await dresser.hold(original);
+      log("info", "email_waiting", why);
+      return { sent: true, id: "" };
+    } catch (error) {
+      why += `; not kept: ${error instanceof Error ? error.message : error}`;
+    }
+  }
+  log("error", "email_send_failed", why);
+
+  return { sent: false, reason: "send_failed", detail };
+}
+
 export type SendEmailResult =
   | { sent: true; id: string }
   | { sent: false; reason: "not_configured" | "send_failed"; detail?: string };
@@ -163,14 +271,13 @@ export type SendEmailResult =
  */
 export async function sendEmail(original: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const { held, input, sender } = await dressed(original);
+  const mail = await dressed(original);
+  const { held, input, sender } = mail;
   // It goes by itself when the client's domain works again, so to the caller it is sent.
   if (held) return { sent: true, id: "" };
 
   const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
-  const identity = identityOf(await resolveEmailIdentity(), sender);
-  const from = fromHeaderFor(category, identity);
-  const replyTo = input.replyTo ?? replyToFor(category, identity);
+  const { from, replyTo } = between(input, identityOf(await resolveEmailIdentity(), sender));
 
   if (!apiKey || !from) {
     console.info(
@@ -206,6 +313,7 @@ export async function sendEmail(original: SendEmailInput): Promise<SendEmailResu
         await dresser.refused(sender.domain);
         return sendEmail(original);
       }
+      if (busy(response.status)) return spare(original, mail, response.status, detail);
       console.error(
         JSON.stringify({
           level: "error",
@@ -233,20 +341,7 @@ export async function sendEmail(original: SendEmailInput): Promise<SendEmailResu
     );
     return { sent: true, id: payload.id ?? "" };
   } catch (error) {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        action: "email_send_failed",
-        category,
-        message: error instanceof Error ? error.message : "Unknown email error",
-        subject: input.subject,
-      }),
-    );
-    return {
-      sent: false,
-      reason: "send_failed",
-      detail: error instanceof Error ? error.message : undefined,
-    };
+    return spare(original, mail, 0, error instanceof Error ? error.message : "Unknown email error");
   }
 }
 
@@ -271,6 +366,12 @@ export async function sendEmailBatch(
     const originals = inputs.slice(start, start + BATCH_LIMIT);
     const all = await Promise.all(originals.map((input) => dressed(input, looks)));
     const slice = all.filter((mail) => !mail.held);
+    /** Each on its own, when the page as a whole was refused. */
+    const alone = async (send: (original: SendEmailInput, mail: DressedEmail) => Promise<SendEmailResult>) => {
+      const sent: SendEmailResult[] = [];
+      for (const [index, mail] of all.entries()) if (!mail.held) sent.push(await send(originals[index]!, mail));
+      answer((index) => sent[index]!);
+    };
     // One result per input, in order, with a held one answered as sent.
     const answer = (of: (index: number) => SendEmailResult) => {
       let next = 0;
@@ -282,13 +383,9 @@ export async function sendEmailBatch(
     }
 
     const messages = slice.map(({ input, sender }) => {
-      const category = input.category ?? DEFAULT_EMAIL_CATEGORY;
-      const identity = identityOf(ours, sender);
-      const from = fromHeaderFor(category, identity);
+      const { from, replyTo } = between(input, identityOf(ours, sender));
 
-      return from
-        ? messageBody(input, from, input.replyTo ?? replyToFor(category, identity))
-        : null;
+      return from ? messageBody(input, from, replyTo) : null;
     });
 
     if (!process.env.RESEND_API_KEY || messages.some((message) => !message)) {
@@ -312,9 +409,11 @@ export async function sendEmailBatch(
 
         if (domainRefused(response.status, detail) && slice.some((mail) => mail.sender)) {
           // One client's broken domain refuses the whole page, so each goes on its own.
-          const alone: SendEmailResult[] = [];
-          for (const [index, mail] of all.entries()) if (!mail.held) alone.push(await sendEmail(originals[index]!));
-          answer((index) => alone[index]!);
+          await alone((original) => sendEmail(original));
+          continue;
+        }
+        if (busy(response.status)) {
+          await alone((original, mail) => spare(original, mail, response.status, detail));
           continue;
         }
         console.error(
@@ -341,17 +440,8 @@ export async function sendEmailBatch(
       );
       answer((index) => ({ sent: true, id: payload.data?.[index]?.id ?? "" }));
     } catch (error) {
-      const detail = error instanceof Error ? error.message : undefined;
-
-      console.error(
-        JSON.stringify({
-          level: "error",
-          action: "email_batch_failed",
-          count: slice.length,
-          message: detail ?? "Unknown email error",
-        }),
-      );
-      answer(() => ({ sent: false, reason: "send_failed", detail }));
+      const detail = error instanceof Error ? error.message : "Unknown email error";
+      await alone((original, mail) => spare(original, mail, 0, detail));
     }
   }
 

@@ -399,7 +399,7 @@ func alertSuperadmins(ctx context.Context, db *mongo.Database, notify *notificat
 	m := email.JobAlert(site+path, job, problem)
 	for _, member := range staff {
 		if member.Email != "" {
-			mail.Notify(ctx, email.Notification{Ours: true, Action: "platform_job_alert", To: member.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+			mail.Notify(ctx, email.Notification{Ours: true, Urgent: true, Action: "platform_job_alert", To: member.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 		}
 		if _, err := notify.CreateInApp(ctx, notifications.Input{ActionURL: path, Body: job + " " + problem, Category: "GENERAL",
 			Data: ordered.Map{{Key: "job", Value: job}}, Kind: "ACTION", Priority: "HIGH", Title: "Scheduled job needs a look", UserID: member.ID.Hex()}); err != nil {

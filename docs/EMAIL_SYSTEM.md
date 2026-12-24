@@ -178,6 +178,24 @@ Every email is drawn by `emailLayout`, so these rules hold for all of them:
   as `Bhadra 2083 BS`.
 - Inline styles and tables only, because email clients ignore most CSS.
 
+### 0.6 When Resend takes no more
+
+Resend's free plan takes 100 mails a day (each recipient counts, and received mail too), refuses the rest with a 429
+`daily_quota_exceeded` and does not keep them. A refusal that is not about the mail itself (429, 401, 403, 5xx, no answer)
+goes on like this, in Go (`email.Sender.spare`) and TS (`spare` in `packages/shared/src/email/sender.ts`):
+
+1. **Brevo**, when `BREVO_API_KEY` is set: 300 a day free. `EMAIL_DOMAIN` must be verified there too. We ask Brevo what is
+   left, and only security mail and `urgent` mail (an SOS, a failed job) may use the last 50. A paid Brevo plan has no such limit.
+2. **The waiting line**, `heldmails`: everything else is kept and counts as sent. Go's hourly `native-mail` job sends it
+   when there is room; both limits are days in UTC, which end at 05:45 in Nepal. A mail is dropped after a week.
+3. A code or an SOS never waits. If neither company takes it, the caller is told it was not sent.
+
+- While mail waits, that job fails on purpose, so superadmin gets the "job needs a look" alert (every 6 hours at most).
+- A client's own domain (Native Branding) is known to Resend only: its urgent mail then leaves from ours, the rest waits.
+- Never add a second Resend account to get past the limit: their acceptable use policy forbids it.
+- Brevo's API documents no List-Unsubscribe header, so those mails have only the footer link.
+- Brevo's docs do not say what its API answers past its own limit, so we stop on what `GET /account` says is left.
+
 ---
 
 ## 1. Authentication & Account Emails

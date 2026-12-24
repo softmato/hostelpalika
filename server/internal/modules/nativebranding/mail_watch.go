@@ -18,7 +18,8 @@ import (
 )
 
 // WatchMail is the native-mail job: it looks at every live client's mail domain, tells
-// superadmin and the owner once a day while one does not work, and sends what waited.
+// superadmin and the owner once a day while one does not work, and sends what waited. Mail that
+// still waits because Resend and Brevo are full fails the job, so superadmin hears of it.
 func (h *Handler) WatchMail(ctx context.Context) (ordered.Map, error) {
 	h.store().Forget()
 	rows, err := h.store().All(ctx)

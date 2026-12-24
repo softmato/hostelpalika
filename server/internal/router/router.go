@@ -205,7 +205,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 		return limitAs(c, claims.Subject)
 	}
 	sender := email.NewSender(cfg.Email.ResendAPIKey, cfg.Email.Domain, cfg.Email.ReplyTo, d.DB)
-	sender.PrefSecret, sender.Outbound = cfg.Auth.AccessSecret, cfg.OutboundURL()
+	sender.PrefSecret, sender.Outbound, sender.BrevoKey = cfg.Auth.AccessSecret, cfg.OutboundURL(), cfg.Email.BrevoKey
 	log := audit.New(d.DB)
 	// Before any route below: gin gives a route only the middleware mounted ahead of it.
 	v1.Use(guards.LogSupport(log))

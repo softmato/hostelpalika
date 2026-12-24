@@ -101,10 +101,12 @@ func (id Identity) ReplyToFor(cat Category) string {
 // Result is SendEmailResult. Reason: "not_configured" | "send_failed".
 type Result struct {
 	Sent   bool
-	Held   bool // it waits for its client's mail domain, and counts as sent
+	Held   bool // it waits (held.go), and counts as sent
 	ID     string
 	Reason string
 	Detail string
+	// Not sent, and not because of the mail: it may go later. full: a limit was reached.
+	later, full bool
 }
 
 // Message is SendEmailInput, attachments aside.
@@ -126,9 +128,22 @@ type Message struct {
 	// hostel's address when it is about one. TestEveryMailSaysWhose holds every mail to one
 	// of the two. TS: EmailFrom.
 	Ours bool
-	// Urgent: somebody is in danger without it (an SOS). It and Security mail never wait for a
-	// client's domain.
+	// Urgent: somebody is in danger without it (an SOS). It and Security mail never wait.
 	Urgent bool
+	// waited: it comes from the waiting line, which puts it back itself.
+	waited bool
+}
+
+// between is a mail's From and Reply-To under an identity.
+func (m Message) between(id Identity) (from, replyTo string) {
+	cat := m.Category
+	if cat == "" {
+		cat = Info
+	}
+	if replyTo = m.ReplyTo; replyTo == "" {
+		replyTo = id.ReplyToFor(cat)
+	}
+	return id.From(cat), replyTo
 }
 
 type Unsubscribe struct {
@@ -175,6 +190,8 @@ type Sender struct {
 	DB      *mongo.Database
 	HTTP    *http.Client
 	URL     string // tests point this at a fake; the batch endpoint is URL + "/batch"
+	// BREVO_API_KEY: the way out when Resend takes no more (spare.go). "" = there is none.
+	BrevoKey, BrevoURL string
 	// For opt-out links: JWT_ACCESS_SECRET signs the token, Outbound is OutboundURL().
 	PrefSecret, Outbound string
 	// Branding is brandingForHostel, wired by the router (the email package
@@ -185,11 +202,16 @@ type Sender struct {
 	cached   *Identity
 	cachedAt time.Time
 	group    singleflight.Group
+
+	brevoMu      sync.Mutex
+	brevoAt      time.Time
+	brevoCredits int
+	brevoFree    bool
 }
 
 func NewSender(apiKey, domain, replyTo string, db *mongo.Database) *Sender {
 	return &Sender{APIKey: apiKey, Domain: domain, ReplyTo: replyTo, DB: db,
-		HTTP: &http.Client{Timeout: 15 * time.Second}, URL: "https://api.resend.com/emails"}
+		HTTP: &http.Client{Timeout: 15 * time.Second}, URL: "https://api.resend.com/emails", BrevoURL: "https://api.brevo.com/v3"}
 }
 
 const identityTTL = time.Minute
@@ -387,12 +409,7 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 	if cat == "" {
 		cat = Info
 	}
-	id := d.from
-	from := id.From(cat)
-	replyTo := m.ReplyTo
-	if replyTo == "" {
-		replyTo = id.ReplyToFor(cat)
-	}
+	from, replyTo := m.between(d.from)
 	if s.APIKey == "" || from == "" {
 		slog.InfoContext(ctx, "Resend not configured (RESEND_API_KEY / EMAIL_DOMAIN); email not sent.",
 			"action", "email_skipped", "category", cat, "subject", m.Subject)
@@ -409,13 +426,15 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 	b, _ := json.Marshal(payload)
 	res, err := s.post(ctx, s.URL, b, 2)
 	if err != nil {
-		slog.ErrorContext(ctx, err.Error(), "action", "email_send_failed", "category", cat, "subject", m.Subject)
-		return Result{Reason: "send_failed", Detail: err.Error()}
+		return s.spare(ctx, d, 0, err.Error())
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if s.refused(ctx, res.StatusCode, raw, d.theirs) {
 		return s.Send(ctx, d.before)
+	}
+	if busy(res.StatusCode) {
+		return s.spare(ctx, d, res.StatusCode, string(raw))
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		slog.ErrorContext(ctx, fmt.Sprintf("Resend returned %d", res.StatusCode), "action", "email_send_failed", "category", cat, "from", from, "subject", m.Subject)
@@ -429,7 +448,8 @@ func (s *Sender) Send(ctx context.Context, m Message) Result {
 	return Result{Sent: true, ID: sent.ID}
 }
 
-// post retries a 429 after its retry-after (capped at 2 s), twice, as postToResend.
+// post retries a 429 after its retry-after (capped at 2 s), twice, as postToResend. A day's or
+// month's limit is a 429 too, and no second helps it.
 func (s *Sender) post(ctx context.Context, url string, body []byte, retries int) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(context.WithoutCancel(ctx), http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
@@ -441,7 +461,12 @@ func (s *Sender) post(ctx context.Context, url string, body []byte, retries int)
 	if err != nil || res.StatusCode != http.StatusTooManyRequests || retries <= 0 {
 		return res, err
 	}
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	_ = res.Body.Close()
+	if bytes.Contains(raw, []byte("quota_exceeded")) {
+		res.Body = io.NopCloser(bytes.NewReader(raw))
+		return res, nil
+	}
 	wait := 1.0
 	if ra, _ := strconv.ParseFloat(res.Header.Get("retry-after"), 64); ra > 0 {
 		wait = min(ra, 2)
@@ -498,17 +523,9 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		for _, d := range slice {
 			m, id := d.Message, d.from
 			theirs = theirs || d.theirs != ""
-			cat := m.Category
-			if cat == "" {
-				cat = Info
-			}
-			from := id.From(cat)
+			from, replyTo := m.between(id)
 			if from == "" {
 				break
-			}
-			replyTo := m.ReplyTo
-			if replyTo == "" {
-				replyTo = id.ReplyToFor(cat)
 			}
 			bodies = append(bodies, body(m, from, replyTo))
 		}
@@ -520,8 +537,7 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		b, _ := json.Marshal(bodies)
 		res, err := s.post(ctx, s.URL+"/batch", b, 2)
 		if err != nil {
-			slog.ErrorContext(ctx, err.Error(), "action", "email_batch_failed", "count", len(slice))
-			fail("send_failed", err.Error())
+			answer(func(i int) Result { return s.spare(ctx, slice[i], 0, err.Error()) })
 			continue
 		}
 		raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
@@ -529,6 +545,10 @@ func (s *Sender) SendBatch(ctx context.Context, msgs []Message) []Result {
 		if theirs && res.StatusCode == http.StatusForbidden && domainGone.Match(raw) {
 			// One client's broken domain refuses the whole page, so each goes on its own.
 			answer(func(i int) Result { return s.Send(ctx, slice[i].before) })
+			continue
+		}
+		if busy(res.StatusCode) {
+			answer(func(i int) Result { return s.spare(ctx, slice[i], res.StatusCode, string(raw)) })
 			continue
 		}
 		if res.StatusCode < 200 || res.StatusCode > 299 {

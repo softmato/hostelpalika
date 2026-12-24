@@ -2,6 +2,8 @@ package email
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -13,8 +15,9 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
-// A client's own mail waits here while its mail domain does not work (docs/NATIVE_BRANDING.md
-// §7). Either server writes a row; the index drops it after a week.
+// Mail that cannot go yet waits here: a client's while its mail domain does not work
+// (docs/NATIVE_BRANDING.md §7), and any hostel's or ours while Resend and Brevo take no more
+// (spare.go). Either server writes a row; the index drops it after a week.
 const heldMails = "heldmails"
 
 type heldMail struct {
@@ -24,6 +27,7 @@ type heldMail struct {
 		Attachments []Attachment `bson:"attachments"`
 		Category    Category     `bson:"category"`
 		HTML        string       `bson:"html"`
+		Ours        bool         `bson:"ours"`
 		ReplyTo     string       `bson:"replyTo"`
 		Subject     string       `bson:"subject"`
 		To          []string     `bson:"to"`
@@ -33,12 +37,19 @@ type heldMail struct {
 
 // hold keeps a mail as it was before it was dressed, so it goes with the look of its day.
 func (s *Sender) hold(ctx context.Context, m Message) error {
-	hostel, err := bson.ObjectIDFromHex(m.HostelID)
-	if err != nil {
-		return err
+	if s.DB == nil {
+		return errors.New("no database")
 	}
-	_, err = s.DB.Collection(heldMails).InsertOne(ctx, bson.D{{Key: "createdAt", Value: time.Now()}, {Key: "hostelId", Value: hostel}, {Key: "mail", Value: bson.D{{Key: "attachments", Value: m.Attachments},
-		{Key: "category", Value: m.Category}, {Key: "html", Value: m.HTML}, {Key: "replyTo", Value: m.ReplyTo}, {Key: "subject", Value: m.Subject}, {Key: "to", Value: m.To}, {Key: "unsubscribe", Value: m.Unsubscribe}}}})
+	row := bson.D{{Key: "createdAt", Value: time.Now()}, {Key: "mail", Value: bson.D{{Key: "attachments", Value: m.Attachments}, {Key: "category", Value: m.Category}, {Key: "html", Value: m.HTML},
+		{Key: "ours", Value: m.Ours}, {Key: "replyTo", Value: m.ReplyTo}, {Key: "subject", Value: m.Subject}, {Key: "to", Value: m.To}, {Key: "unsubscribe", Value: m.Unsubscribe}}}}
+	if m.HostelID != "" { // ours to a person has none
+		hostel, err := bson.ObjectIDFromHex(m.HostelID)
+		if err != nil {
+			return err
+		}
+		row = append(row, bson.E{Key: "hostelId", Value: hostel})
+	}
+	_, err := s.DB.Collection(heldMails).InsertOne(context.WithoutCancel(ctx), row)
 	return err
 }
 
@@ -59,52 +70,70 @@ func (s *Sender) refused(ctx context.Context, status int, answer []byte, domain 
 	return err == nil
 }
 
-// Release sends what waited and no longer has to: the domain works again, or the brand is
-// off and mail leaves from ours.
+// Release sends what waited and no longer has to: the domain works again, the brand is off and
+// mail leaves from ours, or the limit is over. An error says mail still waits for that.
 func (s *Sender) Release(ctx context.Context) (sent int, err error) {
 	cur, err := s.DB.Collection(heldMails).Find(ctx, bson.D{}, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}))
 	if err != nil {
 		return 0, err
 	}
 	defer cur.Close(ctx)
-	brands := nativebrand.For(s.DB)
+	brands, later := nativebrand.For(s.DB), 0
 	for cur.Next(ctx) {
 		var h heldMail
 		if err := cur.Decode(&h); err != nil {
 			return sent, err
 		}
-		// Asked for every mail: the one before may have found the domain broken again.
-		client, err := brands.Client(ctx, h.HostelID.Hex())
+		if !h.Mail.Ours {
+			// Asked for every mail: the one before may have found the domain broken again.
+			client, err := brands.Client(ctx, h.HostelID.Hex())
+			if err != nil {
+				return sent, err
+			}
+			if client != nil && client.Mail.Route(false) == nativebrand.Hold {
+				continue
+			}
+		}
+		r, err := s.sendHeld(ctx, h, cur.Current)
 		if err != nil {
 			return sent, err
 		}
-		if client != nil && client.Mail.Route(false) == nativebrand.Hold {
-			continue
-		}
-		went, err := s.sendHeld(ctx, h, cur.Current)
-		if err != nil {
-			return sent, err
-		}
-		if went {
+		if r.Sent && !r.Held {
 			sent++
 		}
+		if r.later {
+			later++
+		}
+		if r.full {
+			break // for every mail after it too
+		}
 	}
-	return sent, cur.Err()
+	if err := cur.Err(); err != nil || later == 0 {
+		return sent, err
+	}
+	n, err := s.DB.Collection(heldMails).CountDocuments(ctx, bson.D{})
+	if err != nil {
+		return sent, err
+	}
+	return sent, fmt.Errorf("%d mails wait, because Resend and Brevo take no more now. They are tried every hour, for a week", n)
 }
 
 // sendHeld sends one mail that waited. Taken first, so a second run cannot send it twice, and
 // put back when it did not go. Once taken it is finished, even if the job's own time is over.
-func (s *Sender) sendHeld(ctx context.Context, h heldMail, row bson.Raw) (bool, error) {
+func (s *Sender) sendHeld(ctx context.Context, h heldMail, row bson.Raw) (Result, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
 	gone, err := s.DB.Collection(heldMails).DeleteOne(ctx, bson.D{{Key: "_id", Value: h.ID}})
 	if err != nil || gone.DeletedCount == 0 {
-		return false, err
+		return Result{}, err
 	}
-	m := h.Mail
-	r := s.Send(ctx, Message{HostelID: h.HostelID.Hex(), Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
+	m, hostel := h.Mail, ""
+	if !h.HostelID.IsZero() {
+		hostel = h.HostelID.Hex()
+	}
+	r := s.Send(ctx, Message{HostelID: hostel, Ours: m.Ours, waited: true, Category: m.Category, To: m.To, Subject: m.Subject, HTML: m.HTML, ReplyTo: m.ReplyTo, Attachments: m.Attachments, Unsubscribe: m.Unsubscribe})
 	if !r.Sent {
 		_, err = s.DB.Collection(heldMails).InsertOne(context.WithoutCancel(ctx), row)
 	}
-	return r.Sent && !r.Held, err
+	return r, err
 }

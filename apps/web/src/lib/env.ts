@@ -15,6 +15,8 @@ export const serverEnvSchema = z.object({
   OTP_RATE_LIMIT_MAX: z.string().default("5"),
   OTP_HASH_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
+  /** Takes over when Resend's limit is reached or it is down. Without it such mail waits. */
+  BREVO_API_KEY: z.string().optional(),
   /**
    * The verified sending domain, e.g. `softmato.com`. The **only** part of the
    * email sender that stays in the environment.
