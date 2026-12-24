@@ -442,9 +442,9 @@ export default function ManageResidentScreen() {
                   <Text className="text-right text-sm font-medium text-foreground">{resident.email}</Text>
                   <Text
                     accessibilityRole="button"
-                    className="text-right text-destructive"
+                    className="text-right text-xs text-destructive"
                     onPress={() => openPanel("email")}
-                    variant="caption"
+                    variant={null}
                   >
                     {EMAIL_NOT_WORKING}
                   </Text>
@@ -600,7 +600,7 @@ export default function ManageResidentScreen() {
             />
             {/* The login can be another address than the one that bounces. */}
             {resident.emailNotWorking && (!resident.email || !resident.account?.email || resident.email === resident.account.email) ? (
-              <Text className="-mt-2 pb-3 pl-11 text-destructive" onPress={() => openPanel("email")} variant="caption">
+              <Text className="-mt-2 pb-3 pl-11 text-xs text-destructive" onPress={() => openPanel("email")} variant={null}>
                 {EMAIL_NOT_WORKING}
               </Text>
             ) : null}

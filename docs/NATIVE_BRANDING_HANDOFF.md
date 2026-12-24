@@ -51,7 +51,11 @@ the plan does not: how to work here, what was learned, and what the owner still 
 
 ## What to do next
 
-1. **J1 on the live address:** Demo Residency needs the DNS and the mail domain, all with the owner's yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
+0. **Everything is on one branch now:** `claude/native-branding-page-2f8b25` holds the packages page, the reviewers' 27 fixes and the
+   two rules for fewer mails (`native-branding` was merged into it on 2026-12-24, and is not worked on any more). It waits for the
+   owner's yes for `main`. After that release the owner runs `eas update`, because app screens changed.
+1. **J1 on the live address:** Demo Residency has its DNS (checked 2026-12-24: both names reach our server). It needs the mail
+   domain, with the owner's yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
 2. **K1** again after that, for phases A and J. What it found so far is under it, fixed. K2 was done here, at the owner's
    wish; its twelve findings are under K3, fixed. L and M wait for the owner.
 
@@ -100,10 +104,15 @@ Things worth knowing:
   `NATIVE_INCLUDED`, on the page and in the owner's panel, web and app. Not in the agreement, so it can change later. A bigger one
   that is sold, such as their own server, becomes a part with a price.
 - The two guide chapters (I6) describe the package with everything. Read them again before they go on the live guide.
-- Checked on the branch, all green: types and lint of the website and the app, 3,847 website tests, 1,643 app tests, parity, `go vet`,
-  `staticcheck`, `govulncheck`, and every Go test with `-race -tags=sonic`, the contract suite included. Tried by hand on a
-  local demo hostel: a package chosen on the page reaches the Feedback inbox, a client added with a small package gets only
-  its own steps, and a part's price changed in superadmin changes the page.
+- Checked on the joined branch, 2026-12-24, with the test database up from start to end: types of the website and the app, 3,896 website
+  tests, 1,648 app tests, parity (0 missing), the standby switch, `go vet`, `staticcheck`, `govulncheck`, and every Go package and the
+  contract suite with `-race -tags=sonic`. Lint has nothing new; one old error is on `main` already. Go database tests **skip and still
+  say ok** when Mongo is down, so count the skips: only `TestAgreementRealSeals`, `TestReset` and `TestInterop` may be there.
+- Looked at in a browser: the page on laptop and phone, light and dark, and "This email does not work" on a resident, web and app.
+  The join itself had one fault no compiler sees: `askResend` asked for `/<id>/verify` without `/domains`. The stand-in in
+  `mail_db_test.go` refuses such an address now.
+- Tried by hand before, on a local demo hostel: a package chosen on the page reaches the Feedback inbox, a client added with a small
+  package gets only its own steps, and a part's price changed in superadmin changes the page.
 - A big Go run can fill drive C: on the owner's computer. Put `GOCACHE` and `GOTMPDIR` on E: first.
 
 ## Waiting for the owner
@@ -117,8 +126,9 @@ Things worth knowing:
   `subscriptioninvoices`, all empty of Native Branding rows before it.
 - ☑ Names, owner 2026-12-24: **Custom Branding** and **Native Branding**. "Inside Custom Branding" is dropped everywhere;
   the live Plans page never had it.
-- Cloudflare, for Demo Residency: records `clients.hostelpalika.com` and `demo-residency.hostelpalika.com`, and the changed
-  standby switch. Before the first outside client: the card, Cloudflare for SaaS, and a token for custom hostnames only
+- ☑ Cloudflare, for Demo Residency: records `clients.hostelpalika.com` and `demo-residency.hostelpalika.com`, and the changed
+  standby switch, 2026-12-24.
+- Cloudflare, before the first outside client: the card, Cloudflare for SaaS, and a token for custom hostnames only
   (`CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN` on the VPS).
 - A full-access Resend key as `RESEND_DOMAINS_KEY`. Check that the VPS's R2 key may change a bucket's CORS.
 - For client apps: the clicks in `docs/MOBILE_RELEASE.md`, section 8 (company Expo project, Google service account, Firebase),

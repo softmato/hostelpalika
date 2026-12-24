@@ -49,7 +49,14 @@ func TestMailDomain(t *testing.T) {
 			_, _ = w.Write([]byte(`{"statusCode":401,"name":"restricted_api_key","message":"This API key is restricted to only send emails"}`))
 			return
 		}
-		path := strings.TrimPrefix(r.URL.Path, "/domains")
+		if r.URL.Path == "/suppressions" { // the list of dead addresses, read by the same job
+			_, _ = w.Write([]byte(`{"object":"list","has_more":false,"data":[]}`))
+			return
+		}
+		path, ok := strings.CutPrefix(r.URL.Path, "/domains")
+		if !ok {
+			t.Errorf("Resend has no %s %s", r.Method, r.URL.Path)
+		}
 		name := strings.TrimSuffix(strings.TrimPrefix(path, "/id-"), "/verify")
 		var out any
 		switch {

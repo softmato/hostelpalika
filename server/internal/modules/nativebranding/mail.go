@@ -257,7 +257,7 @@ func (h *Handler) askResend(ctx context.Context, row *nativebrand.Row) error {
 	}
 	if d.Status != "verified" {
 		// Resend answers this one later; the next check reads it.
-		if err := h.Resend.call(ctx, http.MethodPost, "/"+d.ID+"/verify", nil, nil); err != nil {
+		if err := h.Resend.call(ctx, http.MethodPost, "/domains/"+d.ID+"/verify", nil, nil); err != nil {
 			slog.WarnContext(ctx, "native brands: resend did not start a check", "domain", row.Mail.Domain, "err", err)
 		}
 	}

@@ -74,7 +74,7 @@ export function NativeScreen({ alt, className, eager = false, id, look, sizes }:
                 aria-hidden
                 className={cn("absolute", alone && "truncate", spot.center && "text-center", spot.font === "heading" && "font-heading")}
                 key={index}
-                style={{ ...place, color: spot.color, fontSize: at(spot.size), fontWeight: spot.weight, lineHeight: alone ? at(spot.h) : 1.6, width: at(spot.room) }}
+                style={{ ...place, color: spot.color === "accent" ? accent : spot.color, fontSize: at(spot.size), fontWeight: spot.weight, lineHeight: alone ? at(spot.h) : 1.6, width: at(spot.room) }}
               >
                 {last > 0 ? (
                   <>

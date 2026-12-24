@@ -215,6 +215,7 @@ describe("a mail on its way out", () => {
     at.dead = [mail.to];
     // A dead address is dropped first, so nothing waits for it.
     expect(await dressEmail(bill)).toEqual({ dead: true, input: bill });
+    at.dead = [];
     // Kept as it was, to be dressed on the day it goes.
     expect(at.held).toMatchObject([{ hostelId: branch.toString(), mail: { html: mail.html } }]);
     expect(at.held[0]).not.toHaveProperty("mail.fromName");

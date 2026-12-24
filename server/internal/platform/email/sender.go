@@ -408,7 +408,8 @@ func (s *Sender) dress(ctx context.Context, m Message, id Identity, looks map[st
 					// a mailbox on their mail domain.
 					d.from.ReplyTo = id.ReplyToFor(Info)
 				case nativebrand.Hold:
-					if err := s.hold(ctx, m); err == nil {
+					err := s.hold(ctx, m)
+					if err == nil {
 						d.held = true
 						return d
 					}
