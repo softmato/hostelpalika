@@ -15,6 +15,9 @@ vi.mock("@hostel/db/models/DeviceToken", () => ({
   },
 }));
 
+// Which app rings is `client-devices.test.ts`.
+vi.mock("@/modules/notifications/client-devices", () => ({ oneAppPerPhone: async (devices: unknown[]) => devices }));
+
 import { sendPushToUsers } from "@/modules/notifications/push.service";
 import { deepLinkForNotification } from "@/modules/notifications/push-routing";
 
@@ -97,6 +100,37 @@ describe("sendPushToUsers", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toHaveLength(100);
     expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toHaveLength(50);
+  });
+
+  it("sends the clients' apps apart from ours, each with its own project's token", async () => {
+    const rows = [{ token: "ours-1" }, { client: "wow", token: "theirs-1" }, { token: "ours-2" }];
+    mocks.find.mockReturnValue({ select: () => ({ lean: () => Promise.resolve(rows) }) });
+    vi.stubEnv("EXPO_ACCESS_TOKEN", "our-token");
+    vi.stubEnv("EXPO_CLIENTS_ACCESS_TOKEN", "clients-token");
+    const fetchMock = expoRespondsWith([{ status: "ok" }, { status: "ok" }]);
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect((await sendPushToUsers(["user-1"], payload)).sent).toBe(3);
+    expect(fetchMock.mock.calls.map(([, { body, headers }]) => [headers.authorization, JSON.parse(body).map(({ to }: { to: string }) => to)])).toEqual([
+      ["Bearer our-token", ["ours-1", "ours-2"]],
+      ["Bearer clients-token", ["theirs-1"]],
+    ]);
+    vi.unstubAllEnvs();
+  });
+
+  it("sends a batch again by project when Expo refuses it for one stray token", async () => {
+    tokensResolveTo(["a", "stray", "b"]);
+    const refusal = { errors: [{ code: "PUSH_TOO_MANY_EXPERIENCE_IDS", details: { "@ours/app": ["a", "b"], "@x/other": ["stray"] } }] };
+    const fetchMock = vi.fn(async (_url: string, { body }: { body: string }) => {
+      const to = (JSON.parse(body) as { to: string }[]).map((message) => message.to);
+      if (to.length === 3) return { ok: false, status: 400, text: async () => JSON.stringify(refusal) };
+
+      return { json: async () => ({ data: to.map((token) => (token === "stray" ? { details: { error: "DeviceNotRegistered" }, status: "error" } : { status: "ok" })) }), ok: true };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect((await sendPushToUsers(["user-1"], payload)).sent).toBe(2);
+    expect(mocks.updateMany.mock.calls[0][0]).toEqual({ token: { $in: ["stray"] } });
   });
 
   it("revokes a token Expo reports as unregistered, and only that one", async () => {

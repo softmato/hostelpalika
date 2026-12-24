@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"slices"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -17,6 +18,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/config"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // Service holds what the auth flows read and write.
@@ -89,12 +91,12 @@ func (s *Service) hostelKyc(ctx context.Context, u *userRow, requested string) (
 	return hostels.KycForAccount(ctx, s.db, u.hostelIDs(), requested)
 }
 
-func tokenInput(u *userRow, sessionID, tempID string) platauth.TokenInput {
+func (s *Service) tokenInput(ctx context.Context, u *userRow, sessionID, tempID string) platauth.TokenInput {
 	return platauth.TokenInput{
 		UserID: u.ID.Hex(), Role: u.Role, HostelIDs: u.hostelIDs(),
 		// A borrowed login never knows the PIN; a public account has no portal to lock.
 		LockPin:   u.LockPinSetAt != nil && u.Role != "PUBLIC" && tempID == "",
-		SessionID: sessionID, TemporaryCredentialID: tempID,
+		SessionID: sessionID, TemporaryCredentialID: tempID, At: s.tokens.Place(ctx),
 	}
 }
 
@@ -124,6 +126,11 @@ func (s *Service) issueSession(ctx context.Context, u *userRow, rc reqCtx, tempI
 			u.HostelIDs, u.Role = fresh.HostelIDs, fresh.Role
 		}
 	}
+	// Signed in on a client's own address: only with an account of that client.
+	here, err := s.here(ctx, u)
+	if err != nil {
+		return nil, err
+	}
 	var tempOID *bson.ObjectID
 	if tempID != "" {
 		if oid, err := bson.ObjectIDFromHex(tempID); err == nil {
@@ -131,7 +138,7 @@ func (s *Service) issueSession(ctx context.Context, u *userRow, rc reqCtx, tempI
 		}
 	}
 	sess := s.sessions.New(u.ID, tempOID, rc.IP, rc.UserAgent)
-	in := tokenInput(u, sess.ID.Hex(), tempID)
+	in := s.tokenInput(ctx, u, sess.ID.Hex(), tempID)
 	access, err := s.tokens.SignAccess(in)
 	if err != nil {
 		return nil, err
@@ -144,11 +151,11 @@ func (s *Service) issueSession(ctx context.Context, u *userRow, rc reqCtx, tempI
 	if err != nil {
 		return nil, err
 	}
-	cook, err := s.cookFingerprintLock(ctx, u)
+	cook, err := s.cookFingerprintLock(ctx, here)
 	if err != nil {
 		return nil, err
 	}
-	kyc, err := s.hostelKyc(ctx, u, "")
+	kyc, err := s.hostelKyc(ctx, here, "")
 	if err != nil {
 		return nil, err
 	}
@@ -159,9 +166,29 @@ func (s *Service) issueSession(ctx context.Context, u *userRow, rc reqCtx, tempI
 		return nil, err
 	}
 	return &Issued{AccessToken: access, RefreshToken: refresh, User: SessionUser{
-		PublicUser: publicUser(u), CookFingerprintLock: cook, HostelKyc: kyc,
+		PublicUser: publicUser(here), CookFingerprintLock: cook, HostelKyc: kyc,
 		IsServiceProvider: sp, ViaTemporaryCredential: tempID != "",
 	}}, nil
+}
+
+// here is the account as this request's address may see it: on a client's, with that
+// client's hostels alone. The token keeps them all, for the address decides again each time.
+func (s *Service) here(ctx context.Context, u *userRow) (*userRow, error) {
+	if nativebrand.At(ctx) == nil {
+		return u, nil
+	}
+	ids, err := nativebrand.For(s.db).Here(ctx, u.hostelIDs())
+	if err != nil {
+		return nil, err
+	}
+	seen := *u
+	seen.HostelIDs = nil
+	for _, h := range u.HostelIDs {
+		if slices.Contains(ids, h.Hex()) {
+			seen.HostelIDs = append(seen.HostelIDs, h)
+		}
+	}
+	return &seen, nil
 }
 
 // temporaryCredentialActive is isTemporaryCredentialActive.
@@ -176,7 +203,7 @@ func (s *Service) temporaryCredentialActive(ctx context.Context, id string) (boo
 // Refresh is refreshAccessToken: Sessions does the row state machine; this
 // re-authorises the account in between.
 func (s *Service) Refresh(ctx context.Context, refreshToken string, cookieSession bool) (*Issued, error) {
-	claims, err := s.tokens.VerifyRefresh(refreshToken)
+	claims, err := s.tokens.VerifyRefresh(ctx, refreshToken)
 	if err != nil {
 		return nil, errInvalidSession
 	}
@@ -215,7 +242,11 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string, cookieSessio
 	if err := s.releaseStrandedResident(ctx, u); err != nil {
 		return nil, err
 	}
-	in := tokenInput(u, p.Session.ID.Hex(), tempID)
+	here, err := s.here(ctx, u)
+	if err != nil {
+		return nil, err
+	}
+	in := s.tokenInput(ctx, u, p.Session.ID.Hex(), tempID)
 	access, err := s.tokens.SignAccess(in)
 	if err != nil {
 		return nil, err
@@ -228,7 +259,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string, cookieSessio
 	if err != nil {
 		return nil, err
 	}
-	kyc, err := s.hostelKyc(ctx, u, "")
+	kyc, err := s.hostelKyc(ctx, here, "")
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +274,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string, cookieSessio
 		signed = ""
 	}
 	return &Issued{AccessToken: access, RefreshToken: signed, User: RefreshUser{
-		PublicUser: publicUser(u), HostelKyc: kyc, IsServiceProvider: sp, ViaTemporaryCredential: tempID != "",
+		PublicUser: publicUser(here), HostelKyc: kyc, IsServiceProvider: sp, ViaTemporaryCredential: tempID != "",
 	}}, nil
 }
 
@@ -254,7 +285,7 @@ var errBadToken = fail(http.StatusUnauthorized, "UNAUTHENTICATED", "Your session
 // Me is getCurrentUser; the route adds pinLocked.
 // activeHostel is the request's x-hostel-id: hostelKyc describes that hostel.
 func (s *Service) Me(ctx context.Context, accessToken, activeHostel string) (*MeUser, *platauth.Claims, error) {
-	claims, err := s.tokens.VerifyAccess(accessToken)
+	claims, err := s.tokens.VerifyAccess(ctx, accessToken)
 	if err != nil {
 		return nil, nil, errBadToken
 	}
@@ -279,6 +310,10 @@ func (s *Service) Me(ctx context.Context, accessToken, activeHostel string) (*Me
 	if u == nil {
 		return nil, nil, errUserInactive
 	}
+	stale := claims.Role != u.Role || !sameIDs(claims.HostelIDs, u.hostelIDs()) || claims.LockPin != (u.LockPinSetAt != nil && !via)
+	if u, err = s.here(ctx, u); err != nil {
+		return nil, nil, err
+	}
 	safe := publicUser(u)
 	// One parallel wave: each was a Kathmandu→Mumbai round trip in a row (P11-17).
 	var (
@@ -301,7 +336,6 @@ func (s *Service) Me(ctx context.Context, accessToken, activeHostel string) (*Me
 	if err := g.Wait(); err != nil {
 		return nil, nil, err
 	}
-	stale := claims.Role != u.Role || !sameIDs(claims.HostelIDs, safe.HostelIDs) || claims.LockPin != (safe.HasLockPin && !via)
 	return &MeUser{PublicUser: safe, CookFingerprintLock: cook, HostelKyc: kyc, HostelSuspension: susp,
 		IsServiceProvider: sp, SessionStale: stale, ViaTemporaryCredential: via}, claims, nil
 }

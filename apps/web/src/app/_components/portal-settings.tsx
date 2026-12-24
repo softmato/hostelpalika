@@ -2,6 +2,8 @@
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
+import { nativeShows } from "@hostel/shared/plans/native-brand";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useContext, useSyncExternalStore } from "react";
@@ -12,11 +14,16 @@ import { NotificationSettings } from "@/app/_components/notification-settings";
 import { PortalPageHeader } from "@/app/_components/portal-dashboard-ui";
 import { TemporaryCredentialsPanel } from "@/app/_components/temporary-credentials-panel";
 import { type Section, SectionPanes } from "@/components/section-panes";
+import { useClientBrand } from "@/components/site-config-provider";
 import { PortalSettingsContext, SidebarStyleCards } from "@/components/sidebar-style";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { type DateChoice, dateChoice, pickDates } from "@/lib/date-choice";
 import { cn } from "@/lib/utils";
+import { platformEndpoints } from "@/lib/platform-endpoints";
+import { usePortalResource } from "@/lib/portal-query";
+import type { OwnerNative } from "./native-branding-panel";
 
+const NativeBrandingPanel = dynamic(() => import("./native-branding-panel"), { ssr: false });
 const DATE_CHOICES: { label: string; value: DateChoice }[] = [
   { label: "Nepali", value: "BS" },
   { label: "English", value: "AD" },
@@ -94,7 +101,7 @@ function LinkRow({ action, href, note }: { action: string; href: string; note: s
   );
 }
 
-function sectionsFor(tone: string, adminBase: string): Section[] {
+function sectionsFor(tone: string, adminBase: string, native?: OwnerNative): Section[] {
   const appearance: Section = {
     content: <Appearance />,
     glyph: "color-palette",
@@ -130,14 +137,31 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
     access("admin"),
     notifications,
     appearance,
-    {
-      content: <BrandingPanel />,
-      glyph: "image",
-      group: 1,
-      id: "branding",
-      keywords: "logo name brand custom heading",
-      label: "Branding",
-    },
+    // Their own brand is on: its look is under Native Branding, and this one would change nothing.
+    ...(native?.brand && nativeShows(native.brand.state)
+      ? []
+      : [
+          {
+            content: <BrandingPanel />,
+            glyph: "image",
+            group: 1,
+            id: "branding",
+            keywords: "logo name brand custom heading",
+            label: "Branding",
+          } as const,
+        ]),
+    ...(native
+      ? [
+          {
+            content: <NativeBrandingPanel />,
+            glyph: "globe",
+            group: 1,
+            id: "native-branding",
+            keywords: "own app domain address name white label mail",
+            label: "Native Branding",
+          } as const,
+        ]
+      : []),
     {
       content: <HostelSettingsArea area="attendance" />,
       glyph: "location",
@@ -186,6 +210,11 @@ function sectionsFor(tone: string, adminBase: string): Section[] {
 export function PortalSettingsPage() {
   const tone = useContext(PortalSettingsContext)?.tone ?? "admin";
   const pathname = usePathname();
+  // The community is HostelPalika's: a client's own address has no page for it.
+  const client = useClientBrand();
+  // Answers only the hostel's owner: for anybody else there is no such section.
+  const native = usePortalResource<OwnerNative>(tone === "admin" ? platformEndpoints.ownerNativeBranding : null).data ?? undefined;
+  const sections = sectionsFor(tone, `${pathname.split("/admin")[0]}/admin`, native).filter((section) => !client || section.id !== "community");
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-5">
@@ -193,7 +222,7 @@ export function PortalSettingsPage() {
         description={tone === "admin" ? "Access, appearance, tracking, cook portal and moderation." : "Your account and this portal."}
         title="Settings"
       />
-      <SectionPanes sections={sectionsFor(tone, `${pathname.split("/admin")[0]}/admin`)} />
+      <SectionPanes sections={sections} />
     </div>
   );
 }

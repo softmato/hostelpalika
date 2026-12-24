@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { BrandMark } from "@/components/brand-mark";
+import { BrandMark, PlatformCredit } from "@/components/brand-mark";
 import DriftWall from "@/components/react-bits/drift-wall";
-import { useSiteConfig } from "@/components/site-config-provider";
+import { useClientBrand, useSiteConfig } from "@/components/site-config-provider";
+import type { ClientBrand } from "@/lib/client-brand";
 
 type AuthShellProps = {
   children: ReactNode;
@@ -53,9 +54,23 @@ function SiteWordmark() {
       <BrandMark className="h-[22px]" />
       <span className="font-heading text-[19px] font-extrabold tracking-tight text-[#0F172A]">
         {head}
-        {rest.length ? <span className="text-[#0A8A4B]"> {rest.join(" ")}</span> : null}
+        {rest.length ? <span className="text-[color:var(--t,#0A8A4B)]"> {rest.join(" ")}</span> : null}
       </span>
     </Link>
+  );
+}
+
+/** On a client's own address the wall is theirs: their colour, their name. Our pictures show our app. */
+function ClientPanel({ brand }: { brand: ClientBrand }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-5 bg-[var(--t,#20252b)] px-12 text-center text-white">
+      {brand.logoUrl ? (
+        <span className="rounded-3xl bg-white p-5">
+          <img alt="" className="h-20 w-auto max-w-[280px] object-contain" src={brand.logoUrl} />
+        </span>
+      ) : null}
+      <p className="font-heading text-3xl font-extrabold tracking-tight">{brand.name}</p>
+    </div>
   );
 }
 
@@ -69,6 +84,7 @@ export function AuthShell({ children, footer, mode }: AuthShellProps) {
   // The panel is hidden below `lg`, so the wall (and its animation loop) only
   // exists where it can be seen.
   const [showWall, setShowWall] = useState(false);
+  const client = useClientBrand();
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
     const sync = () => setShowWall(query.matches);
@@ -81,14 +97,14 @@ export function AuthShell({ children, footer, mode }: AuthShellProps) {
     mode === "login" ? (
       <>
         Don&apos;t have an account?{" "}
-        <Link className="font-semibold text-[#0A8A4B] hover:underline" href="/signup">
+        <Link className="font-semibold text-[color:var(--t,#0A8A4B)] hover:underline" href="/signup">
           Sign up
         </Link>
       </>
     ) : (
       <>
         Already have an account?{" "}
-        <Link className="font-semibold text-[#0A8A4B] hover:underline" href="/login">
+        <Link className="font-semibold text-[color:var(--t,#0A8A4B)] hover:underline" href="/login">
           Log in
         </Link>
       </>
@@ -102,7 +118,9 @@ export function AuthShell({ children, footer, mode }: AuthShellProps) {
         className="relative hidden w-[58%] shrink-0 overflow-hidden lg:block"
         style={{ background: "radial-gradient(120% 90% at 50% 40%, #20252b 0%, #101318 55%, #07080a 100%)" }}
       >
-        {showWall ? (
+        {client ? (
+          <ClientPanel brand={client} />
+        ) : showWall ? (
           <DriftWall
             className="drift-wall--devices"
             columns={5}
@@ -136,7 +154,9 @@ export function AuthShell({ children, footer, mode }: AuthShellProps) {
         </div>
 
         <div className="text-center text-[13px] text-slate-500">
-          {footer ?? defaultFooter}
+          {/* A client's people get their accounts from the hostel: nowhere to sign up. */}
+          {footer ?? (client ? null : defaultFooter)}
+          {client ? <PlatformCredit className="mt-4 block" /> : null}
         </div>
       </section>
     </main>

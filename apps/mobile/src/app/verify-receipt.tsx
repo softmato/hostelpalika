@@ -13,6 +13,7 @@ import { EmptyCard } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useDates } from "@/hooks/use-dates";
 import { readApiError } from "@/lib/api-contract";
+import { CLIENT } from "@/lib/client-brand";
 import { formatMoney } from "@/lib/format";
 import { type ReceiptVerification, verifyReceipt } from "@/lib/public-api";
 import { toastError } from "@/lib/toast";
@@ -60,7 +61,7 @@ export default function VerifyReceiptScreen() {
 
         {result && !result.found ? (
           <EmptyCard
-            description="Look for typos. If the code is right, HostelPalika did not make this receipt."
+            description={`Look for typos. If the code is right, ${CLIENT ? "this receipt was not made here" : "HostelPalika did not make this receipt"}.`}
             title="No receipt has this code"
           />
         ) : null}

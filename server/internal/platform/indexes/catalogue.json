@@ -1726,6 +1726,28 @@
   "options": {}
  },
  {
+  "collection": "heldmails",
+  "keys": [
+   [
+    "createdAt",
+    1
+   ]
+  ],
+  "options": {
+   "expireAfterSeconds": 604800
+  }
+ },
+ {
+  "collection": "heldmails",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ]
+  ],
+  "options": {}
+ },
+ {
   "collection": "hostelagreements",
   "keys": [
    [
@@ -2962,6 +2984,30 @@
   }
  },
  {
+  "collection": "movecodes",
+  "keys": [
+   [
+    "codeHash",
+    1
+   ]
+  ],
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "movecodes",
+  "keys": [
+   [
+    "expiresAt",
+    1
+   ]
+  ],
+  "options": {
+   "expireAfterSeconds": 0
+  }
+ },
+ {
   "collection": "moveinchecklists",
   "keys": [
    [
@@ -2990,6 +3036,81 @@
    ]
   ],
   "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ]
+  ],
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "slug",
+    1
+   ]
+  ],
+  "options": {
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "web.host",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "web.host": {
+     "$type": "string"
+    }
+   },
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "android.package",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "android.package": {
+     "$type": "string"
+    }
+   },
+   "unique": true
+  }
+ },
+ {
+  "collection": "nativebrands",
+  "keys": [
+   [
+    "ios.bundleId",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "ios.bundleId": {
+     "$type": "string"
+    }
+   },
    "unique": true
   }
  },
@@ -5079,6 +5200,20 @@
     1
    ],
    [
+    "updatedAt",
+    1
+   ]
+  ],
+  "options": {}
+ },
+ {
+  "collection": "stockentries",
+  "keys": [
+   [
+    "groupHostelId",
+    1
+   ],
+   [
     "on",
     -1
    ]
@@ -5420,6 +5555,26 @@
    ]
   ],
   "options": {}
+ },
+ {
+  "collection": "subscriptioninvoices",
+  "keys": [
+   [
+    "hostelId",
+    1
+   ],
+   [
+    "kind",
+    1
+   ]
+  ],
+  "options": {
+   "partialFilterExpression": {
+    "planId": "native-branding",
+    "status": "OPEN"
+   },
+   "unique": true
+  }
  },
  {
   "collection": "subscriptioninvoices",

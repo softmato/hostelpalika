@@ -8,6 +8,7 @@
 
 import { STORE_OPEN } from "@hostel/shared/constants/store";
 import { PLATFORM_FIELDS } from "./platform-field-index.generated";
+import { isClientPage } from "./route-access";
 
 export type PortalIconName =
   | "activity"
@@ -203,6 +204,13 @@ export const PLATFORM_NAV: PortalNavGroup[] = [
           "trial",
         ],
         label: "Subscriptions",
+      },
+      {
+        description: "Hostels with their own web address, app and mail: their look, dates, and the Off switch.",
+        href: "/platform/native-branding",
+        icon: "sparkles",
+        keywords: ["native branding", "own app", "own domain", "white label", "client", "brand", "logo", "colour", "address"],
+        label: "Native Branding",
       },
       {
         description: "Open a hostel's own portal for an hour to fix or add its data.",
@@ -1350,6 +1358,7 @@ const SUPERADMIN_ONLY_PREFIXES = [
   "/platform/config",
   "/platform/hostel-leaves",
   "/platform/logs",
+  "/platform/native-branding",
   "/platform/offer-program",
   "/platform/push",
   "/platform/referrals",
@@ -1444,6 +1453,18 @@ export function overallAdminNav(): PortalNavGroup[] {
       label: "Operations",
     },
   ];
+}
+
+/** The menu on a client's own address, which has only some of our pages (`isClientPage`). */
+export function navOnClientAddress(groups: PortalNavGroup[]): PortalNavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => isClientPage(item.href))
+        .map((item) => ({ ...item, children: item.children?.filter((child) => isClientPage(child.href)) })),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 /** `branches: false` drops the Branches screen — a Max-only, owner-only one (`branchesLock`). */

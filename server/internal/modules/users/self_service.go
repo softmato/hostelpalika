@@ -140,7 +140,7 @@ func (s *SelfService) createConsultation(c *gin.Context) {
 			}
 		}
 		content := email.ConsultationRequest(rows, got["fullName"])
-		s.Mail.Send(c, email.Message{To: []string{to}, Subject: content.Subject, HTML: content.HTML}) // the sender logs its own failures
+		s.Mail.Send(c, email.Message{Ours: true, To: []string{to}, Subject: content.Subject, HTML: content.HTML}) // the sender logs its own failures
 
 	}
 	httpx.OK(c, ordered.Map{{Key: "id", Value: id.Hex()}}, "Request sent — our team will call you soon.")

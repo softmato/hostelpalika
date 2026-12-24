@@ -313,6 +313,7 @@ export async function registerOrUpgradeUserByEmail(input: RegisterOrUpgradeInput
   if (notify && (created || upgraded)) {
     if (temporaryPassword) {
       await sendEmail({
+        ...(input.hostelId ? { hostelId: String(input.hostelId) } : { ours: true as const }),
         to: email,
         ...credentialsIssuedEmail({
           email,
@@ -323,6 +324,7 @@ export async function registerOrUpgradeUserByEmail(input: RegisterOrUpgradeInput
       });
     } else {
       await sendEmail({
+        ...(input.hostelId ? { hostelId: String(input.hostelId) } : { ours: true as const }),
         to: email,
         ...accountUpgradedEmail({
           dashboardUrl:

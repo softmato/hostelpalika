@@ -4,8 +4,7 @@ import type { MetadataRoute } from "next";
 
 import { PLATFORM_NAME, PLATFORM_PLAY_STORE_URL } from "@hostel/shared/brand/brand";
 
-const PLATFORM_PLAY_STORE_ID = new URL(PLATFORM_PLAY_STORE_URL).searchParams.get("id") ?? undefined;
-
+import type { ClientBrand } from "@/lib/client-brand";
 import { loadSeo, resolveSeoPage } from "@/lib/seo-config";
 
 /**
@@ -32,14 +31,17 @@ import { loadSeo, resolveSeoPage } from "@/lib/seo-config";
  */
 export type ManifestDevice = "android" | "desktop" | "iphone";
 
-export async function webManifest(device: ManifestDevice): Promise<MetadataRoute.Manifest> {
+/** `client`: on a client's own address, where it is that client's app in every word (`app/client/manifest`). */
+export async function webManifest(device: ManifestDevice, client?: ClientBrand): Promise<MetadataRoute.Manifest> {
   const { fill, seo } = await loadSeo();
   const home = resolveSeoPage(seo, "home", fill);
-  const iphone = device === "iphone";
+  const playUrl = client ? client.androidUrl : PLATFORM_PLAY_STORE_URL;
+  // An Android phone gets the phone app from the store; a client who is not there yet, from here.
+  const phoneApp = device === "iphone" || (device === "android" && !playUrl);
   const shared: MetadataRoute.Manifest = {
     background_color: "#ffffff",
     categories: ["business", "education", "lifestyle"],
-    description: home.description,
+    description: client ? `${client.name}: rent, meals, notices and more.` : home.description,
     display: "standalone",
     icons: [
       // Opaque white, so the installed shortcut is not a dark logo on a dark desktop.
@@ -49,8 +51,8 @@ export async function webManifest(device: ManifestDevice): Promise<MetadataRoute
       { sizes: "180x180", src: "/apple-icon.png", type: "image/png" },
     ],
     lang: "en-NP",
-    name: PLATFORM_NAME,
-    short_name: PLATFORM_NAME,
+    name: client?.name ?? PLATFORM_NAME,
+    short_name: client?.shortName || client?.name || PLATFORM_NAME,
     // The app's own background, not the brand green: Android paints the status
     // bar and the navigation bar under the tab bar in this colour.
     theme_color: "#ffffff",
@@ -58,17 +60,17 @@ export async function webManifest(device: ManifestDevice): Promise<MetadataRoute
 
   // Android has the Play app, so it never installs `/app`: the site manifest,
   // with Play preferred, so Chrome offers the store app instead.
-  if (!iphone) {
+  if (!phoneApp) {
     return {
       ...shared,
       id: "/",
       scope: "/",
       start_url: "/",
-      ...(device === "android"
+      ...(device === "android" && playUrl
         ? {
             prefer_related_applications: true,
             related_applications: [
-              { id: PLATFORM_PLAY_STORE_ID, platform: "play", url: PLATFORM_PLAY_STORE_URL },
+              { id: new URL(playUrl).searchParams.get("id") ?? undefined, platform: "play", url: playUrl },
             ],
           }
         : {}),

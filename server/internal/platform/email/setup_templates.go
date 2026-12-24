@@ -111,7 +111,7 @@ func SubscriptionClaimReceived(amount int64, hostelName, invoiceNumber, ownerNam
 
 // SubscriptionReceipt is subscriptionReceiptEmail: money received against a plan
 // invoice, for money Softmato never saw (their own email receipts the rest).
-func SubscriptionReceipt(amount int64, attached bool, dueBy, hostelName, invoiceNumber, method string, outstanding int64, planName string) Content {
+func SubscriptionReceipt(amount int64, attached bool, dueBy, hostelName, invoiceNumber, method string, outstanding int64, planName string, native bool) Content {
 	settled := outstanding <= 0
 	label := map[string]string{"CASH": "Cash", "SOFTMATO": "Online payment"}[method]
 	if label == "" {
@@ -124,6 +124,12 @@ func SubscriptionReceipt(amount int64, attached bool, dueBy, hostelName, invoice
 		rows = append(rows, DetailRow{Label: "Left to pay", Value: Rupees(outstanding)}, DetailRow{Label: "Pay by", Value: dueBy})
 		subject = "We got " + Rupees(amount) + ". " + Rupees(outstanding) + " left to pay"
 		pre, heading, line = subject+".", "We got part of your payment", "Your hostel stays online while you pay the rest."
+	}
+	if native {
+		line = "Your bill is fully paid."
+		if !settled {
+			line, rows = "Please pay the rest from your billing page.", rows[:len(rows)-1]
+		}
 	}
 	small := "You can download your receipt from your billing page."
 	if attached {

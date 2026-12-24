@@ -63,7 +63,7 @@ export function PinBoxes({
             <span
               className={`flex size-14 items-center justify-center rounded-2xl border-2 transition ${
                 active
-                  ? "border-[#0A8A4B] bg-white ring-4 ring-[#0A8A4B]/10"
+                  ? "border-[color:var(--t,#0A8A4B)] bg-white ring-4 ring-[color:var(--t,#0A8A4B)]/10"
                   : "border-transparent bg-[#F4F6F8]"
               }`}
               key={index}

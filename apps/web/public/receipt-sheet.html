@@ -50,6 +50,16 @@ summary{list-style:none;display:flex;align-items:center;gap:8px;font-weight:600;
   'use strict';
   const $ = id => document.getElementById(id);
   const native = Boolean(window.ReceiptBridge || window.webkit?.messageHandlers?.receipt);
+  // On a client's own address: their name and colour (docs/NATIVE_BRANDING.md F1). Their phone app is built with its own copy.
+  const theirs = native ? null : (() => { try { return JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )client_brand=([^;]+)/)[1])); } catch { return null; } })();
+  const appName = theirs?.name || 'HostelPalika';
+  if (theirs) {
+    document.title = 'Add receipt · ' + appName; $('login').textContent = 'Sign in to ' + appName;
+    if (/^#[0-9a-f]{6}$/i.test(theirs.color || '')) {
+      document.documentElement.style.setProperty('--brand', theirs.color);
+      document.documentElement.style.setProperty('--soft', theirs.color + '1a');
+    }
+  }
   // The standalone page bypasses Expo's entry point. Keep receiving future
   // shares locally even when this is the first page the browser opens.
   if (!native && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -82,10 +92,10 @@ summary{list-style:none;display:flex;align-items:center;gap:8px;font-weight:600;
     const response = await fetch('/api/v1' + path, {method, credentials:'include', signal:AbortSignal.timeout(45000), headers:{'Content-Type':'application/json','x-hostelhub-client':'mobile', ...(tokens ? {Authorization:'Bearer ' + tokens.accessToken} : {}), ...(branch() ? {'x-hostel-id':branch()} : {})}, body:body ? JSON.stringify(body) : undefined});
     if (response.status === 401 && retry && tokens?.refreshToken) {
       const refresh = async () => {
-        const latest = session(); if (!latest) throw new Error('Sign in to HostelPalika, then share again.');
+        const latest = session(); if (!latest) throw new Error('Sign in to ' + appName + ', then share again.');
         if (latest.refreshToken !== tokens.refreshToken) return;
         const res = await fetch('/api/v1/auth/refresh', {method:'POST', credentials:'include', signal:AbortSignal.timeout(20000), headers:{'Content-Type':'application/json','x-hostelhub-client':'mobile'},body:JSON.stringify({refreshToken:latest.refreshToken})});
-        const result = await res.json(); if (!res.ok || !result.data?.accessToken || !result.data?.refreshToken) throw new Error('Sign in to HostelPalika, then share again.');
+        const result = await res.json(); if (!res.ok || !result.data?.accessToken || !result.data?.refreshToken) throw new Error('Sign in to ' + appName + ', then share again.');
         localStorage.setItem('hostelpalika_session', JSON.stringify({accessToken:result.data.accessToken,refreshToken:result.data.refreshToken}));
       };
       await (navigator.locks ? navigator.locks.request('hostelpalika-app-refresh', refresh) : refresh());

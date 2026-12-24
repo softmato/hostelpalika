@@ -45,14 +45,15 @@ async function routes(env, method = "GET", path = "", body) {
   return json.result;
 }
 
+/** In ROUTES order going on, backwards coming off: a "!" name is out of the way before the route it is kept from. */
 async function setRoutes(env, on) {
-  const wanted = env.ROUTES.split(",").map((pattern) => pattern.trim());
-  const existing = (await routes(env)).filter((route) => wanted.includes(route.pattern));
-  if (on) {
-    const missing = wanted.filter((pattern) => !existing.some((route) => route.pattern === pattern));
-    for (const pattern of missing) await routes(env, "POST", "", { pattern, script: "hostelpalika-switch" });
-  } else {
-    for (const route of existing) await routes(env, "DELETE", `/${route.id}`);
+  const wanted = env.ROUTES.split(",").map((name) => name.trim());
+  const existing = await routes(env);
+  for (const name of on ? wanted : wanted.reverse()) {
+    const pattern = name.replace(/^!/, "");
+    const there = existing.find((route) => route.pattern === pattern);
+    if (on && !there) await routes(env, "POST", "", name === pattern ? { pattern, script: "hostelpalika-switch" } : { pattern });
+    if (!on && there) await routes(env, "DELETE", `/${there.id}`);
   }
 }
 
@@ -111,7 +112,7 @@ export async function check(env, pause) {
 export async function pass(request, env) {
   const url = new URL(request.url);
   const main = new URL(env.MAIN_SITE).hostname;
-  const second = url.hostname !== main && url.hostname !== `www.${main}`;
+  const second = url.hostname === new URL(env.SECOND_SITE).hostname;
 
   // Our second address: on a normal day it only leads to the first one.
   if (second && ((await env.STATE.get("site")) ?? "vps") === "vps") {
@@ -124,6 +125,10 @@ export async function pass(request, env) {
   const headers = new Headers(request.headers);
   headers.set("x-standby-key", env.STANDBY_KEY);
   headers.set("x-visitor-ip", request.headers.get("cf-connecting-ip") ?? "");
+  // Which name the visitor is on, for a client's own address (docs/NATIVE_BRANDING.md §6):
+  // the standby is asked under Vercel's. On ours there is none, whatever the visitor sent.
+  if (second || url.hostname === main) headers.delete("x-brand-host");
+  else headers.set("x-brand-host", url.hostname);
 
   const answer = await fetch(`${env.STANDBY_URL}${url.pathname}${url.search}`, {
     body: request.body,

@@ -203,6 +203,9 @@ const nextConfig: NextConfig = {
     ],
   },
   outputFileTracingIncludes: {
+    // The phone web app's page, which wears the client's name on a client's address.
+    "/client/app-shell": ["./public/app/index.html"],
+    "/client/brand-icon/*": SHARP_NATIVE,
     ...Object.fromEntries(PDF_LIB_ROUTES.map((route) => [route, PDF_LIB_PACKAGE])),
     ...Object.fromEntries(
       XLSX_ROUTES.map((route) => [

@@ -207,9 +207,9 @@ func TestGuards(t *testing.T) {
 	expect("pin cookie", call{cookie: auth.AccessCookie + "=" + locked}, g.Require, "LOCK_PIN_REQUIRED")
 	expect("pin bearer", call{bearer: locked}, g.Require, "")
 	expect("pin open path", call{cookie: auth.AccessCookie + "=" + locked, path: "/api/v1/auth/lock-pin/verify"}, g.Require, "")
-	claims, _ := tokens.VerifyAccess(locked)
+	claims, _ := tokens.VerifyAccess(context.Background(), locked)
 	h := http.Header{}
-	_ = g.Cookies.ApplyPinUnlock(h, claims.Subject, sid.Hex())
+	_ = g.Cookies.ApplyPinUnlock(t.Context(), h, claims.Subject, sid.Hex())
 	unlock := strings.SplitN(h.Get("Set-Cookie"), ";", 2)[0]
 	expect("pin unlocked", call{cookie: auth.AccessCookie + "=" + locked + "; " + unlock}, g.Require, "")
 

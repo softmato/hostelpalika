@@ -15,6 +15,8 @@ import {
 } from "@/modules/offer-program/offer-program.rules";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { documentBrand } from "@/modules/hostels/document-brand.service";
+import { hostelSite } from "@/modules/native-brand/links";
+import { PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { InvoiceModel } from "@hostel/db/models/Invoice";
 import { PaymentEventModel } from "@hostel/db/models/PaymentEvent";
 import { ResidentModel } from "@hostel/db/models/Resident";
@@ -309,6 +311,7 @@ export async function renderReceiptById(
     amount: receipt.amount,
     brand: await documentBrand(receipt.hostelId, hostel?.name),
     certificationCode: receipt.certificationCode ?? null,
+    verifySite: await hostelSite(receipt.hostelId, PLATFORM_SITE_URL),
     coversFrom: coverage?.from ?? null,
     coversTo: coverage?.to ?? null,
     hostelName: hostel?.name ?? "Hostel",

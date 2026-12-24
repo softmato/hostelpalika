@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { openAtTheirs } from "@/lib/client-brand-server";
 import { serverApi, ServerApiError } from "@/lib/server-api";
 
 type FormPostHandoff = {
@@ -58,6 +59,7 @@ export default async function GatewayRelayPage({
   params: Promise<{ reference: string }>;
 }) {
   const { reference } = await params;
+  await openAtTheirs(`/pay/${decodeURIComponent(reference)}`, `/pay/${reference}`);
 
   let handoff: FormPostHandoff;
 

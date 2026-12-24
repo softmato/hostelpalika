@@ -14,7 +14,9 @@ import (
 
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 // archiveGraceDays is HOSTEL_ARCHIVE_GRACE_DAYS: how long an archived hostel can be restored.
@@ -61,6 +63,9 @@ func (p *Platform) Archive(ctx context.Context, id bson.ObjectID, reason string,
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := p.endNative(ctx, id, now); err != nil {
+		return nil, 0, err
+	}
 	revoked, err := p.revokeArchivedSessions(ctx, id, now, keep)
 	if err != nil {
 		return nil, 0, err
@@ -73,6 +78,20 @@ func (p *Platform) Archive(ctx context.Context, id bson.ObjectID, reason string,
 	}
 	p.Cache.PublicChanged(ctx)
 	return h, revoked, nil
+}
+
+// endNative: a hostel that leaves takes its own name off with it, and owes nothing for a
+// period it never had. A restored hostel gets it back from our switch, not by itself.
+func (p *Platform) endNative(ctx context.Context, id bson.ObjectID, now time.Time) error {
+	res, err := p.DB.Collection(nativebrand.Collection).UpdateOne(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "offAt", Value: nil}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "offAt", Value: now}, {Key: "offReason", Value: "The hostel left HostelPalika."}, {Key: "updatedAt", Value: now}}}})
+	if err != nil || res.ModifiedCount == 0 {
+		return err
+	}
+	nativebrand.For(p.DB).Forget()
+	_, err = p.DB.Collection("subscriptioninvoices").UpdateMany(ctx, bson.D{{Key: "hostelId", Value: id}, {Key: "kind", Value: plans.KindNative}, {Key: "status", Value: "OPEN"}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "VOID"}, {Key: "voidedAt", Value: now}, {Key: "voidReason", Value: "The hostel left HostelPalika."}, {Key: "updatedAt", Value: now}}}})
+	return err
 }
 
 // revokeArchivedSessions is revokeSessionsForArchivedHostel: everyone whose only
@@ -318,11 +337,11 @@ var erasedByHostelID = []string{
 	"attendancealerts", "attendancelogs", "communitycomments", "communityposts", "communityreactions", "communityreports", "complaints", "complaintattachments",
 	"complaintupdates", "consentlogs", "cookaccounts", "creditbalances", "depositrecords", "depositrefunds", "duplicatecheckresults", "emergencycontacts",
 	"encryptedsecrets", "existingresidentlists", "expenses", "feedbacks", "residentapplications", "residentjoinlinks", "admissionforms", "admissionformlinks",
-	"feeschedules", "fileassets", "foodfeedbacks", "foodphotos", "foodreadylogs", "foodroutines", "guardians", "guardianaccesses", "guardianpermissions",
+	"feeschedules", "fileassets", "foodfeedbacks", "foodphotos", "foodreadylogs", "foodroutines", "guardians", "guardianaccesses", "guardianpermissions", "heldmails",
 	"hostelapplications", "hosteldocuments", "hostelexpensecategories", "hostellistingimpressions", "hostelmembers", "hostelbackups", "hostelbackupruns",
 	"hostelpageviews", "hostelpaymentprofiles", "hostelpayoutaccounts", "hostelrooms", "hostelsettings", "hostelsubscriptions", "hostelverifications",
 	"incidentlogs", "inquiries", "inquirynotes", "invoices", "khataentries", "invoicebalances", "listingflags", "maintenancecomments", "maintenancehistories",
-	"maintenancerequests", "manualstatusoverrides", "mealcallreminders", "moveinchecklists", "moveoutchecklists", "nightstatuses", "nightstatuslogs",
+	"maintenancerequests", "manualstatusoverrides", "mealcallreminders", "moveinchecklists", "moveoutchecklists", "nativebrands", "nightstatuses", "nightstatuslogs",
 	"nightstatusprompts", "notices", "noticepushes", "notifications", "notificationcampaigns", "offerawards", "paymentevents", "paymentintents", "provideditems",
 	"qractivations", "questioncallclicks", "ratingreviews", "receipts", "receiptcounters", "reconciliationruns", "referrals", "referralcodes",
 	"hostelreferralcodes", "referralrewards", "rentconcessions", "residents", "residentdocuments", "residenthistories", "residentleaves", "reviewmoderationlogs", "rolepermissions",

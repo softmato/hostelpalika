@@ -3,7 +3,7 @@ import "server-only";
 import { Types } from "mongoose";
 
 import { connectToDatabase } from "@/lib/db";
-import { billingHostelId } from "@/modules/billing/billing-hostel";
+import { billingHostelId, planPaymentsOnly } from "@/modules/billing/billing-hostel";
 import {
   documentDownloadUrl,
   fetchInvoiceDetail,
@@ -17,6 +17,7 @@ import {
 } from "@hostel/db/models/SubscriptionPayment";
 import { hostelDaysBetween } from "@hostel/shared/calendar/bs";
 import { monthsLabel } from "@hostel/shared/plans/catalog";
+import { isNativeBill, NATIVE_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 import type { BillingHistory } from "@/lib/billing/billing.types";
 export type { BillingInvoiceRow, BillingPaymentRow, BillingPlan, BillingHistory } from "@/lib/billing/billing.types";
 
@@ -88,13 +89,17 @@ function cycleLabel(cycle: string, months?: number | null) {
     : (CYCLE_LABELS[cycle as keyof typeof CYCLE_LABELS] ?? cycle);
 }
 
+/** `native`: with the bills and payments of Native Branding, which are the owner's and ours to see. */
 export async function getBillingHistory(
   hostelId: string,
+  native: boolean,
 ): Promise<BillingHistory> {
   await connectToDatabase();
 
   // A branch is billed with its main hostel, so its history is that one's.
   const id = await billingHostelId(hostelId);
+  const invoicesShown = native ? {} : { kind: { $nin: NATIVE_BILL_KINDS } };
+  const paymentsShown = native ? {} : await planPaymentsOnly(id);
 
   const [subscription, invoices, payments] = await Promise.all([
     HostelSubscriptionModel.findOne({ hostelId: id }).lean<{
@@ -110,7 +115,7 @@ export async function getBillingHistory(
       status: string;
       trialEndsAt?: Date | null;
     } | null>(),
-    SubscriptionInvoiceModel.find({ hostelId: id })
+    SubscriptionInvoiceModel.find({ hostelId: id, ...invoicesShown })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean<
@@ -133,7 +138,7 @@ export async function getBillingHistory(
           status: string;
         }>
       >(),
-    SubscriptionPaymentModel.find({ hostelId: id, ...EXCLUDE_CHECKOUT_ATTEMPTS })
+    SubscriptionPaymentModel.find({ hostelId: id, ...paymentsShown, ...EXCLUDE_CHECKOUT_ATTEMPTS })
       .sort({ createdAt: -1 })
       .limit(50)
       .lean<
@@ -177,7 +182,7 @@ export async function getBillingHistory(
    */
   const open =
     invoices.find(
-      (invoice) => invoice.status === "OPEN" || invoice.status === "PARTIAL",
+      (invoice) => (invoice.status === "OPEN" || invoice.status === "PARTIAL") && !isNativeBill(invoice.kind),
     ) ?? null;
   const openPaid = open ? (paidByInvoice.get(String(open._id)) ?? 0) : 0;
   const openDue = open ? Math.max(0, open.amount - openPaid) : 0;
@@ -202,7 +207,9 @@ export async function getBillingHistory(
           ? "Lifetime"
           : invoice.kind === "ADDON"
             ? "Add-on"
-            : cycleLabel(invoice.cycle, invoice.cycleMonths),
+            : invoice.kind === "NATIVE_SETUP"
+              ? "Setup"
+              : cycleLabel(invoice.cycle, invoice.cycleMonths),
         /*
          * Built rather than read from the row. `documentUrl` is written when an
          * invoice is raised, so the rows that predate the local renderer carry a

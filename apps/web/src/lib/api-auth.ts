@@ -12,6 +12,7 @@ import { Role } from "@/lib/roles";
 import { grantingPermissionKeys } from "@/lib/warden-capability";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { HostelMemberModel } from "@hostel/db/models/HostelMember";
+import { hostelsHere, NotHereError } from "@/modules/native-brand/native-brand.service";
 import { isTemporaryCredentialActive } from "@/modules/auth/temporary-credential.service";
 import {
   isBlockedAfterTrial,
@@ -142,9 +143,11 @@ export async function loadApiPrincipal(request: NextRequest) {
     }
 
     return {
-      hostelIds: Array.isArray(payload.hostelIds)
-        ? payload.hostelIds.map((hostelId) => String(hostelId))
-        : [],
+      // On a client's own address: that client's hostels only, and an account with none of
+      // them is signed out there. Signing in and renewing say why (`NotHereError`).
+      hostelIds: await hostelsHere(
+        Array.isArray(payload.hostelIds) ? payload.hostelIds.map((hostelId) => String(hostelId)) : [],
+      ),
       ...(pinLocked ? { pinLocked } : {}),
       role: payload.role,
       sessionId,
@@ -153,7 +156,7 @@ export async function loadApiPrincipal(request: NextRequest) {
     } satisfies ApiPrincipal;
   } catch (error) {
     // A database fault must not read as "signed out": that logged the whole app out on a blip.
-    if (!isInvalidTokenError(error)) {
+    if (!isInvalidTokenError(error) && !(error instanceof NotHereError)) {
       throw error;
     }
 

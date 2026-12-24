@@ -207,7 +207,7 @@ func (h *Handler) submit(ctx context.Context, in registerInput, userID string) (
 	}
 	if mail != "" {
 		m := email.ServiceProviderRegistrationReceived(label(category), in.FullName)
-		h.Mail.Notify(ctx, email.Notification{Action: "service_provider_registration_received", To: mail, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		h.Mail.Notify(ctx, email.Notification{Ours: true, Action: "service_provider_registration_received", To: mail, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	h.notifyPlatform(ctx, id, in.FullName, in.City)
 

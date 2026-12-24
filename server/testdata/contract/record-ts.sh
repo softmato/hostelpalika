@@ -11,7 +11,10 @@ cd "$(dirname "$0")/../../../apps/web"
 
 export NEXT_DIST_DIR=.next-contract
 export APP_ENV=development APP_URL=http://localhost:3000 NEXT_PUBLIC_APP_URL=http://localhost:3000
-export MONGODB_URI='mongodb://127.0.0.1:27018/hostelpalika_contract?directConnection=true'
+# CONTRACT_DB, set for the recorder too, keeps two sessions off each other's rows.
+export MONGODB_URI="mongodb://127.0.0.1:27018/${CONTRACT_DB:-hostelpalika_contract}?directConnection=true"
+# On a client's address proxy.ts asks the API whose it is: this server answers itself.
+export API_URL=http://localhost:3100
 export JWT_ACCESS_SECRET=contract-access-secret-0123456789abcdef
 export JWT_REFRESH_SECRET=contract-refresh-secret-0123456789abcdef
 export OTP_HASH_SECRET=contract-otp-secret

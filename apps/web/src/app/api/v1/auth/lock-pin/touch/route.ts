@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     const response = successResponse({ idleSeconds: UNLOCK_IDLE_SECONDS }, "Still here");
 
     return request.cookies.get(LOCK_PIN_UNLOCK_COOKIE)
-      ? applyPinUnlockCookie(response, principal.userId, principal.sessionId)
+      ? await applyPinUnlockCookie(request, response, principal.userId, principal.sessionId)
       : response;
   } catch (error) {
     return handleRouteError(error);

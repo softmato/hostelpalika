@@ -13,6 +13,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 type referralRow struct {
@@ -227,7 +228,7 @@ func (s *Service) addPlanBonus(ctx context.Context, hostel bson.ObjectID, b Plan
 	if sub.CurrentPeriodEnd == nil || sub.Status != "ACTIVE" || sub.LifetimeSince != nil {
 		return false, nil
 	}
-	n, err := s.db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: bson.A{"SETUP_FEE", "ADDON"}}}},
+	n, err := s.db.Collection("subscriptioninvoices").CountDocuments(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: append([]string{"ADDON"}, plans.NotPlanKinds...)}}},
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}, {Key: "subscriptionId", Value: sub.ID}}, options.Count().SetLimit(1))
 	if err != nil || n > 0 {
 		return false, err

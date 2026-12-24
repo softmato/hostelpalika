@@ -37,7 +37,9 @@ type formLink struct {
 }
 
 // formURL is admissionFormUrl.
-func (s *Service) formURL(token string) string { return s.Outbound + "/join/apply/" + token }
+func (s *Service) formURL(ctx context.Context, hostel bson.ObjectID, token string) string {
+	return s.site(ctx, hostel) + "/join/apply/" + token
+}
 
 // linkOf finds the hostel's Form QR link, making it when there is none.
 func (s *Service) linkOf(ctx context.Context, hostel bson.ObjectID, p *authz.Principal) (*formLink, error) {
@@ -71,7 +73,7 @@ func (s *Service) FormLink(ctx context.Context, hostel bson.ObjectID, p *authz.P
 	if err != nil {
 		return nil, err
 	}
-	url := s.formURL(l.Token)
+	url := s.formURL(ctx, hostel, l.Token)
 	var qrData any
 	if d, err := qr.DataURL(url, qr.Options{Width: 480, Margin: 1, SetMargin: true}); err == nil {
 		qrData = d

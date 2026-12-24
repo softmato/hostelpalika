@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -20,12 +21,14 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/contract/fixture"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
+	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 func TestDriveState(t *testing.T) {
 	now := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
 	h := &Handler{JWTSecret: "s", Now: func() time.Time { return now }}
-	v, err := h.signState(oauthState{now.Add(stateTTL).UnixMilli(), "app", "h", "u", ""})
+	v, err := h.signState(oauthState{now.Add(stateTTL).UnixMilli(), "app", "h", "u", "", ""})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,6 +41,36 @@ func TestDriveState(t *testing.T) {
 	h.Now = func() time.Time { return now.Add(stateTTL) }
 	if h.readState(v) != nil {
 		t.Fatal("expired state accepted")
+	}
+}
+
+// Google sends the owner back where they came from: our app or site, or a client's.
+func TestDriveReturn(t *testing.T) {
+	ctx := context.Background()
+	client, db, err := appmongo.Connect(ctx, "mongodb://127.0.0.1:27018/hostelpalika_drivereturntest?directConnection=true")
+	if err != nil {
+		t.Skip("local Mongo not running:", err)
+	}
+	defer func() { _ = db.Drop(ctx); _ = client.Disconnect(ctx) }()
+	if _, err := db.Collection(nativebrand.Collection).InsertOne(ctx, bson.M{"hostelId": bson.NewObjectID(), "slug": "wow", "stage": "LIVE", "web": bson.M{"host": "portal.wow.test"}}); err != nil {
+		t.Fatal(err)
+	}
+	h := &Handler{AppURL: "https://hostelpalika.com", DB: db, Now: time.Now}
+	gin.SetMode(gin.ReleaseMode)
+	router := gin.New()
+	router.GET("/back", h.callback)
+	for _, x := range []struct{ state, want string }{
+		{`{"f":"app"}`, "hostelpalika://manage/backup"},
+		{`{"f":"app","o":"portal.wow.test"}`, "wow://manage/backup"},
+		{`{"f":"app","o":"evil.test"}`, "hostelpalika://manage/backup"},
+		{`{"f":"web"}`, "https://hostelpalika.com/hostel-admin/backup"},
+		{`{"f":"web","o":"portal.wow.test"}`, "https://portal.wow.test/hostel-admin/backup"},
+	} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest("GET", "/back?state="+base64.RawURLEncoding.EncodeToString([]byte(x.state))+".x", nil))
+		if got := w.Header().Get("Location"); got != x.want+"?drive=failed" {
+			t.Errorf("%s goes back to %s, want %s", x.state, got, x.want)
+		}
 	}
 }
 

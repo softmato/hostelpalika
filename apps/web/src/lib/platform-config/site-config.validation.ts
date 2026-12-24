@@ -1,4 +1,5 @@
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { DEFAULT_NATIVE_PRICE } from "@hostel/shared/plans/native-brand";
 import { z } from "zod";
 
 /**
@@ -512,6 +513,12 @@ export const DEFAULT_FREE_PLAN = {
   portalAccess: { cooks: 1, wardens: 1 },
 };
 
+const nativePeriodPrice = z
+  .number()
+  .int("Whole rupees only.")
+  .min(1, "Native Branding needs a price for every period.")
+  .max(10_000_000);
+
 export const plansSchema = z.object({
   /** What the billing toggle calls each cycle. */
   cycleLabels: z
@@ -565,6 +572,18 @@ export const plansSchema = z.object({
     })
     .default(() => ({ ...DEFAULT_FREE_PLAN, portalAccess: { ...DEFAULT_FREE_PLAN.portalAccess } })),
   modules: z.array(planModuleSchema).max(24).default([]),
+  /**
+   * Native Branding's list price (docs/NATIVE_BRANDING.md §2), in whole rupees. A client's
+   * own price is copied onto its brand the day it is added, so a change here never moves it.
+   */
+  native: z
+    .object({
+      annual: nativePeriodPrice,
+      halfYearly: nativePeriodPrice,
+      monthly: nativePeriodPrice,
+      setup: z.number().int("Whole rupees only.").min(0).max(10_000_000),
+    })
+    .default({ ...DEFAULT_NATIVE_PRICE }),
   /** The page's own headings and closing call to action. */
   page: z
     .object({

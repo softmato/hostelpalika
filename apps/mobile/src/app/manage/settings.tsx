@@ -21,6 +21,8 @@ import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
+import { getOwnNativeBrand } from "@/lib/native-branding-api";
+import { nativeShows } from "@hostel/plans/native-brand";
 import {
   geocodeHostelLocation,
   type GeocodeHit,
@@ -31,6 +33,7 @@ import {
 import { verificationLabel } from "@/lib/admin-home";
 import { type AdminSettingsData, adminQuery } from "@/lib/admin-queries";
 import { readApiError } from "@/lib/api-contract";
+import { isHere } from "@/lib/client-brand";
 import { FACILITY_OPTIONS } from "@/lib/hostel-registration";
 import { formatMoney, humanizeEnum } from "@/lib/format";
 import { uploadPublicFile } from "@/lib/public-uploads";
@@ -141,6 +144,8 @@ export default function ManageSettingsScreen() {
   const attendance = settings.data?.attendance ?? null;
 
   const { setData } = settings;
+  // Answers only the owner: for anybody else, and without one, there is no row.
+  const native = useResource(getOwnNativeBrand, { cacheKey: "admin:native-branding" }).data;
 
   /*
    * Three of the saves on this screen do not re-ask the server afterwards, and
@@ -445,22 +450,26 @@ export default function ManageSettingsScreen() {
               subtitle="Invite, suspend and set what each one may do"
               title="Wardens"
             />
-            <RowDivider inset />
-            <ListRow
-              icon="gift"
-              iconBgColor="#FF2D55"
-              onPress={() => router.push("/manage/referrals")}
-              subtitle="Confirm who joined, and record the reward"
-              title="Referrals"
-            />
-            <RowDivider inset />
-            <ListRow
-              icon="megaphone"
-              iconBgColor="#34C759"
-              onPress={() => router.push("/manage/invite-hostels")}
-              subtitle="Your hostel's code for other hostels"
-              title="Invite hostels"
-            />
+            {isHere("/manage/referrals") ? (
+              <>
+                <RowDivider inset />
+                <ListRow
+                  icon="gift"
+                  iconBgColor="#FF2D55"
+                  onPress={() => router.push("/manage/referrals")}
+                  subtitle="Confirm who joined, and record the reward"
+                  title="Referrals"
+                />
+                <RowDivider inset />
+                <ListRow
+                  icon="megaphone"
+                  iconBgColor="#34C759"
+                  onPress={() => router.push("/manage/invite-hostels")}
+                  subtitle="Your hostel's code for other hostels"
+                  title="Invite hostels"
+                />
+              </>
+            ) : null}
           </Card>
         </View>
 
@@ -472,7 +481,7 @@ export default function ManageSettingsScreen() {
         <View>
           <SectionHeader subtitle="Hostel-wide behaviour" title="Switches" />
           <Card padding="px-4 py-1">
-            {community ? (
+            {community && isHere("/manage/community-settings") ? (
               <>
                 <ListRow
                   icon="chatbubbles"
@@ -496,21 +505,40 @@ export default function ManageSettingsScreen() {
               title="Admission form"
             />
             <RowDivider inset />
-            <ListRow
-              icon="image"
-              iconBgColor="#0a8a4b"
-              onPress={() => router.push("/manage/branding")}
-              subtitle="Your name and logo in the app"
-              title="Branding"
-            />
-            <RowDivider inset />
-            <ListRow
-              icon="link"
-              iconBgColor="#007AFF"
-              onPress={() => router.push("/manage/backlink")}
-              subtitle="Link your website to rank higher"
-              title="Link to Us"
-            />
+            {/* Their own brand is on: its look is under Native Branding, and Branding would change nothing. */}
+            {native && nativeShows(native.state) ? null : (
+              <ListRow
+                icon="image"
+                iconBgColor="#0a8a4b"
+                onPress={() => router.push("/manage/branding")}
+                subtitle="Your name and logo in the app"
+                title="Branding"
+              />
+            )}
+            {native ? (
+              <>
+                {nativeShows(native.state) ? null : <RowDivider inset />}
+                <ListRow
+                  icon="globe"
+                  iconBgColor="#5856D6"
+                  onPress={() => router.push("/manage/native-branding")}
+                  subtitle="Your own app, address and mail"
+                  title="Native Branding"
+                />
+              </>
+            ) : null}
+            {isHere("/manage/backlink") ? (
+              <>
+                <RowDivider inset />
+                <ListRow
+                  icon="link"
+                  iconBgColor="#007AFF"
+                  onPress={() => router.push("/manage/backlink")}
+                  subtitle="Link your website to rank higher"
+                  title="Link to Us"
+                />
+              </>
+            ) : null}
             {attendance ? (
               <>
                 <RowDivider inset />

@@ -191,6 +191,7 @@ export async function startHostelSuspension(
     amount: outstanding,
     attachInvoice: !justRaised,
     graceEndsAt,
+    hostelId,
     hostelName: hostel.name ?? "your hostel",
     hostelSlug: hostel.slug ?? null,
     invoiceNumber: invoice.invoiceNumber,

@@ -128,6 +128,57 @@ func TestPresignAndKeys(t *testing.T) {
 }
 
 // Outside production a live object is readable but never written or deleted.
+// Our rule goes in beside the others and out again; nobody else's is touched, and a local
+// copy cannot reach the live site's.
+func TestSetUploadOrigins(t *testing.T) {
+	const theirs = `<CORSRule><ID>other-project</ID><AllowedOrigin>https://other.test</AllowedOrigin><AllowedMethod>GET</AllowedMethod></CORSRule>`
+	kept, puts := map[string]string{"/pub": "<CORSConfiguration>" + theirs + "</CORSConfiguration>"}, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		at := strings.TrimSuffix(r.URL.Path, "/")
+		switch {
+		case !r.URL.Query().Has("cors"):
+			t.Errorf("%s %s", r.Method, r.URL)
+		case r.Method == http.MethodPut:
+			b, _ := io.ReadAll(r.Body)
+			kept[at], puts = string(b), puts+1
+		case r.Method == http.MethodDelete:
+			delete(kept, at)
+			w.WriteHeader(http.StatusNoContent)
+		case kept[at] == "":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, "<Error><Code>NoSuchCORSConfiguration</Code><Message>none</Message></Error>")
+		default:
+			_, _ = io.WriteString(w, kept[at])
+		}
+	}))
+	defer srv.Close()
+	r := newR2(config.R2{Endpoint: srv.URL, AccessKeyID: "id", SecretAccessKey: "secret", BucketPublic: "pub", BucketPrivate: "priv"}, true)
+	set := func(origins ...string) {
+		t.Helper()
+		if err := r.SetUploadOrigins(context.Background(), "clients", origins); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("https://portal.wow.test")
+	set("https://portal.wow.test") // nothing to change
+	for _, b := range []string{"/pub", "/priv"} {
+		if !strings.Contains(kept[b], "https://portal.wow.test") || strings.Contains(kept[b], "other-project") != (b == "/pub") {
+			t.Errorf("%s: %s", b, kept[b])
+		}
+	}
+	if puts != 2 {
+		t.Errorf("%d writes, want one for each bucket", puts)
+	}
+	set()
+	if strings.Contains(kept["/pub"], "wow") || !strings.Contains(kept["/pub"], "other-project") || kept["/priv"] != "" {
+		t.Errorf("after removing: %v", kept)
+	}
+	r.cfg.WriteRoot = "dev/go-dev"
+	if r.SetUploadOrigins(context.Background(), "clients", []string{"https://x.test"}) == nil {
+		t.Error("a local copy must not change the live rules")
+	}
+}
+
 func TestWriteRootFence(t *testing.T) {
 	r, objects := fakeS3(t)
 	ctx := context.Background()

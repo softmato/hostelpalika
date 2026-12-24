@@ -93,7 +93,9 @@ function pwaOverrides(config) {
   };
 }
 
-module.exports = ({ config }) => {
+module.exports = ({ config: ours }) => {
+  // A client's own app (brands/index.js). Not loaded for ours: a file read here is part of our fingerprint.
+  const config = process.env.BRAND ? require("./brands").brandedConfig(ours, process.env.BRAND) : ours;
   const iosUrlScheme = reversedClientId(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
 
   return {

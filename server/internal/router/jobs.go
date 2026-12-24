@@ -25,6 +25,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/hostels"
 	"github.com/softmato/hostelpalika/server/internal/modules/kitchen"
 	"github.com/softmato/hostelpalika/server/internal/modules/ledger"
+	"github.com/softmato/hostelpalika/server/internal/modules/nativebranding"
 	"github.com/softmato/hostelpalika/server/internal/modules/noticepushes"
 	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
 	"github.com/softmato/hostelpalika/server/internal/modules/platformdesk"
@@ -58,6 +59,7 @@ type jobHosts struct {
 	Gateway        *gateway.Service
 	Bookings       *bookings.Signed
 	Plans          *billing.Service
+	Native         *nativebranding.Handler
 }
 
 // automaticPush is AUTOMATIC_PUSHES' delivery half: each row's kind, early days and email.
@@ -107,7 +109,7 @@ func soft(ctx context.Context, what string, out ordered.Map, err error) any {
 	return out
 }
 
-// mountJobs registers PARITY.md §5's 19 jobs, in its order, and their doors.
+// mountJobs registers PARITY.md §5's jobs, in its order, and their doors.
 func mountJobs(v1 *gin.RouterGroup, s *shared) {
 	j, db := s.J, s.D.DB
 	j.PlatformPushes.Automatic = func(ctx context.Context, key string, now time.Time) (noticepushes.Reached, error) {
@@ -235,6 +237,8 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 			Run: func(ctx context.Context) (any, error) { return j.Safety.RunNightPrompts(ctx, time.Now()) }},
 		&jobs.Job{Name: "push-receipts", Schedule: "0 * * * *", Deadline: minute, Message: "Push receipts checked",
 			Run: func(ctx context.Context) (any, error) { return s.Push.SweepReceipts(ctx) }},
+		&jobs.Job{Name: "native-mail", Schedule: "35 * * * *", Deadline: 2 * minute, Message: "Clients' mail domains checked",
+			Run: func(ctx context.Context) (any, error) { return j.Native.WatchMail(ctx) }},
 		&jobs.Job{Name: "refresh-nearby-places", Schedule: "0 * * * *", Deadline: minute, Message: "Nearby places refreshed",
 			Run: func(ctx context.Context) (any, error) { return hostels.RefreshStaleNearby(ctx, db, mapsClient) }},
 		&jobs.Job{Name: "customer-backup", Schedule: "5 * * * *", Deadline: 5 * minute, Heavy: true, Message: "Customer backups run",
@@ -286,6 +290,8 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 				if err != nil {
 					return nil, err
 				}
+				told, err := j.Plans.NativeRenewals(ctx, s.Notify, now)
+				native := soft(ctx, "Native Branding renewals failed.", told, err)
 				out, err := j.Engine.RunPaymentReminders(ctx, now)
 				if err != nil {
 					return nil, err
@@ -298,7 +304,7 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 				}
 				kycSent, err := (&hostels.Admin{DB: db, Config: s.Config, Mail: s.Mail, Outbound: site}).KycReminders(ctx, s.Notify, now)
 				kyc := soft(ctx, "KYC reminders failed.", kycSent, err)
-				return append(append(out, leaving...), ordered.Map{{Key: "digest", Value: digest}, {Key: "kycReminders", Value: kyc}, {Key: "renewals", Value: renewals}, {Key: "trials", Value: trials}}...), nil
+				return append(append(out, leaving...), ordered.Map{{Key: "digest", Value: digest}, {Key: "kycReminders", Value: kyc}, {Key: "native", Value: native}, {Key: "renewals", Value: renewals}, {Key: "trials", Value: trials}}...), nil
 			}},
 		&jobs.Job{Name: "purge-expired-otps", Schedule: "45 8 * * *", Deadline: minute, Message: "Expired OTP challenges purged",
 			Run: func(ctx context.Context) (any, error) {
@@ -393,7 +399,7 @@ func alertSuperadmins(ctx context.Context, db *mongo.Database, notify *notificat
 	m := email.JobAlert(site+path, job, problem)
 	for _, member := range staff {
 		if member.Email != "" {
-			mail.Notify(ctx, email.Notification{Action: "platform_job_alert", To: member.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+			mail.Notify(ctx, email.Notification{Ours: true, Action: "platform_job_alert", To: member.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 		}
 		if _, err := notify.CreateInApp(ctx, notifications.Input{ActionURL: path, Body: job + " " + problem, Category: "GENERAL",
 			Data: ordered.Map{{Key: "job", Value: job}}, Kind: "ACTION", Priority: "HIGH", Title: "Scheduled job needs a look", UserID: member.ID.Hex()}); err != nil {

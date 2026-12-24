@@ -4,6 +4,7 @@ import { requireHostelAdminPrincipal } from "@/lib/api-auth";
 import { handleRouteError, successResponse } from "@/lib/api-response";
 import { withEtag } from "@/lib/etag";
 import { getPlanPaymentInstructions } from "@/modules/billing/subscription-claim.service";
+import { assertNativeOwner } from "@/modules/native-brand/native-billing.service";
 
 export const runtime = "nodejs";
 
@@ -45,8 +46,13 @@ export async function GET(request: NextRequest) {
       ));
     }
 
+    // `?invoiceNumber=` is a Native Branding bill, which only the owner may see.
+    const native = request.nextUrl.searchParams.get("invoiceNumber");
+
+    if (native) await assertNativeOwner(hostelId, principal.userId);
+
     return withEtag(request, successResponse(
-      { instructions: await getPlanPaymentInstructions(hostelId) },
+      { instructions: await getPlanPaymentInstructions(hostelId, native) },
       "Payment instructions loaded",
     ));
   } catch (error) {

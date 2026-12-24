@@ -1,9 +1,65 @@
+# Cloudflare's own addresses (https://www.cloudflare.com/ips/).
+(cloudflare) {
+	{args[:]} 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+}
+
 {
 	servers {
 		# The visitor's address from Cloudflare, believed only from Cloudflare's own
-		# addresses (https://www.cloudflare.com/ips/). Everyone else is who they connect as.
-		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		# addresses. Everyone else is who they connect as.
+		import cloudflare trusted_proxies static
 		client_ip_headers CF-Connecting-IP
+	}
+	# A client's own address has no certificate here: Cloudflare stands in front of it with
+	# one, and checks this one of ours on the way to us.
+	fallback_sni {$WEB_HOST:hostelpalika.com}
+}
+
+(to_go) {
+	reverse_proxy {
+		# Every replica of the api service (`--scale api=N`), looked up again
+		# each refresh: no sticky sessions, any instance serves any request.
+		dynamic a api 8080 {
+			refresh 5s
+		}
+		lb_policy round_robin
+		# A replica that is shutting down refuses new connections; the request
+		# goes to another one instead of failing (SIGTERM under load, Phase 10).
+		lb_try_duration 5s
+		fail_duration 10s
+		header_up X-Request-Id {http.request.uuid}
+		# One address, never a list a visitor could have started (RULES.md §4).
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+(to_site) {
+	reverse_proxy {
+		dynamic a web 3000 {
+			refresh 2s
+		}
+		lb_policy round_robin
+		lb_try_duration 5s
+		fail_duration 10s
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+# Build files of this release and the ones before it (deploy.sh keeps them): a tab
+# opened before a roll-out still finds its own after it.
+(static) {
+	@static {
+		path /_next/static/*
+		file {
+			root /srv/web
+		}
+	}
+	handle @static {
+		root * /srv/web
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		encode zstd gzip
+		file_server
 	}
 }
 
@@ -29,22 +85,9 @@
 	# GO_PATHS="/api/*"); cut-over sets it the same way.
 	@go path {$GO_PATHS:/api/v1/health}
 	handle @go {
-		reverse_proxy {
-			# Every replica of the api service (`--scale api=N`), looked up again
-			# each refresh: no sticky sessions, any instance serves any request.
-			dynamic a api 8080 {
-				refresh 5s
-			}
-			lb_policy round_robin
-			# A replica that is shutting down refuses new connections; the request
-			# goes to another one instead of failing (SIGTERM under load, Phase 10).
-			lb_try_duration 5s
-			fail_duration 10s
-			header_up X-Request-Id {http.request.uuid}
-			# One address, never a list a visitor could have started (RULES.md §4).
-			header_up X-Forwarded-For {client_ip}
-		}
+		import to_go
 	}
+
 
 	handle {
 		reverse_proxy {$TS_UPSTREAM} {
@@ -67,40 +110,61 @@
 	@test host {$WEB_TEST_HOST:next.hostelpalika.com}
 	header @test X-Robots-Tag "noindex, nofollow"
 
-	# Build files of this release and the ones before it (deploy.sh keeps them): a tab
-	# opened before a roll-out still finds its own after it.
-	@static {
-		path /_next/static/*
-		file {
-			root /srv/web
-		}
-	}
-	handle @static {
-		root * /srv/web
-		header Cache-Control "public, max-age=31536000, immutable"
-		header X-Content-Type-Options nosniff
-		encode zstd gzip
-		file_server
-	}
+	import static
 
 	# Saved photo paths go to Go; without this each would cost the site a request.
 	@photo path_regexp photo ^/api/v1/files/[^/]+/url$
 	redir @photo https://{$API_HOST}{uri} 307
 
 	handle {
-		reverse_proxy {
-			dynamic a web 3000 {
-				refresh 2s
-			}
-			lb_policy round_robin
-			lb_try_duration 5s
-			fail_duration 10s
-			header_up X-Forwarded-For {client_ip}
-		}
+		import to_site
 	}
+
 }
 
 {$WEB_WWW_HOST:www.hostelpalika.com} {
 	tls {$WEB_TLS:internal}
 	redir https://{$WEB_HOST:hostelpalika.com}{uri} 308
+}
+
+# Clients' own addresses (docs/NATIVE_BRANDING.md §6): every other name, and only through
+# Cloudflare, which lets in the names we added there. Go and the site refuse a name that is
+# not on a client's record.
+https:// {
+	@stranger {
+		import cloudflare not remote_ip
+	}
+
+	# In this order: outside a route Caddy runs abort after every handle, so never.
+	route {
+		abort @stranger
+
+		request_body {
+			max_size 13MB
+		}
+		header X-Robots-Tag "noindex, nofollow"
+
+		# Whose address this is; whatever the visitor sent under this name is replaced.
+		request_header X-Brand-Host {host}
+
+		import static
+
+		# One address for everything, so no client name is ever on the CORS list.
+		handle /api/* {
+			import to_go
+		}
+		handle {
+			import to_site
+		}
+	}
+
+	# Go is away: the site's own copy of the API answers, as it does on our site
+	# (packages/shared/src/constants/api-failover.ts). 503 is Caddy's own too: no API
+	# container that it trusts. What Go itself answers never comes here.
+	handle_errors 502 503 504 {
+		@api path /api/*
+		handle @api {
+			import to_site
+		}
+	}
 }

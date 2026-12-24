@@ -24,6 +24,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/realtime"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
@@ -254,17 +255,6 @@ func (h *Handler) ledgers(ctx context.Context, subs []subscriptionRow) (map[bson
 	if err := cur.All(ctx, &pays); err != nil {
 		return nil, err
 	}
-	settled := map[bson.ObjectID]int64{}
-	for _, p := range pays {
-		l := get(p.ID.SubscriptionID)
-		if p.ID.Method == "CASH" {
-			l.cash += p.Total
-		} else {
-			l.online += p.Total
-		}
-		l.total += p.Total
-		settled[p.ID.InvoiceID] += p.Total
-	}
 	invs, err := findAll[struct {
 		ID             bson.ObjectID `bson:"_id"`
 		Amount         int64         `bson:"amount"`
@@ -275,7 +265,29 @@ func (h *Handler) ledgers(ctx context.Context, subs []subscriptionRow) (map[bson
 	if err != nil {
 		return nil, err
 	}
+	// Native Branding is not part of a filing: neither its money nor its debt.
+	native := map[bson.ObjectID]bool{}
 	for _, inv := range invs {
+		native[inv.ID] = inv.Kind != nil && plans.IsNativeBill(*inv.Kind)
+	}
+	settled := map[bson.ObjectID]int64{}
+	for _, p := range pays {
+		if native[p.ID.InvoiceID] {
+			continue
+		}
+		l := get(p.ID.SubscriptionID)
+		if p.ID.Method == "CASH" {
+			l.cash += p.Total
+		} else {
+			l.online += p.Total
+		}
+		l.total += p.Total
+		settled[p.ID.InvoiceID] += p.Total
+	}
+	for _, inv := range invs {
+		if native[inv.ID] {
+			continue
+		}
 		l := get(inv.SubscriptionID)
 		s := settled[inv.ID]
 		if inv.Kind != nil && *inv.Kind == "SETUP_FEE" {

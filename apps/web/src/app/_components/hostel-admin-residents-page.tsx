@@ -50,6 +50,7 @@ import { floorName } from "@/app/_components/hostel-admin-floors-panel";
 import { ResidentRoomDialog } from "@/app/_components/resident-room-dialog";
 import { suggestEmail } from "@hostel/constants/email-typos";
 import { Glyph } from "@/components/glyph";
+import { SiteName } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { ResidentLeavingDay } from "@/app/_components/resident-leaving-day";
@@ -1366,7 +1367,7 @@ export const HostelAdminResidentsPage = memo(function HostelAdminResidentsPage()
               {addStep === "form" && !prefill && !fromForm ? (
                 <Button onClick={() => setAddStep("identify")} size="sm" type="button" variant="outline">
                   <ScanLine className="size-4" />
-                  From HostelPalika ID card
+                  From <SiteName /> ID card
                 </Button>
               ) : null}
               <Button

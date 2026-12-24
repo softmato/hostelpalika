@@ -11,6 +11,7 @@ import {
   type DocumentKind,
 } from "@/app/_components/applicant-uploads";
 import { SignaturePad } from "@/components/signature-pad";
+import { useClientBrand } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -194,6 +195,7 @@ type Check = { email: string | null; phone: string | null };
 export function AdmissionFormPage({ livesHereAtFirst = false, token }: { livesHereAtFirst?: boolean; token: string }) {
   const url = `/api/v1/public/admission-form/${encodeURIComponent(token)}`;
   const page = usePortalResource<PageView>(url, { errorMessage: "This form could not be opened." });
+  const client = useClientBrand();
   const [draft, setDraft] = useState<Draft>({});
   const [livesHere, setLivesHere] = useState(livesHereAtFirst);
   const [check, setCheck] = useState<Check>({ email: null, phone: null });
@@ -490,13 +492,13 @@ export function AdmissionFormPage({ livesHereAtFirst = false, token }: { livesHe
         </Button>
       </section>
 
-      <a
+      {client ? null : <a
         className="mx-auto flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         href={`hostelpalika://join/apply/${token}`}
       >
         <Smartphone className="size-3.5" />
         Have the HostelPalika app? Open this in the app
-      </a>
+      </a>}
     </Shell>
   );
 }

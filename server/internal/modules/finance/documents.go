@@ -1,6 +1,7 @@
 package finance
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/url"
@@ -160,7 +161,7 @@ func RenderReceiptDoc(in ReceiptInput, h *pdf.Letterhead) ([]byte, error) {
 	}
 	stamp(d, word, color, right-66, y-40, 15)
 	if in.CertificationCode != "" && in.VoidedAt == nil {
-		target := email.PlatformSiteURL + "/verify-receipt?code=" + strings.ReplaceAll(url.QueryEscape(in.CertificationCode), "+", "%20")
+		target := cmp.Or(h.Site, email.PlatformSiteURL) + "/verify-receipt?code=" + strings.ReplaceAll(url.QueryEscape(in.CertificationCode), "+", "%20")
 		if png, err := qr.PNG(target, qr.Options{Width: 200, SetMargin: true}); err == nil {
 			_ = d.PNG(png, right-190, y-70, 52, 52)
 		}
@@ -197,7 +198,7 @@ func RenderReceiptDoc(in ReceiptInput, h *pdf.Letterhead) ([]byte, error) {
 		"Issued by " + email.PlatformName + " on behalf of " + h.Name + ".",
 	}
 	if in.CertificationCode != "" {
-		note = append(note, "Verify code "+in.CertificationCode+" at "+strings.TrimPrefix(email.PlatformSiteURL, "https://")+"/verify-receipt.")
+		note = append(note, "Verify code "+in.CertificationCode+" at "+strings.TrimPrefix(cmp.Or(h.Site, email.PlatformSiteURL), "https://")+"/verify-receipt.")
 	}
 	d.DrawFoot(left, right, 22, note, "")
 	d.StampSystem(systemDocumentMarker + "-RECEIPT")

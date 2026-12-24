@@ -1,14 +1,12 @@
 import { usePathname } from "expo-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
-import { isLockOfferDismissed, StepHeading, subscribeToLockOffer } from "@/components/app-lock";
+import { StepHeading, useLockOfferDue } from "@/components/app-lock";
 import { useKycNudgeDue } from "@/components/kyc-nudge";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { ROLE } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
-import { canOfferLock } from "@/lib/app-lock";
 import { type PushPermission, registerPushToken, requestPushPermission } from "@/lib/push-notifications";
 import { toastSuccess } from "@/lib/toast";
 
@@ -35,19 +33,13 @@ export function PushOffer() {
   const pathname = usePathname();
   const account = useAppSelector((state) => state.auth.account);
   const ready = useAppSelector((state) => state.auth.isReady);
-  const activated = useAppSelector((state) => state.auth.isResidentActivated);
-  const lockDismissed = useSyncExternalStore(subscribeToLockOffer, isLockOfferDismissed);
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(false);
 
   const kycFirst = useKycNudgeDue();
 
-  const lockOfferDue =
-    !lockDismissed &&
-    account?.hasLockPin !== true &&
-    (account?.role !== ROLE.RESIDENT || activated !== false) &&
-    canOfferLock(account);
+  const lockOfferDue = useLockOfferDue();
 
   const wanted =
     ready &&

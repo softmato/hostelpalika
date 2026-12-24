@@ -253,7 +253,7 @@ func (h *Handler) applySession(c *gin.Context, issued *authmod.Issued, refresh *
 		*refresh = &issued.RefreshToken
 		return
 	}
-	h.Cookies.ApplySession(c.Writer.Header(), issued.AccessToken, issued.RefreshToken)
+	h.Cookies.ApplySession(c, c.Writer.Header(), issued.AccessToken, issued.RefreshToken)
 }
 
 type target struct {
@@ -590,7 +590,7 @@ func (h *Handler) link(ctx context.Context, r *residents.Record, uid bson.Object
 		Metadata: bson.D{{Key: "clearedMemberships", Value: len(up.ClearedMemberships)}, {Key: "clearedRole", Value: clearedRole}, {Key: "email", Value: addr}, {Key: "upgraded", Value: up.Upgraded}}})
 	if up.Cleared() {
 		content := email_(up, hostel, r.FirstName)
-		h.Mail.Send(ctx, email.Message{Category: content.Category, To: []string{addr}, Subject: content.Subject, HTML: content.HTML})
+		h.Mail.Send(ctx, email.Message{HostelID: r.HostelID.Hex(), Category: content.Category, To: []string{addr}, Subject: content.Subject, HTML: content.HTML})
 	}
 	return ""
 }

@@ -84,6 +84,14 @@ export const platformEndpoints = {
   subscriptionCash: "/api/v1/platform/subscriptions/cash",
   subscriptionCashCheck: (paymentId: string) =>
     `/api/v1/platform/subscriptions/cash/${paymentId}/check`,
+  /** Native Branding clients. Go-only (server/internal/modules/nativebranding). */
+  nativeBrand: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}`,
+  nativeBrandAddress: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/address`,
+  nativeBrandMail: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/mail`,
+  nativeBrandSwitch: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/switch`,
+  nativeBrands: "/api/v1/platform/native-brands",
+  /** Settings → Native Branding. Refused to everybody but the hostel's owner. */
+  ownerNativeBranding: "/api/v1/hostel-admin/native-branding",
   /** Support: a hostel's own portal, opened for an hour. Go-only (server/internal/modules/support). */
   supportSessions: "/api/v1/platform/support-sessions",
   supportSessionEnd: (sessionId: string) =>

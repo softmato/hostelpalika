@@ -37,6 +37,7 @@ func (a *Admin) Register(v1 *gin.RouterGroup) {
 	g.POST("/billing/renew", admin, a.renew)
 	g.POST("/billing/cancel-invoice", admin, a.cancelInvoice)
 	g.POST("/billing/addons", admin, a.addons)
+	g.POST("/native-branding/bill", admin, a.nativeBill)
 	g.GET("/billing/pay-instructions", admin, httpx.ETag(), a.payInstructions)
 	g.GET("/billing/documents/:kind/:number", staff, a.document)
 }
@@ -117,7 +118,12 @@ func (a *Admin) history(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	h, err := a.Service.History(c, id)
+	_, owned, err := a.Service.owns(c, id)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	h, err := a.Service.History(c, id, owned)
 	if err != nil {
 		httpx.Fail(c, err)
 		return

@@ -69,7 +69,7 @@ describe("the preferences form", () => {
 });
 
 describe("sending optional mail", () => {
-  const mail = { action: "test", html: "<p>Hi</p>", subject: "Hi", to: "ram@example.test" };
+  const mail = { action: "test", hostelId: "h", html: "<p>Hi</p>", subject: "Hi", to: "ram@example.test" };
 
   it("skips an address that turned the topic off", async () => {
     mocks.exists.mockResolvedValue({ _id: "x" });

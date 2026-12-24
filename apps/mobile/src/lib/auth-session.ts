@@ -42,7 +42,7 @@ import {
   setSession,
   setSessionEndReason,
 } from "@/store/slices/authSlice";
-import { resolveHome, ROLE } from "@/constants/roles";
+import { resolveHome, ROLE, SIGNED_OUT_HOME } from "@/constants/roles";
 
 /** Wire the HTTP layer to the store once, at module load. */
 bindSessionHandlers({
@@ -58,7 +58,7 @@ bindSessionHandlers({
      * someone with a login form they did not ask for. The reason is still on
      * the store, so the login screen explains itself if they go there.
      */
-    router.replace(reason === "SUSPENDED" ? "/(auth)/login" : "/(browse)");
+    router.replace(reason === "SUSPENDED" ? "/(auth)/login" : SIGNED_OUT_HOME);
   },
 });
 

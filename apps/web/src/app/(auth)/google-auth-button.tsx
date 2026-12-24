@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "@/components/icons";
 
 import { BrandMark } from "@/components/brand-mark";
+import { useClientBrand } from "@/components/site-config-provider";
 import { Role } from "@/lib/roles";
+import { PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
+import { leaveForGoogleFromClient } from "@hostel/shared/brand/move";
 
 type GoogleAuthUser = {
   role: Role;
@@ -71,9 +74,10 @@ export function GoogleAuthButton({
   const buttonRef = useRef<HTMLDivElement | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const client = Boolean(useClientBrand());
 
   useEffect(() => {
-    if (!clientId || !buttonRef.current) {
+    if (!clientId || client || !buttonRef.current) {
       return;
     }
 
@@ -174,7 +178,7 @@ export function GoogleAuthButton({
       script.removeEventListener("load", renderGoogleButton);
       script.removeEventListener("error", handleScriptError);
     };
-  }, [clientId, onError, onSuccess]);
+  }, [client, clientId, onError, onSuccess]);
 
   return (
     <>
@@ -184,14 +188,16 @@ export function GoogleAuthButton({
         className="w-full overflow-hidden rounded-lg google-auth-button-container"
       />
 
-      {!clientId ? (
-        /* No clientId configured — show a styled fallback */
+      {!clientId || client ? (
+        /* No clientId configured, or a client's own address, which Google's script does not know: a button of ours */
         <button
           className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-[#d2cecb] bg-white text-[14px] font-medium text-[#0F172A] shadow-sm transition hover:bg-slate-50 hover:border-slate-300"
           onClick={() =>
-            onError(
-              "Google sign-in is not configured. Add NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID to enable it.",
-            )
+            clientId
+              ? void leaveForGoogleFromClient(clientId, PLATFORM_SITE_URL, { next: new URLSearchParams(location.search).get("next") })
+              : onError(
+                  "Google sign-in is not configured. Add NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID to enable it.",
+                )
           }
           type="button"
         >
@@ -257,10 +263,10 @@ export function GoogleAuthButton({
         <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#F8FAFC]/98 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="flex flex-col items-center max-w-sm px-6 text-center">
             {/* Animated Logo / Icon Wrapper */}
-            <div className="relative mb-8 flex items-center justify-center size-20 rounded-2xl bg-[#0A8A4B]/10 text-[#0A8A4B] shadow-inner">
+            <div className="relative mb-8 flex items-center justify-center size-20 rounded-2xl bg-[color:var(--t,#0A8A4B)]/10 text-[color:var(--t,#0A8A4B)] shadow-inner">
               <BrandMark className="h-8 animate-pulse" />
               {/* Spinning Ring */}
-              <div className="absolute -inset-2.5 rounded-3xl border-2 border-[#0A8A4B]/20 border-t-[#0A8A4B] animate-spin" />
+              <div className="absolute -inset-2.5 rounded-3xl border-2 border-[color:var(--t,#0A8A4B)]/20 border-t-[color:var(--t,#0A8A4B)] animate-spin" />
             </div>
 
             {/* Content */}
@@ -272,7 +278,7 @@ export function GoogleAuthButton({
             </p>
 
             {/* Security Badge */}
-            <div className="mt-8 flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-100 bg-[#EAF6F3] text-[#0A8A4B] text-[12px] font-semibold">
+            <div className="mt-8 flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-100 bg-[#EAF6F3] text-[color:var(--t,#0A8A4B)] text-[12px] font-semibold">
               <ShieldCheck className="size-4 animate-bounce" />
               <span>Establishing secure session...</span>
             </div>

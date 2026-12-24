@@ -192,7 +192,7 @@ func (a *Admin) setPayout(c *gin.Context, hostelID bson.ObjectID, in *Payout, ac
 		}
 		for _, ct := range contacts {
 			m := email.PayoutAccountChanged(facts, email.EmailDateTime(now), hostel.Name, ct.Name, settings)
-			a.Mail.Notify(c, email.Notification{Action: "payout_account_changed", To: ct.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+			a.Mail.Notify(c, email.Notification{HostelID: hostelID.Hex(), Ours: true, Action: "payout_account_changed", To: ct.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 		}
 	} else {
 		slog.WarnContext(c, "payout_account_contacts_failed", "hostelId", hostelID.Hex())

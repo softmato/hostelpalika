@@ -3,6 +3,7 @@ import "server-only";
 import { connectToDatabase } from "@/lib/db";
 import type { PlanAddonRow } from "@/lib/billing/billing.types";
 import { billingHostelId } from "@/modules/billing/billing-hostel";
+import { BRANDING_SERVICE } from "@/modules/billing/plan-limits";
 import { servicePeriod } from "@/modules/billing/softmato/invoice";
 import {
   allocateNumber,
@@ -16,6 +17,7 @@ import {
   voidInvoice,
   type SubscriptionRecord,
 } from "@/modules/billing/subscription.service";
+import { nativeBrandOfHostel, nativeBrandShowsTo } from "@/modules/native-brand/native-brand.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { HostelModel } from "@hostel/db/models/Hostel";
@@ -52,21 +54,25 @@ function addonBill(subscription: SubscriptionRecord, now: Date) {
   };
 }
 
+/** Native Branding, while it shows, includes Inside Custom Branding: nobody buys that beside it. */
+const hasNativeBranding = async (main: Parameters<typeof nativeBrandOfHostel>[0], now = new Date()) =>
+  nativeBrandShowsTo(await nativeBrandOfHostel(main), null, now);
+
 /** Every service sold as an add-on, and where this hostel stands with it. */
 export async function getPlanAddons(hostelId: string, now = new Date()): Promise<PlanAddonRow[]> {
   await connectToDatabase();
 
   const catalog = await getSiteConfigSection("plans");
-  const subscription = await HostelSubscriptionModel.findOne({
-    hostelId: await billingHostelId(hostelId),
-  }).lean<SubscriptionRecord | null>();
+  const main = await billingHostelId(hostelId);
+  const subscription = await HostelSubscriptionModel.findOne({ hostelId: main }).lean<SubscriptionRecord | null>();
+  const native = await hasNativeBranding(main, now);
   const open = subscription ? await findOpenInvoice(subscription._id) : null;
   const planId = open?.planId ?? subscription?.planId ?? catalog.plans[0]?.id ?? "";
   const bill = subscription ? addonBill(subscription, now) : null;
 
   return catalog.services
     .filter((service) => (service.addonYearly ?? 0) > 0)
-    .map((service) => {
+    .flatMap((service) => {
       const yearly = service.addonYearly ?? 0;
       const held = subscription?.addons?.find((row) => row.slug === service.slug);
       const billed = open?.addons?.find((row) => row.slug === service.slug);
@@ -92,6 +98,8 @@ export async function getPlanAddons(hostelId: string, now = new Date()): Promise
       if (billed) return { ...row, amount: billed.amount, state: "due" as const };
       // Chosen but on no bill: the next plan bill carries it.
       if (held?.on) return { ...row, state: "next" as const };
+      // Native Branding includes it.
+      if (native && service.slug === BRANDING_SERVICE) return [];
 
       const [line] = bill
         ? addonLines({ ...catalog, services: [service] }, bill.planId, [{ on: true, slug: service.slug }], {
@@ -128,6 +136,15 @@ export async function setPlanAddons(
   const subscription = await getOrCreateSubscription(hostelId);
   const catalog = await getSiteConfigSection("plans");
   const held = subscription.addons ?? [];
+
+  if (
+    wanted.includes(BRANDING_SERVICE) &&
+    !held.some((row) => row.on && row.slug === BRANDING_SERVICE) &&
+    (await hasNativeBranding(subscription.hostelId))
+  ) {
+    wanted = wanted.filter((slug) => slug !== BRANDING_SERVICE);
+  }
+
   const sold = catalog.services.filter((service) => (service.addonYearly ?? 0) > 0);
   const addons: HeldAddon[] = [
     ...held.map((row) => ({ ...row, on: wanted.includes(row.slug) })),

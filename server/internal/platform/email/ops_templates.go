@@ -1,6 +1,7 @@
 package email
 
 import (
+	"strconv"
 	"strings"
 	"unicode/utf16"
 )
@@ -65,6 +66,31 @@ func ComplaintResolved(complaintsURL, hostelName, response, title string) Conten
 	parts = append(parts, Paragraph("Is it really fixed? Tap below to say yes. If not, open it again and tell them."), CTAButton(complaintsURL, "Yes, it is fixed"))
 	return Content{Category: Support, Subject: "Your complaint is fixed: " + title + " — " + hostelName,
 		HTML: EmailLayout(Layout{Heading: "Your complaint is fixed", BodyHTML: strings.Join(parts, "\n")})}
+}
+
+// DNSRecord is one a client's people add where their domain is managed.
+type DNSRecord struct {
+	Type, Name, Value string
+	Priority          int
+}
+
+// NativeMailBroken tells superadmin and the owner that a client's mail domain lost its
+// records. Go only: the check is Go's.
+func NativeMailBroken(url, domain, hostelName string, missing []DNSRecord) Content {
+	parts := []string{Paragraph("Mail for <strong>" + EscapeHTML(hostelName) + "</strong> can no longer leave from <strong>" + EscapeHTML(domain) + "</strong>, because its DNS records are missing."),
+		Paragraph("Login codes and password resets still go, from HostelPalika. Other mail waits up to 7 days and goes by itself when the records are back.")}
+	if len(missing) > 0 {
+		parts = append(parts, Paragraph("Add these again where the domain is managed:"))
+	}
+	for _, r := range missing {
+		rows := []DetailRow{{Label: "Type", Value: r.Type}, {Label: "Name", Value: r.Name}, {Label: "Value", Value: r.Value}}
+		if r.Priority > 0 {
+			rows = append(rows, DetailRow{Label: "Priority", Value: strconv.Itoa(r.Priority)})
+		}
+		parts = append(parts, DetailsTable(rows))
+	}
+	return Content{Category: Alert, Subject: hostelName + ": mail from " + domain + " stopped", HTML: EmailLayout(Layout{
+		Heading: "Your mail domain stopped working", Urgent: true, BodyHTML: strings.Join(append(parts, CTAButton(url, "Open HostelPalika")), "\n")})}
 }
 
 // JobAlert tells a superadmin a scheduled job failed, timed out or was missed.

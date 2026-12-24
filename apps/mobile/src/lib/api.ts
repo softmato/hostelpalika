@@ -19,6 +19,7 @@ import { invalidateAllQueries } from "@/lib/query-cache";
  * has the reasoning and the failure mode that follows from getting it wrong.
  */
 
+import { clientOrigin } from "@hostel/brand/our-hosts";
 import { ApiBreaker } from "@hostel/constants/api-failover";
 import {
   create,
@@ -29,6 +30,7 @@ import {
 } from "axios";
 
 import { getRequestHostelId, loadActiveHostel } from "@/lib/active-hostel";
+import { MOVED_TO } from "@/lib/client-brand";
 import { SITE_URL } from "@/lib/site-url";
 import { AUTH_CLIENT_HEADER, MOBILE_AUTH_CLIENT } from "@/lib/api-contract";
 import {
@@ -75,7 +77,9 @@ function trimTrailingSlash(value?: string | null) {
  * this function made from the Metro host.
  */
 export function resolveApiBaseUrl() {
-  return trimTrailingSlash(process.env.EXPO_PUBLIC_API_URL) || PRODUCTION_API_URL;
+  // The web build on a client's own address: Caddy hands its `/api/*` to Go. So does a phone
+  // app's whose client has another address now than the one it was built with.
+  return clientOrigin() ?? (MOVED_TO ? `https://${MOVED_TO}` : null) ?? (trimTrailingSlash(process.env.EXPO_PUBLIC_API_URL) || PRODUCTION_API_URL);
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();
@@ -87,7 +91,7 @@ export const API_BASE_URL = resolveApiBaseUrl();
  * native modules) stay on Go. ponytail: those have no failover; route them
  * through `apiBreaker.origin()` if a Go outage ever lasts long enough to matter.
  */
-export const apiBreaker = new ApiBreaker(API_BASE_URL, SITE_URL);
+export const apiBreaker = new ApiBreaker(API_BASE_URL, clientOrigin() ?? SITE_URL);
 
 /**
  * POSTs that work through a whole hostel. The server gives them minutes
@@ -127,7 +131,7 @@ function createClient(): AxiosInstance {
       const status = error.response?.status;
       const unreachable = !error.response || status === 502 || status === 504;
 
-      if (!config || isCancel(error) || !unreachable || !config.baseURL?.startsWith(API_BASE_URL) || API_BASE_URL === SITE_URL) {
+      if (!config || isCancel(error) || !unreachable || !config.baseURL?.startsWith(API_BASE_URL) || apiBreaker.primary === apiBreaker.standby) {
         return Promise.reject(error);
       }
 

@@ -12,7 +12,8 @@ func TestDemoHostelsCopy(t *testing.T) {
 	if err != nil {
 		t.Skip("TS tree not present")
 	}
-	if !bytes.Equal(ts, demoJSON) {
+	// Git writes the TS file with Windows line endings on a Windows checkout.
+	if !bytes.Equal(bytes.ReplaceAll(ts, []byte("\r\n"), []byte("\n")), demoJSON) {
 		t.Fatal("demo-hostels.json differs from apps/web/src/modules/hostels/demo-hostels.json: copy it again")
 	}
 }

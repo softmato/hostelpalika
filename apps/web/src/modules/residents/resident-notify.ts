@@ -16,10 +16,8 @@ import { HostelModel } from "@hostel/db/models/Hostel";
 import { ResidentModel } from "@hostel/db/models/Resident";
 import { UserModel } from "@hostel/db/models/User";
 import { sendEmail, sendEmailBatch } from "@hostel/shared/email/sender";
-import type { EmailAttachment } from "@hostel/shared/email/sender";
+import type { EmailAttachment, EmailFrom } from "@hostel/shared/email/sender";
 import type { EmailCategory } from "@hostel/shared/email/identity";
-import { brandEmail } from "@hostel/shared/email/templates/layout";
-import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
 
 export type Contact = {
   email: string;
@@ -292,6 +290,15 @@ export async function resolveActiveResidentRecipients(
   );
 }
 
+/** `EmailFrom`, with a hostel's id as the database has it. */
+type NotificationFrom =
+  | { hostelId: string | Types.ObjectId; ours?: false }
+  | { hostelId?: string | Types.ObjectId | null; ours: true };
+
+function from({ hostelId, ours }: NotificationFrom): EmailFrom {
+  return ours ? { hostelId: hostelId?.toString(), ours } : { hostelId: hostelId.toString() };
+}
+
 /**
  * Fire-and-forget transactional send. Notifications must never fail the action
  * that triggered them (RULES.md), so delivery problems are logged and swallowed.
@@ -310,13 +317,12 @@ export async function sendNotificationEmail(input: {
   attachments?: EmailAttachment[];
   /** The template's mailbox (`email.category`); without it the mail leaves from the default one. */
   category?: EmailCategory;
-  /** The hostel the mail is sent for: its custom branding, if any, heads the mail (`brandEmail`). */
-  hostelId?: string | Types.ObjectId;
   html: string;
   subject: string;
   to: string;
   topic?: EmailTopic;
-}) {
+  urgent?: boolean;
+} & NotificationFrom) {
   try {
     if (input.topic && (await emailTopicMuted(input.to, input.topic))) {
       return false;
@@ -325,7 +331,9 @@ export async function sendNotificationEmail(input: {
     const delivery = await sendEmail({
       ...(input.attachments?.length ? { attachments: input.attachments } : {}),
       ...(input.category ? { category: input.category } : {}),
-      html: input.hostelId ? brandEmail(input.html, await brandingForHostel(input.hostelId).catch(() => null)) : input.html,
+      ...from(input),
+      ...(input.urgent ? { urgent: true } : {}),
+      html: input.html,
       subject: input.subject,
       to: input.to,
       ...(input.topic ? { unsubscribe: emailPreferenceLinks(input.to, input.topic) } : {}),
@@ -367,12 +375,11 @@ export async function sendNotificationEmailBatch(
   inputs: Array<{
     action: string;
     category?: EmailCategory;
-    hostelId?: string | Types.ObjectId;
     html: string;
     subject: string;
     to: string;
     topic?: EmailTopic;
-  }>,
+  } & NotificationFrom>,
 ): Promise<boolean[]> {
   try {
     const muted = await Promise.all(
@@ -381,15 +388,11 @@ export async function sendNotificationEmailBatch(
       ),
     );
     const outgoing = inputs.filter((_, index) => !muted[index]);
-    const brands = new Map<string, Awaited<ReturnType<typeof brandingForHostel>>>();
-    for (const input of outgoing) {
-      const id = input.hostelId?.toString();
-      if (id && !brands.has(id)) brands.set(id, await brandingForHostel(id).catch(() => null));
-    }
     const deliveries = await sendEmailBatch(
       outgoing.map((input) => ({
         ...(input.category ? { category: input.category } : {}),
-        html: brandEmail(input.html, brands.get(input.hostelId?.toString() ?? "") ?? null),
+        ...from(input),
+        html: input.html,
         subject: input.subject,
         to: input.to,
         ...(input.topic ? { unsubscribe: emailPreferenceLinks(input.to, input.topic) } : {}),

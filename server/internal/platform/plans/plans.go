@@ -100,6 +100,34 @@ type Free struct {
 	} `json:"portalAccess"`
 }
 
+// NativePrice is Native Branding's price in whole rupees: the list price in the catalogue,
+// or what one client agreed on its nativebrands row.
+type NativePrice struct {
+	Annual     int64 `bson:"annual" json:"annual"`
+	HalfYearly int64 `bson:"halfYearly" json:"halfYearly"`
+	Monthly    int64 `bson:"monthly" json:"monthly"`
+	Setup      int64 `bson:"setup" json:"setup"`
+}
+
+// For is the price of one period.
+func (p NativePrice) For(c Cycle) int64 {
+	return map[Cycle]int64{Monthly: p.Monthly, HalfYearly: p.HalfYearly, Annual: p.Annual}[c]
+}
+
+// Kinds of a hostel's bill that are not about its plan: one left unpaid never blocks,
+// renews or lapses the plan. TS's are in packages/shared/src/plans/native-brand.ts.
+const (
+	KindSetupFee    = "SETUP_FEE"
+	KindNativeSetup = "NATIVE_SETUP"
+	KindNative      = "NATIVE"
+)
+
+// NotPlanKinds is NOT_PLAN_BILL_KINDS.
+var NotPlanKinds = []string{KindSetupFee, KindNativeSetup, KindNative}
+
+// IsNativeBill is isNativeBill.
+func IsNativeBill(kind string) bool { return kind == KindNativeSetup || kind == KindNative }
+
 // Catalog is the parts of the `plans` section the arithmetic reads (`page` is not one).
 type Catalog struct {
 	CycleLabels struct {
@@ -107,11 +135,12 @@ type Catalog struct {
 		HalfYearly string `json:"halfYearly"`
 		Monthly    string `json:"monthly"`
 	} `json:"cycleLabels"`
-	Event    Event     `json:"event"`
-	Free     Free      `json:"free"`
-	Modules  []Module  `json:"modules"`
-	Plans    []Plan    `json:"plans"`
-	Services []Service `json:"services"`
+	Event    Event       `json:"event"`
+	Free     Free        `json:"free"`
+	Modules  []Module    `json:"modules"`
+	Native   NativePrice `json:"native"`
+	Plans    []Plan      `json:"plans"`
+	Services []Service   `json:"services"`
 }
 
 // Cycle is "monthly" | "halfYearly" | "annual".

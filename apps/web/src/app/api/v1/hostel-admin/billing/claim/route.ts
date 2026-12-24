@@ -7,6 +7,7 @@ import {
   successResponse,
 } from "@/lib/api-response";
 import { submitPlanPaymentClaim } from "@/modules/billing/subscription-claim.service";
+import { assertNativeOwner } from "@/modules/native-brand/native-billing.service";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,11 @@ export async function POST(request: NextRequest) {
       return errorResponse("No hostel in scope", "HOSTEL_SCOPE_REQUIRED", 403);
     }
 
+    // `?invoiceNumber=` is a Native Branding bill, which only the owner may pay.
+    const native = request.nextUrl.searchParams.get("invoiceNumber");
+
+    if (native) await assertNativeOwner(hostelId, principal.userId);
+
     const body = (await request.json()) as {
       note?: string;
       proofAssetId?: string;
@@ -62,6 +68,7 @@ export async function POST(request: NextRequest) {
         ...(body.reference ? { reference: body.reference } : {}),
       },
       principal.userId,
+      native,
     );
 
     return successResponse({ claim }, "Payment proof submitted");

@@ -216,7 +216,7 @@ func (s *Service) LinkAccount(ctx context.Context, r *Resident, p *authz.Princip
 	if sendWelcome {
 		c := email.ResidentLinked(s.AppURL("/resident/dashboard"), hostel, r.FirstName)
 		// sendEmail only throws on a transport fault, which Send logs: the TS flag reads true after any attempt.
-		s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{acct.Email}, Subject: c.Subject, HTML: c.HTML})
+		s.Mail.Send(ctx, email.Message{HostelID: r.HostelID.Hex(), Category: c.Category, To: []string{acct.Email}, Subject: c.Subject, HTML: c.HTML})
 		link.Emailed = true
 	}
 	if up.Cleared() {
@@ -225,7 +225,7 @@ func (s *Service) LinkAccount(ctx context.Context, r *Resident, p *authz.Princip
 			rows[i] = email.ClearedMembership{HostelName: m.HostelName, Role: m.Role}
 		}
 		c := email.ResidentAccessCleared(rows, up.ClearedRole, hostel, up.ActivatedInvite, r.FirstName)
-		s.Mail.Send(ctx, email.Message{Category: c.Category, To: []string{acct.Email}, Subject: c.Subject, HTML: c.HTML})
+		s.Mail.Send(ctx, email.Message{HostelID: r.HostelID.Hex(), Category: c.Category, To: []string{acct.Email}, Subject: c.Subject, HTML: c.HTML})
 	}
 	link.Cleared = &up
 	return link

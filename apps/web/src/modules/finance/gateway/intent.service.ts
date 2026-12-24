@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { siteUrl } from "@/lib/site";
+import { originHere } from "@/modules/native-brand/links";
 import { auditFinanceAction } from "@/modules/finance/audit-finance";
 import { FinanceServiceError } from "@/modules/finance/finance.errors";
 import { notifyClaimReviewed, notifyOnlinePayment } from "@/modules/finance/finance-notify";
@@ -233,6 +234,8 @@ export async function createPaymentIntent(
   }
 
   const base = siteUrl();
+  // Back to the page they paid from; the provider reports to our own address.
+  const back = await originHere(base);
   const { referenceCode } = invoice;
   const ask = (attempt: number) => {
     const reference = `${referenceCode}-${attempt}`;
@@ -242,11 +245,11 @@ export async function createPaymentIntent(
       attempt,
       callbackUrl: `${base}/api/v1/webhooks/${provider.toLowerCase()}`,
       credentials,
-      failureUrl: `${base}/resident/payments/checkout/${reference}?outcome=failed`,
+      failureUrl: `${back}/resident/payments/checkout/${reference}?outcome=failed`,
       invoiceId: invoice._id.toString(),
       reference,
       referenceCode,
-      returnUrl: `${base}/resident/payments/checkout/${reference}`,
+      returnUrl: `${back}/resident/payments/checkout/${reference}`,
     });
   };
 

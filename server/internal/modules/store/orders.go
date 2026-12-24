@@ -1157,11 +1157,11 @@ func (h *Handler) notifyPlaced(ctx context.Context, o orderRow) {
 	if r.buyerEmail != "" {
 		created := httpx.ISO(*o.CreatedAt)
 		m := email.StoreOrderPlacedBuyer(facts, created, h.SiteURL+"/store/order/"+o.ID.Hex())
-		h.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{r.buyerEmail}, Subject: m.Subject, HTML: m.HTML})
+		h.Mail.Send(ctx, email.Message{HostelID: o.HostelID.Hex(), Ours: true, Category: m.Category, To: []string{r.buyerEmail}, Subject: m.Subject, HTML: m.HTML})
 	}
 	if len(r.platformEmails) > 0 {
 		m := email.StoreOrderReceivedPlatform(facts, r.buyerName, h.SiteURL+"/platform/store/orders")
-		h.Mail.Send(ctx, email.Message{Category: m.Category, To: r.platformEmails, Subject: m.Subject, HTML: m.HTML})
+		h.Mail.Send(ctx, email.Message{Ours: true, Category: m.Category, To: r.platformEmails, Subject: m.Subject, HTML: m.HTML})
 	}
 }
 
@@ -1177,5 +1177,5 @@ func (h *Handler) mailStatus(ctx context.Context, o orderRow) {
 		return
 	}
 	m := email.StoreOrderStatusBuyer(o.Status, o.OrderNumber, h.SiteURL+"/store/order/"+o.ID.Hex(), o.promise(), or(o.Delivery.Note, ""), or(o.CancelledReason, ""), o.Total, h.emailItems(ctx, o))
-	h.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{r.buyerEmail}, Subject: m.Subject, HTML: m.HTML})
+	h.Mail.Send(ctx, email.Message{HostelID: o.HostelID.Hex(), Ours: true, Category: m.Category, To: []string{r.buyerEmail}, Subject: m.Subject, HTML: m.HTML})
 }

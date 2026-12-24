@@ -38,6 +38,7 @@ const WEB_STAND_INS = {
   "@/components/ui/pressable-scale": "pressable-scale.tsx",
   "@/lib/documents": "documents.ts",
   "@/lib/google-auth": "google-auth.ts",
+  "@/lib/open-portal": "open-portal.ts",
   "@/lib/push-notifications": "push-notifications.ts",
   "@/lib/questioncall": "questioncall.ts",
   "@/lib/unload-guard": "unload-guard.ts",

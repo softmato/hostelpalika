@@ -11,7 +11,7 @@ import { phoneVariants } from "@/lib/phone-key";
 import { rateLimitSubject } from "@/lib/rate-limit";
 import { REALTIME_TOPIC } from "@/lib/realtime/channels";
 import { publishResourceChange } from "@/lib/realtime/server";
-import { outboundUrl } from "@/lib/site";
+import { hostelSite } from "@/modules/native-brand/links";
 import { brandingForHostel } from "@/modules/hostels/hostel-branding.service";
 import { createInAppNotification, settleActionNotifications } from "@/modules/notifications/notification.service";
 import { ADMISSION_FORM_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
@@ -153,8 +153,8 @@ function toView(form: FormDoc): AdmissionFormView {
 
 type LinkDoc = { enabled: boolean; guardianDocRequired?: boolean; token: string };
 
-export function admissionFormUrl(token: string) {
-  return `${outboundUrl()}/join/apply/${token}`;
+export async function admissionFormUrl(hostelId: Types.ObjectId, token: string) {
+  return `${await hostelSite(hostelId)}/join/apply/${token}`;
 }
 
 async function renderQr(text: string) {
@@ -224,7 +224,7 @@ export async function getAdmissionFormLink(hostelId: Types.ObjectId, principal: 
   await connectToDatabase();
 
   const link = await ensureFormLink(hostelId, principal.userId);
-  const url = admissionFormUrl(link.token);
+  const url = await admissionFormUrl(hostelId, link.token);
   const [hostel, qrDataUrl, branding] = await Promise.all([
     HostelModel.findById(hostelId)
       .select("name location.address location.area location.city contact.phone")

@@ -15,6 +15,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/push"
 )
 
@@ -228,6 +229,7 @@ type planReminder struct {
 // hostel and, on the email days, an email to the owner.
 func (s *Service) PlanDueReminders(ctx context.Context, p *push.Sender, earlyDays []int, sendEmail bool, now time.Time) (devices, emails, recipients int, err error) {
 	cur, err := s.DB.Collection("subscriptioninvoices").Find(ctx, bson.D{{Key: "dueAt", Value: bson.D{{Key: "$lte", Value: Horizon(now, earlyDays)}, {Key: "$ne", Value: nil}}},
+		{Key: "kind", Value: bson.D{{Key: "$ne", Value: plans.KindNative}}}, // NativeRenewals tells its owner on its own days
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}}, options.Find().SetSort(bson.D{{Key: "dueAt", Value: 1}}))
 	if err != nil {
 		return 0, 0, 0, err
@@ -349,7 +351,7 @@ func (s *Service) planDueEmail(ctx context.Context, r planReminder, now time.Tim
 	if days >= 0 {
 		m = email.PlanDueSoon(in, days, r.hostel.Status == "PUBLISHED")
 	}
-	res := s.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{r.to}, Subject: m.Subject, HTML: m.HTML, Attachments: files})
+	res := s.Mail.Send(ctx, email.Message{HostelID: r.hostel.ID.Hex(), Ours: true, Category: m.Category, To: []string{r.to}, Subject: m.Subject, HTML: m.HTML, Attachments: files})
 	if !res.Sent {
 		slog.WarnContext(ctx, "plan_due_email_failed", "invoiceNumber", r.invoice.InvoiceNumber, "reason", res.Reason)
 	}

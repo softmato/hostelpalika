@@ -4,6 +4,7 @@ import { errorResponse, handleRouteError, successResponse } from "@/lib/api-resp
 import { validateCronRequest } from "@/lib/cron-auth";
 import { raiseDueRenewals } from "@/modules/billing/plan-renewal-sweep.service";
 import { sendTrialEndingReminders } from "@/modules/billing/trial-reminders.service";
+import { runNativeRenewals } from "@/modules/native-brand/native-billing.service";
 import { runPaymentReminders } from "@/modules/finance/dunning.service";
 import { sendAdminPaymentDigest } from "@/modules/finance/finance-notify";
 import { sendLeavingReminders } from "@/modules/move-checklist/leaving-notice.service";
@@ -45,6 +46,8 @@ export async function POST(request: NextRequest) {
 
     const renewals = await raiseDueRenewals();
     const trials = await sendTrialEndingReminders();
+    // Native Branding: the next bill, and its notices to the owner (Go: `billing.NativeRenewals`).
+    const native = await runNativeRenewals().catch(() => ({ error: "Native Branding renewals failed." }));
     const reminders = await runPaymentReminders();
     const digest = await sendAdminPaymentDigest();
     // Move-out notices (E5): the day before, on the day, and after it until done.
@@ -52,7 +55,7 @@ export async function POST(request: NextRequest) {
     // Daily "Complete your KYC" naming the steps left (Go: hostels.KycReminders).
     const kycReminders = await sendKycReminders().catch(() => ({ error: "KYC reminders failed." }));
 
-    return successResponse({ ...reminders, ...leaving, digest, kycReminders, renewals, trials }, "Payment reminders processed");
+    return successResponse({ ...reminders, ...leaving, digest, kycReminders, native, renewals, trials }, "Payment reminders processed");
   } catch (error) {
     return handleRouteError(error);
   }

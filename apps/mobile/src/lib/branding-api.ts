@@ -1,6 +1,12 @@
+import { PLATFORM_SITE_URL } from "@hostel/brand/brand";
+import type { BrandAnswer } from "@hostel/brand/client-brand";
+import * as Application from "expo-application";
+import { reloadAsync } from "expo-updates";
+
 import { useResource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
+import { BUILT_FOR, keepBrandAnswer, MOVED_TO } from "@/lib/client-brand";
 import { invalidateQuery } from "@/lib/query-cache";
 
 /**
@@ -38,4 +44,37 @@ export function useShownBranding(enabled = true) {
   // One loader identity per `enabled`: a new function each render reads to
   // `useResource` as a new query, and its spinner never settles.
   return useResource<ShownBranding>(enabled ? loadShownBranding : loadNoBranding, { cacheKey: enabled ? SHOWN_KEY : undefined });
+}
+
+/** The brand of this app from our own address: theirs may be gone when their time is over. Not `api`, which would send their session along. */
+async function askOurs(): Promise<BrandAnswer | null> {
+  const response = await fetch(`${PLATFORM_SITE_URL}/api/v1/public/brand?app=${Application.applicationId}`);
+  if (!response.ok) return null;
+  const answer = ((await response.json()) as { data: BrandAnswer }).data;
+
+  // Off, and the address this app lives on does not answer: there is nothing left for it to do here.
+  return answer.state === "OFF" ? { ...answer, state: "ENDED" } : answer;
+}
+
+/** A client's phone app asks whose name to wear at its next open (`lib/client-brand.ts`). No answer: as it was. */
+export async function refreshClientBrand() {
+  if (!BUILT_FOR) return;
+
+  const here = MOVED_TO ?? BUILT_FOR;
+  let gone = false;
+  const answer = await api
+    .get<ApiEnvelope<BrandAnswer>>("/public/brand", { params: { host: here } })
+    .then(unwrap)
+    .catch(() => {
+      gone = true;
+      return askOurs();
+    })
+    .catch(() => null);
+  if (!answer) return;
+
+  // The server names only an address that works. Until the new one does, this one stays.
+  const host = answer.brand?.host ?? here;
+  keepBrandAnswer({ ...answer, brand: answer.brand && { ...answer.brand, host } });
+  // Nothing in the app works at an address that is gone: start again at the new one.
+  if (gone && host !== here) await reloadAsync().catch(() => undefined);
 }

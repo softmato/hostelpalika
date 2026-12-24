@@ -14,6 +14,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
@@ -120,6 +121,12 @@ type AddonRow struct {
 	State   string  `json:"state"` // included | active | due | next | off
 }
 
+// hasNativeBranding: while it shows, it includes Inside Custom Branding, and nobody buys that beside it.
+func (s *Service) hasNativeBranding(ctx context.Context, main bson.ObjectID, now time.Time) (bool, error) {
+	row, err := nativebrand.For(s.DB).ByHostel(ctx, main)
+	return row.Status(now).State.Shows(), err
+}
+
 // Addons is getPlanAddons.
 func (s *Service) Addons(ctx context.Context, hostelID bson.ObjectID) ([]AddonRow, error) {
 	now := nowMS()
@@ -158,6 +165,10 @@ func (s *Service) Addons(ctx context.Context, hostelID bson.ObjectID) ([]AddonRo
 	if open != nil {
 		planID, billed = open.PlanID, open.Addons
 	}
+	native, err := s.hasNativeBranding(ctx, id, now)
+	if err != nil {
+		return nil, err
+	}
 	for _, service := range catalog.Services {
 		if service.AddonYearly <= 0 {
 			continue
@@ -181,6 +192,8 @@ func (s *Service) Addons(ctx context.Context, hostelID bson.ObjectID) ([]AddonRo
 			row.State, row.Amount = "due", &line.Amount
 		case held != nil && held.On:
 			row.State = "next" // chosen but on no bill: the next plan bill carries it
+		case native && service.Slug == BrandingService:
+			continue
 		default:
 			row.State, row.On = "off", false
 			if term != nil {
@@ -207,6 +220,15 @@ func (s *Service) SetAddons(ctx context.Context, hostelID bson.ObjectID, wanted 
 	catalog, err := s.catalog(ctx)
 	if err != nil {
 		return err
+	}
+	if held := plans.HeldBySlug(sub.Addons, BrandingService); slices.Contains(wanted, BrandingService) && (held == nil || !held.On) {
+		native, err := s.hasNativeBranding(ctx, sub.HostelID, nowMS())
+		if err != nil {
+			return err
+		}
+		if native {
+			wanted = slices.DeleteFunc(slices.Clone(wanted), func(slug string) bool { return slug == BrandingService })
+		}
 	}
 	changed := false
 	addons, on := []plans.HeldAddon{}, bson.A{}

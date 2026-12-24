@@ -37,6 +37,12 @@ describe("Google by redirect", () => {
     expect(replaceState).not.toHaveBeenCalled();
   });
 
+  it("leaves an answer meant for a client's address alone", () => {
+    page.hash = "#state=move%3Aapp%3Aportal.wow.com&id_token=h.e30.s";
+    expect(takeGoogleReturn()).toBeNull();
+    expect(replaceState).not.toHaveBeenCalled();
+  });
+
   it("asks for an id token for the web client, back to the app", () => {
     leaveForGoogle("web-client");
     expect(Object.fromEntries(asked)).toMatchObject({

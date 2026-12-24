@@ -264,7 +264,7 @@ func (a *Admin) invite(c *gin.Context) {
 		invitee = name
 	}
 	mail := email.HostelReferralInvite(code, from, invitee, a.link(code), Describe(settings.Referee))
-	if !a.Mail.Notify(c, email.Notification{Action: "hostel_referral_invite", HTML: mail.HTML, Subject: mail.Subject, To: to, Category: mail.Category}) {
+	if !a.Mail.Notify(c, email.Notification{Ours: true, Action: "hostel_referral_invite", HTML: mail.HTML, Subject: mail.Subject, To: to, Category: mail.Category}) {
 		httpx.Fail(c, httpx.NewError(http.StatusBadGateway, "INVITE_FAILED", "The invite could not be sent. Try again.", nil))
 		return
 	}

@@ -66,7 +66,7 @@ describe("a superadmin in a hostel's portal", () => {
   it("follows it in the container too, where Next's own address is not the site's", async () => {
     for (const screen of ["billing", "kyc"]) {
       const response = await open(`/hostel-admin/${screen}`, Role.SUPERADMIN, {
-        headers: { host: "site.test", referer: "https://site.test/green-view/admin/dashboard" },
+        headers: { host: "hostelpalika.com", referer: "https://hostelpalika.com/green-view/admin/dashboard" },
         origin: "https://0.0.0.0:3000",
       });
 

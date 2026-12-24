@@ -7,6 +7,8 @@ import (
 	"unicode"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // Letterhead is the hostel at the top of every document it issues (owner,
@@ -21,6 +23,7 @@ type Letterhead struct {
 	Deep     RGB
 	Soft     RGB
 	Branded  bool
+	Site     string // where its receipts are checked, when the hostel has its own address
 	Initials string
 }
 
@@ -62,10 +65,14 @@ var Themes = map[string][3]RGB{
 	"midnight": {hex("#334155"), hex("#1e293b"), hex("#eef1f5")},
 }
 
-// NewLetterhead fills the colours from a theme id (unknown = palika) and the initials.
+// NewLetterhead fills the colours from a theme id (unknown = palika) or a client's own
+// #rrggbb (Native Branding), and the initials.
 func NewLetterhead(name, theme string, lines []string, logo []byte, branded bool) *Letterhead {
 	t, ok := Themes[theme]
-	if !ok {
+	if nativebrand.IsColor(theme) {
+		accent, deep, soft := nativebrand.Shades(theme)
+		t = [3]RGB{hex(accent), hex(deep), hex(soft)}
+	} else if !ok {
 		t = Themes["palika"]
 	}
 	return &Letterhead{Name: name, Lines: lines, Logo: logo, Accent: t[0], Deep: t[1], Soft: t[2], Branded: branded, Initials: initials(name)}

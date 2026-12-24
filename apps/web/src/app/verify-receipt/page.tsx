@@ -2,6 +2,7 @@ import { BadgeCheck, SearchX, ShieldAlert } from "@/components/icons";
 import type { Metadata } from "next";
 
 import { PublicShell } from "@/app/_components/shared";
+import { SiteName } from "@/components/site-config-provider";
 import type { ReceiptVerification } from "@/lib/finance/receipt.types";
 import { serverApi } from "@/lib/server-api";
 
@@ -42,7 +43,7 @@ export default async function VerifyReceiptPage({ searchParams }: PageProps) {
       <div className="mx-auto max-w-xl px-4 py-12 sm:py-20">
         <h1 className="font-heading text-2xl font-semibold text-foreground">Verify a receipt</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Enter the verification code printed on a HostelPalika certified receipt. It looks
+          Enter the verification code printed on a <SiteName /> certified receipt. It looks
           like HP-7K2M-9QXD-4TRA.
         </p>
 
@@ -75,7 +76,7 @@ export default async function VerifyReceiptPage({ searchParams }: PageProps) {
               <p className="font-semibold text-foreground">No receipt has this code</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Check the code for typos. If it is right, this receipt was not issued by
-                HostelPalika.
+                <SiteName />.
               </p>
             </div>
           </div>

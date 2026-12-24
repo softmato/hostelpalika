@@ -482,7 +482,7 @@ func (s *Service) notifyAdmins(ctx context.Context, row *Row, r *residents.Recor
 	var sends []func()
 	for _, a := range admins {
 		sends = append(sends, func() {
-			s.Mail.Notify(ctx, email.Notification{Action: "complaint_created", HTML: content.HTML, Subject: content.Subject, To: a.Email, Category: content.Category, Topic: "COMPLAINT_ALERTS"})
+			s.Mail.Notify(ctx, email.Notification{HostelID: row.HostelID.Hex(), Action: "complaint_created", HTML: content.HTML, Subject: content.Subject, To: a.Email, Category: content.Category, Topic: "COMPLAINT_ALERTS"})
 		})
 		if a.UserID != "" {
 			sends = append(sends, func() {

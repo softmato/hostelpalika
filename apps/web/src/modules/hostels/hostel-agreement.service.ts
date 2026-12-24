@@ -313,6 +313,8 @@ async function sendHostelAgreement(hostelId: Types.ObjectId, approverId: string 
   if (!issued || !to || record?.sentAt) return;
 
   const delivery = await sendEmail({
+    hostelId: String(hostelId),
+    ours: true,
     to,
     ...hostelAgreementEmail({ hostelName: record.parties.hostel.name, ownerName: record.signerName, refCode: issued.refCode }),
     attachments: [issued.attachment],

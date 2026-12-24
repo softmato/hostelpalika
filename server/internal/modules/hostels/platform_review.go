@@ -303,7 +303,7 @@ func (p *Platform) approveHostel(ctx context.Context, id, actor bson.ObjectID, r
 			ft = &email.FreeTime{Days: free.TrialDays, Months: free.FreeMonths, Until: email.EmailDate(free.FreeUntil)}
 		}
 		m := email.HostelVerified(creds, ft, p.supportPhone(ctx), o.HostelName, o.Name, !portalNow, sub.PlanName, p.statusURL())
-		p.Mail.Notify(ctx, email.Notification{Action: "hostel_verified", To: o.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		p.Mail.Notify(ctx, email.Notification{HostelID: id.Hex(), Ours: true, Action: "hostel_verified", To: o.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	p.Cache.PublicChanged(ctx)
 	return result, nil
@@ -373,7 +373,7 @@ func (p *Platform) completeKyc(ctx context.Context, id, actor bson.ObjectID) err
 		cookCreds = &email.Credentials{Email: cook.Email, TemporaryPassword: cook.TemporaryPassword}
 	}
 	m := email.HostelKycApproved(ref, cookCreds, o.HostelName, p.listing(slug), o.Name, p.Settler.PlanPayLink(ctx, id, p.billingURL(slug)), p.supportPhone(ctx), trialEnded, trialOn)
-	msg := email.Message{Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML}
+	msg := email.Message{HostelID: id.Hex(), Ours: true, Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML}
 	if attachment != nil {
 		msg.Attachments = []email.Attachment{*attachment}
 	}
@@ -443,7 +443,7 @@ func (p *Platform) GrantOwnerAccess(ctx context.Context, hostel bson.ObjectID, a
 		creds = &email.Credentials{Email: o.Email, TemporaryPassword: issued.TemporaryPassword}
 	}
 	m := email.HostelApproved(o.HostelName, p.loginURL(), creds, cook)
-	p.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML})
+	p.Mail.Send(ctx, email.Message{HostelID: hostel.Hex(), Ours: true, Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML})
 	if p.SendIDCard != nil {
 		p.SendIDCard(ctx, o.ID, "HOSTEL_OWNER")
 	}
@@ -507,7 +507,7 @@ func (p *Platform) reject(c *gin.Context) {
 	}
 	if o, err := p.resolveOwner(c, id); err == nil && o != nil {
 		m := email.HostelRejected(o.HostelName, reason)
-		p.Mail.Send(c, email.Message{Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML})
+		p.Mail.Send(c, email.Message{HostelID: id.Hex(), Ours: true, Category: m.Category, To: []string{o.Email}, Subject: m.Subject, HTML: m.HTML})
 	}
 	httpx.OK(c, result, "Hostel rejected")
 }

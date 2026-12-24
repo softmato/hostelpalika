@@ -172,6 +172,10 @@ func (a *Admin) agreementParties(ctx context.Context, id bson.ObjectID) (string,
 // agreementFingerprint is SHA-256 of JSON.stringify({intro, parties, terms}), so the
 // hash of an agreement signed through either server verifies on the other.
 func agreementFingerprint(p agreementParties, terms []agreementSection) (string, error) {
+	return fingerprintOf(agreementIntro(p), p, terms)
+}
+
+func fingerprintOf(intro string, p agreementParties, terms []agreementSection) (string, error) {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
@@ -179,7 +183,7 @@ func agreementFingerprint(p agreementParties, terms []agreementSection) (string,
 		Intro   string             `json:"intro"`
 		Parties agreementParties   `json:"parties"`
 		Terms   []agreementSection `json:"terms"`
-	}{agreementIntro(p), p, terms}); err != nil {
+	}{intro, p, terms}); err != nil {
 		return "", err
 	}
 	sum := sha256.Sum256(bytes.TrimRight(buf.Bytes(), "\n"))
@@ -520,7 +524,7 @@ func (a *Admin) sendAgreement(ctx context.Context, id bson.ObjectID) error {
 	}
 	to := record.Parties.Owner.Email
 	m := email.HostelAgreement(record.Parties.Hostel.Name, record.SignerName, refCode)
-	if !a.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: []email.Attachment{*file}}).Sent {
+	if !a.Mail.Send(ctx, email.Message{HostelID: id.Hex(), Ours: true, Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: []email.Attachment{*file}}).Sent {
 		return nil
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
@@ -574,6 +578,17 @@ func (a *Admin) seal(ctx context.Context, file string) []byte {
 	return b
 }
 
+// sealed puts the founders' signatures and the stamp on the company's side.
+func (a *Admin) sealed(ctx context.Context, in agreementPrint) agreementPrint {
+	in.stamp = a.seal(ctx, "stamp.png")
+	for _, s := range agreementSigners {
+		if img := a.seal(ctx, s.file); img != nil {
+			in.signers = append(in.signers, printedSigner{img, s.name, s.title})
+		}
+	}
+	return in
+}
+
 // renderSignature prints one record: issued with its number and the founders' side, or
 // a preview with the company's side left empty.
 func (a *Admin) renderSignature(ctx context.Context, r *signatureRecord) (*email.Attachment, error) {
@@ -581,14 +596,9 @@ func (a *Admin) renderSignature(ctx context.Context, r *signatureRecord) (*email
 	if err != nil {
 		return nil, err
 	}
-	in := agreementPrint{record: r, issuer: issuer}
+	in := listingPrint(r, issuer)
 	if r.RefCode != nil {
-		in.stamp = a.seal(ctx, "stamp.png")
-		for _, s := range agreementSigners {
-			if img := a.seal(ctx, s.file); img != nil {
-				in.signers = append(in.signers, printedSigner{img, s.name, s.title})
-			}
-		}
+		in = a.sealed(ctx, in)
 	}
 	content, err := in.render()
 	if err != nil {
@@ -599,4 +609,9 @@ func (a *Admin) renderSignature(ctx context.Context, r *signatureRecord) (*email
 		name = strings.ReplaceAll(*r.RefCode, "/", "-") + ".pdf"
 	}
 	return &email.Attachment{Content: content, Filename: "HostelPalika-Agreement-" + name}, nil
+}
+
+// listingPrint is the paper every hostel signs to join the platform.
+func listingPrint(r *signatureRecord, issuer agreementIssuer) agreementPrint {
+	return agreementPrint{about: "Hostel management software and online listing", approval: "KYC approved", intro: agreementIntro(r.Parties), issuer: issuer, record: r, title: agreementTitle}
 }

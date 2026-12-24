@@ -33,6 +33,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/crypto"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
@@ -42,7 +43,7 @@ const (
 	keepOnDrive  = 30 // older Drive files are deleted, their history rows stay
 	stateTTL     = 10 * time.Minute
 	tokenPurpose = "DRIVE_REFRESH_TOKEN"
-	appReturn    = "hostelpalika://manage/backup"
+	appReturn    = "://manage/backup" // after the app's own link name
 )
 
 type Handler struct {
@@ -366,6 +367,8 @@ type oauthState struct {
 	U string `json:"u"`
 	// Who pressed Connect, when that is a support session rather than the owner in U.
 	A string `json:"a,omitempty"`
+	// The client's address it was started from, to go back to.
+	O string `json:"o,omitempty"`
 }
 
 func (h *Handler) stateKey() ([]byte, error) {
@@ -435,6 +438,9 @@ func (h *Handler) connect(c *gin.Context) {
 	if p.Support != nil {
 		st.A = p.UserID
 	}
+	if at := nativebrand.At(c); at != nil {
+		st.O = at.Web.Host
+	}
 	state, err := h.signState(st)
 	if err != nil {
 		httpx.Fail(c, err)
@@ -457,8 +463,16 @@ func (h *Handler) callback(c *gin.Context) {
 	target := h.AppURL + "/hostel-admin/backup"
 	if raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(strings.SplitN(state, ".", 2)[0], "=")); err == nil {
 		var s oauthState
-		if json.Unmarshal(raw, &s) == nil && s.F == "app" {
-			target = appReturn
+		_ = json.Unmarshal(raw, &s)
+		// Only an address on our own list, so the unsigned word cannot send them elsewhere.
+		at, _ := nativebrand.For(h.DB).ByHost(c, s.O)
+		switch {
+		case s.F == "app" && at != nil:
+			target = at.Slug + appReturn // a client's app is named after its slug (apps/mobile/brands/index.js)
+		case s.F == "app":
+			target = "hostelpalika" + appReturn
+		case at != nil:
+			target = "https://" + at.Web.Host + "/hostel-admin/backup"
 		}
 	}
 	word := "connected"

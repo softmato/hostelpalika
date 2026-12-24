@@ -12,6 +12,7 @@ import { disableBrowserPush } from "@/lib/web-push-client";
 import { type SessionUser, type SupportSession, useSessionStore } from "@/stores/session-store";
 import { signOutRequest } from "@/lib/sign-out";
 import { GetAppDialog } from "@/components/get-app-dialog";
+import { useClientBrand } from "@/components/site-config-provider";
 import { PinSetupDialog } from "@/components/pin-setup-dialog";
 import { HostelPreviewLink } from "@/components/hostel-preview-link";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -174,6 +175,7 @@ export function PortalAccount({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [getAppOpen, setGetAppOpen] = useState(false);
+  const client = useClientBrand();
   const [pinSetup, setPinSetup] = useState<"offer" | "menu" | null>(null);
   const [user, setUser] = useState<CurrentUser | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -380,14 +382,16 @@ export function PortalAccount({
           ) : null}
           {showPortalActions ? (
             <div className="border-b border-border py-1.5">
-              <Link
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
-                href="/community"
-                onClick={() => setMenuOpen(false)}
-              >
-                <Users className="size-4" /> Community
-              </Link>
-              {tone === "admin" ? (
+              {client ? null : (
+                <Link
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+                  href="/community"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Users className="size-4" /> Community
+                </Link>
+              )}
+              {tone === "admin" && !client ? (
                 <HostelPreviewLink menu onNavigate={() => setMenuOpen(false)} />
               ) : null}
               <button

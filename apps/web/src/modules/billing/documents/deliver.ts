@@ -278,20 +278,24 @@ async function settledTotal(invoiceId: Types.ObjectId): Promise<number> {
  * it with the number printed on it, and which number that is depends on which
  * side printed the copy they have.
  */
-export async function resolveReceiptDocument(
-  number: string,
-  scope: HostelScope,
-): Promise<ResolvedDocument | null> {
-  await connectToDatabase();
-
-  const payment = await SubscriptionPaymentModel.findOne({
+export function receiptFilter(number: string, scope: HostelScope) {
+  return {
     ...scopeFilter(scope),
     $or: [
       { softmatoTransactionNo: number },
       { localTransactionNo: number },
       { receiptNumber: number },
     ],
-  }).lean<Parameters<typeof renderReceiptForRow>[0] | null>();
+  };
+}
+
+export async function resolveReceiptDocument(
+  number: string,
+  scope: HostelScope,
+): Promise<ResolvedDocument | null> {
+  await connectToDatabase();
+
+  const payment = await SubscriptionPaymentModel.findOne(receiptFilter(number, scope)).lean<Parameters<typeof renderReceiptForRow>[0] | null>();
 
   if (!payment || payment.status !== "SETTLED") return null;
 

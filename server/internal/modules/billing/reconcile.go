@@ -10,7 +10,9 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 )
 
@@ -138,6 +140,13 @@ func (s *Settler) ReadReturnState(ctx context.Context, invoiceNumber string, own
 		var until any
 		if sub.Status == "ACTIVE" && sub.CurrentPeriodEnd != nil && sub.CurrentPeriodEnd.Before(LifetimePeriodEnd) {
 			until = sub.CurrentPeriodEnd.UTC().Format("2006-01-02T15:04:05.000Z")
+		}
+		if plans.IsNativeBill(inv.Kind) {
+			// Its own dates, not the plan's.
+			until = nil
+			if brand, err := s.nativeBrand(ctx, inv.HostelID); err == nil && inv.Kind == plans.KindNative && brand.Period.End != nil {
+				until = httpx.ISO(*brand.Period.End)
+			}
 		}
 		return ordered.Map{{Key: "activeUntil", Value: until}, {Key: "invoiceNumber", Value: invoiceNumber}, {Key: "kind", Value: "paid"}, {Key: "planName", Value: inv.PlanName}, {Key: "total", Value: rupees(detail.TotalMinor)}}, nil
 	case detail.Status == "partially_paid":

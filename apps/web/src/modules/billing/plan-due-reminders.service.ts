@@ -158,6 +158,8 @@ export async function sendPlanDueReminders(input: {
   // page by `_id` like `dunning.service` if hostels ever number in the thousands.
   const invoices = await SubscriptionInvoiceModel.find({
     dueAt: { $lte: hostelDayEnd(now, Math.max(DAILY_FROM_DAYS, ...input.earlyDays)), $ne: null },
+    // `runNativeRenewals` tells its owner on its own days.
+    kind: { $ne: "NATIVE" },
     status: { $in: ["OPEN", "PARTIAL"] },
   })
     .sort({ dueAt: 1 })
@@ -437,6 +439,8 @@ async function deliverEmail(item: Reminder, now: Date) {
       : undefined;
   const message = composeEmail(item, now, attachments.length > 0, payLink);
   const result = await sendEmail({
+    hostelId: String(item.hostel._id),
+    ours: true,
     ...(attachments.length ? { attachments } : {}),
     category: message.category,
     html: message.html,

@@ -36,6 +36,9 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-contract/**",
+    // The phone web app as exported by apps/mobile.
+    "public/app/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

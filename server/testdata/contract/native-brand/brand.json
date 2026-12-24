@@ -1,0 +1,401 @@
+[
+  {
+    "name": "a live client's address",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.live.test"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "capital letters and a port",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=PORTAL.Live.test:443"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "by Android app",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?app=com.softmato.live"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "by iPhone app",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?app=com.softmato.live.ios"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.live.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/live",
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "shortName": "live",
+            "supportEmail": "help@live.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "grace reads as live",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.grace.test"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.grace.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/grace",
+            "logoUrl": "https://files.example.test/grace.png",
+            "name": "Brand grace",
+            "shortName": "grace",
+            "supportEmail": "help@grace.test",
+            "supportPhone": null
+          },
+          "state": "LIVE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "switched off by us",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.off.test"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "OFF"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "lapsed",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.lapsed.test"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "OFF"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "ended",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.gone.test"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "ENDED"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "being set up is not there",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.setup.test"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "an unknown address",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.nobody.test"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "no address at all",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand"
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "No hostel portal at this address.",
+        "errorCode": "BRAND_NOT_FOUND"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "preview, a stranger",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.preview.test"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "PREVIEW"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "preview, someone else signed in",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.preview.test",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6c00000000000000000000a1}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": null,
+          "state": "PREVIEW"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "preview, a tester",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/public/brand?host=portal.preview.test",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Brand loaded",
+        "data": {
+          "brand": {
+            "androidUrl": null,
+            "color": "#7a1f2b",
+            "host": "portal.preview.test",
+            "iconUrl": null,
+            "iosUrl": "https://apps.apple.com/app/preview",
+            "logoUrl": "https://files.example.test/preview.png",
+            "name": "Brand preview",
+            "shortName": "preview",
+            "supportEmail": "help@preview.test",
+            "supportPhone": null
+          },
+          "state": "PREVIEW"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a resident's screens wear the live brand",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000007:RESIDENT:6c00000000000000000000a1}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "theme": "#7a1f2b"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "the owner's Inside branding settings stay theirs",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/branding",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000005:HOSTEL_ADMIN:6c00000000000000000000a1}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "addonYearly": 2500,
+          "branding": {
+            "displayName": "",
+            "logoAssetId": null,
+            "logoUrl": null,
+            "theme": "palika"
+          },
+          "requiredPlan": "Max",
+          "unlocked": true
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

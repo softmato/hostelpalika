@@ -58,6 +58,7 @@ import { ManualStatusOverrideModel } from "@hostel/db/models/ManualStatusOverrid
 import { MealCallReminderModel } from "@hostel/db/models/MealCallReminder";
 import { MoveInChecklistModel } from "@hostel/db/models/MoveInChecklist";
 import { MoveOutChecklistModel } from "@hostel/db/models/MoveOutChecklist";
+import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import { NightStatusModel } from "@hostel/db/models/NightStatus";
 import { NightStatusLogModel } from "@hostel/db/models/NightStatusLog";
 import { NightStatusPromptModel } from "@hostel/db/models/NightStatusPrompt";
@@ -228,6 +229,7 @@ export const TENANT_COLLECTIONS: TenantCollection[] = [
   record("HostelSubscription", HostelSubscriptionModel),
   record("SubscriptionInvoice", SubscriptionInvoiceModel),
   record("SubscriptionPayment", SubscriptionPaymentModel),
+  record("NativeBrand", NativeBrandModel),
   record("HostelVerification", HostelVerificationModel),
   record("HostelApplication", HostelApplicationModel),
   record("HostelAgreementSignature", HostelAgreementSignatureModel),
@@ -253,6 +255,7 @@ export const EXCLUDED: Record<string, string> = {
   EncryptedSecret: "server-held gateway secrets",
   Feedback: "feedback sent to us",
   FreePlanClaim: "our plan bookkeeping",
+  HeldMail: "mail waiting to be sent, gone within a week",
   HostelBackup: "the backup's own settings and sealed Drive token",
   HostelBackupRun: "the backup's own history",
   HostelListingImpression: "our listing analytics",

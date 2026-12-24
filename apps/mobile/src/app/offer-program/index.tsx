@@ -21,9 +21,10 @@ import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
 import { API_BASE_URL } from "@/lib/api";
+import { isHere } from "@/lib/client-brand";
 import { formatMoney } from "@/lib/format";
 import { absoluteMediaUrl } from "@/lib/media";
-import { type OfferPerk, perkTerms, type PublicOfferPerks } from "@/lib/offer-program-api";
+import { type OfferPerk, perkTerms, type PublicOfferPerks, perkFrom } from "@/lib/offer-program-api";
 import { publicQuery } from "@/lib/public-queries";
 
 /**
@@ -56,9 +57,9 @@ export default function OfferProgramScreen() {
         <View className="gap-2">
           {resident ? (
             <Button label="My offers" onPress={() => router.push("/offer-program/mine")} />
-          ) : (
+          ) : isHere("/(browse)") ? (
             <Button label="Find a hostel" onPress={() => router.push("/(browse)/search")} />
-          )}
+          ) : null}
           {account ? null : (
             <Button
               label="Already a resident? Sign in"
@@ -111,16 +112,18 @@ export default function OfferProgramScreen() {
           )}
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          className="self-center active:opacity-60"
-          hitSlop={8}
-          onPress={() => router.push("/offer-program/rules")}
-        >
-          <Text className="text-primary" variant="label">
-            How it works
-          </Text>
-        </Pressable>
+        {isHere("/offer-program/rules") ? (
+          <Pressable
+            accessibilityRole="button"
+            className="self-center active:opacity-60"
+            hitSlop={8}
+            onPress={() => router.push("/offer-program/rules")}
+          >
+            <Text className="text-primary" variant="label">
+              How it works
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <Sheet onClose={() => setOpen(null)} open={open !== null} title={open?.title ?? "Perk"}>
@@ -128,7 +131,7 @@ export default function OfferProgramScreen() {
           <View className="gap-3 pb-2">
             <Text variant="label">{perkTerms(open)}</Text>
             <Text variant="caption">
-              {[`From ${open.partner}`, open.giftValue ? `worth ${formatMoney(open.giftValue)}` : null]
+              {[perkFrom(open), open.giftValue ? `worth ${formatMoney(open.giftValue)}` : null]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>

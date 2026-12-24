@@ -7,7 +7,7 @@ import { Manrope_600SemiBold, Manrope_700Bold, useFonts } from "@expo-google-fon
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 import { AppState, Platform, StatusBar as RNStatusBar, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -42,16 +42,18 @@ import {
 import { HostelSuspensionHost } from "@/components/hostel-suspension-host";
 import { TrialEndedHost } from "@/components/trial-ended-host";
 import { PlanLimitHost } from "@/components/plan-limit-host";
+import { ClientOver } from "@/components/client-over";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { UpdateSheet } from "@/components/update-sheet";
 import { AppNoticeSheet } from "@/components/app-notice-sheet";
+import { PortalOffer } from "@/components/portal-offer";
 import { PushOffer } from "@/components/push-offer";
 import { UploadToaster } from "@/components/upload-toaster";
 import { ReceiptNativeSync } from "@/components/receipt-native-sync";
 import { SharedPaymentResume } from "@/components/shared-payment-resume";
 import { ResidencyInviteHost } from "@/components/residency-invite-host";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
-import { useShownBranding } from "@/lib/branding-api";
+import { refreshClientBrand, useShownBranding } from "@/lib/branding-api";
 import { themeVars } from "@/lib/hostel-theme";
 import { setHostelBranding } from "@/store/slices/uiSlice";
 import { primeColorScheme, useAppTheme } from "@/hooks/use-app-theme";
@@ -60,8 +62,10 @@ import { useRealtime } from "@/hooks/use-realtime";
 import { useRoleSync } from "@/hooks/use-role-sync";
 import { useSavedSync } from "@/hooks/use-saved";
 import { useUploads } from "@/hooks/use-uploads";
-import { coversAnotherHome, resolveHome, restsOnAnotherHome } from "@/constants/roles";
+import { coversAnotherHome, resolveHome, restsOnAnotherHome, SIGNED_OUT_HOME } from "@/constants/roles";
 import { bootstrapSession, homeOf, revalidateSession } from "@/lib/auth-session";
+import BootGate from "@/app/index";
+import { BUILT_FOR, CLIENT, isHere, OVER } from "@/lib/client-brand";
 import { startUploadNotifications } from "@/lib/upload-notifier";
 import { parkUsage, startUsage, trackOpen, trackScreen } from "@/lib/usage";
 import { persistor, store } from "@/store";
@@ -94,7 +98,7 @@ function warmPublicHome(): Promise<unknown> {
   const account = store.getState().auth.account;
   const home = account
     ? resolveHome({ isApprovedProvider: account.isServiceProvider, isResidentActivated: true, role: account.role })
-    : "/(browse)";
+    : SIGNED_OUT_HOME;
   if (home !== "/(browse)") return Promise.resolve();
 
   const hostels = publicQuery.hostels();
@@ -176,6 +180,14 @@ function HomeAtBase() {
   }, [home, navigation]);
 
   return null;
+}
+
+/**
+ * In a client's app HostelPalika's own screens are never drawn: a link to one goes home (`lib/client-brand.ts`).
+ * By the boot gate, because "/" said from inside a group is that same group's own index, for ever.
+ */
+function clientScreen({ children, route }: { children: ReactElement; route: { name: string } }) {
+  return isHere(`/${route.name}`) ? children : <BootGate />;
 }
 
 /**
@@ -348,6 +360,7 @@ function RootShell() {
       if (cancelled) return;
 
       dispatch(setReady(true));
+      void refreshClientBrand();
 
       /*
        * Now that a screen is on its way, confirm the cache against the server.
@@ -458,6 +471,7 @@ function RootShell() {
         the bottom edge is what tells you the thing is dismissible.
       */}
       <Stack
+        screenLayout={CLIENT ? clientScreen : undefined}
         screenOptions={{
           animation: "fade",
           // iOS only; Android's fade is react-native-screens' own 150 ms.
@@ -772,6 +786,7 @@ function RootShell() {
       <KycNudge />
       <AppLockOffer />
       <PushOffer />
+      {CLIENT || BUILT_FOR ? null : <PortalOffer />}
       <AppNoticeSheet />
       <SharedPaymentResume />
       <ReceiptNativeSync />
@@ -879,6 +894,8 @@ export default function RootLayout() {
                 what makes it "splash, then fingerprint".
               */}
               <AppLockHost />
+              {/* Above the lock too: the PIN is asked at an address that may be gone. */}
+              {OVER ? <ClientOver state={OVER} /> : null}
             </KeyboardProvider>
             </HostelThemeRoot>
           </SafeAreaProvider>

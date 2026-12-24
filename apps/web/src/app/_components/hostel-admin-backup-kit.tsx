@@ -1,6 +1,7 @@
 "use client";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
+import { clientOrigin } from "@hostel/shared/brand/our-hosts";
 import { formatHostelDateTime } from "@hostel/shared/calendar/bs";
 import { useEffect, useState } from "react";
 
@@ -82,6 +83,8 @@ export function BackupKitButton({ hasKey, onSaved }: { hasKey: boolean; onSaved:
   function print() {
     if (!kit) return;
 
+    const title = clientOrigin() ? "Recovery kit" : `${PLATFORM_NAME} recovery kit`;
+
     const page = window.open("", "_blank", "width=720,height=900");
 
     if (!page) return void toast.error("Allow pop-ups to print the kit, or write the code down.");
@@ -91,11 +94,11 @@ export function BackupKitButton({ hasKey, onSaved }: { hasKey: boolean; onSaved:
       .map((group, index) => `<div><small>${index + 1}</small><b>${group}</b></div>`)
       .join("");
 
-    page.document.write(`<!doctype html><meta charset="utf-8"><title>${PLATFORM_NAME} recovery kit</title><style>
+    page.document.write(`<!doctype html><meta charset="utf-8"><title>${title}</title><style>
 body{font-family:sans-serif;color:#000;margin:32px}h1{font-size:20px;margin:0 0 4px}p{margin:2px 0;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.grid div{border:1px solid #000;border-radius:6px;padding:6px;text-align:center}
 small{display:block;font-size:10px}b{font-family:monospace;font-size:18px;letter-spacing:2px}img{display:block;margin:0 auto;width:240px}
-</style><h1>${PLATFORM_NAME} recovery kit</h1><p>Key ${kit.fingerprint}</p><p>Opens every backup made with this key. Keep it like a house key.</p>
+</style><h1>${title}</h1><p>Key ${kit.fingerprint}</p><p>Opens every backup made with this key. Keep it like a house key.</p>
 <div class="grid">${cells}</div>${qr ? `<img alt="" src="${qr}">` : ""}`);
     page.document.close();
     page.focus();

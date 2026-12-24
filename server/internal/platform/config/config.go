@@ -64,8 +64,9 @@ type Config struct {
 	Softmato Softmato
 
 	CronSecret                string
-	RevalidateExtraURLs       []string // REVALIDATE_EXTRA_URLS: other copies of the web to tell, beside APP_URL
-	RevalidateSecret          string   // REVALIDATE_SECRET: Bearer for the web's POST /api/revalidate; empty = never called
+	RevalidateExtraURLs       []string                     // REVALIDATE_EXTRA_URLS: other copies of the web to tell, beside APP_URL
+	Cloudflare                struct{ Zone, Token string } // CLOUDFLARE_ZONE_ID, CLOUDFLARE_HOSTNAMES_TOKEN: clients' own addresses (Native Branding); empty = only names on our own domain
+	RevalidateSecret          string                       // REVALIDATE_SECRET: Bearer for the web's POST /api/revalidate; empty = never called
 	QuestionCallWebhookSecret string
 }
 
@@ -115,6 +116,7 @@ func (r R2) Configured() bool {
 
 type Email struct {
 	ResendAPIKey string
+	DomainsKey   string // RESEND_DOMAINS_KEY, full access: clients' own mail domains (Native Branding); empty = none can be added
 	Domain       string // the only part of the sender kept in env; the rest is site config
 	ReplyTo      string
 }
@@ -133,6 +135,8 @@ type Push struct {
 	VAPIDPrivateKey string
 	VAPIDSubject    string
 	ExpoAccessToken string
+	// ExpoClientsAccessToken is the clients' apps' own (docs/NATIVE_BRANDING.md H4).
+	ExpoClientsAccessToken string
 }
 
 // Uploads mirrors fileAssetLimits() in packages/shared/src/utils/file-assets.ts.
@@ -302,15 +306,17 @@ func Parse(lookup func(string) (string, bool)) (*Config, []string, error) {
 
 	c.Email = Email{
 		ResendAPIKey: r.str("RESEND_API_KEY"),
+		DomainsKey:   r.str("RESEND_DOMAINS_KEY"),
 		Domain:       strings.TrimSpace(r.str("EMAIL_DOMAIN")),
 		ReplyTo:      strings.TrimSpace(r.str("EMAIL_REPLY_TO")),
 	}
 	c.Pusher = Pusher{r.str("PUSHER_APP_ID"), r.str("PUSHER_KEY"), r.str("PUSHER_SECRET"), r.str("PUSHER_CLUSTER")}
 	c.Push = Push{
-		VAPIDPublicKey:  strings.TrimSpace(r.str("VAPID_PUBLIC_KEY")),
-		VAPIDPrivateKey: strings.TrimSpace(r.str("VAPID_PRIVATE_KEY")),
-		VAPIDSubject:    strings.TrimSpace(r.str("VAPID_SUBJECT")),
-		ExpoAccessToken: strings.TrimSpace(r.str("EXPO_ACCESS_TOKEN")),
+		VAPIDPublicKey:         strings.TrimSpace(r.str("VAPID_PUBLIC_KEY")),
+		VAPIDPrivateKey:        strings.TrimSpace(r.str("VAPID_PRIVATE_KEY")),
+		VAPIDSubject:           strings.TrimSpace(r.str("VAPID_SUBJECT")),
+		ExpoAccessToken:        strings.TrimSpace(r.str("EXPO_ACCESS_TOKEN")),
+		ExpoClientsAccessToken: strings.TrimSpace(r.str("EXPO_CLIENTS_ACCESS_TOKEN")),
 	}
 
 	c.Uploads = Uploads{
@@ -335,6 +341,7 @@ func Parse(lookup func(string) (string, bool)) (*Config, []string, error) {
 
 	c.CronSecret = r.str("CRON_SECRET")
 	c.RevalidateSecret = r.str("REVALIDATE_SECRET")
+	c.Cloudflare.Zone, c.Cloudflare.Token = r.str("CLOUDFLARE_ZONE_ID"), r.str("CLOUDFLARE_HOSTNAMES_TOKEN")
 	c.RevalidateExtraURLs = r.list("REVALIDATE_EXTRA_URLS")
 	c.LLM = LLM{Keys: map[string][]string{}, ProviderOrder: r.list("LLM_PROVIDER_ORDER")}
 	for _, p := range []string{"cerebras", "gemini", "groq", "mistral", "openrouter"} {

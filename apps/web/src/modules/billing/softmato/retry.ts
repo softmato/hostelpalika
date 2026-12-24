@@ -88,7 +88,7 @@ export async function retrySoftmatoTasks(now = new Date()) {
     try {
       const needsPerson = await (HANDLERS[task.kind] ?? (async () => false))(task);
 
-      if (needsPerson && task.email && task.link) await sendEmail({ ...softmatoBackEmail({ link: task.link, name: task.name }), to: task.email });
+      if (needsPerson && task.email && task.link) await sendEmail({ ours: true, ...softmatoBackEmail({ link: task.link, name: task.name }), to: task.email });
 
       await SoftmatoTaskModel.updateOne({ _id: task._id }, { $set: { doneAt: now } });
       done += 1;

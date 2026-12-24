@@ -2,15 +2,14 @@ import type { Types } from "mongoose";
 
 import { loadSharp } from "@/lib/sharp";
 import { readStoredObject } from "@/lib/uploads/verify";
-import { billingHostelId } from "@/modules/billing/billing-hostel";
 import type { DocumentBrand } from "@/modules/billing/documents/document-parts";
-import { brandingForHostel, storedBranding } from "@/modules/hostels/hostel-branding.service";
+import { shownBranding } from "@/modules/hostels/hostel-branding.service";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
-import { hostelTheme } from "@hostel/shared/brand/themes";
+import { DEFAULT_HOSTEL_THEME, hostelTheme } from "@hostel/shared/brand/themes";
 
 /**
  * The hostel's logo, name and colour for the papers it hands out, or null when
- * Custom Branding is off — then the platform's wordmark stands. Never throws: a
+ * neither branding is on — then the platform's wordmark stands. Never throws: a
  * receipt is not held back for its letterhead. Go: `hostels/letterhead.go`.
  */
 export async function documentBrand(
@@ -20,14 +19,14 @@ export async function documentBrand(
   if (!hostelId) return null;
 
   try {
-    const shown = await brandingForHostel(hostelId);
+    const shown = await shownBranding(hostelId);
 
-    if (!shown) return null;
+    if (!shown || (!shown.displayName && !shown.logoUrl && hostelTheme(shown.theme).id === DEFAULT_HOSTEL_THEME)) return null;
 
     return {
       accent: hostelTheme(shown.theme).light.accent,
-      logo: shown.logoUrl ? await logoPng((await storedBranding(await billingHostelId(hostelId))).logoAssetId) : null,
-      name: shown.name ?? hostelName,
+      logo: shown.logoUrl ? await logoPng(shown.logoAssetId) : null,
+      name: shown.displayName || hostelName,
     };
   } catch {
     return null;

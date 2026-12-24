@@ -1,0 +1,835 @@
+[
+  {
+    "name": "bill, nobody signed in",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "body": {
+        "cycle": "monthly"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, a partner who is not the owner",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000c:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "cycle": "monthly"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Only the hostel's owner can open Native Branding.",
+        "errorCode": "OWNER_ONLY"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, no length",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "cycle": [
+              "Invalid option: expected one of \"monthly\"|\"halfYearly\"|\"annual\""
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid option: expected one of \"monthly\"|\"halfYearly\"|\"annual\"",
+              "path": "cycle"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, a length we do not sell",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "cycle": "weekly"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "cycle": [
+              "Invalid option: expected one of \"monthly\"|\"halfYearly\"|\"annual\""
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid option: expected one of \"monthly\"|\"halfYearly\"|\"annual\"",
+              "path": "cycle"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, one month",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "cycle": "monthly"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Bill ready",
+        "data": {
+          "bill": {
+            "amount": 10000,
+            "cycle": "monthly",
+            "dueAt": "2030-01-14T18:14:59.999Z",
+            "invoiceNumber": "SUB-0001-000A",
+            "kind": "NATIVE",
+            "status": "OPEN"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, asked again",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "cycle": "monthly"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Bill ready",
+        "data": {
+          "bill": {
+            "amount": 10000,
+            "cycle": "monthly",
+            "dueAt": "2030-01-14T18:14:59.999Z",
+            "invoiceNumber": "SUB-0001-000A",
+            "kind": "NATIVE",
+            "status": "OPEN"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, six months instead",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "cycle": "halfYearly"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Bill ready",
+        "data": {
+          "bill": {
+            "amount": 55000,
+            "cycle": "halfYearly",
+            "dueAt": "2030-01-14T18:14:59.999Z",
+            "invoiceNumber": "SUB-0002-000A",
+            "kind": "NATIVE",
+            "status": "OPEN"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay, the replaced bill",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions?invoiceNumber=SUB-0001-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "There is no outstanding invoice to pay.",
+        "errorCode": "NO_OPEN_INVOICE"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay, a partner",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000c:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Only the hostel's owner can open Native Branding.",
+        "errorCode": "OWNER_ONLY"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay, the owner",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "masks": [
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 55000,
+            "claim": null,
+            "dueBy": "2030-01-14T18:14:59.999Z",
+            "invoice": {
+              "id": "6b2c9dd4ad32df9ca344d0e9",
+              "invoiceNumber": "SUB-0002-000A",
+              "planName": "Native Branding"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0002-000A"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay, the plan's own bill is not this one",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 0,
+            "claim": null,
+            "dueBy": null,
+            "invoice": null,
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": null
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "checkout, a partner",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/checkout?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000c:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Only the hostel's owner can open Native Branding.",
+        "errorCode": "OWNER_ONLY"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "checkout, the owner, gateway off",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/checkout?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "response": {
+      "status": 503,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Online payment is not set up on this deployment yet.",
+        "errorCode": "ONLINE_PAYMENT_UNAVAILABLE"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "proof, a partner",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/claim?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000c:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "proofAssetId": "6d1e00000000000000000010",
+        "reference": "REF-9"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Only the hostel's owner can open Native Branding.",
+        "errorCode": "OWNER_ONLY"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "proof, the owner",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/claim?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "proofAssetId": "6d1e00000000000000000010",
+        "reference": "REF-9"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment proof submitted",
+        "data": {
+          "claim": {
+            "amount": 55000,
+            "claimedAt": "2026-12-24T04:21:42.371Z",
+            "id": "6b2c9dd6ad32df9ca344d0eb",
+            "invoiceNumber": "SUB-0002-000A"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "proof, sent twice",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/claim?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "proofAssetId": "6d1e00000000000000000010",
+        "reference": "REF-9"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "You have already sent us proof for this invoice and our team is checking it. We will email you as soon as it is verified.",
+        "errorCode": "CLAIM_ALREADY_IN_REVIEW"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay, while we check",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions?invoiceNumber=SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 55000,
+            "claim": {
+              "amount": 55000,
+              "claimedAt": "2026-12-24T04:21:42.274Z",
+              "reference": "REF-9"
+            },
+            "dueBy": "2030-01-14T18:14:59.999Z",
+            "invoice": {
+              "id": "6b2c9dd4ad32df9ca344d0e9",
+              "invoiceNumber": "SUB-0002-000A",
+              "planName": "Native Branding"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0002-000A"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "bill, another length while we check",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/native-branding/bill",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "cycle": "monthly"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "A payment for this invoice was started or sent for checking. Wait for it to finish; if it did not go through, try again in 30 minutes.",
+        "errorCode": "PAYMENT_IN_PROGRESS"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "billing history: listed, and not owed on the plan",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [],
+          "history": {
+            "docsUrl": null,
+            "invoices": [
+              {
+                "amount": 55000,
+                "currency": "NPR",
+                "cycleLabel": "6 months",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-000A",
+                "dueAt": "2030-01-14T18:14:59.999Z",
+                "invoiceNumber": "SUB-0002-000A",
+                "issuedAt": "2026-12-24T04:21:40.016Z",
+                "issuedBy": "platform",
+                "outstanding": 55000,
+                "paid": 0,
+                "planId": "native-branding",
+                "planName": "Native Branding",
+                "printedNumber": "SUB-0002-000A",
+                "softmatoInvoiceNo": null,
+                "status": "OPEN"
+              },
+              {
+                "amount": 10000,
+                "currency": "NPR",
+                "cycleLabel": "Monthly",
+                "documentUrl": "http://localhost:3000/api/v1/hostel-admin/billing/documents/invoice/SUB-0001-000A",
+                "dueAt": "2030-01-14T18:14:59.999Z",
+                "invoiceNumber": "SUB-0001-000A",
+                "issuedAt": "2026-12-24T04:21:39.723Z",
+                "issuedBy": "platform",
+                "outstanding": 0,
+                "paid": 0,
+                "planId": "native-branding",
+                "planName": "Native Branding",
+                "printedNumber": "SUB-0001-000A",
+                "softmatoInvoiceNo": null,
+                "status": "VOID"
+              }
+            ],
+            "payments": [
+              {
+                "amount": 55000,
+                "documentUrl": null,
+                "method": "MANUAL",
+                "paidAt": null,
+                "printedNumber": null,
+                "provider": null,
+                "providerRef": "REF-9",
+                "receiptNumber": null,
+                "softmatoTransactionNo": null,
+                "status": "IN_REVIEW"
+              }
+            ],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "annual",
+              "cycleMonths": 12,
+              "cycleLabel": "Annual",
+              "currentPeriodEnd": "2030-01-14T18:14:59.999Z",
+              "daysRemaining": 1118,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-0000000A",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Native Pay",
+            "hostelStatus": "PUBLISHED",
+            "invoice": null,
+            "outstanding": 0,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-14T18:14:59.999Z",
+              "cycle": "annual",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d1e0000000000000000000f",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "billing history: a partner is not shown it",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000c:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "masks": [
+      "**dates"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Billing loaded",
+        "data": {
+          "addons": [],
+          "history": {
+            "docsUrl": null,
+            "invoices": [],
+            "payments": [],
+            "plan": {
+              "activatedAt": null,
+              "amountDue": 0,
+              "amountPaid": 0,
+              "cycle": "annual",
+              "cycleMonths": 12,
+              "cycleLabel": "Annual",
+              "currentPeriodEnd": "2030-01-14T18:14:59.999Z",
+              "daysRemaining": 1118,
+              "daysToDue": null,
+              "dueBy": null,
+              "dueFrom": null,
+              "lifetime": false,
+              "periodDays": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "price": null,
+              "status": "ACTIVE",
+              "trialEndsAt": null
+            }
+          },
+          "hostelCode": "HH-0000000A",
+          "state": {
+            "canPayNow": false,
+            "hostelName": "Native Pay",
+            "hostelStatus": "PUBLISHED",
+            "invoice": null,
+            "outstanding": 0,
+            "paid": 0,
+            "payments": [],
+            "planChosen": true,
+            "subscription": {
+              "activatedAt": null,
+              "currentPeriodEnd": "2030-01-14T18:14:59.999Z",
+              "cycle": "annual",
+              "cycleTotal": null,
+              "dueBy": null,
+              "freeMonths": null,
+              "freeUntil": null,
+              "freeMonthNow": null,
+              "id": "6d1e0000000000000000000f",
+              "lifetime": false,
+              "lifetimeSince": null,
+              "planId": "pro",
+              "planName": "Pro",
+              "source": "PUBLIC",
+              "status": "ACTIVE",
+              "trialDays": null,
+              "trialEndsAt": null
+            },
+            "verified": true
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "the bill's PDF, a partner",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/documents/invoice/SUB-0002-000A",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000c:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "text/plain;charset=UTF-8"
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "Inside Custom Branding beside it: not sold",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/addons",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "on": true,
+        "slug": "public-page-branding"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This add-on is not sold on your plan.",
+        "errorCode": "ADDON_NOT_OFFERED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a renewal that asks for it all the same",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/hostel-admin/billing/renew",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      },
+      "body": {
+        "addons": [
+          "public-page-branding"
+        ],
+        "cycle": "annual",
+        "planId": "pro"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Invoice raised",
+        "data": {
+          "reused": false
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "how to pay that renewal: the plan alone",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/billing/pay-instructions",
+      "headers": {
+        "authorization": "Bearer {{access:6d1e0000000000000000000b:HOSTEL_ADMIN:6d1e0000000000000000000a}}"
+      }
+    },
+    "masks": [
+      "**dates",
+      "data.instructions.invoice.id"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Payment instructions loaded",
+        "data": {
+          "instructions": {
+            "amountDue": 17534,
+            "claim": null,
+            "dueBy": null,
+            "invoice": {
+              "id": "6b2c9de3ad32df9ca344d0ed",
+              "invoiceNumber": "SUB-0003-000A",
+              "planName": "Pro"
+            },
+            "overdue": false,
+            "qr": {
+              "label": "Scan to pay",
+              "url": "https://cdn.contract.test/qr.png"
+            },
+            "reference": "SUB-0003-000A"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

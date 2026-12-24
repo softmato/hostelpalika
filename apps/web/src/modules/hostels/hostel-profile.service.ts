@@ -581,6 +581,7 @@ export async function requestHostelProfileChange(
   await Promise.all(
     superadmins.map((admin) =>
       sendNotificationEmail({
+        ours: true,
         action: "hostel_change_request",
         category: changeEmail.category, html: changeEmail.html,
         subject: changeEmail.subject,

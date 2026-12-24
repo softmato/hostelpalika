@@ -65,7 +65,7 @@ func (s *Service) RetryTasks(ctx context.Context, extra map[string]TaskHandler, 
 		}
 		if err == nil && needsPerson && t.Email != "" && t.Link != "" && s.Mail != nil {
 			m := email.SoftmatoBack(t.Link, t.Name)
-			s.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{t.Email}, Subject: m.Subject, HTML: m.HTML})
+			s.Mail.Send(ctx, email.Message{Ours: true, Category: m.Category, To: []string{t.Email}, Subject: m.Subject, HTML: m.HTML})
 		}
 		if err == nil {
 			_, err = tasks.UpdateByID(ctx, t.ID, bson.D{{Key: "$set", Value: bson.D{{Key: "doneAt", Value: now}, {Key: "updatedAt", Value: now}}}})

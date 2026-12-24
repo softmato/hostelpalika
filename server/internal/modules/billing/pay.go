@@ -22,6 +22,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
@@ -89,7 +90,7 @@ func (s *Service) catalog(ctx context.Context) (plans.Catalog, error) {
 
 func (s *Service) openPlanInvoice(ctx context.Context, subscriptionID bson.ObjectID) (*planInvoice, error) {
 	var inv planInvoice
-	err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}},
+	err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: plans.NotPlanKinds}}},
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}, {Key: "subscriptionId", Value: subscriptionID}},
 		options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&inv)
 	if errors.Is(err, mongo.ErrNoDocuments) {
@@ -99,7 +100,11 @@ func (s *Service) openPlanInvoice(ctx context.Context, subscriptionID bson.Objec
 }
 
 // payableInvoice is invoiceIdFor + loadInvoice: "nothing to pay" is what a payer needs told.
-func (s *Service) payableInvoice(ctx context.Context, hostelID bson.ObjectID) (*planInvoice, error) {
+// native is a Native Branding bill's number; empty is the plan's own bill, as always.
+func (s *Service) payableInvoice(ctx context.Context, hostelID bson.ObjectID, native string) (*planInvoice, error) {
+	if native != "" {
+		return s.payableNative(ctx, hostelID, native)
+	}
 	id, err := BillingHostelID(ctx, s.DB, hostelID)
 	if err != nil {
 		return nil, err
@@ -237,6 +242,17 @@ func (s *Service) documentInput(ctx context.Context, inv *planInvoice, amount in
 	case inv.Kind == "ADDON":
 		// Services for the period already running: its days, and no plan block.
 		description = inv.PlanName + " — plan add-on"
+		if inv.PeriodStart != nil && inv.PeriodEnd != nil {
+			in.ServiceStartsAt, in.ServiceEndsAt = httpx.ISO(*inv.PeriodStart), httpx.ISO(*inv.PeriodEnd)
+		}
+	case inv.Kind == plans.KindNativeSetup:
+		description = inv.PlanName + " — " + name
+	case inv.Kind == plans.KindNative:
+		catalog, err := s.catalog(ctx)
+		if err != nil {
+			return in, err
+		}
+		description = inv.PlanName + " — " + plans.MonthsLabel(catalog, max(1, inv.CycleMonths))
 		if inv.PeriodStart != nil && inv.PeriodEnd != nil {
 			in.ServiceStartsAt, in.ServiceEndsAt = httpx.ISO(*inv.PeriodStart), httpx.ISO(*inv.PeriodEnd)
 		}
@@ -450,8 +466,8 @@ type checkoutOut struct {
 }
 
 // openCheckout is openSubscriptionCheckout: no amount from the caller, a session per attempt.
-func (s *Service) openCheckout(ctx context.Context, hostelID bson.ObjectID, userID string, step func(string)) (*checkoutOut, error) {
-	inv, err := s.payableInvoice(ctx, hostelID)
+func (s *Service) openCheckout(ctx context.Context, hostelID bson.ObjectID, userID, native string, step func(string)) (*checkoutOut, error) {
+	inv, err := s.payableInvoice(ctx, hostelID, native)
 	if err != nil {
 		return nil, err
 	}
@@ -477,7 +493,7 @@ func (s *Service) openCheckout(ctx context.Context, hostelID bson.ObjectID, user
 		if err != nil {
 			return err
 		}
-		session, err = s.Softmato.CreateCheckout(ctx, doc, s.Outbound+"/checkout/return?invoice="+url.QueryEscape(raised.InvoiceNumber))
+		session, err = s.Softmato.CreateCheckout(ctx, doc, nativebrand.Origin(ctx, s.Outbound)+"/checkout/return?invoice="+url.QueryEscape(raised.InvoiceNumber))
 		return err
 	}()
 	if err != nil {
@@ -516,11 +532,15 @@ func (a *Admin) checkout(c *gin.Context) {
 	if err == nil && !ok {
 		err = noHostel()
 	}
+	native := ""
+	if err == nil {
+		native, err = a.nativeNumber(c, id)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.Progress(c, "Checkout opened", func(step func(string)) (any, error) { return a.Service.openCheckout(c, id, p.UserID, step) })
+	httpx.Progress(c, "Checkout opened", func(step func(string)) (any, error) { return a.Service.openCheckout(c, id, p.UserID, native, step) })
 }
 
 type claimOut struct {
@@ -597,6 +617,10 @@ func (a *Admin) claim(c *gin.Context) {
 	if err == nil && !ok {
 		err = payErr(403, "HOSTEL_SCOPE_REQUIRED", "No hostel in scope")
 	}
+	native := ""
+	if err == nil {
+		native, err = a.nativeNumber(c, hostelID)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -606,7 +630,7 @@ func (a *Admin) claim(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	out, err := a.Service.SubmitClaim(c, hostelID, p.UserID, stringField(body, "proofAssetId"), stringField(body, "reference"), stringField(body, "note"))
+	out, err := a.Service.SubmitClaim(c, hostelID, p.UserID, native, stringField(body, "proofAssetId"), stringField(body, "reference"), stringField(body, "note"))
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -617,11 +641,11 @@ func (a *Admin) claim(c *gin.Context) {
 }
 
 // SubmitClaim is submitPlanPaymentClaim: the portal's and the public checkout's.
-func (s *Service) SubmitClaim(ctx context.Context, hostelID bson.ObjectID, userID, proofID, reference, note string) (claimOut, error) {
+func (s *Service) SubmitClaim(ctx context.Context, hostelID bson.ObjectID, userID, native, proofID, reference, note string) (claimOut, error) {
 	if proofID == "" {
 		return claimOut{}, payErr(422, "PROOF_REQUIRED", "Attach a screenshot of your payment before submitting.")
 	}
-	inv, err := s.payableInvoice(ctx, hostelID)
+	inv, err := s.payableInvoice(ctx, hostelID, native)
 	if err != nil {
 		return claimOut{}, err
 	}
@@ -674,7 +698,9 @@ func (s *Service) SubmitClaim(ctx context.Context, hostelID bson.ObjectID, userI
 	// A claim that was accepted was accepted, mail or no mail.
 	if inv.BilledTo.Email != "" {
 		until := ""
-		if sub.DueBy != nil {
+		if native != "" {
+			// Nothing about the plan depends on this bill.
+		} else if sub.DueBy != nil {
 			until = email.EmailDate(*sub.DueBy)
 		} else if sub.CurrentPeriodEnd != nil {
 			until = email.EmailDate(*sub.CurrentPeriodEnd)
@@ -684,7 +710,7 @@ func (s *Service) SubmitClaim(ctx context.Context, hostelID bson.ObjectID, userI
 			hostel = "your hostel"
 		}
 		m := email.SubscriptionClaimReceived(outstanding, hostel, inv.InvoiceNumber, inv.BilledTo.Name, inv.PlanName, strings.TrimSpace(reference), until)
-		if r := s.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{inv.BilledTo.Email}, Subject: m.Subject, HTML: m.HTML}); !r.Sent {
+		if r := s.Mail.Send(ctx, email.Message{HostelID: hostelID.Hex(), Ours: true, Category: m.Category, To: []string{inv.BilledTo.Email}, Subject: m.Subject, HTML: m.HTML}); !r.Sent {
 			slog.WarnContext(ctx, "subscription_claim_received_email_failed", "reason", r.Reason)
 		}
 	}
@@ -732,7 +758,12 @@ func (a *Admin) payInstructions(c *gin.Context) {
 		httpx.OK(c, instructionsWrap{}, "No hostel in scope")
 		return
 	}
-	out, err := a.Service.Instructions(c, id)
+	native, err := a.nativeNumber(c, id)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	out, err := a.Service.Instructions(c, id, native)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -742,11 +773,7 @@ func (a *Admin) payInstructions(c *gin.Context) {
 
 // Instructions is getPlanPaymentInstructions: the QR, the amount and the
 // reference to quote, and any claim already waiting.
-func (s *Service) Instructions(ctx context.Context, id bson.ObjectID) (instructions, error) {
-	state, err := s.State(ctx, id)
-	if err != nil {
-		return instructions{}, err
-	}
+func (s *Service) Instructions(ctx context.Context, id bson.ObjectID, native string) (instructions, error) {
 	var out instructions
 	ops := s.Config.OperationsTyped(ctx)
 	if ops.CollectionQrURL != "" {
@@ -756,13 +783,29 @@ func (s *Service) Instructions(ctx context.Context, id bson.ObjectID) (instructi
 		}
 		out.QR = &instructionsQR{label, ops.CollectionQrURL}
 	}
-	if state != nil {
-		out.DueBy = state.Subscription.DueBy
+	if native != "" {
+		inv, err := s.payableInvoice(ctx, id, native)
+		if err != nil {
+			return out, err
+		}
+		out.DueBy, out.Invoice = iso(inv.DueAt), &instructionsInvoice{inv.ID.Hex(), inv.InvoiceNumber, inv.PlanName}
+		if out.AmountDue, err = s.outstanding(ctx, inv); err != nil {
+			return out, err
+		}
+	} else {
+		state, err := s.State(ctx, id)
+		if err != nil {
+			return instructions{}, err
+		}
+		if state != nil {
+			out.DueBy = state.Subscription.DueBy
+		}
+		if state == nil || state.Invoice == nil {
+			return out, nil
+		}
+		out.AmountDue, out.Invoice = state.Outstanding, &instructionsInvoice{state.Invoice.ID, state.Invoice.Number, state.Invoice.PlanName}
 	}
-	if state == nil || state.Invoice == nil {
-		return out, nil
-	}
-	invoiceID, err := bson.ObjectIDFromHex(state.Invoice.ID)
+	invoiceID, err := bson.ObjectIDFromHex(out.Invoice.ID)
 	if err != nil {
 		return out, err
 	}
@@ -777,10 +820,8 @@ func (s *Service) Instructions(ctx context.Context, id bson.ObjectID) (instructi
 	} else if !errors.Is(err, mongo.ErrNoDocuments) {
 		return out, err
 	}
-	out.AmountDue = state.Outstanding
-	out.Invoice = &instructionsInvoice{state.Invoice.ID, state.Invoice.Number, state.Invoice.PlanName}
-	out.Reference = &state.Invoice.Number
-	if due, isStr := state.Subscription.DueBy.(string); isStr {
+	out.Reference = &out.Invoice.Number
+	if due, isStr := out.DueBy.(string); isStr {
 		if t, err := time.Parse(time.RFC3339Nano, due); err == nil {
 			out.Overdue = t.Before(time.Now())
 		}

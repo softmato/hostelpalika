@@ -3,6 +3,7 @@ import type { Types } from "mongoose";
 import { Role } from "@/lib/roles";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { PLAN_DUE_NOTIFICATION_TYPE } from "@/modules/notifications/push-routing";
+import { nativeBrandOfHostel, nativeBrandShowsTo } from "@/modules/native-brand/native-brand.service";
 import { billingHostelId } from "@/modules/billing/billing-hostel";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { resolveHostelAdminContacts } from "@/modules/residents/resident-notify";
@@ -122,13 +123,20 @@ export function serviceUnlocked(catalog: PlansCatalog, sub: PlanSub | null, slug
   );
 }
 
+/** The plans service behind Inside Custom Branding. Native Branding includes it, on any plan. */
+export const BRANDING_SERVICE = "public-page-branding";
+
 /** {@link serviceUnlocked} for a hostel; a branch answers for its main hostel. */
 export async function hostelServiceUnlocked(hostelId: string | Types.ObjectId, slug: string, now = new Date()) {
-  const subscription = await HostelSubscriptionModel.findOne({ hostelId: await billingHostelId(hostelId) })
+  const main = await billingHostelId(hostelId);
+  const subscription = await HostelSubscriptionModel.findOne({ hostelId: main })
     .select(SUB_FIELDS)
     .lean<PlanSub | null>();
 
-  return serviceUnlocked(await getSiteConfigSection("plans"), subscription, slug, now);
+  return (
+    serviceUnlocked(await getSiteConfigSection("plans"), subscription, slug, now) ||
+    (slug === BRANDING_SERVICE && nativeBrandShowsTo(await nativeBrandOfHostel(main), null, now))
+  );
 }
 
 /** What a service costs a year as an add-on; null when it is not sold that way. */

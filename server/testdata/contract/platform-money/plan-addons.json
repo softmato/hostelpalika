@@ -534,7 +534,7 @@
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "Custom branding comes with Max, or as an add-on to your plan.",
+        "message": "Inside Custom Branding comes with Max, or as an add-on to your plan.",
         "errorCode": "PLAN_FEATURE_LOCKED"
       }
     },
@@ -569,7 +569,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": null,
@@ -667,7 +667,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -711,7 +711,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -734,7 +734,7 @@
                 "outstanding": 7623,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "OPEN"
@@ -775,7 +775,7 @@
               "id": "6b202545358c130d776442e3",
               "invoiceNumber": "SUB-0001-0050",
               "issuedAt": "2026-12-14T17:20:05.453Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "OPEN"
             },
             "outstanding": 7623,
@@ -836,7 +836,7 @@
             "invoice": {
               "id": "6b202545358c130d776442e3",
               "invoiceNumber": "SUB-0001-0050",
-              "planName": "Custom Branding"
+              "planName": "Inside Custom Branding"
             },
             "overdue": false,
             "qr": {
@@ -879,7 +879,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -921,7 +921,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": null,
@@ -965,7 +965,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": null,
@@ -988,7 +988,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -1029,7 +1029,7 @@
               "id": "6b202545358c130d776442e3",
               "invoiceNumber": "SUB-0001-0050",
               "issuedAt": "2026-12-14T17:20:05.453Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "VOID"
             },
             "outstanding": 7623,
@@ -1161,7 +1161,7 @@
               "amount": 8873,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -1205,7 +1205,7 @@
               "amount": 8873,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -1228,7 +1228,7 @@
                 "outstanding": 18353,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Pro + Custom Branding",
+                "planName": "Pro + Inside Custom Branding",
                 "printedNumber": "SUB-0002-0050",
                 "softmatoInvoiceNo": null,
                 "status": "OPEN"
@@ -1245,7 +1245,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -1286,7 +1286,7 @@
               "id": "6b202546358c130d776442e6",
               "invoiceNumber": "SUB-0002-0050",
               "issuedAt": "2026-12-14T17:20:06.056Z",
-              "planName": "Pro + Custom Branding",
+              "planName": "Pro + Inside Custom Branding",
               "status": "OPEN"
             },
             "outstanding": 18353,
@@ -1444,7 +1444,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -1513,7 +1513,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": null,
@@ -1536,7 +1536,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0003-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -1570,7 +1570,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -1611,7 +1611,7 @@
               "id": "6b202546358c130d776442ec",
               "invoiceNumber": "SUB-0003-0050",
               "issuedAt": "2026-12-14T17:20:06.648Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "VOID"
             },
             "outstanding": 7623,
@@ -1673,7 +1673,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -1785,7 +1785,7 @@
               "amount": null,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -1825,7 +1825,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0004-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -1842,7 +1842,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0003-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -1876,7 +1876,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2004,7 +2004,7 @@
               "amount": null,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -2044,7 +2044,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0004-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2061,7 +2061,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0003-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2095,7 +2095,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2198,7 +2198,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": null,
@@ -2240,7 +2240,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -2381,7 +2381,7 @@
               "amount": 7623,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -2404,7 +2404,7 @@
                 "outstanding": 7623,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0006-0050",
                 "softmatoInvoiceNo": null,
                 "status": "OPEN"
@@ -2438,7 +2438,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0004-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2455,7 +2455,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0003-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2489,7 +2489,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2543,7 +2543,7 @@
               "id": "6b202547358c130d776442f7",
               "invoiceNumber": "SUB-0006-0050",
               "issuedAt": "2026-12-14T17:20:07.532Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "OPEN"
             },
             "outstanding": 7623,
@@ -2629,7 +2629,7 @@
               "id": "6b202547358c130d776442f7",
               "invoiceNumber": "SUB-0006-0050",
               "issuedAt": "2026-12-14T17:20:07.532Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "PAID"
             },
             "outstanding": 0,
@@ -2706,7 +2706,7 @@
               "amount": null,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": "2030-01-01T00:00:00.000Z",
@@ -2729,7 +2729,7 @@
                 "outstanding": 0,
                 "paid": 7623,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0006-0050",
                 "softmatoInvoiceNo": null,
                 "status": "PAID"
@@ -2763,7 +2763,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0004-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2780,7 +2780,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0003-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2814,7 +2814,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -2868,7 +2868,7 @@
               "id": "6b202547358c130d776442f7",
               "invoiceNumber": "SUB-0006-0050",
               "issuedAt": "2026-12-14T17:20:07.532Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "PAID"
             },
             "outstanding": 0,
@@ -3036,7 +3036,7 @@
             "invoice": {
               "id": "6b202548358c130d77644303",
               "invoiceNumber": "SUB-0007-0050",
-              "planName": "Pro + Custom Branding"
+              "planName": "Pro + Inside Custom Branding"
             },
             "overdue": false,
             "qr": {
@@ -3153,7 +3153,7 @@
               "amount": null,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": "2030-01-01T00:00:00.000Z",
@@ -3193,7 +3193,7 @@
                 "outstanding": 0,
                 "paid": 7623,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0006-0050",
                 "softmatoInvoiceNo": null,
                 "status": "PAID"
@@ -3227,7 +3227,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0004-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -3244,7 +3244,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0003-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -3278,7 +3278,7 @@
                 "outstanding": 0,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-0050",
                 "softmatoInvoiceNo": null,
                 "status": "VOID"
@@ -3400,7 +3400,7 @@
               "amount": 2500,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": false,
               "slug": "public-page-branding",
               "until": null,
@@ -3497,7 +3497,7 @@
               "amount": 2500,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -3535,7 +3535,7 @@
               "amount": 2500,
               "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
               "monthly": 208,
-              "name": "Custom Branding",
+              "name": "Inside Custom Branding",
               "on": true,
               "slug": "public-page-branding",
               "until": null,
@@ -3558,7 +3558,7 @@
                 "outstanding": 2500,
                 "paid": 0,
                 "planId": "pro",
-                "planName": "Custom Branding",
+                "planName": "Inside Custom Branding",
                 "printedNumber": "SUB-0001-005F",
                 "softmatoInvoiceNo": null,
                 "status": "OPEN"
@@ -3599,7 +3599,7 @@
               "id": "6b202548358c130d77644307",
               "invoiceNumber": "SUB-0001-005F",
               "issuedAt": "2026-12-14T17:20:08.770Z",
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "status": "OPEN"
             },
             "outstanding": 2500,
@@ -3659,7 +3659,7 @@
             "invoice": {
               "id": "6b202548358c130d77644307",
               "invoiceNumber": "SUB-0001-005F",
-              "planName": "Custom Branding"
+              "planName": "Inside Custom Branding"
             },
             "overdue": false,
             "qr": {
@@ -3784,7 +3784,7 @@
               "issuedBy": "platform",
               "outstanding": 2500,
               "paid": 0,
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "printedNumber": "SUB-0001-005F",
               "source": "PUBLIC",
               "status": "OPEN"
@@ -3820,7 +3820,7 @@
               "issuedBy": "platform",
               "outstanding": 0,
               "paid": 7623,
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "printedNumber": "SUB-0006-0050",
               "source": "PUBLIC",
               "status": "PAID"
@@ -3856,7 +3856,7 @@
               "issuedBy": "platform",
               "outstanding": 0,
               "paid": 0,
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "printedNumber": "SUB-0004-0050",
               "source": "PUBLIC",
               "status": "VOID"
@@ -3874,7 +3874,7 @@
               "issuedBy": "platform",
               "outstanding": 0,
               "paid": 0,
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "printedNumber": "SUB-0003-0050",
               "source": "PUBLIC",
               "status": "VOID"
@@ -3910,7 +3910,7 @@
               "issuedBy": "platform",
               "outstanding": 0,
               "paid": 0,
-              "planName": "Custom Branding",
+              "planName": "Inside Custom Branding",
               "printedNumber": "SUB-0001-0050",
               "source": "PUBLIC",
               "status": "VOID"

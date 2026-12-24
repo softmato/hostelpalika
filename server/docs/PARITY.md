@@ -178,6 +178,7 @@ switched off.
 | ☑ | `meal-call-reminders` | every 15 min | `*/15 * * * *` | tells cooks a meal's "Food ready" is due |
 | ☑ | `night-status-prompt` | every 15 min | `*/15 * * * *` | night-status prompts per hostel hour |
 | ☑ | `push-receipts` | hourly :00 | `0 * * * *` | reads Expo receipts (batches of ≤1000 ids) |
+| ☑ | `native-mail` | hourly :35 | `35 * * * *` | Go only: checks clients' mail domains, tells people once a day, sends what waited |
 | ☑ | `refresh-nearby-places` | hourly :00 | `0 * * * *` | refreshes nearby-places caches (1 s/req politeness) |
 | ☑ | `customer-backup` | hourly :05 | `5 * * * *` | each connected hostel's daily encrypted Drive backup, oldest first |
 | ☑ | `billing-cycle` | daily 00:15 | `15 0 * * *` | issues the BS month's invoices |
@@ -282,12 +283,15 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | POST | `/api/v1/auth/cancel-account-deletion` | rateLimitPublicForm |  | users |
 | ☑ | POST | `/api/v1/auth/change-password` | public |  | auth |
 | ☑ | POST | `/api/v1/auth/forgot-password` | rateLimitPublicForm |  | auth |
+| ☑ | POST | `/api/v1/auth/arrive` | rateLimitPublicForm |  | auth |
 | ☑ | POST | `/api/v1/auth/google` | rateLimitPublicForm |  | auth |
 | ☑ | DELETE PUT | `/api/v1/auth/lock-pin` | requireApiPrincipal, assertPrimaryCredentialPrincipal |  | auth |
 | ☑ | POST | `/api/v1/auth/lock-pin/touch` | loadApiPrincipal |  |  |
 | ☑ | POST | `/api/v1/auth/lock-pin/verify` | requireApiPrincipal |  | auth |
 | ☑ | POST | `/api/v1/auth/login` | public |  | auth |
 | ☑ | POST | `/api/v1/auth/logout` | public |  | auth |
+| ☑ | POST | `/api/v1/auth/move` | signed in |  | auth |
+| ☑ | POST | `/api/v1/auth/move/google` | rateLimitPublicForm |  | auth |
 | ☑ | GET | `/api/v1/auth/me` | public | etag | auth |
 | ☑ | POST | `/api/v1/auth/otp/request` | rateLimitAuthAttempts |  | auth |
 | ☑ | POST | `/api/v1/auth/otp/verify` | public |  | auth |
@@ -789,6 +793,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 | ☑ | PATCH | `/api/v1/public/service-providers/me/jobs/:id` | requireApiPrincipal |  | service-providers |
 | ☑ | POST | `/api/v1/public/service-providers/me/jobs/:id/accept` | requireApiPrincipal |  | service-providers |
 | ☑ | POST | `/api/v1/public/service-providers/register` | rateLimitPublicForm, requireApiPrincipal |  | service-providers |
+| ☑ | GET | `/api/v1/public/brand` | public |  | nativebranding |
 | ☑ | GET | `/api/v1/public/site-config` | public |  | platform-config |
 
 ### `push` (4)

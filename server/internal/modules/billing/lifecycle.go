@@ -555,7 +555,7 @@ func (s *Service) submitFieldCash(ctx context.Context, inv *planInvoice, payment
 	}
 	if raised.BilledTo.Email != "" && s.Mail != nil {
 		m := email.FieldCashReceived(amount, collectedBy, raised.PlanName, tx)
-		s.Mail.Notify(ctx, email.Notification{Action: "field_cash_received", To: raised.BilledTo.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		s.Mail.Notify(ctx, email.Notification{HostelID: inv.HostelID.Hex(), Ours: true, Action: "field_cash_received", To: raised.BilledTo.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	return nil
 }
@@ -611,7 +611,7 @@ func (s *Service) onInvoiceIssued(ctx context.Context, inv *planInvoice, hostelN
 		doc = s.documentURL("invoice", inv.InvoiceNumber)
 	}
 	m := email.SubscriptionInvoice(label, action, inv.Amount, len(files) > 0, cycleLabel, doc, due, !team && !live, hostelName, inv.InvoiceNumber, inv.BilledTo.Name, inv.PlanName)
-	s.Mail.Notify(ctx, email.Notification{Action: "subscription_invoice_issued", To: inv.BilledTo.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category, Attachments: files})
+	s.Mail.Notify(ctx, email.Notification{HostelID: inv.HostelID.Hex(), Ours: true, Action: "subscription_invoice_issued", To: inv.BilledTo.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category, Attachments: files})
 }
 
 func cycleLabelOf(c plans.Catalog, cycle string) string {

@@ -15,6 +15,7 @@ import { Screen } from "@/components/ui/screen";
 import { useAppSelector } from "@/hooks/redux";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
+import { isHere } from "@/lib/client-brand";
 import {
   prefetchResidentRoute,
   type ResidentMore,
@@ -76,7 +77,7 @@ export default function ResidentMoreScreen() {
     : undefined;
 
   const rows = (list: Row[]) =>
-    list.map((row) => (
+    list.filter((row) => isHere(row.href)).map((row) => (
       <MenuRow
         icon={row.icon}
         key={row.href}

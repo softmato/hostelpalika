@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 )
 
 // Cookie names: lib/auth-cookies.ts, lib/lock-pin-cookie.ts.
@@ -81,6 +83,29 @@ type Cookies struct {
 	Domain string
 }
 
+// at is the same cookies for the address this request came in on. On a client's own address
+// they are for that exact name: `.wowresidency.com` would hand our sessions to the client's
+// public website, and `.hostelpalika.com` is refused there by the browser. A name of ours
+// (demo-residency.hostelpalika.com) is sent the shared pair anyway, so it keeps to that one:
+// two cookies of one name would sign people out by turns.
+func (c *Cookies) at(ctx context.Context) *Cookies {
+	if c.Domain == "" || ownName(ctx, c.Domain) == "" {
+		return c
+	}
+	own := *c
+	own.Domain = ""
+	return &own
+}
+
+// ownName is the client's address this request came in on, "" on ours and on a name under our domain.
+func ownName(ctx context.Context, domain string) string {
+	row := nativebrand.At(ctx)
+	if row == nil || domain != "" && strings.HasSuffix(row.Web.Host, domain) {
+		return ""
+	}
+	return row.Web.Host
+}
+
 // set is stringifyCookie: Path, Expires (only when maxAge > 0), Max-Age,
 // Domain, Secure, HttpOnly, SameSite=lax. maxAge < 0 = session cookie.
 func (c *Cookies) set(h http.Header, name, value string, maxAge int, path string) {
@@ -131,7 +156,8 @@ func (c *Cookies) expireHostOnlyCopies(h http.Header, names ...string) {
 
 // ApplySession is applySessionCookies. refresh "" is a reuse-window refresh:
 // only the access cookie is renewed.
-func (c *Cookies) ApplySession(h http.Header, access, refresh string) {
+func (c *Cookies) ApplySession(ctx context.Context, h http.Header, access, refresh string) {
+	c = c.at(ctx)
 	if refresh != "" {
 		c.expireHostOnlyCopies(h, AccessCookie, RefreshCookie)
 	} else {
@@ -148,7 +174,8 @@ func (c *Cookies) ApplySession(h http.Header, access, refresh string) {
 }
 
 // ClearSession is clearSessionCookies: every spelling, every path.
-func (c *Cookies) ClearSession(h http.Header) {
+func (c *Cookies) ClearSession(ctx context.Context, h http.Header) {
+	c = c.at(ctx)
 	c.expireHostOnlyCopies(h, AccessCookie, RefreshCookie)
 	c.set(h, AccessCookie, "", 0, "/")
 	c.set(h, RefreshCookie, "", 0, "/")
@@ -167,7 +194,8 @@ func (c *Cookies) ClearSession(h http.Header) {
 
 // ApplyPinUnlock is applyPinUnlockCookie: no max-age, dies with the browser;
 // the token inside lasts UnlockIdle.
-func (c *Cookies) ApplyPinUnlock(h http.Header, userID, sessionID string) error {
+func (c *Cookies) ApplyPinUnlock(ctx context.Context, h http.Header, userID, sessionID string) error {
+	c = c.at(ctx)
 	tok, err := c.Tokens.SignPurpose(PurposeInput{
 		UserID: userID, Purpose: LockPinUnlock, TTL: UnlockIdle,
 		Claims: map[string]string{"sessionId": sessionID},

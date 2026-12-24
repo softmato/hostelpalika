@@ -4,7 +4,7 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
-import { Component, type ReactNode, useCallback, useEffect, useRef } from "react";
+import { Component, type ReactNode, useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { BackHandler, Pressable, useWindowDimensions, View } from "react-native";
 import {
   KeyboardAwareScrollView,
@@ -208,6 +208,25 @@ function renderLockedBackdrop(props: BottomSheetBackdropProps) {
   return <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="none" />;
 }
 
+let sheetsUp = 0;
+const sheetWatchers = new Set<() => void>();
+
+function countSheet(by: 1 | -1) {
+  sheetsUp += by;
+  sheetWatchers.forEach((tell) => tell());
+}
+
+function watchSheets(tell: () => void) {
+  sheetWatchers.add(tell);
+
+  return () => void sheetWatchers.delete(tell);
+}
+
+/** Is any sheet up? For an offer that can wait its turn instead of opening over one. */
+export function useSheetUp() {
+  return useSyncExternalStore(watchSheets, () => sheetsUp > 0);
+}
+
 export function Sheet({
   bare = false,
   children,
@@ -246,6 +265,14 @@ export function Sheet({
       presented.current = false;
       ref.current?.dismiss();
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    countSheet(1);
+
+    return () => countSheet(-1);
   }, [open]);
 
   /*

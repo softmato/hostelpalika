@@ -15,6 +15,7 @@ import { SkeletonCard } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { Toggle } from "@/components/ui/toggle";
+import { APP_NAME } from "@/constants/branding";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
 import { adminQuery } from "@/lib/admin-queries";
@@ -73,7 +74,7 @@ export default function JoinLinkScreen() {
     );
   }
 
-  const message = `Already living here? Add yourself as a resident on HostelPalika — choose your room and tell us what rent is paid. We check it before adding you.\n${data.url}`;
+  const message = `Already living here? Add yourself as a resident on ${APP_NAME} — choose your room and tell us what rent is paid. We check it before adding you.\n${data.url}`;
   const full = data.used >= data.cap;
 
   return (

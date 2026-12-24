@@ -81,6 +81,12 @@
      "name": "Reporting & Control"
     }
    ],
+   "native": {
+    "annual": 100000,
+    "halfYearly": 55000,
+    "monthly": 10000,
+    "setup": 35000
+   },
    "page": {
     "ctaBody": "The Max plan runs branches under one account — each with its own rooms, rent, staff and public page, all side by side in Overall on one bill. Need more buildings than Max covers? Talk to us.",
     "ctaHref": "/contact",
@@ -1108,7 +1114,7 @@
      ],
      "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
      "module": "listing-growth",
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "plan": "max",
      "slug": "public-page-branding",
      "demo": {
@@ -1371,6 +1377,12 @@
      "name": "Reporting & Control"
     }
    ],
+   "native": {
+    "annual": 100000,
+    "halfYearly": 55000,
+    "monthly": 10000,
+    "setup": 35000
+   },
    "page": {
     "ctaBody": "The Max plan runs branches under one account — each with its own rooms, rent, staff and public page, all side by side in Overall on one bill. Need more buildings than Max covers? Talk to us.",
     "ctaHref": "/contact",
@@ -2398,7 +2410,7 @@
      ],
      "blurb": "Your hostel's name and logo at the top of the portal and the app, for owner, wardens, cooks and residents.",
      "module": "listing-growth",
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "plan": "max",
      "slug": "public-page-branding",
      "demo": {
@@ -6432,11 +6444,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6445,13 +6457,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6481,11 +6493,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6494,13 +6506,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6559,11 +6571,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6572,13 +6584,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6608,11 +6620,11 @@
    "lines": [
     {
      "amount": 3000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6621,13 +6633,13 @@
     },
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6657,11 +6669,11 @@
    "lines": [
     {
      "amount": 3000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6670,13 +6682,13 @@
     },
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6735,11 +6747,11 @@
    "lines": [
     {
      "amount": 3000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6748,13 +6760,13 @@
     },
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6784,11 +6796,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6797,13 +6809,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6833,11 +6845,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6846,13 +6858,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6911,11 +6923,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6924,13 +6936,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -6960,11 +6972,11 @@
    "lines": [
     {
      "amount": 1000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -6973,13 +6985,13 @@
     },
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -7009,11 +7021,11 @@
    "lines": [
     {
      "amount": 1000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7022,13 +7034,13 @@
     },
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -7087,11 +7099,11 @@
    "lines": [
     {
      "amount": 1000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7100,13 +7112,13 @@
     },
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -7136,11 +7148,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7149,13 +7161,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -7185,11 +7197,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7198,13 +7210,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -7263,11 +7275,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7276,13 +7288,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -7892,11 +7904,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7905,13 +7917,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -7941,11 +7953,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -7954,13 +7966,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8019,11 +8031,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8032,13 +8044,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8068,11 +8080,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8081,13 +8093,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8117,11 +8129,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8130,13 +8142,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8195,11 +8207,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8208,13 +8220,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8244,11 +8256,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8257,13 +8269,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8293,11 +8305,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8306,13 +8318,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -8371,11 +8383,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -8384,13 +8396,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9232,11 +9244,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9245,13 +9257,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9281,11 +9293,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9294,13 +9306,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9359,11 +9371,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9372,13 +9384,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9408,11 +9420,11 @@
    "lines": [
     {
      "amount": 2925,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9421,13 +9433,13 @@
     },
     {
      "amount": 2925,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2925,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9457,11 +9469,11 @@
    "lines": [
     {
      "amount": 2925,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9470,13 +9482,13 @@
     },
     {
      "amount": 2925,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2925,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9535,11 +9547,11 @@
    "lines": [
     {
      "amount": 2925,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9548,13 +9560,13 @@
     },
     {
      "amount": 2925,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2925,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9584,11 +9596,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9597,13 +9609,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9633,11 +9645,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9646,13 +9658,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9711,11 +9723,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9724,13 +9736,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9760,11 +9772,11 @@
    "lines": [
     {
      "amount": 932,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9773,13 +9785,13 @@
     },
     {
      "amount": 932,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 932,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9809,11 +9821,11 @@
    "lines": [
     {
      "amount": 932,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9822,13 +9834,13 @@
     },
     {
      "amount": 932,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 932,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -9887,11 +9899,11 @@
    "lines": [
     {
      "amount": 932,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -9900,13 +9912,13 @@
     },
     {
      "amount": 932,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 932,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": true,
@@ -10052,11 +10064,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10065,13 +10077,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10101,11 +10113,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10114,13 +10126,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10179,11 +10191,11 @@
    "lines": [
     {
      "amount": 208,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10192,13 +10204,13 @@
     },
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 208,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10228,11 +10240,11 @@
    "lines": [
     {
      "amount": 3000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10241,13 +10253,13 @@
     },
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10277,11 +10289,11 @@
    "lines": [
     {
      "amount": 3000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10290,13 +10302,13 @@
     },
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10355,11 +10367,11 @@
    "lines": [
     {
      "amount": 3000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10368,13 +10380,13 @@
     },
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 3000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10404,11 +10416,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10417,13 +10429,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10453,11 +10465,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10466,13 +10478,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10531,11 +10543,11 @@
    "lines": [
     {
      "amount": 1250,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10544,13 +10556,13 @@
     },
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1250,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10580,11 +10592,11 @@
    "lines": [
     {
      "amount": 1000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10593,13 +10605,13 @@
     },
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10629,11 +10641,11 @@
    "lines": [
     {
      "amount": 1000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10642,13 +10654,13 @@
     },
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10707,11 +10719,11 @@
    "lines": [
     {
      "amount": 1000,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10720,13 +10732,13 @@
     },
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 1000,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10756,11 +10768,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10769,13 +10781,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10805,11 +10817,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10818,13 +10830,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,
@@ -10883,11 +10895,11 @@
    "lines": [
     {
      "amount": 2500,
-     "name": "Custom Branding",
+     "name": "Inside Custom Branding",
      "slug": "public-page-branding"
     }
    ],
-   "planName": "Go + Custom Branding",
+   "planName": "Go + Inside Custom Branding",
    "back": "Go",
    "document": [
     {
@@ -10896,13 +10908,13 @@
     },
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "alone": [
     {
      "amount": 2500,
-     "description": "Custom Branding — plan add-on"
+     "description": "Inside Custom Branding — plan add-on"
     }
    ],
    "covered": false,

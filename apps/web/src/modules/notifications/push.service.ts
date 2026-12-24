@@ -41,6 +41,7 @@ import { connectToDatabase } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { filterPushRecipients } from "@/modules/notifications/notification-preference.service";
 import { afterResponse } from "@/lib/after-response";
+import { oneAppPerPhone } from "@/modules/notifications/client-devices";
 import { deepLinkForNotification } from "@/modules/notifications/push-routing";
 import { sendWebPush, type WebPushTarget } from "@/modules/notifications/web-push.service";
 import { webLinkForNotification } from "@/modules/notifications/web-routing";
@@ -145,10 +146,15 @@ const EMPTY: PushResult = { revoked: 0, sent: 0, skipped: true };
  * An Expo access token is only required once the project enables "enhanced
  * push security". Without it Expo still accepts the request, so this is
  * optional rather than a hard requirement — but when it is set we must send it
- * or every push 401s.
+ * or every push 401s. The clients' own apps are another Expo project under
+ * another account, with a token of its own.
  */
-function authHeaders(): Record<string, string> {
-  const accessToken = process.env.EXPO_ACCESS_TOKEN?.trim();
+export function expoAccessToken(forClients: boolean) {
+  return (forClients ? process.env.EXPO_CLIENTS_ACCESS_TOKEN : process.env.EXPO_ACCESS_TOKEN)?.trim();
+}
+
+function authHeaders(forClients: boolean): Record<string, string> {
+  const accessToken = expoAccessToken(forClients);
 
   return {
     accept: "application/json",
@@ -220,10 +226,13 @@ function isHighPriority(payload: PushPayload) {
 
 type DeviceRow = {
   capabilities?: string[] | null;
+  client?: string | null;
+  deviceId?: string | null;
   expirationTime?: number | null;
   keys?: { auth?: string; p256dh?: string } | null;
   platform?: string;
   token: string;
+  userAgent?: string | null;
   userId?: unknown;
 };
 
@@ -240,22 +249,27 @@ type DeviceRow = {
  * worst case is an Expo request that comes back with an error ticket, whereas
  * the reverse would try to encrypt against keys that were never there.
  */
-async function activeDevicesFor(userIds: string[]) {
+async function activeDevicesFor(userIds: string[], message: PushPayload) {
   await connectToDatabase();
 
-  const rows = await DeviceTokenModel.find({
+  const all = await DeviceTokenModel.find({
     status: "ACTIVE",
     userId: { $in: userIds },
   })
     .select({
       capabilities: 1,
+      client: 1,
+      deviceId: 1,
       expirationTime: 1,
       keys: 1,
       platform: 1,
       token: 1,
+      userAgent: 1,
       userId: 1,
     })
     .lean<DeviceRow[]>();
+  // Ringing twice is better than not at all.
+  const rows = await oneAppPerPhone(all ?? [], message).catch(() => all);
 
   // One person can hold several devices, and a reinstall can leave two rows
   // pointing at the same token before the old one is pruned. De-duplicate, or
@@ -284,6 +298,7 @@ async function activeDevicesFor(userIds: string[]) {
 
     expo.push({
       capabilities: row.capabilities ?? [],
+      client: row.client ?? undefined,
       platform: row.platform,
       token: row.token,
       userId: String(row.userId ?? ""),
@@ -295,6 +310,7 @@ async function activeDevicesFor(userIds: string[]) {
 
 type ExpoDevice = {
   capabilities: string[];
+  client?: string;
   platform?: string;
   token: string;
   userId: string;
@@ -392,19 +408,47 @@ function chunk<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-async function postBatch(messages: ExpoPushMessage[]): Promise<ExpoPushTicket[]> {
+/**
+ * The tokens of each Expo project, when Expo refused a batch for mixing them. One wrong row
+ * would otherwise silence everyone it was sent with.
+ */
+function tokensByProject(body: string): string[][] {
+  try {
+    const { errors } = JSON.parse(body) as { errors?: { code?: string; details?: Record<string, string[]> }[] };
+
+    return Object.values(errors?.find(({ code }) => code === "PUSH_TOO_MANY_EXPERIENCE_IDS")?.details ?? {});
+  } catch {
+    return [];
+  }
+}
+
+async function postBatch(messages: ExpoPushMessage[], forClients: boolean, again = true): Promise<(ExpoPushTicket | undefined)[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(EXPO_PUSH_ENDPOINT, {
       body: JSON.stringify(messages),
-      headers: authHeaders(),
+      headers: authHeaders(forClients),
       method: "POST",
       signal: controller.signal,
     });
 
     if (!response.ok) {
+      const refusal = await response.text().catch(() => "");
+      const projects = again ? tokensByProject(refusal) : [];
+
+      if (projects.length > 1) {
+        const tickets = new Map<string, ExpoPushTicket | undefined>();
+        for (const tokens of projects) {
+          const theirs = messages.filter(({ to }) => tokens.includes(to));
+          const answers = await postBatch(theirs, forClients, false);
+          theirs.forEach(({ to }, index) => tickets.set(to, answers[index]));
+        }
+
+        return messages.map(({ to }) => tickets.get(to));
+      }
+
       /*
        * Logged rather than swallowed. A 401 here is what an Expo project with
        * "enhanced push security" turned on and no `EXPO_ACCESS_TOKEN` looks
@@ -413,7 +457,7 @@ async function postBatch(messages: ExpoPushMessage[]): Promise<ExpoPushTicket[]>
        */
       logger.error("Expo rejected a push batch", {
         action: "push_batch_http_error",
-        body: (await response.text().catch(() => "")).slice(0, 400),
+        body: refusal.slice(0, 400),
         count: messages.length,
         status: response.status,
       });
@@ -556,7 +600,7 @@ export async function sendPushToUsers(
     return EMPTY;
   }
 
-  const devices = await activeDevicesFor(recipients);
+  const devices = await activeDevicesFor(recipients, payload);
 
   if (devices.expo.length === 0 && devices.web.length === 0) {
     return EMPTY;
@@ -585,7 +629,7 @@ export async function sendPushToUsers(
     urgent: channelId === "urgent",
   };
 
-  const messages: ExpoPushMessage[] = tokens.map((device) => {
+  const messageFor = (device: ExpoDevice): ExpoPushMessage => {
     const deviceData = { ...data, ...payload.dataByUser?.[device.userId] };
 
     return drawnByTheApp(device, payload)
@@ -631,7 +675,7 @@ export async function sendPushToUsers(
           title: payload.title,
           to: device.token,
         };
-  });
+  };
 
   let sent = 0;
   const dead: string[] = [];
@@ -644,11 +688,16 @@ export async function sendPushToUsers(
    * the ids is what makes that verdict reachable at all; see
    * `push-receipts.service.ts` for the outage this was written after.
    */
-  const accepted: { category: string; ticketId: string; token: string }[] = [];
+  const accepted: { category: string; client?: string; ticketId: string; token: string }[] = [];
   const ticketErrors: Record<string, number> = {};
+  // Our app and the clients' apps are two Expo projects, and Expo refuses a request with both.
+  const batches = [false, true].flatMap((forClients) =>
+    chunk(tokens.filter((device) => Boolean(device.client) === forClients), MAX_MESSAGES_PER_REQUEST)
+      .map((sentTo) => ({ forClients, sentTo })));
 
-  for (const batch of chunk(messages, MAX_MESSAGES_PER_REQUEST)) {
-    const tickets = await postBatch(batch);
+  for (const { forClients, sentTo } of batches) {
+    const batch = sentTo.map(messageFor);
+    const tickets = await postBatch(batch, forClients);
 
     // Tickets come back positionally, so index i answers for batch[i]. An
     // empty tickets array means the whole request failed; nothing to prune.
@@ -665,6 +714,7 @@ export async function sendPushToUsers(
         if (ticket.id) {
           accepted.push({
             category: payload.category,
+            ...(sentTo[index].client ? { client: sentTo[index].client } : {}),
             ticketId: ticket.id,
             token: message.to,
           });

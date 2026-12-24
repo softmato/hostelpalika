@@ -51,7 +51,7 @@ func (a *Admin) cancelInvoice(c *gin.Context) {
 }
 
 func (s *Service) cancelOpenInvoice(ctx context.Context, hostelID, actor bson.ObjectID, now time.Time) (string, error) {
-	inv, err := s.payableInvoice(ctx, hostelID)
+	inv, err := s.payableInvoice(ctx, hostelID, "")
 	if err != nil {
 		return "", err
 	}
@@ -60,43 +60,8 @@ func (s *Service) cancelOpenInvoice(ctx context.Context, hostelID, actor bson.Ob
 	if inv.Source != "PUBLIC" {
 		return "", payErr(409, "INVOICE_NOT_CANCELLABLE", "This invoice was raised by our team. Contact us to change it.")
 	}
-	paid, err := s.settledTotal(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}})
-	if err != nil {
+	if err := s.voidUnpaid(ctx, inv, &actor, now); err != nil {
 		return "", err
-	}
-	if paid > 0 || inv.Status != "OPEN" {
-		return "", payErr(409, "INVOICE_PARTLY_PAID", "Part of this invoice is already paid, so it cannot be cancelled. Pay the rest, and the plan starts.")
-	}
-	err = s.DB.Collection("subscriptionpayments").FindOne(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}, {Key: "$or", Value: bson.A{
-		bson.D{{Key: "status", Value: "IN_REVIEW"}},
-		bson.D{{Key: "status", Value: "PENDING"}, {Key: "createdAt", Value: bson.D{{Key: "$gte", Value: now.Add(-checkoutQuiet)}}}},
-	}}}, options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
-	if err == nil {
-		return "", payErr(409, "PAYMENT_IN_PROGRESS", "A payment for this invoice was started or sent for checking. Wait for it to finish; if it did not go through, try again in 30 minutes.")
-	}
-	if !errors.Is(err, mongo.ErrNoDocuments) {
-		return "", err
-	}
-	// Softmato may hold money our webhook has not delivered yet.
-	if s.Softmato != nil {
-		for _, no := range inv.documentNumbers() {
-			d, err := s.Softmato.GetInvoice(ctx, no)
-			if err != nil {
-				return "", payErr(503, "PAYMENT_CHECK_FAILED", "We could not confirm with our payment partner that nothing was paid. Try again in a minute.")
-			}
-			if d != nil && (d.PaidMinor > 0 || len(d.Payments) > 0) {
-				return "", payErr(409, "INVOICE_PARTLY_PAID", "A payment for this invoice has reached us. Refresh the page to see it.")
-			}
-		}
-	}
-	at := now.UTC().Truncate(time.Millisecond)
-	res, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: inv.ID}, {Key: "status", Value: "OPEN"}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "VOID"}, {Key: "voidedAt", Value: at}, {Key: "voidedBy", Value: actor}, {Key: "updatedAt", Value: at}}}})
-	if err != nil {
-		return "", err
-	}
-	if res.MatchedCount == 0 {
-		return "", payErr(409, "NO_OPEN_INVOICE", "There is no outstanding invoice to pay.")
 	}
 	// Undo what raising it did: a plan that was not running goes back to waiting
 	// for a choice, or to ended when its paid period is over.
@@ -123,10 +88,57 @@ func (s *Service) cancelOpenInvoice(ctx context.Context, hostelID, actor bson.Ob
 			next = "SELECTED"
 		}
 		if _, err := s.DB.Collection("hostelsubscriptions").UpdateOne(ctx, bson.D{{Key: "_id", Value: sub.ID}, {Key: "status", Value: "AWAITING_PAYMENT"}},
-			bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: next}, {Key: "updatedAt", Value: at}}}}); err != nil {
+			bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: next}, {Key: "updatedAt", Value: now.UTC().Truncate(time.Millisecond)}}}}); err != nil {
 			return "", err
 		}
 	}
 	return inv.InvoiceNumber, s.Audit.Write(ctx, entry(audit.Entry{Action: "SUBSCRIPTION_INVOICE_CANCELLED", EntityID: inv.ID.Hex(), EntityType: "SubscriptionInvoice", HostelID: inv.HostelID,
 		Metadata: bson.D{{Key: "amount", Value: inv.Amount}, {Key: "invoiceNumber", Value: inv.InvoiceNumber}, {Key: "planId", Value: inv.PlanID}}}, &actor))
+}
+
+// voidUnpaid voids an open bill nobody has paid, or refuses: money may be on its way.
+func (s *Service) voidUnpaid(ctx context.Context, inv *planInvoice, actor *bson.ObjectID, now time.Time) error {
+	paid, err := s.settledTotal(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}})
+	if err != nil {
+		return err
+	}
+	if paid > 0 || inv.Status != "OPEN" {
+		return payErr(409, "INVOICE_PARTLY_PAID", "Part of this invoice is already paid, so it cannot be cancelled. Pay the rest, and the plan starts.")
+	}
+	err = s.DB.Collection("subscriptionpayments").FindOne(ctx, bson.D{{Key: "invoiceId", Value: inv.ID}, {Key: "$or", Value: bson.A{
+		bson.D{{Key: "status", Value: "IN_REVIEW"}},
+		bson.D{{Key: "status", Value: "PENDING"}, {Key: "createdAt", Value: bson.D{{Key: "$gte", Value: now.Add(-checkoutQuiet)}}}},
+	}}}, options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+	if err == nil {
+		return payErr(409, "PAYMENT_IN_PROGRESS", "A payment for this invoice was started or sent for checking. Wait for it to finish; if it did not go through, try again in 30 minutes.")
+	}
+	if !errors.Is(err, mongo.ErrNoDocuments) {
+		return err
+	}
+	// Softmato may hold money our webhook has not delivered yet.
+	if s.Softmato != nil {
+		for _, no := range inv.documentNumbers() {
+			d, err := s.Softmato.GetInvoice(ctx, no)
+			if err != nil {
+				return payErr(503, "PAYMENT_CHECK_FAILED", "We could not confirm with our payment partner that nothing was paid. Try again in a minute.")
+			}
+			if d != nil && (d.PaidMinor > 0 || len(d.Payments) > 0) {
+				return payErr(409, "INVOICE_PARTLY_PAID", "A payment for this invoice has reached us. Refresh the page to see it.")
+			}
+		}
+	}
+	at := now.UTC().Truncate(time.Millisecond)
+	var by any
+	if actor != nil {
+		by = *actor
+	}
+	res, err := s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: inv.ID}, {Key: "status", Value: "OPEN"}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: "VOID"}, {Key: "voidedAt", Value: at}, {Key: "voidedBy", Value: by}, {Key: "updatedAt", Value: at}}}})
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount == 0 {
+		return payErr(409, "NO_OPEN_INVOICE", "There is no outstanding invoice to pay.")
+	}
+	return nil
 }

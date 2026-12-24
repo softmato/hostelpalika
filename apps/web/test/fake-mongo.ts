@@ -5,7 +5,7 @@ import { Types } from "mongoose";
  *
  * Enough of the query language to run a real service end to end in a unit test
  * — equality (with ObjectIds compared by value and `null` matching missing),
- * `$in` `$nin` `$ne` `$gt` `$gte` `$lt` `$lte` `$exists` `$or`, dotted paths and
+ * `$in` `$nin` `$ne` `$gt` `$gte` `$lt` `$lte` `$exists` `$not` `$elemMatch` `$or`, dotted paths and
  * array membership; `$set` `$setOnInsert` `$unset` `$push` `$inc`; `new` and
  * `upsert`; unique indexes, optionally partial, raising Mongo's 11000 with a
  * `keyPattern`. Queries chain `select` / `sort` / `limit` / `lean` and are also
@@ -121,6 +121,10 @@ function matchesOperator(actual: unknown, operator: string, operand: unknown): b
       return actual !== null && actual !== undefined && (comparable(actual) as number) < (comparable(operand) as number);
     case "$lte":
       return actual !== null && actual !== undefined && (comparable(actual) as number) <= (comparable(operand) as number);
+    case "$not":
+      return !Object.entries(operand as Doc).every(([name, value]) => matchesOperator(actual, name, value));
+    case "$elemMatch":
+      return Array.isArray(actual) && actual.some((item) => matches(item as Doc, operand as Doc));
     default:
       throw new Error(`fake-mongo: unsupported operator ${operator}`);
   }

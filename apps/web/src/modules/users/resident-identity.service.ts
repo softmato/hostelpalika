@@ -11,7 +11,7 @@ import {
   personalLookupHashes,
 } from "@/lib/personal-data-crypto";
 import { getPresignedReadUrl } from "@/lib/r2";
-import { siteUrl } from "@/lib/site";
+import { originHere } from "@/modules/native-brand/links";
 import { createInAppNotification } from "@/modules/notifications/notification.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { FileAssetModel } from "@hostel/db/models/FileAsset";
@@ -109,8 +109,8 @@ export function normalizeResidentId(value: string) {
   return `HH-${compact.slice(2, 6)}-${compact.slice(6, 10)}`;
 }
 
-export function residentIdShareUrl(residentId: string) {
-  return `${siteUrl()}/resident-id/${encodeURIComponent(residentId)}`;
+export async function residentIdShareUrl(residentId: string) {
+  return `${await originHere()}/resident-id/${encodeURIComponent(residentId)}`;
 }
 
 async function mintResidentId(userId: string) {
@@ -288,7 +288,7 @@ export async function getResidentIdentity(userId: string) {
       photoUpdatedAt: record?.photoUpdatedAt?.toISOString() ?? null,
       residentId: user.userResidentId ?? null,
       shareCount: record?.shareCount ?? 0,
-      shareUrl: user.userResidentId ? residentIdShareUrl(user.userResidentId) : null,
+      shareUrl: user.userResidentId ? await residentIdShareUrl(user.userResidentId) : null,
       sharingEnabled: record?.sharingEnabled ?? true,
       /*
        * Whether the back of the card is signed with a photograph rather than

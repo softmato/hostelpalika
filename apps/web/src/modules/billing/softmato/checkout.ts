@@ -3,6 +3,7 @@ import "server-only";
 import type { CheckoutSession } from "@softmato/sdk";
 
 import { outboundUrl } from "@/lib/site";
+import { originHere } from "@/modules/native-brand/links";
 
 import { softmato } from "./client";
 
@@ -42,8 +43,8 @@ import { softmato } from "./client";
  * path is ours. One return page serves every platform payment, told apart by
  * which reference it carries — `invoice` for a plan, `booking` for a booking.
  */
-export function checkoutReturnUrl(ref: { booking: string } | { invoice: string }): string {
-  const url = new URL(`${outboundUrl()}/checkout/return`);
+export function checkoutReturnUrl(ref: { booking: string } | { invoice: string }, origin = outboundUrl()): string {
+  const url = new URL(`${origin}/checkout/return`);
 
   for (const [key, value] of Object.entries(ref)) url.searchParams.set(key, value);
 
@@ -64,6 +65,6 @@ export async function openSoftmatoCheckout(
 ): Promise<CheckoutSession> {
   return softmato().createCheckout({
     invoice_id: input.softmatoInvoiceId,
-    return_url: input.returnUrl ?? checkoutReturnUrl({ invoice: input.invoiceNumber }),
+    return_url: input.returnUrl ?? checkoutReturnUrl({ invoice: input.invoiceNumber }, await originHere(outboundUrl())),
   });
 }

@@ -84,7 +84,7 @@ func (s *Service) RunSLA(ctx context.Context, now time.Time) (ordered.Map, error
 		var sends []func()
 		for _, a := range admins {
 			sends = append(sends, func() {
-				s.Mail.Notify(ctx, email.Notification{Action: "complaint_sla_breached", HTML: content.HTML, Subject: content.Subject, To: a.Email, Category: content.Category, Topic: "COMPLAINT_ALERTS"})
+				s.Mail.Notify(ctx, email.Notification{HostelID: hostelID.Hex(), Action: "complaint_sla_breached", HTML: content.HTML, Subject: content.Subject, To: a.Email, Category: content.Category, Topic: "COMPLAINT_ALERTS"})
 			})
 			if a.UserID != "" {
 				sends = append(sends, func() {

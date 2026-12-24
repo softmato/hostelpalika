@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   ArrowUpCircle,
   CalendarClock,
@@ -12,6 +13,7 @@ import {
 } from "@/components/icons";
 import { useEffect, useState } from "react";
 
+import { hereUrl } from "@hostel/shared/brand/our-hosts";
 import { formatBsAdDate } from "@hostel/shared/calendar/bs";
 import { addonsExtra } from "@hostel/shared/plans/addons";
 import { billingCycles, cycleMonths, cycleTotal, getPlan, planRank, type BillingCycle } from "@hostel/shared/plans/catalog";
@@ -46,6 +48,8 @@ import type {
   BillingPlan,
   PlanAddonRow,
 } from "@/lib/billing/billing.types";
+
+const NativeBills = dynamic(() => import("./native-branding-panel").then((all) => all.NativeBills), { ssr: false });
 
 /**
  * The hostel's own plan paperwork: what was billed, what was paid, and the
@@ -107,7 +111,7 @@ function grabDocument(url: string, number: string, label: string) {
     fileName: `${number.replace(/\//g, "-")}.pdf`,
     label,
     mimeType: "application/pdf",
-    url,
+    url: hereUrl(url),
   });
 }
 
@@ -192,10 +196,12 @@ export function HostelAdminBillingPageContent() {
         </p>
       ) : null}
 
+      <NativeBills />
+
       <HostelFreeMonthCard showBillingLink={false} />
 
       {plan ? (
-        <PlanCard addons={heldAddons(addons)} onRaised={reload} plan={plan} />
+        <PlanCard addons={heldAddons(addons)} onRaised={reload} plan={plan} sold={addons.map((addon) => addon.slug)} />
       ) : null}
 
       {/*
@@ -462,13 +468,20 @@ function PlansDialog({
   onClose,
   onRaised,
   plan,
+  sold,
 }: {
   addons: string[];
   onClose: () => void;
   onRaised: () => void;
   plan: BillingPlan;
+  /** The add-ons this hostel may buy: Native Branding already includes one of them. */
+  sold: string[];
 }) {
-  const { identity, lifetime, plans: catalog } = useSiteConfig();
+  const { identity, lifetime, plans } = useSiteConfig();
+  const catalog = {
+    ...plans,
+    services: plans.services.map((service) => (sold.includes(service.slug) ? service : { ...service, addonYearly: 0 })),
+  };
   const [cycle, setCycle] = useState<BillingCycle>(
     (["monthly", "halfYearly", "annual"] as const).find((id) => id === plan.cycle) ?? "annual",
   );
@@ -625,10 +638,12 @@ function PlanCard({
   addons,
   onRaised,
   plan,
+  sold,
 }: {
   addons: string[];
   onRaised: () => void;
   plan: BillingPlan;
+  sold: string[];
 }) {
   const { plans: catalog } = useSiteConfig();
   const [upgrading, setUpgrading] = useState(false);
@@ -806,7 +821,7 @@ function PlanCard({
       </div>
 
       {plansOpen ? (
-        <PlansDialog addons={addons} onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} />
+        <PlansDialog addons={addons} onClose={() => setPlansOpen(false)} onRaised={onRaised} plan={plan} sold={sold} />
       ) : null}
       {upgrading ? (
         <UpgradeDialog

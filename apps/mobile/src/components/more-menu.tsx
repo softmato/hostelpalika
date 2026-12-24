@@ -24,6 +24,7 @@ import { endSession } from "@/lib/auth-session";
 import { openConfirm } from "@/lib/confirm";
 import { KycFrost } from "@/components/kyc-frost";
 import { crossFadeTheme } from "@/components/theme-fade";
+import { SIGNED_OUT_HOME } from "@/constants/roles";
 
 /**
  * The More screen's shape, shared by every portal: a centred face, then groups
@@ -276,7 +277,7 @@ export function SignOutRow({
       // Awaited, so the dialog shows its progress while the portal stays put.
       onConfirm: async () => {
         setSigningOut(true);
-        await endSession({ leaveTo: "/(browse)" });
+        await endSession({ leaveTo: SIGNED_OUT_HOME });
       },
       title: "Sign out?",
     });

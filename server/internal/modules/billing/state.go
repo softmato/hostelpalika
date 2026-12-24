@@ -18,6 +18,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/cache"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 	"github.com/softmato/hostelpalika/server/internal/platform/softmato"
 )
 
@@ -224,10 +225,10 @@ func FreeMonthOf(activatedAt, freeUntil *time.Time, freeMonths *int64, now time.
 	return nil
 }
 
-// openInvoice is findOpenInvoice: the live invoice that is not a setup fee.
+// openInvoice is findOpenInvoice: the live invoice about the plan.
 func (s *Service) openInvoice(ctx context.Context, subscriptionID bson.ObjectID) (*invoice, error) {
 	var inv invoice
-	err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}},
+	err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: plans.NotPlanKinds}}},
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"OPEN", "PARTIAL"}}}}, {Key: "subscriptionId", Value: subscriptionID}},
 		options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&inv)
 	if errors.Is(err, mongo.ErrNoDocuments) {
@@ -255,7 +256,7 @@ func (s *Service) State(ctx context.Context, hostelID bson.ObjectID) (*State, er
 	}
 	if latest == nil {
 		var inv invoice
-		err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$ne", Value: "SETUP_FEE"}}}, {Key: "subscriptionId", Value: sub.ID}},
+		err := s.DB.Collection("subscriptioninvoices").FindOne(ctx, bson.D{{Key: "kind", Value: bson.D{{Key: "$nin", Value: plans.NotPlanKinds}}}, {Key: "subscriptionId", Value: sub.ID}},
 			options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&inv)
 		if err == nil {
 			latest = &inv
@@ -272,7 +273,11 @@ func (s *Service) State(ctx context.Context, hostelID bson.ObjectID) (*State, er
 		outstanding = max(0, latest.Amount-paid)
 	}
 	// ponytail: a plan has a handful of payments; the TS read is unbounded too, capped here so a runaway row set cannot load.
-	cur, err := s.DB.Collection("subscriptionpayments").Find(ctx, bson.D{{Key: "subscriptionId", Value: sub.ID}},
+	paymentFilter, err := s.withoutNative(ctx, id, bson.D{{Key: "subscriptionId", Value: sub.ID}})
+	if err != nil {
+		return nil, err
+	}
+	cur, err := s.DB.Collection("subscriptionpayments").Find(ctx, paymentFilter,
 		options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(500))
 	if err != nil {
 		return nil, err
@@ -442,8 +447,9 @@ func daysSpanned(start, end *time.Time) any {
 	return max(1, bs.DaysBetween(*start, *end)+1)
 }
 
-// History is getBillingHistory.
-func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History, error) {
+// History is getBillingHistory. native: with the bills and payments of Native Branding, which
+// are the owner's and ours to see.
+func (s *Service) History(ctx context.Context, hostelID bson.ObjectID, native bool) (History, error) {
 	id, err := BillingHostelID(ctx, s.DB, hostelID)
 	if err != nil {
 		return History{}, err
@@ -456,7 +462,14 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 		}
 		hasSub = false
 	}
-	cur, err := s.DB.Collection("subscriptioninvoices").Find(ctx, bson.D{{Key: "hostelId", Value: id}}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
+	invoiceFilter, paymentFilter := bson.D{{Key: "hostelId", Value: id}}, append(bson.D{{Key: "hostelId", Value: id}}, excludeCheckoutAttempts...)
+	if !native {
+		invoiceFilter = append(invoiceFilter, bson.E{Key: "kind", Value: bson.D{{Key: "$nin", Value: nativeKinds}}})
+		if paymentFilter, err = s.withoutNative(ctx, id, paymentFilter); err != nil {
+			return History{}, err
+		}
+	}
+	cur, err := s.DB.Collection("subscriptioninvoices").Find(ctx, invoiceFilter, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
 	if err != nil {
 		return History{}, err
 	}
@@ -464,7 +477,7 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 	if err := cur.All(ctx, &invoices); err != nil {
 		return History{}, err
 	}
-	pcur, err := s.DB.Collection("subscriptionpayments").Find(ctx, append(bson.D{{Key: "hostelId", Value: id}}, excludeCheckoutAttempts...), options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
+	pcur, err := s.DB.Collection("subscriptionpayments").Find(ctx, paymentFilter, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}).SetLimit(50))
 	if err != nil {
 		return History{}, err
 	}
@@ -492,7 +505,7 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 	}
 	var open *invoice
 	for i := range invoices {
-		if invoices[i].Status == "OPEN" || invoices[i].Status == "PARTIAL" {
+		if (invoices[i].Status == "OPEN" || invoices[i].Status == "PARTIAL") && !plans.IsNativeBill(invoices[i].Kind) {
 			open = &invoices[i]
 			break
 		}
@@ -517,6 +530,8 @@ func (s *Service) History(ctx context.Context, hostelID bson.ObjectID) (History,
 			label = "Lifetime"
 		} else if inv.Kind == "ADDON" {
 			label = "Add-on"
+		} else if inv.Kind == plans.KindNativeSetup {
+			label = "Setup"
 		}
 		cur := "NPR"
 		if inv.Currency != nil {

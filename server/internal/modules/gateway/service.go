@@ -26,6 +26,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/money"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 )
 
@@ -279,14 +280,15 @@ func (s *Service) CreateIntent(ctx context.Context, p *authz.Principal, invoiceR
 	if err == nil {
 		return intentView(open.ID, amount, open.ExpiresAt, ordered.Map{{Key: "kind", Value: "QR"}, {Key: "payload", Value: open.QR.Lookup("payload").StringValue()}}, provider, open.Reference, creds.Sandbox), nil
 	}
+	back := nativebrand.Origin(ctx, s.SiteURL)
 	for try := 0; ; try++ {
 		attempt := last.Attempt + 1 + try
 		reference := *inv.ReferenceCode + "-" + strconv.Itoa(attempt)
 		intent, err := adapter.CreateIntent(ctx, IntentRequest{Amount: amount, Attempt: attempt, Credentials: creds,
 			CallbackURL: s.SiteURL + "/api/v1/webhooks/" + lower(provider),
-			FailureURL:  s.SiteURL + "/resident/payments/checkout/" + reference + "?outcome=failed",
+			FailureURL:  back + "/resident/payments/checkout/" + reference + "?outcome=failed",
 			Reference:   reference, ReferenceCode: *inv.ReferenceCode,
-			ReturnURL: s.SiteURL + "/resident/payments/checkout/" + reference})
+			ReturnURL: back + "/resident/payments/checkout/" + reference})
 		if taken := (numberTaken{}); errors.As(err, &taken) && try < attemptRetries {
 			continue
 		}

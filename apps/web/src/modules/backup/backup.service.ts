@@ -11,6 +11,7 @@ import { resolveOwnedHostel } from "@/modules/billing/subscription-access";
 import { openValue, sealValue } from "@/modules/finance/gateway/secret-store";
 import type { SecretEnvelope } from "@/modules/finance/gateway/envelope-crypto";
 import { resolveAdminHostelId } from "@/modules/hostels/hostel.service";
+import { nativeBrandHere } from "@/modules/native-brand/native-brand.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
 import { HostelBackupModel } from "@hostel/db/models/HostelBackup";
@@ -218,7 +219,8 @@ export async function confirmRecoveryKit(principal: ApiPrincipal, requestedHoste
 
 /* ── Drive connection ───────────────────────────────────────────────────── */
 
-type OAuthState = { e: number; f: "app" | "web"; h: string; u: string };
+/** `o`: the client's address it was started from, to go back to. */
+type OAuthState = { e: number; f: "app" | "web"; h: string; o?: string; u: string };
 
 function stateKey() {
   const secret = process.env.JWT_ACCESS_SECRET;
@@ -254,7 +256,8 @@ export async function driveConnectUrl(principal: ApiPrincipal, requestedHostelId
 
   await assertPlan(hostelId);
 
-  const state = signDriveState({ e: Date.now() + STATE_TTL_MS, f: from, h: hostelId.toString(), u: principal.userId });
+  const at = (await nativeBrandHere())?.web?.host;
+  const state = signDriveState({ e: Date.now() + STATE_TTL_MS, f: from, h: hostelId.toString(), ...(at ? { o: at } : {}), u: principal.userId });
 
   return { url: driveAuthUrl(state, driveRedirectUri()) };
 }

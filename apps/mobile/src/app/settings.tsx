@@ -32,6 +32,7 @@ import {
 } from "@/lib/account-pathways";
 import { readApiError } from "@/lib/api-contract";
 import { endSession } from "@/lib/auth-session";
+import { isHere } from "@/lib/client-brand";
 import {
   describePreference,
   EMAIL_TOPICS,
@@ -56,7 +57,7 @@ import {
 import { toastError, toastSuccess } from "@/lib/toast";
 import type { ThemePreference } from "@/store/slices/uiSlice";
 import { APP_NAME } from "@/constants/branding";
-import { ROLE } from "@/constants/roles";
+import { ROLE, SIGNED_OUT_HOME } from "@/constants/roles";
 
 /**
  * Settings — theme, notifications, privacy, and closing the account.
@@ -486,7 +487,7 @@ function NotificationSettings() {
           </Text>
           <Text className="pb-2" variant="muted">{"Still listed in the app, just silent."}</Text>
 
-          {MUTABLE_CATEGORIES.map((category, index) => {
+          {MUTABLE_CATEGORIES.filter(({ value }) => !value.startsWith("COMMUNITY") || isHere("/community")).map((category, index) => {
             const muted = preference.mutedCategories.includes(category.value);
             const categoryIcons: Record<string, { bg: string; icon: GlyphName }> = {
               ANNOUNCEMENT: { bg: "#007AFF", icon: "megaphone" },
@@ -764,7 +765,7 @@ function DeletionPanel({
                * nothing about signing in, so they simply refresh.
                */
               if (result.data.pathway === "SELF_SERVICE") {
-                await endSession({ leaveTo: "/(browse)" });
+                await endSession({ leaveTo: SIGNED_OUT_HOME });
                 return;
               }
 

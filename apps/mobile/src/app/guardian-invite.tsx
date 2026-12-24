@@ -10,6 +10,7 @@ import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { readApiError } from "@/lib/api-contract";
+import { isHere } from "@/lib/client-brand";
 import {
   acceptGuardianInvitation,
   type GuardianInvitationResult,
@@ -76,7 +77,7 @@ export default function GuardianInviteScreen() {
             of it drops the token that identifies the invitation.
           </Text>
           <Button
-            label="Browse hostels"
+            label={isHere("/hostels") ? "Browse hostels" : "Go to Home"}
             onPress={() => router.replace("/")}
             variant="outline"
           />

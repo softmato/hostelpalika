@@ -69,6 +69,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/llm"
 	"github.com/softmato/hostelpalika/server/internal/platform/maps"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/obs"
 	"github.com/softmato/hostelpalika/server/internal/platform/push"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
@@ -141,6 +142,9 @@ func New(cfg *config.Config, d Deps) (*gin.Engine, error) {
 	r.ContextWithFallback = true
 	budgets := stdmaps.Clone(routeBudgets)
 	r.Use(httpx.Recover(), httpx.Deadline(budgets), obs.Middleware(), httpx.SecurityHeaders(), httpx.CORS(cfg.CORSOrigins), httpx.BodyLimit())
+	if d.DB != nil {
+		r.Use(nativebrand.Middleware(nativebrand.For(d.DB)))
+	}
 	if d.Background != nil {
 		r.Use(d.Background.Middleware())
 	}
@@ -165,6 +169,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 		bg = &background.Runner{}
 	}
 	tokens := auth.NewTokens(cfg.Auth.AccessSecret, cfg.Auth.RefreshSecret, cfg.Auth.AccessTTL, cfg.Auth.RefreshTTL)
+	tokens.Domain = cfg.CookieDomain
 	cookies := &auth.Cookies{Tokens: tokens, Secure: cfg.IsProduction(), Domain: cfg.CookieDomain}
 	// One cache for every module: one singleflight group, and PublicChanged
 	// reaches the web from wherever a listing is written.
@@ -193,7 +198,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 			token = auth.AccessCookieValue(c.Request)
 		}
 		// The signature is enough to count by; the route's guard still decides who gets in.
-		claims, err := tokens.VerifyAccess(token)
+		claims, err := tokens.VerifyAccess(c, token)
 		if err != nil {
 			return ""
 		}
@@ -218,6 +223,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	if !cfg.InProcessCache {
 		siteConfig.TTL = 0
 		guards.GateTTL = 0
+		nativebrand.For(d.DB).TTL = 0
 	}
 	platformconfig.NewHandler(siteConfig).Register(v1)
 	pubHostels := hostels.NewPublic(d.DB, siteConfig)

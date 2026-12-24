@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Message } from "@/app/_components/portal-shared";
 import { Input } from "@/app/_components/shared-ui";
 import { Glyph, type GlyphName } from "@/components/glyph";
+import { useClientBrand } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { useWorkspaceHref } from "@/hooks/use-workspace-href";
 import { browserApi } from "@/lib/browser-api";
@@ -199,7 +200,9 @@ export function BacklinkPanel() {
 /** Dashboard nudge until a link is saved. Gone once it is. */
 export function BacklinkCard() {
   const workspaceHref = useWorkspaceHref();
-  const resource = usePortalResource<Backlink>(hostelAdminEndpoints.backlink);
+  // A link to HostelPalika's site: nothing to ask on a client's own address.
+  const client = useClientBrand();
+  const resource = usePortalResource<Backlink>(client ? null : hostelAdminEndpoints.backlink);
   const status = resource.data?.backlink.status;
   if (!resource.data || (status && STATUS[status].done)) return null;
 

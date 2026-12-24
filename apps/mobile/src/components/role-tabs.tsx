@@ -1,4 +1,4 @@
-import { Tabs, useIsFocused } from "expo-router";
+import { Redirect, Tabs, useIsFocused } from "expo-router";
 import {
   type ComponentProps,
   type ReactNode,
@@ -17,6 +17,7 @@ import { useAppSelector } from "@/hooks/redux";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePortalWarmup } from "@/hooks/use-portal-warmup";
 import { ShownHostelContext } from "@/lib/active-hostel";
+import { isHere } from "@/lib/client-brand";
 import { prefetchCommunity } from "@/lib/community-queries";
 import { prefetchNotifications } from "@/lib/notification-queries";
 
@@ -162,8 +163,8 @@ function SceneHostel({ children }: { children: ReactNode }) {
  */
 export function RoleTabs({
   accent,
-  hidden,
-  tabs,
+  hidden: hiddenHere,
+  tabs: tabsHere,
 }: {
   accent: RoleAccentKey;
   /**
@@ -181,6 +182,9 @@ export function RoleTabs({
 }) {
   const { colors } = useAppTheme();
   const account = useAppSelector((state) => state.auth.account);
+  // The community is HostelPalika's: a client's app has no tab for it (`lib/client-brand.ts`).
+  const tabs = tabsHere.filter((tab) => isHere(`/${tab.name}`));
+  const hidden = [...(hiddenHere ?? []), ...tabsHere.filter((tab) => !tabs.includes(tab)).map((tab) => tab.name)];
 
   const hasCommunity = tabs.some((tab) => tab.name === "community");
   const tabNames = tabs.map((tab) => tab.name);
@@ -241,7 +245,9 @@ export function RoleTabs({
        * No `freezeOnBlur`: a frozen tab came back as a blank screen until React
        * caught up on every change it had skipped (field video, 2026-10-28).
        */
-      screenLayout={({ children }) => <SceneHostel>{children}</SceneHostel>}
+      screenLayout={({ children, route }) => (
+        <SceneHostel>{isHere(`/${route.name}`) ? children : <Redirect href="/" />}</SceneHostel>
+      )}
       screenOptions={{
         animation: "none",
         headerShown: false,
@@ -278,19 +284,10 @@ export function RoleTabs({
       ))}
 
       {/*
-        `?? []`, not `hidden?.map(...)`.
-
-        The optional-chaining form renders `undefined` as a child, and the
-        assumption that React drops those is **wrong**: `Children.forEach` maps
-        `undefined` to `null` and then invokes the callback with it anyway
-        (`mapIntoArray`: `if (null === children) invokeCallback = true`).
-        expo-router's `useFilterScreenChildren` receives that null, finds it is
-        not a `Screen`, and warns "Layout children must be of type Screen" —
-        naming whichever group did not pass `hidden`, which was `(browse)`, the
-        only one with no non-tab routes. An empty array iterates zero times and
-        the callback never fires.
+        Always an array: `{undefined}` here is a child to expo-router, which warns
+        "Layout children must be of type Screen" and names the group.
       */}
-      {(hidden ?? []).map((name) => (
+      {hidden.map((name) => (
         <Tabs.Screen key={name} name={name} options={{ href: null }} />
       ))}
     </Tabs>

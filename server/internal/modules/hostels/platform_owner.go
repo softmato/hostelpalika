@@ -172,7 +172,7 @@ func (p *Platform) suspend(c *gin.Context) {
 			payURL = p.Settler.PlanPayLink(c, id, p.billingURL(slug))
 		}
 		m := email.PlanSuspensionNotice(owed.Outstanding, hostelName, len(files) > 0, owed.InvoiceNumber, owner.Name, email.EmailDate(grace), payURL, owed.PlanName)
-		r := p.Mail.Send(c, email.Message{Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: files})
+		r := p.Mail.Send(c, email.Message{HostelID: id.Hex(), Ours: true, Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: files})
 		notification = ordered.Map{{Key: "sent", Value: r.Sent}, {Key: "to", Value: to}}
 		if !r.Sent {
 			notification = ordered.Map{{Key: "reason", Value: r.Reason}, {Key: "sent", Value: false}, {Key: "to", Value: to}}
@@ -294,7 +294,7 @@ func (p *Platform) billingHistory(c *gin.Context) {
 	if !ok {
 		return
 	}
-	h, err := p.Settler.History(c, id)
+	h, err := p.Settler.History(c, id, true)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -459,7 +459,7 @@ func (p *Platform) ownerEmail(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	notification, err := p.mailEmailChange(c, hd.str("name"), owner.Email, addr, owner.ID, "")
+	notification, err := p.mailEmailChange(c, id, hd.str("name"), owner.Email, addr, owner.ID, "")
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -477,7 +477,7 @@ func (p *Platform) endOwnerSessions(ctx context.Context, user bson.ObjectID, now
 }
 
 // mailEmailChange is mailOwnerEmailChange: a login for the new inbox, a notice for the old one.
-func (p *Platform) mailEmailChange(ctx context.Context, hostelName, previous, next string, user bson.ObjectID, rotated string) (ordered.Map, error) {
+func (p *Platform) mailEmailChange(ctx context.Context, hostel bson.ObjectID, hostelName, previous, next string, user bson.ObjectID, rotated string) (ordered.Map, error) {
 	var acct struct {
 		GoogleID string `bson:"googleId"`
 	}
@@ -495,10 +495,10 @@ func (p *Platform) mailEmailChange(ctx context.Context, hostelName, previous, ne
 		}
 	}
 	m := email.OwnerEmailChanged(hostelName, p.loginURL(), next, previous, false, google, pass)
-	r := p.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{next}, Subject: m.Subject, HTML: m.HTML})
+	r := p.Mail.Send(ctx, email.Message{HostelID: hostel.Hex(), Ours: true, Category: m.Category, To: []string{next}, Subject: m.Subject, HTML: m.HTML})
 	if previous != "" {
 		old := email.OwnerEmailChanged(hostelName, p.loginURL(), next, previous, true, false, "")
-		p.Mail.Send(ctx, email.Message{Category: old.Category, To: []string{previous}, Subject: old.Subject, HTML: old.HTML})
+		p.Mail.Send(ctx, email.Message{HostelID: hostel.Hex(), Ours: true, Category: old.Category, To: []string{previous}, Subject: old.Subject, HTML: old.HTML})
 	}
 	out := ordered.Map{{Key: "google", Value: google}, {Key: "loginIssued", Value: pass != ""}}
 	if !r.Sent {
@@ -610,7 +610,7 @@ func (p *Platform) handOwnership(ctx context.Context, hostelID bson.ObjectID, ho
 		{Key: "ownerId", Value: previousID.Hex()}, {Key: "previousAccountRetired", Value: neverUsed}, {Key: "to", Value: addr}}); err != nil {
 		return nil, err
 	}
-	notification, err := p.mailEmailChange(ctx, hostelName, prev.Email, addr, holderID, rotated)
+	notification, err := p.mailEmailChange(ctx, hostelID, hostelName, prev.Email, addr, holderID, rotated)
 	if err != nil {
 		return nil, err
 	}
@@ -663,7 +663,7 @@ func (p *Platform) ownerInvite(c *gin.Context) {
 		return
 	}
 	m := email.HostelApproved(hd.str("name"), p.loginURL(), &email.Credentials{Email: owner.Email, TemporaryPassword: pass}, nil)
-	r := p.Mail.Send(c, email.Message{Category: m.Category, To: []string{owner.Email}, Subject: m.Subject, HTML: m.HTML})
+	r := p.Mail.Send(c, email.Message{HostelID: id.Hex(), Ours: true, Category: m.Category, To: []string{owner.Email}, Subject: m.Subject, HTML: m.HTML})
 	if err := p.auditHostel(c, actor, id, "HOSTEL_OWNER_INVITE_SENT", bson.D{{Key: "ownerId", Value: owner.ID.Hex()}, {Key: "sent", Value: r.Sent}, {Key: "to", Value: owner.Email}}); err != nil {
 		httpx.Fail(c, err)
 		return

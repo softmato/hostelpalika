@@ -4,6 +4,7 @@ import { ChevronDown, Share2 } from "@/components/icons";
 import Image from "next/image";
 import { useState } from "react";
 
+import { useSiteConfig } from "@/components/site-config-provider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
  */
 const STEPS = [
   "Open the payment in your bank or wallet app. Tap Share.",
-  "Pick HostelPalika.",
+  "Pick {app}.",
   "Check the amount and month. Tap Send to hostel.",
   "Done. You'll get a notification when it's confirmed.",
 ] as const;
@@ -33,6 +34,7 @@ function Toggle({ onToggle, open }: { onToggle: () => void; open: boolean }) {
 }
 
 function Gallery({ open, strip = false }: { open: boolean; strip?: boolean }) {
+  const { siteName } = useSiteConfig().identity;
   return (
     /* 0fr -> 1fr animates the height without measuring it. */
     <div
@@ -48,7 +50,7 @@ function Gallery({ open, strip = false }: { open: boolean; strip?: boolean }) {
           strip ? "flex snap-x gap-3 overflow-x-auto pb-1" : "grid grid-cols-2 gap-4 sm:grid-cols-4",
         )}
       >
-        {STEPS.map((title, index) => (
+        {STEPS.map((step) => step.replace("{app}", siteName)).map((title, index) => (
           <li className={cn("mb-3 grid content-start gap-2", strip ? "w-[168px] shrink-0 snap-start" : "mx-auto w-full max-w-[260px]")} key={title}>
             <Image
               alt={`Step ${index + 1}: ${title}`}

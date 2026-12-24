@@ -13,6 +13,7 @@ import {
 import { useSiteConfig } from "@/components/site-config-provider";
 import { currentBsPeriod, formatBsPeriod } from "@hostel/shared/calendar/bs";
 import { addonPrice } from "@hostel/shared/plans/addons";
+import { DEFAULT_NATIVE_PRICE, type NativePrice } from "@hostel/shared/plans/native-brand";
 import { ContentIcon } from "@/components/content-icon";
 import { CONTENT_ICON_SLUGS } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
@@ -729,6 +730,8 @@ function PricingTab({
   onPatchPlan: (planId: string, changes: Partial<PlanTier>) => void;
 }) {
   const free = freeTierOf(catalog);
+  // An API from before this section sends none.
+  const native = catalog.native ?? DEFAULT_NATIVE_PRICE;
 
   function addPlan() {
     const taken = new Set(catalog.plans.map((plan) => plan.id));
@@ -800,6 +803,24 @@ function PricingTab({
       <AddonsPanel catalog={catalog} onPatch={onPatch} />
 
       <ConfigPanel
+        description="The list price for the next client. A client already added keeps the price agreed with them."
+        title="Native Branding"
+      >
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {NATIVE_PRICES.map(([key, label]) => (
+            <NumberField
+              key={key}
+              label={label}
+              max={10_000_000}
+              onChange={(amount) => onPatch({ native: { ...native, [key]: amount ?? 0 } })}
+              prefix="NPR"
+              value={native[key]}
+            />
+          ))}
+        </div>
+      </ConfigPanel>
+
+      <ConfigPanel
         description="Free forever. Every hostel without a live paid plan is here and held to these caps; over them, it gets the grace days, then goes read-only."
         title="Free plan"
       >
@@ -838,6 +859,13 @@ function PricingTab({
     </div>
   );
 }
+
+const NATIVE_PRICES: Array<[keyof NativePrice, string]> = [
+  ["setup", "Setup, once"],
+  ["monthly", "Monthly"],
+  ["halfYearly", "Half-yearly"],
+  ["annual", "Yearly"],
+];
 
 /**
  * Services sold on top of a plan that does not carry them. The price is for a

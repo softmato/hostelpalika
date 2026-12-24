@@ -12,6 +12,7 @@ import { signOutRequest } from "@/lib/sign-out";
 import { AuthError, AuthField, PasswordInput, authInputClass, authPrimaryButtonClass } from "../auth-fields";
 import { AuthShell } from "../auth-shell";
 import { useHostelTheme } from "@/app/_components/branding-panel";
+import { useClientBrand } from "@/components/site-config-provider";
 
 type Shown = { logoUrl: string | null; name: string | null; theme?: string } | null;
 
@@ -72,9 +73,10 @@ export function UnlockForm() {
 type Step = "pin" | "code" | "new-pin" | "confirm-pin";
 
 /** The shared auth button on the theme's accent instead of the literal green. */
-const primaryButton = authPrimaryButtonClass.replaceAll("[#0A8A4B]", "primary");
+const primaryButton = authPrimaryButtonClass.replaceAll("[color:var(--t,#0A8A4B)]", "primary");
 
 function UnlockFormContent() {
+  const client = useClientBrand();
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const [me, setMe] = useState<Me | null>(null);
@@ -225,7 +227,8 @@ function UnlockFormContent() {
       <style>{`@keyframes pin-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}`}</style>
 
       <div className="flex flex-col items-center text-center">
-        {brand?.name || brand?.logoUrl ? (
+        {/* On a client's own address the page already says whose it is. */}
+        {!client && (brand?.name || brand?.logoUrl) ? (
           <div className="mb-5 flex items-center gap-2">
             {brand.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- hostel logo on the public bucket

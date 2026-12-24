@@ -19,6 +19,7 @@ import type { AdminHostel } from "@/lib/admin-api";
 import { adminQuery, prefetchAdminRoute } from "@/lib/admin-queries";
 import { prefetchCommunity } from "@/lib/community-queries";
 import { readableRole, ROLE } from "@/constants/roles";
+import { isHere } from "@/lib/client-brand";
 import { isKycFrozenHref, useKycLock } from "@/lib/kyc-lock";
 
 /**
@@ -96,6 +97,7 @@ function BranchAdminMoreScreen() {
   const { locked } = useKycLock();
 
   const visible = (row: ManageRow) =>
+    isHere(row.href) &&
     (!row.ownerOnly || account?.role === ROLE.HOSTEL_ADMIN) &&
     (row.href !== "/manage/branches" || branchesLock === null);
 
@@ -150,16 +152,18 @@ function BranchAdminMoreScreen() {
             </MenuGroup>
           ))}
 
-          <MenuGroup>
-            <MenuRow icon="search" onPress={() => router.push("/hostels")} title="Browse hostels" />
-            <MenuRow
-              icon="people"
-              onPress={() => router.push("/community")}
-              onPressIn={prefetchCommunity}
-              title="Community"
-              tone="warning"
-            />
-          </MenuGroup>
+          {isHere("/hostels") ? (
+            <MenuGroup>
+              <MenuRow icon="search" onPress={() => router.push("/hostels")} title="Browse hostels" />
+              <MenuRow
+                icon="people"
+                onPress={() => router.push("/community")}
+                onPressIn={prefetchCommunity}
+                title="Community"
+                tone="warning"
+              />
+            </MenuGroup>
+          ) : null}
 
           <AppRows notificationSettings />
           <SupportContact />

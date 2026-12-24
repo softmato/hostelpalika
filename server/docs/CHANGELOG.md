@@ -15,6 +15,40 @@ these docs.
   id and reference, never below what is paid (422 `AMOUNT_OUT_OF_BOUNDS`). A fully paid bill is refused (`INVOICE_ALREADY_PAID`).
 - `GET /hostel-admin/finance/payment-gateways`: `coverUrl` on each `sharing.sources` entry and on `sharing.from`.
 
+## [Native Branding: the record, its bills and the client's address] — 2026-12-23
+
+Plan and state of every task: `docs/NATIVE_BRANDING.md`. With no brand nothing below changes.
+
+### Added
+- `nativebrands`, one row per client (`platform/nativebrand`): its look, dates and state. `GET /public/brand`
+  (Go and TS). `/platform/native-brands/*` and `/hostel-admin/native-branding/bill*` (Go; the bill page also in TS).
+- `NATIVE_SETUP` and `NATIVE` bills: they never block, renew or suspend the hostel's own plan, and paying one
+  moves only the brand's dates.
+- Those bills and their receipts are the owner's alone: for other staff `GET /hostel-admin/billing` leaves them out and
+  their document is 404. Their payments are never in the plan's own `state`.
+- While Native Branding shows, the add-on `public-page-branding` is not listed, and asking for it adds nothing.
+- A client's own address. The request names it (`Host`, or `X-Brand-Host` from Caddy, the site or the standby
+  switch) and `nativebrand.At(ctx)` is that client. There: only its hostel and branches may sign in (403
+  `ACCOUNT_NOT_HERE`), an unknown address is 404 `BRAND_NOT_FOUND`, and cookies are for that exact name, except for a
+  name under our own domain, which shares ours.
+- `nativebrand.Site` / `Origin` / `Relink` (`links.go`): where a hostel's links open. Mail is written with our address
+  and turned in `email.Sender`; a new link that is not in a mail must ask `Site` or `Origin` itself.
+- Optional `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_HOSTNAMES_TOKEN`: adding and removing a client's address.
+- Every mail says whose it is: `Message.HostelID`, or `Ours` when HostelPalika writes for itself
+  (`TestEveryMailSaysWhose` fails for one that says neither). A client's mail leaves from its own domain
+  (`Mail.Route`). While that domain does not work, security mail and `Urgent` go from ours and the rest waits in
+  `heldmails` for up to 7 days. Job `native-mail` (Go only) checks the domains every hour. Optional `RESEND_DOMAINS_KEY`:
+  a full-access Resend key, for adding a domain.
+- A brand goes live only when its mail domain works (409 `MAIL_NOT_READY`).
+- Moving between our address and a client's without a password: `POST /auth/move`, `/auth/arrive` and, for Google sign-in
+  there, `/auth/move/google`. Codes are in `movecodes`, hashed, good once and for a minute. `GET /public/brand?link=` and
+  `?mine=1` name the client of an old link, or of whoever asks.
+- A session opened at a client's own name carries it (`at` in both tokens, `Tokens.Place`) and is refused anywhere else.
+  `VerifyAccess` and `VerifyRefresh` take the request's context for it.
+
+### Fixed in TS
+- Google sign-in to an account whose address was never proven now removes a password set before (P11-7; Go had it).
+
 ## [Fonepay Dynamic QR beside Checkout by Fonepay] — 2026-12-23
 
 ### Added (Go and TS; findings FQ-1 and FQ-2 in `review_fixes_needed.md`)
@@ -277,7 +311,6 @@ Every tracker tick re-checked against the code (`READINESS.md`, re-check section
 - Emails: `BookingPaymentRejected`, `BookingRefundSent`, `BookingPayoutSent`, `PayoutAccountReviewed`.
 - System tabs (Go-only, `goOnlyAllowed`): `GET /platform/logs/health` (`obs.ReadHealth`: request rate, p95 from the histogram buckets, error rate, Mongo pool, cache hit rate, rate-limit refusals, since boot), `GET /platform/system/process`, `GET /platform/system/active-users` (DAU/WAU/MAU per Kathmandu day over `usageevents`). Web: `/platform/logs`, `/platform/system/process`, `/platform/system/active-users`, `/platform/analytics` under *System*.
 - Fixed: P7-31 and P7-33 in Go and TS, P7-32 in Go (TS was right), P7-34 in Go and TS.
-
 
 ## [Phase 8 — done] — 2026-11-03
 

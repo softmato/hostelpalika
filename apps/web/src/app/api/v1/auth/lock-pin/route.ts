@@ -61,7 +61,7 @@ export async function PUT(request: NextRequest) {
 
     const response = successResponse(out.result, "PIN saved");
 
-    return applyPinUnlockCookie(response, principal.userId, principal.sessionId);
+    return await applyPinUnlockCookie(request, response, principal.userId, principal.sessionId);
   } catch (error) {
     return handleRouteError(error);
   }

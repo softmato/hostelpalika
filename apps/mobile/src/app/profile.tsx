@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDates } from "@/hooks/use-dates";
 import { useResource } from "@/hooks/use-resource";
+import { isHere } from "@/lib/client-brand";
 import { formatMoney, humanizeEnum } from "@/lib/format";
 import type { ResidentProfile } from "@/lib/resident-api";
 import { residentQuery } from "@/lib/resident-queries";
@@ -129,7 +130,7 @@ export default function ProfileScreen() {
             <SectionHeader title="Your hostel" />
             <Card>
               <ListRow
-                onPress={() => router.push(`/hostel/${hostel.slug}`)}
+                onPress={isHere(`/hostel/${hostel.slug}`) ? () => router.push(`/hostel/${hostel.slug}`) : undefined}
                 subtitle={
                   [hostel.location.area, hostel.location.city]
                     .filter(Boolean)

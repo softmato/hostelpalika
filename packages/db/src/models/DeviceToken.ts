@@ -31,7 +31,14 @@ const deviceTokenSchema = new Schema(
       required: true,
       type: String,
     },
+    /** The phone's model, the same in every app on it: how two apps on one phone are told apart from two phones. */
     deviceId: { trim: true, type: String },
+    /**
+     * Whose app this is: the slug of the Native Branding client whose own app or address
+     * registered it, absent for HostelPalika's. The client's app is in another Expo project,
+     * so its messages go out apart from ours (docs/NATIVE_BRANDING.md H4).
+     */
+    client: { trim: true, type: String },
     /**
      * The encryption material a Web Push message is sealed with. Empty on
      * `IOS` / `ANDROID`, where Expo owns the transport and there is nothing for

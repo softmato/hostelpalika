@@ -5,6 +5,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -30,11 +31,13 @@ type Claims struct {
 	LockPin   bool   `json:"lockPin,omitempty"`
 	SessionID string `json:"sessionId,omitempty"`
 	// Present only on a session opened with a temporary credential; its presence is the flag.
-	TemporaryCredentialID string           `json:"temporaryCredentialId,omitempty"`
-	TokenType             TokenType        `json:"tokenType"`
-	Subject               string           `json:"sub"`
-	IssuedAt              *jwt.NumericDate `json:"iat"`
-	ExpiresAt             *jwt.NumericDate `json:"exp"`
+	TemporaryCredentialID string `json:"temporaryCredentialId,omitempty"`
+	// The client's own address the session was opened at; it is good nowhere else.
+	At        string           `json:"at,omitempty"`
+	TokenType TokenType        `json:"tokenType"`
+	Subject   string           `json:"sub"`
+	IssuedAt  *jwt.NumericDate `json:"iat"`
+	ExpiresAt *jwt.NumericDate `json:"exp"`
 }
 
 // jwt.Claims, spelled out instead of embedding RegisteredClaims, whose field
@@ -54,17 +57,19 @@ type TokenInput struct {
 	LockPin               bool
 	SessionID             string
 	TemporaryCredentialID string
+	At                    string // Tokens.Place
 }
 
 // Tokens signs and verifies with the shared secrets (config.Auth).
 type Tokens struct {
 	AccessSecret, RefreshSecret []byte
 	AccessTTL, RefreshTTL       time.Duration
+	Domain                      string           // the cookies' (Cookies.Domain)
 	now                         func() time.Time // tests only
 }
 
 func NewTokens(accessSecret, refreshSecret string, accessTTL, refreshTTL time.Duration) *Tokens {
-	return &Tokens{[]byte(accessSecret), []byte(refreshSecret), accessTTL, refreshTTL, time.Now}
+	return &Tokens{AccessSecret: []byte(accessSecret), RefreshSecret: []byte(refreshSecret), AccessTTL: accessTTL, RefreshTTL: refreshTTL, now: time.Now}
 }
 
 // ErrInvalidToken covers every verify failure; callers map it to their own
@@ -89,26 +94,32 @@ func (t *Tokens) sign(in TokenInput, typ TokenType, secret []byte, ttl time.Dura
 	iat := t.now().Truncate(time.Second)
 	c := Claims{
 		Role: in.Role, HostelIDs: hostels, LockPin: in.LockPin, SessionID: in.SessionID,
-		TemporaryCredentialID: in.TemporaryCredentialID, TokenType: typ, Subject: in.UserID,
+		TemporaryCredentialID: in.TemporaryCredentialID, At: in.At, TokenType: typ, Subject: in.UserID,
 		IssuedAt: jwt.NewNumericDate(iat), ExpiresAt: jwt.NewNumericDate(iat.Add(ttl.Truncate(time.Second))),
 	}
 	return signed(c, secret)
 }
 
-func (t *Tokens) VerifyAccess(token string) (*Claims, error) {
-	return t.verify(token, Access, t.AccessSecret)
+// Place is what a session opened on this request is tied to: a client's own address, or ""
+// on ours. A client owns that name and may point it at a server of its own, so what is signed
+// in there must open nothing else of that person's (docs/NATIVE_BRANDING.md G1). A name of
+// ours shares our cookies, so it is not tied.
+func (t *Tokens) Place(ctx context.Context) string { return ownName(ctx, t.Domain) }
+
+func (t *Tokens) VerifyAccess(ctx context.Context, token string) (*Claims, error) {
+	return t.verify(ctx, token, Access, t.AccessSecret)
 }
 
-func (t *Tokens) VerifyRefresh(token string) (*Claims, error) {
-	return t.verify(token, Refresh, t.RefreshSecret)
+func (t *Tokens) VerifyRefresh(ctx context.Context, token string) (*Claims, error) {
+	return t.verify(ctx, token, Refresh, t.RefreshSecret)
 }
 
-func (t *Tokens) verify(token string, typ TokenType, secret []byte) (*Claims, error) {
+func (t *Tokens) verify(ctx context.Context, token string, typ TokenType, secret []byte) (*Claims, error) {
 	var c Claims
 	if err := t.parse(token, &c, secret); err != nil {
 		return nil, err
 	}
-	if c.TokenType != typ || c.Subject == "" || c.Role == "" {
+	if c.TokenType != typ || c.Subject == "" || c.Role == "" || c.At != "" && c.At != t.Place(ctx) {
 		return nil, ErrInvalidToken
 	}
 	return &c, nil

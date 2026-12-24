@@ -57,8 +57,11 @@ const subscriptionInvoiceSchema = new Schema(
      * day, for the record; `planName` reads "Setup fee". `ADDON` buys services
      * for the rest of the period already running (`addons` below): it has no
      * due date, moves nothing about the plan, and is never a plan debt.
+     * `NATIVE_SETUP` and `NATIVE` are Native Branding (docs/NATIVE_BRANDING.md):
+     * they sit on the main hostel's account, `planId` is `native-branding`, and a
+     * paid `NATIVE` moves the dates on `nativebrands`, never the plan's.
      */
-    kind: { default: "PLAN", enum: ["PLAN", "SETUP_FEE", "ADDON"], type: String },
+    kind: { default: "PLAN", enum: ["PLAN", "SETUP_FEE", "ADDON", "NATIVE_SETUP", "NATIVE"], type: String },
     /**
      * Pays for the plan for life (the lifetime deal) rather than for
      * `cycleMonths`. `cycle` / `cycleMonths` are still written because the
@@ -262,6 +265,11 @@ subscriptionInvoiceSchema.index({ invoiceNumber: 1 }, { unique: true });
 subscriptionInvoiceSchema.index({ hostelId: 1, status: 1, createdAt: -1 });
 subscriptionInvoiceSchema.index({ status: 1, dueAt: 1 });
 subscriptionInvoiceSchema.index({ agentId: 1, createdAt: -1 });
+// One open Native Branding bill of each kind per hostel, however many times "Pay" is pressed.
+subscriptionInvoiceSchema.index(
+  { hostelId: 1, kind: 1 },
+  { partialFilterExpression: { planId: "native-branding", status: "OPEN" }, unique: true },
+);
 // Our own series, when we had to issue it. Partial for the same reason theirs
 // is: the number exists only on the invoices that needed one.
 subscriptionInvoiceSchema.index(

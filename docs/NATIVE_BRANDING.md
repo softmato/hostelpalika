@@ -252,6 +252,25 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 - **Both apps on one phone:** one notification, not two.
 - **Going back (Off)** is the same road in reverse.
 
+## 10b. Decided before building (owner, 2026-12-23)
+
+- **Demo Residency's address is on our own domain:** `demo-residency.hostelpalika.com`. Our wildcard already covers it,
+  so it needs no Cloudflare card. Such a name also receives hostelpalika.com's own login cookies, which a client's own
+  domain never does, so D1 and D3 are proved once more on a name outside hostelpalika.com before the first real client.
+- **Demo Residency may be created in the live database**, through our normal screens only, hidden from the public list.
+- **No team commission** on Native Branding. The team is dismissed.
+- **Web first, then Android, iPhone last.** The owner has an iPhone for testing. Ask each time before touching the
+  owner's Android phone.
+- **Client apps:** Expo project under `softmatotechnology`, built on GitHub; app IDs are `com.softmato.<client>`.
+- **Load test:** on our own VPS, late at night, only opening pages, stopping by itself.
+- **Browser:** the built-in browser may check the local copy and Demo Residency.
+- **Mail for Demo Residency** goes from our own domain, `mail.demo-residency.hostelpalika.com`, not an outside one.
+- **Wow's DNS records** are added by their own developer; the owner talks to them. Send the exact records once D1 and E1
+  can show them.
+- **Defaults:** setup is two bills of NPR 17,500, no VAT line. A suspended hostel is suspended on its own address too.
+  Leaving HostelPalika ends Native Branding: an unpaid setup bill is owed, an unpaid renewal is dropped. A person in two
+  hostels can sign in at either address. The agreement is in English and Nepali.
+
 ---
 
 # Part 2 — Tasks
@@ -398,206 +417,321 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## B. The record and the switch
 
-- ☐ **B1. Fingerprint check.** *Needs: nothing. Do this before any app change.* A script that computes
+- ☑ **B1. Fingerprint check.** *Needs: nothing. Do this before any app change.* A script that computes
   our app's fingerprint with no brand set and compares it to the saved one. It runs in CI on changes
-  to `apps/mobile` or `packages/shared`. *Done when:* changing `app.json` fails it and changing a
+  to `apps/mobile` outside `src` (screens and `packages/shared` are not part of the number). *Done when:* changing `app.json` fails it and changing a
   screen does not.
-- ☐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
+  *2026-12-23:* `npm run mobile:fingerprint` and `app-fingerprint.yml`. Same number on Windows and on a clean Linux
+  install. This app's `package.json` scripts, `eas.json`, `.gitignore`, plugins, native modules and icons all move it, so a
+  client's versions of them go in the build's temporary copy only (H).
+- ◐ **B2. Rename to Inside Custom Branding.** *Needs: nothing.* `plans.defaults.ts`,
   `server/internal/platform/plans/defaults.json`, `branding-panel.tsx`, the app's
   `manage/branding.tsx`, and the messages in `branding.go`. The superadmin's saved plan config holds
   the name too: rename it there. The slug does not change. *Done when:* no screen says "Custom
   Branding" alone, and old invoices still read correctly.
-- ☐ **B3. The record.** *Needs: nothing.* `packages/db/src/models/NativeBrand.ts` and
+- ☑ **B3. The record.** *Needs: nothing.* `packages/db/src/models/NativeBrand.ts` and
   `server/internal/modules/nativebrand/`. Add it to the index catalogue
   (`server/internal/platform/indexes`), the hostel purge (`hostel-purge.service.ts` and
   `purge_job.go`) and the data export (`backup/export.go`, `tenant-export.ts`). *Done when:* the purge
   and index tests pass with it.
-- ☐ **B4. The state.** *Needs: B3.* One function: record and time in, state out, following §4. In Go
+- ☑ **B4. The state.** *Needs: B3.* One function: record and time in, state out, following §4. In Go
   and in `packages/shared/src/plans/`, because the standby needs it too, with shared test vectors as
   `addonCases` has. *Done when:* a table test covers every row and every paying case in §4, including
   the first and last minute of grace in Nepal time.
-- ☐ **B5. Reading the brand.** *Needs: B4.* `GET /api/v1/public/brand`, by address or by app id. Returns
+- ☑ **B5. Reading the brand.** *Needs: B4.* `GET /api/v1/public/brand`, by address or by app id. Returns
   only public fields and the state. Cached, and cleared on every change. In Go and TS. *Done when:* an
   unknown address gets 404, a Preview brand is hidden from strangers, and Off shows within a minute.
-- ☐ **B6. Native includes Inside.** *Needs: B4.* `ServiceUnlocked` answers yes for
+- ☑ **B6. Native includes Inside.** *Needs: B4.* `ServiceUnlocked` answers yes for
   `public-page-branding` while a hostel is Live or in Grace. Exact colour: `hostelTheme` accepts a hex
   and works out its shades, refusing one that white text cannot be read on. *Done when:* headers, mail
   and PDFs show the brand for a Free hostel with Native Branding, and stop when Off.
-- ☐ **B7. Superadmin page, first version.** *Needs: B3.* `/platform/native-branding`: the list, and one
+- ☑ **B7. Superadmin page, first version.** *Needs: B3.* `/platform/native-branding`: the list, and one
   hostel's page with its record, dates, state and the Off/On switch with a reason. Add it to
   `portal-nav.ts` and to `route-access.ts` as superadmin only. The routes exist only in Go, so add
   them to `goOnlyAllowed` with the reason. *Done when:* a moderator is refused and every change is in
   the audit log.
+  *2026-12-23:* `TestNativeBranding` on a local database, and walked in a browser. B2 waits for the owner to rename the
+  service in the live Plans page after release.
 
 ## C. Billing
 
-- ☐ **C1. Prices.** *Needs: B2.* Setup, monthly, half-yearly and yearly in superadmin's Plans config,
+- ☑ **C1. Prices.** *Needs: B2.* Setup, monthly, half-yearly and yearly in superadmin's Plans config,
   with §2's defaults. *Done when:* changing them does not move an existing client.
-- ☐ **C2. Two new bill kinds.** *Needs: B3, C1.* `NATIVE_SETUP` and `NATIVE` in
+  *2026-12-23:* a client's price is copied to its own row when it is made, so a later change is for new clients only.
+- ☑ **C2. Two new bill kinds.** *Needs: B3, C1.* `NATIVE_SETUP` and `NATIVE` in
   `SubscriptionInvoice.ts` and Go. Do not build on `plans/addons.ts`: an add-on is a share of one
   yearly price on the plan's dates. Check every place that treats `ADDON` or `SETUP_FEE` specially
   (search `"ADDON"` in `server/internal` and `apps/web/src`), including referral rewards, team
   figures, hostel leave and the renewal sweep. *Done when:* an unpaid native bill never blocks,
   suspends or renews the hostel's own plan.
-- ☐ **C3. Paying moves the dates.** *Needs: B4, C2.* Settling a `NATIVE` bill sets the period by §4's
+  *2026-12-23:* `billing/native.go` and `native-billing.service.ts`; bill pages recorded in `native-brand/pay.json`.
+- ☑ **C3. Paying moves the dates.** *Needs: B4, C2.* Settling a `NATIVE` bill sets the period by §4's
   rules, using `bs.MonthsEnd`. Online payment and the QR-with-proof way both work. *Done when:* paying
   early, in grace, after Off and after Ended each give the right dates on both servers.
-- ☐ **C4. Renewal and notices.** *Needs: C3.* The renewal bill is raised 7 days before the end, inside
+  *2026-12-23:* the owner pays them in Settings, under Native Branding, and on Plan billing, where the reminders lead (I1).
+- ☑ **C4. Renewal and notices.** *Needs: C3.* The renewal bill is raised 7 days before the end, inside
   the existing renewal job. Bell, push and mail to the owner on §4's days. *Done when:* residents and
   staff never get one, and a repeated run sends nothing twice.
 
 ## D. The client's address
 
-- ☐ **D1. Certificates for client addresses.** *Needs: A7, B5.* Cloudflare for SaaS on our zone. Go adds,
+- ◐ **D1. Certificates for client addresses.** *Needs: A7, B5.* Cloudflare for SaaS on our zone. Go adds,
   checks and removes a client address through Cloudflare's API, with a token that can do only that.
   Caddy accepts these addresses only from Cloudflare, over an encrypted connection; settle how on the
-  first test address. *Done when:* a known test address opens with https, an unknown one is refused, and
-  the visitor's real IP reaches Go.
-- ☐ **D2. Routing.** *Needs: D1.* On a client address, `/api/*` goes to Go and the rest to the site. If
+  first test address. **Owner, before the first real client:** a payment card on the Cloudflare account; Cloudflare asks
+  for one before it turns this on. Demo Residency does not need it (§10b). *Done when:* a known test address opens with
+  https, an unknown one is refused, and the visitor's real IP reaches Go.
+- ◐ **D2. Routing.** *Needs: D1.* On a client address, `/api/*` goes to Go and the rest to the site. If
   the VPS is down, the standby answers, as on hostelpalika.com. `lib/api-url.ts` and the phone web
   app's API address use the page's own address there. *Done when:* the browser makes no call to
   another address, and the CORS list has not changed.
-- ☐ **D3. Cookies.** *Needs: D2.* Go's `Cookies` and the site's `session-cookies.ts` leave out the
+  *2026-12-23:* tested with stand-ins in a real Caddy: a visitor who skips Cloudflare is cut off, a false `X-Brand-Host`
+  is replaced, and the site answers when Go is down. The standby switch covers client names with `*/*`, and `!` in
+  `ROUTES` keeps our other names out of it (`server/deploy/switch`). **Left:** both go live with a release and a deploy.
+- ☑ **D3. Cookies.** *Needs: D2.* Go's `Cookies` and the site's `session-cookies.ts` leave out the
   domain when the request is for a client address. *Done when:* a test proves the cookie is for that
   exact address, and hostelpalika.com's cookies are byte for byte the same.
-- ☐ **D4. Which pages exist.** *Needs: D2.* In `proxy.ts`: the list in §6, everything else to login.
+  *2026-12-23:* a client's name under our own domain (Demo Residency) shares hostelpalika.com's cookies, because the
+  browser sends them there anyway; every other name gets its own. Tested in both languages.
+- ☑ **D4. Which pages exist.** *Needs: D2.* In `proxy.ts`: the list in §6, everything else to login.
   Not listed by search engines. *Done when:* a test walks every route in `apps/web/src/app` and each
   one is either on the list or goes to login.
-- ☐ **D5. Who may sign in.** *Needs: B5, D2.* Every way in (password, code, Google, refresh, invite,
+- ☑ **D5. Who may sign in.** *Needs: B5, D2.* Every way in (password, code, Google, refresh, invite,
   activation) checks that the account belongs to this hostel or one of its branches. *Done when:* an
   account of another hostel, a superadmin and an account with no hostel are all refused with the
   message in §6, and a resident who leaves the hostel loses access.
-- ☐ **D6. Their look.** *Needs: B6, D2.* Login, reset, unlock, invite, join, error and loading screens
+  *2026-12-23:* 23 cases recorded from TS and replayed on Go (`native-brand/address.json`).
+- ☑ **D6. Their look.** *Needs: B6, D2.* Login, reset, unlock, invite, join, error and loading screens
   and the portal header show the client's name, logo and colour from the first paint, with our credit
   in the footer. *Done when:* no screen on the client address says HostelPalika outside the credit.
-- ☐ **D7. Uploads.** *Needs: D1.* Connecting an address adds it to the file storage list that
+  *2026-12-23, decided:* the owner's pages about their dealings with us keep our name, because they are about us: Leave,
+  the KYC agreement, Support access and plan billing. Walked as resident, guardian, warden, cook and owner on a client's
+  address: nothing else says it.
+- ◐ **D7. Uploads.** *Needs: D1.* Connecting an address adds it to the file storage list that
   `scripts/r2-cors.mjs` manages, and removing it takes it out. The bucket is shared with other company
   projects, so only our own rule is touched. *Done when:* a photo uploads from a test client address.
-- ☐ **D8. Links.** *Needs: B5.* One function gives the right address for a hostel. Every link in mail,
+  **Left:** the photo itself, once Demo Residency has its address: the local copy has no file storage.
+- ☑ **D8. Links.** *Needs: B5.* One function gives the right address for a hostel. Every link in mail,
   push, invites, QR codes, receipts and payment returns uses it in place of `OutboundURL()`,
   `AppURL()`, `outboundUrl` and `appUrl()`. *Done when:* a test client's links all open its address,
   and the contract suite passes with no recording changed.
 
 ## E. Mail
 
-- ☐ **E1. Domain in Resend.** *Needs: B7.* Add, show the records, check and remove through Resend's API.
+- ◐ **E1. Domain in Resend.** *Needs: B7.* Add, show the records, check and remove through Resend's API.
   *Done when:* superadmin can connect a test domain without opening Resend.
-- ☐ **E2. Every mail knows its hostel.** *Needs: B5.* Fill `HostelID` on every `email.Message` in Go
+- ☑ **E2. Every mail knows its hostel.** *Needs: B5.* Fill `HostelID` on every `email.Message` in Go
   about one hostel. Login codes and password resets take it from the address or app they were asked
   from; today they send none. Same for the TS sender. *Done when:* a test fails if a new mail about a
   hostel leaves it out.
-- ☐ **E3. Send as the client.** *Needs: E1, E2.* `Sender.Send` and the batch sender use the client's
+- ◐ **E3. Send as the client.** *Needs: E1, E2.* `Sender.Send` and the batch sender use the client's
   domain, name and reply address while Live or in Grace. *Done when:* each kind of mail is checked for
   a test client, and HostelPalika's mail has not changed.
-- ☐ **E4. When their domain breaks.** *Needs: E3.* §7's rule, with an alert to superadmin and the owner.
+- ◐ **E4. When their domain breaks.** *Needs: E3.* §7's rule, with an alert to superadmin and the owner.
   *Done when:* removing a test domain's record sends a login code from ours and holds a notice.
+  *2026-12-23, E1 to E4:* tested against a stand-in for Resend, from adding a domain to losing it and getting it back
+  (`mail_db_test.go`). Every security mail and SOS goes from ours meanwhile, not only codes. Waiting mail is dropped after
+  7 days. **Left:** the same once on a real test domain, which needs the owner's full-access Resend key.
 
 ## F. Web app, desktop and Get the app
 
-- ☐ **F1. Name, icon and splash by address.** *Needs: D2.* `lib/web-manifest.ts`, the icons and
+- ◐ **F1. Name, icon and splash by address.** *Needs: D2.* `lib/web-manifest.ts`, the icons and
   `apps/mobile/public/index.html` follow the address. The shared build stays one build. *Done when:*
   installed on an iPhone and a laptop from a test client address, both show the client's name and icon.
-- ☐ **F2. The app screens follow the brand.** *Needs: B5.* A name and logo that come from the server's
+- ◐ **F2. The app screens follow the brand.** *Needs: B5.* A name and logo that come from the server's
   answer, kept on the phone for the next open. Only about 17 places in `apps/mobile/src` show our name.
   Our credit stays on About and Help. *Done when:* turning a test client Off changes the look at the
   next open with no build.
-- ☐ **F3. Hide what is not theirs.** *Needs: F2.* No hostel directory, map, community, QuestionCall,
+  *2026-12-23:* walked in the phone web app. **Left:** a client's phone build, which is H.
+- ☑ **F3. Hide what is not theirs.** *Needs: F2.* No hostel directory, map, community, QuestionCall,
   supply store, referrals or hostel registration in a branded app or portal. *Done when:* every menu
   and deep link in a branded app has been walked for each of the five roles.
-- ☐ **F4. Get the app.** *Needs: F1.* `/get-app`, `GetAppDialog` and a portal menu item use the client's
+  *2026-12-23, decided:* a person's own bookings are hidden; the hostel's booking requests stay. The Offer Program, reviews
+  and inquiries stay, without naming us as the giver. The Softmato payment page keeps its name, because only an owner
+  paying us sees it.
+  *Same day, all five roles walked:* every screen of theirs with no error and no blank page, our name only in the legal
+  texts, the credit and the pages about HostelPalika itself; all our own pages typed by hand end on the client's home.
+- ◐ **F4. Get the app.** *Needs: F1.* `/get-app`, `GetAppDialog` and a portal menu item use the client's
   links, for Android, iPhone and desktop as in §6. *Done when:* checked on a phone of each kind and a
   laptop.
 
 ## G. Moving people over
 
-- ☐ **G1. One-time sign-in code.** *Needs: D5.* Signed in at one address, get a code for the other. It
+- ☑ **G1. One-time sign-in code.** *Needs: D5.* Signed in at one address, get a code for the other. It
   works once, for one minute, only between HostelPalika and the person's own hostel's address, and is
   stored hashed. The app-lock PIN is still asked. *Done when:* tests cover reuse, expiry, the wrong
   hostel and a suspended account. This one gets its own security review.
-- ☐ **G2. Google sign-in on client addresses.** *Needs: G1.* Google sign-in happens on hostelpalika.com
+  *2026-12-23:* `POST /auth/move` and `/auth/arrive`; 40 cases (`native-brand/move.json`). The address they are going to
+  keeps a secret and sends its hash, so a copied link, or one made by somebody else, signs nobody in. The code travels in
+  the part of the address no server sees.
+  *The review found one hole, closed the same day:* a client owns its name and can point it at a server of its own, and a
+  session opened there was good at our address too, with that person's other hostels. Now a session made at a client's own
+  name works at that name only (`at` in the token), and moves to ours only while the branding is over and the person has no
+  other hostel. A name under our own domain is ours and is not tied. What stays: a client could show its own copy of a login
+  page on its own name, as anyone can. K1 looks again.
+- ◐ **G2. Google sign-in on client addresses.** *Needs: G1.* Google sign-in happens on hostelpalika.com
   and comes back with a G1 code, so no Google setup is needed per client on the web. Builds on
   `apps/mobile/web/google-redirect.ts`. *Done when:* it works on a laptop and on an installed iPhone
   web app.
-- ☐ **G3. The offer to move.** *Needs: G1, F4.* For members of a Live hostel: a banner on our site and a
-  sheet in our app, both easy to dismiss. Old `/join`, `/pay` and invite links open the new address.
+  *2026-12-23:* Google's answer never leaves our address, because it would open any account: `/leave` there turns it into a
+  code (`POST /auth/move/google`), tested with a stand-in for Google's keys. It needs `https://hostelpalika.com/app`, which
+  Google already knows. **Left:** the real Google on a laptop and on the owner's iPhone, once Demo Residency is up.
+- ◐ **G3. The offer to move.** *Needs: G1, F4.* For members of a Live hostel: a banner on our site and a
+  sheet in our app, both easy to dismiss: "Your hostel has its own portal. Use it for a better experience." (owner,
+  2026-12-23). A person in two hostels sees it for the one that has a portal and can still sign in at either. Old `/join`, `/pay` and invite links open the new address.
   *Done when:* an existing test hostel with residents, bills and history is switched Live and every
   number is the same before and after.
-- ☐ **G4. Going back.** *Needs: G1.* Off sends a signed-in person to hostelpalika.com still signed in.
+  *2026-12-23:* 497 answers of the owner's and a resident's portal compared before and after: only the look and the join
+  links changed. Open brings the account that pressed it. A link to our site finds its hostel (`GET /public/brand?link=`),
+  except an activation link: its code is eight letters, and we do not say which exist, so it opens on our site as before.
+  **Left:** the sheet in our phone app, at the next app release.
+- ◐ **G4. Going back.** *Needs: G1.* Off sends a signed-in person to hostelpalika.com still signed in.
   *Done when:* Live, Off, Live again loses nothing and asks nobody for a password.
+  *2026-12-23:* walked on the website and the phone web app. A person with another hostel too signs in once at ours (G1).
+  **Left:** a client's phone app after Off, which is H.
 
 ## H. Android app and the Release button
 
-- ☐ **H1. The brand folder.** *Needs: B1.* `BRAND=<slug>` makes `app.config.js` use
+- ☑ **H1. The brand folder.** *Needs: B1.* `BRAND=<slug>` makes `app.config.js` use
   `apps/mobile/brands/<slug>/`: name, package, scheme, icons, splash, links, Firebase file, Expo
   project and channel. Unset, it returns exactly today's config. *Done when:* B1's check passes and
   `expo config` for a test brand shows none of our names.
-- ☐ **H2. Names in native code.** *Needs: H1.* A script for the temporary build copy only. It changes
+  *2026-12-23:* `apps/mobile/brands/index.js`; every name in `app.json` is replaced at once, so a new setting cannot be
+  forgotten. First brand: `demoresidency`. Every brand folder is checked by `brands/brands.test.ts`. The app talks to its
+  client's own address (`EXPO_PUBLIC_API_URL`), where Caddy says whose it is; `X-Brand-Host` from outside is replaced (D2).
+- ◐ **H2. Names in native code.** *Needs: H1.* A script for the temporary build copy only. It changes
   `hostelpalika://` in `NightPromptNotifier.kt` and `ReceiptSaveService.kt`, the two "Sign in to
   HostelPalika" messages in `ReceiptCore.kt`, and the download folder name. It fails if a text it
   expects is missing. *Done when:* a notification tap in the test app opens the test app with both
   apps installed.
-- ☐ **H3. Accounts for client apps.** *Needs: H1.* **Owner:** one Expo project for all clients under the
+  *2026-12-23:* `node scripts/brand-copy.mjs <slug> <new folder>` makes the copy, with its `eas.json` (a channel per client)
+  and `.env`. The download folder already follows the app's name. **Left:** the notification tap, on a phone with both apps.
+- ◐ **H3. Accounts for client apps.** *Needs: H1.* **Owner:** one Expo project for all clients under the
   company account, and one Google service account for uploads. Per client: a Firebase app, an upload
   key kept only in GitHub's secrets and one offline copy, and a Google sign-in key. *Done when:* the
   steps are written as a checklist in `docs/MOBILE_RELEASE.md`.
-- ☐ **H4. Notifications.** *Needs: H3.* A device row saves which app it came from. `push.go` sends each
+  *2026-12-23:* section 8 there. **Left:** the owner's clicks.
+- ◐ **H4. Notifications.** *Needs: H3.* A device row saves which app it came from. `push.go` sends each
   Expo project's messages in their own batch, because Expo refuses a mix. With both apps on a phone,
   only the hostel's own app gets that hostel's message. Same in TS. *Done when:* tested on one phone
   with both apps.
-- ☐ **H5. App links.** *Needs: D1, H1.* `assetlinks.json` is answered by address, so each client address
+  *2026-12-23:* a phone row keeps its app's id; each Expo project's messages go in their own batch with their own token
+  (`EXPO_CLIENTS_ACCESS_TOKEN`), and a hostel's message goes to its own app when the phone has it. **Left:** one phone with both apps.
+- ◐ **H5. App links.** *Needs: D1, H1.* `assetlinks.json` is answered by address, so each client address
   names only its own app. Ours stays the same file. *Done when:* a mailed link opens the client's app.
-- ☐ **H6. The Release button.** *Needs: H2, H3, A8.* `.github/workflows/release-app.yml`, started only
+  *2026-12-23:* the certificates are on the client's row (superadmin's App panel). A client's slug is one word now, because an
+  app id cannot hold a hyphen: Demo Residency is `demoresidency`. **Left:** the mailed link, on a phone.
+- ◐ **H6. The Release button.** *Needs: H2, H3, A8.* `.github/workflows/release-app.yml`, started only
   by hand. Choices: update or new build, and all or one. Our job and each client's job run side by
   side and do not stop each other. Our job runs the same commands as `docs/MOBILE_RELEASE.md`.
   Building uses `eas build --local`. *Done when:* one press updates our test channel and a test
   client, and breaking the client's job on purpose leaves ours green. Only then does our real channel
   move to the button.
-- ☐ **H7. Version list.** *Needs: H6, B7.* Each release job tells the server what went out. Superadmin
+  *2026-12-23:* written, and its plan and key steps run here (`scripts/release-plan.mjs`, `brand-key.mjs`). A client's
+  Firebase file is a secret that must never be replaced once its app is out: the file is part of the update number.
+  **Left:** the owner's secrets and card, then a first run.
+- ☑ **H7. Version list.** *Needs: H6, B7.* Each release job tells the server what went out. Superadmin
   shows it as in §8. *Done when:* a failed client job shows as behind.
+  *2026-12-23:* `POST /cron/app-release`, `nativebranding/releases.go`; a failed or missed release reads "behind" in its test.
 
 ## I. The pages people use
 
-- ☐ **I1. Hostel admin: Native Branding tab.** *Needs: C3.* Beside Branding in `portal-settings.tsx`.
+- ☑ **I1. Hostel admin: Native Branding tab.** *Needs: C3.* Beside Branding in `portal-settings.tsx`.
   **Not bought:** what it is, a live preview with their own name and logo, the price and Contact
   sales. **Bought:** state, start, end and days left; renew and pay; logo, icon, colour and support
   contact; the DNS and mail records to copy, each with a live status; app version and store link; the
   signed agreement. *Done when:* only the owner sees it, and a warden is refused by the server too.
-- ☐ **I2. The same in the app.** *Needs: I1.* `apps/mobile/src/app/manage/`. Status and setup only, with
+  *2026-12-23:* `native-branding-panel.tsx` and `nativebranding/owner.go`; a warden, a partner admin and another hostel are
+  refused in `TestNativeOwnerDesk`. While the brand shows, the old Branding form is hidden: it would change nothing.
+- ◐ **I2. The same in the app.** *Needs: I1.* `apps/mobile/src/app/manage/`. Status and setup only, with
   no price and no pay button, because of Google's payment rules. *Done when:* checked on a phone beside
   the design references.
-- ☐ **I3. Superadmin, complete.** *Needs: E1, H7.* §11's checklist, each step green by itself where it
+  *2026-12-23:* `manage/native-branding.tsx`, seen in the phone web app beside `docs/DESIGN.md`. **Left:** a real phone.
+- ☑ **I3. Superadmin, complete.** *Needs: E1, H7.* §11's checklist, each step green by itself where it
   can be checked; the agreement; testers; Go live; leads. Also in the superadmin app. *Done when:* a
   new client can be taken from lead to Preview without touching code, except its icon files.
-- ☐ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
+  *2026-12-23:* also `manage/platform/native-branding.tsx` in the app; a new client, its prices and its addresses are typed on
+  the website. A price that changes after signing asks for a new signature.
+  Go live waits for the mail domain, the address, the signed agreement and both payments.
+- ☑ **I4. The sales page.** *Needs: C1.* `/native-branding`, linked from pricing and from Inside Custom
   Branding: type a name and add a logo to see the phone icon, splash, login page and address; how it
   works; what the client provides; what stays ours; price; what happens if they stop. Contact sales
   makes a lead in superadmin. *Done when:* a lead arrives, and the page is in the sitemap.
-- ☐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
+  *2026-12-23:* leads wait in the Feedback inbox as "Sales", with the phone number to call.
+- ◐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
   and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
   it. *Done when:* a signed copy is stored in the private bucket.
-- ☐ **I6. User guide.** *Needs: I1, F4.* A chapter for owners, and "Get your hostel's app" for residents.
+  *2026-12-23:* `hostels/native_agreement.go`, signed with the same hand-drawn signature, with a Nepali reading copy; the test
+  signs one into a stand-in bucket. Only the owner's own hand signs. **Left:** the lawyer.
+- ◐ **I6. User guide.** *Needs: I1, F4.* A chapter for owners, and "Get your hostel's app" for residents.
+  *2026-12-23:* both written in English and Nepali and pass the guide's own check. Guide text is never kept here (it lives in
+  R2). **Left:** the owner's yes to put them on the live guide, after Release 3.
 
 ## J. Prove it with our own client
 
-- ☐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel with its own address and mail domain that
-  we own, taken through §11 from lead to Live. **Owner:** provide the domain.
-- ☐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
+- ◐ **J1. "Demo Residency".** *Needs: A to I.* A made-up hostel at `demo-residency.hostelpalika.com` with mail from
+  `mail.demo-residency.hostelpalika.com` (§10b), taken through §11 from lead to Live.
+  *2026-12-23:* its brand folder is ready. **Left:** Release 1 on `main`, then the owner's DNS and mail records.
+- ◐ **J2. A whole life.** *Needs: J1.* Move its end date: Live, Grace, Off, paid, Live, Ended. Check web,
   iPhone, Android and desktop at each state, and that mail changes sender.
-- ☐ **J3. Every role, every way in.** *Needs: J1.* All five roles on web, iPhone and Android: sign in,
+  *2026-12-23, on this computer:* Live, Grace, Off, paid, Live, Ended and switched off by hand. The login page, the phone web
+  app and the installed name followed within half a minute each time, and our own address never changed. The sender in each
+  state is in `TestMailDomain`. **Left:** the same on real phones with Demo Residency.
+- ◐ **J3. Every role, every way in.** *Needs: J1.* All five roles on web, iPhone and Android: sign in,
   pay, upload, get a notification, sign out, reset a password.
-- ☐ **J4. Our own side is unchanged.** *Needs: J1.* Contract suite green with no recording changed; our
+  *2026-12-23, on this computer:* all five sign in on the web portal and the phone web app at a client's address. Found and
+  fixed: our name showed in the side menu while a page woke up. Signing out, resets, codes and Google are in the
+  recordings (`native-brand/*.json`). **Left:** paying, uploading and notifications, which need the live services and phones.
+- ◐ **J4. Our own side is unchanged.** *Needs: J1.* Contract suite green with no recording changed; our
   app's fingerprint the same; hostelpalika.com's cookies, CORS, mail and app checked against before.
+  *2026-12-23, on this computer, with that day's `main` merged in:* every recording replays the same on Go. Against `main`
+  the older recordings differ only in the new name "Inside Custom Branding" and the new prices. The app's fingerprint is
+  the same, the CORS list is untouched, and the cookie tests kept every value. **Left:** the same look at
+  hostelpalika.com itself after Release 1.
 - ☐ **J5. Load.** *Needs: A7.* The site and API together on the VPS under a busy evening's traffic, with
   memory and response times written here.
 
 ## K. Final review
 
-- ☐ **K1. Our own pass.** *Needs: J.* Every ☑ above re-checked against its "done when" by a session that
+- ◐ **K1. Our own pass.** *Needs: J.* Every ☑ above re-checked against its "done when" by a session that
   did not build it.
-- ☐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.
+  *2026-12-24:* B to G by the session that built H to J: they hold, and G1's sign-in codes were read again line by line.
+  F3, H7, I1, I3 and I4 by a reviewer that built nothing. Found, fixed and tested:
+  1. A warden or a partner admin saw Native Branding's bills and receipts on Plan billing. Now only the owner does.
+  2. Its payments counted as the plan's own, so the plan's reminder could say "we are checking your payment".
+  3. An owner could sign prices other than the ones read. The signature now carries the text that was on the screen.
+  4. New screens of ours from `main` opened in a client's app. A test now walks the folder: each screen is on one side.
+  5. The first store build, sent to Google by hand, read as failed for good.
+  6. A new price hid the copy signed before. It stays, and older ones are kept in `pastAgreements`.
+  7. Going live did not ask for a working address or a signed agreement. A free start still needs no agreement.
+  8. An address of ours ending like a file (`/ref/a.b`) was drawn on a client's address.
+  9. A client was still offered Inside Custom Branding, which Native Branding includes. Not sold beside it now, and
+     neither server bills it. The web's printed recovery kit also named us at a client's address.
+
+  **Left:** once more after J, on the live address, with phases A and J.
+- ◐ **K2. The deep review.** *Needs: K1.* **Owner:** type `/code-review ultra`. Claude cannot start it.
   Point it at tenant access, sign-in codes, cookies, billing dates and the release workflow.
-- ☐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4
+  *2026-12-24:* the branch is too large for it (27,780 lines, the limit is 8,000), and the owner asked for the review here
+  instead. Every changed code file of the server, the website and the app was read twice, by the session that built H to J.
+  **Left:** nobody who did not build it has read all of it. If the owner wants that, `/code-review ultra` takes it in two parts.
+- ◐ **K3. Fix and repeat.** *Needs: K2.* Findings go in a list here, each fixed with a test. Run J2 to J4
   again afterwards.
+  *2026-12-24:* found by K2 and fixed in Go and TypeScript:
+  1. In Preview on a client's own domain, testers saw no brand: the site did not say where their session was from.
+  2. "Go live, one month free" from an old page skipped a period the owner had just paid. Refused now.
+  3. After a price change the open bill kept the old amount. It is made again now, unless money is on its way for it.
+  4. Waiting mail went round in a loop when the domain broke again while it was being sent.
+  5. A waiting mail was lost when the job's time ran out in the middle of it.
+  6. Links used a new address before it worked. They stay on ours until it answers (`Row.Opens`).
+  7. A changed address stopped the client's installed app for good. It moves over by itself now, once the new one answers;
+     a tap on a mailed link and the parts in Kotlin and Swift still need a new build, and superadmin is told so.
+  8. On a client's address the website's copy of the API did not take over when Caddy itself said 503.
+  9. Google Drive's sign-in did not come back to a client's app. A brand's `scheme` is its folder's name now.
+  10. A bare `.com.np` domain was accepted as a portal address and as a mail domain.
+  11. A slow answer from Resend could bring back a mail domain that had just been changed.
+  12. Two words ran together in the Offer Program text, in our own app too.
+
+  **Left:** J2 to J4 again on the live address.
 
 ## L. Wow Residency
 

@@ -7,11 +7,14 @@ import {
   signupWithEmailVerification,
 } from "@/modules/auth/auth.service";
 import { signupSchema } from "@hostel/shared/schemas/auth.schema";
+import { assertOurAddress } from "@/modules/native-brand/native-brand.service";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
+    await assertOurAddress();
+
     const limited = rateLimitPublicForm(request, {
       limit: 20,
       namespace: "auth-signup",

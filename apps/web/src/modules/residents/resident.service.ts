@@ -739,6 +739,7 @@ export async function linkResidentAccount(
     if (sendWelcome) {
       try {
         await sendEmail({
+          hostelId: String(resident.hostelId),
           to: email,
           ...residentLinkedEmail({
             dashboardUrl: residentDashboardUrl(),
@@ -766,6 +767,7 @@ export async function linkResidentAccount(
     if (hasClearance(upgrade.cleared)) {
       try {
         await sendEmail({
+          hostelId: String(resident.hostelId),
           to: email,
           ...residentAccessClearedEmail({
             clearedMemberships: upgrade.cleared.clearedMemberships,
@@ -2351,7 +2353,7 @@ async function notifyGuardianOfRegistration(
       roomType: resident.roomType ?? null,
     });
 
-    await sendEmail({ to: guardian.email, ...email });
+    await sendEmail({ hostelId: String(resident.hostelId), to: guardian.email, ...email });
   } catch (error) {
     console.warn(
       JSON.stringify({

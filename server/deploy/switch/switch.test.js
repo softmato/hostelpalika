@@ -14,7 +14,7 @@ beforeEach(() => {
   sent = [];
   routeList = [{ id: "other", pattern: "hostelpalika.com/keep" }];
   env = {
-    ALERT_FROM: "a@x", ALERT_TO: "b@x", API_CHECK: "https://api.test/h", MAIN_SITE: "https://hostelpalika.com",
+    ALERT_FROM: "a@x", ALERT_TO: "b@x", API_CHECK: "https://api.test/h", MAIN_SITE: "https://hostelpalika.com", SECOND_SITE: "https://hostelpalika.softmato.com",
     RESEND_API_KEY: "k", ROUTES: "hostelpalika.com/*,www.hostelpalika.com/*", ROUTES_TOKEN: "t",
     SITE_CHECK: "https://next.test/h", STANDBY_KEY: "s3", STANDBY_URL: "https://standby.test", SWITCH: "on", ZONE_ID: "z",
     STATE: { delete: async (k) => void store.delete(k), get: async (k) => store.get(k) ?? null, put: async (k, v) => void store.set(k, v) },
@@ -65,6 +65,20 @@ test("down: over to the standby once, then back, and only our routes go", async 
   assert.equal(mails().length, 2);
 });
 
+test("clients' own names: the rest of ours is out of the way first in, last out", async () => {
+  env.ROUTES = "!*.hostelpalika.com/*, hostelpalika.com/*, */*";
+  up.site = false;
+  await check(env, noPause);
+  assert.deepEqual(routeList.slice(1).map(({ pattern, script }) => [pattern, script]), [
+    ["*.hostelpalika.com/*", undefined], ["hostelpalika.com/*", "hostelpalika-switch"], ["*/*", "hostelpalika-switch"],
+  ]);
+  const gone = routeList.slice(1).map((route) => `/${route.id}`).reverse();
+  up.site = true;
+  await check(env, noPause);
+  assert.deepEqual(sent.filter((call) => call.method === "DELETE").map((call) => call.url.slice(call.url.lastIndexOf("/"))), gone);
+  assert.equal(routeList.length, 1);
+});
+
 test("a dead standby, or the switch off, never moves visitors and tells once", async () => {
   up.site = up.standby = false;
   await check(env, noPause);
@@ -95,6 +109,16 @@ test("a redirect keeps the visitor on our name, not Vercel's", async () => {
   await env.STATE.put("site", "standby");
   const answer = await pass(new Request("https://hostelpalika.com/resident"), env);
   assert.equal(answer.headers.get("location"), "https://hostelpalika.com/login?next=%2Fresident");
+});
+
+test("a client's own address is named to the standby, and only by us", async () => {
+  await env.STATE.put("site", "standby");
+  const ask = async (address) => {
+    await pass(new Request(address, { headers: { "x-brand-host": "portal.forged.test" } }), env);
+    return sent.at(-1).headers.get("x-brand-host");
+  };
+  assert.equal(await ask("https://portal.wowresidency.com/login"), "portal.wowresidency.com");
+  assert.equal(await ask("https://hostelpalika.com/login"), null);
 });
 
 test("a write reaches the standby once, with the visitor's address and our key", async () => {

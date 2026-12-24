@@ -493,7 +493,7 @@ func (a *Admin) request(ctx context.Context, key string, proposedInput any, p *a
 		return nil, err
 	}
 	m := email.SettingChangeConfirm(a.SiteURL+"/platform/settings/confirm?token="+url.QueryEscape(token), email.EmailDateTime(expires), user.Name, rows, def.label)
-	if r := a.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{user.Email}, Subject: m.Subject, HTML: m.HTML}); !r.Sent {
+	if r := a.Mail.Send(ctx, email.Message{Ours: true, Category: m.Category, To: []string{user.Email}, Subject: m.Subject, HTML: m.HTML}); !r.Sent {
 		_, _ = coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: id}}, bson.D{{Key: "$set", Value: bson.D{{Key: "cancelledAt", Value: now}, {Key: "status", Value: "CANCELLED"}}}})
 		return nil, changeErr(http.StatusBadGateway, "SETTING_CHANGE_EMAIL_FAILED", "We could not send the confirmation email, so nothing was changed. Try again.")
 	}

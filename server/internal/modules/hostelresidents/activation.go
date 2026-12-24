@@ -18,6 +18,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/qr"
 )
@@ -35,8 +36,13 @@ func plainCode() string {
 	return strings.ToUpper(code[:8])
 }
 
-func (s *Service) activationURL(code string) string {
-	return s.AppURL("/resident-activation?code=" + url.QueryEscape(code))
+// site is where links about this hostel open (nativebrand.Site).
+func (s *Service) site(ctx context.Context, hostel bson.ObjectID) string {
+	return nativebrand.For(s.DB).SiteOf(ctx, hostel, strings.TrimSuffix(s.AppURL("/"), "/"))
+}
+
+func (s *Service) activationURL(ctx context.Context, hostel bson.ObjectID, code string) string {
+	return s.site(ctx, hostel) + "/resident-activation?code=" + url.QueryEscape(code)
 }
 
 // ActivationIn is activationCodeGenerateSchema.
@@ -46,8 +52,8 @@ type ActivationIn struct {
 }
 
 // qrImage is renderActivationQr: the QR as a public image, or "" when it cannot be stored.
-func (s *Service) qrImage(ctx context.Context, code string) string {
-	png, err := qr.PNG(s.activationURL(code), qr.Options{Width: 400, Margin: 1, SetMargin: true})
+func (s *Service) qrImage(ctx context.Context, hostel bson.ObjectID, code string) string {
+	png, err := qr.PNG(s.activationURL(ctx, hostel, code), qr.Options{Width: 400, Margin: 1, SetMargin: true})
 	if err != nil || s.R2 == nil {
 		return ""
 	}
@@ -110,8 +116,8 @@ func (s *Service) sendActivation(ctx context.Context, r *Resident, code string, 
 	if c == nil {
 		return ordered.Map{{Key: "reason", Value: "no_resident_email"}, {Key: "sent", Value: false}}
 	}
-	mail := email.ResidentQRActivation(s.activationURL(code), code, expires, s.hostelName(ctx, r.HostelID), s.qrImage(ctx, code), c.Name)
-	res := s.Mail.Send(ctx, email.Message{Category: mail.Category, To: []string{c.Email}, Subject: mail.Subject, HTML: mail.HTML})
+	mail := email.ResidentQRActivation(s.activationURL(ctx, r.HostelID, code), code, expires, s.hostelName(ctx, r.HostelID), s.qrImage(ctx, r.HostelID, code), c.Name)
+	res := s.Mail.Send(ctx, email.Message{HostelID: r.HostelID.Hex(), Category: mail.Category, To: []string{c.Email}, Subject: mail.Subject, HTML: mail.HTML})
 	if res.Sent {
 		return ordered.Map{{Key: "sent", Value: true}, {Key: "to", Value: c.Email}}
 	}

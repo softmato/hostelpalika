@@ -135,6 +135,8 @@ export async function fanOutSOSAlert(input: {
 
     if (input.mail !== false) deliveries.push(
       sendNotificationEmail({
+        hostelId: input.hostelId,
+        urgent: true,
         action: "sos_alert_staff",
         category: email.category, html: email.html,
         subject: email.subject,
@@ -172,6 +174,8 @@ export async function fanOutSOSAlert(input: {
 
     if (input.mail !== false) deliveries.push(
       sendNotificationEmail({
+        hostelId: input.hostelId,
+        urgent: true,
         action: "sos_alert_guardian",
         category: email.category, html: email.html,
         subject: email.subject,

@@ -194,6 +194,7 @@ export async function createPlatformAdmin(
 
   if (input.sendEmailNotification ?? true) {
     await sendEmail({
+      ours: true,
       to: email,
       ...credentialsIssuedEmail({
         email,

@@ -93,7 +93,7 @@ func (s *Service) loadFreeBeds(ctx context.Context, hostel bson.ObjectID) (int, 
 }
 
 func (s *Service) linkView(ctx context.Context, l *residents.JoinLink) (ordered.Map, error) {
-	url := s.AppURL("/join/" + l.Token)
+	url := s.site(ctx, l.HostelID) + "/join/" + l.Token
 	var qrURL any
 	if data, err := qr.DataURL(url, qr.Options{Width: 480, Margin: 1, SetMargin: true}); err == nil {
 		qrURL = data

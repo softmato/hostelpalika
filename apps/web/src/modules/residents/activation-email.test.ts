@@ -26,6 +26,8 @@ vi.mock("@hostel/db/models/AuditLog", () => ({
   AuditLogModel: { create: mocks.auditCreate },
 }));
 
+vi.mock("@hostel/db/models/NativeBrand", () => ({ NativeBrandModel: { find: () => ({ lean: async () => [] }) } }));
+
 vi.mock("@hostel/db/models/QRActivation", () => ({
   QRActivationModel: {
     create: mocks.qrCreate,

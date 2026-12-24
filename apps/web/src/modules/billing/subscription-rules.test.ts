@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The rules money turns on.
@@ -81,6 +81,7 @@ vi.mock("@hostel/db/models/HostelSubscription", () => ({
 vi.mock("@hostel/db/models/SubscriptionInvoice", () => ({
   SubscriptionInvoiceModel: {
     create: mocks.invoiceCreate,
+    distinct: async () => [],
     exists: mocks.invoiceExists,
     findById: mocks.invoiceFindById,
     findOne: mocks.invoiceFindOne,
@@ -391,6 +392,9 @@ describe("settling", () => {
     );
     settledTotal((options.alreadySettled ?? 0) + options.amount);
   }
+
+  // Paying in full loads this large module on first use, which ran a busy machine past the test's own limit.
+  beforeAll(() => import("@/modules/hostels/hostel.service"), 60_000);
 
   it("activates and publishes when paid in full", async () => {
     arrangeSettlement({ amount: 5900 });

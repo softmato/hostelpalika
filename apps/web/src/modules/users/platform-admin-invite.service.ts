@@ -419,6 +419,7 @@ export async function invitePlatformAdmin(
     roleLabel: roleLabel(input.role),
   });
   const delivery = await sendEmail({
+    ours: true,
     category: message.category,
     html: message.html,
     subject: message.subject,

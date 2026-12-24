@@ -21,11 +21,13 @@ import { LIFETIME_PERIOD_END } from "@/modules/billing/lifetime";
 import { servicePeriod } from "@/modules/billing/softmato/invoice";
 import { planAfterPayment } from "@/modules/billing/subscription.service";
 import { addonsTotal, nameWithoutAddons, settleAddons, type HeldAddon } from "@hostel/shared/plans/addons";
+import { isNativeBill } from "@hostel/shared/plans/native-brand";
 import { ensureLocalReceiptNumber } from "@/modules/billing/documents/issue";
 import { isSoftmatoConfigured } from "@/modules/billing/softmato/config";
 import { unlessSoftmatoDown } from "@/modules/billing/softmato/outage";
 import { siteUrl } from "@/lib/site";
 import { onPaymentSettled } from "@/modules/hostels/hostel-registration.events";
+import { startNativePeriod } from "@/modules/native-brand/native-billing.service";
 import { getOperationsConfig } from "@/modules/platform-config/operations-config";
 import { creditTeamCommission } from "@/modules/team/team-commission.service";
 import { AuditLogModel } from "@hostel/db/models/AuditLog";
@@ -236,6 +238,7 @@ export async function settlePayment(
   const payment = await SubscriptionPaymentModel.findById(paymentId).lean<{
     _id: Types.ObjectId;
     amount: number;
+    claimedAt?: Date | null;
     hostelId: Types.ObjectId;
     invoiceId: Types.ObjectId;
     isMocked?: boolean;
@@ -370,6 +373,8 @@ export async function settlePayment(
     { $set: { status: balance.outstanding <= 0 ? "PAID" : "PARTIAL" } },
   );
 
+  if (balance.outstanding <= 0) await startNativePeriod(invoice, payment.claimedAt ?? null);
+
   // A team-registered hostel's setup fee paid in full earns its agent their
   // commission. Once per hostel, and never able to fail the settlement.
   if (balance.outstanding <= 0 && (await earnsCommission(invoice))) {
@@ -387,9 +392,11 @@ export async function settlePayment(
   await onPaymentSettled({
     amount: payment.amount,
     dueBy: subscriptionAfter?.dueBy ?? null,
+    hostelId: invoice.hostelId,
     hostelName: billingContact.hostelName,
     invoiceNumber: invoice.invoiceNumber,
     method: payment.method,
+    native: isNativeBill(invoice.kind),
     outstanding: balance.outstanding,
     ownerEmail: billingContact.email,
     planName: invoice.planName,
@@ -436,7 +443,7 @@ export async function settlePayment(
  */
 async function earnsCommission(invoice: InvoiceRecord) {
   if (invoice.kind === "SETUP_FEE") return true;
-  if (invoice.source !== "TEAM") return false;
+  if (invoice.source !== "TEAM" || isNativeBill(invoice.kind)) return false;
 
   const setupFee = await SubscriptionInvoiceModel.exists({
     kind: "SETUP_FEE",
@@ -487,8 +494,8 @@ async function applySettlement(
     return null;
   }
 
-  // A setup fee buys no time on the plan and publishes nothing.
-  if (invoice.kind === "SETUP_FEE") {
+  // A setup fee buys no time on the plan and publishes nothing. Nor does Native Branding.
+  if (invoice.kind === "SETUP_FEE" || isNativeBill(invoice.kind)) {
     return { dueBy: null };
   }
 

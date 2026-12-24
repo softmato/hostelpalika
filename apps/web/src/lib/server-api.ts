@@ -6,6 +6,7 @@ import { get as httpsGet } from "node:https";
 import { headers } from "next/headers";
 
 import { ApiBreaker } from "@hostel/constants/api-failover";
+import { BRAND_HOST_HEADER, clientHost } from "@/lib/client-brand";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -40,7 +41,7 @@ type Options = {
    * (`POST /api/revalidate`). `0` = never cached.
    */
   revalidate?: number;
-  /** Forward the visitor's cookies and `x-hostel-id` (`proxy.ts`), for a signed-in read. Never cached. */
+  /** Forward the visitor's cookies, address and `x-hostel-id` (`proxy.ts`), for a signed-in read. Never cached. */
   session?: boolean;
   /**
    * `[HOSTELS_TAG]` on a read whose page shows listing data (beds, rent,
@@ -86,7 +87,7 @@ const probe = (url: string, signal?: AbortSignal | null) =>
   });
 
 /** Go first; this deployment's own TS routes while Go is unreachable (api-failover.ts). */
-function serverBreaker() {
+export function serverBreaker() {
   breaker ??= new ApiBreaker(apiBase(), siteUrl().replace(/\/+$/, ""), (input, init) =>
     String(input).endsWith("/api/v1/health") ? probe(String(input), init?.signal) : fetch(input, init),
   );
@@ -99,8 +100,15 @@ export async function serverApi<T>(path: string, options: Options = {}): Promise
   const incoming = options.session ? await headers() : null;
   const cookie = incoming?.get("cookie");
   const hostel = incoming?.get("x-hostel-id");
+  // On a client's own address the API answers for that client only.
+  const client = incoming && clientHost(incoming);
   const response = await serverBreaker().fetch(path, {
-    headers: { accept: "application/json", ...(cookie ? { cookie } : {}), ...(hostel ? { "x-hostel-id": hostel } : {}) },
+    headers: {
+      accept: "application/json",
+      ...(cookie ? { cookie } : {}),
+      ...(hostel ? { "x-hostel-id": hostel } : {}),
+      ...(client ? { [BRAND_HOST_HEADER]: client } : {}),
+    },
     ...(revalidate === 0 ? { cache: "no-store" as const } : { next: { revalidate, tags: options.tags } }),
   });
   const body = (await response.json().catch(() => null)) as {

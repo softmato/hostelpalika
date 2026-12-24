@@ -1,0 +1,1296 @@
+[
+  {
+    "name": "someone in two hostels is signed in at ours",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "identifier": "two.homes@contract.test",
+        "password": "Contract-pass-1"
+      }
+    },
+    "masks": [
+      "data.accessToken"
+    ],
+    "capture": {
+      "ours": "data.accessToken",
+      "oursCookie": "cookie:hostelpalika_refresh"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Login successful",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAxNCIsIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMiJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlYTFkMDg5Njk2MTE0MTYxZjkiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJzdWIiOiI2ZDFlMDAwMDAwMDAwMDAwMDAwMDAwMTUiLCJpYXQiOjE3OTgwMzc0ODIsImV4cCI6MTc5ODAzODM4Mn0.3oX7_ni80IbETaMN-qgm4hHM0G7y1oEQJoCKQ1N9Nq4",
+          "user": {
+            "id": "6d1e00000000000000000015",
+            "email": "two.homes@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6d1e00000000000000000014",
+              "6c00000000000000000000a2"
+            ],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Setup WARDEN",
+            "phone": null,
+            "role": "WARDEN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      },
+      "setCookie": [
+        "hostelpalika_access_token=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=900; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=2592000; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "nobody signed in gets no code",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a challenge that is no hash",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "short",
+        "to": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "challenge": [
+              "Invalid challenge."
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid challenge.",
+              "path": "challenge"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a code for their hostel's address",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "Portal.Live.test"
+      }
+    },
+    "masks": [
+      "data.code"
+    ],
+    "capture": {
+      "c1": "data.code"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Ready to move",
+        "data": {
+          "code": "MdoUURkN8mOgYahELMSjK1X9ZG1eMo5n3ipCY9HjB80"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "it is no good at another address",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "body": {
+        "code": "{{c1}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "and that try spent it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c1}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "another code",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.live.test"
+      }
+    },
+    "masks": [
+      "data.code"
+    ],
+    "capture": {
+      "c2": "data.code"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Ready to move",
+        "data": {
+          "code": "vK3WcJjGh4BIe3Wm6QZruM7vToKX9hs1Z5Zv3TbAUYE"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "without the secret it is no good",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c2}}",
+        "secret": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "nor afterwards with it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c2}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a third code",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.live.test"
+      }
+    },
+    "masks": [
+      "data.code"
+    ],
+    "capture": {
+      "c3": "data.code"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Ready to move",
+        "data": {
+          "code": "VZOd4BG7U6ViNwHJaTeOKkLRWLAyWpbtkSbkLEJkX6o"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a secret that is too short",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c3}}",
+        "secret": "short"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Validation failed",
+        "errorCode": "VALIDATION_ERROR",
+        "details": {
+          "formErrors": [],
+          "fieldErrors": {
+            "secret": [
+              "Invalid secret."
+            ]
+          },
+          "issues": [
+            {
+              "message": "Invalid secret.",
+              "path": "secret"
+            }
+          ]
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "there they are signed in, seeing only that hostel",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c3}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "masks": [
+      "data.accessToken"
+    ],
+    "capture": {
+      "theirs": "data.accessToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Signed in",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAxNCIsIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMiJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlYjFkMDg5Njk2MTE0MTYxZmQiLCJhdCI6InBvcnRhbC5saXZlLnRlc3QiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJzdWIiOiI2ZDFlMDAwMDAwMDAwMDAwMDAwMDAwMTUiLCJpYXQiOjE3OTgwMzc0ODMsImV4cCI6MTc5ODAzODM4M30.AhZ8o0Itsxdv5aMuYg9RR2FfxAOcu-W40mPr_Uj1B5I",
+          "user": {
+            "id": "6d1e00000000000000000015",
+            "email": "two.homes@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6d1e00000000000000000014"
+            ],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Setup WARDEN",
+            "phone": null,
+            "role": "WARDEN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      },
+      "setCookie": [
+        "hostelpalika_access_token=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=900; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=2592000; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a code works once",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c3}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "no way back to ours while theirs is on",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{theirs}}",
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "what was signed in there works there",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{theirs}}",
+        "x-brand-host": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": {
+            "logoUrl": "https://files.example.test/live.png",
+            "name": "Brand live",
+            "theme": "#7a1f2b"
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "and nowhere else",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{theirs}}"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Your session has expired.",
+        "errorCode": "UNAUTHENTICATED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "signed in at an address that is switched off",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "headers": {
+        "x-brand-host": "portal.off.test",
+        "x-hostelhub-client": "mobile"
+      },
+      "body": {
+        "identifier": "off.home@contract.test",
+        "password": "Contract-pass-1"
+      }
+    },
+    "masks": [
+      "data.accessToken",
+      "data.refreshToken"
+    ],
+    "capture": {
+      "off": "data.accessToken",
+      "offr": "data.refreshToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Login successful",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAwMyJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlYzFkMDg5Njk2MTE0MTYxZmUiLCJhdCI6InBvcnRhbC5vZmYudGVzdCIsInRva2VuVHlwZSI6ImFjY2VzcyIsInN1YiI6IjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAxNiIsImlhdCI6MTc5ODAzNzQ4NCwiZXhwIjoxNzk4MDM4Mzg0fQ.dggl0FgDbIH-Ky6PGHR75Rem7f887WapK_8iNerf-nE",
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAwMyJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlYzFkMDg5Njk2MTE0MTYxZmUiLCJhdCI6InBvcnRhbC5vZmYudGVzdCIsInRva2VuVHlwZSI6InJlZnJlc2giLCJzdWIiOiI2ZDFlMDAwMDAwMDAwMDAwMDAwMDAwMTYiLCJpYXQiOjE3OTgwMzc0ODQsImV4cCI6MTgwMDYyOTQ4NH0.KxeKWrPrzAslmgscvZETGLE8TSuHqZIkuVQQ2m9Ozgo",
+          "user": {
+            "id": "6d1e00000000000000000016",
+            "email": "off.home@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6d1e00000000000000000003"
+            ],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Setup WARDEN",
+            "phone": null,
+            "role": "WARDEN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "may come back to ours",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{off}}",
+        "x-brand-host": "portal.off.test"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8"
+      }
+    },
+    "masks": [
+      "data.code"
+    ],
+    "capture": {
+      "c4": "data.code"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Ready to move",
+        "data": {
+          "code": "TJlURkcR4CGJLi0zVQ5AJCiM2t-hHOs7X2LxBV1EH_0"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "signed in",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-hostelhub-client": "mobile"
+      },
+      "body": {
+        "code": "{{c4}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "masks": [
+      "data.accessToken",
+      "data.refreshToken"
+    ],
+    "capture": {
+      "home": "data.accessToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Signed in",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAwMyJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlZDFkMDg5Njk2MTE0MTYyMDAiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJzdWIiOiI2ZDFlMDAwMDAwMDAwMDAwMDAwMDAwMTYiLCJpYXQiOjE3OTgwMzc0ODUsImV4cCI6MTc5ODAzODM4NX0.uSwCvx9P4MRy_fn37PZnf0r7t2TwFWCzHndI-YH2-Z0",
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAwMyJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlZDFkMDg5Njk2MTE0MTYyMDAiLCJ0b2tlblR5cGUiOiJyZWZyZXNoIiwic3ViIjoiNmQxZTAwMDAwMDAwMDAwMDAwMDAwMDE2IiwiaWF0IjoxNzk4MDM3NDg1LCJleHAiOjE4MDA2Mjk0ODV9.XfwxYZl6vKyQVzke-R9WA38gkbR4UuUipaUnZTZTsF4",
+          "user": {
+            "id": "6d1e00000000000000000016",
+            "email": "off.home@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6d1e00000000000000000003"
+            ],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Setup WARDEN",
+            "phone": null,
+            "role": "WARDEN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "for good",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/account/branding",
+      "headers": {
+        "authorization": "Bearer {{home}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Branding loaded",
+        "data": {
+          "branding": null
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "but not by carrying the old session over",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/refresh",
+      "headers": {
+        "x-hostelhub-client": "mobile"
+      },
+      "body": {
+        "refreshToken": "{{offr}}"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Refresh session is invalid.",
+        "errorCode": "INVALID_SESSION"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "somebody there with another hostel too",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "headers": {
+        "x-brand-host": "portal.off.test",
+        "x-hostelhub-client": "mobile"
+      },
+      "body": {
+        "identifier": "off.two@contract.test",
+        "password": "Contract-pass-1"
+      }
+    },
+    "masks": [
+      "data.accessToken",
+      "data.refreshToken"
+    ],
+    "capture": {
+      "two": "data.accessToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Login successful",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAwMyIsIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMiJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlZDFkMDg5Njk2MTE0MTYyMDEiLCJhdCI6InBvcnRhbC5vZmYudGVzdCIsInRva2VuVHlwZSI6ImFjY2VzcyIsInN1YiI6IjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAxNyIsImlhdCI6MTc5ODAzNzQ4NSwiZXhwIjoxNzk4MDM4Mzg1fQ.RsQuqCe1k0TEqGLjSZG91cHLi6uwea3QGcwaGPCbLGM",
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiV0FSREVOIiwiaG9zdGVsSWRzIjpbIjZkMWUwMDAwMDAwMDAwMDAwMDAwMDAwMyIsIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMiJdLCJzZXNzaW9uSWQiOiI2YjJiZGZlZDFkMDg5Njk2MTE0MTYyMDEiLCJhdCI6InBvcnRhbC5vZmYudGVzdCIsInRva2VuVHlwZSI6InJlZnJlc2giLCJzdWIiOiI2ZDFlMDAwMDAwMDAwMDAwMDAwMDAwMTciLCJpYXQiOjE3OTgwMzc0ODUsImV4cCI6MTgwMDYyOTQ4NX0.KosuPjbltlO6wllPP2SGI8uAuZB7J2-jeCgCwDNFEVg",
+          "user": {
+            "id": "6d1e00000000000000000017",
+            "email": "off.two@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6d1e00000000000000000003"
+            ],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Setup WARDEN",
+            "phone": null,
+            "role": "WARDEN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "signs in at ours",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{two}}",
+        "x-brand-host": "portal.off.test"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "from one client's address to another's",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{theirs}}",
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.pay.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "from ours to ours",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "to a client they have nothing to do with",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.pay.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account is not with Brand pay.",
+        "errorCode": "ACCOUNT_NOT_HERE"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "to a client that is switched off",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.off.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "to one that is not live yet",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.preview.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "to an address nobody has",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "evil.test"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account cannot be opened there.",
+        "errorCode": "MOVE_NOT_ALLOWED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a code asked for just before signing out",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "authorization": "Bearer {{ours}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.live.test"
+      }
+    },
+    "masks": [
+      "data.code"
+    ],
+    "capture": {
+      "c5": "data.code"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Ready to move",
+        "data": {
+          "code": "j8aaJ9x50DY7tg-ilgJMxY_sRUMnHgl09qfSm1tqtC8"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "signed out",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "headers": {
+        "cookie": "hostelpalika_refresh={{oursCookie}}"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Logged out",
+        "data": null
+      },
+      "setCookie": [
+        "hostelpalika_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "is worth nothing",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c5}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a code older than its minute",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "body": {
+        "code": "expired-code",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a blocked account",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "body": {
+        "code": "blocked-code",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This account is blocked. Contact support.",
+        "errorCode": "USER_INACTIVE"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a borrowed login stays a borrowed login",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "body": {
+        "code": "borrowed-code",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "masks": [
+      "data.accessToken"
+    ],
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Signed in",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiUFVCTElDIiwiaG9zdGVsSWRzIjpbXSwic2Vzc2lvbklkIjoiNmIyYmRmZWUxZDA4OTY5NjExNDE2MjAzIiwidGVtcG9yYXJ5Q3JlZGVudGlhbElkIjoiNmMwMDAwMDAwMDAwMDAwMDAwMDAwMGUxIiwidG9rZW5UeXBlIjoiYWNjZXNzIiwic3ViIjoiNmMwMDAwMDAwMDAwMDAwMDAwMDAwMDAxIiwiaWF0IjoxNzk4MDM3NDg2LCJleHAiOjE3OTgwMzgzODZ9.PY0grPMTNXuChJYraEDVOV8vKwV2KkFBNgGKVNlzu_M",
+          "user": {
+            "id": "6c0000000000000000000001",
+            "email": "public@contract.test",
+            "emailVerified": true,
+            "hostelIds": [],
+            "image": null,
+            "hasLockPin": false,
+            "mustChangePassword": false,
+            "name": "Contract public",
+            "phone": null,
+            "role": "PUBLIC",
+            "redirectPath": "/",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": null,
+            "isServiceProvider": false,
+            "viaTemporaryCredential": true
+          }
+        }
+      },
+      "setCookie": [
+        "hostelpalika_access_token=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=900; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=2592000; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "and one taken back is worth nothing",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "body": {
+        "code": "returned-code",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "response": {
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This sign-in link has expired. Please sign in.",
+        "errorCode": "MOVE_CODE_INVALID"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "an owner with an app-lock PIN",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": {
+        "identifier": "admin@contract.test",
+        "password": "Contract-pass-1"
+      }
+    },
+    "masks": [
+      "data.accessToken",
+      "data.user.hostelKyc.trialEndsAt"
+    ],
+    "capture": {
+      "pin": "data.accessToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Login successful",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiSE9TVEVMX0FETUlOIiwiaG9zdGVsSWRzIjpbIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMSJdLCJsb2NrUGluIjp0cnVlLCJzZXNzaW9uSWQiOiI2YjJiZGZlZTFkMDg5Njk2MTE0MTYyMDQiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJzdWIiOiI2YzAwMDAwMDAwMDAwMDAwMDAwMDAwMDUiLCJpYXQiOjE3OTgwMzc0ODYsImV4cCI6MTc5ODAzODM4Nn0.IZM7Wh8XWEVQBrtGajTZsPkgwxX-YIROsL7T_TmNgxU",
+          "user": {
+            "id": "6c0000000000000000000005",
+            "email": "admin@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6c00000000000000000000a1"
+            ],
+            "image": null,
+            "hasLockPin": true,
+            "mustChangePassword": false,
+            "name": "Contract admin",
+            "phone": null,
+            "role": "HOSTEL_ADMIN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": {
+              "hostelId": "6c00000000000000000000a1",
+              "hostelName": "Contract Hostel",
+              "locked": true,
+              "note": null,
+              "status": "DRAFT",
+              "submittedAt": null,
+              "trialDays": 3,
+              "trialEndsAt": "2027-01-02T14:51:19.221Z"
+            },
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      },
+      "setCookie": [
+        "hostelpalika_access_token=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=900; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=2592000; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "may move before typing it",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/move",
+      "headers": {
+        "cookie": "hostelpalika_access_token={{pin}}"
+      },
+      "body": {
+        "challenge": "1kuTyfG2DrM45ctBXWo2vZIO3Q6bNvfqXHMNDhD_FH8",
+        "to": "portal.live.test"
+      }
+    },
+    "masks": [
+      "data.code"
+    ],
+    "capture": {
+      "c6": "data.code"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Ready to move",
+        "data": {
+          "code": "QklhxF9nMK_sVUwg-ngWSeXNKeqDPT2FIeyf7Qsp8N4"
+        }
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "and still owes it there",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/arrive",
+      "headers": {
+        "x-brand-host": "portal.live.test"
+      },
+      "body": {
+        "code": "{{c6}}",
+        "secret": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    "masks": [
+      "data.accessToken",
+      "data.user.hostelKyc.trialEndsAt"
+    ],
+    "capture": {
+      "pinThere": "data.accessToken"
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "success": true,
+        "message": "Signed in",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiSE9TVEVMX0FETUlOIiwiaG9zdGVsSWRzIjpbIjZjMDAwMDAwMDAwMDAwMDAwMDAwMDBhMSJdLCJsb2NrUGluIjp0cnVlLCJzZXNzaW9uSWQiOiI2YjJiZGZlZTFkMDg5Njk2MTE0MTYyMDYiLCJhdCI6InBvcnRhbC5saXZlLnRlc3QiLCJ0b2tlblR5cGUiOiJhY2Nlc3MiLCJzdWIiOiI2YzAwMDAwMDAwMDAwMDAwMDAwMDAwMDUiLCJpYXQiOjE3OTgwMzc0ODYsImV4cCI6MTc5ODAzODM4Nn0.ffqKtSS3zwKFrY5TpFuT1_p98FJDvbnduWZ9zJY9MkQ",
+          "user": {
+            "id": "6c0000000000000000000005",
+            "email": "admin@contract.test",
+            "emailVerified": true,
+            "hostelIds": [
+              "6c00000000000000000000a1"
+            ],
+            "image": null,
+            "hasLockPin": true,
+            "mustChangePassword": false,
+            "name": "Contract admin",
+            "phone": null,
+            "role": "HOSTEL_ADMIN",
+            "redirectPath": "/hostel-admin/dashboard",
+            "status": "ACTIVE",
+            "userResidentId": null,
+            "hostelKyc": {
+              "hostelId": "6c00000000000000000000a1",
+              "hostelName": "Contract Hostel",
+              "locked": true,
+              "note": null,
+              "status": "DRAFT",
+              "submittedAt": null,
+              "trialDays": 3,
+              "trialEndsAt": "2027-01-02T14:51:19.221Z"
+            },
+            "isServiceProvider": false,
+            "viaTemporaryCredential": false
+          }
+        }
+      },
+      "setCookie": [
+        "hostelpalika_access_token=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=900; HttpOnly; SameSite=lax",
+        "hostelpalika_refresh=\u003cvalue\u003e; Path=/; Expires=\u003cdate\u003e; Max-Age=2592000; HttpOnly; SameSite=lax",
+        "hostelhub_refresh_token=; Path=/api; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=lax",
+        "hostelhub_refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=lax"
+      ]
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "until it is typed there",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/hostel-admin/profile",
+      "headers": {
+        "cookie": "hostelpalika_access_token={{pinThere}}",
+        "x-brand-host": "portal.live.test"
+      }
+    },
+    "response": {
+      "status": 423,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "Enter your PIN to continue.",
+        "errorCode": "LOCK_PIN_REQUIRED"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  }
+]

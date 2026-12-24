@@ -175,7 +175,7 @@ async function tellOne(
 
       activation = {
         expiresOn: formatBsDate(issued.expiresAt).replace(/\s*BS$/, ""),
-        url: activationUrl(issued.code),
+        url: await activationUrl(resident.hostelId, issued.code),
       };
     } catch (error) {
       logger.warn("Existing resident: activation link could not be made", {

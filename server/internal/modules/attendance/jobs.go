@@ -192,7 +192,7 @@ func (j *Jobs) tell(ctx context.Context, hostelID bson.ObjectID, breached []emai
 	var sends []func()
 	for _, a := range admins {
 		sends = append(sends, func() {
-			j.Mail.Notify(ctx, email.Notification{Action: "attendance_alert", HTML: content.HTML, Subject: content.Subject, To: a.Email, Category: content.Category, Topic: "ATTENDANCE_ALERTS"})
+			j.Mail.Notify(ctx, email.Notification{HostelID: hostelID.Hex(), Action: "attendance_alert", HTML: content.HTML, Subject: content.Subject, To: a.Email, Category: content.Category, Topic: "ATTENDANCE_ALERTS"})
 		})
 		if a.UserID != "" {
 			sends = append(sends, func() {

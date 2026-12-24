@@ -72,6 +72,8 @@ export async function notifyHostelOfInquiry(
   await Promise.all(
     contacts.map(async (contact) => {
       await sendNotificationEmail({
+        hostelId: hostel._id,
+        ours: true,
         action: "hostel_inquiry_received",
         category: email.category, html: email.html,
         subject: email.subject,
@@ -138,6 +140,7 @@ export async function notifyPlatformOfPendingHostel(
     staff.map(async (member) => {
       if (member.email) {
         await sendNotificationEmail({
+          ours: true,
           action: "platform_hostel_pending",
           category: email.category, html: email.html,
           subject: email.subject,
@@ -264,6 +267,8 @@ export async function sendPlatformHostelNotice(input: HostelNoticeInput, princip
 
         return {
           action: "platform_hostel_notice",
+          hostelId: result.hostelId,
+          ours: true as const,
           category: email.category,
           html: email.html,
           subject: email.subject,

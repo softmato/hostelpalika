@@ -93,14 +93,14 @@ let offerDismissed = false;
 const offerListeners = new Set<() => void>();
 
 /** The push offer waits for this one to be answered, so two sheets never stack. */
-export function subscribeToLockOffer(listener: () => void) {
+function subscribeToLockOffer(listener: () => void) {
   offerListeners.add(listener);
   return () => {
     offerListeners.delete(listener);
   };
 }
 
-export function isLockOfferDismissed() {
+function isLockOfferDismissed() {
   return offerDismissed;
 }
 /** The lock on screen was raised by a sign-in, not a cold open or a return. */
@@ -226,6 +226,20 @@ export function StepHeading({
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** Is this open about to ask for the app lock? Every other sheet waits until that is answered. */
+export function useLockOfferDue() {
+  const account = useAppSelector((state) => state.auth.account);
+  const activated = useAppSelector((state) => state.auth.isResidentActivated);
+  const dismissed = useSyncExternalStore(subscribeToLockOffer, isLockOfferDismissed);
+
+  return (
+    !dismissed &&
+    account?.hasLockPin !== true &&
+    (account?.role !== ROLE.RESIDENT || activated !== false) &&
+    canOfferLock(account)
   );
 }
 

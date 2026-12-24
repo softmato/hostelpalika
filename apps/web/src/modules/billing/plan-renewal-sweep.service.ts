@@ -11,6 +11,7 @@ import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice"
 import { UserModel } from "@hostel/db/models/User";
 import { hostelDayEnd } from "@hostel/shared/calendar/bs";
 import type { BillingCycle } from "@hostel/shared/plans/catalog";
+import { NOT_PLAN_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 
 /**
  * The next bill, raised before the plan runs out.
@@ -128,7 +129,7 @@ export async function raiseDueRenewals(now = new Date()) {
 
       // An add-on's bill is not the plan's: `raiseRenewalInvoice` folds it in.
       let open = await SubscriptionInvoiceModel.findOne({
-        kind: { $nin: ["SETUP_FEE", "ADDON"] },
+        kind: { $nin: [...NOT_PLAN_BILL_KINDS, "ADDON"] },
         status: { $in: ["OPEN", "PARTIAL"] },
         subscriptionId: subscription._id,
       })
@@ -174,6 +175,7 @@ export async function raiseDueRenewals(now = new Date()) {
           cycleLabel: catalog.cycleLabels[invoice.cycle] ?? invoice.cycle,
           documentUrl: invoice.documentUrl ?? null,
           dueAt: invoice.dueAt ?? null,
+          hostelId: invoice.hostelId,
           hostelLive: true,
           hostelName: hostel.name ?? "",
           hostelSlug: hostel.slug ?? null,

@@ -98,9 +98,11 @@ function emailFacts(record: PayoutRecord) {
 }
 
 /** Never throws: a mail that fails must not undo a save that succeeded. */
-async function deliver(action: string, to: string, message: EmailContent) {
+async function deliver(hostelId: Types.ObjectId, action: string, to: string, message: EmailContent) {
   try {
     const result = await sendEmail({
+      hostelId: String(hostelId),
+      ours: true,
       category: message.category,
       html: message.html,
       subject: message.subject,
@@ -248,6 +250,7 @@ export async function setHostelPayoutAccount(
     await Promise.all(
       contacts.map((contact) =>
         deliver(
+          hostel._id,
           "payout_account_changed",
           contact.email,
           payoutAccountChangedEmail({
@@ -426,6 +429,7 @@ export async function reviewHostelPayoutAccount(
   await Promise.all(
     contacts.map(async (contact) => {
       await deliver(
+        hostel._id,
         "payout_account_reviewed",
         contact.email,
         payoutAccountReviewedEmail({

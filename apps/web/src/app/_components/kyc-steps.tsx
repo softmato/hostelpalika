@@ -158,7 +158,7 @@ export function KycStepBody({
 }
 
 /** Save button + inline error, shared by the small forms below. */
-function SaveForm({
+export function SaveForm({
   children,
   disabled,
   label = "Save",
@@ -1073,14 +1073,67 @@ const AGREEMENT_ENDPOINT = `${KYC_ENDPOINT}/agreement`;
  * The service agreement: read it, type your name, sign, tick. Signed again
  * freely until it is issued (on approval) — then it is final and downloadable.
  */
-function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
-  const resource = usePortalResource<{ agreement: Agreement }>(AGREEMENT_ENDPOINT);
-  const [again, setAgain] = useState(false);
+type AgreementWords = { intro: string; terms: { heading: string; points: string[] }[]; title: string };
+
+/** An agreement to read before signing. `english`: a Nepali reader is told which copy is signed. */
+export function AgreementText({ english, words }: { english: boolean; words: AgreementWords }) {
+  const t = useKycText();
+
+  return (
+    <div className="max-h-80 space-y-3 overflow-y-auto rounded-2xl border border-border p-4 text-sm leading-relaxed">
+      <p className="font-semibold">{words.title}</p>
+      {english ? null : <p className="text-xs text-muted-foreground">{t("The signed copy is in English.")}</p>}
+      <p className="text-muted-foreground">{words.intro}</p>
+      {words.terms.map((section) => (
+        <div key={section.heading}>
+          <p className="font-semibold">{section.heading}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {section.points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Name, drawn signature and the tick, sent to the agreement's own address. `hash`: the words that were read. */
+export function SignAgreement({ endpoint, hash, onSigned }: { endpoint: string; hash?: string; onSigned: () => Promise<void> | void }) {
   const [name, setName] = useState("");
   const [signature, setSignature] = useState("");
   const [agree, setAgree] = useState(false);
-  const agreement = resource.data?.agreement;
   const t = useKycText();
+
+  return (
+    <SaveForm
+      disabled={name.trim().length < 2 || !isSignatureComplete(signature) || !agree}
+      label={t("Sign the agreement")}
+      onSave={async () => {
+        await browserApi(endpoint, { body: JSON.stringify({ agree, hash, signature, signerName: name.trim() }), method: "POST" });
+        await onSigned();
+      }}
+    >
+      <label className={LABEL}>
+        <span>{t("Your full name")}</span>
+        <input autoComplete="name" className={INPUT} onChange={(event) => setName(event.target.value)} value={name} />
+      </label>
+      <div className="grid gap-1.5 text-sm font-semibold">
+        <span>{t("Your signature")}</span>
+        <SignaturePad onChange={setSignature} value={signature} />
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input checked={agree} className="mt-0.5 h-4 w-4 accent-brand-teal" onChange={(event) => setAgree(event.target.checked)} type="checkbox" />
+        <span>{t("I have read this agreement and I agree to it.")}</span>
+      </label>
+    </SaveForm>
+  );
+}
+
+function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
+  const resource = usePortalResource<{ agreement: Agreement }>(AGREEMENT_ENDPOINT);
+  const [again, setAgain] = useState(false);
+  const agreement = resource.data?.agreement;
   const nepali = useGuideLang() === "ne";
 
   if (!agreement) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
@@ -1089,21 +1142,10 @@ function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
 
   return (
     <div className="space-y-4">
-      <div className="max-h-80 space-y-3 overflow-y-auto rounded-2xl border border-border p-4 text-sm leading-relaxed">
-        <p className="font-semibold">{agreement.title}</p>
-        {nepali ? <p className="text-xs text-muted-foreground">{t("The signed copy is in English.")}</p> : null}
-        <p className="text-muted-foreground">{nepali ? AGREEMENT_INTRO_NE : agreement.intro}</p>
-        {(nepali ? agreementInNepali(agreement.terms) : agreement.terms).map((section) => (
-          <div key={section.heading}>
-            <p className="font-semibold">{section.heading}</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {section.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <AgreementText
+        english={!nepali}
+        words={nepali ? { intro: AGREEMENT_INTRO_NE, terms: agreementInNepali(agreement.terms), title: agreement.title } : agreement}
+      />
 
       {signed && !again ? (
         <div className="space-y-3 rounded-2xl border border-border p-4">
@@ -1138,29 +1180,14 @@ function AgreementStep({ onSaved }: { onSaved: () => Promise<void> }) {
           )}
         </div>
       ) : (
-        <SaveForm
-          disabled={name.trim().length < 2 || !isSignatureComplete(signature) || !agree}
-          label={t("Sign the agreement")}
-          onSave={async () => {
-            await browserApi(AGREEMENT_ENDPOINT, { body: JSON.stringify({ agree, signature, signerName: name.trim() }), method: "POST" });
+        <SignAgreement
+          endpoint={AGREEMENT_ENDPOINT}
+          onSigned={async () => {
             setAgain(false);
             resource.refresh();
             await onSaved();
           }}
-        >
-          <label className={LABEL}>
-            <span>{t("Your full name")}</span>
-            <input autoComplete="name" className={INPUT} onChange={(event) => setName(event.target.value)} value={name} />
-          </label>
-          <div className="grid gap-1.5 text-sm font-semibold">
-            <span>{t("Your signature")}</span>
-            <SignaturePad onChange={setSignature} value={signature} />
-          </div>
-          <label className="flex items-start gap-2 text-sm">
-            <input checked={agree} className="mt-0.5 h-4 w-4 accent-brand-teal" onChange={(event) => setAgree(event.target.checked)} type="checkbox" />
-            <span>{t("I have read this agreement and I agree to it.")}</span>
-          </label>
-        </SaveForm>
+        />
       )}
     </div>
   );

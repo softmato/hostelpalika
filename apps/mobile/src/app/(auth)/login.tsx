@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
-import { APP_NAME, POWERED_BY, logo } from "@/constants/branding";
-import { resolveHome } from "@/constants/roles";
+import { APP_NAME, CREDIT, logo } from "@/constants/branding";
+import { resolveHome, SIGNED_OUT_HOME } from "@/constants/roles";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { readApiError } from "@/lib/api-contract";
 import { login } from "@/lib/auth-api";
 import { startSession } from "@/lib/auth-session";
+import { CLIENT, isHere } from "@/lib/client-brand";
 import { setSessionEndReason } from "@/store/slices/authSlice";
 
 export default function LoginScreen() {
@@ -89,8 +90,8 @@ export default function LoginScreen() {
       // underneath mounted, so Home comes back instantly instead of reloading.
       header={
         <AppBar
-          onBack={() => (router.canGoBack() ? router.back() : router.replace("/(browse)"))}
-          showBack
+          onBack={() => (router.canGoBack() ? router.back() : router.replace(SIGNED_OUT_HOME))}
+          showBack={!CLIENT || router.canGoBack()}
           title=""
         />
       }
@@ -173,19 +174,21 @@ export default function LoginScreen() {
         </View>
 
         <View className="items-center gap-4 pt-10">
-          <View className="flex-row items-center gap-1">
-            <Text variant="muted">New here?</Text>
-            <Link asChild href="/(auth)/register">
-              <Pressable>
-                <Text className="text-primary" variant="label">
-                  Create an account
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
+          {isHere("/register") ? (
+            <View className="flex-row items-center gap-1">
+              <Text variant="muted">New here?</Text>
+              <Link asChild href="/(auth)/register">
+                <Pressable>
+                  <Text className="text-primary" variant="label">
+                    Create an account
+                  </Text>
+                </Pressable>
+              </Link>
+            </View>
+          ) : null}
 
           <Text className="uppercase tracking-[2px]" variant="caption">
-            {POWERED_BY}
+            {CREDIT}
           </Text>
         </View>
       </View>

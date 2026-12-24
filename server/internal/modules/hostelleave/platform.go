@@ -285,7 +285,7 @@ func (r *Review) approveClaimed(c *gin.Context, req *request, actor bson.ObjectI
 		}
 	}
 	m := email.HostelLeaveApproved(r.AppURL("/hostel-leave"), files, filesUntil, holdUntil, req.HostelName, ownerName, sheetLabels)
-	if !r.Mail.Notify(c, email.Notification{Action: "hostel_leave_approved", To: to, Subject: m.Subject, HTML: m.HTML, Category: m.Category, Attachments: attachments}) {
+	if !r.Mail.Notify(c, email.Notification{HostelID: req.HostelID.Hex(), Ours: true, Action: "hostel_leave_approved", To: to, Subject: m.Subject, HTML: m.HTML, Category: m.Category, Attachments: attachments}) {
 		return nil, fail(502, "LEAVE_EXPORT_NOT_SENT", "Could not email the data to the owner. Nothing was deleted — try again.")
 	}
 	reason := []rune("Owner asked to leave: " + req.Reason)
@@ -390,7 +390,7 @@ func (r *Review) reject(c *gin.Context) {
 			name = *req.OwnerName
 		}
 		m := email.HostelLeaveRejected(req.HostelName, note, name)
-		r.Mail.Notify(c, email.Notification{Action: "hostel_leave_rejected", To: req.OwnerEmail, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		r.Mail.Notify(c, email.Notification{HostelID: req.HostelID.Hex(), Ours: true, Action: "hostel_leave_rejected", To: req.OwnerEmail, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	if req.RequestedBy != nil {
 		_, _ = r.Notify.CreateInApp(c, notifications.Input{ActionURL: "/hostel-admin/leave", Body: note, Category: "GENERAL", Data: ordered.Map{{Key: "hostelId", Value: req.HostelID.Hex()}, {Key: "type", Value: "HOSTEL_LEAVE"}},

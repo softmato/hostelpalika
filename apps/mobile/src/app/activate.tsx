@@ -30,6 +30,7 @@ import { collectDeviceInfo, collectSessionInfo } from "@/lib/device-info";
 import { toastSuccess } from "@/lib/toast";
 import { setResidentActivated } from "@/store/slices/authSlice";
 import { APP_NAME } from "@/constants/branding";
+import { SIGNED_OUT_HOME } from "@/constants/roles";
 
 /**
  * Redeeming the QR code that turns an account into a resident.
@@ -160,7 +161,7 @@ export default function ActivateScreen() {
       confirmLabel: "Sign out",
       destructive: true,
       message: "You can activate later — ask your hostel to send the code again.",
-      onConfirm: () => endSession({ leaveTo: "/(browse)" }),
+      onConfirm: () => endSession({ leaveTo: SIGNED_OUT_HOME }),
       title: "Sign out?",
     });
   }

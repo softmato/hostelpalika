@@ -1,0 +1,101 @@
+import type { NativeState } from "@hostel/plans/native-brand";
+
+import { api } from "@/lib/api";
+import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
+
+/**
+ * Native Branding (docs/NATIVE_BRANDING.md): a hostel under its own name, address and app.
+ * The owner's half has no price and nothing to pay with: Google's rules keep our own
+ * services' payments out of the app, so those stay on the website.
+ */
+export type NativeLook = {
+  color: string;
+  iconAssetId: string | null;
+  iconUrl: string | null;
+  logoAssetId: string | null;
+  logoUrl: string | null;
+  name: string;
+  shortName: string;
+  supportEmail: string;
+  supportPhone: string;
+};
+
+export type DnsRecord = { name: string; ok?: boolean; priority?: number; type: string; value: string };
+type Agreement = { refCode: string; signedAt: string; signerName: string } | null;
+type Mail = { domain: string; records: DnsRecord[]; status: "" | "ACTIVE" | "BROKEN" | "PENDING" };
+
+export type OwnNativeBrand = {
+  agreement: Agreement;
+  app: { storeUrl: string | null; updatedAt: string | null; version: number | null };
+  daysLeft: number | null;
+  end: string | null;
+  graceUntil: string | null;
+  host: string | null;
+  look: NativeLook;
+  mail: Mail;
+  offSince: string | null;
+  state: NativeState;
+};
+
+export type AddressCheck = { host: string; problem: string | null; ready: boolean; record: DnsRecord | null };
+
+export const NATIVE_STATES: Record<NativeState, { label: string; tone: "danger" | "info" | "neutral" | "success" | "warning" }> = {
+  ENDED: { label: "Ended", tone: "neutral" },
+  GRACE: { label: "Grace", tone: "warning" },
+  LIVE: { label: "Live", tone: "success" },
+  OFF: { label: "Off", tone: "danger" },
+  PREVIEW: { label: "Preview", tone: "info" },
+  SETUP: { label: "Setting up", tone: "warning" },
+};
+
+const get = async <T>(path: string) => unwrap(await api.get<ApiEnvelope<T>>(path));
+const send = async <T>(method: "delete" | "patch" | "post", path: string, body?: unknown) =>
+  unwrap(await api[method]<ApiEnvelope<T>>(path, body as never));
+
+const OWN = "/hostel-admin/native-branding";
+
+/** Null: not rented. Refused to everybody but the hostel's owner. */
+export const getOwnNativeBrand = async () => (await get<{ brand: OwnNativeBrand | null }>(OWN)).brand;
+export const saveOwnLook = async (look: Partial<NativeLook>) => (await send<{ brand: OwnNativeBrand }>("patch", OWN, look)).brand;
+export const checkOwnAddress = async () => (await send<{ address: AddressCheck }>("post", `${OWN}/address/check`)).address;
+export const checkOwnMail = async () => (await send<{ mail: Mail }>("post", `${OWN}/mail/check`)).mail;
+
+/* The superadmin's desk. Go only: `server/internal/modules/nativebranding`. */
+
+export type NativeCycle = "annual" | "halfYearly" | "monthly";
+
+export type NativeClient = {
+  agreement: Agreement;
+  android: { package: string | null; storeUrl: string | null };
+  bills?: { amountDue: number; cycle: string; inReview: boolean; invoiceNumber: string; kind: "NATIVE" | "NATIVE_SETUP" }[];
+  brand: NativeLook;
+  end: string | null;
+  graceUntil: string | null;
+  host: string | null;
+  hostel: { id: string; name: string };
+  mail: Mail;
+  offAt: string | null;
+  offReason: string;
+  offSince: string | null;
+  price: Record<NativeCycle | "setup", number>;
+  release: { at: string | null; behind: number; failed: boolean; needsBuild: boolean; number: number | null } | null;
+  slug: string;
+  state: NativeState;
+  steps?: { done: boolean; hand: boolean; key: string }[];
+  testers?: { email: string | null; id: string; name: string }[];
+};
+
+const DESK = "/platform/native-brands";
+const one = async (method: "delete" | "patch" | "post", path: string, body?: unknown) =>
+  (await send<{ brand: NativeClient }>(method, `${DESK}/${path}`, body)).brand;
+
+export const listNativeClients = async () => (await get<{ brands: NativeClient[] }>(DESK)).brands;
+export const getNativeClient = async (hostelId: string) => (await get<{ brand: NativeClient }>(`${DESK}/${hostelId}`)).brand;
+export const tickNativeSteps = (hostelId: string, checklist: string[]) => one("patch", hostelId, { checklist });
+export const showNativePreview = (hostelId: string, on: boolean) => one("post", `${hostelId}/preview`, { on });
+export const nativeGoLive = (hostelId: string, free?: NativeCycle) => one("post", `${hostelId}/go-live`, free ? { free } : {});
+export const switchNative = (hostelId: string, on: boolean, reason = "") => one("post", `${hostelId}/switch`, { on, reason });
+export const addNativeTester = (hostelId: string, account: string) => one("post", `${hostelId}/testers`, { account });
+export const removeNativeTester = (hostelId: string, userId: string) => one("delete", `${hostelId}/testers/${userId}`);
+export const raiseNativeBill = (hostelId: string, cycle: NativeCycle | null) =>
+  send<unknown>("post", `${DESK}/${hostelId}/bills`, cycle ? { cycle, kind: "period" } : { kind: "setup" });

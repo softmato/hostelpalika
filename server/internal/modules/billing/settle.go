@@ -17,6 +17,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
@@ -47,6 +48,7 @@ type SettleOptions struct {
 type settlingPayment struct {
 	ID         bson.ObjectID `bson:"_id"`
 	Amount     int64         `bson:"amount"`
+	ClaimedAt  *time.Time    `bson:"claimedAt"`
 	HostelID   bson.ObjectID `bson:"hostelId"`
 	InvoiceID  bson.ObjectID `bson:"invoiceId"`
 	Status     string        `bson:"status"`
@@ -161,13 +163,19 @@ func (s *Settler) SettlePayment(ctx context.Context, paymentID bson.ObjectID, o 
 		}
 		_, err = s.DB.Collection("subscriptioninvoices").UpdateOne(ctx, bson.D{{Key: "_id", Value: inv.ID}},
 			bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: status}, {Key: "updatedAt", Value: now}}}})
-		return err
+		if err != nil || status != "PAID" {
+			return err
+		}
+		return s.startNative(ctx, &inv, pay.ClaimedAt, now)
 	})
 	if errors.Is(err, errClaimed) {
 		return s.State(ctx, pay.HostelID)
 	}
 	if err != nil {
 		return nil, err
+	}
+	if plans.IsNativeBill(inv.Kind) {
+		nativebrand.For(s.DB).Forget()
 	}
 	if outstanding <= 0 {
 		earns, err := s.earnsCommission(ctx, &inv)
@@ -240,7 +248,7 @@ func (s *Settler) earnsCommission(ctx context.Context, inv *planInvoice) (bool, 
 	if inv.Kind == "SETUP_FEE" {
 		return true, nil
 	}
-	if inv.Source != "TEAM" {
+	if inv.Source != "TEAM" || plans.IsNativeBill(inv.Kind) {
 		return false, nil
 	}
 	n, err := s.DB.Collection("subscriptioninvoices").CountDocuments(ctx, bson.D{{Key: "kind", Value: "SETUP_FEE"}, {Key: "subscriptionId", Value: inv.SubscriptionID}}, options.Count().SetLimit(1))
@@ -300,8 +308,9 @@ func (s *Settler) applySettlement(ctx context.Context, inv *planInvoice, outstan
 		}
 		return nil, err
 	}
-	// A setup fee buys no time on the plan and publishes nothing.
-	if inv.Kind == "SETUP_FEE" {
+	// A setup fee buys no time on the plan and publishes nothing. Nor does Native
+	// Branding: its own dates moved when the money settled.
+	if inv.Kind == "SETUP_FEE" || plans.IsNativeBill(inv.Kind) {
 		return nil, nil
 	}
 	// Paid in full: its add-ons open now and last as long as the plan does. A plan
@@ -538,8 +547,8 @@ func (s *Settler) receiptEmail(ctx context.Context, pay *settlingPayment, inv *p
 	if dueBy != nil {
 		due = email.EmailDate(*dueBy)
 	}
-	m := email.SubscriptionReceipt(pay.Amount, len(files) > 0, due, hostelName, inv.InvoiceNumber, pay.Method, outstanding, inv.PlanName)
-	if r := s.Mail.Send(ctx, email.Message{Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: files}); !r.Sent {
+	m := email.SubscriptionReceipt(pay.Amount, len(files) > 0, due, hostelName, inv.InvoiceNumber, pay.Method, outstanding, inv.PlanName, plans.IsNativeBill(inv.Kind))
+	if r := s.Mail.Send(ctx, email.Message{HostelID: inv.HostelID.Hex(), Ours: true, Category: m.Category, To: []string{to}, Subject: m.Subject, HTML: m.HTML, Attachments: files}); !r.Sent {
 		slog.WarnContext(ctx, "subscription_receipt_email_failed", "category", "email", "reason", r.Reason)
 	}
 }

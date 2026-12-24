@@ -701,7 +701,7 @@ func (a *Admin) notifyAward(ctx context.Context, w *awardRow, r *residentRow, la
 		name = r.FirstName
 	}
 	m := email.OfferAwarded(w.Kind, a.AppURL("/resident/offer-program"), pct, label, name, w.Title)
-	if !a.Mail.Notify(ctx, email.Notification{Action: "offer_awarded", To: contact.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category}) {
+	if !a.Mail.Notify(ctx, email.Notification{HostelID: r.HostelID.Hex(), Ours: true, Action: "offer_awarded", To: contact.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category}) {
 		slog.WarnContext(ctx, "offer_award_notification_failed", "awardId", w.ID.Hex())
 	}
 }

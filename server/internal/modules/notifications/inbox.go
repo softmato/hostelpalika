@@ -15,6 +15,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/email"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/ordered"
 	"github.com/softmato/hostelpalika/server/internal/platform/pagination"
 	"github.com/softmato/hostelpalika/server/internal/platform/push"
@@ -384,6 +385,9 @@ func (h *Handler) pushSubscribe(c *gin.Context) {
 		set = append(set, bson.E{Key: "userAgent", Value: valid.Trim(valid.JSPrefix(ua[0], 400))})
 	}
 	set = append(set, bson.E{Key: "userId", Value: uid}, bson.E{Key: "updatedAt", Value: now})
+	if row := nativebrand.At(c.Request.Context()); row != nil {
+		set = append(set, bson.E{Key: "client", Value: row.Slug})
+	}
 	_, err = h.db.Collection("devicetokens").UpdateOne(c, bson.D{{Key: "token", Value: endpoint}},
 		bson.D{{Key: "$set", Value: set}, {Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: now}, {Key: "__v", Value: 0}}}},
 		options.UpdateOne().SetUpsert(true))
@@ -481,6 +485,9 @@ func (h *Handler) saveDevice(c *gin.Context) {
 	}
 	now := time.Now().UTC()
 	set := bson.D{{Key: "capabilities", Value: caps}}
+	if row := nativebrand.At(c.Request.Context()); row != nil {
+		set = append(set, bson.E{Key: "client", Value: row.Slug})
+	}
 	if hasDevice {
 		set = append(set, bson.E{Key: "deviceId", Value: deviceID})
 	}

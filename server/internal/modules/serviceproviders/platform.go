@@ -218,7 +218,7 @@ func (p *Platform) decide(c *gin.Context, status, action string) {
 		} else {
 			m = email.ServiceProviderRejected(row.FullName, reason)
 		}
-		p.Mail.Notify(c, email.Notification{Action: "service_provider_" + strings.ToLower(status), To: row.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
+		p.Mail.Notify(c, email.Notification{Ours: true, Action: "service_provider_" + strings.ToLower(status), To: row.Email, Subject: m.Subject, HTML: m.HTML, Category: m.Category})
 	}
 	if status == "APPROVED" && row.UserID != nil && p.SendIDCard != nil {
 		p.SendIDCard(c, *row.UserID, "SERVICE_PROVIDER")

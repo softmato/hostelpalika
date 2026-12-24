@@ -317,7 +317,7 @@ func (s *Service) invite(c *gin.Context) {
 		return
 	}
 	content := email.GuardianInvitation(s.AppURL("/guardian-invite?token="+token), invitationDays, hostelName, perm.labels(), r.FullName())
-	s.Mail.Notify(c, email.Notification{Action: "guardian_invitation", HTML: content.HTML, Subject: content.Subject, To: addr, Category: content.Category})
+	s.Mail.Notify(c, email.Notification{HostelID: r.HostelID.Hex(), Action: "guardian_invitation", HTML: content.HTML, Subject: content.Subject, To: addr, Category: content.Category})
 	httpx.Write(c, 201, inviteOut{link(&g, &a, perm)}, "Guardian invited")
 }
 

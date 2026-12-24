@@ -213,6 +213,7 @@ export async function runAttendanceMaintenance(now = new Date()) {
           admins.flatMap((admin) => {
             const jobs: Promise<unknown>[] = [
               sendNotificationEmail({
+                hostelId,
                 action: "attendance_alert",
                 category: email.category, html: email.html,
                 subject: email.subject,

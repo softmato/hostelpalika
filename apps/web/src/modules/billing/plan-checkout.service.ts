@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { nameWithAddons, type BilledAddon } from "@hostel/shared/plans/addons";
 import { planRank } from "@hostel/shared/plans/catalog";
+import { NOT_PLAN_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 
 import { jwtSecret } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/db";
@@ -268,7 +269,7 @@ type CheckoutInvoice = {
 
 /** The pay step: the invoice, the hostel's billing trace, and where the plan lands once paid. */
 async function checkoutView(hostelId: string, invoice: CheckoutInvoice | null) {
-  const history = await getBillingHistory(hostelId);
+  const history = await getBillingHistory(hostelId, false);
 
   // Add-ons for the period already running: the plan stays exactly as it is.
   if (invoice?.kind === "ADDON") {
@@ -575,7 +576,7 @@ export async function runPlanCheckout(
         HostelModel.findById(hostelId).select("name").lean<{ name?: string } | null>(),
         SubscriptionInvoiceModel.findOne({
           hostelId,
-          kind: { $ne: "SETUP_FEE" },
+          kind: { $nin: NOT_PLAN_BILL_KINDS },
           status: { $in: ["OPEN", "PARTIAL"] },
         })
           .sort({ createdAt: -1 })

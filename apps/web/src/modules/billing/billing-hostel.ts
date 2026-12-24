@@ -2,7 +2,9 @@ import { Types } from "mongoose";
 
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { HostelModel } from "@hostel/db/models/Hostel";
+import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { getPlan } from "@hostel/shared/plans/catalog";
+import { NATIVE_BILL_KINDS } from "@hostel/shared/plans/native-brand";
 
 /**
  * The hostel a plan is billed against.
@@ -19,6 +21,13 @@ export async function billingHostelId(hostelId: string | Types.ObjectId) {
     .lean<{ parentHostelId?: Types.ObjectId | null } | null>();
 
   return hostel?.parentHostelId ?? id;
+}
+
+/** Leaves the payments of Native Branding's bills out: they are not the plan's, and staff do not see them. */
+export async function planPaymentsOnly(mainHostelId: Types.ObjectId) {
+  const native = await SubscriptionInvoiceModel.distinct("_id", { hostelId: mainHostelId, kind: { $in: NATIVE_BILL_KINDS } });
+
+  return native.length > 0 ? { invoiceId: { $nin: native } } : {};
 }
 
 /** Live branches of a main hostel — pending ones count, they hold a place under the cap. */

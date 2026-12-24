@@ -51,6 +51,7 @@ export async function notifyAdminsOfNewComplaint(input: {
       admins.flatMap((admin) => {
         const jobs: Promise<unknown>[] = [
           sendNotificationEmail({
+            hostelId: input.hostelId,
             action: "complaint_created",
             category: email.category, html: email.html,
             subject: email.subject,

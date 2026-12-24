@@ -1,7 +1,7 @@
 import type { NextResponse } from "next/server";
 
 import { signPurposeToken, verifyPurposeToken } from "@/lib/auth";
-import { domainCookieOption, expireHostOnlyCopies } from "@/lib/session-cookies";
+import { cookieDomain, expireHostOnlyCopies } from "@/lib/session-cookies";
 
 /**
  * Proof that this browser typed the account's app-lock PIN for this session.
@@ -35,6 +35,7 @@ export async function isPinUnlocked(cookies: CookieReader, userId: string, sessi
 }
 
 export async function applyPinUnlockCookie(
+  request: Parameters<typeof cookieDomain>[0],
   response: NextResponse,
   userId: string,
   sessionId = "",
@@ -46,14 +47,16 @@ export async function applyPinUnlockCookie(
     userId,
   });
 
+  const domain = await cookieDomain(request);
+
   response.cookies.set(LOCK_PIN_UNLOCK_COOKIE, token, {
-    ...domainCookieOption(),
+    ...(domain ? { domain } : {}),
     httpOnly: true,
     path: "/",
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
-  expireHostOnlyCopies(response, [LOCK_PIN_UNLOCK_COOKIE]);
+  expireHostOnlyCopies(response, [LOCK_PIN_UNLOCK_COOKIE], domain);
 
   return response;
 }

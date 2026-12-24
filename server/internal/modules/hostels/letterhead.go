@@ -10,6 +10,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/images"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/pdf"
 )
 
@@ -18,7 +19,7 @@ import (
 var logoCache sync.Map // asset id hex → []byte
 
 // Letterhead is pdf.LetterheadFor (owner, 2026-12-18): the hostel at the top of
-// its documents. Custom Branding on: its display name, logo and theme. Off, or
+// its documents. Either branding on: its display name, logo and theme. Off, or
 // any read failing: its own name and initials in the platform green. A branch
 // prints its own name and address under its parent's branding.
 func (a *Admin) Letterhead(ctx context.Context, hostelID bson.ObjectID) *pdf.Letterhead {
@@ -57,24 +58,24 @@ func (a *Admin) Letterhead(ctx context.Context, hostelID bson.ObjectID) *pdf.Let
 
 	name, theme, branded := h.Name, "", false
 	var logo []byte
-	if main, _, _, unlocked, err := a.brandingState(ctx, hostelID); err == nil && unlocked {
-		if row, err := a.storedBranding(ctx, main); err == nil {
-			theme, branded = row.Theme, true
-			if row.DisplayName != "" && main != hostelID {
-				lines[0] = strings.TrimSpace(h.Name + " · " + lines[0])
-			}
-			if row.DisplayName != "" {
-				name = row.DisplayName
-			}
-			if row.LogoAssetID != nil {
-				logo = a.logoPNG(ctx, *row.LogoAssetID)
-			}
+	if main, row, on, err := a.shownBranding(ctx, hostelID, bson.ObjectID{}); err == nil && on {
+		theme, branded = row.Theme, true
+		if row.DisplayName != "" && main != hostelID {
+			lines[0] = strings.TrimSpace(h.Name + " · " + lines[0])
+		}
+		if row.DisplayName != "" {
+			name = row.DisplayName
+		}
+		if row.LogoAssetID != nil {
+			logo = a.logoPNG(ctx, *row.LogoAssetID)
 		}
 	}
 	if name == "" {
 		name = "Hostel"
 	}
-	return pdf.NewLetterhead(name, themeID(theme), lines, logo, branded)
+	head := pdf.NewLetterhead(name, themeID(theme), lines, logo, branded)
+	head.Site = nativebrand.For(a.DB).SiteOf(ctx, hostelID, "")
+	return head
 }
 
 func containsFold(list []string, s string) bool {

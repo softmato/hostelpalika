@@ -91,7 +91,7 @@ func lockRecorder() (func(), error) {
 
 func resetFixture(group string) error {
 	ctx := context.Background()
-	client, db, err := appmongo.Connect(ctx, fixture.RecordURI)
+	client, db, err := appmongo.Connect(ctx, fixture.URI)
 	if err != nil {
 		return err
 	}

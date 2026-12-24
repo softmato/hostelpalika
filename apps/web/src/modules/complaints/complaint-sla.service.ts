@@ -89,6 +89,7 @@ export async function runComplaintSlaCheck(now = new Date()) {
         admins.flatMap((admin) => {
           const jobs: Promise<unknown>[] = [
             sendNotificationEmail({
+              hostelId,
               action: "complaint_sla_breached",
               category: email.category, html: email.html,
               subject: email.subject,
