@@ -536,16 +536,33 @@ func RenderStatementDoc(in StatementDoc, h *pdf.Letterhead) ([]byte, error) {
 			if p.at != nil {
 				day, _ = docDate(*p.at)
 			}
-			method := p.method
-			if method == "" {
-				method = "—"
-			}
-			pt.Row(day, method, money.FormatNPR(p.amount))
+			pt.Row(day, methodWord(p.method), money.FormatNPR(p.amount))
 		}
 	}
 	f.Finish("Computer-generated statement. Not a proof-of-payment upload.", "Issued by "+email.PlatformName+" on behalf of "+h.Name+".")
 	d.StampSystem(systemDocumentMarker + "-STATEMENT")
 	return d.Bytes()
+}
+
+// methodWord is how a payment method is written for a person, as WALLET_LABEL is on screen.
+func methodWord(method string) string {
+	switch method {
+	case "":
+		return "—"
+	case "BANK_TRANSFER":
+		return "Bank transfer"
+	case "CASH":
+		return "Cash"
+	case "ESEWA":
+		return "eSewa"
+	case "FONEPAY":
+		return "Fonepay"
+	case "KHALTI":
+		return "Khalti"
+	case "OTHER":
+		return "Other"
+	}
+	return method
 }
 
 func statusWord(s string) string {

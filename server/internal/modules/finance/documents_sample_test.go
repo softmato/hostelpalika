@@ -60,8 +60,8 @@ func TestDocumentSamples(t *testing.T) {
 			moveIn := time.Date(2026, 8, 19, 0, 0, 0, 0, time.UTC)
 			return RenderStatementDoc(StatementDoc{ResidentName: "Umang Khadka", Room: "Room 105, Triple Sharing", CheckIn: &moveIn, Generated: at, Bills: []LedgerInvoice{
 				{Period: &p1, DueAmount: 19000, Status: "OPEN"},
-				{Period: &p2, DueAmount: 19000, PaidAmount: 14655, Status: "PARTIAL", Payments: []LedgerPayment{{Amount: 14655, Method: "Cash", PaidAt: &at}}},
-				{Period: &p3, DueAmount: 19000, PaidAmount: 19000, Status: "PAID", Payments: []LedgerPayment{{Amount: 19000, Method: "Fonepay", PaidAt: &moveIn}}},
+				{Period: &p2, DueAmount: 19000, PaidAmount: 14655, Status: "PARTIAL", Payments: []LedgerPayment{{Amount: 14655, Method: "CASH", PaidAt: &at}}},
+				{Period: &p3, DueAmount: 19000, PaidAmount: 19000, Status: "PAID", Payments: []LedgerPayment{{Amount: 19000, Method: "BANK_TRANSFER", PaidAt: &moveIn}}},
 			}}, branded)
 		},
 		"report.pdf": func() ([]byte, error) {
@@ -69,6 +69,11 @@ func TestDocumentSamples(t *testing.T) {
 			rows := []map[string]any{{"name": "Abhishek Rawal", "room": "Four Sharing — Attached Bathroom", "billed": 15500, "left": 15500, "status": "Unpaid"}, {"name": "राम थापा", "room": "Double", "billed": 16000, "left": 0, "status": "Paid"}}
 			return export.RenderPDF(export.Report{Columns: cols, Rows: rows, FilenamePrefix: "payments", Period: "Poush 2083", Head: branded}, "", at)
 		},
+	}
+	for _, code := range legacyMethod { // every method a payment can have is a word on paper
+		if got := methodWord(code); got == code {
+			t.Errorf("%s is printed as a code", code)
+		}
 	}
 	dir := os.Getenv("DOC_SAMPLES")
 	for name, render := range out {
