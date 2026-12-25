@@ -81,6 +81,8 @@ export type NativeClient = {
   offSince: string | null;
   parts: NativePart[];
   price: Record<NativeCycle | "setup", number>;
+  /** What its owner sent us last. */
+  request?: NativeAsked;
   release: { at: string | null; behind: number; failed: boolean; needsBuild: boolean; number: number | null } | null;
   slug: string;
   state: NativeState;

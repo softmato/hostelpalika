@@ -25,7 +25,7 @@ import {
 import { nativeGuide, type NativeTab } from "@hostel/shared/plans/native-guide";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { HowList, NativeGuideButton } from "@/app/_components/native-guide";
@@ -127,6 +127,8 @@ type NativeBrand = {
   state: NativeState;
   /** Only on one brand's own page. */
   bills?: Bill[];
+  /** What its owner sent us last. */
+  request?: NativeAsked;
   /** `more`: the first period was paid, and costs this much more now. */
   steps?: { done: boolean; hand: boolean; key: string; more?: number }[];
   testers?: { email: string | null; id: string; name: string }[];
@@ -222,6 +224,33 @@ function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBra
           );
         })}
       </ul>
+    </Panel>
+  );
+}
+
+/** What the owner sent, beside the steps: Set up takes their request off the list, not out of sight. */
+function AskedPanel({ request: { contact, package: { address, cycle, message, name, parts }, sentAt } }: { request: NativeAsked }) {
+  const facts: [string, ReactNode][] = [
+    ["Name", name],
+    ["Package", nativePackageNames(parts).join(", ")],
+    ["Address", NATIVE_ADDRESS_NAMES[address]],
+    ["Pay for", NATIVE_CYCLE_NAMES[cycle]],
+    ["Sent by", contact.name],
+    ["Phone", contact.phone ? <a className="underline-offset-2 hover:underline" href={`tel:${contact.phone}`}>{contact.phone}</a> : "—"],
+    ["Sent on", formatHostelDate(sentAt)],
+  ];
+
+  return (
+    <Panel title="The owner asked for">
+      <dl className="divide-y divide-border/60 text-[13.5px]">
+        {facts.map(([label, value]) => (
+          <div className="flex justify-between gap-4 py-2" key={label}>
+            <dt className="shrink-0 text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 text-right font-medium text-foreground first-letter:uppercase">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {message ? <p className="mt-3 whitespace-pre-line rounded-lg bg-muted/60 p-3 text-[13px]">{message}</p> : null}
     </Panel>
   );
 }
@@ -545,6 +574,7 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
                 ))}
               </dl>
             </Panel>
+            {row.request ? <AskedPanel request={row.request} /> : null}
             <TestersPanel onChanged={changed} row={row} />
           </div>
         </TabsContent>

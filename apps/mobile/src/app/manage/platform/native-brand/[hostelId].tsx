@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { HowList, NativeGuideButton } from "@/components/native-guide";
+import { AskedFor } from "@/components/native-requests";
 import { Rows, Section, TintRow } from "@/components/platform-ui";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
@@ -135,6 +136,12 @@ export default function NativeClientScreen() {
             ))}
           </Rows>
         </Section>
+
+        {data.request ? (
+          <Section title="The owner asked for">
+            <AskedFor request={data.request} />
+          </Section>
+        ) : null}
 
         <Section title="Bills">
           <Rows>

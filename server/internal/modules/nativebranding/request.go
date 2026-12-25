@@ -1,12 +1,14 @@
 package nativebranding
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
@@ -161,6 +163,21 @@ func (h *Handler) asked(c *gin.Context) ([]askedFor, error) {
 		}
 	}
 	return out, nil
+}
+
+// lastAsked is what a client's owner sent us last, dealt with or not: while we set the client
+// up, it is still what they want and what they do not.
+func (h *Handler) lastAsked(c *gin.Context, hostel hostelRef) (*askedFor, error) {
+	var r requestRow
+	err := h.DB.Collection(inbox).FindOne(c, bson.D{{Key: "kind", Value: "SALES"}, {Key: "hostelId", Value: hostel.ID}, {Key: "nativePackage", Value: bson.D{{Key: "$exists", Value: true}}}},
+		options.FindOne().SetSort(bson.D{{Key: "createdAt", Value: -1}})).Decode(&r)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &askedFor{r.Contact, hostel, r.ID.Hex(), r.Package, httpx.ISO(r.SentAt)}, nil
 }
 
 // startingLook is the name and colour a new client begins with: what its owner asked for. A

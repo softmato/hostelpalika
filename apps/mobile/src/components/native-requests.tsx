@@ -24,6 +24,23 @@ import { toastError, toastSuccess } from "@/lib/toast";
 
 const openClient = (hostelId: string) => router.push({ params: { hostelId }, pathname: "/manage/platform/native-brand/[hostelId]" });
 
+/** What an owner sent: on the request, and beside the steps while we set the client up. */
+export function AskedFor({ request: { contact, package: { address, cycle, message, name, parts } } }: { request: NativeAsked }) {
+  return (
+    <>
+      <View>
+        <FactRow label="Name to show" value={name} />
+        <FactRow label="Package" value={nativePackageNames(parts).join(", ")} />
+        <FactRow label="Pay for" value={NATIVE_CYCLE_NAMES[cycle]} />
+        <FactRow label="Address" value={NATIVE_ADDRESS_NAMES[address].replace(/^./, (first) => first.toUpperCase())} />
+        <FactRow label="Sent by" value={contact.name} />
+      </View>
+      {message ? <Text>{message}</Text> : null}
+      {contact.phone ? <Button label={`Call ${contact.phone}`} onPress={() => void Linking.openURL(`tel:${contact.phone}`)} variant="outline" /> : null}
+    </>
+  );
+}
+
 /**
  * The packages owners built and sent from their portal on the website, for superadmin: who to
  * call, what they want, and Set up. `started`: hostels that have Native Branding already.
@@ -74,15 +91,7 @@ export function NativeRequests({ onChanged, rows, started }: { onChanged: () => 
       <Sheet fitContent onClose={() => setOpen(false)} open={open} title={row?.hostel.name}>
         {row ? (
           <View className="gap-4 pb-2">
-            <View>
-              <FactRow label="Name to show" value={row.package.name} />
-              <FactRow label="Package" value={nativePackageNames(row.package.parts).join(", ")} />
-              <FactRow label="Pay for" value={NATIVE_CYCLE_NAMES[row.package.cycle]} />
-              <FactRow label="Address" value={NATIVE_ADDRESS_NAMES[row.package.address]} />
-              <FactRow label="Sent by" value={row.contact.name} />
-            </View>
-            {row.package.message ? <Text>{row.package.message}</Text> : null}
-            {row.contact.phone ? <Button label={`Call ${row.contact.phone}`} onPress={() => void Linking.openURL(`tel:${row.contact.phone}`)} variant="outline" /> : null}
+            <AskedFor request={row} />
             {started.includes(row.hostel.id) ? (
               <Button
                 label="Open"

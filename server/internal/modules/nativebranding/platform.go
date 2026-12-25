@@ -85,6 +85,7 @@ type view struct {
 
 	// Only when one brand is asked for: each is a question of its own.
 	Bills   []billing.NativeOpen `json:"bills,omitempty"`
+	Request *askedFor            `json:"request,omitempty"` // what its owner sent us last
 	Steps   []step               `json:"steps,omitempty"`
 	Testers []tester             `json:"testers,omitempty"`
 }
@@ -169,6 +170,9 @@ func (h *Handler) answer(c *gin.Context, hostelID bson.ObjectID, message string)
 	if err == nil {
 		out[0].Bills, out[0].Steps = money.Open, r.steps(money, out[0].Release)
 		out[0].Testers, err = h.testers(c, &r)
+	}
+	if err == nil {
+		out[0].Request, err = h.lastAsked(c, out[0].Hostel)
 	}
 	if err != nil {
 		httpx.Fail(c, err)

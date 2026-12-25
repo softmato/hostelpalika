@@ -5,10 +5,12 @@ import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/ui/glyph";
 import { RowDivider } from "@/components/ui/list-row";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
+import { useAppTheme } from "@/hooks/use-app-theme";
 import { toastSuccess } from "@/lib/toast";
 
 /** What to do, in order, with what to copy and where to go. */
@@ -39,6 +41,8 @@ export function HowList({ how }: { how: NativeHow[] }) {
 }
 
 function Entry({ how, number, onPress, open, title, when }: { how: NativeHow[]; number: number; onPress: () => void; open: boolean; title: string; when: string }) {
+  const { colors } = useAppTheme();
+
   return (
     <View>
       {number > 1 ? <RowDivider /> : null}
@@ -50,6 +54,7 @@ function Entry({ how, number, onPress, open, title, when }: { how: NativeHow[]; 
           <Text className="font-medium">{title}</Text>
           <Text variant="caption">{when}</Text>
         </View>
+        <Glyph color={colors.mutedForeground} name={open ? "chevron-up" : "chevron-down"} size={16} />
       </Pressable>
       {open ? (
         <View className="pb-5">

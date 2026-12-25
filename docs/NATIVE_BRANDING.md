@@ -729,6 +729,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   **main hostel**, whichever branch they look at. One waits for each hostel; sent again, it takes its place. It is a "Sales" row in
   the Feedback inbox and a line under **Requests** on superadmin's Native Branding page, web and app: who to call, what they
   want, **Set up** (starts the client with that package, name and colour) and **Close**. We can still add any hostel ourselves.
+  While we set a client up, what its owner sent last stays on its page (**The owner asked for**).
 - ◐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
   and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
   it. *Done when:* a signed copy is stored in the private bucket.

@@ -171,6 +171,9 @@ func TestNativeOwnerDesk(t *testing.T) {
 	if got := call("GET", "/platform/native-brands", asSuper, "", 200)["requests"].([]any); len(got) != 0 {
 		t.Fatalf("dealt with, and still waiting: %v", got)
 	}
+	if got, ok := brand(call("GET", one, asSuper, "", 200))["request"].(map[string]any); !ok || got["package"].(map[string]any)["message"] != "No app for now" || got["contact"].(map[string]any)["phone"] != "9800000001" {
+		t.Fatalf("started, and what the owner wants is still there to read: %v", got)
+	}
 	call("PATCH", one, asSuper, `{"name":"Wow Residency","shortName":"Wow"}`, 200)
 
 	// The owner's look: what they send counts, except what is ours.
