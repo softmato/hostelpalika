@@ -18,7 +18,7 @@ import type {
 import { cn } from "@/lib/utils";
 import type { PlansConfig, PlanTier } from "@/lib/platform-config/site-config.validation";
 
-import { OwnerCallout, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
+import { OwnerCallout, PageIntro, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
 import { PublicShell } from "./shared";
 import { ServiceIcon } from "./service-icon";
 import { SoftwareFeatureExplorer } from "./software-feature-explorer";
@@ -96,8 +96,6 @@ export function SoftwarePage({
   plans: PlanTier[];
   trialDays: number;
 }) {
-  const [lead, ...moreIntro] = page.intro;
-
   return (
     <PublicShell>
       <SoftwareHero
@@ -127,16 +125,18 @@ export function SoftwarePage({
       />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
-        {lead ? (
-          <div className="sr-only">
-            <p>{lead}</p>
-            {moreIntro.map((paragraph) => (
-              <p key={paragraph} lang={/[\u0900-\u097F]/.test(paragraph) ? "ne" : undefined}>
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        ) : null}
+        <section className="mt-6 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <SectionTitle>What {PLATFORM_NAME} is</SectionTitle>
+          <PageIntro className="text-base sm:text-lg" paragraphs={page.intro} />
+          <Link
+            className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary"
+            href="/blog/hostel-management-software-nepali"
+            lang="ne"
+          >
+            नेपालीमा पढ्नुहोस्
+            <ArrowRight className="size-4" />
+          </Link>
+        </section>
 
         <SoftwareFeatureExplorer />
         <SoftwareScaleBand />
@@ -179,10 +179,11 @@ export function SoftwarePage({
 
         {page.steps.length ? (
           <section className="mt-20">
-            <SectionTitle>Start in {page.steps.length} steps</SectionTitle>
-            <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+            {/* Numbers come from CSS: search engines quoted "* 1 Register your hostel" from here. */}
+            <SectionTitle>How to start with {PLATFORM_NAME}</SectionTitle>
+            <ol className="mt-8 grid [counter-reset:step] gap-6 sm:grid-cols-2 lg:grid-cols-5">
               {page.steps.map((step, index) => (
-                <li className="relative" key={step.title}>
+                <li className="relative [counter-increment:step]" key={step.title}>
                   {index < page.steps.length - 1 ? (
                     <span
                       aria-hidden
@@ -192,9 +193,7 @@ export function SoftwarePage({
                       <ArrowRight className="hp-nudge-x -ml-1 size-4 shrink-0 text-primary" />
                     </span>
                   ) : null}
-                  <span className="flex size-10 items-center justify-center rounded-full bg-primary font-heading text-base font-bold text-primary-foreground">
-                    {index + 1}
-                  </span>
+                  <span className="flex size-10 items-center justify-center rounded-full bg-primary font-heading text-base font-bold text-primary-foreground before:content-[counter(step)]" />
                   <h3 className="mt-3 font-heading text-base font-bold text-foreground">
                     {step.title}
                   </h3>
@@ -311,7 +310,7 @@ export function FeaturesHubPage({
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground md:text-4xl">
             {title}
           </h1>
-          <p className="sr-only">{description}</p>
+          <p className="mt-3 text-lg leading-relaxed text-muted-foreground">{description}</p>
         </header>
 
         <div className="mt-10 space-y-4">
@@ -436,7 +435,7 @@ export function FeatureModulePage({
         </header>
 
         {entry.intro.length ? (
-          <div className="sr-only">
+          <div className="mt-8 grid gap-x-10 gap-y-4 leading-relaxed text-muted-foreground md:grid-cols-2">
             {entry.intro.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
@@ -523,11 +522,7 @@ export function ComparisonPage({
           <h1 className="font-heading text-4xl font-bold tracking-tight text-foreground">
             {comparison.title}
           </h1>
-          <div className="sr-only">
-            {comparison.intro.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
+          <PageIntro paragraphs={comparison.intro} />
         </header>
 
         {comparison.rows.length ? (

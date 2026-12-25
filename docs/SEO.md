@@ -157,7 +157,7 @@ Rules every page follows:
        thin page. Distances in text, FAQ (which hostels, rent, types, how distance is measured),
        BreadcrumbList + ItemList + FAQPage, sitemap entries, links from city pages and the footer.
     f. ☑ City, type and area titles answer "best hostels in …": "Best Hostels in Kathmandu
-       for Boys & Girls (N Verified)", "Best Boys Hostels in …", and "Best Hostels in
+       with Price", "Best Boys Hostels in …", and "Best Hostels in
        Baneshwor & Nearby, Kathmandu" when hostels within 2 km of the area's own exist (rendered as a
        "Hostels near Baneshwor" section, so "& Nearby" is literally true). `page.intro` is rendered
        for the first time; so are the type and area links that were computed and never shown. Every
@@ -291,24 +291,82 @@ Googlebot gets 200). `siteNameAlternates()` now drops the domain and any respell
 After release only a recrawl is left: Search Console → URL Inspection → home → Request indexing.
 Google decides the name itself, so this cannot be promised.
 
-### Gap list
+### Every search, one page
 
-Positions were read on 2026-12-25 and move daily.
+Positions were read on 2026-12-25 and move daily. "Hard" is how strong the sites above us are.
+The searches come from Google's own suggestions for Nepal.
 
-| Search | Who wins now | Our page | What was missing |
-|---|---|---|---|
-| hostel management system in nepal (Google) | sajilohostel, nepalihostels, HostelPro, yourpulse | `/hostel-management-software` | Not on page 1. Title and FAQ sharpened; needs outside links |
-| best hostel management software in nepal (Google) | Us, #1 | `/hostel-management-software` | Site name; AI answer read us as priced per feature |
-| hostel management software price nepal (Bing) | Us, #1 | `/plans-pricing` | Trial and Free plan now stated |
-| hostel billing software (Bing) | Two of our pages compete, #5 to #6 | `/features/fee-collection-billing` | FAQ added; service pages say "included in the plan" |
-| hostel rent reminder / SMS (Bing) | SUQO, WebsNP; us #8 | `/features/automatic-rent-reminders`, `/blog/hostel-rent-reminder-messages` | No page. Added; SMS worded as coming |
-| hostel accounting software (Bing) | hostelghar | `/features/hostel-accounting-software` | No page. Added |
-| hostel inventory, admission form, multi branch (Bing) | hostelghar and others; us #4 to #7 | `/features/hostel-inventory-management`, `/features/hostel-admission-form`, `/features/multi-branch-hostel-management` | Only the pillar page answered. Added |
-| hostel registration rules kathmandu 2026 | News sites; we were absent | `/blog/hostel-records-and-rules-kathmandu` | No page. Added, with sources |
-| hostel rules and regulations nepal | Absent | `/blog/hostel-house-rules-template` | No page. Added |
-| how to start a hostel business in nepal | Absent | `/blog/start-a-hostel-business-in-nepal` | No page. Added |
-| होस्टल म्यानेजमेन्ट सफ्टवेयर | Absent | `/blog/hostel-management-software-nepali` | No page. Added; owner to read the Nepali once |
-| "7 options compared" lists that AI answers repeat | wilson.com.np, which leaves us out | none | Outreach, step 7 below |
+**The single word "hostel" is the hardest.** Hostelworld, Booking.com and dictionary pages compete for
+it worldwide, and most people who type it are travellers. The near wins are searches with Nepal, a
+city, an area, "with price", or the word software. Work those first.
+
+| Search | Page that answers | State now | What is missing | Hard |
+|---|---|---|---|---|
+| **Software, for owners** | | | | |
+| best hostel management software in nepal | `/hostel-management-software` | Google #1. Do not change its URL, title or main heading | Site name, product picture (both fixed in code) | Low |
+| hostel management system / software / app nepal | same page | Not on Google page 1 for "system"; Bing #3 | Outside links; sajilohostel, nepalihostels and HostelPro are ahead | Medium |
+| hostel software, hostel management (no "Nepal") | same page | Absent | India and school-portal results own these | High |
+| hostel management software price nepal | `/plans-pricing` | Bing #1 | None on the page | Low |
+| hostel billing software, rent collection | `/features/fee-collection-billing` | Bing #5 to #6 | FAQ added, tax position stated | Medium |
+| hostel rent reminder, rent reminder SMS | `/features/automatic-rent-reminders`, `/blog/hostel-rent-reminder-messages` | Google #2, Bing #8 | Pages added; SMS worded as coming | Low |
+| hostel accounting software | `/features/hostel-accounting-software` | Bing #5 | Page added | Medium |
+| hostel mess management | `/features/mess-food-management` | Bing #4 to #7 through the main page | FAQ added | Medium |
+| hostel attendance app | `/features/attendance-safety` | Bing #2 | FAQ added | Low |
+| hostel inventory, admission form, multi branch | `/features/hostel-inventory-management`, `/features/hostel-admission-form`, `/features/multi-branch-hostel-management` | Bing #4 to #7 | Pages added | Low |
+| hostel in excel, register book | `/vs/excel-spreadsheets`, `/vs/paper-register` | Not measured | None | Low |
+| होस्टल म्यानेजमेन्ट सफ्टवेयर, and in Roman Nepali | `/blog/hostel-management-software-nepali` | Absent | Page added; owner to read the Nepali | Low |
+| **Finding a hostel, for students and parents** | | | | |
+| hostel, hostel in nepal | `/hostels` | Not measured | More hostels, reviews and links | Very high for "hostel", high for "in nepal" |
+| hostel near me | `/map`, and the Google Business Profile of each hostel | Not measured | Google shows map results here; ask hostels to claim their own profile | High |
+| hostel in kathmandu (for students, with price) | `/hostels/in/kathmandu` | Not measured | Real rent table by room size added | Medium |
+| boys hostel in kathmandu, girls hostel in kathmandu | `/hostels/in/kathmandu/boys`, `/girls` | Not measured | Only 2 girls hostels are listed; a page needs hostels to win | Medium |
+| hostel in baneshwor, putalisadak, bagbazar, anamnagar | `/hostels/in/kathmandu/[area]` | Live where a hostel is listed | Sign up hostels in Putalisadak and Bagbazar: people search them and we list none | Low |
+| hostel in lalitpur, pokhara, biratnagar | `/hostels/in/[city]` | Lalitpur has no hostel because of wrong city data (below) | Fix the data; sign up hostels in Pokhara | Medium |
+| hostel near pulchowk campus, near [college] | `/hostels/near/[place]` | Live where a hostel is within 1.5 km | None | Low |
+| compare hostels | `/compare` | Not measured | None | Low |
+| **Questions** | | | | |
+| hostel price in kathmandu, hostel fee in kathmandu | `/hostels/in/kathmandu` | Not measured | Rent table added | Medium |
+| how to choose a hostel | `/blog/how-to-choose-a-hostel-in-nepal` | Absent | Page added | Medium |
+| how to start a hostel business in nepal | `/blog/start-a-hostel-business-in-nepal` | Absent | Page added | Low |
+| hostel registration in nepal, kathmandu hostel rules 2026 | `/blog/hostel-records-and-rules-kathmandu` | Absent | Page added, with sources | Medium |
+| hostel rules and regulations in nepal | `/blog/hostel-house-rules-template` | Absent | Page added | Low |
+| hostel rent agreement format | `/blog/hostel-rent-agreement-format` | Absent | Page added | Low |
+| hostel admission form | `/features/hostel-admission-form` | Bing #4 to #7 | A blank form to download could follow | High without "Nepal" |
+
+Not built on purpose: a page for each type in each area ("girls hostel in Baneshwor"). With 20 hostels
+listed most would hold one hostel or none, and Google counts such pages as spam. Add them when an area
+has three or more of a type.
+
+### No hidden text
+
+Text for search engines never goes in `sr-only`; Google's spam rules name hidden text. On 2026-12-25 the
+intros of the software, feature, comparison, role, city and college pages moved into view (`PageIntro`),
+and so did the note that Gold and Platinum hostels are paid placements. `sr-only` stays for real screen
+reader labels, including the one heading on `/map` and `/community`.
+
+### What Google's AI answer took from us
+
+- **The picture** was Softmato's logo. It sat at the end of `/hostel-management-software`, close to the
+  steps, and was served up to 3840 px wide. The credit there is now words only, the footer logo is
+  small, and the page names its product picture in structured data (`primaryImageOfPage`).
+- **The text** "Start in 5 steps * 1 Register your hostel" is Google's reading of the steps block on that
+  page. It is not in `llms.txt` or `llms-full.txt`. The block now has a full heading, and its numbers
+  are drawn by CSS.
+- **"Listings portal, priced per feature"** came from the `/plans-pricing/[service]` pages and from text
+  that put the directory first. Service pages now say which plan includes the feature, and every
+  description of us leads with software.
+
+### Features other sites are credited with
+
+| Feature | HostelPalika | |
+|---|---|---|
+| Rent bills from each resident's own date | Yes | |
+| Numbered receipts | Yes | |
+| SMS notices | Planned | Worded as coming |
+| RFID gate attendance | No | Product gap |
+| WhatsApp assistant | No | Product gap |
+| Shared mess cost split across residents' bills | No. Food is in the rent, extras go on the khata, and the owner sees cost per resident | Product gap |
+| IRD-approved tax billing | No. Bills and receipts are numbered and can print the hostel's PAN, with no VAT line and no link to IRD | Owner to confirm with an accountant |
 
 ### When SMS goes live
 
@@ -331,13 +389,18 @@ stored live: in Platform → Website Config → Plans, change the page subtitle 
 everything in the plan, set by how many residents you house. Open any feature to see what it does."
 The old one ("Open any service … before you pay for it") reads as a price per feature.
 
+**Hostels in the wrong city.** Three live hostels have the areas Satdobato, Jhamsikhel and Kumaripati but
+the city Kathmandu. Those areas are in Lalitpur, so our Lalitpur page is empty while people search
+"hostel in lalitpur". Set their city to Lalitpur in the hostel profile. Tidy these area names too:
+"katyayani temple ,mid baneshor", "Anamnagar 29 Kathmandu" and "Kathmandu-10".
+
 ### Outside the code, in order
 
 All need the owner's login. Claude can prepare text and check results.
 
 1. **Search Console**: Sitemaps → submit `https://hostelpalika.com/sitemap.xml`. URL Inspection →
    Request indexing: home, `/hostel-management-software`, `/plans-pricing`, `/features`, the five new
-   feature pages, the five new guides. There is a daily limit, so continue the next day.
+   feature pages, the seven new guides, `/hostels/in/kathmandu`. There is a daily limit, so continue the next day.
 2. **Bing Webmaster Tools**: Import from Google Search Console, then submit the same sitemap. Bing
    feeds other assistants too.
 3. **Cloudflare**: Caching → Configuration → Crawler Hints → On. It tells Bing about changed pages.
@@ -352,7 +415,9 @@ All need the owner's login. Claude can prepare text and check results.
 6. **Reviews**: ask each real hostel for an honest review on Google and Play. Never pay or write one.
    > Namaste, thank you for using HostelPalika. Could you write a short, honest review of what works
    > and what does not? It helps other hostel owners decide. [link]
-7. **Lists that leave us out**: write to wilson.com.np and similar pages:
+7. **Lists that leave us out**: Google's AI answer repeats the wilson.com.np page "Hostel Management
+   Software in Nepal (2026): 7 Options". It names HostelPro, MyHostelNepal and Kaha App, and not us.
+   Kaha App also has an ICT Frame article and video, so offer ICT Frame a story too. Write to them:
    > Namaste, your hostel software comparison is useful. HostelPalika is also made for hostels in Nepal,
    > with open prices at https://hostelpalika.com/plans-pricing. You are welcome to try it free and judge
    > it yourself. Would you consider adding it?

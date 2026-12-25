@@ -27,21 +27,32 @@ export function ArticlesIndexPage({ articles }: { articles: Article[] }) {
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6">
         <SeoCrumbs items={[{ name: "Home", path: "/" }, BLOG]} />
         <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-foreground md:text-5xl">
-          Guides for hostel owners
+          Hostel guides for Nepal
         </h1>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          How to start, run and grow a private hostel in Nepal, in plain words.
+          How to start, run and grow a private hostel, and how to choose one to live in.
         </p>
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ArticleGrid articles={articles.filter((article) => !article.audience)} title="For hostel owners" />
+        <ArticleGrid articles={articles.filter((article) => article.audience)} title="For students and parents" />
+      </div>
+    </PublicShell>
+  );
+}
+
+function ArticleGrid({ articles, title }: { articles: Article[]; title: string }) {
+  return (
+    <section className="mt-10">
+      <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">{title}</h2>
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {articles.map((article) => (
             <li key={article.slug} lang={article.language}>
               <Link
                 className="hp-card group flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition hover:border-primary/50"
                 href={`/blog/${article.slug}`}
               >
-                <h2 className="font-heading text-lg font-bold leading-snug text-foreground group-hover:text-primary">
+                <h3 className="font-heading text-lg font-bold leading-snug text-foreground group-hover:text-primary">
                   {article.title}
-                </h2>
+                </h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{article.description}</p>
                 <span className="mt-4 flex items-center justify-between gap-3 text-sm">
                   <span className="inline-flex items-center gap-1 font-bold text-primary">
@@ -56,8 +67,7 @@ export function ArticlesIndexPage({ articles }: { articles: Article[] }) {
             </li>
           ))}
         </ul>
-      </div>
-    </PublicShell>
+    </section>
   );
 }
 
@@ -193,12 +203,14 @@ export function ArticlePage({ article }: { article: Article }) {
           </aside>
         </div>
 
+        {article.audience ? null : (
         <div className="mt-16" lang="en">
           <OwnerCallout
             body="Rooms, automatic Bikram Sambat billing, reminders, staff roles, parents and branches in one app for your whole team."
             title={`Run your hostel on ${PLATFORM_NAME}`}
           />
         </div>
+        )}
       </article>
     </PublicShell>
   );

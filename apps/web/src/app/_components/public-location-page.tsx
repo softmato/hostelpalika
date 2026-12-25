@@ -3,11 +3,12 @@ import Link from "next/link";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 
+import { formatNpr } from "@/lib/json-ld";
 import type { CityIndexEntry } from "@/lib/hostel-locations";
 import type { LocationPage } from "@/lib/location-pages";
 import type { NearIndexPlace, NearPage } from "@/lib/near-pages";
 
-import { OwnerCallout, SeoChip, SeoCrumbs, SeoFaq } from "./public-seo-blocks";
+import { FactTable, OwnerCallout, PageIntro, SeoChip, SeoCrumbs, SeoFaq } from "./public-seo-blocks";
 import { HostelCard, PublicShell } from "./shared";
 import { optimizedImage } from "@/lib/image-url";
 
@@ -73,10 +74,7 @@ export function PublicLocationPage({ page }: { page: LocationPage }) {
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {page.heading}
           </h1>
-          <p className="sr-only">{page.intro}</p>
-          {page.hostels.length ? (
-            <p className="sr-only">{page.orderNote}</p>
-          ) : null}
+          <PageIntro className="mt-3" paragraphs={[page.intro]} />
         </header>
 
         {/* One line per filter; the area list scrolls sideways instead of wrapping into a wall of pills. */}
@@ -134,7 +132,34 @@ export function PublicLocationPage({ page }: { page: LocationPage }) {
               </div>
             </div>
           )}
+          {page.hostels.length ? (
+            <p className="mt-4 text-sm text-muted-foreground">{page.orderNote}</p>
+          ) : null}
         </section>
+
+        {page.prices ? (
+          <section className="mt-12">
+            <h2 className="font-heading text-xl font-bold text-foreground">
+              Hostel price in {page.placeName}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Monthly rent for one person, from the {page.prices.priced} hostels here that list their
+              prices. {page.prices.mealsIncluded} of them include meals in every room.{" "}
+              <Link className="font-semibold text-primary hover:underline" href="/blog/how-to-choose-a-hostel-in-nepal">
+                How to choose a hostel
+              </Link>
+            </p>
+            <FactTable
+              className="mt-5 max-w-3xl"
+              head={["Room", "Rent a month", "Hostels"]}
+              rows={page.prices.rows.map((row) => [
+                row.label,
+                row.min === row.max ? formatNpr(row.min) : `${formatNpr(row.min)} to ${formatNpr(row.max)}`,
+                String(row.hostels),
+              ])}
+            />
+          </section>
+        ) : null}
 
         {page.nearby.length ? (
           <section className="mt-12">
@@ -290,9 +315,9 @@ export function PublicNearPlacePage({ page }: { page: NearPage }) {
           <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {page.heading}
           </h1>
-          <p className="sr-only">{page.intro}</p>
+          <PageIntro className="mt-3" paragraphs={[page.intro]} />
           {page.placementNote ? (
-            <p className="sr-only">{page.placementNote}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{page.placementNote}</p>
           ) : null}
         </header>
 
@@ -326,7 +351,7 @@ export function PublicNearPlacePage({ page }: { page: NearPage }) {
               </li>
             ))}
           </ol>
-          <p className="sr-only">
+          <p className="mt-3 text-sm text-muted-foreground">
             Straight-line distance from each hostel&apos;s map pin.
           </p>
         </section>
@@ -414,7 +439,7 @@ export function PublicNearIndexPage({ places }: { places: NearIndexPlace[] }) {
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Hostels Near Colleges in Nepal
           </h1>
-          <p className="sr-only">
+          <p className="mt-3 text-muted-foreground">
             Every college and campus with at least one verified {PLATFORM_NAME} hostel within
             1.5 km, measured from the hostel&apos;s own map pin.
           </p>

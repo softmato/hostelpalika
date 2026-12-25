@@ -14,6 +14,7 @@ import { brandedTitle } from "@/lib/seo";
 const WEB = path.resolve(__dirname, "../..");
 
 const PAGES = new Set([
+  "/hostels", // lives in a route group
   ...ARTICLES.map((article) => `/blog/${article.slug}`),
   ...FEATURE_TOPICS.map((topic) => `/features/${topic.slug}`),
   ...Object.keys(MODULE_FAQ).map((slug) => `/features/${slug}`),

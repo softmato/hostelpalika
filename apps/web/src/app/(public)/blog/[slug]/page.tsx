@@ -9,7 +9,7 @@ import { ogImagePath, pageMetadata } from "@/lib/seo";
 
 type PageParams = { params: Promise<{ slug: string }> };
 
-const EYEBROW = "Guide for hostel owners";
+const eyebrow = (article: Article) => (article.audience ? "Guide for students" : "Guide for hostel owners");
 
 function pictureOf(article: Article) {
   const image = article.sections.find((section) => section.image)?.image;
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
   if (!article) return {};
   return pageMetadata({
     description: article.description,
-    eyebrow: EYEBROW,
+    eyebrow: eyebrow(article),
     // The card's font has no Nepali letters, so that guide shows its screen instead.
     image: article.language ? pictureOf(article) : undefined,
     keywords: article.keywords,
@@ -48,7 +48,7 @@ export default async function ArticleRoute({ params }: PageParams) {
         data={[
           articleJsonLd({
             description: article.description,
-            image: pictureOf(article)?.url ?? ogImagePath(article.title, EYEBROW),
+            image: pictureOf(article)?.url ?? ogImagePath(article.title, eyebrow(article)),
             language: article.language,
             modified: article.updated,
             path,

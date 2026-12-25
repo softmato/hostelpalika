@@ -26,6 +26,8 @@ export type Article = {
   title: string;
   /** Short name for breadcrumbs, cards and links. */
   label: string;
+  /** Who it is for; hostel owners when absent. */
+  audience?: "students";
   /** Only when it is not English. */
   language?: "ne";
   /** Where the facts that are not ours come from. */
@@ -723,6 +725,198 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
+    slug: "hostel-rent-agreement-format",
+    title: "Hostel Rent Agreement Format for Nepal",
+    label: "Rent agreement format",
+    description:
+      "A plain hostel rent agreement format to copy: names, room, rent, deposit, notice, rules and signatures. For private hostels, residents and parents in Nepal.",
+    answer:
+      "A hostel rent agreement should name the hostel, the resident and the guardian, then state the room and bed, the monthly rent and what it includes, the deposit and when it comes back, the late fine, the notice before leaving, and the house rules. Both sides sign two copies and keep one each.",
+    keywords: ["hostel rent agreement format", "hostel agreement format Nepal", "hostel resident agreement"],
+    published: "2026-12-25",
+    updated: "2026-12-25",
+    sources: [
+      {
+        href: "https://english.onlinekhabar.com/kathmandu-hostels-given-1-month-deadline-to-meet-standards.html",
+        label: "Onlinekhabar, 23 August 2026: Kathmandu hostels given a one-month deadline to meet standards",
+      },
+    ],
+    sections: [
+      {
+        heading: "The format",
+        paragraphs: [
+          "Change the words in [brackets]. This is a plain starting point, not legal advice, so have a local lawyer read it once before you use it.",
+        ],
+        samples: [
+          {
+            label: "1. Who is agreeing",
+            text: "This agreement is between [hostel name], [address], registration no. [number], and [resident's name], citizenship no. [number], permanent address [address]. Guardian: [name], [relation], [phone].",
+          },
+          {
+            label: "2. Room and dates",
+            text: "The hostel gives the resident bed [number] in room [number], a [two]-person room, from [date].",
+          },
+          {
+            label: "3. Rent and what it includes",
+            text: "Rent is Rs [amount] a month, paid by the [5th]. It includes [meals a day], electricity, water and internet. These cost extra: [laundry, extra meals].",
+          },
+          {
+            label: "4. Admission fee and deposit",
+            text: "The resident pays an admission fee of Rs [amount], which is not returned, and a deposit of Rs [amount]. The deposit is returned within [7] days of leaving, after dues and damage are taken out.",
+          },
+          {
+            label: "5. Late payment",
+            text: "After [5] free days, a fine of Rs [amount] is added for each day the rent is late.",
+          },
+          {
+            label: "6. Leaving",
+            text: "Either side gives [15] days' notice in writing. If the resident leaves in the middle of a month, rent is counted for [the days stayed / the full month].",
+          },
+          {
+            label: "7. House rules",
+            text: "The resident has read the hostel's rules, attached to this paper, and agrees to follow them.",
+          },
+          {
+            label: "8. Signatures",
+            text: "Resident: ____________  Guardian: ____________\nFor the hostel: ____________  Date: ____________",
+          },
+        ],
+      },
+      {
+        heading: "Check these before you sign",
+        paragraphs: ["For residents and parents, these five points cause most arguments later:"],
+        list: [
+          "Is food included every day, and what happens when you go home for a festival?",
+          "When does the deposit come back, and what can be taken out of it?",
+          "Can the rent change, and how early will you be told?",
+          "How many days' notice do you give before leaving?",
+          "Does the amount on the paper match the rent on the hostel's rate list?",
+        ],
+      },
+      {
+        heading: "Why a hostel should have one",
+        paragraphs: [
+          "In August 2026 the Kathmandu district office was reported to ask hostels for a written agreement with every student. Even where nobody asks, one page ends most arguments about deposits.",
+          "In HostelPalika the resident reads and signs the agreement on their own phone on the top plan, and the rent, deposit and late fine come from the same settings the bills use.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: "Does a hostel need a written agreement with each resident?",
+        answer: "The Kathmandu notice of August 2026 was reported to ask for one with every student. Other places differ, but a signed page protects both sides anywhere.",
+      },
+      {
+        question: "Who signs for a student under 18?",
+        answer: "Have the parent or guardian sign too, and write their phone number on the paper.",
+      },
+      {
+        question: "Is a deposit the same as an admission fee?",
+        answer: "No. A deposit comes back when the resident leaves, after dues and damage. An admission fee usually does not. Write both amounts separately.",
+      },
+    ],
+    related: [
+      { href: "/blog/hostel-house-rules-template", label: "House rules template" },
+      { href: "/features/hostel-admission-form", label: "Online admission form" },
+      { href: "/blog/hostel-records-and-rules-kathmandu", label: "Kathmandu rules & papers" },
+      PILLAR,
+    ],
+  },
+  {
+    slug: "how-to-choose-a-hostel-in-nepal",
+    audience: "students",
+    title: "How to Choose a Hostel in Nepal: Student Checklist",
+    label: "Choosing a hostel",
+    description:
+      "A checklist for students and parents choosing a hostel in Kathmandu or anywhere in Nepal: location, real cost, food, safety, rules and what to ask on the visit.",
+    answer:
+      "Choose three hostels close to your college, compare the full monthly cost and not only the rent, then visit each one at meal time. Look at the bathroom, water and exits, talk to someone who lives there, and ask about the deposit, gate time and notice before you pay anything.",
+    keywords: ["how to choose a hostel in Kathmandu", "hostel for students in Nepal", "girls hostel checklist", "hostel visit checklist"],
+    published: "2026-12-25",
+    updated: "2026-12-25",
+    sources: [
+      {
+        href: "https://english.onlinekhabar.com/kathmandu-hostels-given-1-month-deadline-to-meet-standards.html",
+        label: "Onlinekhabar, 23 August 2026: Kathmandu hostels given a one-month deadline to meet standards",
+      },
+    ],
+    sections: [
+      {
+        heading: "Start with the distance",
+        paragraphs: [
+          "The road you take twice a day matters more than a nicer room. Look for hostels you can walk to, or that need one bus only. Then compare the three nearest ones.",
+        ],
+      },
+      {
+        heading: "Count the full cost, not the rent",
+        paragraphs: ["Two hostels with the same rent can cost very different amounts. Ask for each of these:"],
+        table: {
+          head: ["Cost", "What to ask"],
+          rows: [
+            ["Monthly rent", "Is it for your room size, and can it change during the year?"],
+            ["Food", "How many meals a day are included, on Saturdays and holidays too?"],
+            ["Admission fee", "How much is it, and does any of it come back?"],
+            ["Deposit", "When is it returned, and what can be taken out?"],
+            ["Electricity, water, internet", "Included, or shared at the end of the month?"],
+            ["Laundry and extras", "What is the price list?"],
+            ["Late fine", "How many free days are there after the due date?"],
+          ],
+        },
+      },
+      {
+        heading: "What to look at on the visit",
+        paragraphs: ["Go at meal time, and take a parent or a friend with you."],
+        list: [
+          "Turn on the tap and flush. Ask when water runs short.",
+          "See the exact room and bed you will get, not the best one.",
+          "Look at the kitchen, and eat there once if you can.",
+          "Find the fire extinguisher, the second exit and the first-aid box.",
+          "Check that there are cameras at the entrance and none in private places.",
+          "Ask who is on duty at night, and take their number.",
+          "Talk to a resident without the staff beside you.",
+        ],
+      },
+      {
+        heading: "For a girls hostel, ask these too",
+        paragraphs: ["The same checklist applies, with a few more questions:"],
+        list: [
+          "Is a woman warden there at night?",
+          "Who can enter the building, and is there a visitor book?",
+          "What is the gate time, and what happens if a class ends late?",
+          "Will the parent be told if a resident is not back at night?",
+        ],
+      },
+      {
+        heading: "Before you pay",
+        paragraphs: [
+          "Ask whether the hostel is registered, and read the rules. In August 2026 Kathmandu hostels were told to display their fees and sign an agreement with every student, so both are fair to ask for. Pay to the hostel's own account and keep the receipt.",
+          "On HostelPalika you can search verified hostels by area, room and rent, compare three side by side, and read reviews that only people who stayed there can write.",
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: "How much does a hostel in Kathmandu cost?",
+        answer:
+          "It depends on the area and how many people share the room. The Hostels in Kathmandu page shows today's lowest and highest rent for each room size, from the hostels listed there.",
+      },
+      {
+        question: "Is food included in hostel rent?",
+        answer: "In many hostels it is, but not in all. Ask how many meals a day, and whether Saturdays and holidays are the same.",
+      },
+      {
+        question: "Should I book before visiting?",
+        answer: "Visit first if you can. If you are coming from another city, ask for a video call that shows the room, bathroom and kitchen, and read the refund terms before paying.",
+      },
+    ],
+    related: [
+      { href: "/hostels", label: "Find a hostel" },
+      { href: "/compare", label: "Compare hostels" },
+      { href: "/map", label: "Hostels on the map" },
+      { href: "/blog/hostel-rent-agreement-format", label: "Rent agreement format" },
+    ],
+  },
+  {
     slug: "hostel-management-software-nepali",
     title: "होस्टल म्यानेजमेन्ट सफ्टवेयर: नेपालका होस्टलका लागि",
     label: "नेपालीमा पढ्नुहोस्",
@@ -762,6 +956,12 @@ export const ARTICLES: Article[] = [
             ["अभिभावक", "आफ्नो छोराछोरीको कुरा मात्र"],
           ],
         },
+      },
+      {
+        heading: "Roman Nepali ma, chhoto ma",
+        paragraphs: [
+          "HostelPalika Nepal ko private hostel ko lagi baneko hostel management software ho. Bhada ko bill aafai banchha, tirna baki bhaye reminder aafai janchha, ra kotha, khana, hajiri ra kharcha ko hisab eutai app ma hunchha. Suru ma free trial chha.",
+        ],
       },
       {
         heading: "छान्नुअघि सोध्नुपर्ने कुरा",

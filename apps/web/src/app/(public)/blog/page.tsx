@@ -9,9 +9,9 @@ import { pageMetadata } from "@/lib/seo";
 /** The owner guides: the supporting articles of the hostel-management-software cluster. */
 export const metadata: Metadata = pageMetadata({
   description:
-    "Free guides for hostel owners in Nepal: starting a hostel, Kathmandu rules, house rules, rent reminder messages, billing and choosing software.",
+    "Free hostel guides for Nepal: starting a hostel, Kathmandu rules, agreement and house rules formats, reminder messages, software, and choosing a hostel.",
   path: "/blog",
-  title: "Hostel Management Guides for Owners in Nepal",
+  title: "Hostel Guides for Owners & Students in Nepal",
 });
 
 export default function BlogPage() {
@@ -24,7 +24,7 @@ export default function BlogPage() {
             { name: "Guides", path: "/blog" },
           ]),
           itemListJsonLd(
-            "Guides for hostel owners",
+            "Hostel guides for Nepal",
             ARTICLES.map((article) => ({ name: article.title, path: `/blog/${article.slug}` })),
           ),
         ]}

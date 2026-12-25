@@ -329,8 +329,8 @@ export const DEFAULT_SEO: SeoConfig = {
   pages: {
     about: {
       description:
-        "{siteName} is a hostel platform for Nepal — find verified hostels, and run a hostel's residents, rent, food and safety. A product of Softmato, Kathmandu.",
-      title: "About {siteName} — Hostel Platform & Software, Nepal",
+        "{siteName} is hostel management software made in Nepal by Softmato, Kathmandu. Hostels run rent, rooms and food on it, and students find verified hostels.",
+      title: "About {siteName}: Hostel Software Made in Nepal",
     },
     community: {
       description:
@@ -404,8 +404,8 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     software: {
       description:
-        "Hostel management system for private hostels in Nepal: automatic rent bills and reminders, eSewa and Khalti checks, food, attendance and parents. Free trial.",
-      title: "Best Hostel Management Software & System in Nepal",
+        "Hostel management software for private hostels in Nepal: automatic rent bills and reminders, eSewa and Khalti checks, food, attendance and parents. Free trial.",
+      title: "Best Hostel Management Software in Nepal",
     },
     terms: {
       description:
@@ -564,9 +564,8 @@ export const DEFAULT_SEO: SeoConfig = {
     headline: "Hostel Management Software in Nepal",
     intro: [
       "{siteName} is hostel management software for private hostels in Nepal: boys hostels, girls hostels and co-living houses. The rooms you rent, the people who live in them, what they owe and what they eat are kept in one place your whole team works from.",
-      "It is also where students and parents look for hostels, so the hostel you run on {siteName} is a hostel they can find, compare and contact.",
-      "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal. It works for hostels anywhere in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara, Chitwan, Biratnagar, Butwal, Dharan and every other city — on the web and on Android.",
-      "{siteName} नेपालका होस्टलका लागि बनेको होस्टल म्यानेजमेन्ट सफ्टवेयर (होस्टल व्यवस्थापन प्रणाली) हो। बोइज होस्टल, गर्ल्स होस्टल र को-लिभिङका कोठा र बेड, बिक्रम संवत् महिनाअनुसार भाडा, eSewa र Khalti भुक्तानी, खाना, हाजिरी, अभिभावकको लगइन र वार्डन तथा कुकको काम एउटै एपमा हुन्छ। प्लान {fromPrice} प्रति महिनाबाट सुरु हुन्छ।",
+      "The same account gives your hostel a public page where students and parents search, compare and get in touch. That page, the map pin, reviews and bookings come with the plan. They are not add-ons with a price each.",
+      "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal. It runs in any web browser and as an Android app, for one small hostel or a group of branches, anywhere in Nepal.",
     ],
     sections: [
       {

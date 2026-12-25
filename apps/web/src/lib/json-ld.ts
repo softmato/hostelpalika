@@ -74,7 +74,7 @@ export function vendorJsonLd(legalName?: string): JsonLd {
  * of the platform, because both are what people search for: students and
  * parents looking for a hostel, and owners looking for software to run one.
  */
-export const ORGANIZATION_DESCRIPTION = `${PLATFORM_NAME} is a hostel management platform for Nepal: owners, wardens, cooks, residents and parents manage rent, food, attendance and records together, while students and parents find and compare verified hostels.`;
+export const ORGANIZATION_DESCRIPTION = `${PLATFORM_NAME} is hostel management software made in Nepal for private hostels. Owners, wardens, cooks, residents and parents run rent, food, attendance and records together, and the hostels on it are listed for students and parents to find and compare.`;
 
 export function organizationJsonLd(input: {
   address: string;
@@ -204,7 +204,11 @@ export function softwareApplicationJsonLd(input: {
     image: absoluteUrl(PRODUCT_IMAGE),
     screenshot: absoluteUrl(PRODUCT_IMAGE),
     // Ties the picture to the page, so search uses it and not the vendor's logo.
-    mainEntityOfPage: url,
+    mainEntityOfPage: {
+      "@id": url,
+      "@type": "WebPage",
+      primaryImageOfPage: { "@type": "ImageObject", height: 1024, url: absoluteUrl(PRODUCT_IMAGE), width: 1536 },
+    },
     creator: vendorJsonLd(),
     operatingSystem: "Web, Android",
     installUrl: PLATFORM_PLAY_STORE_URL,

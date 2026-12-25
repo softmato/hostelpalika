@@ -397,6 +397,10 @@ export const MODULE_FAQ: Record<string, Array<{ answer: string; question: string
   ],
   "fee-collection-billing": [
     {
+      answer: `No. ${PLATFORM_NAME} makes numbered bills and receipts for rent, and prints your hostel's PAN on them if you add it. They are records between you and the resident. They are not tax invoices sent to the Inland Revenue Department, so ask your accountant what your hostel has to issue.`,
+      question: "Is this IRD-approved tax billing software?",
+    },
+    {
       answer:
         "Yes. You choose for each resident: one bill per Bikram Sambat month, or one bill from the same day each month, such as the 20th. A part month at the start is worked out by days.",
       question: "Can rent be billed from each resident's joining date?",

@@ -81,7 +81,7 @@ const TYPE_LABEL: Record<string, string> = {
   GIRLS: "girls",
 };
 
-const SUMMARY = `${PLATFORM_NAME} is a Nepal hostel platform with two sides: students and parents find and compare verified boys, girls and co-living hostels (rent, rooms, photos, residents' reviews), and hostel owners run their hostel on it — residents, rent billed in Bikram Sambat months, eSewa and Khalti payment checks, food, night attendance and parents — in one app with a login for every role.`;
+const SUMMARY = `${PLATFORM_NAME} is hostel management software for private hostels in Nepal. Owners run residents, rent billed in Bikram Sambat months, reminders, eSewa and Khalti payment checks, food, night attendance and parents in one app with a login for every role. The same site is a directory where students and parents find and compare verified boys, girls and co-living hostels by rent, rooms, photos and residents' reviews.`;
 
 function link(base: string, path: string, title: string, note?: string) {
   return `- [${title}](${base}${path})${note ? `: ${note}` : ""}`;
@@ -119,7 +119,9 @@ function softwareFacts({ plans, start }: LlmsData) {
     "- Reminders: automatic, by app and browser notification and by email. SMS reminders are planned, not live yet.",
     "- Payments: eSewa and Khalti payment screenshots are read and checked against the bill; Fonepay QR inside the app once the hostel's bank has set it up; cash and bank are recorded with a receipt.",
     "- Runs on: any web browser and an Android app on Google Play; iPhone through the browser.",
-    "- Not included today: RFID or biometric gate machines, payroll, and tax filing with the Inland Revenue Department.",
+    "- Tax: bills and receipts are numbered and can carry the hostel's PAN. They are not IRD-approved tax invoices, and there is no tax filing.",
+    "- Listing: the hostel's public page, map pin, reviews and bookings come with the plan. They are not sold as add-ons.",
+    "- Not included today: RFID or biometric gate machines, a WhatsApp assistant, payroll, and splitting shared mess costs across residents' bills.",
   ];
 }
 
