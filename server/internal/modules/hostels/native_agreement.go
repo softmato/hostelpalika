@@ -68,10 +68,6 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 			"If your app is refused, we fix it free of charge wherever a fix exists.",
 		}
 	}
-	browser := "on a phone"
-	if plans.HasNativePart(d.Parts, plans.NativeAndroid) { // on Android they have the app
-		browser = "on an iPhone"
-	}
 	setup := "There is no setup fee."
 	if p.Setup > 0 {
 		setup = "The setup fee is " + email.Rupees(p.Setup) + ", paid once: half before the work starts and the rest before your branding goes live."
@@ -79,8 +75,8 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 	return []agreementSection{
 		{Heading: "1. What you rent", Points: []string{
 			"Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.",
-			either(plans.NativeWebApp, "Your package has the phone web app: people add your portal to their Home Screen, on Android and iPhone.", "Your package does not have the phone web app: "+browser+", people open your portal in the browser."),
-			either(plans.NativeAndroid, "Your package has your own Android app on Google Play.", "Your package does not have an Android app."),
+			either(plans.NativeWebApp, "Your package has the iPhone web app: people add your portal to the Home Screen of their iPhone.", "Your package does not have the iPhone web app: on an iPhone, people open your portal in the browser."),
+			either(plans.NativeAndroid, "Your package has your own Android app on Google Play.", "Your package does not have an Android app: on an Android phone, people open your portal in the browser."),
 			either(plans.NativeMail, "Your package has mail from your own domain.", "Mail goes out from HostelPalika's address, with your name and logo on it."),
 			"You can add a part later. We agree its price first, and you sign again.",
 			"It is rented. The software, its design and its source code stay the property of " + company + ". This agreement sells you none of them.",

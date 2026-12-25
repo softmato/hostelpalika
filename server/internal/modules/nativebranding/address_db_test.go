@@ -125,7 +125,7 @@ func TestAddress(t *testing.T) {
 	}
 
 	call("PUT", wow, "", token(owner, authz.HostelAdmin), `{"host":"portal.wow.com"}`, 403)
-	for _, bad := range []string{"wowresidency.com", "wowresidency.com.np", "com.np", "https://portal.wow.com", "portal.wow.com/x", "portal_1.wow.com", "10.0.0.1", "hostelpalika.com", "www.hostelpalika.com", "api.hostelpalika.com", "clients.hostelpalika.com", "a.b.hostelpalika.com", "hostelpalika.softmato.com"} {
+	for _, bad := range []string{"wowresidency.com", "wowresidency.com.np", "com.np", "https://portal.wow.com", "portal.wow.com/x", "portal_1.wow.com", "10.0.0.1", "hostelpalika.com", "www.hostelpalika.com", "api.hostelpalika.com", "clients.hostelpalika.com", "mail.hostelpalika.com", "a.b.hostelpalika.com", "hostelpalika.softmato.com"} {
 		put(wow, bad, 422)
 	}
 	call("PUT", wow, "", asSuper, `{}`, 422)

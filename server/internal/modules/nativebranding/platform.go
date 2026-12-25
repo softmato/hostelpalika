@@ -118,17 +118,9 @@ func (h *Handler) views(c *gin.Context, rows []record) ([]view, error) {
 	for _, r := range rows {
 		ids = append(ids, r.HostelID)
 	}
-	cur, err := h.DB.Collection("hostels").Find(c, bson.D{{Key: "_id", Value: bson.D{{Key: "$in", Value: ids}}}}, options.Find().SetProjection(bson.D{{Key: "name", Value: 1}, {Key: "slug", Value: 1}}))
+	byID, err := h.hostelsOf(c, ids)
 	if err != nil {
 		return nil, err
-	}
-	var hostels []hostelRef
-	if err := cur.All(c, &hostels); err != nil {
-		return nil, err
-	}
-	byID := map[bson.ObjectID]hostelRef{}
-	for _, x := range hostels {
-		byID[x.ID] = x
 	}
 	releases, err := h.releases(c)
 	if err != nil {
@@ -201,11 +193,15 @@ func (h *Handler) list(c *gin.Context) {
 	if err == nil {
 		releases, err = h.releases(c)
 	}
+	var asked []askedFor
+	if err == nil {
+		asked, err = h.asked(c)
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	httpx.OK(c, gin.H{"brands": out, "ours": releases[ourApp]}, "Native brands loaded")
+	httpx.OK(c, gin.H{"brands": out, "ours": releases[ourApp], "requests": asked}, "Native brands loaded")
 }
 
 func (h *Handler) get(c *gin.Context) {
@@ -221,7 +217,8 @@ func (h *Handler) get(c *gin.Context) {
 var slugRe = regexp.MustCompile(`^[a-z][a-z0-9]{2,30}$`)
 
 // create starts a client: its main hostel, a slug that never changes, its package, and what
-// that costs today, which stays theirs when the list changes.
+// that costs today, which stays theirs when the list changes. What the owner asked for is
+// where it begins, and is dealt with by this.
 func (h *Handler) create(c *gin.Context) {
 	body, err := valid.Body(c)
 	if err != nil {
@@ -265,14 +262,22 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	look, err := h.startingLook(c, main)
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := h.now()
-	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "price", Value: list.Package(parts)},
+	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "price", Value: list.Package(parts)}, {Key: "brand", Value: look},
 		{Key: "android", Value: bson.D{{Key: "package", Value: "com.softmato." + slug}}}, {Key: "ios", Value: bson.D{{Key: "bundleId", Value: "com.softmato." + slug}}},
 		{Key: "testers", Value: bson.A{}}, {Key: "checklist", Value: bson.A{}},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if mongo.IsDuplicateKeyError(err) {
 		err = httpx.NewError(409, "NATIVE_BRAND_EXISTS", "This hostel already has Native Branding, or the short name is taken.", nil)
+	}
+	if err == nil {
+		err = h.closeRequests(c, main, actor, now)
 	}
 	if err == nil {
 		err = h.changed(c, main, "NATIVE_BRAND_CREATED", bson.D{{Key: "slug", Value: slug}})

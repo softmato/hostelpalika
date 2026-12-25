@@ -261,9 +261,7 @@ func mountAPI(v1 *gin.RouterGroup, cfg *config.Config, d Deps) {
 	offerprogram.NewHandler(d.DB).Register(v1)
 	bookings.NewHandler(bookingsSvc).Register(v1)
 
-	inbox := feedback.NewHandler(d.DB, guards, limiter)
-	inbox.Config = siteConfig
-	inbox.Register(v1)
+	feedback.NewHandler(d.DB, guards, limiter).Register(v1)
 	(&guide.Handler{R2: storage.New(cfg.R2), Config: siteConfig, Guards: guards, Now: time.Now}).Register(v1)
 	usage.NewHandler(d.DB, guards, limiter).Register(v1)
 	platformlogs.NewHandler(d.DB, guards).Register(v1)

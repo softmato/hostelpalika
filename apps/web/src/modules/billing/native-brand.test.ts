@@ -10,11 +10,15 @@ import {
   nativeLeadPackage,
   type NativeList,
   nativeNextPeriod,
+  type NativePackage,
+  nativePackageFile,
   nativePackagePrice,
   type NativePrice,
   nativeStatus,
   type NativeStage,
+  readNativePackageFile,
 } from "@hostel/shared/plans/native-brand";
+import { nativeGuide, nativeStepsOf } from "@hostel/shared/plans/native-guide";
 
 /** The cases Go passes too (`plans.TestNativeBrandVectors`), written by hand from the plan. */
 const vectors = JSON.parse(
@@ -67,6 +71,39 @@ describe("what a package costs", () => {
   });
 
   it("ships the list the cases are about", () => expect(DEFAULT_NATIVE_PRICE).toEqual(vectors.list));
+});
+
+describe("the setup guide", () => {
+  const owner = readFileSync(path.resolve(__dirname, "../../../../../server/internal/modules/nativebranding/owner.go"), "utf8");
+  const server = [...owner.matchAll(/^\t\t\{Key: "(\w+)", Done:/gm)].map(([, key]) => key);
+
+  it("explains every step the server counts, in its order", () => expect(nativeGuide().map((step) => step.key)).toEqual(server));
+
+  it("fills in the client's own names, and leaves out what it did not buy", () => {
+    const steps = nativeStepsOf(nativeGuide("wow"), ["webApp"]);
+    expect(steps.map((step) => step.key)).not.toContain("firebase");
+    expect(JSON.stringify(nativeGuide("wow"))).toContain("WOW_GOOGLE_SERVICES");
+    expect(JSON.stringify(nativeGuide("wow"))).not.toMatch(/\{client\}/i);
+  });
+});
+
+describe("a package as a file", () => {
+  const built: NativePackage = { address: "ours", color: "#7b1e2b", cycle: "annual", name: "Ekta Girls Hostel", parts: ["webApp", "mail"] };
+  const file = nativePackageFile(built);
+  const edited = (change: object) => readNativePackageFile(JSON.stringify({ ...JSON.parse(file.text), ...change }));
+
+  it("comes back as it was built", () => {
+    expect(file.name).toBe("ekta-girls-hostel-native-branding.json");
+    expect(readNativePackageFile(file.text)).toEqual(built);
+    expect(nativePackageFile({ ...built, name: "एकता" }).name).toBe("hostel-native-branding.json");
+  });
+
+  it("takes nothing else from a file somebody changed", () => {
+    expect(edited({ parts: ["mail", "free", "mail"], price: 1 })).toEqual({ ...built, parts: ["mail"] });
+    expect(edited({ name: "x".repeat(200) })?.name).toHaveLength(40);
+    for (const bad of [{ kind: "other" }, { color: "red" }, { address: "mars" }, { cycle: "toString" }, { parts: "all" }, { name: 5 }]) expect(edited(bad)).toBeNull();
+    for (const text of ["", "null", "[]", "not json"]) expect(readNativePackageFile(text)).toBeNull();
+  });
 });
 
 describe("whether a package may go live", () => {

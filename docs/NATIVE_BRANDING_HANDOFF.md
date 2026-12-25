@@ -52,8 +52,13 @@ the plan does not: how to work here, what was learned, and what the owner still 
 ## What to do next
 
 0. **Everything is on one branch now:** `claude/native-branding-page-2f8b25` holds the packages page, the reviewers' 27 fixes and the
-   two rules for fewer mails (`native-branding` was merged into it on 2026-12-24, and is not worked on any more). It waits for the
-   owner's yes for `main`. After that release the owner runs `eas update`, because app screens changed.
+   two rules for fewer mails (`native-branding` was merged into it on 2026-12-24, and is not worked on any more). **Live since 2026-12-24** (`a496e100`).
+   The owner still runs `eas update`, because app screens changed.
+   **Since then, not live (owner, 2026-12-25):** an address under our own name as a choice, the web app for iPhone only, one
+   Firebase project per client (§2, `MOBILE_RELEASE.md` 8.2), and no Contact sales: the owner sends the package they built from the
+   portal, and superadmin presses **Set up** on it (I4; `nativebranding/request.go`). The page's design round is on `claude/elastic-varahamihira-0e3d7d`.
+   Before the first client under our name, the owner adds one Cloudflare record, `*` → CNAME → `clients.hostelpalika.com`, proxied,
+   and the standby switch is deployed again (`server/deploy/switch`, new `ROUTES`).
 1. **J1 on the live address:** Demo Residency has its DNS (checked 2026-12-24: both names reach our server). It needs the mail
    domain, with the owner's yes. Then J2, J3 and J5 again there, on real phones. What could be proved on this computer is written under each.
 2. **K1** again after that, for phases A and J. What it found so far is under it, fixed. K2 was done here, at the owner's

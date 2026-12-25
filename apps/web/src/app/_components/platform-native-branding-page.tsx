@@ -5,23 +5,30 @@ import { formatHostelDate, formatHostelDateTime } from "@hostel/shared/calendar/
 import {
   DEFAULT_NATIVE_PRICE,
   hasNativePart,
+  NATIVE_ADDRESS_NAMES,
+  NATIVE_CYCLE_NAMES,
   NATIVE_PART_NAMES,
   NATIVE_PARTS,
   NATIVE_PORTAL_NAME,
+  type NativeAsked,
   nativeCanGoLive,
   type NativeList,
   nativePackageLabel,
+  nativePackageNames,
   nativePackagePrice,
   type NativePart,
   nativePartsOf,
   type NativePrice,
+  nativeShortName,
   type NativeState,
 } from "@hostel/shared/plans/native-brand";
+import { nativeGuide, type NativeTab } from "@hostel/shared/plans/native-guide";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
+import { HowList, NativeGuideButton } from "@/app/_components/native-guide";
 import { Phone } from "@/app/_components/native-screen";
 import { CopyButton } from "@/app/_components/payment-method-ui";
 import {
@@ -38,10 +45,11 @@ import {
   Th,
 } from "@/app/_components/portal-dashboard-ui";
 import { EmptyState, Input, LoadingRows, Panel, TextArea } from "@/app/_components/shared-ui";
-import { CheckCircle2, Circle, Plus } from "@/components/icons";
+import { CheckCircle2, ChevronDown, Circle, Plus } from "@/components/icons";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUploader } from "@/components/uploads";
 import { browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
@@ -124,23 +132,6 @@ type NativeBrand = {
   testers?: { email: string | null; id: string; name: string }[];
 };
 
-/** §11 of docs/NATIVE_BRANDING.md, in the words of the page. */
-const STEPS: Record<string, string> = {
-  address: "Address works",
-  agreement: "Agreement signed",
-  app: "App built",
-  approved: "Client approved it",
-  live: "Live",
-  look: "Name, logo, colour and contact",
-  mail: "Mail works",
-  period: "First period paid",
-  playAccount: "Play account open, we are admin",
-  preview: "Shown to testers",
-  setupHalf: "Half of setup paid",
-  setupRest: "Setup paid in full",
-  store: "On Google Play",
-};
-
 export const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
   ENDED: { label: "Ended", tone: "slate" },
   GRACE: { label: "Grace", tone: "amber" },
@@ -174,23 +165,89 @@ function AppRelease({ release }: { release: Release | null | undefined }) {
   );
 }
 
+/** The packages owners built and sent from their portal, with who to call. Each waits until we set it up or close it. The same rows are in Feedback, as Sales. */
+function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBrand[]; onChanged: () => void; onSetUp: (row: NativeAsked) => void; rows: NativeAsked[] }) {
+  const list = useNativeList();
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function close(row: NativeAsked) {
+    setBusy(row.id);
+    setMessage("");
+    try {
+      await browserApi(`/api/v1/platform/feedback/${row.id}`, { body: JSON.stringify({ status: "DONE" }), method: "PATCH" });
+      onChanged();
+    } catch (error) {
+      setMessage(problem(error, "Could not close this request."));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <Panel title="Requests">
+      <Message value={message} />
+      <ul className="divide-y divide-border/60">
+        {rows.map((row) => {
+          const { address, color, cycle, message: words, name, parts } = row.package;
+          const price = nativePackagePrice(list, parts);
+
+          return (
+            <li className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0" key={row.id}>
+              <div className="min-w-0 flex-1 basis-72 text-[13.5px]">
+                <p className="flex items-center gap-2 font-semibold">
+                  <span aria-hidden className="size-3.5 shrink-0 rounded-full border border-border" style={{ background: color }} />
+                  {row.hostel.name}
+                  {name === row.hostel.name ? null : <span className="font-normal text-muted-foreground">as {name}</span>}
+                </p>
+                <p className="mt-1">{nativePackageNames(parts).join(", ")}</p>
+                <p className="mt-0.5 text-muted-foreground tabular-nums">
+                  Setup {rupees(price.setup)}, then {rupees(price[cycle])} for {NATIVE_CYCLE_NAMES[cycle]}. Address: {NATIVE_ADDRESS_NAMES[address]}.
+                </p>
+                {words ? <p className="mt-2 whitespace-pre-line">{words}</p> : null}
+                <p className="mt-2 text-[12.5px] text-muted-foreground">
+                  {row.contact.name}
+                  {row.contact.phone ? <> · <a className="font-medium text-foreground underline-offset-2 hover:underline" href={`tel:${row.contact.phone}`}>{row.contact.phone}</a></> : null} · {formatHostelDate(row.sentAt)}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {brands.some((brand) => brand.hostel.id === row.hostel.id) ? (
+                  <Button asChild size="sm"><Link href={`${HOME}/${row.hostel.id}`}>Open</Link></Button>
+                ) : (
+                  <Button onClick={() => onSetUp(row)} size="sm">Set up</Button>
+                )}
+                <Button disabled={busy === row.id} onClick={() => void close(row)} size="sm" variant="outline">Close</Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
 export function PlatformNativeBrandingPageContent() {
-  const [adding, setAdding] = useState(false);
-  const resource = usePortalResource<{ brands: NativeBrand[]; ours?: Release | null }>(platformEndpoints.nativeBrands, {
+  const [adding, setAdding] = useState<NativeAsked | boolean>(false);
+  const resource = usePortalResource<{ brands: NativeBrand[]; ours?: Release | null; requests?: NativeAsked[] }>(platformEndpoints.nativeBrands, {
     errorMessage: "Could not load Native Branding.",
   });
   const brands = resource.data?.brands ?? [];
+  const requests = resource.data?.requests ?? [];
   const add = (
-    <Button onClick={() => setAdding(true)} size="sm">
-      <Plus className="size-4" />
-      Add a hostel
-    </Button>
+    <>
+      <NativeGuideButton />
+      <Button onClick={() => setAdding(true)} size="sm">
+        <Plus className="size-4" />
+        Add a hostel
+      </Button>
+    </>
   );
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-4">
       <PortalPageHeader actions={add} title="Native Branding" />
       <Message value={resource.message} />
+      {requests.length ? <RequestsPanel brands={brands} onChanged={() => void resource.refresh()} onSetUp={setAdding} rows={requests} /> : null}
       <Panel>
         {resource.state === "loading" ? <LoadingRows /> : null}
         {resource.state === "error" ? <EmptyState label="Native Branding could not be loaded." /> : null}
@@ -251,7 +308,7 @@ export function PlatformNativeBrandingPageContent() {
           </p>
         ) : null}
       </Panel>
-      {adding ? <AddDialog onClose={() => setAdding(false)} taken={brands.map((row) => row.hostel.id)} /> : null}
+      {adding ? <AddDialog asked={adding === true ? undefined : adding} onClose={() => setAdding(false)} taken={brands.map((row) => row.hostel.id)} /> : null}
     </div>
   );
 }
@@ -283,15 +340,15 @@ function PartsField({ onChange, parts }: { onChange: (parts: NativePart[]) => vo
   );
 }
 
-/** Pick the hostel, the package it agreed, then the short name its app and address files are kept under. */
-function AddDialog({ onClose, taken }: { onClose: () => void; taken: string[] }) {
+/** Any hostel: pick it, the package it agreed, then the short name its app and address files are kept under. `asked` fills in what its owner sent. */
+function AddDialog({ asked, onClose, taken }: { asked?: NativeAsked; onClose: () => void; taken: string[] }) {
   const router = useRouter();
   const invalidate = useInvalidateResources();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [hostel, setHostel] = useState<Hostel | null>(null);
-  const [slug, setSlug] = useState("");
-  const [parts, setParts] = useState<NativePart[]>([...NATIVE_PARTS]);
+  const [hostel, setHostel] = useState<Pick<Hostel, "id" | "name"> | null>(asked?.hostel ?? null);
+  const [slug, setSlug] = useState(asked ? nativeShortName(asked.hostel.name) : "");
+  const [parts, setParts] = useState<NativePart[]>(asked?.package.parts ?? [...NATIVE_PARTS]);
   const price = nativePackagePrice(useNativeList(), parts);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -350,7 +407,7 @@ function AddDialog({ onClose, taken }: { onClose: () => void; taken: string[] })
                     key={row.id}
                     onClick={() => {
                       setHostel(row);
-                      setSlug((row.name.toLowerCase().match(/[a-z0-9]+/)?.[0] ?? "").slice(0, 31));
+                      setSlug(nativeShortName(row.name));
                     }}
                     type="button"
                   >
@@ -395,6 +452,7 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
     errorMessage: "Could not load this brand.",
   });
   const [switching, setSwitching] = useState(false);
+  const [tab, setTab] = useState<NativeTab>("steps");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const row = resource.data?.brand;
@@ -423,9 +481,12 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
     <PortalPageHeader
       actions={
         row ? (
-          <Button disabled={busy} onClick={() => (row.offAt ? void flip(true) : setSwitching(true))} size="sm" variant="outline">
-            {row.offAt ? "Switch on" : "Switch off"}
-          </Button>
+          <>
+            <NativeGuideButton parts={row.parts} slug={row.slug} />
+            <Button disabled={busy} onClick={() => (row.offAt ? void flip(true) : setSwitching(true))} size="sm" variant="outline">
+              {row.offAt ? "Switch on" : "Switch off"}
+            </Button>
+          </>
         ) : null
       }
       breadcrumb={[{ href: HOME, label: "Native Branding" }, row?.hostel.name ?? "Hostel"]}
@@ -455,38 +516,60 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
     <div className="mx-auto max-w-[1448px] space-y-4">
       {header}
       <Message value={message} />
-      <div className="grid items-start gap-4 2xl:grid-cols-[1fr_1.4fr]">
-        <div className="grid gap-4">
-          <Panel action={<SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>} title="Now">
-            {row.offAt ? (
-              <p className="mb-3 rounded-lg bg-muted/60 p-3 text-[13px]">
-                Switched off {formatHostelDateTime(row.offAt)}: {row.offReason}
-              </p>
-            ) : null}
-            <dl className="divide-y divide-border/60 text-[13.5px]">
-              {facts.map(([label, value]) => (
-                <div className="flex justify-between gap-4 py-2" key={label}>
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="min-w-0 truncate text-right font-medium text-foreground">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-          <StepsPanel onChanged={changed} row={row} />
+      {/* Every tab stays mounted, so nothing typed is lost by looking at another one. */}
+      <Tabs className="gap-4" onValueChange={(value) => setTab(value as NativeTab)} value={tab}>
+        <div className="overflow-x-auto pb-1.5">
+          <TabsList variant="line">
+            <TabsTrigger value="steps">Steps</TabsTrigger>
+            <TabsTrigger value="money">Package and bills</TabsTrigger>
+            <TabsTrigger value="brand">Brand</TabsTrigger>
+            <TabsTrigger value="address">{hasNativePart(row.parts, "mail") ? "Address and mail" : "Address"}</TabsTrigger>
+            {hasNativePart(row.parts, "android") ? <TabsTrigger value="app">App</TabsTrigger> : null}
+          </TabsList>
+        </div>
+        <TabsContent className="grid items-start gap-4 data-[state=inactive]:hidden xl:grid-cols-[1.6fr_1fr]" forceMount value="steps">
+          <StepsPanel onChanged={changed} onOpen={setTab} row={row} />
+          <div className="grid gap-4">
+            <Panel action={<SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>} title="Now">
+              {row.offAt ? (
+                <p className="mb-3 rounded-lg bg-muted/60 p-3 text-[13px]">
+                  Switched off {formatHostelDateTime(row.offAt)}: {row.offReason}
+                </p>
+              ) : null}
+              <dl className="divide-y divide-border/60 text-[13.5px]">
+                {facts.map(([label, value]) => (
+                  <div className="flex justify-between gap-4 py-2" key={label}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="min-w-0 truncate text-right font-medium text-foreground">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Panel>
+            <TestersPanel onChanged={changed} row={row} />
+          </div>
+        </TabsContent>
+        <TabsContent className="max-w-3xl data-[state=inactive]:hidden" forceMount value="money">
           <MoneyPanel key={JSON.stringify([row.price, row.parts])} onChanged={changed} row={row} />
-          <TestersPanel onChanged={changed} row={row} />
+        </TabsContent>
+        <TabsContent className="data-[state=inactive]:hidden" forceMount value="brand">
+          <LookPanel
+            endpoint={platformEndpoints.nativeBrand(hostelId)}
+            hostel={row.hostel.name}
+            key={JSON.stringify(row.brand)}
+            now={row.brand}
+            onSaved={() => changed("Brand saved.")}
+          />
+        </TabsContent>
+        <TabsContent className="grid items-start gap-4 data-[state=inactive]:hidden xl:grid-cols-2" forceMount value="address">
           <AddressPanel onChanged={() => changed("")} row={row} />
           {hasNativePart(row.parts, "mail") ? <MailPanel onChanged={() => changed("")} row={row} /> : null}
-          {hasNativePart(row.parts, "android") ? <AppPanel key={JSON.stringify(row.android)} onSaved={() => changed("App saved.")} row={row} /> : null}
-        </div>
-        <LookPanel
-          endpoint={platformEndpoints.nativeBrand(hostelId)}
-          hostel={row.hostel.name}
-          key={JSON.stringify(row.brand)}
-          now={row.brand}
-          onSaved={() => changed("Brand saved.")}
-        />
-      </div>
+        </TabsContent>
+        {hasNativePart(row.parts, "android") ? (
+          <TabsContent className="max-w-3xl data-[state=inactive]:hidden" forceMount value="app">
+            <AppPanel key={JSON.stringify(row.android)} onSaved={() => changed("App saved.")} row={row} />
+          </TabsContent>
+        ) : null}
+      </Tabs>
       {switching ? <OffDialog busy={busy} name={row.hostel.name} onClose={() => setSwitching(false)} onOff={(reason) => void flip(false, reason)} /> : null}
     </div>
   );
@@ -515,11 +598,21 @@ function useChange(onChanged: (text: string) => void) {
   return { busy, change, message };
 }
 
-/** From lead to live. The server ticks what it can see; the rest is ticked by hand. */
-function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
+const TAB_NAMES: Record<NativeTab, string> = { address: "Address", app: "App", brand: "Brand", money: "Package and bills", steps: "Steps" };
+
+/**
+ * From request to live, one step open at a time: what to do, and the page to do it on. The
+ * server ticks what it can see; the rest is ticked by hand.
+ */
+function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => void; onOpen: (tab: NativeTab) => void; row: NativeBrand }) {
   const { busy, change, message } = useChange(onChanged);
   const { confirm, confirmDialog } = useConfirm();
   const steps = row.steps ?? [];
+  const guide = nativeGuide(row.slug);
+  const next = steps.find((step) => !step.done)?.key;
+  // Undefined: nobody chose yet, so the next step is the open one, and moves on when it is done.
+  const [chosen, setChosen] = useState<string | null>();
+  const open = chosen === undefined ? next : chosen;
   const at = platformEndpoints.nativeBrand(row.hostel.id);
   // Paid at an older price still: going live then says what is missing, and offers no free month.
   const paid = steps.some((step) => step.key === "period" && (step.done || step.more));
@@ -528,6 +621,7 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   function tick(key: string) {
     const checklist = steps.filter((step) => step.hand && step.done !== (step.key === key)).map((step) => step.key);
     void change("Saved.", at, "PATCH", { checklist });
+    setChosen(undefined);
   }
 
   async function goLive() {
@@ -548,27 +642,55 @@ function StepsPanel({ onChanged, row }: { onChanged: (text: string) => void; row
       }
       title="Steps"
     >
-      <ul className="divide-y divide-border/60 text-[13.5px]">
-        {steps.map((step) => (
-          <li className="flex min-h-11 items-center justify-between gap-3 py-1.5" key={step.key}>
-            <span className="flex items-center gap-2.5">
-              {step.done ? <CheckCircle2 className="size-4 shrink-0 text-brand-teal" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
-              {STEPS[step.key] ?? step.key}
-              <span className="sr-only">{step.done ? "done" : "not done"}</span>
-            </span>
-            {step.hand ? (
-              <Button disabled={busy} onClick={() => tick(step.key)} size="sm" variant="outline">
-                {step.done ? "Undo" : "Mark done"}
-              </Button>
-            ) : step.key === "agreement" && (row.agreement?.refCode ?? row.oldCopy) ? (
-              <a className="font-medium text-brand-teal hover:underline" href={`${at}/agreement?format=pdf`} rel="noreferrer" target="_blank">
-                {row.agreement?.refCode ?? `Signed at the old prices: ${row.oldCopy}`}
-              </a>
-            ) : step.more ? (
-              <span className="font-medium tabular-nums">{rupees(step.more)} more to pay</span>
-            ) : null}
-          </li>
-        ))}
+      <ul className="divide-y divide-border/60">
+        {steps.map((step) => {
+          const help = guide.find((one) => one.key === step.key);
+          const isOpen = open === step.key;
+
+          return (
+            <li key={step.key}>
+              <button
+                aria-expanded={isOpen}
+                className="flex min-h-12 w-full items-center gap-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setChosen(isOpen ? null : step.key)}
+                type="button"
+              >
+                {step.done ? <CheckCircle2 className="size-5 shrink-0 text-brand-teal" /> : <Circle className="size-5 shrink-0 text-muted-foreground" />}
+                <span className={`min-w-0 flex-1 text-[14px] ${step.done && !isOpen ? "text-muted-foreground" : "font-medium"}`}>
+                  {help?.title ?? step.key}
+                  <span className="sr-only">{step.done ? ", done" : ", not done"}</span>
+                </span>
+                {step.key === next ? <SoftBadge tone="amber">Next</SoftBadge> : null}
+                {step.more ? <span className="text-[13px] font-medium tabular-nums">{rupees(step.more)} more to pay</span> : null}
+                <span className="hidden text-[12.5px] text-muted-foreground sm:block">{help?.who}</span>
+                <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
+              </button>
+              {isOpen && help ? (
+                <div className="space-y-4 pb-5 pl-8">
+                  <p className="text-[12.5px] text-muted-foreground">{help.when}</p>
+                  <HowList how={help.how} />
+                  <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                    {help.tab ? (
+                      <Button onClick={() => onOpen(help.tab!)} size="sm" variant={step.done ? "outline" : "default"}>
+                        Open {TAB_NAMES[help.tab]}
+                      </Button>
+                    ) : null}
+                    {step.hand ? (
+                      <Button disabled={busy} onClick={() => tick(step.key)} size="sm" variant={step.done ? "outline" : "default"}>
+                        {step.done ? "Undo" : "Mark done"}
+                      </Button>
+                    ) : null}
+                    {step.key === "agreement" && (row.agreement?.refCode ?? row.oldCopy) ? (
+                      <a className="text-[13px] font-medium text-brand-teal hover:underline" href={`${at}/agreement?format=pdf`} rel="noreferrer" target="_blank">
+                        {row.agreement?.refCode ?? `Signed at the old prices: ${row.oldCopy}`}
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
       <Message value={message} />
       {row.state === "SETUP" || row.state === "PREVIEW" ? (

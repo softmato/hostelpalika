@@ -13,7 +13,6 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
-	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
@@ -29,8 +28,12 @@ type Handler struct {
 	db      *mongo.Database
 	guards  *authz.Guards
 	limiter *ratelimit.Limiter
-	// Config has the list price a sales lead's package is worked out from.
-	Config *platformconfig.Service
+}
+
+// contact is who to call about a SALES row (nativebranding/request.go writes them).
+type contact struct {
+	Name  string `bson:"name"`
+	Phone string `bson:"phone"`
 }
 
 func NewHandler(db *mongo.Database, guards *authz.Guards, limiter *ratelimit.Limiter) *Handler {
@@ -40,7 +43,6 @@ func NewHandler(db *mongo.Database, guards *authz.Guards, limiter *ratelimit.Lim
 func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/feedback", h.create)
 	v1.POST("/guide/feedback", h.createGuide)
-	v1.POST("/public/sales-leads", h.salesLead)
 }
 
 type input struct {
