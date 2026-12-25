@@ -5,8 +5,8 @@ import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { nativeShows } from "@hostel/shared/plans/native-brand";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useContext, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useContext, useSyncExternalStore } from "react";
 
 import { BrandingPanel } from "@/app/_components/branding-panel";
 import { HostelSettingsArea } from "@/app/_components/hostel-admin-settings-page";
@@ -153,7 +153,7 @@ function sectionsFor(tone: string, adminBase: string, native?: OwnerNative): Sec
     ...(native
       ? [
           {
-            content: <NativeBrandingPanel />,
+            content: <NativeBrandingPanel adminBase={adminBase} />,
             glyph: "globe",
             group: 1,
             id: "native-branding",
@@ -222,7 +222,14 @@ export function PortalSettingsPage() {
         description={tone === "admin" ? "Access, appearance, tracking, cook portal and moderation." : "Your account and this portal."}
         title="Settings"
       />
-      <SectionPanes sections={sections} />
+      <Suspense fallback={<SectionPanes sections={sections} />}>
+        <LinkedPanes sections={sections} />
+      </Suspense>
     </div>
   );
+}
+
+/** `?section=native-branding` opens that section: the package page comes back to it. */
+function LinkedPanes({ sections }: { sections: Section[] }) {
+  return <SectionPanes first={useSearchParams().get("section") ?? ""} sections={sections} />;
 }

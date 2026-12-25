@@ -43,18 +43,21 @@ export function SettingRow({ children, note, title }: { children?: ReactNode; no
 export function SectionPanes({
   children,
   chosen: controlled,
+  first = "",
   footer,
   onChoose,
   sections,
 }: {
   children?: ReactNode;
   chosen?: string;
+  /** The section open at the start, when a link names one. */
+  first?: string;
   /** Under the nav, such as a pager. */
   footer?: ReactNode;
   onChoose?: (id: string) => void;
   sections: Section[];
 }) {
-  const [own, setOwn] = useState("");
+  const [own, setOwn] = useState(first);
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const shown = sections.filter((section) => `${section.label} ${section.keywords ?? ""}`.toLowerCase().includes(needle));

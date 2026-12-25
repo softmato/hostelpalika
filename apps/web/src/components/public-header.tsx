@@ -296,7 +296,7 @@ function SiteHeader({ active }: PublicHeaderProps) {
 
         {/* Eight destinations plus More only fit from lg, tight there and roomy
             from xl; below that the same list lives in the slide-out menu. */}
-        <nav data-home-entrance="nav" className="hidden h-full items-center gap-4 text-[13px] font-medium text-foreground lg:flex xl:gap-6 xl:text-sm">
+        <nav data-home-entrance="nav" className="hidden h-full items-center gap-4 text-[13px] font-medium text-foreground min-[1180px]:flex xl:gap-6 xl:text-sm">
           {items.map((item) => (
             <Link
               key={item.id}
@@ -465,7 +465,7 @@ function SiteHeader({ active }: PublicHeaderProps) {
             type="button"
             aria-label="Open menu"
             onClick={() => setNavOpen(true)}
-            className="inline-flex size-10 items-center justify-center rounded-lg text-foreground transition hover:bg-muted lg:hidden"
+            className="inline-flex size-10 items-center justify-center rounded-lg text-foreground transition hover:bg-muted min-[1180px]:hidden"
           >
             <Menu className="size-5" />
           </button>

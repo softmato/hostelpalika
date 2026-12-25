@@ -3,13 +3,15 @@
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { NATIVE_AGREEMENT_INTRO_NE, nativeAgreementInNepali } from "@hostel/shared/constants/native-agreement-ne";
-import { DEFAULT_NATIVE_PRICE, hasNativePart, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, type NativePart, type NativePrice, type NativeState } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, type NativePart, type NativePrice, type NativeRequest, type NativeState } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState } from "react";
 
 import { CheckoutHandoffButton } from "@/app/_components/checkout-handoff";
 import { GuideLangSwitch, useGuideLang } from "@/app/_components/guide/guide-lang";
 import { AgreementText, SignAgreement } from "@/app/_components/kyc-steps";
+import { carryPackage, UploadPackage } from "@/app/_components/native-package-file";
 import { Laptop, type NativeLook, Phone } from "@/app/_components/native-screen";
 import {
   type Address,
@@ -59,20 +61,83 @@ type Brand = {
   state: NativeState;
 };
 
-export type OwnerNative = { brand: Brand | null; hostelName: string; price: NativePrice };
+/** `request`: the package they sent us, while it waits. */
+export type OwnerNative = { brand: Brand | null; hostelName: string; price: NativePrice; request?: NativeRequest };
 
 const CYCLES = { monthly: "1 month", halfYearly: "6 months", annual: "1 year" };
 
-export default function NativeBrandingPanel() {
+export default function NativeBrandingPanel({ adminBase }: { adminBase: string }) {
   const resource = usePortalResource<OwnerNative>(OWNER_NATIVE);
   const data = resource.data;
 
   if (!data) return <div className="h-40 animate-pulse rounded-2xl bg-muted" />;
 
-  return data.brand ? <Rented brand={data.brand} hostel={data.hostelName} onChanged={() => void resource.refresh()} price={data.price} /> : <Offer hostel={data.hostelName} />;
+  const builder = `${adminBase}/native-branding`;
+
+  return (
+    <div className="grid gap-4">
+      {data.request ? <Sent builder={builder} request={data.request} /> : null}
+      {data.brand ? (
+        <Rented brand={data.brand} builder={builder} hostel={data.hostelName} onChanged={() => void resource.refresh()} price={data.price} />
+      ) : data.request ? null : (
+        <Offer builder={builder} hostel={data.hostelName} />
+      )}
+    </div>
+  );
 }
 
-function Offer({ hostel }: { hostel: string }) {
+/** A package file picked here opens the builder, filled in from it. */
+function UploadHere({ builder }: { builder: string }) {
+  const router = useRouter();
+
+  return (
+    <UploadPackage
+      onRead={(pkg) => {
+        carryPackage(pkg);
+        router.push(builder);
+      }}
+      size="sm"
+    />
+  );
+}
+
+function Facts({ of }: { of: [string, ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-border/60 text-[13.5px]">
+      {of.map(([label, value]) => (
+        <div className="flex justify-between gap-4 py-2" key={label}>
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 text-right font-medium break-words whitespace-pre-line">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Sent({ builder, request }: { builder: string; request: NativeRequest }) {
+  return (
+    <Panel action={<SoftBadge tone="amber">We will call you</SoftBadge>} title={`Sent on ${formatHostelDate(request.sentAt)}`}>
+      <Facts
+        of={[
+          ["Name", request.name],
+          ["Colour", <span className="flex items-center gap-2" key="colour"><span className="size-4 rounded-full ring-1 ring-border" style={{ background: request.color }} />{request.color}</span>],
+          ["Package", nativePackageNames(request.parts).join(", ")],
+          ["Address", request.address === "ours" ? `A name under ${new URL(PLATFORM_SITE_URL).host}` : "Your own domain"],
+          ["Pay for", CYCLES[request.cycle]],
+          ...(request.message ? ([["You wrote", request.message]] as [string, string][]) : []),
+        ]}
+      />
+      <div className="mt-3 flex flex-wrap items-start gap-2">
+        <Button asChild size="sm" variant="outline">
+          <Link href={builder}>Change it</Link>
+        </Button>
+        <UploadHere builder={builder} />
+      </div>
+    </Panel>
+  );
+}
+
+function Offer({ builder, hostel }: { builder: string; hostel: string }) {
   const list = { ...DEFAULT_NATIVE_PRICE, ...useSiteConfig().plans.native };
   // Their logo from Custom Branding, when they have one.
   const logo = usePortalResource<{ branding: { logoUrl: string | null } }>("/api/v1/hostel-admin/branding").data?.branding.logoUrl ?? null;
@@ -88,16 +153,19 @@ function Offer({ hostel }: { hostel: string }) {
         <div>
           <p className="text-[14px] leading-6 text-muted-foreground">Your own web address. Add your own app and mail if you need them.</p>
           <p className="mt-3 text-[15px] font-semibold tabular-nums">From {rupees(nativePackagePrice(list, []).monthly)} a month</p>
-          <Button asChild className="mt-4" size="sm">
-            <Link href="/native-branding">Build your package</Link>
-          </Button>
+          <div className="mt-4 flex flex-wrap items-start gap-2">
+            <Button asChild size="sm">
+              <Link href={builder}>Build your package</Link>
+            </Button>
+            <UploadHere builder={builder} />
+          </div>
         </div>
       </div>
     </Panel>
   );
 }
 
-function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: string; onChanged: () => void; price: NativePrice }) {
+function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; builder: string; hostel: string; onChanged: () => void; price: NativePrice }) {
   const settingUp = brand.state === "SETUP" || brand.state === "PREVIEW";
   const facts: [string, string][] = [
     ["Package", nativePackageNames(brand.parts).join(", ")],
@@ -112,14 +180,7 @@ function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: str
   return (
     <div className="grid gap-4">
       <Panel action={<SoftBadge tone={STATES[brand.state].tone}>{STATES[brand.state].label}</SoftBadge>} title={brand.look.name || hostel}>
-        <dl className="divide-y divide-border/60 text-[13.5px]">
-          {facts.map(([label, value]) => (
-            <div className="flex justify-between gap-4 py-2" key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Facts of={facts} />
         <div className="mt-3 flex flex-wrap gap-2">
           {brand.app.storeUrl ? (
             <Button asChild size="sm" variant="outline">
@@ -127,8 +188,7 @@ function Rented({ brand, hostel, onChanged, price }: { brand: Brand; hostel: str
             </Button>
           ) : null}
           <Button asChild size="sm" variant="outline">
-            {/* On their own address this page is not there. */}
-            <a href={`${PLATFORM_SITE_URL}/native-branding#build`} rel="noreferrer" target="_blank">See other packages</a>
+            <Link href={builder}>See other packages</Link>
           </Button>
         </div>
       </Panel>
@@ -303,8 +363,14 @@ function AddressCheck({ host, live }: { host: string; live: boolean }) {
   return (
     <Panel action={address ? <SoftBadge tone={address.ready ? "green" : "amber"}>{address.ready ? "Working" : "Not ready"}</SoftBadge> : null} title="Address">
       <div className="grid gap-4">
-        {live ? null : <p className="text-[13.5px] text-muted-foreground">Add this record where your domain is managed.</p>}
-        <DnsRecord record={address?.record ?? { name: host, type: "CNAME", value: `clients.${new URL(PLATFORM_SITE_URL).host}` }} />
+        {isOurNativeAddress(host) ? (
+          <p className="font-semibold break-words">{host}</p>
+        ) : (
+          <>
+            {live ? null : <p className="text-[13.5px] text-muted-foreground">Add this record where your domain is managed.</p>}
+            <DnsRecord record={address?.record ?? { name: host, type: "CNAME", value: `clients.${new URL(PLATFORM_SITE_URL).host}` }} />
+          </>
+        )}
         {address?.problem ? <p className="text-[13px] text-muted-foreground">{address.problem}</p> : null}
         <Message value={message} />
         <div>

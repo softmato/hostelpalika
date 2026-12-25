@@ -2,6 +2,7 @@
 
 import { PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { hostelTheme, readableBrandColor } from "@hostel/shared/brand/themes";
+import type { NativeAddress } from "@hostel/shared/plans/native-brand";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import list from "@/app/_components/native-shots.json";
@@ -12,8 +13,6 @@ type Logo = { h: number; kind: "logo"; radius: string; w: number; x: number; y: 
 const SHOTS = list as unknown as Record<ScreenId, { h: number; spots: (Logo | Name)[]; w: number; widths: number[] }>;
 
 export type ScreenId = keyof typeof list;
-/** Where the portal opens: at the hostel's own domain, or at a name under ours. */
-export type NativeAddress = "ours" | "own";
 /** What the visitor typed and chose: it stays in the browser. With no address said, it is their own. */
 export type NativeLook = { address?: NativeAddress; color: string; logo: string | null; name: string };
 
