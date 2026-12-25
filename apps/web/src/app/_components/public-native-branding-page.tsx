@@ -89,8 +89,10 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
     <PublicShell active="native-branding">
       <NativeBrandingBody
         action={
-          <Button className="h-9 rounded-full px-4" onClick={save} type="button">
-            <Download className="size-4" /> Download
+          <Button asChild className="h-9 rounded-full px-4">
+            <a href="#package">
+              <Download className="size-4" /> Download
+            </a>
           </Button>
         }
         built={built}
@@ -106,11 +108,10 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
                 <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/register-hostel">
                   Register your hostel
                 </Link>
-                , or{" "}
-                <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/login">
-                  sign in
-                </Link>{" "}
-                if it is already here
+                . Already here?{" "}
+                <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/hostel-admin/native-branding">
+                  Open it in your portal
+                </Link>
               </>,
               "In your portal, open Settings, then Native Branding",
               "Upload this file and send it to us. We call you and guide you",
