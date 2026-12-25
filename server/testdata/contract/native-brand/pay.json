@@ -523,7 +523,8 @@
       }
     },
     "masks": [
-      "**dates"
+      "**dates",
+      "data.history.plan.daysRemaining"
     ],
     "response": {
       "status": 200,
@@ -652,7 +653,8 @@
       }
     },
     "masks": [
-      "**dates"
+      "**dates",
+      "data.history.plan.daysRemaining"
     ],
     "response": {
       "status": 200,

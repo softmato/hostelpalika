@@ -34,7 +34,8 @@ func init() {
 		return map[string][]any{
 			"residents": {
 				person(0xb0, "Card", bson.D{{Key: "roomType", Value: "Single"}, {Key: "phone", Value: "9800000200"}, {Key: "moveInDate", Value: start("2083-04")}}),
-				person(0xb1, "Own", bson.D{{Key: "roomType", Value: "Single"}, {Key: "monthlyFee", Value: 7000}, {Key: "billingCycle", Value: "SAME_DAY"}, {Key: "moveInDate", Value: start("2083-05").Add(9 * 24 * time.Hour)}, {Key: "roomNumber", Value: "101"}}),
+				// Billed on the 29th, their own day, so they are "not yet due" on nearly every day this runs.
+				person(0xb1, "Own", bson.D{{Key: "roomType", Value: "Single"}, {Key: "monthlyFee", Value: 7000}, {Key: "billingCycle", Value: "SAME_DAY"}, {Key: "moveInDate", Value: start("2083-05").Add(28 * 24 * time.Hour)}, {Key: "roomNumber", Value: "101"}}),
 				person(0xb2, "Odd", bson.D{{Key: "roomType", Value: "Penthouse"}, {Key: "moveInDate", Value: start("2083-04")}}),
 				person(0xb3, "Early", bson.D{{Key: "roomType", Value: "Single"}, {Key: "paidTill", Value: "2083-06"}, {Key: "moveInDate", Value: start("2083-04")}}),
 			},

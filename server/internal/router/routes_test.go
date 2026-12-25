@@ -184,6 +184,7 @@ var goOnlyAllowed = map[string]bool{
 	// The owner's page: the standby shows where it stands (GET) and takes a payment. Setting it
 	// up needs Resend, R2's rule and the signed copy, which are Go's.
 	"PATCH /api/v1/hostel-admin/native-branding":              true,
+	"POST /api/v1/hostel-admin/native-branding/request":       true,
 	"POST /api/v1/hostel-admin/native-branding/address/check": true,
 	"POST /api/v1/hostel-admin/native-branding/mail/check":    true,
 	"GET /api/v1/hostel-admin/native-branding/agreement":      true,
