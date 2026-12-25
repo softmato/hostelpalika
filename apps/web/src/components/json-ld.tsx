@@ -1,4 +1,4 @@
-import { serializeJsonLd } from "@/lib/json-ld";
+import { breadcrumbJsonLd, serializeJsonLd } from "@/lib/json-ld";
 
 type JsonLdData = Record<string, unknown>;
 
@@ -24,4 +24,9 @@ export function JsonLd({ data }: { data: JsonLdData | Array<JsonLdData | null> |
       type="application/ld+json"
     />
   );
+}
+
+/** The trail of a page that sits one step below Home. */
+export function PageCrumbs({ name, path }: { name: string; path: string }) {
+  return <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name, path }])} />;
 }

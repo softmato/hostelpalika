@@ -6,7 +6,7 @@ import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { getPlan, getService, getServiceModule } from "@/app/_components/plans-catalog";
 import { PublicServiceDetailPage } from "@/app/_components/public-service-detail-page";
 import { JsonLd } from "@/components/json-ld";
-import { breadcrumbJsonLd, formatNpr } from "@/lib/json-ld";
+import { breadcrumbJsonLd } from "@/lib/json-ld";
 import { NOINDEX, pageMetadata, snippet } from "@/lib/seo";
 import { loadSeo } from "@/lib/seo-config";
 import { DEFAULT_PLANS } from "@/lib/platform-config/plans.defaults";
@@ -41,12 +41,11 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
   }
 
   const plan = getPlan(catalog, service.plan);
-  const priced = plan
-    ? ` Part of ${PLATFORM_NAME} ${plan.name}, from ${formatNpr(plan.monthly)} a month.`
-    : "";
+  // Never a price here: beside one feature it was read as that feature's price.
+  const included = plan ? ` Included in the ${PLATFORM_NAME} ${plan.name} plan for hostels in Nepal.` : "";
 
   return pageMetadata({
-    description: snippet(`${service.blurb}${priced}`, 180),
+    description: snippet(`${service.blurb}${included}`, 160),
     eyebrow: getServiceModule(catalog, service.module)?.name ?? "Feature",
     path: `/plans-pricing/${service.slug}`,
     title: /hostel/i.test(service.name) ? service.name : `${service.name} for Hostels`,

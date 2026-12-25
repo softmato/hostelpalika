@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PublicMapPage } from "@/app/_components/public-map-page";
+import { PageCrumbs } from "@/components/json-ld";
 import { staticPageMetadata } from "@/lib/seo-config";
 
 /**
@@ -18,8 +19,12 @@ export function generateMetadata(): Promise<Metadata> {
 
 export default function MapPage() {
   return (
-    <Suspense fallback={null}>
-      <PublicMapPage />
-    </Suspense>
+    <>
+      <PageCrumbs name="Hostel map" path="/map" />
+      <h1 className="sr-only">Hostel map of Nepal</h1>
+      <Suspense fallback={null}>
+        <PublicMapPage />
+      </Suspense>
+    </>
   );
 }

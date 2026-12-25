@@ -24,7 +24,6 @@ import type { ComponentType, ReactNode } from "react";
 
 import { ContentSectionIcon } from "@/components/content-sections";
 import { MoreToggle as More } from "@/components/smooth-collapse";
-import { formatNpr } from "@/lib/json-ld";
 import type { ResolvedModulePage } from "@/lib/seo-config";
 import { cn } from "@/lib/utils";
 
@@ -442,7 +441,7 @@ export function ModuleAtlas({ modules }: { modules: ResolvedModulePage[] }) {
                         </Link>
                         {service.plan ? (
                           <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
-                            {service.plan.name} · {formatNpr(service.plan.monthly)}/mo
+                            {service.plan.name} plan
                           </span>
                         ) : null}
                       </p>

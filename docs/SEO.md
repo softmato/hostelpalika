@@ -157,7 +157,7 @@ Rules every page follows:
        thin page. Distances in text, FAQ (which hostels, rent, types, how distance is measured),
        BreadcrumbList + ItemList + FAQPage, sitemap entries, links from city pages and the footer.
     f. ☑ City, type and area titles answer "best hostels in …": "Best Hostels in Kathmandu
-       (N Verified) — Boys, Girls & Co-living", "Best Boys Hostels in …", and "Best Hostels in
+       for Boys & Girls (N Verified)", "Best Boys Hostels in …", and "Best Hostels in
        Baneshwor & Nearby, Kathmandu" when hostels within 2 km of the area's own exist (rendered as a
        "Hostels near Baneshwor" section, so "& Nearby" is literally true). `page.intro` is rendered
        for the first time; so are the type and area links that were computed and never shown. Every
@@ -165,7 +165,7 @@ Rules every page follows:
        best hostel" (answered honestly: it depends; compare). Titles say "Best" only when the page
        has hostels.
     g. ☑ `/hostels` title: "Best Hostels in Nepal — Compare Verified Boys, Girls & Co-living
-       Hostels"; `/hostels/in`: "Hostels in Nepal by City — Kathmandu, … & More".
+       Hostels"; `/hostels/in`: "Hostels in Nepal by City: Kathmandu, …".
     h. ☑ Software page: title "Best Hostel Management Software in Nepal — Hostel Management
        System"; three sections (how owners, wardens, cooks, residents and parents work together; PIN
        and fingerprint lock; what the best software for Nepal has to do); four FAQs (best software in
@@ -279,3 +279,88 @@ Sequence matters; each step unlocks the next.
     price, its `sr-only` intro adds a city list and a Nepali paragraph (`lang="ne"`), keywords add
     Nepali and long-tail variants. No visible text changed. Until some of that exists, `hostelpalika` stays a
     spelling Google corrects rather than a brand it knows.
+
+## Search push, 2026-12-25
+
+### The site name in Google
+
+Google shows `hostelpalika.com` instead of `HostelPalika`. Cause in our code: the WebSite record's
+`alternateName` listed "hostelpalika" and "hostelpalika.com" first, which offers the domain as a
+name. Everything else was right (WebSite `name`, `og:site_name`, canonical, www redirect, favicon,
+Googlebot gets 200). `siteNameAlternates()` now drops the domain and any respelling by case only.
+After release only a recrawl is left: Search Console → URL Inspection → home → Request indexing.
+Google decides the name itself, so this cannot be promised.
+
+### Gap list
+
+Positions were read on 2026-12-25 and move daily.
+
+| Search | Who wins now | Our page | What was missing |
+|---|---|---|---|
+| hostel management system in nepal (Google) | sajilohostel, nepalihostels, HostelPro, yourpulse | `/hostel-management-software` | Not on page 1. Title and FAQ sharpened; needs outside links |
+| best hostel management software in nepal (Google) | Us, #1 | `/hostel-management-software` | Site name; AI answer read us as priced per feature |
+| hostel management software price nepal (Bing) | Us, #1 | `/plans-pricing` | Trial and Free plan now stated |
+| hostel billing software (Bing) | Two of our pages compete, #5 to #6 | `/features/fee-collection-billing` | FAQ added; service pages say "included in the plan" |
+| hostel rent reminder / SMS (Bing) | SUQO, WebsNP; us #8 | `/features/automatic-rent-reminders`, `/blog/hostel-rent-reminder-messages` | No page. Added; SMS worded as coming |
+| hostel accounting software (Bing) | hostelghar | `/features/hostel-accounting-software` | No page. Added |
+| hostel inventory, admission form, multi branch (Bing) | hostelghar and others; us #4 to #7 | `/features/hostel-inventory-management`, `/features/hostel-admission-form`, `/features/multi-branch-hostel-management` | Only the pillar page answered. Added |
+| hostel registration rules kathmandu 2026 | News sites; we were absent | `/blog/hostel-records-and-rules-kathmandu` | No page. Added, with sources |
+| hostel rules and regulations nepal | Absent | `/blog/hostel-house-rules-template` | No page. Added |
+| how to start a hostel business in nepal | Absent | `/blog/start-a-hostel-business-in-nepal` | No page. Added |
+| होस्टल म्यानेजमेन्ट सफ्टवेयर | Absent | `/blog/hostel-management-software-nepali` | No page. Added; owner to read the Nepali once |
+| "7 options compared" lists that AI answers repeat | wilson.com.np, which leaves us out | none | Outreach, step 7 below |
+
+### When SMS goes live
+
+SMS is planned and there is no sender in the code, so pages target SMS searches but say "planned".
+In the same change that ships SMS, update these, then request indexing for the first two pages:
+
+1. `apps/web/src/lib/feature-topics.ts`, `automatic-rent-reminders`: the "Can I send rent reminders
+   by SMS?" answer, the "Email too, SMS coming" point, then the title and description.
+2. `apps/web/src/lib/articles.ts`: the rent reminder guide ("Reminders that send themselves" and its
+   last FAQ), the "Rent reminders" row in the buyer's guide, the SMS question in the Nepali guide.
+3. `apps/web/src/lib/llms-txt.ts` → `softwareFacts`, and its line in `llms-txt.test.ts`.
+4. `apps/web/src/lib/platform-config/seo.defaults.ts`: any FAQ that lists how reminders are sent;
+   then regenerate the Go copy (`HP_ONLY=config`, `server/testdata/vectors/generate.ts`).
+5. Find leftovers: `grep -rniE "\bsms\b" apps/web/src/lib`.
+
+### Live settings for the owner to change
+
+The live `seo` section equals the code defaults, so the new copy goes live with a release. Plans are
+stored live: in Platform → Website Config → Plans, change the page subtitle to "One price covers
+everything in the plan, set by how many residents you house. Open any feature to see what it does."
+The old one ("Open any service … before you pay for it") reads as a price per feature.
+
+### Outside the code, in order
+
+All need the owner's login. Claude can prepare text and check results.
+
+1. **Search Console**: Sitemaps → submit `https://hostelpalika.com/sitemap.xml`. URL Inspection →
+   Request indexing: home, `/hostel-management-software`, `/plans-pricing`, `/features`, the five new
+   feature pages, the five new guides. There is a daily limit, so continue the next day.
+2. **Bing Webmaster Tools**: Import from Google Search Console, then submit the same sitemap. Bing
+   feeds other assistants too.
+3. **Cloudflare**: Caching → Configuration → Crawler Hints → On. It tells Bing about changed pages.
+   Under Security → Bots, keep "Block AI bots" off; every AI crawler could read the site on 2026-12-25.
+4. **Google Business Profile**: name `HostelPalika`, category "Software company", website
+   `https://hostelpalika.com`, same phone as the footer. Description:
+   > HostelPalika is hostel management software for private hostels in Nepal. Owners run rooms,
+   > automatic Bikram Sambat rent bills, reminders, eSewa and Khalti checks, food, night attendance,
+   > staff and expenses from one web portal and Android app. Students and parents find verified hostels.
+5. **Google Play listing**: short description:
+   > Hostel management app for Nepal: rent bills, reminders, food, attendance.
+6. **Reviews**: ask each real hostel for an honest review on Google and Play. Never pay or write one.
+   > Namaste, thank you for using HostelPalika. Could you write a short, honest review of what works
+   > and what does not? It helps other hostel owners decide. [link]
+7. **Lists that leave us out**: write to wilson.com.np and similar pages:
+   > Namaste, your hostel software comparison is useful. HostelPalika is also made for hostels in Nepal,
+   > with open prices at https://hostelpalika.com/plans-pricing. You are welcome to try it free and judge
+   > it yourself. Would you consider adding it?
+8. **Directories**: Capterra, G2, SaaSworthy, SoftwareSuggest. Category "Hostel management", with the
+   text from step 4.
+9. **YouTube**: first line of every description: "HostelPalika, hostel management software for Nepal:
+   https://hostelpalika.com/hostel-management-software".
+10. **Backlinks**: ask live hostels to use Profile → Link to Us; offer the Kathmandu rules guide to
+    hostel associations and education news sites.
+
+Rankings depend on recrawling and on outside signals, so none of this is a promise of a position.

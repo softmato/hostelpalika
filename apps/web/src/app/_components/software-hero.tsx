@@ -38,11 +38,13 @@ export function SoftwareHero({
   crumbs,
   headline,
   subtitle,
+  trialDays,
 }: {
   actions: ReactNode;
   crumbs: ReactNode;
   headline: string;
   subtitle: string;
+  trialDays: number;
 }) {
   const words = headline.trim().split(/\s+/);
   const last = words.pop();
@@ -63,7 +65,7 @@ export function SoftwareHero({
           <div>
             <p className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-background/70 px-3 py-1 text-sm font-semibold text-primary backdrop-blur">
               <ShieldCheck className="size-4" />
-              For hostel owners
+              For private hostel owners
             </p>
             <h1 className="mt-5 font-heading text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem]">
               {words.join(" ")}{" "}
@@ -73,6 +75,9 @@ export function SoftwareHero({
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">{subtitle}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div>
+            <p className="mt-4 text-sm font-semibold text-primary">
+              Free for the first {trialDays} days, nothing to pay
+            </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-foreground">
               <span className="inline-flex items-center gap-2">
                 <span className="flex -space-x-1.5">

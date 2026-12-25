@@ -167,18 +167,18 @@ export const loadLocationPage = cache(
      * word is a promise to compare, not a ranking nobody made.
      */
     const verified = count ? ` (${count} Verified)` : "";
-    let title = count ? `Best ${heading}${verified} — Rent & Reviews` : `${heading}, Nepal`;
+    let title = count ? `Best ${heading}${verified}` : `${heading}, Nepal`;
     if (!type && !area && count) {
-      title = `Best Hostels in ${city.name}${verified} — Boys, Girls & Co-living`;
+      title = `Best Hostels in ${city.name} for Boys & Girls${verified}`;
     }
     if (area && count && nearby.length) {
-      title = `Best ${titleCase(kind)} in ${area.name} & Nearby, ${city.name} — Rent & Reviews`;
+      title = `Best ${titleCase(kind)} in ${area.name} & Nearby, ${city.name}`;
     }
 
     const rentFrom = min ? ` rent from ${formatNpr(min)} a month,` : "";
     const alsoNearby = nearby.length ? ` plus ${nearby.length} nearby` : "";
     const description = count
-      ? `${counted(count, `verified ${singular}`)} in ${placeName}${alsoNearby}, Nepal with photos,${rentFrom} facilities and reviews. Compare and contact hostels on ${PLATFORM_NAME}.`
+      ? `${counted(count, `verified ${singular}`)} in ${placeName}${alsoNearby}, Nepal with photos,${rentFrom} facilities and reviews. Compare on ${PLATFORM_NAME}.`
       : `Verified ${kind} in ${placeName}, Nepal, on ${PLATFORM_NAME} — photos, rent, facilities and reviews from residents.`;
 
     let rentPhrase = "";

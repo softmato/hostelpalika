@@ -24,7 +24,7 @@ export function PublicRolePage({
 
   return (
     <PublicShell>
-      <div className="mx-auto w-full max-w-[1100px] px-4 pb-20 pt-8 sm:px-6">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6">
         <SeoCrumbs
           items={[
             { name: "Home", path: "/" },

@@ -4,6 +4,7 @@ import { guideAsMarkdown, type GuideContent } from "@hostel/shared/guide/guide";
 import { formatNpr } from "@/lib/json-ld";
 import { ROLE_LINKS } from "@/lib/role-links";
 import { ARTICLES } from "@/lib/articles";
+import { FEATURE_TOPICS } from "@/lib/feature-topics";
 import { SOFTWARE_FEATURES } from "@/lib/software-features";
 
 /**
@@ -58,6 +59,8 @@ export type LlmsData = {
   modules: Array<{ description: string; name: string }>;
   near: Array<{ city: string; count: number; name: string; slug: string }>;
   plans: Array<{ badge: string | null; monthly: number; name: string }>;
+  /** How a new hostel starts, and what a very small one can stay on. */
+  start: { freeResidents: number | null; trialDays: number };
   software: {
     faq: Array<{ answer: string; question: string }>;
     sections: Array<{ body: string[]; title: string }>;
@@ -99,6 +102,27 @@ function badgeLine(plans: LlmsData["plans"]) {
   return `${badged.map((plan) => `${plan.badge} (${plan.name} plan)`).join(" and ")} are directory badges a hostel gets with a paid plan. They place the hostel first in the default listing and on location pages; they are a paid placement, not a rating or a quality award.`;
 }
 
+/**
+ * The facts assistants most often get wrong about us: what kind of product this
+ * is, how it is priced, and what it does not do. Keep every line true today.
+ * SMS: docs/SEO.md → "When SMS goes live".
+ */
+function softwareFacts({ plans, start }: LlmsData) {
+  const from = plans.length ? Math.min(...plans.map((plan) => plan.monthly)) : 0;
+
+  return [
+    `- Category: hostel management software (hostel management system) for private hostels in Nepal, where residents stay by the month. It is not hotel software.`,
+    `- Price: one monthly price per hostel, set by how many residents it houses${from ? `, from ${formatNpr(from)} a month` : ""}. The price covers everything in the plan; features are not priced one by one.`,
+    ...(start.trialDays ? [`- Free trial: ${start.trialDays} days from sign-up, with nothing to pay.`] : []),
+    ...(start.freeResidents ? [`- Free plan: for hostels with up to ${start.freeResidents} residents.`] : []),
+    "- Billing: automatic monthly rent bills by Bikram Sambat month, or from each resident's joining day, with part payments, late fines and khata items.",
+    "- Reminders: automatic, by app and browser notification and by email. SMS reminders are planned, not live yet.",
+    "- Payments: eSewa and Khalti payment screenshots are read and checked against the bill; Fonepay QR inside the app once the hostel's bank has set it up; cash and bank are recorded with a receipt.",
+    "- Runs on: any web browser and an Android app on Google Play; iPhone through the browser.",
+    "- Not included today: RFID or biometric gate machines, payroll, and tax filing with the Inland Revenue Department.",
+  ];
+}
+
 export function buildLlmsTxt(data: LlmsData) {
   const { base } = data;
   const listed = data.cities.filter((city) => city.count > 0);
@@ -130,13 +154,16 @@ export function buildLlmsTxt(data: LlmsData) {
     "",
     link(base, "/hostel-management-software", "Hostel management software for Nepal", "what it does, how each role uses it, FAQ"),
     link(base, "/features", "Features"),
-    link(base, "/plans-pricing", "Plans and pricing"),
+    link(base, "/plans-pricing", "Plans and pricing", "one price per hostel, a free trial and a Free plan"),
+    ...FEATURE_TOPICS.map((topic) => link(base, `/features/${topic.slug}`, topic.label, topic.description)),
     link(base, "/register-hostel", "List your hostel"),
     ...data.comparisons.map((comparison) => link(base, `/vs/${comparison.slug}`, comparison.title)),
     "",
     "## What the hostel management software does",
     "",
     `Built for one small hostel up to a group of branches, run from a web portal and an Android app on the same account.`,
+    "",
+    ...softwareFacts(data),
     "",
     ...SOFTWARE_FEATURES.map((feature) => `- ${feature.label}: ${feature.body}`),
     "",

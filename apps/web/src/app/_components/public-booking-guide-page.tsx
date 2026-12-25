@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { PublicShell } from "@/app/_components/shared";
-import { ContentHeader, ContentIntro, ContentNote, ContentSections } from "@/components/content-sections";
+import { ContentHeader, ContentIntro, ContentNote, ContentSections, ReadingPage } from "@/components/content-sections";
 import type { BookingGuide } from "@/lib/bookings/booking.types";
 
 /**
@@ -17,13 +17,16 @@ import type { BookingGuide } from "@/lib/bookings/booking.types";
 export function PublicBookingGuidePage({ guide }: { guide: BookingGuide }) {
   return (
     <PublicShell active="how-booking-works">
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <ContentHeader
-          icon="bed"
-          subtitle="Booking a bed, from the fee to the day you check in"
-          title="How Booking Works"
-        />
-
+      <ReadingPage
+        header={
+          <ContentHeader
+            icon="bed"
+            subtitle="Booking a bed, from the fee to the day you check in"
+            title="How Booking Works"
+          />
+        }
+        titles={guide.sections.map((section) => section.title)}
+      >
         <ContentIntro paragraphs={guide.intro} />
 
         {guide.enabled ? null : (
@@ -43,7 +46,7 @@ export function PublicBookingGuidePage({ guide }: { guide: BookingGuide }) {
             .
           </p>
         </ContentNote>
-      </div>
+      </ReadingPage>
     </PublicShell>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PublicAboutPage } from "@/app/_components/public-about-page";
+import { PageCrumbs } from "@/components/json-ld";
 import { staticPageMetadata } from "@/lib/seo-config";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -8,5 +9,10 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AboutPage() {
-  return <PublicAboutPage />;
+  return (
+    <>
+      <PageCrumbs name="About" path="/about" />
+      <PublicAboutPage />
+    </>
+  );
 }

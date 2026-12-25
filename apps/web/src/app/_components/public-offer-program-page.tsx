@@ -9,6 +9,7 @@ import {
   ContentIntro,
   ContentNote,
   ContentSections,
+  ReadingPage,
 } from "@/components/content-sections";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
@@ -144,13 +145,16 @@ export function PublicOfferProgramPage() {
 
   return (
     <PublicShell active="offer-program">
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <ContentHeader
-          icon="sparkles"
-          subtitle={page.subtitle}
-          title="Resident Offer Program"
-        />
-
+      <ReadingPage
+        header={
+          <ContentHeader
+            icon="sparkles"
+            subtitle={page.subtitle}
+            title="Resident Offer Program"
+          />
+        }
+        titles={page.sections.map((section) => section.title)}
+      >
         <ContentIntro paragraphs={page.intro} />
 
         <ContentSections sections={page.sections} />
@@ -159,7 +163,7 @@ export function PublicOfferProgramPage() {
         <ApplyBlock />
 
         <ContentNote body={page.noteBody} className="mt-8" title={page.noteTitle} />
-      </div>
+      </ReadingPage>
     </PublicShell>
   );
 }

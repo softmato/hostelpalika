@@ -65,7 +65,7 @@ const FAQS: FaqEntry[] = [
   },
   {
     answer:
-      "One price for the whole hostel, set by how many residents you have. The three plans are above. Pay every month, or once for the year and pay less.",
+      "One price for everything in the plan, set by how many residents you have. A new hostel starts with a free trial, and a very small one can stay on the Free plan. Pay every month, or once for the year and pay less.",
     id: "hostel-cost",
     question: "How much does it cost?",
     role: "hostel",

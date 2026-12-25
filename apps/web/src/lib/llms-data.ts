@@ -75,5 +75,6 @@ export async function loadLlmsData(): Promise<LlmsData> {
       name: plan.name,
     })),
     software: { faq: software.faq, sections: software.sections },
+    start: { freeResidents: config.plans.free.maxResidents, trialDays: config.trialDays },
   };
 }

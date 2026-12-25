@@ -116,6 +116,47 @@ export function SeoFaq({
   );
 }
 
+/** A plain table of facts. Scrolls inside itself on a phone; the first column names the row. */
+export function FactTable({
+  className,
+  head,
+  rows,
+}: {
+  className?: string;
+  head: string[];
+  rows: string[][];
+}) {
+  return (
+    <div className={cn("overflow-x-auto rounded-2xl border border-border bg-surface", className)}>
+      <table className="w-full text-left text-sm">
+        <thead className="bg-primary/5 text-foreground">
+          <tr>
+            {head.map((cell) => (
+              <th className="px-4 py-3 font-heading font-bold" key={cell} scope="col">
+                {cell}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map(([first, ...rest]) => (
+            <tr key={first}>
+              <th className="px-4 py-3 align-top font-semibold text-foreground" scope="row">
+                {first}
+              </th>
+              {rest.map((cell, index) => (
+                <td className="px-4 py-3 align-top leading-relaxed text-muted-foreground" key={head[index + 1]}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function OwnerCallout({ body, title }: { body: string; title: string }) {
   return (
     <StarsCtaCard contentClassName="p-6 text-white sm:p-8">
@@ -156,9 +197,9 @@ export function SoftmatoCredit({ className }: { className?: string }) {
       <Image
         alt={PLATFORM_VENDOR}
         className="h-10 w-auto"
-        height={776}
+        height={72}
         src="/brand/softmato.png"
-        width={1032}
+        width={96}
       />
     </a>
   );

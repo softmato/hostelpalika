@@ -1,11 +1,12 @@
 "use client";
 
 import { apiUrl } from "@/lib/api-url";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, PlayCircle } from "@/components/icons";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from "@/components/icons";
 import Link from "next/link";
 
 import { ContentIcon } from "@/components/content-icon";
 import { cn } from "@/lib/utils";
+import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 
 import {
   getPlan,
@@ -26,9 +27,10 @@ import { NativeBrandingLink } from "./native-branding-link";
  * are what it is, how it works, and why it is built that way — so the page is
  * those three, in that order, under a demo. The writing lives on the service
  * itself in the `plans` config section, authored in Platform → Website Config →
- * Plans & Pricing; a service with nothing written for it still renders, with
- * each section saying so rather than showing invented copy. A section that says
- * nothing is honest, one that says something we made up is not.
+ * Plans & Pricing; a part nobody has written yet is left out.
+ *
+ * The page always says the feature comes with a plan and is not sold alone:
+ * Google's AI answer read these pages as a price per feature (2026-12-25).
  */
 export function PublicServiceDetailPage({
   catalog,
@@ -39,13 +41,14 @@ export function PublicServiceDetailPage({
 }) {
   const serviceModule = getServiceModule(catalog, service.module);
   const plan = getPlan(catalog, service.plan);
+  const planName = plan?.name ?? catalog.plans[0]?.name ?? "entry";
   const siblings = catalog.services.filter(
     (other) => other.module === service.module && other.slug !== service.slug,
   );
 
   return (
     <PublicShell active="plans-pricing">
-      <div className="mx-auto max-w-[980px] px-5 pb-24 pt-10 md:px-8">
+      <div className="mx-auto max-w-[1200px] px-5 pb-24 pt-10 md:px-8">
         <Link
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-brand-teal"
           href="/plans-pricing"
@@ -65,8 +68,13 @@ export function PublicServiceDetailPage({
           <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-foreground md:text-4xl">
             {service.name}
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+          <p className="mt-3 max-w-3xl text-lg leading-relaxed text-muted-foreground">
             {service.blurb}
+          </p>
+          <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
+            Part of {PLATFORM_NAME}, hostel management software for private hostels in Nepal. It comes
+            with the {planName} plan and is not sold separately
+            {service.addonYearly ? ", except as a yearly add-on on the smaller plans" : ""}.
           </p>
 
           <dl className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-border py-4 text-sm">
@@ -79,17 +87,15 @@ export function PublicServiceDetailPage({
               </div>
             ) : null}
             <div className="flex items-center gap-2">
-              <dt className="text-muted-foreground">From</dt>
-              <dd className="font-semibold text-foreground">
-                {plan?.name ?? catalog.plans[0]?.name ?? "—"}
-              </dd>
+              <dt className="text-muted-foreground">Included from</dt>
+              <dd className="font-semibold text-foreground">{planName} plan</dd>
             </div>
           </dl>
         </header>
 
-        <DemoSlot assetId={service.demo.webAssetId} serviceName={service.name} />
+        <DemoSlot assetId={service.demo.webAssetId} />
 
-        <div className="mt-12 space-y-8">
+        <div className="mt-12 grid gap-8 lg:grid-cols-3">
           <Explainer
             body={service.what}
             heading={`What ${service.name.toLowerCase()} is`}
@@ -108,7 +114,7 @@ export function PublicServiceDetailPage({
             <h2 className="font-heading text-lg font-bold text-foreground">
               Rest of {serviceModule.name}
             </h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {siblings.map((sibling) => (
                 <li key={sibling.slug}>
                   <Link
@@ -137,8 +143,7 @@ export function PublicServiceDetailPage({
         >
           <p className="text-sm text-emerald-50/85">
             <span className="font-semibold text-white">{service.name}</span> comes with
-            the {plan?.name ?? catalog.plans[0]?.name ?? "entry"} plan and every plan
-            above it.
+            the {planName} plan and every plan above it.
           </p>
           <Link
             className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-brand-teal shadow-sm transition hover:bg-emerald-50"
@@ -158,36 +163,23 @@ export function PublicServiceDetailPage({
  *
  * The asset is uploaded PUBLIC, so `files/{id}/url` resolves it for a signed-out
  * visitor and redirects to the object — no token on the request, and nothing on
- * this page knows the bucket. Until a clip exists the frame stays as it was: a
- * labelled, non-interactive placeholder rather than a play button that does
- * nothing, so nobody clicks it expecting a video.
+ * this page knows the bucket. No clip, no frame.
  */
-function DemoSlot({ assetId, serviceName }: { assetId: string; serviceName: string }) {
-  if (assetId) {
-    return (
-      <figure className="mt-10 overflow-hidden rounded-2xl border border-border bg-black">
-        {/* eslint-disable-next-line jsx-a11y/media-has-caption -- a product
-            walkthrough with no dialogue; the three sections below are the text
-            alternative. */}
-        <video
-          className="aspect-video w-full"
-          controls
-          playsInline
-          preload="metadata"
-          src={apiUrl(`/api/v1/files/${assetId}/url`)}
-        />
-      </figure>
-    );
-  }
+function DemoSlot({ assetId }: { assetId: string }) {
+  if (!assetId) return null;
 
   return (
-    <figure className="mt-10 overflow-hidden rounded-2xl border border-border bg-surface">
-      <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-muted/50 text-center">
-        <PlayCircle className="size-10 text-muted-foreground" aria-hidden />
-        <figcaption className="px-6 text-sm text-muted-foreground">
-          A walkthrough of {serviceName} goes here.
-        </figcaption>
-      </div>
+    <figure className="mx-auto mt-10 max-w-[980px] overflow-hidden rounded-2xl border border-border bg-black">
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- a product
+          walkthrough with no dialogue; the three sections below are the text
+          alternative. */}
+      <video
+        className="aspect-video w-full"
+        controls
+        playsInline
+        preload="metadata"
+        src={apiUrl(`/api/v1/files/${assetId}/url`)}
+      />
     </figure>
   );
 }
@@ -201,21 +193,19 @@ function Explainer({
   heading: string;
   label: string;
 }) {
+  if (body.length === 0) return null;
+
   return (
     <section className="border-l-2 border-brand-teal/30 pl-5">
       <p className="text-xs font-bold uppercase tracking-wider text-brand-teal">
         {label}
       </p>
       <h2 className="mt-1 font-heading text-xl font-bold text-foreground">{heading}</h2>
-      {body.length > 0 ? (
-        <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-          {body.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground/70">Not written yet.</p>
-      )}
+      <div className="mt-3 space-y-3 leading-relaxed text-muted-foreground">
+        {body.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
     </section>
   );
 }

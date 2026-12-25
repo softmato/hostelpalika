@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 /** The owner guides: the supporting articles of the hostel-management-software cluster. */
 export const metadata: Metadata = pageMetadata({
   description:
-    "Guides for hostel owners in Nepal: choosing hostel management software, collecting rent with eSewa and Khalti, Bikram Sambat billing, branches and the monthly routine.",
+    "Free guides for hostel owners in Nepal: starting a hostel, Kathmandu rules, house rules, rent reminder messages, billing and choosing software.",
   path: "/blog",
   title: "Hostel Management Guides for Owners in Nepal",
 });

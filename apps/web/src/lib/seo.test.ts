@@ -5,6 +5,7 @@ import {
   hostelJsonLd,
   serializeJsonLd,
   softwareApplicationJsonLd,
+  websiteJsonLd,
 } from "@/lib/json-ld";
 import { NOINDEX, ogImagePath, pageMetadata, snippet, verifiedOgText } from "@/lib/seo";
 import { resolveSeoPage, seoFiller } from "@/lib/seo-config";
@@ -93,9 +94,13 @@ describe("shipped SEO copy", () => {
   });
 
   it("fills the brand and the cheapest plan price", () => {
-    const fill = seoFiller(DEFAULT_PLANS);
+    const fill = seoFiller(DEFAULT_PLANS, 12);
 
-    expect(fill("{siteName} from {fromPrice}")).toBe("HostelPalika from NPR 999");
+    expect(fill("{siteName} from {fromPrice}, {trialDays} days free, {unknown}")).toBe(
+      "HostelPalika from NPR 999, 12 days free, {unknown}",
+    );
+    // No page may ship a placeholder nobody fills.
+    expect(fill(JSON.stringify(DEFAULT_SEO))).not.toMatch(/\{[a-zA-Z]+\}/);
     const cleared = {
       ...DEFAULT_SEO,
       pages: { ...DEFAULT_SEO.pages, map: { description: "", title: "" } },
@@ -140,9 +145,18 @@ describe("structured data", () => {
     const app = softwareApplicationJsonLd({
       description: "d",
       features: [],
-      monthlyPrices: [3000, 8000, 5000, 0],
+      plans: [3000, 8000, 5000, 0].map((monthly) => ({ maxResidents: null, monthly, name: "Plan" })),
     });
     expect(app.offers).toMatchObject({ highPrice: 8000, lowPrice: 3000, offerCount: 3 });
+  });
+
+  it("never asks Google to print the domain as the site name", () => {
+    const site = websiteJsonLd(["hostelpalika", "hostelpalika.com", "www.hostelpalika.com/", "Hostel Palika"]);
+
+    expect(site.name).toBe("HostelPalika");
+    expect(site.alternateName).toEqual(["Hostel Palika"]);
+    expect(site.url).toBe("https://hostelpalika.com/");
+    expect(websiteJsonLd(DEFAULT_SEO.alternateNames).alternateName).toEqual(DEFAULT_SEO.alternateNames);
   });
 
   it("cuts descriptions at a word", () => {

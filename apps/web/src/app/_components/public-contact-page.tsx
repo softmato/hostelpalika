@@ -46,7 +46,7 @@ export function PublicContactPage() {
 
   return (
     <PublicShell active="contact">
-      <div className="mx-auto max-w-3xl px-6 py-20">
+      <div className="mx-auto max-w-[1120px] px-6 py-16">
         {/* Header */}
         <div className="mb-16 text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10">
@@ -62,7 +62,7 @@ export function PublicContactPage() {
         </div>
 
         {/* Contact Methods */}
-        <div className="mb-16 grid gap-6 sm:grid-cols-2">
+        <div className="mb-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {contactMethods.map(({ icon: Icon, title, details, description }) => (
             <div
               key={title}
@@ -88,7 +88,7 @@ export function PublicContactPage() {
         <h2 className="mb-6 font-heading text-2xl font-bold text-foreground">
           Frequently Asked Questions
         </h2>
-        <div className="space-y-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           {faqs.map(({ question, answer }) => (
             <details
               key={question}

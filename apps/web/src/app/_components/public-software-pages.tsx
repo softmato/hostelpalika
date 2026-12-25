@@ -1,4 +1,5 @@
 import { ArrowRight, BadgeCheck, Users } from "@/components/icons";
+import Image from "next/image";
 import Link from "next/link";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
@@ -6,6 +7,7 @@ import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { ContentSectionIcon } from "@/components/content-sections";
 import { GooglePlayBadge } from "@/components/google-play-badge";
 import { AreaAccordion, MoreToggle, ToggleCard } from "@/components/smooth-collapse";
+import { FEATURE_TOPICS, type FeatureTopic } from "@/lib/feature-topics";
 import { formatNpr } from "@/lib/json-ld";
 import { ROLE_LINKS } from "@/lib/role-links";
 import type {
@@ -14,7 +16,7 @@ import type {
   resolveSoftwarePage,
 } from "@/lib/seo-config";
 import { cn } from "@/lib/utils";
-import type { PlanTier } from "@/lib/platform-config/site-config.validation";
+import type { PlansConfig, PlanTier } from "@/lib/platform-config/site-config.validation";
 
 import { OwnerCallout, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
 import { PublicShell } from "./shared";
@@ -48,12 +50,13 @@ function ModuleIcon({ slug }: { slug: string }) {
   );
 }
 
+/** Which plan a feature comes with. No price here: beside one feature it reads as that feature's price. */
 function PlanBadge({ plan }: { plan: PlanTier | null }) {
   if (!plan) return null;
 
   return (
     <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-      From {plan.name} · {formatNpr(plan.monthly)}/month
+      In the {plan.name} plan
     </span>
   );
 }
@@ -80,14 +83,18 @@ function ClosingBlock({ title }: { title: string }) {
 
 export function SoftwarePage({
   comparisons,
+  free,
   modules,
   page,
   plans,
+  trialDays,
 }: {
   comparisons: Array<{ href: string; name: string }>;
+  free: PlansConfig["free"];
   modules: ResolvedModulePage[];
   page: ReturnType<typeof resolveSoftwarePage>;
   plans: PlanTier[];
+  trialDays: number;
 }) {
   const [lead, ...moreIntro] = page.intro;
 
@@ -116,6 +123,7 @@ export function SoftwarePage({
         }
         headline={page.headline}
         subtitle={page.subtitle}
+        trialDays={trialDays}
       />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
@@ -200,8 +208,12 @@ export function SoftwarePage({
         {plans.length ? (
           <section className="mt-20">
             <SectionTitle>Plans for every size of hostel</SectionTitle>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {plans.map((plan) => (
+            <p className="mt-3 text-muted-foreground">
+              One price covers everything in the plan. Every hostel starts with a {trialDays}-day free
+              trial.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[{ ...free, featured: false, id: "free", monthly: 0 }, ...plans].map((plan) => (
                 <div
                   className={cn(
                     "hp-card rounded-2xl border bg-surface p-6",
@@ -244,6 +256,13 @@ export function SoftwarePage({
         </section>
 
         <WorkflowSection />
+
+        <section className="mt-20">
+          <SectionTitle>Look closer</SectionTitle>
+          <div className="mt-8">
+            <TopicCards topics={FEATURE_TOPICS} />
+          </div>
+        </section>
 
         <SeoFaq entries={page.faq} title="Questions hostel owners ask" />
 
@@ -341,18 +360,58 @@ export function FeaturesHubPage({
           ))}
         </div>
 
+        <section className="mt-16">
+          <h2 className="mb-6 font-heading text-2xl font-bold text-foreground">Look closer</h2>
+          <TopicCards topics={FEATURE_TOPICS} />
+        </section>
+
         <ClosingBlock title={`Every feature, one ${PLATFORM_NAME} account`} />
       </div>
     </PublicShell>
   );
 }
 
+/** The one-job pages under a module, as cards with their real screen. */
+function TopicCards({ topics }: { topics: FeatureTopic[] }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {topics.map((topic) => (
+        <li key={topic.slug}>
+          <Link
+            className="hp-card group flex h-full flex-col rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/50"
+            href={`/features/${topic.slug}`}
+          >
+            <Image
+              alt=""
+              className="h-auto w-full"
+              height={1024}
+              sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+              src={topic.image}
+              width={1536}
+            />
+            <span className="mt-4 font-heading text-base font-bold text-foreground group-hover:text-primary">
+              {topic.headline}
+            </span>
+            <span className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {topic.description}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function FeatureModulePage({
   entry,
+  faq,
   others,
+  topics,
 }: {
   entry: ResolvedModulePage;
+  faq: Array<{ answer: string; question: string }>;
   others: ResolvedModulePage[];
+  topics: FeatureTopic[];
 }) {
   return (
     <PublicShell>
@@ -414,6 +473,15 @@ export function FeatureModulePage({
           </div>
         </section>
 
+        {topics.length ? (
+          <section className="mt-16">
+            <h2 className="mb-6 font-heading text-2xl font-bold text-foreground">Look closer</h2>
+            <TopicCards topics={topics} />
+          </section>
+        ) : null}
+
+        <SeoFaq entries={faq} title="Questions hostel owners ask" />
+
         {others.length ? (
           <section className="mt-16">
             <h2 className="font-heading text-xl font-bold text-foreground">
@@ -442,7 +510,7 @@ export function ComparisonPage({
 }) {
   return (
     <PublicShell>
-      <div className="mx-auto w-full max-w-[1100px] px-4 pb-20 pt-8 sm:px-6">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6">
         <SeoCrumbs
           items={[
             { name: "Home", path: "/" },

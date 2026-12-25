@@ -35,7 +35,7 @@ export default async function HostelManagementSoftwarePage() {
               ...modules.map((entry) => entry.headline),
               ...SOFTWARE_FEATURES.map((feature) => `${feature.label}: ${feature.title}`),
             ],
-            monthlyPrices: config.plans.plans.map((plan) => plan.monthly),
+            plans: [{ ...config.plans.free, monthly: 0 }, ...config.plans.plans],
           }),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
@@ -49,9 +49,11 @@ export default async function HostelManagementSoftwarePage() {
           href: `/vs/${comparison.slug}`,
           name: comparison.name,
         }))}
+        free={config.plans.free}
         modules={modules}
         page={page}
         plans={config.plans.plans}
+        trialDays={config.trialDays}
       />
     </>
   );

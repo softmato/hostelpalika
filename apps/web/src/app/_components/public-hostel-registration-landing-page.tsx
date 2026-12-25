@@ -355,7 +355,7 @@ export function PublicHostelRegistrationLandingPage({
 }: {
   platformStats: PublicSiteConfig["platformStats"];
 }) {
-  const { apps, content, identity } = useSiteConfig();
+  const { apps, content, identity, trialDays } = useSiteConfig();
   const siteName = identity.siteName;
   const page = resolveContentPage(content.registerHostel, identity);
   const stats = page.highlights;
@@ -471,16 +471,16 @@ export function PublicHostelRegistrationLandingPage({
               custom={0}
             >
               <span className="size-1.5 rounded-full bg-brand-teal" />
-              Smart Hostel Management
+              For private hostels in Nepal
             </motion.div>
             <motion.h1
               className="max-w-[620px] text-[2.35rem] font-bold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[3.4rem] md:text-[3.8rem] lg:text-[4rem]"
               variants={fadeUp}
               custom={1}
             >
-              <span className="block">Become a Partner</span>{" "}
+              <span className="block">List your hostel</span>{" "}
               <span className="mt-1 block bg-gradient-to-r from-brand-teal to-emerald-400 bg-clip-text text-transparent sm:mt-2">
-                with {siteName}
+                on {siteName}
               </span>
             </motion.h1>
             <motion.p
@@ -488,8 +488,8 @@ export function PublicHostelRegistrationLandingPage({
               variants={fadeUp}
               custom={2}
             >
-              The all-in-one hostel management app designed to make your daily operations
-              simpler, smarter and more efficient.
+              Hostel management software and a public page where students search. Sign up with
+              your name, phone and hostel name, and use everything free for {trialDays} days.
             </motion.p>
 
             {/* The calls to action copy the compact reference treatment. */}

@@ -6,6 +6,7 @@ import {
   ContentIntro,
   ContentNote,
   ContentSections,
+  ReadingPage,
 } from "@/components/content-sections";
 import { LegalBody } from "@/components/legal-body";
 import { useSiteConfig } from "@/components/site-config-provider";
@@ -24,13 +25,16 @@ export function PublicTermsPage() {
 
   return (
     <PublicShell active="terms">
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <ContentHeader
-          icon="scale"
-          subtitle={`Last updated: ${legal.terms.updatedAt || "July 11, 2026"}`}
-          title="Terms & Regulations"
-        />
-
+      <ReadingPage
+        header={
+          <ContentHeader
+            icon="scale"
+            subtitle={`Last updated: ${legal.terms.updatedAt || "July 11, 2026"}`}
+            title="Terms & Regulations"
+          />
+        }
+        titles={customBody ? [] : page.sections.map((section) => section.title)}
+      >
         <ContentIntro paragraphs={page.intro} />
 
         {customBody ? (
@@ -40,7 +44,7 @@ export function PublicTermsPage() {
         )}
 
         <ContentNote body={page.noteBody} title={page.noteTitle} />
-      </div>
+      </ReadingPage>
     </PublicShell>
   );
 }

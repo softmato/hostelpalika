@@ -4,6 +4,7 @@ import { guidePages } from "@hostel/shared/guide/guide";
 
 import { listingTiers } from "@/app/_components/plans-catalog";
 import { ARTICLES } from "@/lib/articles";
+import { FEATURE_TOPICS } from "@/lib/feature-topics";
 import { loadPublicGuide } from "@/lib/guide-access";
 import { HOSTEL_TYPE_PAGES } from "@/lib/hostel-locations";
 import { loadCityIndex } from "@/lib/location-pages";
@@ -155,6 +156,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.7,
       url: `${base}/features/${page.slug}`,
+    })),
+    ...FEATURE_TOPICS.map((topic) => ({
+      changeFrequency: "monthly" as const,
+      images: [`${base}${topic.image}`],
+      priority: 0.7,
+      url: `${base}/features/${topic.slug}`,
     })),
     ...ROLE_PAGES.map((page) => ({
       changeFrequency: "monthly" as const,
