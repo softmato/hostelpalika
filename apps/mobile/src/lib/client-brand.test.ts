@@ -40,7 +40,7 @@ it("a client's app is its five portals and a sign-in, in its name", async () => 
   const { CLIENT_LOGO, isHere, resolveHome } = await app(WOW);
 
   expect(CLIENT_LOGO).toEqual({ uri: WOW.logoUrl });
-  for (const ours of ["/hostels", "/hostel/wow", "/map?route=1&slug=x", "/community", "/community/p1", "/(store)", "/store/order/1", "/referrals", "/ref/HP1", "/manage/referrals", "/manage/platform/users", "/register", "/register-hostel", "/guide", "/(browse)", "/(platform)", "/(provider)", "/hostel/[slug]/index", "/store"]) {
+  for (const ours of ["/hostels", "/hostel/wow", "/map?route=1&slug=x", "/community", "/community/p1", "/(store)", "/store/order/1", "/referrals", "/ref/HP1", "/manage/referrals", "/manage/platform/users", "/register", "/register-hostel", "/native-branding", "/guide", "/(browse)", "/(platform)", "/(provider)", "/hostel/[slug]/index", "/store"]) {
     expect(isHere(ours), ours).toBe(false);
   }
   for (const theirs of ["/", "/login", "/(resident)/payments", "/invoice/i1/pay", "/manage/bookings", "/manage/settings", "/profile", "/stock", "/review", "/resident", "/legal/privacy"]) {

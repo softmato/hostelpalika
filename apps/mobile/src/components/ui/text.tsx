@@ -1,16 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
-const VARIANTS = {
-  body: "text-base text-foreground",
-  caption: "text-xs text-muted-foreground",
-  label: "text-sm font-medium text-foreground",
-  muted: "text-sm text-muted-foreground",
-  subtitle: "text-base font-medium text-foreground",
-  title: "text-2xl font-semibold tracking-tight text-foreground",
-  display: "text-3xl font-semibold tracking-tight text-foreground",
-} as const;
-
-export type TextVariant = keyof typeof VARIANTS;
+import { textClasses, type TextVariant } from "@/lib/text-classes";
 
 type TextProps = RNTextProps & {
   className?: string;
@@ -34,11 +24,10 @@ type TextProps = RNTextProps & {
 };
 
 /**
- * Typography lives in the variant table, not in call sites. A screen that needs
- * a size not listed here almost always wants an existing variant instead.
+ * Typography lives in the variant table (`lib/text-classes.ts`), not in call
+ * sites. A screen that needs a size not listed there almost always wants an
+ * existing variant instead.
  */
 export function Text({ className = "", variant = "body", ...props }: TextProps) {
-  const variantClasses = variant ? VARIANTS[variant] : "";
-
-  return <RNText className={`${variantClasses} ${className}`} {...props} />;
+  return <RNText className={textClasses(variant, className)} {...props} />;
 }

@@ -460,7 +460,7 @@ export function FactRows({
           <Text className="w-32" variant="caption">
             {label}
           </Text>
-          <Text className="flex-1 text-foreground" variant="caption">
+          <Text className="flex-1" variant="caption">
             {value}
           </Text>
         </View>

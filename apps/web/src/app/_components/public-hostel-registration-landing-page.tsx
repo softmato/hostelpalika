@@ -25,6 +25,7 @@ import {
   HostelStatusView,
   type OwnerApplication,
 } from "@/app/_components/public-hostel-registration-page";
+import { NativeBrandingHighlight } from "@/app/_components/native-branding-link";
 import { MOCKUPS, type Mockup } from "@/app/_components/portal-mockups";
 import { RegisterHostelStart } from "@/app/_components/register-hostel-start";
 import { PublicShell } from "@/app/_components/shared";
@@ -719,6 +720,10 @@ export function PublicHostelRegistrationLandingPage({
             })}
           </div>
         </section>
+
+        <div className="mx-auto max-w-[1200px] px-6 pb-20 md:pb-28">
+          <NativeBrandingHighlight />
+        </div>
 
         {/* Bottom CTA */}
         <section className="border-t border-border bg-gradient-to-b from-background to-muted/20" ref={ctaRef}>

@@ -488,6 +488,8 @@ export const GLYPHS = {
     "M10 3Q10.8 8.7 16.5 9.5 10.8 10.3 10 16 9.2 10.3 3.5 9.5 9.2 8.7 10 3Z",
     "M17.5 13.5Q17.9 16.6 21 17 17.9 17.4 17.5 20.5 17.1 17.4 14 17 17.1 16.6 17.5 13.5Z",
   ],
+  /** Native Branding. */
+  crown: ["M4.7 17 3 7.5l5 3.7 4-6.7 4 6.7 5-3.7L19.3 17Z", "M5 20.5h14"],
   ribbon: ["M17 9a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z", "M9 13.2 7.5 20.5l4.5-2.5 4.5 2.5L15 13.2"],
   trophy: [
     "M7.5 4.5h9v5a4.5 4.5 0 0 1-9 0Z",
@@ -1215,6 +1217,7 @@ export type GlyphName = keyof typeof GLYPHS;
 export type GlyphVariant = "line" | "solid";
 
 export const SOLID_GLYPHS: Partial<Record<GlyphName, readonly string[]>> = {
+  crown: ["M4.2 17.4 2.6 6.9l5.2 3.7L12 3.8l4.2 6.8 5.2-3.7-1.6 10.5Z", "M4.6 18.9h14.8v2.3H4.6Z"],
   home: [
     "M3.8 10.1 11 3.9a1.6 1.6 0 0 1 2 0l7.2 6.2c.3.3.5.7.5 1.1V19a2.2 2.2 0 0 1-2.2 2.2H15v-5a3 3 0 0 0-6 0v5H5.5A2.2 2.2 0 0 1 3.3 19v-7.8c0-.4.2-.8.5-1.1Z",
   ],

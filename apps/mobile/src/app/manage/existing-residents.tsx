@@ -462,7 +462,7 @@ export default function ExistingResidentsScreen() {
         {notes.length || check?.listProblems.length ? (
           <Card className="gap-1 border border-warning/30 bg-warning-soft">
             {[...(check?.listProblems ?? []), ...notes].map((note) => (
-              <Text className="text-foreground" key={note} variant="caption">
+              <Text key={note} variant="caption">
                 {note}
               </Text>
             ))}
