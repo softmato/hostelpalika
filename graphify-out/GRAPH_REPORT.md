@@ -1,12 +1,12 @@
-# Graph Report - statement-per-payment-5fc807  (2026-12-24)
+# Graph Report - statement-per-payment-5fc807  (2026-12-25)
 
 ## Corpus Check
-- 4293 files · ~5,814,612 words
+- 4295 files · ~5,820,092 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 39293 nodes · 117369 edges · 934 communities (843 shown, 91 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 10555 edges (avg confidence: 0.8)
+- 39344 nodes · 117557 edges · 930 communities (843 shown, 87 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 10561 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
@@ -118,7 +118,6 @@
 - [[_COMMUNITY_Community 100|Community 100]]
 - [[_COMMUNITY_Community 101|Community 101]]
 - [[_COMMUNITY_Community 102|Community 102]]
-- [[_COMMUNITY_Community 103|Community 103]]
 - [[_COMMUNITY_Community 104|Community 104]]
 - [[_COMMUNITY_Community 105|Community 105]]
 - [[_COMMUNITY_Community 106|Community 106]]
@@ -746,9 +745,9 @@
 - [[_COMMUNITY_Community 728|Community 728]]
 - [[_COMMUNITY_Community 729|Community 729]]
 - [[_COMMUNITY_Community 730|Community 730]]
-- [[_COMMUNITY_Community 731|Community 731]]
 - [[_COMMUNITY_Community 732|Community 732]]
 - [[_COMMUNITY_Community 733|Community 733]]
+- [[_COMMUNITY_Community 734|Community 734]]
 - [[_COMMUNITY_Community 735|Community 735]]
 - [[_COMMUNITY_Community 736|Community 736]]
 - [[_COMMUNITY_Community 737|Community 737]]
@@ -761,7 +760,7 @@
 - [[_COMMUNITY_Community 744|Community 744]]
 - [[_COMMUNITY_Community 745|Community 745]]
 - [[_COMMUNITY_Community 746|Community 746]]
-- [[_COMMUNITY_Community 747|Community 747]]
+- [[_COMMUNITY_Community 749|Community 749]]
 - [[_COMMUNITY_Community 750|Community 750]]
 - [[_COMMUNITY_Community 751|Community 751]]
 - [[_COMMUNITY_Community 752|Community 752]]
@@ -791,15 +790,15 @@
 - [[_COMMUNITY_Community 776|Community 776]]
 - [[_COMMUNITY_Community 777|Community 777]]
 - [[_COMMUNITY_Community 778|Community 778]]
-- [[_COMMUNITY_Community 779|Community 779]]
-- [[_COMMUNITY_Community 780|Community 780]]
 - [[_COMMUNITY_Community 781|Community 781]]
-- [[_COMMUNITY_Community 784|Community 784]]
+- [[_COMMUNITY_Community 783|Community 783]]
 - [[_COMMUNITY_Community 786|Community 786]]
+- [[_COMMUNITY_Community 787|Community 787]]
+- [[_COMMUNITY_Community 788|Community 788]]
 - [[_COMMUNITY_Community 789|Community 789]]
-- [[_COMMUNITY_Community 790|Community 790]]
-- [[_COMMUNITY_Community 791|Community 791]]
 - [[_COMMUNITY_Community 792|Community 792]]
+- [[_COMMUNITY_Community 793|Community 793]]
+- [[_COMMUNITY_Community 794|Community 794]]
 - [[_COMMUNITY_Community 795|Community 795]]
 - [[_COMMUNITY_Community 796|Community 796]]
 - [[_COMMUNITY_Community 797|Community 797]]
@@ -809,38 +808,34 @@
 - [[_COMMUNITY_Community 801|Community 801]]
 - [[_COMMUNITY_Community 802|Community 802]]
 - [[_COMMUNITY_Community 803|Community 803]]
-- [[_COMMUNITY_Community 804|Community 804]]
-- [[_COMMUNITY_Community 805|Community 805]]
-- [[_COMMUNITY_Community 806|Community 806]]
+- [[_COMMUNITY_Community 808|Community 808]]
+- [[_COMMUNITY_Community 809|Community 809]]
+- [[_COMMUNITY_Community 810|Community 810]]
 - [[_COMMUNITY_Community 811|Community 811]]
 - [[_COMMUNITY_Community 812|Community 812]]
-- [[_COMMUNITY_Community 813|Community 813]]
-- [[_COMMUNITY_Community 814|Community 814]]
-- [[_COMMUNITY_Community 815|Community 815]]
+- [[_COMMUNITY_Community 817|Community 817]]
+- [[_COMMUNITY_Community 818|Community 818]]
+- [[_COMMUNITY_Community 819|Community 819]]
 - [[_COMMUNITY_Community 820|Community 820]]
 - [[_COMMUNITY_Community 821|Community 821]]
 - [[_COMMUNITY_Community 822|Community 822]]
-- [[_COMMUNITY_Community 823|Community 823]]
 - [[_COMMUNITY_Community 824|Community 824]]
 - [[_COMMUNITY_Community 825|Community 825]]
+- [[_COMMUNITY_Community 826|Community 826]]
 - [[_COMMUNITY_Community 827|Community 827]]
-- [[_COMMUNITY_Community 828|Community 828]]
-- [[_COMMUNITY_Community 829|Community 829]]
 - [[_COMMUNITY_Community 830|Community 830]]
-- [[_COMMUNITY_Community 833|Community 833]]
-- [[_COMMUNITY_Community 834|Community 834]]
+- [[_COMMUNITY_Community 831|Community 831]]
 - [[_COMMUNITY_Community 835|Community 835]]
-- [[_COMMUNITY_Community 839|Community 839]]
-- [[_COMMUNITY_Community 845|Community 845]]
-- [[_COMMUNITY_Community 850|Community 850]]
-- [[_COMMUNITY_Community 853|Community 853]]
-- [[_COMMUNITY_Community 856|Community 856]]
+- [[_COMMUNITY_Community 841|Community 841]]
+- [[_COMMUNITY_Community 846|Community 846]]
+- [[_COMMUNITY_Community 849|Community 849]]
+- [[_COMMUNITY_Community 852|Community 852]]
+- [[_COMMUNITY_Community 859|Community 859]]
+- [[_COMMUNITY_Community 860|Community 860]]
+- [[_COMMUNITY_Community 861|Community 861]]
+- [[_COMMUNITY_Community 862|Community 862]]
 - [[_COMMUNITY_Community 863|Community 863]]
 - [[_COMMUNITY_Community 864|Community 864]]
-- [[_COMMUNITY_Community 865|Community 865]]
-- [[_COMMUNITY_Community 866|Community 866]]
-- [[_COMMUNITY_Community 867|Community 867]]
-- [[_COMMUNITY_Community 868|Community 868]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `handleRouteError()` - 1058 edges
@@ -866,955 +861,959 @@
 - `sendEmailBatch()` --calls--> `alone`  [INFERRED]
   packages/shared/src/email/sender.ts → apps/web/src/lib/session-cookies.test.ts
 
-## Communities (934 total, 91 thin omitted)
+## Communities (930 total, 87 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.01
-Nodes (687): POST(), RouteContext, GET(), POST(), GET(), POST(), MESSAGES, POST() (+679 more)
+Nodes (634): RouteContext, GET(), POST(), GET(), MESSAGES, POST(), RouteContext, GET() (+626 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.01
-Nodes (570): AD_MONTHS, DateInput, formatHostelDate(), formatHostelDateTime(), formatHostelTime(), hostelDayParts(), NepaliDate, toInstant() (+562 more)
+Nodes (543): backlinkBadgeHtml(), BadgeTheme, AD_MONTHS, DateInput, formatAdDate(), formatHostelDate(), formatHostelDateRange(), formatHostelDateTime() (+535 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.01
-Nodes (446): AccessCookieValue(), scopeIDs(), Lifetime(), buildPresentation(), planFeatures(), seatsOver(), refundPolicyNotes(), directionsURL() (+438 more)
+Cohesion: 0.0
+Nodes (615): 978(), [A,E], [A,L], [A,M], [A,N], [A,P], abort(), {actionStateRoute:v,navigationState:P} (+607 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.0
-Nodes (625): 978(), [A,E], [A,L], [A,M], [A,N], [A,P], {actionStateRoute:v,navigationState:P}, activate() (+617 more)
+Nodes (613): 978(), [A,E], [A,L], [A,M], [A,N], [A,P], {actionStateRoute:v,navigationState:P}, activate() (+605 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.0
-Nodes (613): [A,E], [A,L], [A,M], [A,N], [A,P], {actionStateRoute:v,navigationState:P}, activeAnimationId(), activeThemeId() (+605 more)
+Cohesion: 0.02
+Nodes (377): Segment, SUCCESS_ANIMATION, EXPIRY, Kind, KINDS, Shot, STATUS, UseSheet() (+369 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.01
-Nodes (584): GET(), POST(), RouteContext, signSchema, announceArrival(), ArrivalError, arrivalSchema, AuditLogRecord (+576 more)
+Nodes (192): avatar(), TestRotation(), capsSubscription, Limits, payErr(), branchPlan(), planState(), seatsOver() (+184 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.01
-Nodes (165): avatar(), TestRotation(), capsSubscription, checkoutIn, checkoutMatch, checkoutToken, Free, invoiceFields (+157 more)
+Nodes (522): AdminHomeScreen(), HIDDEN, RoleLayout(), AdminMoneyScreen(), AdminMoreScreen(), BranchAdminMoreScreen(), MANAGE_GROUPS, ManageRow (+514 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.01
-Nodes (597): AdminAlertsContext, AdminAlertsValue, AlertActions, AlertCard(), EMPTY_COUNTS, ICONS, LABELS, QUICK_REJECT_REASONS (+589 more)
+Nodes (561): AdminAlertsContext, AdminAlertsProvider(), AdminAlertsValue, AlertActions, AlertCard(), EMPTY_COUNTS, ICONS, LABELS (+553 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.03
-Nodes (314): Segment, SUCCESS_ANIMATION, EXPIRY, Kind, KINDS, Shot, STATUS, Person (+306 more)
+Cohesion: 0.01
+Nodes (389): Jobs, absenceStreak(), watched, complaintMissing(), filterSet(), openStatuses(), serializeAdmin(), adminListOut (+381 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.01
-Nodes (449): TooltipContent(), CancelDeletionPageContent(), ContentIcon(), ContentHeader(), ContentIntro(), ContentNote(), ContentSectionIcon(), ContentSections() (+441 more)
+Nodes (480): POST(), POST(), stayRefund(), addBsMonths(), bsCycleBounds(), bsCyclePeriodOf(), bsDayOfMonth(), bsMonthStart() (+472 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.01
-Nodes (419): POST(), POST(), checkoutSchema, feeUpdateSchema, PATCH(), Line, LOCKED_BASIS, auditFinanceAction() (+411 more)
+Nodes (376): PortalBootSplash(), BrandWordmark(), CancelDeletionPageContent(), ContentHeader(), ContentIntro(), ContentNote(), ContentSectionIcon(), ContentSections() (+368 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.01
-Nodes (390): GET(), bsCycleBounds(), bsCyclePeriodOf(), bsPeriodOf(), formatBsDayRange(), hostelCalendarDay(), ExpenseRow, adjustBalance() (+382 more)
+Nodes (286): healthcheck(), main(), run(), clipLength(), serializeAuditLog(), TestAnnounceWriteBumps(), TestAnnounceWritePublishes(), TestGuards() (+278 more)
 
 ### Community 12 - "Community 12"
 Cohesion: 0.01
-Nodes (305): healthcheck(), main(), run(), clipLength(), serializeAuditLog(), at(), req(), TestASessionStaysAtItsAddress() (+297 more)
+Nodes (344): PATCH(), POST(), RouteContext, announceArrival(), ArrivalError, arrivalSchema, RouteContext, registeredYesterday (+336 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.01
-Nodes (305): clientScreen(), HomeAtBase(), homeWarm, HostelBrandingSync(), RootShell(), warmPublicHome(), Choice, GateCard() (+297 more)
+Nodes (348): GET(), PATCH(), settingsSchema, GET(), demoteToPublicAccount(), CardBooking, checkInBooking(), findCardBooking() (+340 more)
 
 ### Community 14 - "Community 14"
 Cohesion: 0.01
-Nodes (339): answerSchema, POST(), ATTENDANCE_DEFAULTS, AttendanceAlertResolveInput, AttendanceListQuery, AttendanceLogRecord, AttendanceOverrideInput, AttendanceServiceError (+331 more)
+Nodes (340): answerSchema, POST(), ATTENDANCE_DEFAULTS, AttendanceAlertResolveInput, AttendanceConfig, AttendanceListQuery, AttendanceLogRecord, AttendanceOverrideInput (+332 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.01
-Nodes (254): BillingHistory, BillingInvoiceRow, BillingPaymentRow, BillingPlan, FieldCashRow, LifetimeAvailability, PlanAddonRow, PlanPaymentClaim (+246 more)
+Nodes (295): Choice, Compass(), ErrorBoundary(), GateCard(), maneuverIcon(), MapButton(), ModeTab(), NavBanner() (+287 more)
 
 ### Community 16 - "Community 16"
 Cohesion: 0.01
-Nodes (264): AdminTabs(), HIDDEN, RoleLayout(), BranchAdminMoreScreen(), MANAGE_GROUPS, ManageRow, AccessLoginsScreen(), BootGate() (+256 more)
+Nodes (222): Admin, defaults(), queryDate(), alertOut, alertsOut, listOut, logRow, nightPrompt (+214 more)
 
 ### Community 17 - "Community 17"
 Cohesion: 0.01
-Nodes (290): DeletionPanel(), EmailSettings(), NotificationSettings(), SETTINGS_TITLES, SettingsScreen(), THEME_OPTIONS, RegisterScreen(), AuthDivider() (+282 more)
+Nodes (297): POST(), POST(), amendSchema, POST(), POST(), attacker(), attempt(), jsonRequest() (+289 more)
 
 ### Community 18 - "Community 18"
 Cohesion: 0.01
-Nodes (336): AdminAlertsScreen(), BranchAdminHomeScreen(), BranchAdminMoneyScreen(), BranchAdminResidentsScreen(), AdminTodayScreen(), Logins(), ActivateScreen(), Scanner() (+328 more)
+Nodes (274): mediaUrl(), AcceptResult, GuardianDashboard, AmountCard(), CardSkeletons(), daysUntil(), DueBar(), FactChip() (+266 more)
 
 ### Community 19 - "Community 19"
 Cohesion: 0.01
-Nodes (157): DistanceMeters(), TestZoneMaths(), zoneFor(), Config, consented, dayOut, erased, Handler (+149 more)
+Nodes (344): AdminCommunityScreen(), BranchAdminResidentsScreen(), Logins(), Scanner(), AttendanceScreen(), CookInviteScreen(), CreatorScreen(), GuardianInviteScreen() (+336 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.01
-Nodes (246): metadata, AuthError(), AuthField(), AuthHeading(), PasswordInput(), PasswordInputProps, AuthShell(), AuthShellProps (+238 more)
+Nodes (289): bookingDocumentResponse(), resolveBookingDocument(), getPlatformBooking(), listPlatformBookings(), transfersByBooking(), RouteContext, AnnouncementInput, CommentCreateInput (+281 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.01
-Nodes (241): BubbleBackground(), BubbleBackgroundProps, BubbleColors, StarLayer(), StarLayerProps, StarsBackground(), StarsBackgroundProps, Avatar() (+233 more)
+Nodes (290): idCardIssuedEmail(), GET(), POST(), RouteContext, signSchema, ShortStaysInput, shortStaysInputSchema, POST() (+282 more)
 
 ### Community 22 - "Community 22"
 Cohesion: 0.01
-Nodes (221): parseCreatorSignup(), creatorSignupIn, normalizeEmail(), LandingPath(), buildingPrint, eqPtr(), HostelNameKey(), metresBetween() (+213 more)
+Nodes (268): bsLabel(), LeavingScreen(), FreePlanCard(), bsDaysInMonth(), VoidBillForm(), CookShiftCard(), BAND_WIDTH, DiscoveryHeader() (+260 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.02
-Nodes (274): otpResendCooldownMs(), verifyOtpChallenge(), schema, checkoutDocumentFor(), softmatoDocumentNumbers(), gateway, invoice, documentDownloadUrl() (+266 more)
+Cohesion: 0.01
+Nodes (226): TooltipContent(), BubbleBackground(), BubbleBackgroundProps, BubbleColors, StarLayer(), StarLayerProps, StarsBackground(), StarsBackgroundProps (+218 more)
 
 ### Community 24 - "Community 24"
 Cohesion: 0.01
-Nodes (273): accountDeletionRequestedEmail(), amendSchema, accountEmail(), appBaseUrl(), authenticateWithGoogle(), changePassword(), CLAIMABLE_STATUSES, cookFingerprintLock() (+265 more)
+Nodes (211): parseCreatorSignup(), creatorSignupIn, normalizeEmail(), buildingPrint, eqPtr(), HostelNameKey(), metresBetween(), panKey() (+203 more)
 
 ### Community 25 - "Community 25"
 Cohesion: 0.01
-Nodes (259): POST(), RouteContext, RouteContext, GET(), focusSchema, PaginationMeta, PaginationQuery, paginationQuerySchema (+251 more)
+Nodes (219): POST(), Doc, mongoSource, PackedArchive, PackedChunk, TenantCollection, TenantExport, TenantKey (+211 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.02
-Nodes (248): bookingConfirmedEmail(), BookingEndCause, bookingEndedEmail(), bookingMoveInReminderEmail(), bookingPaymentRejectedEmail(), bookingPaymentVerifiedEmail(), bookingProofReceivedEmail(), bookingRefundSentEmail() (+240 more)
+Cohesion: 0.01
+Nodes (243): CategoryChip, FILTERS, invalidateFeeds(), KindRow(), NIGHT_ANSWER_LABELS, nightAnswerText(), NightPromptAnswer(), NotificationRow() (+235 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.03
-Nodes (110): $(), _(), 276(), 594(), 601(), add(), addEventListener(), addListener() (+102 more)
+Cohesion: 0.02
+Nodes (272): bookingConfirmedEmail(), BookingEndCause, bookingEndedEmail(), bookingInvoiceEmail(), bookingMoveInReminderEmail(), bookingPaymentRejectedEmail(), bookingPaymentVerifiedEmail(), bookingProofReceivedEmail() (+264 more)
 
 ### Community 28 - "Community 28"
 Cohesion: 0.01
-Nodes (217): EMPTY_PAYOUT_DRAFT, METHODS, PayoutAccountDraft, PayoutAccountFields(), payoutAccountPayload(), BrandingPanel(), CommunityPageContent(), FeedPayload (+209 more)
+Nodes (209): metadata, AuthError(), AuthField(), AuthHeading(), PasswordInput(), PasswordInputProps, AuthShell(), AuthShellProps (+201 more)
 
 ### Community 29 - "Community 29"
 Cohesion: 0.02
-Nodes (228): aa(), Ac(), Ad(), af(), ai(), Al(), an(), ba() (+220 more)
+Nodes (95): $(), _(), 276(), 594(), 601(), addListener(), ae(), applyPatches() (+87 more)
 
 ### Community 30 - "Community 30"
-Cohesion: 0.02
-Nodes (227): CalendarPreferenceCard(), NoticeArt(), NoticeReader(), OfflineStampHost(), field(), formatTopic(), HostelMark(), MONEY_TOPICS (+219 more)
+Cohesion: 0.01
+Nodes (186): catalog, deal, hostelId, invoiceId, mocks, paymentId, subscriptionId, ContentIcon() (+178 more)
 
 ### Community 31 - "Community 31"
-Cohesion: 0.03
-Nodes (145): HandoffOverlay(), DocumentPane(), GatewayCard(), QuickFilters(), trendIsDown(), matchesTab(), listingQuality(), SignatureStep() (+137 more)
+Cohesion: 0.01
+Nodes (201): HostelBookingView, PayoutAccountForReview, ShortStaySettingsView, ReviewPayoutAccount(), STATUS_LABEL, Page(), noticePhrase(), BacklinkCard() (+193 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.02
-Nodes (216): aa(), Ac(), Ad(), af(), ai(), Al(), ba(), bc() (+208 more)
+Cohesion: 0.01
+Nodes (197): BsDate, AdmissionFormPage(), BLOOD, Check, DOCUMENT_KINDS, DOCUMENT_LABELS, DocumentKind, Draft (+189 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.01
-Nodes (145): testTokens(), Detach(), Parallel(), TestParallelSurvivesAPanic(), TestTaskHasADeadline(), Runner, invoiceCoupon, actorType() (+137 more)
+Cohesion: 0.02
+Nodes (260): aa(), Ac(), Ad(), af(), ai(), Al(), alert(), an() (+252 more)
 
 ### Community 34 - "Community 34"
-Cohesion: 0.01
-Nodes (32): __addChild(), addPendingGesture(), cancelEvent(), composedPath(), __destroy_into_raw(), f, _fetchData(), forceInvalidate() (+24 more)
+Cohesion: 0.03
+Nodes (107): dc(), HandoffOverlay(), DocumentPane(), GatewayCard(), QuickFilters(), trendIsDown(), matchesTab(), listingQuality() (+99 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.01
-Nodes (156): Doc, mongoSource, PackedArchive, PackedChunk, TenantCollection, TenantExport, TenantKey, releaseGuardianAccounts() (+148 more)
+Cohesion: 0.02
+Nodes (212): OfflineStampHost(), TopicBody(), ClearFilters(), creditKey(), CreditRow(), ManageStatementScreen(), GuardianStep(), AmountCard() (+204 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.01
-Nodes (195): AdminHomeScreen(), openStore(), AdminMoneyScreen(), AdminMoreScreen(), AdminResidentsScreen(), HostelThemeRoot(), FreePlanCard(), HOSTEL (+187 more)
+Nodes (18): 42(), componentWillUnmount(), current(), darken(), emit(), enqueueTasks(), Eo(), forEach() (+10 more)
 
 ### Community 37 - "Community 37"
 Cohesion: 0.02
-Nodes (203): CategoryChip, FILTERS, invalidateFeeds(), KindRow(), NIGHT_ANSWER_LABELS, nightAnswerText(), NightPromptAnswer(), NotificationRow() (+195 more)
+Nodes (201): otpResendCooldownMs(), checkoutDocumentFor(), softmatoDocumentNumbers(), gateway, invoice, documentDownloadUrl(), IssuedInvoice, issueInvoiceDocument() (+193 more)
 
 ### Community 38 - "Community 38"
-Cohesion: 0.01
-Nodes (215): KitchenStockScreen(), UseSheet(), ComplaintDetail(), ComplaintRow(), CategoryTile(), NewComplaintScreen(), PickedAttachment, SwapButton() (+207 more)
+Cohesion: 0.02
+Nodes (104): Admin, firstHostel(), checkoutIn, checkoutMatch, checkoutOut, checkoutPaymentOut, checkoutToken, claimOut (+96 more)
 
 ### Community 39 - "Community 39"
 Cohesion: 0.02
-Nodes (139): account, Booking, cancelPreviewOut, payErr(), countsOut, Destination, destinationOut, Detail (+131 more)
+Nodes (190): ReviewForm(), ReviewScreen(), ComplaintDetail(), ComplaintRow(), CategoryTile(), PickedAttachment, SwapButton(), DAY_LABELS (+182 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.01
-Nodes (174): ShortStaySettingsView, backlinkBadgeHtml(), BadgeTheme, Backlink, BacklinkCard(), BacklinkPanel(), Status, useAction() (+166 more)
+Cohesion: 0.02
+Nodes (167): EMPTY_PAYOUT_DRAFT, METHODS, PayoutAccountDraft, PayoutAccountFields(), payoutAccountPayload(), CommunityPageContent(), FeedPayload, NewPostAlertsToggle() (+159 more)
 
 ### Community 41 - "Community 41"
-Cohesion: 0.01
-Nodes (12): 42(), clear(), componentWillUnmount(), darken(), disconnect(), emit(), Eo(), h() (+4 more)
+Cohesion: 0.02
+Nodes (216): aa(), Ac(), Ad(), af(), ai(), Al(), ba(), bc() (+208 more)
 
 ### Community 42 - "Community 42"
 Cohesion: 0.02
-Nodes (195): bsPeriodBounds(), currentBsPeriod(), hostelToday(), POST(), POST(), PUT(), CUSTOM_EXPENSE_CATEGORY, isExpenseCategoryKey() (+187 more)
+Nodes (93): MonthStart(), InvoicePayment, InvoicePayments(), ledgerJoinStages(), ledgerMatch(), LedgerStages(), LedgerStagesJoin(), LegacyStatusFor() (+85 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.01
-Nodes (10): 42(), componentWillUnmount(), darken(), disconnect(), emit(), Eo(), h(), n (+2 more)
+Cohesion: 0.03
+Nodes (144): accountDeletionCancelledEmail(), accountUpgradedEmail(), otpCodeEmail(), METHOD_LABELS, accountRows(), payoutAccountChangedEmail(), PayoutAccountFacts, payoutAccountReviewedEmail() (+136 more)
 
 ### Community 44 - "Community 44"
 Cohesion: 0.02
-Nodes (172): bodySchema, KINDS, POST(), assertAmountWithinBounds(), assertClaimAssetUsable(), assertEvidenceNotAlreadyClaimed(), assertRejectedCodeNotRetriedForever(), assertTransactionCodeIsPlausible() (+164 more)
+Nodes (8): cancelEvent(), composedPath(), forceInvalidate(), notifyPendingGestures(), onStateChange(), read(), state(), u()
 
 ### Community 45 - "Community 45"
 Cohesion: 0.02
-Nodes (172): mediaUrl(), daysUntil(), DueBar(), closeDocument(), emit(), listeners, openDocument(), ViewerDocument (+164 more)
+Nodes (167): AuditLogRecord, listPlatformAuditLogs(), PlatformAuditLogQuery, RefRecord, mocks, bsPeriodsBetween(), collectionTotals(), countInvoicesByField() (+159 more)
 
 ### Community 46 - "Community 46"
 Cohesion: 0.02
-Nodes (176): METHOD, NO_PAYOUT, PASSWORD_SPEC, PAYOUT_SPEC, PROFILE_SPEC, PlaceSheet(), PendingChangeNote(), FieldProps (+168 more)
+Nodes (161): AdminAlertsScreen(), BranchAdminHomeScreen(), openStore(), AdminTabs(), AdminTodayScreen(), HostelThemeRoot(), HOSTEL, MONTHS (+153 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.02
-Nodes (158): CashBox, CashBoxSheet(), CashRow, HANDOVER, grabDocument(), AddExpenseDialog(), CASH_STATE, Choice (+150 more)
+Cohesion: 0.01
+Nodes (11): 42(), clear(), darken(), disconnect(), emit(), Eo(), h(), n (+3 more)
 
 ### Community 48 - "Community 48"
-Cohesion: 0.01
-Nodes (20): __addChild(), addPendingGesture(), cancelEvent(), clear(), composedPath(), ensureConfig(), forceInvalidate(), __getChildren() (+12 more)
+Cohesion: 0.02
+Nodes (136): Handler, stayRefund(), Bounds, boundsJSON, AddMonths(), CalendarDay(), CurrentPeriod(), CycleBounds() (+128 more)
 
 ### Community 49 - "Community 49"
 Cohesion: 0.02
-Nodes (152): cropToGuide(), FILL, GuidedCapture(), GUIDES, GuideShape, loadManipulator(), Manipulator, NativeProps (+144 more)
+Nodes (178): METHOD, NO_PAYOUT, PASSWORD_SPEC, PAYOUT_SPEC, PROFILE_SPEC, PlaceSheet(), FieldProps, Fold() (+170 more)
 
 ### Community 50 - "Community 50"
-Cohesion: 0.04
-Nodes (118): accountDeletionCancelledEmail(), accountUpgradedEmail(), ATTACHED, dueWhen(), nativeBrandingDueEmail(), payOnWebsite(), PlanDueInput, planDueSoonEmail() (+110 more)
+Cohesion: 0.02
+Nodes (164): createExpertConsultationRequest(), ExpertConsultationCreateInput, ExpertConsultationError, ExpertConsultationRequestRecord, getMyExpertConsultationRequest(), notifyTeamOfRequest(), expertConsultationCreateSchema, POST() (+156 more)
 
 ### Community 51 - "Community 51"
 Cohesion: 0.02
-Nodes (149): bsLabel(), LeavingScreen(), BAND_WIDTH, DiscoveryHeader(), DiscoveryHeaderProps, HeaderFade(), MapButton(), IdCardFace() (+141 more)
+Nodes (155): AssetViewer(), openIdFor(), openIds, StripThumb(), useViewerState(), VideoPage(), ViewerBody(), ViewerPage() (+147 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.02
-Nodes (140): addBsMonths(), bsDayOfMonth(), bsMonthName(), bsMonthStart(), bsPeriodsBetween(), formatAdDate(), formatBsDate(), formatBsDayMonth() (+132 more)
+Nodes (52): Use(), Handler, existingScope(), parseRow(), parseSheetRow(), parseTerms(), rupees(), sheetRows() (+44 more)
 
 ### Community 53 - "Community 53"
 Cohesion: 0.02
-Nodes (168): HostelPalikaAppLockModule, abort(), _adopt(), _animationLoop(), assignAnimationToWorker(), at(), broadcastMessage(), Bt() (+160 more)
+Nodes (21): __addChild(), addPendingGesture(), cancelEvent(), ensureConfig(), forceInvalidate(), __getAnimatedValue(), __getChildren(), __getNativeConfig() (+13 more)
 
 ### Community 54 - "Community 54"
 Cohesion: 0.02
-Nodes (138): Jobs, absenceStreak(), watched, dueHostel, dueInvoice, dueUser, freeMonthOut, History (+130 more)
+Nodes (165): bsPeriodBounds(), currentBsPeriod(), isExpenseCategoryKey(), isSpendingCategory(), assertNameFree(), assertOwner(), assertPhotoUsable(), calendarDayKey() (+157 more)
 
 ### Community 55 - "Community 55"
-Cohesion: 0.02
-Nodes (44): addChangeListener(), addListenerForTag(), ar(), attachGestureHandler(), bf(), clearInteractionHandle(), configureNextLayoutAnimation(), cr() (+36 more)
+Cohesion: 0.03
+Nodes (170): ga(), ha(), hb(), Tween(), v(), _adopt(), an(), _animationLoop() (+162 more)
 
 ### Community 56 - "Community 56"
-Cohesion: 0.03
-Nodes (142): registeredYesterday, seen, today, absenceStreak(), ABSENT_ZONES, purgeExpiredLogs(), runAttendanceMaintenance(), SettingsRecord (+134 more)
+Cohesion: 0.02
+Nodes (136): built, edited(), file, owner, server, steps, vectors, channels() (+128 more)
 
 ### Community 57 - "Community 57"
 Cohesion: 0.02
-Nodes (133): BsDate, bsDaysInMonth(), AdmissionFormPage(), BLOOD, Check, DOCUMENT_KINDS, DOCUMENT_LABELS, DocumentKind (+125 more)
+Nodes (40): add(), addEventListener(), addListenerForTag(), attachGestureHandler(), configureNextLayoutAnimation(), createGestureHandler(), current(), __destroy_into_raw() (+32 more)
 
 ### Community 58 - "Community 58"
 Cohesion: 0.02
-Nodes (59): approved, branchFace, claim, extraAccount, firstOf(), itoa(), mustPeriod(), numberOf() (+51 more)
+Nodes (15): array(), c(), deactivate(), digestStringAsync(), ga(), getRehydratedState(), $l(), object() (+7 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.02
-Nodes (49): add(), addChangeListener(), addEventListener(), addListenerForTag(), attachGestureHandler(), clearInteractionHandle(), configureNextLayoutAnimation(), cp() (+41 more)
+Nodes (28): ReceiveDialog(), _a(), addChangeListener(), build(), cancelAnimationFrame(), clearInteractionHandle(), createInteractionHandle(), __debouncedOnEnd() (+20 more)
 
 ### Community 60 - "Community 60"
 Cohesion: 0.02
-Nodes (81): TestMoveGoogle(), TestPasswordAtAClient(), TestPreviousTokenIsBounded(), NewSessions(), TestAssertOwnAccount(), fail(), isoPtr(), backupRow (+73 more)
+Nodes (137): BY_OCCUPANCY, EXACT, normalizeBedType(), normalizeKey(), register(), mapped, GATEWAY_ORDER, getHostelPayMethods() (+129 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.02
-Nodes (45): 594(), cancelBubble(), computeViewableItems(), create(), currentTarget(), defaultPrevented(), deviceName(), deviceType() (+37 more)
+Cohesion: 0.03
+Nodes (151): HostelPalikaAppLockModule, _adopt(), _animationLoop(), assignAnimationToWorker(), at(), broadcastMessage(), Bt(), cancelAnimationFrame() (+143 more)
 
 ### Community 62 - "Community 62"
 Cohesion: 0.02
-Nodes (136): CommunityReportsScreen(), PlatformHostelScreen(), Announcement, approveHostelLeave(), AuditEntry, BookingPaymentToCheck, BookingTransfer, cancelTeamInvite() (+128 more)
+Nodes (94): serializeLog(), Support, AssertOwnAccount(), SupportRef(), serialize(), serializeComment(), Notification, Topic (+86 more)
 
 ### Community 63 - "Community 63"
-Cohesion: 0.03
-Nodes (122): _a(), Aa(), ae(), Al(), Animation(), _assertThisInitialized(), Be(), Ca() (+114 more)
+Cohesion: 0.02
+Nodes (118): POST(), accountDeletionRequestedEmail(), POST(), assetId, hostelId, mocks, otherHostelId, principal (+110 more)
 
 ### Community 64 - "Community 64"
 Cohesion: 0.03
-Nodes (107): vectors, channels(), colorTheme(), contrast(), HOSTEL_THEME_IDS, HOSTEL_THEMES, HostelTheme, HostelThemeId (+99 more)
+Nodes (110): generateMetadata(), BlogPage(), metadata, metadata, generateMetadata(), generateMetadata(), JsonLd(), JsonLdData (+102 more)
 
 ### Community 65 - "Community 65"
-Cohesion: 0.03
-Nodes (109): applyBookingConfig(), runPaymentReminders(), addHistory(), addMaintenanceComment(), assertProviderApproved(), assertVoiceNoteUsable(), assignMaintenanceProvider(), auditMaintenanceAction() (+101 more)
+Cohesion: 0.02
+Nodes (83): parse(), Handler, input, sent, DaysBetween(), SAMPLE, LISTS, sendTestEmails() (+75 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.02
-Nodes (16): _a(), build(), createInteractionHandle(), __getAnimatedValue(), getImageAsync(), getStringAsync(), __getValue(), impactAsync() (+8 more)
+Cohesion: 0.03
+Nodes (92): Booking, cancelPreviewOut, payErr(), Destination, Detail, docField, docLayout, amountInWords() (+84 more)
 
 ### Community 67 - "Community 67"
 Cohesion: 0.02
-Nodes (12): _a(), build(), createInteractionHandle(), getImageAsync(), getStringAsync(), impactAsync(), openURL(), readAsync() (+4 more)
+Nodes (136): CommunityReportsScreen(), PlatformHostelScreen(), Announcement, approveHostelLeave(), AuditEntry, BookingPaymentToCheck, BookingTransfer, cancelTeamInvite() (+128 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.03
-Nodes (108): MyRoomScreen(), COLLEGES, ENVIRONMENTS, Form, TalkToExpert(), BED_WORDS, BEDS_BY_ROOM_TYPE, bedsLabel() (+100 more)
+Cohesion: 0.02
+Nodes (23): Cfg, OptionWheel(), OptionWheelProps, _a(), addChangeListener(), build(), clearInteractionHandle(), computeViewableItems() (+15 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.02
-Nodes (39): bubbles(), cancelable(), cancelBubble(), composed(), computeBlankness(), currentTarget(), deactivateAndFlush(), defaultPrevented() (+31 more)
+Cohesion: 0.03
+Nodes (121): storeCartSchema, storeCategorySchema, storeProductSchema, RouteContext, AddInput, addToCart(), CartItemRecord, CartRecord (+113 more)
 
 ### Community 70 - "Community 70"
 Cohesion: 0.03
-Nodes (104): POST(), cookInvitationEmail(), Params, cookLoginStem(), generateCookPassword(), mintCookLogin(), pick(), previousCookLabel() (+96 more)
+Nodes (118): ToastHost(), UploadCard(), UploadToaster(), useIsUploading(), useUploads(), uploadCardDocument(), ApiFailure, assertMatchesExtension() (+110 more)
 
 ### Community 71 - "Community 71"
-Cohesion: 0.04
-Nodes (71): Capability, AssertRoles(), NewInput(), actor, Admin, addDays(), atRow(), billMoney() (+63 more)
+Cohesion: 0.02
+Nodes (31): addEventListener(), addListenerForTag(), ar(), attachGestureHandler(), clear(), configureNextLayoutAnimation(), cr(), createGestureHandler() (+23 more)
 
 ### Community 72 - "Community 72"
-Cohesion: 0.03
-Nodes (105): Column, Entry, Cell(), CellText(), CSV(), jsNumber(), SafeEntryName(), TestCSVVectors() (+97 more)
+Cohesion: 0.02
+Nodes (97): BookButton(), SIZE, BookingAvailabilityView, BookingButton, CLOSED_REASONS, open, GuestBookingDetail, formatBsDate() (+89 more)
 
 ### Community 73 - "Community 73"
-Cohesion: 0.03
-Nodes (87): otpCodeEmail(), Resolver, Attachment, Category, dressed, Identity, DEFAULT_MAILBOXES, EMAIL_CATEGORIES (+79 more)
+Cohesion: 0.02
+Nodes (38): bubbles(), cancelable(), cancelBubble(), composed(), computeBlankness(), currentTarget(), deactivateAndFlush(), defaultPrevented() (+30 more)
 
 ### Community 74 - "Community 74"
 Cohesion: 0.03
-Nodes (91): Admin, defaults(), queryDate(), serializeLog(), alertOut, alertsOut, listOut, logRow (+83 more)
+Nodes (110): BrandingPanel(), labelled(), ImageIcon, Paperclip, VideoSlot(), Picture(), Kind, KINDS (+102 more)
 
 ### Community 75 - "Community 75"
 Cohesion: 0.03
-Nodes (97): AnnouncementInput, CommentCreateInput, commentOnPost(), CommentRecord, CommunityServiceError, createCommunityAnnouncement(), createCommunityPost(), decoratePosts() (+89 more)
+Nodes (51): coerce(), Decode(), Default(), Parse(), ParseStore(), stored(), OperationsConfig, rowMemo (+43 more)
 
 ### Community 76 - "Community 76"
-Cohesion: 0.02
-Nodes (77): HostelAdminWorkspaceLayoutProps, metadata, BookButton(), SIZE, BookingAvailabilityView, BookingButton, CLOSED_REASONS, open (+69 more)
+Cohesion: 0.03
+Nodes (76): allowanceOut, coverOf(), orStr(), passRaw(), strField(), BranchFigure, branchListOut, branchRow (+68 more)
 
 ### Community 77 - "Community 77"
 Cohesion: 0.04
-Nodes (58): Admin, iso(), pick(), previousLabel(), serializeCook(), serializePortal(), stamp(), cookRow (+50 more)
+Nodes (72): Capability, AssertRoles(), NewInput(), actor, Admin, addDays(), atRow(), billMoney() (+64 more)
 
 ### Community 78 - "Community 78"
 Cohesion: 0.02
-Nodes (83): bearer(), Support, AssertOwnAccount(), SupportRef(), PayoutAccountReviewed(), PayoutAccountFacts, HostelAgreement(), HostelChangeRequest() (+75 more)
+Nodes (93): ExistingResidentsPanel(), Props, ExistingResidentsSheet(), grabDocument(), Bar(), Branch, BRANCH_SCREEN, BranchBody() (+85 more)
 
 ### Community 79 - "Community 79"
-Cohesion: 0.04
-Nodes (96): POST(), ownerIdentitiesFor(), resolveOwnedHostel(), HOSTEL_LEAVE_SECTION_KEYS, HOSTEL_LEAVE_SECTIONS, HostelLeaveSection, LEAVE_FILE_GROUPS, leaveFileGroup() (+88 more)
+Cohesion: 0.03
+Nodes (68): TestMoveGoogle(), TestPasswordAtAClient(), TestPreviousTokenIsBounded(), NewSessions(), TestAssertOwnAccount(), fail(), isoPtr(), backupRow (+60 more)
 
 ### Community 80 - "Community 80"
-Cohesion: 0.12
-Nodes (108): _a(), Aa(), Ad(), ae(), Al(), Animation(), _assertThisInitialized(), Ba() (+100 more)
+Cohesion: 0.03
+Nodes (92): BillingHistory, BillingInvoiceRow, BillingPaymentRow, BillingPlan, FieldCashRow, LifetimeAvailability, PlanAddonRow, PlanPaymentClaim (+84 more)
 
 ### Community 81 - "Community 81"
-Cohesion: 0.04
-Nodes (81): AdminCommunityScreen(), CommunityPostScreen(), useReportedCount(), AnimatedBlurView, CommunityBoard(), CommunityBoardProps, Composer(), NotificationBell() (+73 more)
+Cohesion: 0.02
+Nodes (35): 594(), bubbles(), cancelable(), cancelBubble(), composed(), computeBlankness(), create(), currentTarget() (+27 more)
 
 ### Community 82 - "Community 82"
 Cohesion: 0.02
-Nodes (4): array(), deactivate(), $l(), watchDeviceHeading()
+Nodes (36): abort(), activeAnimationId(), __addChild(), addPendingGesture(), animation_id(), cancel(), __destroy_into_raw(), ensureConfig() (+28 more)
 
 ### Community 83 - "Community 83"
-Cohesion: 0.04
-Nodes (106): abort(), _adopt(), _animationLoop(), cancel(), cancelAnimationFrame(), _cleanupCanvas(), _cleanupStateMachineListeners(), clear_marker() (+98 more)
+Cohesion: 0.03
+Nodes (97): PATCH(), RouteContext, GET(), assertEmailFree(), assertUsernameFree(), createCreatorUser(), CreatorError, updateCreatorUser() (+89 more)
 
 ### Community 84 - "Community 84"
-Cohesion: 0.02
-Nodes (4): array(), deactivate(), $l(), watchDeviceHeading()
+Cohesion: 0.04
+Nodes (94): SORTS, StoreCategoryScreen(), REALTIME_TOPIC, REALTIME_TOPIC_VALUES, RealtimeTopic, useSystemInsets(), Listener, listeners (+86 more)
 
 ### Community 85 - "Community 85"
-Cohesion: 0.04
-Nodes (92): SORTS, StoreCategoryScreen(), REALTIME_TOPIC, AdminNightStatusRow, HOSTEL_STATUS, hostelStatus(), filterRollCall(), NightStatusValue (+84 more)
-
-### Community 86 - "Community 86"
 Cohesion: 0.03
 Nodes (50): gateMemo, gateRows, Guards, activeHostel(), AssertHostelScoped(), assertNotSuspended(), AssertPrimaryCredential(), authErr() (+42 more)
 
-### Community 87 - "Community 87"
+### Community 86 - "Community 86"
 Cohesion: 0.03
-Nodes (67): showEnglishDates(), HostelSettingsArea, BellOff, CheckCheck, OwnerNative, BrowserPushRow(), FILTERS, NotificationRow() (+59 more)
+Nodes (55): ClaimedPrepayment, Prepaid, Prepayment, prepaymentNotFound(), PrepaymentIn, receiptRead, actorOf(), suspensionStage() (+47 more)
+
+### Community 87 - "Community 87"
+Cohesion: 0.04
+Nodes (93): ATTACHED, dueWhen(), nativeBrandingDueEmail(), payOnWebsite(), PlanDueInput, planDueSoonEmail(), planOverdueEmail(), composeEmail() (+85 more)
+
+### Community 88 - "Community 88"
+Cohesion: 0.03
+Nodes (34): Doors, HasSecret(), iso(), jsonOf(), same(), view(), IsColor(), opensNow() (+26 more)
 
 ### Community 89 - "Community 89"
 Cohesion: 0.03
-Nodes (85): LeavePromiseCard(), YoutubeVideo(), addressFromPin(), KycAddress, same(), savedAddress(), AGREEMENT_NE, agreementInNepali() (+77 more)
+Nodes (83): APP_ANSWERS, buildContactMethods(), ContactMethod, ContactScreen(), FaqRow(), MethodCard(), DocumentScreen(), MobileLegal (+75 more)
 
 ### Community 90 - "Community 90"
-Cohesion: 0.03
-Nodes (87): bulkApproveSchema, claimApproveSchema, ClaimRejectInput, ClaimRejectionReasonCode, claimRejectSchema, ClaimSubmitInput, claimSubmitSchema, paidAtSchema (+79 more)
+Cohesion: 0.04
+Nodes (77): getInvoiceDetailForHostel(), checkFieldCash(), fileFieldCash(), submitFieldCash(), fieldCashReceivedEmail(), softmatoBackEmail(), InvoiceRecord, applyWebhook() (+69 more)
 
 ### Community 91 - "Community 91"
-Cohesion: 0.04
-Nodes (84): describe(), Found, generateMetadata(), GuideChapterPage(), isPublic(), Locked(), lookUp(), Params (+76 more)
+Cohesion: 0.03
+Nodes (89): Resolver, DEFAULT_MAILBOXES, EMAIL_CATEGORIES, EmailIdentity, EmailIdentityResolver, envEmailDomain(), fallbackEmailIdentity(), fromHeaderFor() (+81 more)
 
 ### Community 92 - "Community 92"
 Cohesion: 0.04
-Nodes (93): shrinkImage(), CHOICES, EMPTY, ExistingResidentsSheet(), fileButton(), INPUT_MODES, Live, NO_PROBLEMS (+85 more)
+Nodes (77): ANGLES, ENTER, IntroSteps(), OrbitChip(), PortalBrandHeader(), JobRowDivider(), ProviderHero(), ProviderHeroRegister() (+69 more)
 
 ### Community 93 - "Community 93"
-Cohesion: 0.04
-Nodes (76): getInvoiceDetailForHostel(), checkFieldCash(), fileFieldCash(), submitFieldCash(), fieldCashReceivedEmail(), softmatoBackEmail(), InvoiceRecord, applyWebhook() (+68 more)
+Cohesion: 0.03
+Nodes (83): MyRoomScreen(), createNoticePush(), deleteNoticePush(), NoticePushInput, NoticePushRepeat, sendNoticePushNow(), updateNoticePush(), bedsClaimed() (+75 more)
 
 ### Community 94 - "Community 94"
-Cohesion: 0.04
-Nodes (83): composeFreeMonthWelcome(), sendFreeMonthWelcomes(), platformPushScheduleSchema, announceChange(), audit(), CreateInput, createNoticePush(), DEFAULT_PUSHES (+75 more)
+Cohesion: 0.03
+Nodes (74): HostelAdminWorkspaceLayout(), HostelAdminWorkspaceLayoutProps, metadata, HostelPhotoReminder(), KycFocus(), metadata, metadata, metadata (+66 more)
 
 ### Community 95 - "Community 95"
-Cohesion: 0.04
-Nodes (88): demoteToPublicAccount(), findHeldBooking(), stayEndsAt(), wardRegisteredEmail(), residentDocumentSchema, adminOfA, cases, mocks (+80 more)
+Cohesion: 0.13
+Nodes (96): Aa(), Ad(), ae(), Al(), Animation(), _assertThisInitialized(), Ba(), Bd() (+88 more)
 
 ### Community 96 - "Community 96"
-Cohesion: 0.05
-Nodes (46): changeIn, Cookies, cookieValue(), first(), HasSessionCookie(), ownName(), RefreshCookieValue(), SetCookie() (+38 more)
+Cohesion: 0.04
+Nodes (77): _a(), Aa(), ae(), Al(), Animation(), _assertThisInitialized(), Ca(), cb() (+69 more)
 
 ### Community 97 - "Community 97"
-Cohesion: 0.04
-Nodes (39): categoryFields(), get(), link(), nothingToUpdate(), plainMap(), productFields(), slug(), cartItem (+31 more)
+Cohesion: 0.03
+Nodes (4): array(), deactivate(), $l(), watchDeviceHeading()
 
 ### Community 98 - "Community 98"
 Cohesion: 0.03
-Nodes (72): Case, Collect(), Diff(), DiffLocation(), Expand(), mask(), maskDates(), mediaType() (+64 more)
+Nodes (84): addComplaintUpdate(), assertComplaintVoiceNote(), attachFiles(), auditComplaintAction(), ComplaintAttachmentRecord, ComplaintCategory, complaintChildren(), ComplaintCreateInput (+76 more)
 
 ### Community 99 - "Community 99"
-Cohesion: 0.03
-Nodes (69): HostelAdminWorkspaceLayout(), metadata, metadata, metadata, canAccessWorkspace(), canOpenOverall, defaultWorkspaceSlug(), isHeldWorkspace() (+61 more)
+Cohesion: 0.05
+Nodes (51): changeIn, Cookies, AccessCookieValue(), cookieValue(), first(), HasSessionCookie(), ownName(), RefreshCookieValue() (+43 more)
+
+### Community 100 - "Community 100"
+Cohesion: 0.04
+Nodes (63): Report, fitText(), pdfCell(), RenderPDF(), reportTitle(), Sanitize(), WriteReport(), BillInput (+55 more)
 
 ### Community 101 - "Community 101"
 Cohesion: 0.04
-Nodes (32): Doors, HasSecret(), iso(), jsonOf(), same(), view(), opensNow(), under() (+24 more)
+Nodes (81): describe(), Found, generateMetadata(), GuideChapterPage(), isPublic(), Locked(), lookUp(), Params (+73 more)
 
 ### Community 102 - "Community 102"
-Cohesion: 0.03
-Nodes (48): Admin, firstHostel(), checkoutOut, checkoutPaymentOut, claimOut, docAmount(), drawFooter(), drawIssuer() (+40 more)
-
-### Community 103 - "Community 103"
-Cohesion: 0.05
-Nodes (79): idCardIssuedEmail(), decodeKey(), decryptPersonalData(), encryptionKey(), encryptPersonalData(), isPersonalDataEncryptionConfigured(), lookupHash(), personalLookupHash() (+71 more)
+Cohesion: 0.04
+Nodes (67): Claimed, Claims, docErr(), ParseSubmitted(), ParseSubmittedN(), Submitted, Applicant, FoodRoutine (+59 more)
 
 ### Community 104 - "Community 104"
-Cohesion: 0.04
-Nodes (48): AnnounceState(), ClosesAt(), FormatMinute(), MealStart(), OpensAt(), readings(), TestAnnounceState(), window() (+40 more)
+Cohesion: 0.05
+Nodes (47): updateOne, Admin, iso(), pick(), previousLabel(), readItems(), serializeCook(), serializePortal() (+39 more)
 
 ### Community 105 - "Community 105"
-Cohesion: 0.05
-Nodes (45): demo, checkDemoHostel(), init(), loadDemo(), rootEnv(), runDemo(), containsFold(), dueIn() (+37 more)
+Cohesion: 0.04
+Nodes (56): showEnglishDates(), HostelSettingsArea, BellOff, CheckCheck, OwnerNative, BrowserPushRow(), FILTERS, NotificationRow() (+48 more)
 
 ### Community 106 - "Community 106"
-Cohesion: 0.05
-Nodes (41): codeRecord, codeStats, CreatorAuth, creatorCode, creatorLogin, Creators, creatorErr(), usernameRule() (+33 more)
+Cohesion: 0.04
+Nodes (75): hasNativeBranding(), addonYearlyFor(), assertPlanRoom(), branchPlan(), capOf(), CapsPlan, countLive(), countUsage() (+67 more)
 
 ### Community 107 - "Community 107"
-Cohesion: 0.04
-Nodes (41): updateOne, AddIn, extras, Layout, liveResident, Request, residentOut, Room (+33 more)
+Cohesion: 0.03
+Nodes (16): c(), digestStringAsync(), ga(), getRehydratedState(), ls(), object(), preventDefault(), remove() (+8 more)
 
 ### Community 108 - "Community 108"
 Cohesion: 0.04
-Nodes (74): BillBreakdown(), BillExtras(), BillLine, BillLine, CollectPayment(), LOCKED_BASIS, MethodDetail(), UndoBar() (+66 more)
+Nodes (59): Column, Entry, Cell(), CellText(), CSV(), jsNumber(), SafeEntryName(), TestCSVVectors() (+51 more)
 
 ### Community 109 - "Community 109"
 Cohesion: 0.05
-Nodes (51): generateMetadata(), generateMetadata(), BlogPage(), generateMetadata(), generateMetadata(), PublicAboutPage(), PublicBookingGuidePage(), PublicOfferProgramPage() (+43 more)
+Nodes (59): Entry, hostelEntries(), locationEntries(), nearEntries(), sitemap(), STATIC_ROUTES, CityHostelsPage(), generateMetadata() (+51 more)
 
 ### Community 110 - "Community 110"
-Cohesion: 0.04
-Nodes (51): fileOut, filesOut, Handler, held, heldFile, heldList, heldOut, fail() (+43 more)
+Cohesion: 0.05
+Nodes (62): bodySchema, KINDS, POST(), POST(), RouteContext, computePerceptualHash(), HostelPayeeIdentity, assertEvidenceUnused() (+54 more)
 
 ### Community 111 - "Community 111"
+Cohesion: 0.04
+Nodes (71): BranchAdminMoneyScreen(), BillBreakdown(), BillExtras(), BillLine, BillLine, CollectPayment(), LOCKED_BASIS, MethodDetail() (+63 more)
+
+### Community 112 - "Community 112"
+Cohesion: 0.04
+Nodes (43): moderationScope(), moderatorView(), scopeRequired(), commentOut, commentRow, commentsOut, authorSpace(), errComment() (+35 more)
+
+### Community 113 - "Community 113"
+Cohesion: 0.04
+Nodes (65): CashBoxSheet(), AddExpenseDialog(), CASH_STATE, Choice, dayOf(), ExpensesPageContent(), Glyph(), Home (+57 more)
+
+### Community 114 - "Community 114"
 Cohesion: 0.03
 Nodes (72): addresses, amounts, batchBody, betweenCases, book, bounds(), bytes, catalog (+64 more)
 
-### Community 112 - "Community 112"
-Cohesion: 0.03
-Nodes (57): PayoutAccountForReview, ReviewPayoutAccount(), STATUS_LABEL, Hostel, HostelPortal, actionsForHostel(), ApprovalAction, approveBlock() (+49 more)
-
-### Community 113 - "Community 113"
-Cohesion: 0.05
-Nodes (63): phoneKey(), phoneVariants(), CheckContext, checkExistingResidents(), monthLabel(), moveInDateFor(), roomOfRow(), RoomTypeContext (+55 more)
-
-### Community 114 - "Community 114"
-Cohesion: 0.07
-Nodes (39): LegacyMethodFor(), hostelRows(), Admin, all(), bedsOf(), collectionRate(), compare(), count() (+31 more)
-
 ### Community 115 - "Community 115"
-Cohesion: 0.03
-Nodes (64): ACTOR_FIELDS, ACTOR_OVERRIDES, actorRefs, args, atKept, backupDir, brief, bucket (+56 more)
+Cohesion: 0.05
+Nodes (49): CreditScore, billStart(), ClaimCounts(), CreditScoreOf(), CreditScoresFor(), PointsEarnedBy(), PointsForDay(), scored() (+41 more)
 
 ### Community 116 - "Community 116"
-Cohesion: 0.05
-Nodes (40): moderationScope(), scopeRequired(), commentOut, commentRow, commentsOut, authorSpace(), errComment(), errPost() (+32 more)
+Cohesion: 0.06
+Nodes (39): demo, checkDemoHostel(), init(), loadDemo(), rootEnv(), runDemo(), containsFold(), dueIn() (+31 more)
 
 ### Community 117 - "Community 117"
-Cohesion: 0.05
-Nodes (55): serviceProviderApplicationSchema, serviceProviderDocumentSchema, PATCH(), hostelId, mocks, providerId, GET(), notifyPlatformOfServiceProviderApplication() (+47 more)
+Cohesion: 0.04
+Nodes (35): billOut, entry, entryOut, Handler, item, itemOut, where(), mineOut (+27 more)
 
 ### Community 118 - "Community 118"
 Cohesion: 0.05
-Nodes (54): ENDPOINTS, esewaProvider, parseAmount(), SIGNED_FIELDS, amountOf(), assertComplete(), baseUrl(), BLOCKED_SCHEMES (+46 more)
+Nodes (38): account, countsOut, destinationOut, guestOut, Hostel, bodyMap(), bookingErr(), directionsURL() (+30 more)
 
 ### Community 119 - "Community 119"
-Cohesion: 0.06
-Nodes (29): Block(), InTx(), Handler, ledger, member, deref(), memberErr(), plural() (+21 more)
+Cohesion: 0.03
+Nodes (64): ACTOR_FIELDS, ACTOR_OVERRIDES, actorRefs, args, atKept, backupDir, brief, bucket (+56 more)
 
 ### Community 120 - "Community 120"
-Cohesion: 0.07
-Nodes (59): outstandingByResident(), addRooms(), addRoomsSchema, answerRoomChange(), askRoomChange(), assertRoomType(), cancelRoomChange(), deleteRoom() (+51 more)
+Cohesion: 0.04
+Nodes (61): COMMUNITY_DEFAULTS, CommunitySettings, getCommunitySettings(), communitySettingsSchema, PATCH(), resolveHostelId(), changed(), decideKhataAccount() (+53 more)
 
 ### Community 121 - "Community 121"
-Cohesion: 0.07
-Nodes (56): hostelShades(), isAuthBypassEnabled(), original, CookieReader, hasSessionCookie(), LEGACY_ACCESS_TOKEN_COOKIES, LEGACY_REFRESH_TOKEN_COOKIES, readAccessTokenCookie() (+48 more)
+Cohesion: 0.05
+Nodes (58): GET(), POST(), buildFormPostHandoff(), GET(), STATUS, emailPreferenceSchema, PLATFORM_SETTING_CHANGE_STATUSES, platformSettingChangeSchema (+50 more)
 
 ### Community 122 - "Community 122"
 Cohesion: 0.05
-Nodes (47): AuthLayout(), metadata, metadata, CityHostelsPage(), generateMetadata(), PageParams, JsonLd(), JsonLdData (+39 more)
+Nodes (51): robots(), Arrive(), metadata, documentUrl(), InvoiceLean, owedByHostel(), PaymentLean, sendTrialEndingReminders() (+43 more)
 
 ### Community 123 - "Community 123"
-Cohesion: 0.05
-Nodes (42): DeviceLocationStatus, formatDistance(), hostelCoordinates(), isUsableCoordinate(), KATHMANDU, hasGeolocation(), LocationOutcome, NavigationFix (+34 more)
+Cohesion: 0.07
+Nodes (57): hostelShades(), isAuthBypassEnabled(), original, CookieReader, hasSessionCookie(), LEGACY_ACCESS_TOKEN_COOKIES, LEGACY_REFRESH_TOKEN_COOKIES, readAccessTokenCookie() (+49 more)
 
 ### Community 124 - "Community 124"
 Cohesion: 0.06
-Nodes (46): bends(), ctx(), gradientAscii(), grainient(), hex(), iridescence(), lab(), prog() (+38 more)
+Nodes (31): Actor, Admin, categoryValue(), category, categoryTotal, doc, fail(), hexPtr() (+23 more)
 
 ### Community 125 - "Community 125"
 Cohesion: 0.05
-Nodes (34): OfferAwarded(), Handler, itoa(), parseCompare(), publicRead(), PublicCache(), Admin, all() (+26 more)
+Nodes (17): newGoogleVerifier(), googleAccount, googleVerifier, Issued, notDeleted(), moveHash(), moveCode, reqCtx (+9 more)
 
 ### Community 126 - "Community 126"
 Cohesion: 0.05
-Nodes (53): ReviewForm(), ReviewScreen(), VoiceNotePlayer(), RoundButton(), VOICE_NOTE_RECORDING, VoiceNote, VoiceNoteRecorder(), assignMaintenanceProvider() (+45 more)
+Nodes (32): testTokens(), Detach(), Parallel(), TestParallelSurvivesAPanic(), TestTaskHasADeadline(), Runner, generateVAPID(), init() (+24 more)
 
 ### Community 127 - "Community 127"
-Cohesion: 0.06
-Nodes (54): BANK_CSV_PARSER, gridFromCsv(), peekHeaders(), readCsv(), stripBom(), ESEWA_PARSER, [first], FIXTURES (+46 more)
+Cohesion: 0.05
+Nodes (56): composeFreeMonthWelcome(), sendFreeMonthWelcomes(), platformPushScheduleSchema, announceChange(), audit(), CreateInput, createNoticePush(), DEFAULT_PUSHES (+48 more)
 
 ### Community 128 - "Community 128"
-Cohesion: 0.06
-Nodes (56): ArchiveError, ArchiveHeader, bindingOf(), concat(), fromBase64(), keyFingerprint(), keyFromRecoveryCode(), MAGIC (+48 more)
+Cohesion: 0.08
+Nodes (50): BookingDocumentInput, bookingDocumentLayout(), refundPolicyNotes(), renderBookingDocument(), bsFiscalYear(), amountInWords(), GROUPS, ONES (+42 more)
 
 ### Community 129 - "Community 129"
 Cohesion: 0.06
-Nodes (47): residentsCsv(), CSV_COLUMNS, GET(), toCsv(), POST(), GET(), periodTotals(), csvResponse() (+39 more)
+Nodes (56): shrinkImage(), CHOICES, EMPTY, fileButton(), INPUT_MODES, Live, NO_PROBLEMS, PLACEHOLDERS (+48 more)
 
 ### Community 130 - "Community 130"
 Cohesion: 0.06
-Nodes (27): Actor, Admin, categoryValue(), category, categoryTotal, doc, fail(), hexPtr() (+19 more)
+Nodes (55): RouteContext, POST(), offerPerkSchema, feeOffAmount(), isOfferQuarter(), maskedName(), newCertificationCode(), normalizeCertificationCode() (+47 more)
 
 ### Community 131 - "Community 131"
-Cohesion: 0.05
-Nodes (49): COLUMNS, Member, MemberData, RegistrationTrackSheet(), TrackSheetLoader(), cellAt(), focusCell(), Line (+41 more)
+Cohesion: 0.07
+Nodes (31): codeRecord, codeStats, creatorLogin, commissionFor(), ExtendByBonus(), hasBonus(), Handler, loginIn (+23 more)
 
 ### Community 132 - "Community 132"
-Cohesion: 0.05
-Nodes (37): CreditScore, billStart(), ClaimCounts(), CreditScoreOf(), PointsEarnedBy(), PointsForDay(), scored(), ScoreDay() (+29 more)
+Cohesion: 0.06
+Nodes (53): Guidance, GuidanceStatus, useGuidance(), VOICE, bearingAlong(), cardinalFor(), CARDINALS, chooseHeading() (+45 more)
 
 ### Community 133 - "Community 133"
-Cohesion: 0.05
-Nodes (36): CookLogin, Credentials, adapted(), byName(), call(), firstDiff(), lookupFold(), lookupPath() (+28 more)
+Cohesion: 0.06
+Nodes (45): bookingPolicyVersion(), applyBookingConfig(), getBookingConfig(), BookingCancelStep, bookingCancelStepSchema, BookingConfig, bookingConfigSchema, DEFAULT_BOOKING_CONFIG (+37 more)
 
 ### Community 134 - "Community 134"
-Cohesion: 0.08
-Nodes (36): canvas, Data, goldenCase, parseKerning(), popcount16(), u16(), u32(), dash() (+28 more)
+Cohesion: 0.06
+Nodes (52): BANK_CSV_PARSER, gridFromCsv(), peekHeaders(), readCsv(), stripBom(), ESEWA_PARSER, [first], FIXTURES (+44 more)
 
 ### Community 135 - "Community 135"
 Cohesion: 0.06
-Nodes (51): Guidance, GuidanceStatus, useGuidance(), VOICE, bearingAlong(), cardinalFor(), CARDINALS, chooseHeading() (+43 more)
+Nodes (53): ClaimFacts, DirectionRead, canonical(), canonicalDigits(), ci(), codeCanonical(), containsTolerant(), EvidenceTextFlags() (+45 more)
 
 ### Community 136 - "Community 136"
-Cohesion: 0.06
-Nodes (35): availability, bookableHostel, CancelStep, Config, fullAvailability, fullRoom, Guide, Handler (+27 more)
+Cohesion: 0.08
+Nodes (36): canvas, Data, goldenCase, parseKerning(), popcount16(), u16(), u32(), dash() (+28 more)
 
 ### Community 137 - "Community 137"
-Cohesion: 0.08
-Nodes (46): JobRowDivider(), ProviderHero(), ProviderHeroRegister(), ProviderJobRow(), TILE_INK, TILE_TINT, ProviderStatusCard(), ProviderJobScreen() (+38 more)
+Cohesion: 0.05
+Nodes (36): headers, CreatorBoard, CouponPage(), metadata, ownBoard(), PageProps, Preview, CookInvitePageContent (+28 more)
 
 ### Community 138 - "Community 138"
 Cohesion: 0.06
-Nodes (50): BALANCE_ALIASES, BANK_MARKERS, DATE_ALIASES, DEPOSIT_ALIASES, NARRATION_ALIASES, TXN_ID_ALIASES, WITHDRAWAL_ALIASES, AMOUNT_ALIASES (+42 more)
+Nodes (52): BALANCE_ALIASES, BANK_MARKERS, DATE_ALIASES, DEPOSIT_ALIASES, NARRATION_ALIASES, TXN_ID_ALIASES, WITHDRAWAL_ALIASES, AMOUNT_ALIASES (+44 more)
 
 ### Community 139 - "Community 139"
 Cohesion: 0.07
-Nodes (12): newGoogleVerifier(), googleAccount, googleVerifier, Issued, notDeleted(), moveHash(), moveCode, reqCtx (+4 more)
-
-### Community 140 - "Community 140"
-Cohesion: 0.07
 Nodes (28): LegacyHostelAdminAttendancePage(), LegacyHostelAdminBookingsPage(), LegacyHostelAdminCommunityPage(), LegacyHostelAdminComplaintsPage(), redirectToWorkspaceScreen(), LegacyHostelAdminDashboardPage(), LegacyHostelAdminExpensesPage(), LegacyHostelAdminFoodPage() (+20 more)
 
+### Community 140 - "Community 140"
+Cohesion: 0.05
+Nodes (48): StockBillStatus, StockEntryKind, StockEntryStatus, StockKind, emptyAtPlace(), Event, FoldEntry, FoldLine (+40 more)
+
 ### Community 141 - "Community 141"
-Cohesion: 0.06
-Nodes (37): CITY_VISUALS, DEFAULT_CITY_VISUAL, PublicNearIndexPage(), PublicNearPlacePage(), buildCityIndex(), CityIndexEntry, HOSTEL_TYPE_PAGES, HostelTypeKey (+29 more)
+Cohesion: 0.07
+Nodes (49): candidatesInRun(), canonicalize(), checkCharacter(), CONFUSABLES, decodeSequence(), deriveHostelPrefix(), encodeSequence(), extractReferenceCodes() (+41 more)
 
 ### Community 142 - "Community 142"
 Cohesion: 0.05
-Nodes (48): StockEntryKind, StockEntryStatus, StockKind, StockWasteReason, emptyAtPlace(), Event, FoldEntry, FoldLine (+40 more)
+Nodes (38): dueHostel, dueInvoice, dueUser, planContext, planReminder, composeFreeMonthWelcome(), composePlanDue(), firstNonEmpty() (+30 more)
 
 ### Community 143 - "Community 143"
-Cohesion: 0.06
-Nodes (48): BS_MONTHS, candidatesInRun(), canonicalize(), checkCharacter(), CONFUSABLES, decodeSequence(), deriveHostelPrefix(), encodeSequence() (+40 more)
+Cohesion: 0.07
+Nodes (43): bends(), ctx(), gradientAscii(), grainient(), hex(), iridescence(), lab(), prog() (+35 more)
 
 ### Community 144 - "Community 144"
-Cohesion: 0.09
-Nodes (48): accessTokenFor(), appUrl(), assertPlan(), audit(), backUpNow(), backupPlanAllows(), BackupRow, completeDriveConnect() (+40 more)
+Cohesion: 0.08
+Nodes (27): AddIn, extras, Layout, liveResident, Request, residentOut, Room, roomOut (+19 more)
 
 ### Community 145 - "Community 145"
-Cohesion: 0.06
-Nodes (28): Account, describeDeposit(), optList(), strs(), dupMessage(), liveResidencyMessage(), nonFatal(), CreateIn (+20 more)
+Cohesion: 0.08
+Nodes (23): agreementRow, Handler, ledger, member, deref(), memberErr(), plural(), statusOut() (+15 more)
 
 ### Community 146 - "Community 146"
-Cohesion: 0.06
-Nodes (42): AccessLine, Catalog, Event, Free, ListingTier, Module, ModuleServices, NativeList (+34 more)
+Cohesion: 0.07
+Nodes (27): admissionErr(), itoa(), parseAdmission(), parseUpload(), trimJS(), admissionIn, admissionLink, checked (+19 more)
 
 ### Community 147 - "Community 147"
 Cohesion: 0.06
-Nodes (38): APP_ANSWERS, buildContactMethods(), ContactMethod, ContactScreen(), FaqRow(), MethodCard(), DocumentScreen(), MobileLegal (+30 more)
+Nodes (40): AccessLine, Catalog, Event, Free, ListingTier, Module, ModuleServices, NativeList (+32 more)
 
 ### Community 148 - "Community 148"
 Cohesion: 0.06
-Nodes (48): AdmissionFormError, AdmissionFormInput, admissionFormInputSchema, admissionFormUrl(), AdmissionFormView, cardGap(), checkAdmissionForm(), declineAdmissionForm() (+40 more)
+Nodes (41): COLUMNS, Member, MemberData, RegistrationTrackSheet(), TrackSheetLoader(), metadata, cleanCell(), joinedDateText() (+33 more)
 
 ### Community 149 - "Community 149"
-Cohesion: 0.05
-Nodes (40): CardFromForm, EDITOR_DEFAULTS, card, form, noPhones, who, cardFromDetails(), detailsFromCard() (+32 more)
+Cohesion: 0.06
+Nodes (37): blankDraft(), clock(), DELAYS, Draft, draftFrom(), HostelAdminNoticePushes, MODES, nepalToday() (+29 more)
 
 ### Community 150 - "Community 150"
-Cohesion: 0.06
-Nodes (36): PublicRolePage(), OwnerCallout(), SeoChip(), SeoCrumbs(), SeoFaq(), SoftmatoCredit(), ComparisonPage(), FeatureModulePage() (+28 more)
+Cohesion: 0.05
+Nodes (27): BY_ROLE, fitRole(), GROUP_ROLES, KNOWN_PATHS, marksRoleChange(), notificationRoute(), opensPlanBilling(), RESIDENT_BY_CATEGORY (+19 more)
 
 ### Community 151 - "Community 151"
-Cohesion: 0.07
-Nodes (42): DAY_LABELS, MEAL_ICONS, MealCard(), MonthEndSpecial(), RoutineMeal, Footer(), FoodStep(), saveFoodRoutine() (+34 more)
+Cohesion: 0.1
+Nodes (43): bsMonthName(), formatBsDayMonth(), nepaliDateOf(), toBs(), chipOf(), PerformanceDetails, changeLabel(), Column (+35 more)
 
 ### Community 152 - "Community 152"
-Cohesion: 0.11
-Nodes (39): BOOKING_DOCUMENT_KINDS, BookingDocumentInput, BookingDocumentKind, refundPolicyNotes(), bsFiscalYear(), amountInWords(), GROUPS, ONES (+31 more)
+Cohesion: 0.13
+Nodes (29): perfColumn, perfCompare, perfFigure, perfMoneyOut, changeLabel(), cleaner(), clipText(), human() (+21 more)
 
 ### Community 153 - "Community 153"
-Cohesion: 0.12
-Nodes (31): perfColumn, perfCompare, perfFigure, perfMoneyOut, changeLabel(), cleaner(), clipText(), human() (+23 more)
-
-### Community 154 - "Community 154"
-Cohesion: 0.06
-Nodes (39): DetailsCard(), InvoiceHeaderBlock(), ResidentClaim, ResidentInvoice, chargeDescriptions(), filterInvoices(), groupInvoicesByYear(), invoiceLedger() (+31 more)
-
-### Community 155 - "Community 155"
-Cohesion: 0.08
-Nodes (26): admissionErr(), itoa(), parseAdmission(), parseUpload(), trimJS(), admissionIn, admissionLink, checked (+18 more)
-
-### Community 156 - "Community 156"
-Cohesion: 0.05
-Nodes (35): fillMissing(), findRepoRoot(), loadRootEnv(), parseEnvFile(), filled, parsed, snapshot, touched (+27 more)
-
-### Community 157 - "Community 157"
-Cohesion: 0.08
-Nodes (40): afterResponse(), mocks, work, formTokenFor(), contextFor(), ExistingResidentsError, addJoinRequest(), alreadyAnswered() (+32 more)
-
-### Community 158 - "Community 158"
-Cohesion: 0.07
-Nodes (30): manifest(), ClientLayout(), generateMetadata(), CookInvitePageContent, GuardianInvitePageContent, JoinLinkRedirect(), ClientBrandProvider(), CookInvitePage() (+22 more)
-
-### Community 159 - "Community 159"
-Cohesion: 0.06
-Nodes (32): Basket(), Cart, Delivery, HostelAdminStorePageContent(), OpenStore(), Order, ORDER_TONE, Orders() (+24 more)
-
-### Community 160 - "Community 160"
 Cohesion: 0.04
 Nodes (46): 10. Complete file inventory, 11. Brief for the next assistant, 1. Domain vocabulary (what the code actually means by each word), 2.1 `Payment` — [Payment.ts](packages/db/src/models/Payment.ts), 2.2 `PaymentProof` — [PaymentProof.ts](packages/db/src/models/PaymentProof.ts), 2.3 `Receipt` — [Receipt.ts](packages/db/src/models/Receipt.ts), 2.4 `DepositRecord` — [DepositRecord.ts](packages/db/src/models/DepositRecord.ts), 2.5 `DepositRefund` — [DepositRefund.ts](packages/db/src/models/DepositRefund.ts) (+38 more)
 
-### Community 161 - "Community 161"
-Cohesion: 0.08
-Nodes (35): addressOf(), base64Url(), googleTrip(), leaveForGoogleFromClient(), localPath(), openTheirs(), Pending, pressedOpen() (+27 more)
+### Community 154 - "Community 154"
+Cohesion: 0.06
+Nodes (42): BuildingPrint, claimFreeMonths(), findEarlierClaim(), freeMonthOf(), isSameBuilding(), metresBetween(), panKey(), phoneKey() (+34 more)
 
-### Community 162 - "Community 162"
+### Community 155 - "Community 155"
 Cohesion: 0.08
-Nodes (37): metadata, ArticlePage(), ArticlesIndexPage(), BLOG, formatDate(), buildContactMethods(), PublicContactPage(), ContactPage() (+29 more)
+Nodes (41): formatBsPeriod(), monthLabel(), OfferTab(), HostelLedger, period, querySchema, banner(), buildStatement() (+33 more)
 
-### Community 163 - "Community 163"
-Cohesion: 0.08
-Nodes (30): preference, DeepLink(), FilterRecipients(), Hooks(), isPlanDue(), localMinutesNow(), localPath(), readID() (+22 more)
-
-### Community 164 - "Community 164"
+### Community 156 - "Community 156"
 Cohesion: 0.04
 Nodes (46): 10. Scripts and one-off jobs, 11. Cut-over checklist, 1. Baseline, 2. Change intake — keeping up with the TypeScript server, 3. Platform layer (must exist before any route is ported), 4. Modules, 5. Scheduled jobs, 6. Routes (+38 more)
 
-### Community 165 - "Community 165"
+### Community 157 - "Community 157"
+Cohesion: 0.06
+Nodes (36): DetailsCard(), ResidentClaim, ResidentInvoice, filterInvoices(), groupInvoicesByYear(), invoiceLedger(), InvoiceRowCopy, InvoiceYear (+28 more)
+
+### Community 158 - "Community 158"
 Cohesion: 0.06
 Nodes (39): AnyProps, DOMMotionProps, mergeProps(), mergeRefs(), Slot(), SlotProps, WithAsChild, Align (+31 more)
 
-### Community 166 - "Community 166"
+### Community 159 - "Community 159"
+Cohesion: 0.07
+Nodes (37): CATEGORY_PATHS, deepLinkForNotification(), DeepLinkInput, isPlanDueNotification(), readId(), androidChannel(), authHeaders(), chunk() (+29 more)
+
+### Community 160 - "Community 160"
+Cohesion: 0.08
+Nodes (29): preference, DeepLink(), Hooks(), isPlanDue(), localMinutesNow(), localPath(), readID(), shouldPush() (+21 more)
+
+### Community 161 - "Community 161"
 Cohesion: 0.04
 Nodes (45): 1.1 Confirm EAS is signing with the keystore we already committed to, 1.2 Push notifications need the FCM key on EAS, 1. Before the first build, 2.1 Android APK — install and test, 2.2 iOS — install and test, 2.3 Store artefacts — only when the tested build is good, 2. The builds, 3.1 What it is (+37 more)
 
+### Community 162 - "Community 162"
+Cohesion: 0.07
+Nodes (25): DeviceLocation, DeviceLocationStatus, formatDistance(), hostelCoordinates(), isUsableCoordinate(), KATHMANDU, hasGeolocation(), LocationOutcome (+17 more)
+
+### Community 163 - "Community 163"
+Cohesion: 0.08
+Nodes (42): directionFlags(), documentFlags(), evidenceFlags(), payeeFlags(), AMOUNT_LABELS, canonical(), canonicalDigits(), ClaimFacts (+34 more)
+
+### Community 164 - "Community 164"
+Cohesion: 0.09
+Nodes (18): fakeSecret, Fonepay, encodeURIComponent(), fonepayAmount(), FonepayKeyStrings(), FonepayLabel(), fonepayTxn(), GenerateFonepayKey() (+10 more)
+
+### Community 165 - "Community 165"
+Cohesion: 0.07
+Nodes (26): contactOut, contactsOut, historyEntry, historyLog, historyOut, nightGetOut, nightInput, duePrompts() (+18 more)
+
+### Community 166 - "Community 166"
+Cohesion: 0.08
+Nodes (28): Boxes, GripVertical, PackageX, ShoppingBag, DeliveryWindowFields(), number(), PlatformStorePageContent, StoreSettings (+20 more)
+
 ### Community 167 - "Community 167"
 Cohesion: 0.09
-Nodes (40): candidateFontDirs(), ensureIdCardFonts(), FONT_DIR_SEGMENTS, FONT_FILES, CARD_NOUNS, CardVariant, drawBack(), drawBrandLockup() (+32 more)
+Nodes (39): candidateFontDirs(), ensureIdCardFonts(), FONT_DIR_SEGMENTS, FONT_FILES, CARD_NOUNS, CardVariant, drawBack(), drawBrandLockup() (+31 more)
 
 ### Community 168 - "Community 168"
-Cohesion: 0.08
-Nodes (32): Entry, hostelEntries(), locationEntries(), nearEntries(), sitemap(), STATIC_ROUTES, CreatorBoard, CouponPage() (+24 more)
+Cohesion: 0.07
+Nodes (38): MAP_LAYERS, mapLayer(), MapLayerId, KATHMANDU, MapCanvas, MapCanvasProps, MapHandle, MapMarker (+30 more)
 
 ### Community 169 - "Community 169"
 Cohesion: 0.07
-Nodes (9): Doc, Font, New(), RGB, run, f26(), isDeva(), mukta() (+1 more)
+Nodes (36): bestDiscountPercent(), bestEventPercent(), bestSaving(), capLabel(), cardServicesForPlan(), cycleForMonths(), cycleMonths(), cycleTotal() (+28 more)
 
 ### Community 170 - "Community 170"
-Cohesion: 0.07
-Nodes (25): emergencyContactSchema, fieldTeamExistingResidents, hostelStaff(), hostelStaffExistingResidents, hostelStaffJoin, Resolve, RouteContext, Scope (+17 more)
+Cohesion: 0.08
+Nodes (36): DocumentBrand, prepareForVision(), canvas(), image(), readQrPayeeFields(), cleanAccountNumber(), cleanName(), hasQrPayee() (+28 more)
 
 ### Community 171 - "Community 171"
-Cohesion: 0.08
-Nodes (34): geistMono, geistSans, manrope, openSans, robotoSlab, RootLayout(), robots(), Arrive() (+26 more)
-
-### Community 172 - "Community 172"
-Cohesion: 0.06
-Nodes (33): EvidenceEngine, EvidenceEngineMode, EvidenceReadFailure, OcrResult, OcrWord, KEYS, saved, header (+25 more)
-
-### Community 173 - "Community 173"
 Cohesion: 0.07
 Nodes (27): cache, componentBox(), frame(), chars(), emitter(), ICON, words(), makeFilm() (+19 more)
 
+### Community 172 - "Community 172"
+Cohesion: 0.06
+Nodes (32): actionsForHostel(), ApprovalAction, approveBlock(), isAwaitingDecision(), isWithOwner(), kycLabel(), Reviewable, UNDECIDED (+24 more)
+
+### Community 173 - "Community 173"
+Cohesion: 0.08
+Nodes (35): BranchFonepays(), Edit, EDIT_COPY, EditDialog(), Facts(), FonepaySetup(), idName(), Step() (+27 more)
+
 ### Community 174 - "Community 174"
-Cohesion: 0.07
-Nodes (25): contactOut, contactsOut, historyEntry, historyLog, historyOut, nightGetOut, nightInput, duePrompts() (+17 more)
+Cohesion: 0.06
+Nodes (38): BOOKING_DOCUMENT_KINDS, BookingDocumentKind, allowed(), BookingDocumentScope, InvoiceDocumentInput, InvoicePresentation, allocate(), documentFileName() (+30 more)
 
 ### Community 175 - "Community 175"
-Cohesion: 0.12
-Nodes (38): PerformanceDetails, changeLabel(), Column, count(), Figure, figureRow(), fittedSize(), hairline() (+30 more)
+Cohesion: 0.08
+Nodes (27): availability, bookableHostel, CancelStep, Config, fullAvailability, fullRoom, Guide, Handler (+19 more)
 
 ### Community 176 - "Community 176"
-Cohesion: 0.06
-Nodes (37): account, answerBy, before, book(), Booking, compact, confirmed(), Consent (+29 more)
+Cohesion: 0.07
+Nodes (39): HealthStrip(), LogRow(), SYSTEM_TILES, ActiveUsers, clientLabel(), CronJob, CronRun, CronStatus (+31 more)
 
 ### Community 177 - "Community 177"
-Cohesion: 0.1
-Nodes (12): ClaimedPrepayment, Prepaid, Prepayment, prepaymentNotFound(), PrepaymentIn, receiptRead, actorOf(), suspensionStage() (+4 more)
+Cohesion: 0.09
+Nodes (35): ArchiveError, ArchiveHeader, bindingOf(), concat(), fromBase64(), keyFingerprint(), keyFromRecoveryCode(), MAGIC (+27 more)
 
 ### Community 178 - "Community 178"
-Cohesion: 0.07
-Nodes (37): composeEmail(), composeNotice(), composePlanDueNotice(), deliver(), deliverEmail(), HostelRow, InvoiceRow, isLive() (+29 more)
-
-### Community 179 - "Community 179"
-Cohesion: 0.09
-Nodes (20): Handler, job, lower(), Platform, categoryLabel(), provider, categoryForRole(), iso() (+12 more)
-
-### Community 180 - "Community 180"
 Cohesion: 0.05
 Nodes (40): 10. Troubleshooting, 11. Location Tracking Defaults, 1. Prerequisites, 1. Prerequisites (installed in Phase 0, not before), 2. Environment variables, 3. Host, 4. Containers, 5. Deploy (+32 more)
 
+### Community 179 - "Community 179"
+Cohesion: 0.08
+Nodes (34): SIDEBAR_STYLES, SidebarStyle, styleUsage, uiPreferenceSchema, usageDailySchema, USAGE_CLIENTS, USAGE_EVENT_KINDS, usageEventSchema (+26 more)
+
+### Community 180 - "Community 180"
+Cohesion: 0.11
+Nodes (36): accessTokenFor(), appUrl(), assertPlan(), audit(), backUpNow(), backupPlanAllows(), BackupRow, completeDriveConnect() (+28 more)
+
 ### Community 181 - "Community 181"
-Cohesion: 0.06
-Nodes (32): ShortStaysInput, shortStaysInputSchema, foodRoutineSaveSchema, applicantSchema, billingCycleSchema, HostelRegistrationInput, hostelRegistrationSchema, registrationFields (+24 more)
-
-### Community 182 - "Community 182"
-Cohesion: 0.06
-Nodes (37): deliver(), DunningAction, DunningStage, DunningState, escalateToHostel(), escalationLine(), FeeBill, InvoiceRow (+29 more)
-
-### Community 183 - "Community 183"
 Cohesion: 0.05
 Nodes (40): 10. Issues found while filming, 1. The idea: record once, cut five, 2. Accounts and who is on which phone, 3. Before the first take, 4. Which build to film: the Play Store build, 4. Which build to film: the Play Store build — ☑ done, 5. How the session runs a take, 6. Demo data and scenario script (+32 more)
 
-### Community 184 - "Community 184"
+### Community 182 - "Community 182"
+Cohesion: 0.08
+Nodes (34): GuardianPaymentsScreen(), acceptGuardianInvitation(), getGuardianDashboard(), getGuardianFood(), getGuardianNotices(), getGuardianPayments(), getGuardianSafetySummary(), GuardianAccess (+26 more)
+
+### Community 183 - "Community 183"
 Cohesion: 0.05
 Nodes (33): accounts, args, bucket, byName, contactRows, counts, deleteEmails, deletePhones (+25 more)
 
-### Community 185 - "Community 185"
+### Community 184 - "Community 184"
 Cohesion: 0.11
 Nodes (25): DispatchResult, input, firstRun(), isoOrNull(), pick(), resolveTiming(), serialize(), strOrNull() (+17 more)
 
+### Community 185 - "Community 185"
+Cohesion: 0.09
+Nodes (35): directionOf(), EMPTY_TALLY, floorToStep(), phaseOf(), shouldRepost(), tallyUploads(), active, done (+27 more)
+
 ### Community 186 - "Community 186"
-Cohesion: 0.07
-Nodes (29): DNSRecord, JobAlert(), jsPrefix(), jsUnits(), ResidentNewNotice(), geoLocation, refreshNearby(), RefreshStaleNearby() (+21 more)
+Cohesion: 0.12
+Nodes (11): gatewayEntry, healthCounts, intentRow, plural(), verdict(), Outcome, Service, amountText() (+3 more)
 
 ### Community 187 - "Community 187"
-Cohesion: 0.08
-Nodes (31): SIDEBAR_STYLES, SidebarStyle, styleUsage, uiPreferenceSchema, usageDailySchema, USAGE_CLIENTS, USAGE_EVENT_KINDS, usageEventSchema (+23 more)
-
-### Community 188 - "Community 188"
-Cohesion: 0.09
-Nodes (34): HostelLedger, banner(), clip(), COLUMNS, DEBIT_INK, hairline(), HostelStatement, isStatementPeriod() (+26 more)
-
-### Community 189 - "Community 189"
 Cohesion: 0.12
 Nodes (36): A(), at(), B(), C(), constructor(), d(), detect(), E() (+28 more)
 
-### Community 190 - "Community 190"
+### Community 188 - "Community 188"
 Cohesion: 0.07
-Nodes (28): PRODUCTION_RECOMMENDED, PRODUCTION_REQUIRED, ServerEnv, serverEnvSchema, serverEnvWarnings(), PRODUCTION_MINIMUM, pusher, snapshot (+20 more)
+Nodes (30): residentsCsv(), csvCell(), exportCellText(), FORMULA_TRIGGERS, neutralize(), toCsv(), csvCell(), csvFilename() (+22 more)
 
-### Community 191 - "Community 191"
+### Community 189 - "Community 189"
 Cohesion: 0.1
-Nodes (29): bookingPolicyVersion(), BookingCancelStep, bookingCancelStepSchema, BookingConfig, bookingConfigSchema, DEFAULT_BOOKING_CONFIG, DEFAULT_CANCEL_STEPS, percent (+21 more)
+Nodes (23): Check, Desc, Field, at(), bound(), oneOf(), originOf(), primitive() (+15 more)
 
-### Community 192 - "Community 192"
-Cohesion: 0.08
-Nodes (33): load(), TestFinanceOpensTS(), TestPersonalOpensTS(), vectors, init(), sealed(), transferRow(), associatedData() (+25 more)
-
-### Community 193 - "Community 193"
-Cohesion: 0.09
-Nodes (31): ClaimFacts, DirectionRead, canonical(), canonicalDigits(), ci(), codeCanonical(), containsTolerant(), EvidenceTextFlags() (+23 more)
-
-### Community 194 - "Community 194"
+### Community 190 - "Community 190"
 Cohesion: 0.15
 Nodes (17): Admins, actor(), adminErr(), hashToken(), inviteFields(), inviteLabel(), isoOrNil(), itoa() (+9 more)
 
-### Community 195 - "Community 195"
+### Community 191 - "Community 191"
 Cohesion: 0.12
 Nodes (36): A(), at(), B(), C(), constructor(), d(), detect(), E() (+28 more)
 
-### Community 196 - "Community 196"
+### Community 192 - "Community 192"
 Cohesion: 0.08
-Nodes (32): fetchRoadRoute(), fetchRoadRoutes(), fetchTable(), fetchTravelTimes(), isRecord(), parseOne(), parseRoadRoute(), parseRoadRoutes() (+24 more)
+Nodes (32): load(), TestFinanceOpensTS(), TestPersonalOpensTS(), vectors, init(), sealed(), transferRow(), associatedData() (+24 more)
 
-### Community 197 - "Community 197"
-Cohesion: 0.07
-Nodes (29): csvCell(), exportCellText(), FORMULA_TRIGGERS, neutralize(), DocumentBrand, csvCell(), csvFilename(), exportCellText() (+21 more)
-
-### Community 198 - "Community 198"
-Cohesion: 0.08
-Nodes (29): expenseReceiptSuggestions(), result, detectProvider(), headlineAmount(), labelledValue(), looksLikeStatement(), ParsedReceipt, parseReceipt() (+21 more)
-
-### Community 199 - "Community 199"
-Cohesion: 0.09
-Nodes (34): AMOUNT_LABELS, canonical(), canonicalDigits(), ClaimFacts, containsWithTolerance(), DIGIT_CONFUSABLES, EvidenceRead, evidenceTextFlags() (+26 more)
-
-### Community 200 - "Community 200"
-Cohesion: 0.09
-Nodes (15): draft, build(), buildAt(), lookup(), NewHostelDoc(), TestNamesLookAlike(), owned, NamesLookAlike() (+7 more)
-
-### Community 201 - "Community 201"
-Cohesion: 0.11
-Nodes (23): Check, Desc, Field, at(), bound(), oneOf(), originOf(), primitive() (+15 more)
-
-### Community 202 - "Community 202"
+### Community 193 - "Community 193"
 Cohesion: 0.12
 Nodes (22): hostelStatement, ledgerDoc, overallColumn, overallFigures, drawOverallCover(), drawStatement(), footer(), rangeTitle() (+14 more)
 
-### Community 203 - "Community 203"
+### Community 194 - "Community 194"
+Cohesion: 0.08
+Nodes (33): PolicyRow, PolicySummary, Settlement, Stay, Terms, addDays(), cancelRefundPercent(), enGBDay() (+25 more)
+
+### Community 195 - "Community 195"
 Cohesion: 0.06
 Nodes (35): 10. Testing Conventions, 11. Formatting/Linting, 12. Best Practices, 13. MongoDB/Mongoose Specifics, 14. Environment Variables, 1. Baseline, 1. TypeScript, 2. Naming (+27 more)
 
-### Community 204 - "Community 204"
+### Community 196 - "Community 196"
 Cohesion: 0.05
 Nodes (36): 1. Product context, 2. Visual system (fixed — do not redesign), 3. The flow, 4. Layout regions, in order, 5. Exact data and controls, 6. THE STATES TO DESIGN, 7. What I want back, A. Loading (+28 more)
 
-### Community 205 - "Community 205"
+### Community 197 - "Community 197"
+Cohesion: 0.1
+Nodes (25): manifest(), GET(), rgb(), sheets(), ClientLayout(), generateMetadata(), ClientBrandProvider(), readAppFile() (+17 more)
+
+### Community 198 - "Community 198"
 Cohesion: 0.12
 Nodes (30): lookupLocation(), resolvePastedLink(), searchCandidates(), addressPartsFromGoogle(), addressPartsFromNominatim(), buildAddressQuery(), definedParts(), geocodeAddress() (+22 more)
 
-### Community 206 - "Community 206"
-Cohesion: 0.08
-Nodes (25): CITY_OPTIONS, FACILITY_STATS, HOSTEL_TYPE_STATS, TRUST_POINTS, PublicHomePage(), HostelSummary, Tone, GET() (+17 more)
+### Community 199 - "Community 199"
+Cohesion: 0.07
+Nodes (28): sectionMark(), All 37 shots exist as 360p drafts. Flow title → shot ID, Downloads — done (history), Flow, हिसाब मिलेन — handoff (state on 2026-12-01), Next, in order, Owner rules (all binding), Rough cut (2026-12-01) (+20 more)
 
-### Community 207 - "Community 207"
-Cohesion: 0.1
-Nodes (31): askingEndsAt(), askingEndsMinuteOfNight(), formatPromptTime(), isCurrentNight(), isSameNight(), minuteOfNight(), nightEndsAt(), parsePromptTime() (+23 more)
-
-### Community 208 - "Community 208"
+### Community 200 - "Community 200"
 Cohesion: 0.1
 Nodes (30): ROUTINE_DAYS, ROUTINE_MEAL_TYPES, RoutineDay, RoutineMealType, Candidate, dueMeals(), MealCallReminderResult, mealLabel() (+22 more)
 
-### Community 209 - "Community 209"
+### Community 201 - "Community 201"
+Cohesion: 0.1
+Nodes (27): isSelfReportable(), NIGHT_STATUS_OPTIONS, nightNote(), NightStanding, SelfReportableStatus, NIGHT_OF_17TH, standing, NightStatus (+19 more)
+
+### Community 202 - "Community 202"
 Cohesion: 0.09
-Nodes (24): Auth, Config, Load(), loadDotenv(), or(), Parse(), parseDotenvLine(), parseTTL() (+16 more)
+Nodes (24): CITY_OPTIONS, FACILITY_STATS, HOSTEL_TYPE_STATS, TRUST_POINTS, PublicHomePage(), HostelSummary, Tone, GET() (+16 more)
 
-### Community 210 - "Community 210"
-Cohesion: 0.1
-Nodes (26): isSelfReportable(), NIGHT_STATUS_OPTIONS, nightNote(), NightStanding, SelfReportableStatus, NIGHT_OF_17TH, standing, NightStatus (+18 more)
+### Community 203 - "Community 203"
+Cohesion: 0.12
+Nodes (21): of(), AddressParts, cancelBody, Client, Coordinates, GeocodeResult, googleComponent, pair() (+13 more)
 
-### Community 211 - "Community 211"
-Cohesion: 0.1
-Nodes (18): complaintMissing(), serializeAdmin(), adminListOut, adminSummary, attachment, complaintOut, clamp(), iso() (+10 more)
+### Community 204 - "Community 204"
+Cohesion: 0.09
+Nodes (30): fetchRoadRoute(), fetchRoadRoutes(), fetchTable(), fetchTravelTimes(), isRecord(), parseOne(), parseRoadRoute(), parseRoadRoutes() (+22 more)
 
-### Community 212 - "Community 212"
+### Community 205 - "Community 205"
+Cohesion: 0.09
+Nodes (27): EvidenceEngine, EvidenceEngineMode, EvidenceReadFailure, OcrResult, OcrWord, KEYS, saved, accessToken() (+19 more)
+
+### Community 206 - "Community 206"
+Cohesion: 0.08
+Nodes (4): Doc, Font, New(), RGB
+
+### Community 207 - "Community 207"
 Cohesion: 0.06
 Nodes (34): 10. What Not To Do, 1. Principles, 2. Foundation, 3. Layout Per Portal, 4. Key Screens & Components (Build These as Shared Components), 5. States Every List/Detail View Must Handle, 6. Accessibility, 7. Responsive Breakpoints (+26 more)
 
-### Community 213 - "Community 213"
+### Community 208 - "Community 208"
+Cohesion: 0.09
+Nodes (32): formatPeriodKey(), defaultJoinedDate(), fullYear(), MONTH_SPELLINGS, monthFromWord(), readBirthDate(), readBloodGroup(), readBsMonth() (+24 more)
+
+### Community 209 - "Community 209"
 Cohesion: 0.1
-Nodes (30): cardinalFor(), CARDINALS, chooseHeading(), directionWord(), distanceToPath(), formatManeuverDistance(), hasArrived(), headingDifference() (+22 more)
+Nodes (28): PLATFORM_NAME_PARTS, hammingDistance(), isPerceptualNearDuplicate(), systemDocumentKindFromText(), distance, BillPdfInput, BRAND_GREEN, drawStamp() (+20 more)
 
-### Community 214 - "Community 214"
+### Community 210 - "Community 210"
 Cohesion: 0.07
-Nodes (27): future, now, past, CatalogLike, compareListingTier(), listingTierRank(), ListingTierTone, catalog (+19 more)
+Nodes (28): Auth, Config, Load(), loadDotenv(), or(), parseDotenvLine(), parseTTL(), env() (+20 more)
 
-### Community 215 - "Community 215"
+### Community 211 - "Community 211"
 Cohesion: 0.06
 Nodes (33): 10. Hostels already on HostelPalika, 10b. Decided before building (owner, 2026-12-23), 11. Adding a client, every time, 12. The agreement, 1. Rules that never bend, 2. The packages, 3. How the data is organised, 4. Start, end and grace (+25 more)
 
-### Community 216 - "Community 216"
+### Community 212 - "Community 212"
 Cohesion: 0.06
 Nodes (33): 1.1 Deliverables, 1.2 Acceptance Tests, 1.3 Phase 1 Definition of Done, 2.1 Deliverables, 2.2 Acceptance Tests, 2.3 Phase 2 Definition of Done, 3.1 Deliverables, 3.2 Acceptance Tests (+25 more)
 
-### Community 217 - "Community 217"
-Cohesion: 0.11
-Nodes (25): courierNote(), storeItemsTable(), StoreOrderPlacedBuyer(), StoreOrderReceivedPlatform(), StoreOrderStatusBuyer(), storeTotals(), StoreItem, StoreOrderFacts (+17 more)
+### Community 213 - "Community 213"
+Cohesion: 0.09
+Nodes (29): DayRow(), AttendanceSetup, AttendanceDay, AttendanceMonth, AttendanceSource, AttendanceSummary, AttendanceTone, AttendanceZone (+21 more)
 
-### Community 218 - "Community 218"
-Cohesion: 0.08
-Nodes (27): bestDiscountPercent(), bestEventPercent(), bestSaving(), capLabel(), cardServicesForPlan(), cycleForMonths(), eventPercent(), eventRuns() (+19 more)
+### Community 214 - "Community 214"
+Cohesion: 0.1
+Nodes (28): deliver(), emailFacts(), getHostelPayoutAccount(), hostelOrThrow(), notifyPlatformOfPayoutReview(), PayoutActor, PayoutRecord, revealHostelPayoutAccount() (+20 more)
 
-### Community 219 - "Community 219"
+### Community 215 - "Community 215"
+Cohesion: 0.09
+Nodes (31): announcedCount(), announcementSummary(), CookFoodPhoto, CookPhotoDay, MealButton, mealButtonLabel(), MealButtonsInput, mealLockNote() (+23 more)
+
+### Community 216 - "Community 216"
 Cohesion: 0.06
 Nodes (32): 2026-07-21 session — what was done, 2026-07-23 session — Phase 3, what was done, 2026-08-01 session — Phase 5, decisions worth keeping, 2026-10-01 — App Hostel KYC built to the simple-v2 mockups (uncommitted), 2026-10-01 — KYC visual design review, 2026-10-01 (later) — KYC second pass: lighter header, photos, documents, accounts, food times, map (uncommitted), 2026-10-02 — Shared receipts and session recovery, 2026-10-03 — Standalone shared expense receipt sheets (+24 more)
 
-### Community 220 - "Community 220"
+### Community 217 - "Community 217"
 Cohesion: 0.06
-Nodes (31): [0.2.0] - 2026-07-14 (Late), [0.3.0] - 2026-07-20 — Phase 1 alignment (in progress, ~90%), [0.3.2] - 2026-07-21 — Infra: R2, email, cron (patterns ported from QuestionCall), [0.4.0] - 2026-07-22 — Phase 2: Public discovery + hostel core (gap completion), [0.5.0] - 2026-07-23 — Phase 3: Resident system (gap completion), [0.5.2] - 2026-07-23 — Cook credential hand-off + dashboard visibility, [0.6.0] - 2026-08-01 — Phases 1-3 closed out, [0.7.0] - 2026-08-01 — Phase 4: Trust, Safety & Guardian (+23 more)
+Nodes (31): [0.2.0] - 2026-07-14 (Late), [0.3.2] - 2026-07-21 — Infra: R2, email, cron (patterns ported from QuestionCall), [0.4.0] - 2026-07-22 — Phase 2: Public discovery + hostel core (gap completion), [0.5.0] - 2026-07-23 — Phase 3: Resident system (gap completion), [0.5.2] - 2026-07-23 — Cook credential hand-off + dashboard visibility, [0.6.0] - 2026-08-01 — Phases 1-3 closed out, [0.7.0] - 2026-08-01 — Phase 4: Trust, Safety & Guardian, [0.8.0] - 2026-08-01 — Phase 5: Growth, Maintenance & Polish (+23 more)
 
-### Community 221 - "Community 221"
-Cohesion: 0.09
-Nodes (24): addNativeTester(), AddressCheck, Agreement, checkOwnAddress(), checkOwnMail(), DnsRecord, getNativeClient(), getOwnNativeBrand() (+16 more)
+### Community 218 - "Community 218"
+Cohesion: 0.11
+Nodes (21): PublicRolePage(), loadPublicGuide(), loadLlmsData(), badgeLine(), buildLlmsFullTxt(), buildLlmsTxt(), link(), LlmsData (+13 more)
 
-### Community 222 - "Community 222"
-Cohesion: 0.09
-Nodes (28): DayRow(), AttendanceSetup, AttendanceDay, AttendanceMonth, AttendanceSource, AttendanceSummary, AttendanceTone, AttendanceZone (+20 more)
-
-### Community 223 - "Community 223"
+### Community 219 - "Community 219"
 Cohesion: 0.12
 Nodes (16): band(), BAND_FILL, FIELD_RULE, fit(), Form, FORM_BRAND, FORM_INK, FormColumn (+8 more)
 
-### Community 224 - "Community 224"
-Cohesion: 0.1
-Nodes (28): categoryForRole(), countHits(), HIGH_KEYWORDS, MaintenanceCategory, normalize(), PROVIDER_ROLES, ProviderRole, ROLE_LABELS (+20 more)
-
-### Community 225 - "Community 225"
+### Community 220 - "Community 220"
 Cohesion: 0.09
 Nodes (11): atKey, family, Mail, MailRecord, At(), crossSite(), Middleware(), Refusal() (+3 more)
 
-### Community 226 - "Community 226"
-Cohesion: 0.09
-Nodes (26): Device, oneAppPerPhone(), OURS, both, mocks, only, rings(), activeDevicesFor() (+18 more)
+### Community 221 - "Community 221"
+Cohesion: 0.1
+Nodes (23): googleTrip(), ensureConfigured(), GoogleIdTokenResult, requestGoogleIdToken(), googleFailureMessage(), GoogleStatusCodes, ANDROID, IOS (+15 more)
 
-### Community 227 - "Community 227"
+### Community 222 - "Community 222"
 Cohesion: 0.09
 Nodes (24): notificationPreferenceSchema, DEFAULT_NOTIFICATION_PREFERENCE, filterPushRecipients(), getNotificationPreference(), NotificationPreference, PreferenceRecord, serialize(), updateNotificationPreference() (+16 more)
 
-### Community 228 - "Community 228"
-Cohesion: 0.1
-Nodes (25): documents, many, parsed, result, buildProviderPayload(), EMPTY_PROVIDER_FORM, firstIncompleteProviderStep(), hasProviderErrors() (+17 more)
-
-### Community 229 - "Community 229"
+### Community 223 - "Community 223"
 Cohesion: 0.09
 Nodes (20): HostelGeoLocation, classifyOverpass(), closest(), coord(), fetchNearbyPlaces(), fetchNearbyWithGoogle(), fetchNearbyWithOverpass(), GOOGLE_PLACE_TYPES (+12 more)
 
-### Community 230 - "Community 230"
-Cohesion: 0.12
-Nodes (24): returnHeldBed(), takeHeldBed(), CapacityError, claimBedForRoomType(), listAllRoomTypes(), listAvailableRoomTypes(), loadConfigurations(), moveBedBetweenRoomTypes() (+16 more)
+### Community 224 - "Community 224"
+Cohesion: 0.1
+Nodes (16): ENDPOINTS, esewaProvider, parseAmount(), SIGNED_FIELDS, BASE_URLS, CheckoutQr, GatewayCredentials, GatewayProvider (+8 more)
 
-### Community 231 - "Community 231"
-Cohesion: 0.12
-Nodes (26): renderBookingDocument(), PLATFORM_NAME_PARTS, loadInk(), BillPdfInput, BRAND_GREEN, drawStamp(), Font, footerLine() (+18 more)
+### Community 225 - "Community 225"
+Cohesion: 0.15
+Nodes (29): amountOf(), assertComplete(), baseUrl(), BLOCKED_SCHEMES, call(), fonepayHmac(), fonepayKeyStrings(), fonepayLabel() (+21 more)
 
-### Community 232 - "Community 232"
-Cohesion: 0.11
-Nodes (19): EMPTY_DRAFT, EXTRA_KINDS, HostelAdminPaymentProfilePageContent, PaymentProfile, SECTION_FIELDS, SectionId, BankMark(), EsewaMark() (+11 more)
+### Community 226 - "Community 226"
+Cohesion: 0.07
+Nodes (29): Added (findings SP-1 to SP-6 in `review_fixes_needed.md`), Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS; findings FQ-1 and FQ-2 in `review_fixes_needed.md`), Added (Go only; on the TS standby hostel portals stay closed to a superadmin) (+21 more)
 
-### Community 233 - "Community 233"
-Cohesion: 0.13
-Nodes (10): Available, Capacity, TestClaimsAtOnce(), jsNum(), numOf(), Summarize(), Config, Listed (+2 more)
-
-### Community 234 - "Community 234"
+### Community 227 - "Community 227"
 Cohesion: 0.09
 Nodes (25): PDF_LIB_PACKAGE, PDF_LIB_ROUTES, dead, HEAVY, LITERAL, patterns, reaching, resolveSpec() (+17 more)
 
-### Community 235 - "Community 235"
+### Community 228 - "Community 228"
+Cohesion: 0.08
+Nodes (23): future, now, past, catalog, gold, plain, plainToo, platinum (+15 more)
+
+### Community 229 - "Community 229"
 Cohesion: 0.1
 Nodes (13): ApiBreaker, Fetch, isStandbyMiss(), timeoutSignal(), breaker, { breaker, calls }, { breaker, state }, calls (+5 more)
 
-### Community 236 - "Community 236"
+### Community 230 - "Community 230"
+Cohesion: 0.14
+Nodes (17): OfferAwarded(), Admin, all(), bounds(), certifiedIn(), isoOrNil(), nonEmpty(), nullableInt() (+9 more)
+
+### Community 231 - "Community 231"
 Cohesion: 0.07
 Nodes (28): Abuse and spam audit (2026-11-18), Approvals and Subscriptions (2026-12-08), Branch-scoped bell (2026-11-17), Critical, Demo scenarios (2026-11-22), Existing residents and the ID card (2026-12-13), Fonepay's two products (2026-12-23), High (+20 more)
 
-### Community 237 - "Community 237"
+### Community 232 - "Community 232"
+Cohesion: 0.1
+Nodes (26): buildHostelPayload(), capacitySummary(), CITY_OPTIONS, firstIncompleteHostelStep(), hasHostelErrors(), hasUsableRooms(), HOSTEL_PLANS, HOSTEL_STEPS (+18 more)
+
+### Community 233 - "Community 233"
 Cohesion: 0.1
 Nodes (25): CATEGORIES, clean(), DEMO, dirname, downloadedImages, downloadImage(), FileAsset, fillMissing() (+17 more)
 
-### Community 238 - "Community 238"
+### Community 234 - "Community 234"
+Cohesion: 0.1
+Nodes (23): geistMono, geistSans, generateMetadata(), manrope, openSans, robotoSlab, RootLayout(), DocumentViewer() (+15 more)
+
+### Community 235 - "Community 235"
+Cohesion: 0.09
+Nodes (26): formatBsPeriodMonth(), formatBsPeriodYear(), isBsPeriod(), periodParts(), axisMonth(), bounds, day, { daysInMonth, lastDay } (+18 more)
+
+### Community 236 - "Community 236"
 Cohesion: 0.07
 Nodes (24): active, b, card, days, empty, fs, ft, g (+16 more)
+
+### Community 237 - "Community 237"
+Cohesion: 0.17
+Nodes (9): Available, Capacity, TestClaimsAtOnce(), jsNum(), numOf(), Summarize(), Config, Listed (+1 more)
+
+### Community 238 - "Community 238"
+Cohesion: 0.14
+Nodes (25): checkInvoice, ClaimCheck, claimEvent, TestClassifyCreditBankNarration(), anyOf(), claimChecks(), deref(), directionCheck() (+17 more)
 
 ### Community 239 - "Community 239"
 Cohesion: 0.07
@@ -1825,60 +1824,60 @@ Cohesion: 0.07
 Nodes (27): 10. Privacy Principles (non-negotiable product rules), 11. Success Criteria (v1 / end of Phase 5), 12. Open Questions / Risks to revisit with the client, 13. Feature Comparison: Web vs Mobile, 14. Key Terminology, 1. Problem Statement, 2. Product Vision, 3. Target Users / Personas (+19 more)
 
 ### Community 241 - "Community 241"
-Cohesion: 0.07
-Nodes (27): Added / Changed, Added (findings SP-1 to SP-6 in `review_fixes_needed.md`), Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS; findings FQ-1 and FQ-2 in `review_fixes_needed.md`) (+19 more)
+Cohesion: 0.1
+Nodes (20): CheckContext, roomOfRow(), RoomTypeContext, splitFullName(), joined, later, numberedRooms, paid (+12 more)
 
 ### Community 242 - "Community 242"
-Cohesion: 0.17
-Nodes (15): AddressParts, cancelBody, Client, Coordinates, GeocodeResult, googleComponent, addressFromGoogle(), addressFromNominatim() (+7 more)
+Cohesion: 0.14
+Nodes (21): isOpenWhileSuspended(), liftHostelSuspension(), objectIds(), OPEN_WHILE_SUSPENDED, serializeSuspension(), hostelObjectId(), HostelSuspensionError, liftPlatformHostelSuspension() (+13 more)
 
 ### Community 243 - "Community 243"
-Cohesion: 0.17
-Nodes (22): GET(), POST(), emailPreferenceSchema, accountAddresses(), emailFromPreferenceToken(), emailPreferenceLinks(), emailPreferenceToken(), emailTopicMuted() (+14 more)
-
-### Community 244 - "Community 244"
 Cohesion: 0.11
 Nodes (23): amountIsClose(), explain(), IDENTITY_SIGNALS, levenshtein(), MatchCandidate, MatchSignal, nameSimilarity(), nearDueDate() (+15 more)
 
+### Community 244 - "Community 244"
+Cohesion: 0.14
+Nodes (13): accepted, fail(), queryAsBody(), serializeActivation(), unlinkedFilter(), activated, activationRow, declined (+5 more)
+
 ### Community 245 - "Community 245"
-Cohesion: 0.11
-Nodes (20): CATEGORY_PATHS, deepLinkForNotification(), DeepLinkInput, isPlanDueNotification(), readId(), body, [drawn, oldBuild, iphone], fetchMock (+12 more)
+Cohesion: 0.13
+Nodes (9): AccessLevel, R2, TestSafeExt(), bucketName(), New(), newR2(), SafeExt(), TestSetUploadOrigins() (+1 more)
 
 ### Community 246 - "Community 246"
 Cohesion: 0.07
 Nodes (26): 10. Admin tabs — the five main services (owner decision 2026-08-19), 11. Critique pass on the admin screens *(2026-08-20)*, 12. "Manage on the web" becomes eight native screens *(2026-08-21)*, §13 — The service provider portal, 1. Blockers — the app is broken in production until these are done, 2. M6 — finish public discovery, 3. M1–M5 — the open items that are code, not a device pass, 4. UI defects from the audit (+18 more)
 
 ### Community 247 - "Community 247"
-Cohesion: 0.12
-Nodes (23): UploadCard(), dismissUpload(), emit(), listeners, pruneUploads(), resetUploadQueue(), rows, startRead() (+15 more)
+Cohesion: 0.08
+Nodes (20): financeIntegrityHash(), checkAuditChain(), DRIFT_CODES, after, broken, claimId, db, entry() (+12 more)
 
 ### Community 248 - "Community 248"
-Cohesion: 0.11
-Nodes (23): FROZEN, HostelRef, isBlockedAfterTrial(), isBlockedWhileOverLimit(), isKycFrozenRequest(), isKycLocked(), isPlanReadOnly(), isTrialOverWithoutKyc() (+15 more)
+Cohesion: 0.13
+Nodes (21): POST(), canSignInToQuestionCall(), ClickRecord, exchangeQuestionCallSsoCode(), getQuestionCallAnalytics(), getQuestionCallStatus(), hashSsoSecret(), QuestionCallAnalyticsQuery (+13 more)
 
 ### Community 249 - "Community 249"
 Cohesion: 0.08
-Nodes (20): accountId, adminId, booking, calls, compact, guardian, intake, later (+12 more)
-
-### Community 250 - "Community 250"
-Cohesion: 0.08
 Nodes (25): AuthProvider, BedStatus, CommunityPostVisibility, ComplaintCategory, ComplaintStatus, HostelStatus, InquiryStatus, InvoiceStatus (+17 more)
 
-### Community 251 - "Community 251"
+### Community 250 - "Community 250"
 Cohesion: 0.15
 Nodes (21): listFilter, listResult, accessExpr(), eq(), Expr, Facets, isDate(), liveBranches() (+13 more)
 
-### Community 252 - "Community 252"
-Cohesion: 0.13
-Nodes (9): AccessLevel, R2, TestSafeExt(), bucketName(), New(), newR2(), SafeExt(), TestSetUploadOrigins() (+1 more)
-
-### Community 253 - "Community 253"
-Cohesion: 0.14
-Nodes (23): changed(), decideKhataAccount(), decideKhataOrder(), EntryRecord, fullName(), getKhataOverview(), getResidentKhata(), ItemRecord (+15 more)
-
-### Community 254 - "Community 254"
+### Community 251 - "Community 251"
 Cohesion: 0.12
 Nodes (22): analyseLuminanceTable(), containerOf(), EDITOR_MARKERS, editorFrom(), EvidenceProvenance, ExifFacts, ijgEntry(), isScreenShape() (+14 more)
+
+### Community 252 - "Community 252"
+Cohesion: 0.13
+Nodes (21): askingEndsAt(), askingEndsMinuteOfNight(), formatPromptTime(), isCurrentNight(), isSameNight(), minuteOfNight(), nightEndsAt(), parsePromptTime() (+13 more)
+
+### Community 253 - "Community 253"
+Cohesion: 0.12
+Nodes (22): FROZEN, HostelRef, isBlockedAfterTrial(), isBlockedWhileOverLimit(), isKycFrozenRequest(), isKycLocked(), isPlanReadOnly(), isTrialOverWithoutKyc() (+14 more)
+
+### Community 254 - "Community 254"
+Cohesion: 0.17
+Nodes (10): CreatorAuth, creatorCode, Creators, creatorErr(), usernameRule(), userOf(), validUsername(), payout (+2 more)
 
 ### Community 255 - "Community 255"
 Cohesion: 0.08
@@ -1897,44 +1896,44 @@ Cohesion: 0.08
 Nodes (22): added, cookAccounts, dirname, dryRun, emailArg, guardianAccesses, heldIds, hostelMembers (+14 more)
 
 ### Community 259 - "Community 259"
-Cohesion: 0.08
-Nodes (18): DRIFT_CODES, after, broken, claimId, db, entry(), eventId, filter (+10 more)
+Cohesion: 0.12
+Nodes (21): detectProvider(), headlineAmount(), labelledValue(), looksLikeStatement(), methodForProvider(), ParsedReceipt, parseReceipt(), ReceiptProvider (+13 more)
 
 ### Community 260 - "Community 260"
 Cohesion: 0.2
 Nodes (8): Column, Field, Form, Band(), ContinueForm(), NewForm(), RunningHead(), Table
 
 ### Community 261 - "Community 261"
-Cohesion: 0.11
-Nodes (20): assets, bucket, commentedEnv(), copyObject(), dirname, existsAtSource(), existsAtTarget(), failures (+12 more)
+Cohesion: 0.12
+Nodes (22): agreementFingerprint(), agreementIntro(), fingerprintOf(), isoPtr(), listingPrint(), parseSignature(), signatureStrokes(), termsFor() (+14 more)
 
 ### Community 262 - "Community 262"
-Cohesion: 0.11
-Nodes (10): PublicHostelListingPage(), PublicInquiryPage(), ComparePageSkeleton(), HostelDetailPageSkeleton(), HostelListingPageSkeleton(), InquiryPageSkeleton(), metadata, generateMetadata() (+2 more)
+Cohesion: 0.17
+Nodes (13): Admin, hexOf(), nameOf(), serializeReferral(), serializeReward(), thousands(), when(), listOut (+5 more)
 
 ### Community 263 - "Community 263"
 Cohesion: 0.11
-Nodes (19): access, alone, brands, ours, tokens, written, Engine, fieldsFrom() (+11 more)
+Nodes (20): assets, bucket, commentedEnv(), copyObject(), dirname, existsAtSource(), existsAtTarget(), failures (+12 more)
 
 ### Community 264 - "Community 264"
+Cohesion: 0.11
+Nodes (10): PublicHostelListingPage(), PublicInquiryPage(), ComparePageSkeleton(), HostelDetailPageSkeleton(), HostelListingPageSkeleton(), InquiryPageSkeleton(), metadata, generateMetadata() (+2 more)
+
+### Community 265 - "Community 265"
+Cohesion: 0.1
+Nodes (21): CREDIT_MARKERS, DEBIT_MARKERS, DirectionRead, directionRefusal(), EvidenceDirection, EvidenceOutcome, matched(), OUTCOME_MARKERS (+13 more)
+
+### Community 266 - "Community 266"
 Cohesion: 0.12
 Nodes (18): classifyCredit(), CreditClassification, findOrphanClaims(), LadderClaim, LadderInvoice, MatchContext, normalizeTxnId(), ANITA_CODE (+10 more)
 
-### Community 265 - "Community 265"
+### Community 267 - "Community 267"
 Cohesion: 0.09
 Nodes (18): badge, days, empty, footSvg, ft, g, head, invoiceIcon (+10 more)
 
-### Community 266 - "Community 266"
-Cohesion: 0.15
-Nodes (20): PolicyRow, PolicySummary, Settlement, Stay, Terms, cancelRefundPercent(), enGBDay(), holdDayAt() (+12 more)
-
-### Community 267 - "Community 267"
+### Community 268 - "Community 268"
 Cohesion: 0.17
 Nodes (13): owing, bill, billLine, Days, Money, ids(), itoa(), MoveOutDay() (+5 more)
-
-### Community 268 - "Community 268"
-Cohesion: 0.2
-Nodes (5): RenderBillForResident(), Handler, profile, nilable(), sendPDF()
 
 ### Community 269 - "Community 269"
 Cohesion: 0.09
@@ -1957,32 +1956,32 @@ Cohesion: 0.1
 Nodes (20): BED_TYPE_BY_KEY, bedType, BY_OCCUPANCY, dirname, effectiveFrom, feeSchedules, hostelKey, hostels (+12 more)
 
 ### Community 274 - "Community 274"
-Cohesion: 0.12
-Nodes (14): DEPRECATED_ALIASES, grantingPermissionKeys(), mocks, DEFAULT_WARDEN_PERMISSIONS, DEPRECATED_WARDEN_PERMISSION_KEYS, DeprecatedWardenPermissionKey, objectIdSchema, optionalHostelScopeSchema (+6 more)
+Cohesion: 0.13
+Nodes (19): PLACES, SYSTEM_PROMPT, AMOUNT, AREAS, CITIES, FACILITIES, FACILITY_ALIASES, matchArea() (+11 more)
 
 ### Community 275 - "Community 275"
-Cohesion: 0.11
-Nodes (20): drawPresentation(), InvoiceDocumentInput, InvoicePresentation, renderInvoiceDocument(), DocumentKind, ensureLocalInvoiceNumber(), InvoiceRow, invoiceStatus() (+12 more)
+Cohesion: 0.15
+Nodes (17): asPushTiming(), laterFromDelay(), nextNoticePushRun(), noticePushExpiry(), NoticePushRepeat, NoticePushTiming, sentAt, TUESDAY_NOON (+9 more)
 
 ### Community 276 - "Community 276"
 Cohesion: 0.09
 Nodes (16): assetId, body, call, hashCall, hostelId, input, invoiceId, looked (+8 more)
 
 ### Community 277 - "Community 277"
-Cohesion: 0.1
-Nodes (20): EXCLUDED, parseChunk(), sha256Hex(), TENANT_COLLECTIONS, TenantSource, A, A1, archive (+12 more)
-
-### Community 278 - "Community 278"
 Cohesion: 0.11
 Nodes (18): allowed, apiDir, app, excused, gaps, isPath(), literal(), onApp (+10 more)
 
-### Community 279 - "Community 279"
+### Community 278 - "Community 278"
 Cohesion: 0.1
-Nodes (14): Health, bucketsMax(), label(), quantile(), ReadHealth(), TestQuantile(), activePerson, dayRow (+6 more)
+Nodes (20): EXCLUDED, parseChunk(), sha256Hex(), TENANT_COLLECTIONS, TenantSource, A, A1, archive (+12 more)
+
+### Community 279 - "Community 279"
+Cohesion: 0.18
+Nodes (6): Anchor, Cursor, FieldOptions, RuleOptions, StampOptions, Style
 
 ### Community 280 - "Community 280"
 Cohesion: 0.18
-Nodes (6): Anchor, Cursor, FieldOptions, RuleOptions, StampOptions, Style
+Nodes (8): Platform, billedName(), firstOf(), isoNil(), orNil(), sumOne(), queuedPayment, SubscriptionClaimRejected()
 
 ### Community 281 - "Community 281"
 Cohesion: 0.09
@@ -1997,100 +1996,100 @@ Cohesion: 0.14
 Nodes (16): DeckCard(), ServiceCard, ServiceCarousel(), bust(), helmet(), HELMETED, PALETTE, prop() (+8 more)
 
 ### Community 284 - "Community 284"
-Cohesion: 0.11
-Nodes (17): All 37 shots exist as 360p drafts. Flow title → shot ID, Downloads — done (history), Flow, हिसाब मिलेन — handoff (state on 2026-12-01), Next, in order, Owner rules (all binding), Rough cut (2026-12-01), v2 (owner notes on the v1 rough cut, 2026-12-01) (+9 more)
+Cohesion: 0.13
+Nodes (18): firstIncompleteProviderStep(), hasProviderErrors(), isProviderStepComplete(), PROVIDER_CATEGORIES, PROVIDER_STEPS, ProviderAttachment, ProviderCategory, providerCategoryLabel() (+10 more)
 
 ### Community 285 - "Community 285"
-Cohesion: 0.1
-Nodes (17): aswin, bhadra, booked, bookedId, bs(), card(), currentId, hostelId (+9 more)
+Cohesion: 0.13
+Nodes (18): fetchRoadRoute(), isRecord(), parseRoadRoute(), parseSteps(), RoadRoute, ROUTE_MODES, RouteMode, ROUTERS (+10 more)
 
 ### Community 286 - "Community 286"
+Cohesion: 0.1
+Nodes (18): DunningStage, nextDunningAction(), action, call, chain(), exhausted, hostelId, invoice (+10 more)
+
+### Community 287 - "Community 287"
+Cohesion: 0.13
+Nodes (19): digitsOnly(), extractPayee(), matchesIdentity(), NAME_STOPWORDS, nameTokens(), PayeeRead, payeeRefusal(), PayeeVerdict (+11 more)
+
+### Community 288 - "Community 288"
 Cohesion: 0.13
 Nodes (16): Attempt, billingPeriod(), DEFAULT_MODELS, GeminiRead, GeminiResponse, isGeminiConfigured(), keys(), models() (+8 more)
 
-### Community 287 - "Community 287"
+### Community 289 - "Community 289"
 Cohesion: 0.1
-Nodes (20): Attendance / Night Safety, Build status (end of Phase 5 — verified 2026-08-02), code:typescript (export enum Role {), code:typescript (interface IQRActivation {), code:typescript (interface INightStatusLog {), code:typescript (interface IQuestionCallClick {), code:block44 (packages/db/migrations/), code:typescript (interface IRoomConfiguration {) (+12 more)
+Nodes (17): aswin, bhadra, booked, bookedId, bs(), card(), currentId, hostelId (+9 more)
 
-### Community 288 - "Community 288"
+### Community 290 - "Community 290"
+Cohesion: 0.15
+Nodes (10): dailyKey, dailyRow, event, Handler, kept, recorded, featurePath(), path() (+2 more)
+
+### Community 291 - "Community 291"
+Cohesion: 0.1
+Nodes (20): Attendance / Night Safety, Branch registration completeness (2026-10-04), Build status (end of Phase 5 — verified 2026-08-02), code:typescript (export enum Role {), code:typescript (interface IQRActivation {), code:typescript (interface INightStatusLog {), code:block44 (packages/db/migrations/), code:typescript (interface IRoomConfiguration {) (+12 more)
+
+### Community 292 - "Community 292"
 Cohesion: 0.1
 Nodes (21): 11.1 Resident — Tier 0, before paying, 11.2 Resident — Tier 0, claim form, 11.3 Resident — instant rejections, 11.4 Owner — Tier 0 review queue, 11.5 Owner — Tier 0.5 reconciliation, 11.6 Resident — Tier 1, 11.7 Owner — Tier 1, 11.8 Owner — payment setup (onboarding) (+13 more)
 
-### Community 289 - "Community 289"
+### Community 293 - "Community 293"
 Cohesion: 0.1
 Nodes (19): backupRoot, brandRoot, calendarRoot, config, constantsRoot, expensesRoot, foodRoot, { getDefaultConfig } (+11 more)
 
-### Community 290 - "Community 290"
+### Community 294 - "Community 294"
 Cohesion: 0.23
 Nodes (7): NoRedirect, ReceiptCore, ReceiptFailure, message, LocalizedError, NSObject, URLSessionTaskDelegate
 
-### Community 291 - "Community 291"
+### Community 295 - "Community 295"
 Cohesion: 0.15
 Nodes (18): categoryForRole(), countHits(), HIGH_KEYWORDS, MaintenanceCategory, normalize(), PROVIDER_ROLES, ProviderRole, providerRoleLabel() (+10 more)
 
-### Community 292 - "Community 292"
-Cohesion: 0.18
-Nodes (15): GET(), rgb(), sheets(), readAppFile(), url, view, verifiedOgText(), Face (+7 more)
-
-### Community 293 - "Community 293"
+### Community 296 - "Community 296"
 Cohesion: 0.14
 Nodes (18): buildMessages(), CHAT_ENDPOINTS, ChatCompletionResponse, ChatMessage, executeAttempt(), exhaustedUntil, isQuotaError(), KEY_ENV (+10 more)
 
-### Community 294 - "Community 294"
-Cohesion: 0.12
-Nodes (19): added, arrangeSettlement(), catalog, dueAt, filed, hostelId, invoice(), invoiceId (+11 more)
-
-### Community 295 - "Community 295"
+### Community 297 - "Community 297"
 Cohesion: 0.11
 Nodes (18): base, chain(), change, enabledAt, esewa, fonepay, hostelId, input (+10 more)
 
-### Community 296 - "Community 296"
+### Community 298 - "Community 298"
 Cohesion: 0.1
 Nodes (17): chain, close, closed, eventId, expiresAt, hostelId, intent, intentId (+9 more)
 
-### Community 297 - "Community 297"
-Cohesion: 0.17
-Nodes (15): IntegrityHash(), New(), TestIntegrityHashMatchesTS(), TestWriters(), Entry, Finance, Log, checkAuditChain() (+7 more)
+### Community 299 - "Community 299"
+Cohesion: 0.11
+Nodes (19): fonepayBankApps(), fonepayProvider, setFonepayBaseUrl(), apps, attempt, body, Call, credentials (+11 more)
 
-### Community 298 - "Community 298"
+### Community 300 - "Community 300"
 Cohesion: 0.11
 Nodes (20): 2026-10-29 — Host is Kathmandu; clients switch at cut-over, 2026-10-29 — Redis decision changed, 2026-11-01 — Phase 4 code: cookie domain, one API setting, CORS, Added, Added, Changed, Changed (Go and TS; owner, 2026-12-24), Changed (Go and TS; owner, 2026-12-24) (+12 more)
 
-### Community 299 - "Community 299"
+### Community 301 - "Community 301"
 Cohesion: 0.16
 Nodes (16): a(), c, d(), e, f(), {hasOwnProperty:n}, i, l() (+8 more)
 
-### Community 300 - "Community 300"
+### Community 302 - "Community 302"
 Cohesion: 0.12
 Nodes (17): asked, cdp(), chrome, COLOURS, fronts, laptop, LIST, message (+9 more)
 
-### Community 301 - "Community 301"
+### Community 303 - "Community 303"
+Cohesion: 0.19
+Nodes (16): ExistingCheck, ExistingRow, blankRow(), inputFromRow(), ListSection, listTotals(), monthName(), nameOnly() (+8 more)
+
+### Community 304 - "Community 304"
 Cohesion: 0.14
 Nodes (14): pushTicketSchema, authHeaders(), chunk(), ExpoReceipt, fetchReceipts(), isConfigurationFailure(), ReceiptSweepResult, sweepPushReceipts() (+6 more)
 
-### Community 302 - "Community 302"
-Cohesion: 0.13
-Nodes (15): IsDefinitelyNotPayment(), LooksLikePaymentReceipt(), ReadDirection(), receiptSignalCount(), SystemDocumentFromText(), claimInput, claimResult, emptyStage() (+7 more)
-
-### Community 303 - "Community 303"
+### Community 305 - "Community 305"
 Cohesion: 0.11
 Nodes (18): 10. File Uploads, 11. QR Activation (Public/Resident), 12. Platform Config (Public - Limited Fields), 13. Cron Jobs (Internal, Auth-Protected by Shared Secret), 14. Duplicate/Ghost Listing Detection (Internal Logic), 16. Cook Account Setup (Internal), 17. Notifications (all authenticated roles), 3. Public Portal (+10 more)
 
-### Community 304 - "Community 304"
+### Community 306 - "Community 306"
 Cohesion: 0.11
 Nodes (18): 0. Decisions taken (do not re-litigate), 1. Server-side gaps this app depends on, Boot contract (agreed), Definition of Done (mirrors PHASES.md §6.3), M0 — Scaffold & toolchain ✅ *(2026-08-16, bar the device run)*, M10 — Release, M1 — Design system & app shell ◐ *(every tracked item built 2026-08-17; only the real logo and Bikram Sambat dates remain, both waiting on you)*, M2 — Auth, session & the no-flash boot ◐ *(every screen built 2026-08-17, Google sign-in included; only the device pass is outstanding)* (+10 more)
 
-### Community 305 - "Community 305"
+### Community 307 - "Community 307"
 Cohesion: 0.22
 Nodes (7): Claim, CouldNotCreateFileException, HostelPalikaDownloadsModule, NoContextException, NothingOpensThisException, UnreadableSourceException, UnsupportedOnThisAndroidException
-
-### Community 306 - "Community 306"
-Cohesion: 0.13
-Nodes (17): CITY_OPTIONS, hasHostelErrors(), hasUsableRooms(), HOSTEL_PLANS, HOSTEL_STEPS, HostelAttachment, HostelErrors, HostelRegisterPayload (+9 more)
-
-### Community 307 - "Community 307"
-Cohesion: 0.21
-Nodes (14): startDownload(), downloadAndShare(), downloadAndShareCsv(), downloadAndShareImage(), downloadToDevice(), safeFileName(), save(), saveDataUrlToDevice() (+6 more)
 
 ### Community 308 - "Community 308"
 Cohesion: 0.17
@@ -2105,108 +2104,108 @@ Cohesion: 0.11
 Nodes (9): FADE_FLOOR, Intro, Particle, ParticleTextProps, resolveFontSize(), Rgb, SCAN_FADE, Settings (+1 more)
 
 ### Community 311 - "Community 311"
-Cohesion: 0.11
-Nodes (15): A, B, [body, mac], collection, data, foreign, forged, hostel (+7 more)
+Cohesion: 0.12
+Nodes (13): brand(), END, main, oneMonth, open(), owner, paid, pay() (+5 more)
 
 ### Community 312 - "Community 312"
-Cohesion: 0.17
-Nodes (16): billStart(), claimCounts(), pointsForDay(), qualifies(), SCORE_RULES, SCORED_SOURCES, scoreDay(), scoreEntries() (+8 more)
+Cohesion: 0.16
+Nodes (16): countHits(), HIGH_KEYWORDS, MaintenanceCategory, normalize(), PROVIDER_ROLES, ProviderRole, ROLE_LABELS, ROLE_RULES (+8 more)
 
 ### Community 313 - "Community 313"
 Cohesion: 0.11
-Nodes (15): amber, amount, assetId, checks, events, evidence, file, hostelId (+7 more)
+Nodes (15): A, B, [body, mac], collection, data, foreign, forged, hostel (+7 more)
 
 ### Community 314 - "Community 314"
-Cohesion: 0.12
-Nodes (17): fonepayBankApps(), setFonepayBaseUrl(), apps, attempt, body, Call, credentials, fakeFonepay() (+9 more)
+Cohesion: 0.17
+Nodes (16): billStart(), claimCounts(), pointsForDay(), qualifies(), SCORE_RULES, SCORED_SOURCES, scoreDay(), scoreEntries() (+8 more)
 
 ### Community 315 - "Community 315"
-Cohesion: 0.23
-Nodes (6): Drive, driveErr(), failure(), ok2xx(), tokens, uploaded
+Cohesion: 0.11
+Nodes (13): claim, eventId, existing, future, hostelId, invoiceId, mocks, originalUpdate (+5 more)
 
 ### Community 316 - "Community 316"
-Cohesion: 0.12
-Nodes (13): brand(), END, main, oneMonth, open(), owner, paid, pay() (+5 more)
+Cohesion: 0.11
+Nodes (15): amber, amount, assetId, checks, events, evidence, file, hostelId (+7 more)
 
 ### Community 317 - "Community 317"
 Cohesion: 0.16
 Nodes (12): check(), healthy(), pass(), routes(), setRoutes(), steady(), tell(), calls (+4 more)
 
 ### Community 318 - "Community 318"
+Cohesion: 0.23
+Nodes (6): Drive, driveErr(), failure(), ok2xx(), tokens, uploaded
+
+### Community 319 - "Community 319"
+Cohesion: 0.18
+Nodes (13): Kyc, Role, GrantingPermissionKeys(), IsBlockedAfterTrial(), IsBlockedWhileOverLimit(), IsKycFrozenRequest(), IsOpenWhileSuspended(), isRead() (+5 more)
+
+### Community 320 - "Community 320"
+Cohesion: 0.14
+Nodes (14): atPlace, event, fold, foldStock(), jsRound(), periodOf(), reportFigures(), ledgerBill (+6 more)
+
+### Community 321 - "Community 321"
 Cohesion: 0.11
 Nodes (16): all, at, bal, base, c, eid, ev, HOSTEL (+8 more)
 
-### Community 319 - "Community 319"
+### Community 322 - "Community 322"
 Cohesion: 0.11
 Nodes (17): 2026-10-21 — named on a device (screen recordings from the user), ☑ 37 reads had no `cacheKey`, so they re-asked and re-spun every visit, ☑ 39 spinners where the layout was already known, ☑ A mutation no longer blanks the screen it changed, App performance — the rendering side, Deliberately not doing, Exactly one list in the app is virtualized, Phase A — Measure, before changing anything (+9 more)
 
-### Community 320 - "Community 320"
+### Community 323 - "Community 323"
 Cohesion: 0.11
 Nodes (17): Hostel registration, plans & billing — build tracker, Invoice / receipt seam, Not done, Phase 1 — Domain, Phase 2 — One registration contract for both forms, Phase 3 — Public lifecycle, Phase 4 — Team portal, Phase 5 — The due (+9 more)
 
-### Community 321 - "Community 321"
+### Community 324 - "Community 324"
+Cohesion: 0.15
+Nodes (4): ItemDialog(), env, run(), QrScannerView
+
+### Community 325 - "Community 325"
 Cohesion: 0.18
 Nodes (13): dayLabel(), foodFacts(), leadDay(), ROUTINE_DAYS, ROUTINE_MEALS, RoutineDay, routineDays(), days (+5 more)
 
-### Community 322 - "Community 322"
-Cohesion: 0.16
-Nodes (15): REALTIME_TOPIC_VALUES, Listener, listeners, publishTopics(), resetResourceBus(), subscribeAllTopics(), subscribeTopics(), broken (+7 more)
+### Community 326 - "Community 326"
+Cohesion: 0.22
+Nodes (13): downloadAndShare(), downloadAndShareCsv(), downloadAndShareImage(), downloadToDevice(), safeFileName(), save(), saveDataUrlToDevice(), saveToDevice() (+5 more)
 
-### Community 323 - "Community 323"
+### Community 327 - "Community 327"
 Cohesion: 0.12
 Nodes (14): assetId, assigned, dirname, fileAssets, hostelNames, hostels, name, ownerId (+6 more)
 
-### Community 324 - "Community 324"
+### Community 328 - "Community 328"
 Cohesion: 0.15
 Nodes (15): apply, dirname, escapeRegex(), fileAssets, keyPrefix, leftAlone, log(), moved (+7 more)
 
-### Community 325 - "Community 325"
+### Community 329 - "Community 329"
 Cohesion: 0.12
 Nodes (13): AXES, Axis, Card, CardProps, CardSwap, CardSwapHandle, CardSwapItem, CardSwapProps (+5 more)
 
-### Community 326 - "Community 326"
-Cohesion: 0.13
-Nodes (10): central, centralSize, date, descriptor, local, name, safeEntryName(), date (+2 more)
-
-### Community 327 - "Community 327"
+### Community 330 - "Community 330"
 Cohesion: 0.17
 Nodes (14): ALLOWED_FAMILIES, ascii(), contentTypeMismatch(), Family, looksTextual(), sniffFamily(), startsWith(), CSV (+6 more)
 
-### Community 328 - "Community 328"
-Cohesion: 0.14
-Nodes (13): sectionMark(), issuer, parties, signed, [a, b], changed, ne, stale (+5 more)
+### Community 331 - "Community 331"
+Cohesion: 0.2
+Nodes (12): courierNote(), storeItemsTable(), StoreOrderPlacedBuyer(), StoreOrderReceivedPlatform(), StoreOrderStatusBuyer(), storeTotals(), StoreItem, StoreOrderFacts (+4 more)
 
-### Community 329 - "Community 329"
-Cohesion: 0.12
-Nodes (9): TestBackupRoundTrip(), NewDrive(), mountAdminFinance(), mountAdminOps(), mountAdminResidents(), mountAdminSetup(), mountAdminStock(), mountHostelAdmin() (+1 more)
-
-### Community 330 - "Community 330"
+### Community 332 - "Community 332"
 Cohesion: 0.12
 Nodes (15): cookPrincipal, cookUserId, DAY_NAMES, leanResult(), mocks, noonish, ownerUserId, residentRows (+7 more)
 
-### Community 331 - "Community 331"
-Cohesion: 0.19
-Nodes (12): Kyc, Role, IsBlockedAfterTrial(), IsBlockedWhileOverLimit(), IsKycFrozenRequest(), IsOpenWhileSuspended(), isRead(), IsRole() (+4 more)
-
-### Community 332 - "Community 332"
-Cohesion: 0.23
-Nodes (7): Platform, billedName(), firstOf(), isoNil(), orNil(), sumOne(), queuedPayment
-
 ### Community 333 - "Community 333"
 Cohesion: 0.12
-Nodes (17): 1.0 Signup One-Time Code, 1.1 Email Verification (PUBLIC Signup), 1.2 Hostel Admin Credentials (Post-Approval), 1.3 Warden Credentials, 1.4 Resident QR Activation, 1.5 Guardian Invitation, 1.6 Password Reset, 1.7 Account Upgraded (+9 more)
+Nodes (9): TestBackupRoundTrip(), NewDrive(), mountAdminFinance(), mountAdminOps(), mountAdminResidents(), mountAdminSetup(), mountAdminStock(), mountHostelAdmin() (+1 more)
 
 ### Community 334 - "Community 334"
 Cohesion: 0.12
-Nodes (16): 1.1 Quota fires — these do not touch the database, 1.2 The Atlas move — **depends on the company Atlas account existing**, App, Appendix — the `hostelhub` → `hostelpalika` rename (done 2026-09-19), Deliberately not doing, Performance & caching, Phase 1 — Stop the bleeding, then move the database, Phase 2 — Cut round trips on the server (+8 more)
+Nodes (17): 1.0 Signup One-Time Code, 1.1 Email Verification (PUBLIC Signup), 1.2 Hostel Admin Credentials (Post-Approval), 1.3 Warden Credentials, 1.4 Resident QR Activation, 1.5 Guardian Invitation, 1.6 Password Reset, 1.7 Account Upgraded (+9 more)
 
 ### Community 335 - "Community 335"
 Cohesion: 0.12
-Nodes (16): code:block1 (PASS  all three photos stored — 3), Emails, and how far they are verified, Phase 1 — Contract first, Phase 2 — The form, rebuilt as a flow, Phase 3 — The modules the form was missing, Phase 4 — Plan and money, Phase 5 — Publishing is a decision, Phase 6 — Emails (+8 more)
+Nodes (16): 1.1 Quota fires — these do not touch the database, 1.2 The Atlas move — **depends on the company Atlas account existing**, App, Appendix — the `hostelhub` → `hostelpalika` rename (done 2026-09-19), Deliberately not doing, Performance & caching, Phase 1 — Stop the bleeding, then move the database, Phase 2 — Cut round trips on the server (+8 more)
 
 ### Community 336 - "Community 336"
 Cohesion: 0.12
-Nodes (17): Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS) (+9 more)
+Nodes (16): code:block1 (PASS  all three photos stored — 3), Emails, and how far they are verified, Phase 1 — Contract first, Phase 2 — The form, rebuilt as a flow, Phase 3 — The modules the form was missing, Phase 4 — Plan and money, Phase 5 — Publishing is a decision, Phase 6 — Emails (+8 more)
 
 ### Community 337 - "Community 337"
 Cohesion: 0.12
@@ -2214,15 +2213,15 @@ Nodes (17): 2026-10-28 — Docs set created, Added / Changed, Added / Changed, A
 
 ### Community 338 - "Community 338"
 Cohesion: 0.12
-Nodes (14): relative(), ALLOWED, blind, CALENDAR_BLIND, constructions, declarations, label(), offenders (+6 more)
+Nodes (17): Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS) (+9 more)
 
 ### Community 339 - "Community 339"
-Cohesion: 0.3
-Nodes (12): NativeNightPrompt, readNativePendingAnswers(), removeNativePendingAnswer(), NightStatusAnswer, flushNightStatusQueue(), handleNightStatusResponse(), postAnswer(), dequeueNightStatus() (+4 more)
+Cohesion: 0.12
+Nodes (14): relative(), ALLOWED, blind, CALENDAR_BLIND, constructions, declarations, label(), offenders (+6 more)
 
 ### Community 340 - "Community 340"
-Cohesion: 0.2
-Nodes (13): BY_ROLE, fitRole(), GROUP_ROLES, KNOWN_PATHS, marksRoleChange(), notificationRoute(), opensPlanBilling(), RESIDENT_BY_CATEGORY (+5 more)
+Cohesion: 0.3
+Nodes (12): NativeNightPrompt, readNativePendingAnswers(), removeNativePendingAnswer(), NightStatusAnswer, flushNightStatusQueue(), handleNightStatusResponse(), postAnswer(), dequeueNightStatus() (+4 more)
 
 ### Community 341 - "Community 341"
 Cohesion: 0.12
@@ -2233,68 +2232,68 @@ Cohesion: 0.12
 Nodes (14): balanceCursor, collections, dirname, driftSamples, failures, fractionalChecks, hostels, invoiceBalances (+6 more)
 
 ### Community 343 - "Community 343"
-Cohesion: 0.18
-Nodes (14): PlansConfig, buildPresentation(), featuresFor(), fit(), FORBIDDEN_PATTERNS, isSafe(), LIMITS, plain() (+6 more)
-
-### Community 345 - "Community 345"
-Cohesion: 0.12
-Nodes (13): toPortalInvoice(), first, goneId, hostelId, invoiceId, joiningId, ledgerInvoice, lines (+5 more)
-
-### Community 346 - "Community 346"
 Cohesion: 0.24
 Nodes (14): applyUpdate(), clone(), comparable(), Doc, equals(), getPath(), isObjectId(), isPlainObject() (+6 more)
 
+### Community 344 - "Community 344"
+Cohesion: 0.14
+Nodes (9): central, centralSize, date, descriptor, name, safeEntryName(), date, time (+1 more)
+
+### Community 345 - "Community 345"
+Cohesion: 0.23
+Nodes (13): DocumentAmount(), fixed2(), FormatNPR(), FormatPaisa(), FormatPlanRate(), group(), grouped(), GroupIN() (+5 more)
+
 ### Community 347 - "Community 347"
 Cohesion: 0.12
-Nodes (15): 5.1 SOS Triggered, 5. Safety & Emergency Emails, 7.1 Attendance Alert (Resident Absent), 7. Attendance & Location Tracking Emails, 8.1 Community Post Engagement (Batched), 8. Community & Notification Emails, code:typescript ({), code:typescript ({) (+7 more)
+Nodes (13): toPortalInvoice(), first, goneId, hostelId, invoiceId, joiningId, ledgerInvoice, lines (+5 more)
 
 ### Community 348 - "Community 348"
 Cohesion: 0.12
-Nodes (15): 10. "The current AttendanceLog must go" is stated without a path, 11. Internal inconsistencies to fix in v2, 12. Two product questions the plan never asks, 1. You solved the wrong side of the problem — the phone, not the network, 2. The server never looks at where the request came from, 3. Your verdict rule throws away time, which is the thing the owner asked for, 4. Your anti-spoofing argument does not hold, 5. iOS — give a definitive answer, not a caveat (+7 more)
+Nodes (15): 5.1 SOS Triggered, 5. Safety & Emergency Emails, 7.1 Attendance Alert (Resident Absent), 7. Attendance & Location Tracking Emails, 8.1 Community Post Engagement (Batched), 8. Community & Notification Emails, code:typescript ({), code:typescript ({) (+7 more)
 
 ### Community 349 - "Community 349"
+Cohesion: 0.12
+Nodes (15): 10. "The current AttendanceLog must go" is stated without a path, 11. Internal inconsistencies to fix in v2, 12. Two product questions the plan never asks, 1. You solved the wrong side of the problem — the phone, not the network, 2. The server never looks at where the request came from, 3. Your verdict rule throws away time, which is the thing the owner asked for, 4. Your anti-spoofing argument does not hold, 5. iOS — give a definitive answer, not a caveat (+7 more)
+
+### Community 350 - "Community 350"
 Cohesion: 0.13
 Nodes (16): Added, Added, Added, Added, Added, Added, Added, Docs (+8 more)
 
-### Community 350 - "Community 350"
+### Community 351 - "Community 351"
 Cohesion: 0.12
 Nodes (16): Added / Changed, Added / Changed, Added / Changed, Added / Changed, Added / Changed, Gate, Gate, Gate (+8 more)
 
-### Community 353 - "Community 353"
+### Community 354 - "Community 354"
+Cohesion: 0.2
+Nodes (5): ReceiptImportJob, ShareIntoViewController, UIViewController, WKNavigationDelegate, WKScriptMessageHandler
+
+### Community 355 - "Community 355"
 Cohesion: 0.19
 Nodes (10): claimBody(), ClaimNotice, ClaimOutcome, ClaimOutcomeTone, body, long, noSentenceEnd, outcome (+2 more)
 
-### Community 354 - "Community 354"
+### Community 356 - "Community 356"
 Cohesion: 0.19
 Nodes (13): RULES_TEMPLATES, blankForm, digits(), firstProblem(), RegisterForm, registerPayload(), RegisterRoom, STEPS (+5 more)
 
-### Community 355 - "Community 355"
+### Community 357 - "Community 357"
 Cohesion: 0.13
 Nodes (12): activity, config, directory, extension, projectRoot, receipt, require, sharing (+4 more)
-
-### Community 356 - "Community 356"
-Cohesion: 0.18
-Nodes (13): active, done, down(), failed, finished, first, next, notice (+5 more)
-
-### Community 357 - "Community 357"
-Cohesion: 0.23
-Nodes (14): EMPTY_TALLY, shouldRepost(), UploadNotice, UploadTally, apply(), dismissProgress(), drain(), ensureChannel() (+6 more)
 
 ### Community 358 - "Community 358"
 Cohesion: 0.15
 Nodes (13): checkCharacter(), counters, dirname, encodeSequence(), generateReferenceCode(), hostel, hostelById, hostelIds (+5 more)
 
 ### Community 359 - "Community 359"
-Cohesion: 0.3
-Nodes (10): bookingDocumentResponse(), resolveBookingDocument(), receiptFilter(), resolveInvoiceDocument(), resolveReceiptDocument(), scopeFilter(), ensureLocalReceiptNumber(), isNotTheirs() (+2 more)
+Cohesion: 0.18
+Nodes (13): AMOUNT, BudgetRange, budgetScore(), HostelMatch, hostelRentRange(), kmBetween(), MatchableHostel, parseAmount() (+5 more)
 
 ### Community 360 - "Community 360"
 Cohesion: 0.17
-Nodes (10): COLUMNS, drawTable(), OverallBranchFigures, OverallKind, OverallTable, renderOverallPdf(), right(), table (+2 more)
+Nodes (11): PRODUCTION_RECOMMENDED, PRODUCTION_REQUIRED, ServerEnv, serverEnvSchema, serverEnvWarnings(), PRODUCTION_MINIMUM, pusher, snapshot (+3 more)
 
 ### Community 361 - "Community 361"
-Cohesion: 0.15
-Nodes (12): Briefcase, formatDate(), JobBoard, JobCard(), loadBoard(), OPEN_STATUSES, ProviderJob, ProviderJobsPage() (+4 more)
+Cohesion: 0.2
+Nodes (14): access, Engine, fieldsFrom(), FileScore, GOLDEN_DIR, isNear(), main(), ManifestEntry (+6 more)
 
 ### Community 362 - "Community 362"
 Cohesion: 0.22
@@ -2310,35 +2309,35 @@ Nodes (14): 0. Live data everywhere, 1. Moving out (items 3 + 8), 2. Fee at regi
 
 ### Community 365 - "Community 365"
 Cohesion: 0.13
-Nodes (14): 0. State, 1. The endpoint audit — do not skip this section, 2. What M5.1 decided (don't re-litigate), 3. M5.2 Complaints — ☑ built 2026-08-17, 4. The rest of M5, in order, 5. How to work this milestone, 6. Suggested opening prompt for the next session, code:block1 (src/lib/safety-api.ts        SOS + emergency contacts (typed) (+6 more)
+Nodes (14): 0. Reading order, 12. Notifications, 2. The tier model, 7. The matching ladder, 8.1 Evidence hashing, 8.2 What to tell the resident on rejection, 8.3 Honesty about Tier 0's limit, 8. Fraud controls (+6 more)
 
 ### Community 366 - "Community 366"
 Cohesion: 0.13
-Nodes (14): 0. Status — all four §2 items are built, 1. Where we are, 2.1 `PUBLIC_USER` tabs — `Home · Search · Compare · Profile`, 2.2 Location → nearby hostels, 2.3 QR activation, 2.4 Referral deep link, 2. Work order, 3. Blocked, and on what (+6 more)
+Nodes (14): 0. State, 1. The endpoint audit — do not skip this section, 2. What M5.1 decided (don't re-litigate), 3. M5.2 Complaints — ☑ built 2026-08-17, 4. The rest of M5, in order, 5. How to work this milestone, 6. Suggested opening prompt for the next session, code:block1 (src/lib/safety-api.ts        SOS + emergency contacts (typed) (+6 more)
 
 ### Community 367 - "Community 367"
 Cohesion: 0.13
-Nodes (14): 1. What we are building, 2. What already exists (do not redesign these), 3. Hard constraints — an answer that violates these is not usable, 4. What we already believe, and want challenged or confirmed, 5.1 Sampling design — the main question, 5.2 Storage model, 5.3 Mechanism on Android and iOS, 5.4 Better signals than GPS (+6 more)
+Nodes (14): 0. Status — all four §2 items are built, 1. Where we are, 2.1 `PUBLIC_USER` tabs — `Home · Search · Compare · Profile`, 2.2 Location → nearby hostels, 2.3 QR activation, 2.4 Referral deep link, 2. Work order, 3. Blocked, and on what (+6 more)
 
 ### Community 368 - "Community 368"
 Cohesion: 0.13
-Nodes (14): Cast (Flow Characters — owner rules: all younger, a real Nepali mix, not all hill faces), Close (POUSH), Cuts, हिसाब मिलेन — Google Flow prompt pack (locked story, 2026-11-30), Hinge, Hook — sound-synced macro cascade (MANGSIR), Part 1 — मंसिर (MANGSIR), Part 2 — पुस (POUSH; build each from its Part 1 frame) (+6 more)
+Nodes (14): 1. What we are building, 2. What already exists (do not redesign these), 3. Hard constraints — an answer that violates these is not usable, 4. What we already believe, and want challenged or confirmed, 5.1 Sampling design — the main question, 5.2 Storage model, 5.3 Mechanism on Android and iOS, 5.4 Better signals than GPS (+6 more)
 
 ### Community 369 - "Community 369"
 Cohesion: 0.13
-Nodes (15): [0.5.1] - 2026-07-23 — Cook credentials at approval + shared-credential hardening, Added, Added, Added, Added, Added, Changed, Fixed (+7 more)
+Nodes (14): Cast (Flow Characters — owner rules: all younger, a real Nepali mix, not all hill faces), Close (POUSH), Cuts, हिसाब मिलेन — Google Flow prompt pack (locked story, 2026-11-30), Hinge, Hook — sound-synced macro cascade (MANGSIR), Part 1 — मंसिर (MANGSIR), Part 2 — पुस (POUSH; build each from its Part 1 frame) (+6 more)
 
 ### Community 370 - "Community 370"
 Cohesion: 0.13
-Nodes (14): Decisions to keep, Earlier: Phase 6 done (2026-11-03), Earlier: Phase 6 in progress (2026-11-02), HANDOFF: Phases 0–9 done (2026-11-04). Phase 10 runs in its own session. Start here., How to work here, Known gaps carried into Phase 1, Left behind by Phase 5, MEMORY.md — where the Go server stands (+6 more)
+Nodes (15): [0.5.1] - 2026-07-23 — Cook credentials at approval + shared-credential hardening, Added, Added, Added, Added, Added, Changed, Fixed (+7 more)
 
 ### Community 371 - "Community 371"
 Cohesion: 0.13
-Nodes (14): Later, optional, Phase 0 — Ground, Phase 10 — Production grade (after every route is on Go), Phase 11 — Cut-over and cleanup, Phase 1 — Platform core, Phase 2 — Shared domain libraries, Phase 3 — Public read path, Phase 4 — Cookie domain + client base URL (clients stay on TS) (+6 more)
+Nodes (14): Decisions to keep, Earlier: Phase 6 done (2026-11-03), Earlier: Phase 6 in progress (2026-11-02), HANDOFF: Phases 0–9 done (2026-11-04). Phase 10 runs in its own session. Start here., How to work here, Known gaps carried into Phase 1, Left behind by Phase 5, MEMORY.md — where the Go server stands (+6 more)
 
 ### Community 372 - "Community 372"
-Cohesion: 0.2
-Nodes (5): ReceiptImportJob, ShareIntoViewController, UIViewController, WKNavigationDelegate, WKScriptMessageHandler
+Cohesion: 0.13
+Nodes (14): Later, optional, Phase 0 — Ground, Phase 10 — Production grade (after every route is on Go), Phase 11 — Cut-over and cleanup, Phase 1 — Platform core, Phase 2 — Shared domain libraries, Phase 3 — Public read path, Phase 4 — Cookie domain + client base URL (clients stay on TS) (+6 more)
 
 ### Community 373 - "Community 373"
 Cohesion: 0.2
@@ -2346,207 +2345,207 @@ Nodes (8): asRecord(), DrawnPush, readDrawnPush(), message, pushData, registerNi
 
 ### Community 374 - "Community 374"
 Cohesion: 0.21
-Nodes (13): hostelForm(), buildHostelPayload(), capacitySummary(), emptyHostelForm(), emptyRoomRow(), firstIncompleteHostelStep(), numberValue(), complete (+5 more)
-
-### Community 375 - "Community 375"
-Cohesion: 0.22
-Nodes (12): mapRedirect(), linkMap(), load(), stub(), TestGoogleFirstThenNominatim(), TestMapRedirectStaysOnMapHosts(), TestParseMapLinkMatchesTS(), TestReverseAndGeocode() (+4 more)
-
-### Community 376 - "Community 376"
-Cohesion: 0.21
 Nodes (11): askTabsToSound(), openTarget(), readPayload(), receivePaymentShare(), resubscribe(), safePath(), SHELL_FILES, showNotification() (+3 more)
 
-### Community 377 - "Community 377"
+### Community 375 - "Community 375"
 Cohesion: 0.14
 Nodes (10): age, bucket, file, hash, latest, mismatches, restore, s3 (+2 more)
 
+### Community 376 - "Community 376"
+Cohesion: 0.14
+Nodes (11): calls, endingLater, endingSoon, first, hostels, invoices, lapsed, now (+3 more)
+
+### Community 377 - "Community 377"
+Cohesion: 0.22
+Nodes (12): mapRedirect(), linkMap(), load(), stub(), TestGoogleFirstThenNominatim(), TestMapRedirectStaysOnMapHosts(), TestParseMapLinkMatchesTS(), TestReverseAndGeocode() (+4 more)
+
 ### Community 378 - "Community 378"
-Cohesion: 0.19
-Nodes (12): AMOUNT, BudgetRange, budgetScore(), HostelMatch, hostelRentRange(), kmBetween(), MatchableHostel, parseAmount() (+4 more)
+Cohesion: 0.2
+Nodes (9): expenseReceiptSuggestions(), result, BANKS, BILLERS, receiptBank(), receiptCategory(), none, WORDS (+1 more)
 
 ### Community 379 - "Community 379"
-Cohesion: 0.27
-Nodes (12): isLLMConfigured(), bodySchema, POST(), ParsedSearch, currentWindow(), decodeQuota(), encodeQuota(), quotaMaxAge() (+4 more)
+Cohesion: 0.15
+Nodes (12): chain(), closedIntent, collected, eventId, hostelId, intentId, mocks, NOW (+4 more)
 
 ### Community 380 - "Community 380"
 Cohesion: 0.15
 Nodes (11): assetId, chain(), CODE, confirming, failed, hostelId, importId, mocks (+3 more)
 
 ### Community 381 - "Community 381"
-Cohesion: 0.15
-Nodes (11): attempt, fetchMock, forged, live, payload, request, sandbox, signAs() (+3 more)
+Cohesion: 0.23
+Nodes (14): Be(), ie(), _a(), Be(), Context(), Db(), Eb(), fb() (+6 more)
 
 ### Community 382 - "Community 382"
 Cohesion: 0.15
-Nodes (12): chain(), closedIntent, collected, eventId, hostelId, intentId, mocks, NOW (+4 more)
+Nodes (11): attempt, fetchMock, forged, live, payload, request, sandbox, signAs() (+3 more)
 
 ### Community 383 - "Community 383"
-Cohesion: 0.14
-Nodes (11): calls, endingLater, endingSoon, first, hostels, invoices, lapsed, now (+3 more)
-
-### Community 384 - "Community 384"
 Cohesion: 0.16
 Nodes (9): MeUser, fail(), publicUser(), newUser, PublicUser, RefreshUser, SessionUser, supportOut (+1 more)
+
+### Community 384 - "Community 384"
+Cohesion: 0.24
+Nodes (12): client(), deleteFromAppData(), downloadFromAppData(), driveAccessToken(), driveAuthUrl(), DriveError, DriveErrorCode, exchangeDriveCode() (+4 more)
 
 ### Community 385 - "Community 385"
 Cohesion: 0.31
 Nodes (4): b64url(), IsPDF(), timedOut(), Reader
 
 ### Community 386 - "Community 386"
-Cohesion: 0.14
-Nodes (13): Go server work — READ `server/docs/MISSION.md` FIRST, graphify - READ THIS FIRST then docs folder PHASES.md, Keeping the graph fresh, Mobile app work — READ THE DESIGN REFERENCES FIRST, Never quote a schedule, and never treat the repo as a ceiling, No day counts, One product, two screens: web and app stay the same, Reuse before inventing (+5 more)
+Cohesion: 0.26
+Nodes (12): AskingEndsAt(), askingEndsMinuteOfNight(), FormatPromptTime(), IsCurrentNight(), IsSameNight(), minuteOfNight(), NepalDayKey(), NepalMinuteOfDay() (+4 more)
 
 ### Community 387 - "Community 387"
 Cohesion: 0.14
-Nodes (13): §0 What the portal is, and what it is not, §1 Done in this pass, §2 Still open, §3 Server-side gaps — [server], not mobile work, §4 Not in scope, recorded so it is not reopened, §5 Discovered mid-task — append only, §6 Push, the office, and the state the portal was refetching, code:bash (npx --prefix apps/mobile tsc --noEmit -p apps/mobile) (+5 more)
+Nodes (13): Go server work — READ `server/docs/MISSION.md` FIRST, graphify - READ THIS FIRST then docs folder PHASES.md, Keeping the graph fresh, Mobile app work — READ THE DESIGN REFERENCES FIRST, Never quote a schedule, and never treat the repo as a ceiling, No day counts, One product, two screens: web and app stay the same, Reuse before inventing (+5 more)
 
 ### Community 388 - "Community 388"
 Cohesion: 0.14
-Nodes (13): Assets, Before you build, code:bash (npm --prefix apps/mobile install), code:block2 (src/), Environment, Google sign-in, HostelHub Mobile, How it is put together (+5 more)
+Nodes (13): §0 What the portal is, and what it is not, §1 Done in this pass, §2 Still open, §3 Server-side gaps — [server], not mobile work, §4 Not in scope, recorded so it is not reopened, §5 Discovered mid-task — append only, §6 Push, the office, and the state the portal was refetching, code:bash (npx --prefix apps/mobile tsc --noEmit -p apps/mobile) (+5 more)
 
 ### Community 389 - "Community 389"
 Cohesion: 0.14
-Nodes (13): 10. Decision: REST, not GraphQL, 12. Observability, 13. Performance settings, 2. Request lifecycle, 3. TypeScript → Go mapping, 4. Auth and sessions, 5. Redis, 6. Files, images and documents (+5 more)
+Nodes (13): Assets, Before you build, code:bash (npm --prefix apps/mobile install), code:block2 (src/), Environment, Google sign-in, HostelHub Mobile, How it is put together (+5 more)
 
 ### Community 390 - "Community 390"
 Cohesion: 0.14
-Nodes (14): §11 mockup alignment pass — 2026-08-10, 6.7 What we ask the hostel for, 6. Work breakdown, Block 0 — Security (blocks everything) 🔴 · ~3–4 days, Block 1 — Foundations, no visible change · ~4–5 days, Block 2 — Ledger refactor · ~8–10 days · the highest-risk block, Block 3 — Tier 0 complete · ~7–8 days, Block 4 — Tier 0.5 · ~6–7 days · best value per unit of effort (+6 more)
+Nodes (13): 10. Decision: REST, not GraphQL, 12. Observability, 13. Performance settings, 2. Request lifecycle, 3. TypeScript → Go mapping, 4. Auth and sessions, 5. Redis, 6. Files, images and documents (+5 more)
 
 ### Community 391 - "Community 391"
 Cohesion: 0.14
-Nodes (14): 4.1 New collections, code:block10 (hostelId          ObjectId    required), code:block11 (hostelId          ObjectId    nullable — null means platform), code:block5 (hostelId              ObjectId → Hostel   required, unique), code:block6 (hostelId          ObjectId → Hostel      required), code:block7 (description       String       e.g. "August 2026 rent — trip), code:block8 (hostelId          ObjectId → Hostel      required), code:block9 (invoiceId         ObjectId    unique) (+6 more)
+Nodes (14): §11 mockup alignment pass — 2026-08-10, 6.7 What we ask the hostel for, 6. Work breakdown, Block 0 — Security (blocks everything) 🔴 · ~3–4 days, Block 1 — Foundations, no visible change · ~4–5 days, Block 2 — Ledger refactor · ~8–10 days · the highest-risk block, Block 3 — Tier 0 complete · ~7–8 days, Block 4 — Tier 0.5 · ~6–7 days · best value per unit of effort (+6 more)
 
 ### Community 392 - "Community 392"
 Cohesion: 0.14
-Nodes (13): 0. Reading order, 10.1 Ledger drift job, 10.2 Gateway settlement reconciliation (Tier 1), 10.3 Dunning, 10. Reconciliation, 12. Notifications, 2. The tier model, 8.1 Evidence hashing (+5 more)
+Nodes (14): 4.1 New collections, code:block10 (hostelId          ObjectId    required), code:block11 (hostelId          ObjectId    nullable — null means platform), code:block5 (hostelId              ObjectId → Hostel   required, unique), code:block6 (hostelId          ObjectId → Hostel      required), code:block7 (description       String       e.g. "August 2026 rent — trip), code:block8 (hostelId          ObjectId → Hostel      required), code:block9 (invoiceId         ObjectId    unique) (+6 more)
 
 ### Community 393 - "Community 393"
 Cohesion: 0.14
 Nodes (13): 1. Deploy, 1b. The website on the VPS, 1c. The standby and the automatic switch, 1d. Rebuild the VPS on a new machine, 2. Rollback, 3. What to watch (alerts), 4. When something breaks, 5. Scaling (+5 more)
 
 ### Community 394 - "Community 394"
-Cohesion: 0.14
-Nodes (13): 12.1 Flaky Tests, 12.2 Tenant Isolation Bugs, 12.3 E2E Tests Timing Out, 12. Common Pitfalls & Debugging Tips, 13. Resources & Further Reading, 1. Goals & Philosophy, 3. Tooling & Frameworks, 4. Commands (+5 more)
-
-### Community 395 - "Community 395"
 Cohesion: 0.27
 Nodes (3): BootSplash, LoaderBarView, ShineLogoView
 
-### Community 396 - "Community 396"
+### Community 395 - "Community 395"
 Cohesion: 0.28
 Nodes (11): extractResetToken(), isCompleteOtpCode(), isProbablyEmail(), normalizeOtpCode(), RegisterDraft, RegisterErrors, safeDecode(), token (+3 more)
 
-### Community 397 - "Community 397"
+### Community 396 - "Community 396"
 Cohesion: 0.23
 Nodes (11): flushUsage(), parkUsage(), persist(), push(), queue, restore(), signedIn(), startUsage() (+3 more)
+
+### Community 397 - "Community 397"
+Cohesion: 0.15
+Nodes (11): byType, capacitySummary, dirname, dryRun, hostelRooms, names, next, occupiedByType (+3 more)
 
 ### Community 398 - "Community 398"
 Cohesion: 0.21
 Nodes (7): file, options, out, dryRun, loadModelCatalogue(), repoRoot, shimMongoose()
 
 ### Community 399 - "Community 399"
-Cohesion: 0.15
-Nodes (11): byType, capacitySummary, dirname, dryRun, hostelRooms, names, next, occupiedByType (+3 more)
-
-### Community 400 - "Community 400"
 Cohesion: 0.17
 Nodes (10): backups, bookings, candidates, dirname, log(), payoutAccounts, repoRoot, rewrapAll() (+2 more)
 
-### Community 401 - "Community 401"
-Cohesion: 0.23
-Nodes (8): createExpertConsultationRequest(), ExpertConsultationCreateInput, ExpertConsultationError, ExpertConsultationRequestRecord, getMyExpertConsultationRequest(), expertConsultationCreateSchema, GET(), expertConsultationRequestSchema
-
-### Community 402 - "Community 402"
+### Community 400 - "Community 400"
 Cohesion: 0.15
 Nodes (9): Easing, EASINGS, FALLOFF, parseColor(), Rgba, Settings, ShinyTextProps, Trigger (+1 more)
 
-### Community 403 - "Community 403"
+### Community 401 - "Community 401"
 Cohesion: 0.21
 Nodes (6): MonthlyTrendChart(), TrendPoint, ReportBarLineChart(), ReportPoint, View, useDarkMode()
 
-### Community 404 - "Community 404"
-Cohesion: 0.18
-Nodes (11): checker, files, input, num(), param, program, root, str() (+3 more)
-
-### Community 405 - "Community 405"
-Cohesion: 0.22
-Nodes (11): AMOUNT, FACILITY_ALIASES, matchArea(), matchCollegeArea(), parseAmount(), parseSearchQuery(), ROOM_TYPE_ALIASES, SEARCH_FILLER_WORDS (+3 more)
-
-### Community 406 - "Community 406"
-Cohesion: 0.15
-Nodes (10): guardianId, guardianUserId, hostelId, ids, input, mocks, ownerId, recipients (+2 more)
-
-### Community 407 - "Community 407"
-Cohesion: 0.18
-Nodes (12): DARK, escapeXml(), GroundTruth, Layout, LAYOUTS, LIGHT, main(), ManifestEntry (+4 more)
-
-### Community 408 - "Community 408"
-Cohesion: 0.31
-Nodes (11): readQrPayeeFields(), cleanAccountNumber(), cleanName(), hasQrPayee(), looksLikeName(), normalizeDigits(), QrPayeeRead, readQrPayee() (+3 more)
-
-### Community 409 - "Community 409"
-Cohesion: 0.17
-Nodes (10): accessId, accessQuery, guardianId, guardianPrincipal, leanResult(), liveAccessId, mocks, residentId (+2 more)
-
-### Community 410 - "Community 410"
+### Community 402 - "Community 402"
 Cohesion: 0.15
 Nodes (9): endsAt, from, granted, hostelA, hostelB, models, ownerA, ownerB (+1 more)
 
+### Community 403 - "Community 403"
+Cohesion: 0.19
+Nodes (11): hasLocationPermission(), hasPromptedForLocation(), LocationOutcome, NavigationFix, readPosition(), rememberLocationPrompt(), requestDeviceLocation(), toCoordinates() (+3 more)
+
+### Community 404 - "Community 404"
+Cohesion: 0.31
+Nodes (11): isLLMConfigured(), bodySchema, POST(), currentWindow(), decodeQuota(), encodeQuota(), quotaMaxAge(), quotaRemaining() (+3 more)
+
+### Community 405 - "Community 405"
+Cohesion: 0.18
+Nodes (11): checker, files, input, num(), param, program, root, str() (+3 more)
+
+### Community 406 - "Community 406"
+Cohesion: 0.17
+Nodes (10): cellAt(), focusCell(), Line, LineActions, LineProps, Props, SheetCell, SheetGrid() (+2 more)
+
+### Community 407 - "Community 407"
+Cohesion: 0.15
+Nodes (11): buildExistingResidentsTemplate(), ExistingResidentFileError, at, book, csv, file, help, pasted (+3 more)
+
+### Community 408 - "Community 408"
+Cohesion: 0.15
+Nodes (10): deliver(), hostelId, localInvoiceId, now, payload, paymentsFor(), presentation, softmato (+2 more)
+
+### Community 409 - "Community 409"
+Cohesion: 0.18
+Nodes (12): DARK, escapeXml(), GroundTruth, Layout, LAYOUTS, LIGHT, main(), ManifestEntry (+4 more)
+
+### Community 410 - "Community 410"
+Cohesion: 0.17
+Nodes (10): accessId, accessQuery, guardianId, guardianPrincipal, leanResult(), liveAccessId, mocks, residentId (+2 more)
+
 ### Community 411 - "Community 411"
+Cohesion: 0.15
+Nodes (10): guardianId, guardianUserId, hostelId, ids, input, mocks, ownerId, recipients (+2 more)
+
+### Community 412 - "Community 412"
 Cohesion: 0.23
 Nodes (5): Presented, Session, Sessions, eq(), set()
 
-### Community 412 - "Community 412"
-Cohesion: 0.27
-Nodes (11): AskingEndsAt(), askingEndsMinuteOfNight(), FormatPromptTime(), IsCurrentNight(), IsSameNight(), minuteOfNight(), NepalDayKey(), NepalMinuteOfDay() (+3 more)
-
 ### Community 413 - "Community 413"
+Cohesion: 0.18
+Nodes (8): cachedPlaces, Geo, NewGeo(), GeocodeQuery, Geocoder, GeocodeResults, place, placesOut
+
+### Community 414 - "Community 414"
 Cohesion: 0.28
 Nodes (4): bucket, Limiter, clientIP(), clientKey()
 
-### Community 414 - "Community 414"
+### Community 415 - "Community 415"
 Cohesion: 0.15
 Nodes (11): closed, due, ended, facts, invoice, rows, stayFacts, storeItems (+3 more)
 
-### Community 415 - "Community 415"
+### Community 416 - "Community 416"
 Cohesion: 0.15
 Nodes (12): Agent Context, code:block1 (apps/web          Next.js (App Router) — web app + REST API ), code:bash (# 1. Install dependencies (root — installs all workspaces)), code:bash (npm --prefix apps/web run seed:store), code:bash (npm --prefix apps/web run seed:store -- --fill-missing), code:bash (npm --prefix apps/web run seed:store -- --upload), Common Commands, Documentation (+4 more)
 
-### Community 416 - "Community 416"
+### Community 417 - "Community 417"
 Cohesion: 0.15
 Nodes (12): 10. Background/Scheduled Jobs, 11. Deployment Architecture, 12. MongoDB Collection Structure (High-Level), 1. Final Tech Stack (decision locked), 2. Multi-Tenancy Model, 6. Payments Architecture (v1 = manual), 8. High-Level Data Flow (public inquiry → resident), 9. Service Provider Flow (+4 more)
 
-### Community 417 - "Community 417"
+### Community 418 - "Community 418"
 Cohesion: 0.15
 Nodes (12): code:bash (DRILL_R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.), Customer backup (Google Drive), Drills (I8), How it works, One-time setup (owner), Platform backup, Restore drill (I2), Set up (owner, once) (+4 more)
 
-### Community 418 - "Community 418"
+### Community 419 - "Community 419"
 Cohesion: 0.15
 Nodes (13): 0.1 The shared Softmato domain, 0.2 Categories — which mailbox a message comes from, 0.2a Where replies go, 0.3 Where the sender is configured, 0.4 Template structure, 0.5 The look, 0.6 When Resend takes no more, 0.7 Addresses that do not work (+5 more)
 
-### Community 419 - "Community 419"
+### Community 420 - "Community 420"
 Cohesion: 0.15
 Nodes (12): Attendance & safety, Complaints & repairs, Food, Hostel account, HostelPalika — features by category, Money, Notices & notifications, Platform (superadmin) (+4 more)
 
-### Community 420 - "Community 420"
+### Community 421 - "Community 421"
 Cohesion: 0.15
 Nodes (12): Downloads + reports, Empty states, Expenses, Field notes — 2026-10-28 (owner's paper list + transition video), Finance settings, Referrals, Resident screen (`manage/resident/[id]`), Second round (videos 9:10 / 9:12) (+4 more)
 
-### Community 421 - "Community 421"
+### Community 422 - "Community 422"
 Cohesion: 0.15
 Nodes (12): Field review — 2026-10-27, Integration check — 2026-10-27, Open questions, Order, Phase 1 — Wrong numbers and hidden dialogs, Phase 2 — Rooms screen (p1–p4), Phase 3 — Billing, moving out, demo material (p5, p6, p8, chat), Phase 4 — Finance screens (+4 more)
 
-### Community 422 - "Community 422"
-Cohesion: 0.15
-Nodes (12): Phase 1 — The issuer, and the numbers, Phase 2 — The renderer, Phase 3 — Issue and email, Phase 4 — Serving the bytes, Phase 5 — Superadmin tracking, Phase 6 — The hostel's own billing screen (web), Phase 7 — The app, Still Softmato's when Softmato is back (+4 more)
-
 ### Community 423 - "Community 423"
 Cohesion: 0.15
-Nodes (12): code:bash (npm run dev          # human-operated foreground preview (bl), code:bash (npx hyperframes docs <topic>), code:block3 (https://hyperframes.heygen.com/llms.txt), code:bash (npm run check), code:js (window.__timelines = window.__timelines || {};), Commands, Documentation, HyperFrames Composition Project (+4 more)
+Nodes (12): 10.2 Merge Rules, 10. CI/CD Integration, 13. Resources & Further Reading, 1. Goals & Philosophy, 3. Tooling & Frameworks, 4. Commands, 5. Coverage Expectations, code:yaml (# .github/workflows/test.yml) (+4 more)
 
 ### Community 424 - "Community 424"
 Cohesion: 0.15
-Nodes (12): code:bash (npm run dev          # human-operated foreground preview (bl), code:bash (npx hyperframes docs <topic>), code:block3 (https://hyperframes.heygen.com/llms.txt), code:bash (npm run check), code:js (window.__timelines = window.__timelines || {};), Commands, Documentation, HyperFrames Composition Project (+4 more)
+Nodes (12): Phase 1 — The issuer, and the numbers, Phase 2 — The renderer, Phase 3 — Issue and email, Phase 4 — Serving the bytes, Phase 5 — Superadmin tracking, Phase 6 — The hostel's own billing screen (web), Phase 7 — The app, Still Softmato's when Softmato is back (+4 more)
 
 ### Community 425 - "Community 425"
 Cohesion: 0.15
@@ -2558,7 +2557,7 @@ Nodes (12): code:bash (npm run dev          # human-operated foreground preview 
 
 ### Community 427 - "Community 427"
 Cohesion: 0.15
-Nodes (12): Demo film — narration and pace rules (owner, 2026-11-24), Narration, Owner notes, M5a approved (2026-11-26, v6) — binding for M5b–M5d, Owner notes, M5b v3 approved (2026-11-26) — binding for M5c–M5d, Owner notes on M5a (2026-11-25) — binding for every module from now on, Owner notes on M5a v3 (2026-11-26) — binding for every module, Owner notes on M5c v3 (2026-11-27) — binding for M5c v4 and M5d, Owner notes on M5d v3 (2026-11-27) — binding for every module (+4 more)
+Nodes (12): code:bash (npm run dev          # human-operated foreground preview (bl), code:bash (npx hyperframes docs <topic>), code:block3 (https://hyperframes.heygen.com/llms.txt), code:bash (npm run check), code:js (window.__timelines = window.__timelines || {};), Commands, Documentation, HyperFrames Composition Project (+4 more)
 
 ### Community 428 - "Community 428"
 Cohesion: 0.15
@@ -2566,31 +2565,35 @@ Nodes (12): code:bash (npm run dev          # human-operated foreground preview 
 
 ### Community 429 - "Community 429"
 Cohesion: 0.15
-Nodes (12): code:bash (npm run dev          # human-operated foreground preview (bl), code:bash (npx hyperframes docs <topic>), code:block3 (https://hyperframes.heygen.com/llms.txt), code:bash (npm run check), code:js (window.__timelines = window.__timelines || {};), Commands, Documentation, HyperFrames Composition Project (+4 more)
+Nodes (12): Demo film — narration and pace rules (owner, 2026-11-24), Narration, Owner notes, M5a approved (2026-11-26, v6) — binding for M5b–M5d, Owner notes, M5b v3 approved (2026-11-26) — binding for M5c–M5d, Owner notes on M5a (2026-11-25) — binding for every module from now on, Owner notes on M5a v3 (2026-11-26) — binding for every module, Owner notes on M5c v3 (2026-11-27) — binding for M5c v4 and M5d, Owner notes on M5d v3 (2026-11-27) — binding for every module (+4 more)
 
 ### Community 430 - "Community 430"
 Cohesion: 0.15
-Nodes (13): [A client's mail is in its own name, from any address] — 2026-12-24, [A resident who signed up as an owner by mistake] — 2026-12-18, Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS) (+5 more)
+Nodes (12): code:bash (npm run dev          # human-operated foreground preview (bl), code:bash (npx hyperframes docs <topic>), code:block3 (https://hyperframes.heygen.com/llms.txt), code:bash (npm run check), code:js (window.__timelines = window.__timelines || {};), Commands, Documentation, HyperFrames Composition Project (+4 more)
 
 ### Community 431 - "Community 431"
+Cohesion: 0.15
+Nodes (12): code:bash (npm run dev          # human-operated foreground preview (bl), code:bash (npx hyperframes docs <topic>), code:block3 (https://hyperframes.heygen.com/llms.txt), code:bash (npm run check), code:js (window.__timelines = window.__timelines || {};), Commands, Documentation, HyperFrames Composition Project (+4 more)
+
+### Community 432 - "Community 432"
+Cohesion: 0.15
+Nodes (13): [A client's mail is in its own name, from any address] — 2026-12-24, [A resident who signed up as an owner by mistake] — 2026-12-18, Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS) (+5 more)
+
+### Community 433 - "Community 433"
 Cohesion: 0.17
 Nodes (8): { brandedConfig }, brands, GITHUB_ENV, { host, name }, { host, scheme }, load, temp, theirs
 
-### Community 432 - "Community 432"
+### Community 434 - "Community 434"
 Cohesion: 0.18
 Nodes (10): brandedConfig(), fs, path, readBrand(), SHAPES, clients, folder, { readBrand } (+2 more)
 
-### Community 434 - "Community 434"
-Cohesion: 0.2
-Nodes (10): hasLocationPermission(), hasPromptedForLocation(), LocationOutcome, NavigationFix, readPosition(), rememberLocationPrompt(), toCoordinates(), watchDeviceHeading() (+2 more)
-
 ### Community 435 - "Community 435"
-Cohesion: 0.33
-Nodes (8): receivePaymentShare(), acceptsSharedPayment(), EXTENSIONS, normalizeSharedPayment(), setSharedPayment(), SharedPaymentFile, file, receivePaymentShare()
+Cohesion: 0.23
+Nodes (10): documents, hostelForm(), many, parsed, result, emptyHostelForm(), emptyRoomRow(), form() (+2 more)
 
 ### Community 436 - "Community 436"
-Cohesion: 0.24
-Nodes (9): showLive(), liveDisplayKey(), presentLiveNotification(), claimNotificationDisplay(), claimNotificationSound(), claims, displays, resetNotificationSoundClaims() (+1 more)
+Cohesion: 0.33
+Nodes (8): receivePaymentShare(), acceptsSharedPayment(), EXTENSIONS, normalizeSharedPayment(), setSharedPayment(), SharedPaymentFile, file, receivePaymentShare()
 
 ### Community 437 - "Community 437"
 Cohesion: 0.17
@@ -2609,508 +2612,512 @@ Cohesion: 0.18
 Nodes (11): demoDataFields, dirname, hostels, looseSchema, moveInDate, now, repoRoot, seededHostels (+3 more)
 
 ### Community 441 - "Community 441"
-Cohesion: 0.35
-Nodes (10): branchIds(), getReceiptSettings(), HostelRow, isSet(), oid(), ReceiptSettings, receiptSettingsSchema, ReceiptSettingsView (+2 more)
-
-### Community 442 - "Community 442"
 Cohesion: 0.21
 Nodes (9): clamp(), compile(), Frame, link(), Origin, ORIGINS, parseColor(), SideRays() (+1 more)
 
-### Community 443 - "Community 443"
-Cohesion: 0.18
-Nodes (10): calls, chain(), hostelId, invoiceId, listId, mocks, principal, residentId (+2 more)
-
-### Community 444 - "Community 444"
-Cohesion: 0.29
-Nodes (10): NotificationSoundListener(), attempt(), audio(), listenForNotificationSoundRequests(), liveClaims(), NotificationSoundResult, playNotificationSound(), primeNotificationSound() (+2 more)
-
-### Community 445 - "Community 445"
-Cohesion: 0.17
-Nodes (8): aswinLastDay, email, hostelId, mocks, order, principal, residentId, userId
-
-### Community 446 - "Community 446"
-Cohesion: 0.36
-Nodes (10): NativeDue, dueWhen(), HostelKycReminder(), HostelTrialEnding(), joinNonEmpty(), NativeBrandingDue(), payOnWebsite(), PlanDueSoon() (+2 more)
-
-### Community 447 - "Community 447"
-Cohesion: 0.17
-Nodes (9): [first, second], hostelId, invoiceId, mocks, otherHostel, receiptId, residentId, sitaId (+1 more)
-
-### Community 448 - "Community 448"
-Cohesion: 0.17
-Nodes (11): advice, bare, creditReceipt, debitReceipt, eblQrReceipt, load, noisy, read (+3 more)
-
-### Community 449 - "Community 449"
-Cohesion: 0.17
-Nodes (9): hostelId, invoice, invoiceId, mocks, principal, qr, qrAssetId, residentId (+1 more)
-
-### Community 450 - "Community 450"
-Cohesion: 0.2
-Nodes (10): bhadra, dateAgo(), hostelId, invoice(), mocks, NOW, periodAgo(), periodAhead() (+2 more)
-
-### Community 451 - "Community 451"
-Cohesion: 0.2
-Nodes (10): chain(), esewa, findings, hostelId, intents(), LONG_ENABLED, mocks, NOW (+2 more)
-
-### Community 452 - "Community 452"
-Cohesion: 0.27
-Nodes (9): configVectors(), Web, check(), checkDesc(), Desc, describe(), message(), NAMED (+1 more)
-
-### Community 453 - "Community 453"
-Cohesion: 0.21
-Nodes (10): cycleMonths(), cycleTotal(), discountPercent(), listMonthly(), monthlyRateFor(), monthsTotal(), PlansCatalog, savingFor() (+2 more)
-
-### Community 454 - "Community 454"
-Cohesion: 0.27
-Nodes (10): canTransitionStoreOrder(), isTerminalStoreOrderStatus(), nextStoreOrderStatuses(), OPEN_STORE_ORDER_STATUSES, STORE_ORDER_STATUS_LABEL, STORE_ORDER_STATUSES, StoreOrderStatus, nonTerminal (+2 more)
-
-### Community 455 - "Community 455"
+### Community 442 - "Community 442"
 Cohesion: 0.17
 Nodes (10): documents, hostels, id, input, mainId, ownerId, principal, saved (+2 more)
 
-### Community 456 - "Community 456"
+### Community 443 - "Community 443"
+Cohesion: 0.36
+Nodes (9): NativeDue, dueWhen(), HostelKycReminder(), joinNonEmpty(), NativeBrandingDue(), payOnWebsite(), PlanDueSoon(), PlanOverdue() (+1 more)
+
+### Community 444 - "Community 444"
+Cohesion: 0.17
+Nodes (9): [first, second], hostelId, invoiceId, mocks, otherHostel, receiptId, residentId, sitaId (+1 more)
+
+### Community 445 - "Community 445"
+Cohesion: 0.17
+Nodes (9): hostelId, invoice, invoiceId, mocks, principal, qr, qrAssetId, residentId (+1 more)
+
+### Community 446 - "Community 446"
+Cohesion: 0.2
+Nodes (10): bhadra, dateAgo(), hostelId, invoice(), mocks, NOW, periodAgo(), periodAhead() (+2 more)
+
+### Community 447 - "Community 447"
+Cohesion: 0.2
+Nodes (10): chain(), esewa, findings, hostelId, intents(), LONG_ENABLED, mocks, NOW (+2 more)
+
+### Community 448 - "Community 448"
+Cohesion: 0.27
+Nodes (9): configVectors(), Web, check(), checkDesc(), Desc, describe(), message(), NAMED (+1 more)
+
+### Community 449 - "Community 449"
+Cohesion: 0.2
+Nodes (8): Device, oneAppPerPhone(), OURS, both, mocks, only, rings(), activeDevicesFor()
+
+### Community 450 - "Community 450"
+Cohesion: 0.17
+Nodes (10): activeCode, codeId, hostelId, joinedResidentId, mocks, otherHostelId, paymentId, principal (+2 more)
+
+### Community 451 - "Community 451"
+Cohesion: 0.17
+Nodes (8): aswinLastDay, email, hostelId, mocks, order, principal, residentId, userId
+
+### Community 452 - "Community 452"
+Cohesion: 0.18
+Nodes (10): calls, chain(), hostelId, invoiceId, listId, mocks, principal, residentId (+2 more)
+
+### Community 453 - "Community 453"
+Cohesion: 0.27
+Nodes (10): canTransitionStoreOrder(), isTerminalStoreOrderStatus(), nextStoreOrderStatuses(), OPEN_STORE_ORDER_STATUSES, STORE_ORDER_STATUS_LABEL, STORE_ORDER_STATUSES, StoreOrderStatus, nonTerminal (+2 more)
+
+### Community 454 - "Community 454"
 Cohesion: 0.17
 Nodes (11): [cmd, text, idx = "0"], [cx, cy], env, hits, nodes, pts, re, x (+3 more)
 
-### Community 457 - "Community 457"
+### Community 455 - "Community 455"
 Cohesion: 0.29
 Nodes (11): click(), cues, go(), hold(), OUT, point(), puppeteer, settle() (+3 more)
 
-### Community 458 - "Community 458"
-Cohesion: 0.21
-Nodes (9): EMPTY, ensureConfigured(), PUSH_HOSTS, sendWebPush(), VapidConfig, WebPushPayload, webPushPublicKey(), WebPushResult (+1 more)
-
-### Community 459 - "Community 459"
+### Community 456 - "Community 456"
 Cohesion: 0.24
 Nodes (8): fakeFonepay, newFonepayFixture(), TestFonepayCreateIntentSignsAndCachesLogin(), TestFonepayIncompleteCredentials(), TestFonepayRetriesOnceAfter401(), TestFonepayStatusMapping(), TestFonepayWrongLoginIsVerificationFailed(), TestParseFonepayKey()
 
-### Community 460 - "Community 460"
+### Community 457 - "Community 457"
 Cohesion: 0.17
 Nodes (12): 4.1 Provider Selection Logic, 4.3 Geocoding (Address → Coordinates), 4.4 Map Rendering (Hostel Profile Page), 4.5 Nearby Points of Interest, 4.6 College Proximity Search, 4.7 Security & Cost Control, 4.8 Configuration Example, 4. Maps & Location Architecture (Smart Fallback System) (+4 more)
 
-### Community 461 - "Community 461"
+### Community 458 - "Community 458"
 Cohesion: 0.17
 Nodes (12): 3.1 Payment Due Reminder, 3.2 Payment Overdue, 3.3 Payments digest (to Admin) *(replaced per-proof email 2026-09-26)*, 3.4 Payment Verified (to Resident), 3.5 Payment Rejected (to Resident), 3.6 Plan billing (a hostel paying the platform) *(added 2026-09-15)*, 3. Payment Emails, code:typescript ({) (+4 more)
 
-### Community 462 - "Community 462"
-Cohesion: 0.17
-Nodes (11): 0. What the user wants (non-negotiable, learned the hard way), 1. ElevenLabs, 2. Capturing the phone (adb), 3. The film's structure (public v2 — reuse the shape), 4. Building it (HyperFrames), 4b. House background — use it in every new film, 5. Audio mix, 5b. Admin film (v1, 215 s) — what changed, reuse it (+3 more)
-
-### Community 463 - "Community 463"
+### Community 459 - "Community 459"
 Cohesion: 0.23
 Nodes (12): 2. Test Pyramid, 6. Commands (once Go is installed), code:bash (go test ./...), code:bash (go test -race ./...), code:bash (docker compose -f deploy/compose.yaml -f deploy/compose.loca), code:bash (pwsh deploy/copy-live-db.ps1), code:bash (k6 run testdata/k6/reads.js), code:bash (docker compose -f deploy/compose.yaml -f deploy/compose.loca) (+4 more)
 
-### Community 465 - "Community 465"
+### Community 460 - "Community 460"
+Cohesion: 0.17
+Nodes (11): 0. What the user wants (non-negotiable, learned the hard way), 1. ElevenLabs, 2. Capturing the phone (adb), 3. The film's structure (public v2 — reuse the shape), 4. Building it (HyperFrames), 4b. House background — use it in every new film, 5. Audio mix, 5b. Admin film (v1, 215 s) — what changed, reuse it (+3 more)
+
+### Community 462 - "Community 462"
 Cohesion: 0.29
 Nodes (9): isNightStatusPrompt(), NIGHT_STATUS_ACTIONS, NIGHT_STATUS_BUTTONS, NIGHT_STATUS_REASONS, NightStatusActionId, parseNightStatusAction(), reasonLabel(), SelfReportedStatus (+1 more)
 
-### Community 466 - "Community 466"
-Cohesion: 0.22
-Nodes (4): running, swap(), style, hasUnsavedWork()
-
-### Community 467 - "Community 467"
-Cohesion: 0.18
-Nodes (9): blobNames, blobSizes, mintObjectUrl, Paths, sizeOf(), UploadOptions, UploadResult, UploadType (+1 more)
-
-### Community 468 - "Community 468"
-Cohesion: 0.18
-Nodes (8): claims, html, Message, options, plain, Read, s, uncertain
-
-### Community 469 - "Community 469"
-Cohesion: 0.22
-Nodes (10): llmGenerate(), normalizeFilters(), parseWithLLM(), PLACES, SYSTEM_PROMPT, AREAS, CITIES, FACILITIES (+2 more)
-
-### Community 470 - "Community 470"
-Cohesion: 0.25
-Nodes (8): attachmentRecord(), complaintRecord(), objectId(), residentPrincipal, residentRecord(), serviceMocks, staffPrincipal, updateRecord()
-
-### Community 471 - "Community 471"
-Cohesion: 0.2
-Nodes (9): billed, eventId, hostelId, invoiceId, mocks, moveInDate(), NOW, periodAgo() (+1 more)
-
-### Community 472 - "Community 472"
-Cohesion: 0.29
-Nodes (9): canonical(), providersWithTxnIdRules(), RULES, REAL_ESEWA, rules, TXN_ID_FLAGS, txnIdFlags(), TxnIdRule (+1 more)
-
-### Community 473 - "Community 473"
-Cohesion: 0.18
-Nodes (8): campaignId, hostelId, mocks, otherHostelId, principal, residentUserA, residentUserB, savedCampaign
-
-### Community 475 - "Community 475"
+### Community 464 - "Community 464"
 Cohesion: 0.18
 Nodes (8): found, hostels, input, model, notified, subscriptions, userId, users
 
-### Community 476 - "Community 476"
+### Community 465 - "Community 465"
+Cohesion: 0.18
+Nodes (8): claims, html, Message, options, plain, Read, s, uncertain
+
+### Community 466 - "Community 466"
+Cohesion: 0.2
+Nodes (9): billed, eventId, hostelId, invoiceId, mocks, moveInDate(), NOW, periodAgo() (+1 more)
+
+### Community 467 - "Community 467"
+Cohesion: 0.29
+Nodes (9): canonical(), providersWithTxnIdRules(), RULES, REAL_ESEWA, rules, TXN_ID_FLAGS, txnIdFlags(), TxnIdRule (+1 more)
+
+### Community 468 - "Community 468"
+Cohesion: 0.18
+Nodes (8): body, [drawn, oldBuild, iphone], fetchMock, [message], mocks, payload, refusal, rows
+
+### Community 469 - "Community 469"
+Cohesion: 0.18
+Nodes (8): campaignId, hostelId, mocks, otherHostelId, principal, residentUserA, residentUserB, savedCampaign
+
+### Community 470 - "Community 470"
+Cohesion: 0.18
+Nodes (9): DistanceMeters(), TestZoneMaths(), zoneFor(), Config, consented, dayOut, erased, historyOut (+1 more)
+
+### Community 471 - "Community 471"
+Cohesion: 0.31
+Nodes (6): run, f26(), isDeva(), mukta(), runs(), shapeDeva()
+
+### Community 472 - "Community 472"
+Cohesion: 0.22
+Nodes (7): IntegrityHash(), New(), TestIntegrityHashMatchesTS(), TestWriters(), Entry, Finance, Log
+
+### Community 473 - "Community 473"
 Cohesion: 0.18
 Nodes (10): at, base, issuer, out, paid, papers, stay, terms (+2 more)
 
-### Community 477 - "Community 477"
+### Community 474 - "Community 474"
 Cohesion: 0.18
 Nodes (10): Checks, code:bash (npm run web:dev), code:bash (npm run web:seed:platform-owner), code:txt (x-hostelhub-client: mobile), code:json ({), code:bash (npm --prefix apps/web run format:check), First Platform Owner, Getting Started (+2 more)
 
-### Community 478 - "Community 478"
+### Community 475 - "Community 475"
 Cohesion: 0.2
 Nodes (11): 1.1 Response envelope, 1.2 Standard error codes, 1.3 Auth header/cookie convention, 1.4 Pagination, 1.5 Path conventions and build status, 1. Conventions, 2. Response envelope, 3. Validation errors (+3 more)
 
-### Community 479 - "Community 479"
+### Community 476 - "Community 476"
 Cohesion: 0.18
 Nodes (10): A. Server, B. Web, Bookings — HostelPalika, C. App, code:block1 (AWAITING_PAYMENT ──proof──▶ PAYMENT_IN_REVIEW ──approve──▶ A), D. Outside the code (owner's steps), E. After the first switch-on (owner, 2026-09-16), Status of a booking (+2 more)
 
-### Community 480 - "Community 480"
+### Community 477 - "Community 477"
 Cohesion: 0.18
 Nodes (10): Columns in the file, Existing residents — tracker, Items, Join link items, Join link — residents add themselves, Later (not in this pass — needs a yes), Rules, Session log (+2 more)
 
-### Community 481 - "Community 481"
+### Community 478 - "Community 478"
 Cohesion: 0.18
 Nodes (11): 6.1 Billing — how an invoice comes into existence, 6.2 Tier 0 — resident pays, 6.3 Tier 0 — owner reviews, 6.4 Tier 0.5 — statement import, 6.5 Tier 1 — gateway, 6. Flows, code:block14 (1. Load residents where hostelId matches and status in (ACTI), code:block15 (1. Resident opens app → sees open invoice, amount, due date) (+3 more)
 
-### Community 482 - "Community 482"
+### Community 479 - "Community 479"
 Cohesion: 0.18
 Nodes (10): 1. Decisions already made, 2. Words (A1 English), 3. Data, 4. Tracker, After shipping, Inventory — plan, Phase 1 — the ledger (built), Phase 1b — the kitchen and usage (built 2026-10-09) (+2 more)
 
-### Community 483 - "Community 483"
-Cohesion: 0.18
-Nodes (10): 1. Before any task, 2. Parity, 3. Tenant isolation (the most important rule), 4. Privacy and security invariants, 5. Money, 6. Database, 7. Approved libraries, 8. What the AI must never do unprompted (+2 more)
-
-### Community 484 - "Community 484"
+### Community 480 - "Community 480"
 Cohesion: 0.18
 Nodes (10): 7.1 Multi-Tenant Isolation Test Template, 7.2 Role Gate Test Template, 7.3 Privacy/Guardian Permissions Test Template, 7.4 Account-Upgrade Test Template, 7.5 Payment Precision Test Template, 7. Mandatory Test Templates, code:typescript (describe('GET /api/v1/hostel/rooms/:id - tenant isolation', ), code:typescript (describe('GET /api/v1/hostel/rooms - role access', () => {) (+2 more)
 
-### Community 486 - "Community 486"
+### Community 481 - "Community 481"
+Cohesion: 0.18
+Nodes (10): 1. Before any task, 2. Parity, 3. Tenant isolation (the most important rule), 4. Privacy and security invariants, 5. Money, 6. Database, 7. Approved libraries, 8. What the AI must never do unprompted (+2 more)
+
+### Community 483 - "Community 483"
 Cohesion: 0.2
 Nodes (8): brand, key, password, prints, { readBrand }, repo, signing, [slug, folder]
 
-### Community 487 - "Community 487"
+### Community 484 - "Community 484"
 Cohesion: 0.27
 Nodes (8): ensurePlayer(), NativeSound, NOTIFICATION_DROP, play(), players, playNotificationDrop(), playReactionPop(), REACTION_POP
 
-### Community 488 - "Community 488"
-Cohesion: 0.27
-Nodes (8): MAP_LAYERS, mapLayer(), MapLayerId, KATHMANDU, MapCanvas, MapCanvasProps, MapHandle, MapMarker
-
-### Community 489 - "Community 489"
-Cohesion: 0.22
-Nodes (8): connectRealtime(), fetchConfig(), PusherModule, REALTIME_EVENT, RealtimeConfig, RealtimeConnection, RealtimeHandlers, RealtimeNotification
-
-### Community 491 - "Community 491"
+### Community 485 - "Community 485"
 Cohesion: 0.2
 Nodes (7): dirname, from, missingIndexes, names, problems, repoRoot, to
 
-### Community 492 - "Community 492"
+### Community 486 - "Community 486"
 Cohesion: 0.2
 Nodes (9): announcements, apply, DELIBERATE_CATEGORIES, dirname, notifications, now, pending, REQUESTS (+1 more)
 
-### Community 493 - "Community 493"
+### Community 487 - "Community 487"
 Cohesion: 0.22
 Nodes (7): cache, caches, elements, fetch, saved, sheet, POST()
 
-### Community 494 - "Community 494"
+### Community 488 - "Community 488"
 Cohesion: 0.24
 Nodes (5): CodeSlots(), CodeSlotsProps, digitsOf(), EASE_OUT, toSlots()
 
-### Community 495 - "Community 495"
-Cohesion: 0.2
-Nodes (7): agreement, applications, documents, hostelId, hostels, ownerId, rateCards
-
-### Community 496 - "Community 496"
+### Community 489 - "Community 489"
 Cohesion: 0.2
 Nodes (8): agreement, approved, branch, hostelId, main, ownerId, pending, uploader
 
-### Community 497 - "Community 497"
+### Community 490 - "Community 490"
 Cohesion: 0.2
-Nodes (6): data, DeviceRow, endpoints, mocks, payload, urls
+Nodes (7): agreement, applications, documents, hostelId, hostels, ownerId, rateCards
 
-### Community 498 - "Community 498"
+### Community 491 - "Community 491"
+Cohesion: 0.27
+Nodes (8): TriageVerdict, extractJsonPayload(), parseModelJson(), sanitizeJsonPayload(), VALID_JSON_ESCAPES, llmGenerate(), normalizeFilters(), parseWithLLM()
+
+### Community 492 - "Community 492"
+Cohesion: 0.31
+Nodes (8): fillMissing(), findRepoRoot(), loadRootEnv(), parseEnvFile(), filled, parsed, snapshot, touched
+
+### Community 493 - "Community 493"
+Cohesion: 0.2
+Nodes (8): args, claims, expiresAt, now, roleFlag, sessionId, sessions, users
+
+### Community 494 - "Community 494"
 Cohesion: 0.36
 Nodes (3): Parse(), PictureName(), Handler
 
-### Community 499 - "Community 499"
+### Community 495 - "Community 495"
 Cohesion: 0.2
 Nodes (8): sidebarStyleUsage, sidebarUsageOut, uiPref, parseUIPref(), TestParseUIPref(), TestSidebarIncrements(), uiPrefRow, wrappedUIPref
 
-### Community 500 - "Community 500"
-Cohesion: 0.24
-Nodes (7): Handler, listOut, marked, iso(), serialize(), readOut, Row
+### Community 497 - "Community 497"
+Cohesion: 0.27
+Nodes (6): Health, bucketsMax(), label(), quantile(), ReadHealth(), TestQuantile()
 
-### Community 501 - "Community 501"
+### Community 498 - "Community 498"
 Cohesion: 0.2
 Nodes (9): 10. Uploads and downloads, 1. Base URL, 4. Error codes and statuses, 5. Authentication, 6. Caching headers, 7. Rate limits, 8. CORS, 9. Timing header (+1 more)
 
-### Community 502 - "Community 502"
+### Community 499 - "Community 499"
 Cohesion: 0.2
 Nodes (10): code:typescript (interface IInquiry {), code:typescript (interface IHostelPageView {), code:typescript (// One per resident, per hostel. Minted lazily on first dash), code:typescript (interface ISubscription {), HostelPageView, Inquiries, Referral, Notifications, Subscriptions, Inquiry, Notification (+2 more)
 
-### Community 503 - "Community 503"
+### Community 500 - "Community 500"
 Cohesion: 0.2
 Nodes (10): 6.1 Service Provider Registration Received, 6.2 Service Provider Approved, 6.3 Service Provider Rejected, 6.4 Service Provider Login Credentials Reissued (Planned for Phase 6), 6. Service Provider Emails, code:typescript ({), code:typescript ({), code:typescript ({) (+2 more)
 
-### Community 504 - "Community 504"
+### Community 501 - "Community 501"
 Cohesion: 0.2
 Nodes (10): 5.1 Error codes, 5.2 Idempotency key format, 5.3 Audit envelope, 5.4 `ReconciliationRun` for every job, 5.5 Realtime and notifications, 5.6 The read facade, 5. Cross-cutting conventions, code:block5 (gateway:{provider}:{providerTxnId}) (+2 more)
 
-### Community 505 - "Community 505"
+### Community 502 - "Community 502"
 Cohesion: 0.2
 Nodes (10): 1. Codebase deltas — what the target doc does not know, D1 🔴 `bedType` does not exist, and `roomType` is free text load-bearing across 15+ surfaces, D2 🟠 A de-facto rate card already exists — `roomConfigurations[].monthlyRent`, D3 🟠 The ledger blast radius is 8 services, not 1, D4 🟠 No MongoDB transactions exist anywhere in the repo, D5 🟠 There is no secret store, and Tier 1 credentials are per hostel, D6 🟡 Library gaps and library wins, D7 🟡 Splitting `verifyPayments` needs a data migration (+2 more)
 
-### Community 506 - "Community 506"
+### Community 503 - "Community 503"
 Cohesion: 0.2
 Nodes (10): 3.1 The bed type enum, 3.2 The problem this replaces, 3.3 The replacement: a versioned rate card, 3.4 Resolving a resident's monthly charge, 3.5 Proration, 3. Bed types and the fee schedule, code:block1 (SINGLE            — private room, one bed), code:block2 (hostelId          ObjectId → Hostel     required) (+2 more)
 
-### Community 507 - "Community 507"
+### Community 504 - "Community 504"
 Cohesion: 0.2
 Nodes (9): Free months, setup fee, branches, short stays — build tracker, Phase A — Free months, Phase B — Setup fee at team registration, Phase C — Branches (Max), Phase D — Short stays, Phase E — Superadmin deep search (after A–D), Phase F — Whole units and per-day stays at the desk, Short-stay rules (confirmed by the owner, 2026-09-27) (+1 more)
 
-### Community 508 - "Community 508"
+### Community 505 - "Community 505"
 Cohesion: 0.2
 Nodes (9): Changes, Decisions that need approval, Files, P0 — promises and contradictions, P1 — pages that answer the searches, SEO implementation report — 2026-10-26, Tests run (actual results), Verify after deploy (+1 more)
 
-### Community 509 - "Community 509"
-Cohesion: 0.2
-Nodes (9): 1. Public home — `01-home-and-browse.png`, left, 2. Search / browse hub — `01-home-and-browse.png`, right, 3. Compare — `02-compare.png`, 4. Hostel detail — `03-hostel-detail.png`, 5. Browse list + filters — `04-browse-and-filters.png`, Built 2026-08-17, Decisions taken (2026-08-16, agreed — do not re-litigate), Mobile mockups — public / discovery (+1 more)
-
-### Community 510 - "Community 510"
-Cohesion: 0.2
-Nodes (9): Brief template, Priority, from Search Console demand, Rules, SEO content roadmap, Cluster 1 — Hostel management software (owner, commercial), Cluster 2 — Finding a hostel (students and parents, local), Cluster 3 — Nepali-language, Content roadmap and topic clusters (+1 more)
-
-### Community 511 - "Community 511"
-Cohesion: 0.2
-Nodes (9): Competitive disadvantages, ranked, Critical, Findings by priority, High, Low, Measurement, Medium, SEO audit — hostelpalika.com (+1 more)
-
-### Community 512 - "Community 512"
-Cohesion: 0.2
-Nodes (9): 2026-12-07 — first pass, Checks, Content / AEO, GEO, On-page, Pending, SEO implementation log, Technical (+1 more)
-
-### Community 513 - "Community 513"
-Cohesion: 0.2
-Nodes (8): code:block1 (server/), code:block2 (internal/modules/notices/), FOLDER_STRUCTURE.md — Folder Organization, FOLDER_STRUCTURE.md — Layout of `server/`, Inside a module, Notes, Ownership, Ownership Rule
-
-### Community 514 - "Community 514"
+### Community 506 - "Community 506"
 Cohesion: 0.2
 Nodes (10): 11.1 Before Every Phase Sign-Off, 11.2 Phase-Specific Checklists, 11.3 Auth Edge Cases (critical — test thoroughly), 11.4 Privacy Verification (audit before production), 11. Manual QA Checklist, Phase 1 Checklist, Phase 2 Checklist, Phase 3 Checklist (+2 more)
 
-### Community 515 - "Community 515"
+### Community 507 - "Community 507"
+Cohesion: 0.2
+Nodes (9): 1. Public home — `01-home-and-browse.png`, left, 2. Search / browse hub — `01-home-and-browse.png`, right, 3. Compare — `02-compare.png`, 4. Hostel detail — `03-hostel-detail.png`, 5. Browse list + filters — `04-browse-and-filters.png`, Built 2026-08-17, Decisions taken (2026-08-16, agreed — do not re-litigate), Mobile mockups — public / discovery (+1 more)
+
+### Community 508 - "Community 508"
+Cohesion: 0.2
+Nodes (9): Brief template, Priority, from Search Console demand, Rules, SEO content roadmap, Cluster 1 — Hostel management software (owner, commercial), Cluster 2 — Finding a hostel (students and parents, local), Cluster 3 — Nepali-language, Content roadmap and topic clusters (+1 more)
+
+### Community 509 - "Community 509"
+Cohesion: 0.2
+Nodes (9): Competitive disadvantages, ranked, Critical, Findings by priority, High, Low, Measurement, Medium, SEO audit — hostelpalika.com (+1 more)
+
+### Community 510 - "Community 510"
+Cohesion: 0.2
+Nodes (9): 2026-12-07 — first pass, Checks, Content / AEO, GEO, On-page, Pending, SEO implementation log, Technical (+1 more)
+
+### Community 511 - "Community 511"
+Cohesion: 0.2
+Nodes (8): code:block1 (server/), code:block2 (internal/modules/notices/), FOLDER_STRUCTURE.md — Folder Organization, FOLDER_STRUCTURE.md — Layout of `server/`, Inside a module, Notes, Ownership, Ownership Rule
+
+### Community 512 - "Community 512"
 Cohesion: 0.22
 Nodes (3): thread, NightPromptActionReceiver, NightPromptRetryJob
 
-### Community 516 - "Community 516"
+### Community 513 - "Community 513"
 Cohesion: 0.22
 Nodes (6): { addImports }, fs, { mergeContents }, path, SOURCE_RES_DIR, { withDangerousMod, withMainActivity }
 
-### Community 517 - "Community 517"
+### Community 514 - "Community 514"
 Cohesion: 0.22
 Nodes (7): before, { createFingerprintAsync }, names, now, root, saved, [was, is]
 
-### Community 518 - "Community 518"
+### Community 515 - "Community 515"
 Cohesion: 0.36
 Nodes (6): centredGuide(), cropRectForGuide(), GuideFraction, Rect, guide, rect
 
-### Community 519 - "Community 519"
+### Community 516 - "Community 516"
 Cohesion: 0.33
 Nodes (7): HandoffPlan, isCheckoutFinished(), planHandoff(), relayUrl(), now, plan, IntentHandoff
 
-### Community 520 - "Community 520"
+### Community 517 - "Community 517"
 Cohesion: 0.33
 Nodes (6): groupNightsByMonth(), nightDetail(), NightHistoryMonth, nightInstant(), summarizeNights(), months
 
-### Community 521 - "Community 521"
-Cohesion: 0.33
-Nodes (8): directionOf(), floorToStep(), phaseOf(), tallyUploads(), UploadPhase, VERBS, isUploadActive(), TransferDirection
-
-### Community 522 - "Community 522"
+### Community 518 - "Community 518"
 Cohesion: 0.39
 Nodes (7): values, clearTokens(), holdTokens(), readTokens(), SECURE_KEYS, writeAccessToken(), writeTokens()
 
-### Community 523 - "Community 523"
+### Community 519 - "Community 519"
 Cohesion: 0.22
 Nodes (7): candidate, deriveHostelPrefix(), dirname, hostels, repoRoot, rows, taken
 
-### Community 524 - "Community 524"
+### Community 520 - "Community 520"
 Cohesion: 0.22
 Nodes (7): dirname, dryRun, emailArg, repoRoot, residents, stranded, users
 
-### Community 525 - "Community 525"
-Cohesion: 0.25
-Nodes (7): Brand, Content, Layout, BrandEmail(), CTAButton(), EmailLayout(), preheaderHTML()
-
-### Community 526 - "Community 526"
-Cohesion: 0.33
-Nodes (6): coveredMealCount(), groupPhotosByDay(), hostelDayKey(), PhotoDay, PhotoForGrouping, days
-
-### Community 527 - "Community 527"
-Cohesion: 0.25
-Nodes (6): authorUserId, leanResult(), mocks, postId, reactorUserId, residentIn()
-
-### Community 528 - "Community 528"
-Cohesion: 0.36
-Nodes (7): canonicalize(), CODE_REQUIRED_METHODS, isRepeatedCharacter(), isSequentialRun(), PLACEHOLDERS, transactionCodeProblem(), transactionCodeRequired()
-
-### Community 529 - "Community 529"
-Cohesion: 0.25
-Nodes (6): bill, hostelId, lean(), Line, mocks, settled()
-
-### Community 530 - "Community 530"
-Cohesion: 0.22
-Nodes (6): formPostIntent, hostelId, intentId, invoiceId, mocks, residentId
-
-### Community 531 - "Community 531"
+### Community 521 - "Community 521"
 Cohesion: 0.22
 Nodes (6): actual, branch, hostels, main, store, FakeModel
 
-### Community 532 - "Community 532"
+### Community 522 - "Community 522"
+Cohesion: 0.22
+Nodes (6): person, ResidentDetails, residentDetailsSchema, BLOOD_GROUP_VALUES, DIETARY_PREFERENCE_VALUES, GENDER_VALUES
+
+### Community 523 - "Community 523"
+Cohesion: 0.25
+Nodes (7): Brand, Content, Layout, BrandEmail(), CTAButton(), EmailLayout(), preheaderHTML()
+
+### Community 524 - "Community 524"
+Cohesion: 0.25
+Nodes (5): Handler, Lifetime(), SoldLifetimeSeats(), LifetimeAvailability, lifetimeOffer
+
+### Community 525 - "Community 525"
+Cohesion: 0.25
+Nodes (6): authorUserId, leanResult(), mocks, postId, reactorUserId, residentIn()
+
+### Community 526 - "Community 526"
+Cohesion: 0.36
+Nodes (7): canonicalize(), CODE_REQUIRED_METHODS, isRepeatedCharacter(), isSequentialRun(), PLACEHOLDERS, transactionCodeProblem(), transactionCodeRequired()
+
+### Community 527 - "Community 527"
+Cohesion: 0.22
+Nodes (6): header, IMAGE, lines, logged, mocks, saved
+
+### Community 528 - "Community 528"
+Cohesion: 0.25
+Nodes (6): bill, hostelId, lean(), Line, mocks, settled()
+
+### Community 529 - "Community 529"
+Cohesion: 0.33
+Nodes (6): coveredMealCount(), groupPhotosByDay(), hostelDayKey(), PhotoDay, PhotoForGrouping, days
+
+### Community 530 - "Community 530"
+Cohesion: 0.22
+Nodes (5): hostelId, memberId, mocks, otherHostelId, userId
+
+### Community 531 - "Community 531"
 Cohesion: 0.33
 Nodes (8): filterFor(), findDuplicates(), IndexInfo, loadRepoEnv(), main(), matchesSpec(), SPECS, UniqueIndexSpec
 
-### Community 534 - "Community 534"
-Cohesion: 0.25
-Nodes (6): TriangleAlert, ChangePreview, ChangeRow, CLOSED, PlatformSettingChangeConfirmPageContent(), RETURN_TO
-
-### Community 535 - "Community 535"
+### Community 532 - "Community 532"
 Cohesion: 0.28
 Nodes (7): nameMatch(), passes(), PROFILE_CHECKS, ProfileCheck, ProfileInput, profileScore(), { missing, score }
 
-### Community 536 - "Community 536"
+### Community 533 - "Community 533"
+Cohesion: 0.22
+Nodes (7): khaltiProvider, attempt, fetchMock, initiated, live, request, sandbox
+
+### Community 534 - "Community 534"
 Cohesion: 0.39
 Nodes (8): Rate, init(), Key(), NormalizeBedType(), RateForRoomType(), register(), SameRoomType(), Schedule
 
-### Community 537 - "Community 537"
-Cohesion: 0.22
-Nodes (8): extraAccount, extraLine, financeView, gatewayEntry, lineOut, payOut, receiptOut, roomNo()
-
-### Community 538 - "Community 538"
-Cohesion: 0.28
-Nodes (4): parse(), Handler, input, sent
-
-### Community 539 - "Community 539"
-Cohesion: 0.25
-Nodes (8): checkBacklink(), notLiveReason(), RecheckBacklinks(), backlinkPageInfo, backlinkResult, backlinkRow, backlinkView, RecheckResult
-
-### Community 540 - "Community 540"
+### Community 535 - "Community 535"
 Cohesion: 0.36
 Nodes (7): luminance(), mix(), parse(), Readable(), Shades(), TestColorVectors(), rgb
 
-### Community 541 - "Community 541"
+### Community 536 - "Community 536"
 Cohesion: 0.22
 Nodes (9): 8.1 Privacy-First Design, 8.2 Mobile Background Service, 8.3 Server-Side Zone Calculation, 8.4 Configuration Hierarchy, 8.5 Data Retention, 8. Location Tracking & Auto-Attendance Architecture, code:typescript (// Background task that runs at configured times), code:typescript (// apps/web/app/api/resident/location/ping/route.ts) (+1 more)
 
-### Community 542 - "Community 542"
+### Community 537 - "Community 537"
 Cohesion: 0.22
 Nodes (8): 1. Join, 2. First bill, 3. Monthly bill, 4. Reminders, 5. Late fine, 6. Moving out, How billing works, Worked example
 
-### Community 543 - "Community 543"
-Cohesion: 0.22
-Nodes (9): code:typescript (interface IServiceProvider {), code:typescript (interface IServiceProvider {), code:typescript (interface IMaintenanceRequest {), code:typescript (interface IMaintenanceRequest {), MaintenanceRequest, Planned for Phase 6 — app account + job marketplace (PRD.md §8.6/§9.6, not yet built), Planned for Phase 6 — job broadcast + claim (PRD.md §8.6/§9.6, not yet built), Service Providers & Maintenance (+1 more)
-
-### Community 544 - "Community 544"
+### Community 538 - "Community 538"
 Cohesion: 0.22
 Nodes (9): code:typescript ({), code:typescript ({), code:typescript ({), code:typescript (interface IFoodReadyLog {), EmailPreference, FoodReadyLog, Notification (as built), NotificationCampaign (+1 more)
 
-### Community 545 - "Community 545"
+### Community 539 - "Community 539"
+Cohesion: 0.22
+Nodes (9): code:typescript (interface IServiceProvider {), code:typescript (interface IServiceProvider {), code:typescript (interface IMaintenanceRequest {), code:typescript (interface IMaintenanceRequest {), MaintenanceRequest, Planned for Phase 6 — app account + job marketplace (PRD.md §8.6/§9.6, not yet built), Planned for Phase 6 — job broadcast + claim (PRD.md §8.6/§9.6, not yet built), Service Providers & Maintenance (+1 more)
+
+### Community 540 - "Community 540"
 Cohesion: 0.22
 Nodes (9): code:typescript ({), code:typescript ({), code:typescript ({), code:typescript ({), Community Feature, CommunityComment, CommunityPost, CommunityReaction (+1 more)
 
-### Community 546 - "Community 546"
+### Community 541 - "Community 541"
 Cohesion: 0.22
 Nodes (9): 2.1 Hostel Submission Received, 2.2 Hostel Approved, 2.3 Hostel Rejected, 2.4 Inquiry Received (to Hostel Admin), 2. Hostel Management Emails, code:typescript ({), code:block14 (---), code:typescript ({) (+1 more)
 
-### Community 547 - "Community 547"
+### Community 542 - "Community 542"
 Cohesion: 0.22
 Nodes (9): 4.1 New models — `packages/db/src/models/`, 4.2 New module — `apps/web/src/modules/finance/`, 4.3 API routes — `apps/web/src/app/api/v1/`, 4.4 Migration scripts — `apps/web/scripts/`, 4. Module and file layout, code:block1 (FeeSchedule.ts            target §3.3), code:block2 (finance.errors.ts              FinanceServiceError + the err), code:block3 (hostel-admin/finance/) (+1 more)
 
-### Community 548 - "Community 548"
+### Community 543 - "Community 543"
 Cohesion: 0.22
 Nodes (8): 0. Reading order, 10.1 Decided — nothing here blocks Block 1, 10.2 Needed before Block 3 (target §16, product calls), 10.3 Effort, 10. Open decisions and effort, 2. Architecture decisions, 9. Cutover, rollback, observability, Finance & Payments — Implementation Plan
 
-### Community 549 - "Community 549"
-Cohesion: 0.22
-Nodes (9): 15. Build sequence, Block 0 — Security (blocks everything) 🔴, Block 1 — Foundations, no visible change, Block 2 — Ledger refactor, Block 3 — Tier 0 complete, Block 4 — Tier 0.5 — highest value per unit of effort, Block 5 — Reliability, Block 6 — Tier 1 (+1 more)
-
-### Community 550 - "Community 550"
+### Community 544 - "Community 544"
 Cohesion: 0.22
 Nodes (9): 1. Principles, P1 — The hostel is always the merchant of record, P2 — Identity of payment is established at send time, not receive time, P3 — Money is an append-only event log; balances are derived, P4 — Confirmation authority is tiered and explicit, P5 — Unmatched money and unmatched claims are first-class states, P6 — No hostel is blocked from using the product on day one, P7 — Every automated rejection happens before a human sees it (+1 more)
 
-### Community 551 - "Community 551"
+### Community 545 - "Community 545"
 Cohesion: 0.22
-Nodes (8): Cause 1 — the sections were deleted, Cause 2 — no registration path ever geocodes, code:block1 (PASS  the agent's pin was stored — 27.6892, 85.3435), Not verified in the browser, The public hostel page shows what registration collected, Verified, What is still thin, and why it is not ours, Work
+Nodes (9): 15. Build sequence, Block 0 — Security (blocks everything) 🔴, Block 1 — Foundations, no visible change, Block 2 — Ledger refactor, Block 3 — Tier 0 complete, Block 4 — Tier 0.5 — highest value per unit of effort, Block 5 — Reliability, Block 6 — Tier 1 (+1 more)
 
-### Community 552 - "Community 552"
-Cohesion: 0.25
-Nodes (7): docs/ — AI Project Documentation, Golden rules, Locked decisions, Project Timeline, Reading order, server/docs — HostelPalika standalone API (Go), Tech Stack (Locked Decisions)
-
-### Community 553 - "Community 553"
+### Community 546 - "Community 546"
 Cohesion: 0.22
 Nodes (9): 8.1 Public Visitor Journey, 8.2 Hostel Onboarding, 8.3 Resident Lifecycle, 8.4 Complaint Lifecycle, 8.5 Guardian Flow, 8.6 SOS Flow, 8.7 Service Provider & Maintenance, 8.8 Unified Login & Account-Upgrade E2E (+1 more)
 
-### Community 554 - "Community 554"
+### Community 547 - "Community 547"
 Cohesion: 0.22
 Nodes (9): 6.1 Multi-Tenant Isolation ⭐ HIGHEST PRIORITY, 6.2 Auth & Account-Upgrade Logic ⭐ CRITICAL, 6.3 Role-Based Access Control (Every Endpoint), 6.4 Payments, 6.5 Privacy-Sensitive Views, 6.6 Business-Rule Constraints, 6.7 Audit Logging, 6. What Must Be Tested (Non-Negotiable) (+1 more)
 
-### Community 555 - "Community 555"
+### Community 548 - "Community 548"
+Cohesion: 0.22
+Nodes (8): Cause 1 — the sections were deleted, Cause 2 — no registration path ever geocodes, code:block1 (PASS  the agent's pin was stored — 27.6892, 85.3435), Not verified in the browser, The public hostel page shows what registration collected, Verified, What is still thin, and why it is not ours, Work
+
+### Community 549 - "Community 549"
+Cohesion: 0.25
+Nodes (7): docs/ — AI Project Documentation, Golden rules, Locked decisions, Project Timeline, Reading order, server/docs — HostelPalika standalone API (Go), Tech Stack (Locked Decisions)
+
+### Community 550 - "Community 550"
 Cohesion: 0.22
 Nodes (8): code:bash (cd /d/hostel-management-software/server), code:go (func init() {), Commands, Phase 6 — brief for the parallel sessions, Sharing one checkout: these rules keep five sessions from breaking each other, Slices, The job, When you are done
 
-### Community 556 - "Community 556"
+### Community 551 - "Community 551"
 Cohesion: 0.25
 Nodes (6): assets, file, here, mark, out, THEMES
 
-### Community 557 - "Community 557"
+### Community 552 - "Community 552"
 Cohesion: 0.36
-Nodes (7): HostelForm, clearRegistrationDraft(), DraftKind, keyFor(), readRegistrationDraft(), RegistrationDrafts, saveRegistrationDraft()
+Nodes (7): ProviderForm, clearRegistrationDraft(), DraftKind, keyFor(), readRegistrationDraft(), RegistrationDrafts, saveRegistrationDraft()
 
-### Community 558 - "Community 558"
+### Community 553 - "Community 553"
 Cohesion: 0.25
 Nodes (4): CameraCapabilities, Detector, DetectorClass, Props
 
-### Community 559 - "Community 559"
+### Community 554 - "Community 554"
 Cohesion: 0.25
 Nodes (5): apply, dirname, next, repoRoot, untouched
 
-### Community 560 - "Community 560"
+### Community 555 - "Community 555"
 Cohesion: 0.25
 Nodes (5): dirname, expenses, groups, skipped, taken
 
-### Community 561 - "Community 561"
+### Community 556 - "Community 556"
 Cohesion: 0.25
 Nodes (6): cursor, dirname, privateReferences, repoRoot, violations, warnings
 
-### Community 562 - "Community 562"
+### Community 557 - "Community 557"
 Cohesion: 0.25
 Nodes (7): apply, archivedIds, env, here, names, stale, uri
 
-### Community 563 - "Community 563"
+### Community 558 - "Community 558"
 Cohesion: 0.25
 Nodes (7): dirname, email, name, phone, repoRoot, update, userSchema
 
-### Community 564 - "Community 564"
+### Community 559 - "Community 559"
 Cohesion: 0.29
 Nodes (5): mocks, owner, proofBody, readAs(), readRequest()
 
-### Community 565 - "Community 565"
-Cohesion: 0.32
-Nodes (6): attacker(), attempt(), headers, jsonRequest(), routeMocks, sharedWifi
-
-### Community 566 - "Community 566"
+### Community 560 - "Community 560"
 Cohesion: 0.39
 Nodes (5): blocked, fetchPublicPage(), getOnce(), LookupCallback, publicAddress()
 
-### Community 567 - "Community 567"
+### Community 561 - "Community 561"
+Cohesion: 0.25
+Nodes (5): collected, expiresAt, now, photoKinds, plan
+
+### Community 562 - "Community 562"
 Cohesion: 0.25
 Nodes (6): base, entityId, hostelId, mocks, principal, write()
 
-### Community 568 - "Community 568"
+### Community 563 - "Community 563"
+Cohesion: 0.25
+Nodes (5): alone, brands, ours, tokens, written
+
+### Community 564 - "Community 564"
 Cohesion: 0.25
 Nodes (6): ashaId, binodId, bodies, hostelId, mocks, notify()
 
+### Community 565 - "Community 565"
+Cohesion: 0.25
+Nodes (5): EMPTY, PUSH_HOSTS, WebPushPayload, WebPushResult, WebPushTarget
+
+### Community 566 - "Community 566"
+Cohesion: 0.32
+Nodes (5): nightHistory(), NightHistoryEntry, NightHistoryLog, previousNight(), entries
+
+### Community 567 - "Community 567"
+Cohesion: 0.25
+Nodes (6): hostelId, m, mails, principal, realAccountId, typoOwnerId
+
+### Community 568 - "Community 568"
+Cohesion: 0.25
+Nodes (5): hostelId, input, link, mocks, userId
+
 ### Community 569 - "Community 569"
 Cohesion: 0.25
-Nodes (6): agent, cash, hostelId, mocks, planInvoice, setupInvoice
+Nodes (3): hostelId, mocks, providerId
 
 ### Community 570 - "Community 570"
 Cohesion: 0.25
-Nodes (5): hostelId, mocks, principal, residentRowId, userId
+Nodes (6): agent, cash, hostelId, mocks, planInvoice, setupInvoice
 
 ### Community 571 - "Community 571"
-Cohesion: 0.32
-Nodes (5): nightHistory(), NightHistoryEntry, NightHistoryLog, previousNight(), entries
+Cohesion: 0.25
+Nodes (5): hostelId, mocks, principal, residentRowId, userId
 
 ### Community 572 - "Community 572"
 Cohesion: 0.25
@@ -3124,213 +3131,217 @@ Nodes (7): kycDetails, kycDocument, kycHostel, kycOut, kycReview, kycStep, kycWr
 Cohesion: 0.25
 Nodes (7): perfDetails, perfIssue, perfMove, perfOwing, perfReceived, perfRent, perfRoom
 
-### Community 575 - "Community 575"
-Cohesion: 0.39
-Nodes (6): goldenPDF(), itoa(), str(), TestEvidenceVectors(), TestReceiptAndStatementGolden(), vector()
-
 ### Community 576 - "Community 576"
-Cohesion: 0.32
-Nodes (8): extractPayee(), HostelPayeeIdentity(), jsTrim(), labelledValue(), LooksLikeStatement(), ParseReceipt(), ReadPayee(), toName()
-
-### Community 577 - "Community 577"
-Cohesion: 0.43
-Nodes (7): env(), TestAllowedDevAtlas(), TestParseDefaults(), TestParseDotenvLine(), TestParseErrors(), TestParseFallbackSemantics(), TestProductionWarnings()
-
-### Community 578 - "Community 578"
-Cohesion: 0.29
-Nodes (6): document, ListOut, ListQuery, photoStream, idHex(), serializeContact()
-
-### Community 580 - "Community 580"
 Cohesion: 0.25
 Nodes (7): modelOut, modelTexts, queries, quotaOut, raws, states, web
 
-### Community 581 - "Community 581"
+### Community 577 - "Community 577"
 Cohesion: 0.25
 Nodes (7): A. Server, B. Web, C. App, D. Close-out, Decisions (defaults taken — change any of them by saying so), Leave the platform (hostel off-boarding), What the owner asked for
 
-### Community 582 - "Community 582"
+### Community 578 - "Community 578"
 Cohesion: 0.25
 Nodes (7): Native Branding: handoff, 2026-12-24, Packages and the new page (2026-12-24, branch `claude/native-branding-page-2f8b25`), The owner's rules for this work, To tell the owner with the next report, Waiting for the owner, What to do next, Where things are
 
-### Community 583 - "Community 583"
+### Community 579 - "Community 579"
 Cohesion: 0.25
 Nodes (7): 10. International Data Transfers, 13. Platform Owner Information, 6.1 Cookies We Use, 6.2 You Can Control Cookies, 6. Cookies & Tracking Technologies, 9. Children's Privacy, PRIVACY_POLICY.md — Privacy Policy & Data Protection
 
-### Community 584 - "Community 584"
+### Community 580 - "Community 580"
 Cohesion: 0.25
 Nodes (7): Architecture, Findings, Limits of this audit, Route inventory, Search Console baseline (from the recording, last 3 months), SEO audit — HostelPalika (2026-10-26), Structured data
 
-### Community 585 - "Community 585"
-Cohesion: 0.25
-Nodes (8): Added, Added, Added, Added, Added, Added (late 2026-11-03), Closed, [Phase 8 — done] — 2026-11-03
-
-### Community 586 - "Community 586"
-Cohesion: 0.25
-Nodes (7): 1. Connection, 2. Mapping rules, 3. What Mongoose did for free — and Go must do by hand, 4. Queries, 5. Indexes, 6. Encrypted fields, DATABASE.md — Go on the existing MongoDB
-
-### Community 587 - "Community 587"
-Cohesion: 0.25
-Nodes (7): 1. Problem, 2. Goal, 3. Non-goals, 4. Consumers, 5. Success criteria, 6. Constraints from outside our code, PRD.md — Standalone API: requirements
-
-### Community 588 - "Community 588"
+### Community 581 - "Community 581"
 Cohesion: 0.25
 Nodes (7): 1. Principle, 2. Unit tests, 3. Contract tests (the parity proof), 4. Golden files, 5. Load tests, 7. Before ticking a route, TESTING.md — Proving Go behaves like TypeScript
 
-### Community 589 - "Community 589"
+### Community 582 - "Community 582"
+Cohesion: 0.25
+Nodes (8): Added, Added, Added, Added, Added, Added (late 2026-11-03), Closed, [Phase 8 — done] — 2026-11-03
+
+### Community 583 - "Community 583"
+Cohesion: 0.25
+Nodes (7): 1. Connection, 2. Mapping rules, 3. What Mongoose did for free — and Go must do by hand, 4. Queries, 5. Indexes, 6. Encrypted fields, DATABASE.md — Go on the existing MongoDB
+
+### Community 584 - "Community 584"
+Cohesion: 0.25
+Nodes (7): 1. Problem, 2. Goal, 3. Non-goals, 4. Consumers, 5. Success criteria, 6. Constraints from outside our code, PRD.md — Standalone API: requirements
+
+### Community 585 - "Community 585"
 Cohesion: 0.25
 Nodes (7): Bugs fixed (TS and Go), Decisions, Gotchas, Not verified, Phase 6 — `residents` slice (group 1), Routes done, Routes left
 
-### Community 590 - "Community 590"
+### Community 586 - "Community 586"
 Cohesion: 0.67
 Nodes (5): activationCodeError(), normalizeActivationCode(), parseScannedCode(), safeDecode(), validCode()
 
-### Community 591 - "Community 591"
-Cohesion: 0.48
-Nodes (4): hasInquiryErrors(), InquiryDraft, normalizePhone(), validateInquiry()
-
-### Community 592 - "Community 592"
+### Community 587 - "Community 587"
 Cohesion: 0.29
 Nodes (5): ended, mocks, request, sent, started
 
-### Community 593 - "Community 593"
+### Community 588 - "Community 588"
 Cohesion: 0.43
 Nodes (5): ALIASES, CITY_IMAGES, cityImageUrl(), normalizeCity(), kathmandu
 
-### Community 594 - "Community 594"
+### Community 589 - "Community 589"
 Cohesion: 0.43
 Nodes (4): future(), HostelPlan, PlanStanding, now
 
-### Community 595 - "Community 595"
-Cohesion: 0.52
-Nodes (5): pair(), ParseMapLink(), placeFromPath(), toCoordinates(), ParsedMapLink
-
-### Community 596 - "Community 596"
+### Community 590 - "Community 590"
 Cohesion: 0.43
 Nodes (5): keys, url, WEB_PORTAL_PATHS, WebPortalKey, webPortalUrl()
 
-### Community 597 - "Community 597"
-Cohesion: 0.29
-Nodes (7): filter, idKey(), listOf(), mark(), signIn(), valueOf(), valuesAt()
-
-### Community 598 - "Community 598"
+### Community 591 - "Community 591"
 Cohesion: 0.29
 Nodes (6): affected, dirname, rates, repoRoot, scheduleId, target
 
-### Community 599 - "Community 599"
+### Community 592 - "Community 592"
+Cohesion: 0.29
+Nodes (7): filter, idKey(), listOf(), mark(), signIn(), valueOf(), valuesAt()
+
+### Community 593 - "Community 593"
 Cohesion: 0.29
 Nodes (6): html, images, KEYS, logos, page, web
 
-### Community 600 - "Community 600"
+### Community 594 - "Community 594"
 Cohesion: 0.29
 Nodes (4): ACTOR, env, now, WARDEN_USER
 
-### Community 603 - "Community 603"
+### Community 596 - "Community 596"
 Cohesion: 0.29
 Nodes (3): Falloff, GAUSSIAN_EDGE, VariableProximityProps
 
-### Community 604 - "Community 604"
-Cohesion: 0.43
-Nodes (5): TriageVerdict, extractJsonPayload(), parseModelJson(), sanitizeJsonPayload(), VALID_JSON_ESCAPES
-
-### Community 605 - "Community 605"
-Cohesion: 0.43
-Nodes (5): CATEGORY_LABELS, categoryLabel(), clamp(), complaintTitle(), title
-
-### Community 606 - "Community 606"
-Cohesion: 0.29
-Nodes (5): clickId, [id, secret], mocks, userId, verified
-
-### Community 607 - "Community 607"
-Cohesion: 0.29
-Nodes (6): chain, eventId, filter, hostelId, mocks, paidAt
-
-### Community 608 - "Community 608"
+### Community 597 - "Community 597"
 Cohesion: 0.29
 Nodes (6): b, c, hostels, ownerId, root, row()
 
-### Community 609 - "Community 609"
+### Community 598 - "Community 598"
+Cohesion: 0.29
+Nodes (4): objectId, plan, sessionFor(), stamp
+
+### Community 599 - "Community 599"
+Cohesion: 0.29
+Nodes (4): hostelId, mocks, now, ownerId
+
+### Community 600 - "Community 600"
+Cohesion: 0.43
+Nodes (5): CATEGORY_LABELS, categoryLabel(), clamp(), complaintTitle(), title
+
+### Community 601 - "Community 601"
+Cohesion: 0.43
+Nodes (5): agreementASCII(), fitted(), rightEdge(), agreementPrint, printedSigner
+
+### Community 602 - "Community 602"
+Cohesion: 0.29
+Nodes (6): assignOrphanSchema, bulkApproveStatementSchema, STATEMENT_PROVIDERS, StatementImportInput, statementImportSchema, statementListQuerySchema
+
+### Community 603 - "Community 603"
+Cohesion: 0.29
+Nodes (5): clickId, [id, secret], mocks, userId, verified
+
+### Community 604 - "Community 604"
+Cohesion: 0.29
+Nodes (6): chain, eventId, filter, hostelId, mocks, paidAt
+
+### Community 605 - "Community 605"
+Cohesion: 0.29
+Nodes (5): call, hostelId, mocks, residentObjectId, told
+
+### Community 606 - "Community 606"
 Cohesion: 0.29
 Nodes (5): Meta, Query, Range, Render the pamphlet.  One master per side: A4 + 3 mm bleed at 600 dpi. The A4, shoot()
 
-### Community 611 - "Community 611"
+### Community 608 - "Community 608"
 Cohesion: 0.52
 Nodes (6): currentRules(), loadRootEnv(), main(), origins(), root, rule()
 
-### Community 612 - "Community 612"
+### Community 609 - "Community 609"
 Cohesion: 0.29
-Nodes (3): Handler, LifetimeAvailability, lifetimeOffer
+Nodes (6): oldCopy(), ownerApp, ownerBrand, signedView, step, tester
 
-### Community 613 - "Community 613"
+### Community 610 - "Community 610"
+Cohesion: 0.29
+Nodes (3): Handler, parsed, quotaOut
+
+### Community 611 - "Community 611"
 Cohesion: 0.29
 Nodes (7): 18.1 Own identity (any authenticated role), 18.2 Staff lookup (Hostel Admin / Warden), 18.3 View tracking + when we ask for the profile, 18.4 Public share page, 18. Resident Identity (Portable Profile + QR), code:json ({), Shared expense receipt autofill (2026-10-02)
 
-### Community 614 - "Community 614"
+### Community 612 - "Community 612"
 Cohesion: 0.29
 Nodes (7): 10.1 Account & Credentials, 10.2 Device Fingerprint Tracking, 10.3 Food Ready Notification Flow, 10.4 Analytics, 10. Cook Portal Architecture, code:typescript (// On cook's first login from mobile app), code:typescript (// FoodReadyLog includes cookDeviceFingerprint)
 
-### Community 615 - "Community 615"
+### Community 613 - "Community 613"
 Cohesion: 0.29
 Nodes (7): 1. Topology, 3.1 Unified login gateway, 3.2 Account upgrade on admin-issued registration (critical flow — build this exactly), 3.3 Roles & permissions, 3.4 Tokens & session, 3. Authentication & Authorization Architecture, code:block1 (Android app / PWA                Web (Next.js, Vercel bom1))
 
-### Community 616 - "Community 616"
-Cohesion: 0.29
-Nodes (7): code:typescript (interface INearbyPlace {), code:typescript (interface IHostelDocument {), code:typescript (type HostelCapability =), Hostel, Hostel & Verification, HostelDocument, HostelMember
-
-### Community 617 - "Community 617"
+### Community 614 - "Community 614"
 Cohesion: 0.29
 Nodes (7): code:typescript (interface INotice {), code:typescript (interface IComplaint {), code:typescript (interface IComplaintUpdate {), Complaint, ComplaintUpdate, Notice, Notices, Complaints
 
-### Community 618 - "Community 618"
+### Community 615 - "Community 615"
+Cohesion: 0.29
+Nodes (7): code:typescript (interface INearbyPlace {), code:typescript (interface IHostelDocument {), code:typescript (type HostelCapability =), Hostel, Hostel & Verification, HostelDocument, HostelMember
+
+### Community 616 - "Community 616"
 Cohesion: 0.29
 Nodes (7): 4.1 New Notice Posted, 4.2 Complaint Status Updated, 4.3 Complaint Resolved, 4. Resident Activity Emails, code:typescript ({), code:typescript ({), code:typescript ({)
 
-### Community 619 - "Community 619"
+### Community 617 - "Community 617"
 Cohesion: 0.29
 Nodes (7): 5.7.1 Invoice status → what the screens display, 5.7.2 Provider → payment method, 5.7.3 Field names, 5.7.4 Claim status → what the review queue displays, 5.7.5 Response shapes the screens depend on, 5.7.6 Type declarations carrying the old vocabulary, 5.7 Screen vocabulary — the complete translation table
 
-### Community 620 - "Community 620"
+### Community 618 - "Community 618"
 Cohesion: 0.29
 Nodes (7): 16.1 Partial payments — allowed by default?, 16.2 Who owns the reference code when a resident pays for two months at once?, 16.3 Deposits, 16.4 Notification-listener bridge — rejected, recorded here so it is not re-proposed, 16.5 Multi-hostel owners, 16.6 Currency, 16. Open questions — need a product decision
 
-### Community 621 - "Community 621"
+### Community 619 - "Community 619"
 Cohesion: 0.29
 Nodes (6): Definitions, Field by field, Hostel data quality — sources of truth, Invariants guarded by tests, Open issues, Visibility
 
-### Community 622 - "Community 622"
+### Community 620 - "Community 620"
 Cohesion: 0.29
 Nodes (6): 1. Decisions already made, 2. Work, in order, 3. Release, 4. What is left, 5. First device run (2026-10-08, release build v22), Map — plan
 
-### Community 623 - "Community 623"
-Cohesion: 0.29
-Nodes (7): 3.1 What We Track, 3.2 What We Store, 3.3 How Long We Keep It, 3.4 Who Can See It, 3.5 Why We Need It, 3.6 Your Consent, 3. Location Tracking Details **⚠️ READ CAREFULLY**
-
-### Community 624 - "Community 624"
+### Community 621 - "Community 621"
 Cohesion: 0.29
 Nodes (7): 7.1 Right to Access, 7.2 Right to Rectification, 7.3 Right to Erasure ("Right to be Forgotten"), 7.4 Right to Data Portability, 7.5 Right to Object, 7.6 Right to Restrict Processing, 7. Your Rights (GDPR-Style)
 
-### Community 625 - "Community 625"
+### Community 622 - "Community 622"
+Cohesion: 0.29
+Nodes (7): 3.1 What We Track, 3.2 What We Store, 3.3 How Long We Keep It, 3.4 Who Can See It, 3.5 Why We Need It, 3.6 Your Consent, 3. Location Tracking Details **⚠️ READ CAREFULLY**
+
+### Community 623 - "Community 623"
 Cohesion: 0.29
 Nodes (6): 1. Sign-up — nothing is guessed, 2. The free trial, 3. KYC, 4. After the trial — which plan, Open, Quick sign-up, KYC, free trial, plans
 
-### Community 626 - "Community 626"
+### Community 624 - "Community 624"
 Cohesion: 0.29
 Nodes (6): Check it yourself, Outside the code (the team does these), SEO — HostelPalika, Waiting on the Play listing, Who searches, and which page answers, Work items
 
-### Community 627 - "Community 627"
+### Community 625 - "Community 625"
+Cohesion: 0.29
+Nodes (7): 9.1 Seed Scripts, 9.2 Test Database Isolation, 9.3 Test Helpers, 9. Test Data & Seeding, code:typescript (// In test setup (e.g., jest.setup.ts)), code:bash (TEST_MONGODB_URI=mongodb://localhost:27017/multi-hostel-test), code:typescript (// tests/helpers/auth.ts)
+
+### Community 626 - "Community 626"
 Cohesion: 0.29
 Nodes (6): 1. In the app, missing on the web, 2. On the web, missing in the app, 3. Platform owner: on the web, missing in the app, 4. Portals the app does not have, 5. Only on one side, on purpose, Web and app: one product, same features
 
-### Community 628 - "Community 628"
+### Community 627 - "Community 627"
 Cohesion: 0.29
 Nodes (6): Monthly report, SEO growth plan, Stage 1 — Make what exists count (code: done in this pass), Stage 2 — Get counted (owner, outside the code), Stage 3 — Earn authority (owner + team; the actual gap to Sajilo), Stage 4 — Widen the cluster (code, after Stage 2 data shows impressions)
 
-### Community 629 - "Community 629"
+### Community 628 - "Community 628"
 Cohesion: 0.29
 Nodes (6): Build, Demo film — edit lessons (read with NARRATION_RULES.md before any module), M4 v3 (2026-11-25) — owner's v2 review: wrong close-ups, half-broken narration, no side by side, no tracker, no mechanisms, M6 v2 (2026-11-27) — rebuilt on the M5 cutter, Narration, Screen and camera
 
-### Community 630 - "Community 630"
+### Community 629 - "Community 629"
 Cohesion: 0.29
 Nodes (6): 1. `hook_ledger.mp4` — the 2-second hook (most important), 2. `smoke_wipe.mp4` — transition overlay, 3. `laptop_office.mp4` — the web-portal beat, 4. `owner_relaxed.mp4` — closing emotion, 5. `particles_loop.mp4` — background texture (optional), One-minute film — Google Flow / Veo clips
+
+### Community 630 - "Community 630"
+Cohesion: 0.29
+Nodes (7): Closed, Closed, Closed, Closed, Closed, Owner step, [Phase 6 — done] — 2026-11-03
 
 ### Community 631 - "Community 631"
 Cohesion: 0.29
@@ -3338,31 +3349,31 @@ Nodes (7): Added, Added, Added, Added, Added, [Phase 6 — in progress] — 2026
 
 ### Community 632 - "Community 632"
 Cohesion: 0.29
-Nodes (7): Closed, Closed, Closed, Closed, Closed, Owner step, [Phase 6 — done] — 2026-11-03
-
-### Community 633 - "Community 633"
-Cohesion: 0.29
-Nodes (7): 9.1 Seed Scripts, 9.2 Test Database Isolation, 9.3 Test Helpers, 9. Test Data & Seeding, code:typescript (// In test setup (e.g., jest.setup.ts)), code:bash (TEST_MONGODB_URI=mongodb://localhost:27017/multi-hostel-test), code:typescript (// tests/helpers/auth.ts)
-
-### Community 634 - "Community 634"
-Cohesion: 0.29
 Nodes (6): Before the fixes (same box, same data), Environment (every Go run below), Go, after the Phase 10 fixes (2026-11-04), k6 results, Multi-instance and failure checks (2026-11-04, `deploy/compose.scale.yaml`), Workload (derived before testing)
 
-### Community 635 - "Community 635"
+### Community 633 - "Community 633"
 Cohesion: 0.33
 Nodes (3): { get }, NOW, SCHEDULES
 
-### Community 636 - "Community 636"
+### Community 634 - "Community 634"
 Cohesion: 0.4
 Nodes (5): BankAppLink, intentPackage(), native, NativeBankApps, openBankApp()
 
-### Community 637 - "Community 637"
+### Community 635 - "Community 635"
 Cohesion: 0.33
 Nodes (5): base, col, ids, { loadEnvConfig }, require
 
+### Community 637 - "Community 637"
+Cohesion: 0.33
+Nodes (4): actual, hostelId, hostels, ownerId
+
+### Community 638 - "Community 638"
+Cohesion: 0.33
+Nodes (5): hostelId, input, invoices, quote, residentId
+
 ### Community 639 - "Community 639"
 Cohesion: 0.33
-Nodes (4): manifestSchema, platformBackupReportSchema, ReportRow, platformBackupReportSchema
+Nodes (4): activatedAt, adminId, bells, hostelId
 
 ### Community 640 - "Community 640"
 Cohesion: 0.33
@@ -3370,399 +3381,391 @@ Nodes (5): hostelId, mocks, owner, principal, traveller
 
 ### Community 641 - "Community 641"
 Cohesion: 0.33
-Nodes (4): boom, error, refused, SoftmatoApiError
+Nodes (3): ResidentIdSharePage(), metadata, PageParams
 
 ### Community 642 - "Community 642"
 Cohesion: 0.33
-Nodes (3): ResidentIdSharePage(), metadata, PageParams
+Nodes (4): boom, error, refused, SoftmatoApiError
 
 ### Community 643 - "Community 643"
 Cohesion: 0.33
-Nodes (4): activatedAt, adminId, bells, hostelId
+Nodes (5): BillingRunInput, BillingRunQuery, billingRunQuerySchema, billingRunSchema, periodSchema
 
 ### Community 644 - "Community 644"
 Cohesion: 0.33
-Nodes (4): actual, hostelId, hostels, ownerId
+Nodes (5): id, mocks, ops, principal, [seen, fresh, other]
 
 ### Community 645 - "Community 645"
-Cohesion: 0.33
-Nodes (5): hostelId, input, invoices, quote, residentId
-
-### Community 646 - "Community 646"
 Cohesion: 0.53
 Nodes (5): distinctCount(), EvaluateProfilePrompt(), hasCompletedProfile(), ShouldPromptAfterInquiry(), ProfilePrompt
 
-### Community 647 - "Community 647"
-Cohesion: 0.4
-Nodes (5): objectIDs(), SuspensionForAccount(), AccountKyc, AccountSuspension, kycRow
-
-### Community 648 - "Community 648"
+### Community 646 - "Community 646"
 Cohesion: 0.33
 Nodes (3): State, Status, Term
 
-### Community 649 - "Community 649"
+### Community 647 - "Community 647"
 Cohesion: 0.67
 Nodes (5): b2i(), bounds(), decode(), samePixels(), TestMatchesNPM()
 
-### Community 650 - "Community 650"
+### Community 648 - "Community 648"
 Cohesion: 0.4
 Nodes (3): Topic, IsRead(), TopicsForWrite()
 
-### Community 651 - "Community 651"
+### Community 649 - "Community 649"
 Cohesion: 0.33
 Nodes (3): BASE, options, ROUTES
 
-### Community 652 - "Community 652"
+### Community 650 - "Community 650"
 Cohesion: 0.33
 Nodes (5): cases, ctx, out, portrait, web
 
-### Community 653 - "Community 653"
+### Community 651 - "Community 651"
 Cohesion: 0.33
 Nodes (5): parts, places, queries, urls, web
 
-### Community 654 - "Community 654"
-Cohesion: 0.33
-Nodes (6): 5.1 Concept, 5.2 Implementation, 5. PlatformConfig Pattern (Runtime-Configurable Values), code:typescript (// apps/web/hooks/usePlatformConfig.ts), code:typescript (// Single document, _id = 'default'), code:typescript (// packages/db/src/repositories/platformConfig.repository.ts)
-
-### Community 655 - "Community 655"
+### Community 652 - "Community 652"
 Cohesion: 0.33
 Nodes (6): 11.1 Two-Level Hierarchy, 11.2 Setting Resolution Logic, 11.3 Configurable Settings, 11. Configuration System Architecture, code:block19 (┌─────────────────────────────────────────┐), code:typescript (async function getEffectiveSetting(hostelId: ObjectId, key: )
 
-### Community 656 - "Community 656"
+### Community 653 - "Community 653"
+Cohesion: 0.33
+Nodes (6): 5.1 Concept, 5.2 Implementation, 5. PlatformConfig Pattern (Runtime-Configurable Values), code:typescript (// apps/web/hooks/usePlatformConfig.ts), code:typescript (// Single document, _id = 'default'), code:typescript (// packages/db/src/repositories/platformConfig.repository.ts)
+
+### Community 654 - "Community 654"
 Cohesion: 0.33
 Nodes (6): AccountDeletionRequest, code:typescript ({), code:typescript (interface IAccountDeletionRequest {), Consent & Privacy, ConsentLog, HostelLeaveRequest
 
-### Community 657 - "Community 657"
+### Community 655 - "Community 655"
 Cohesion: 0.33
 Nodes (6): 9.1 Account Deletion Requested, 9.1a Account Deletion Request Needs Review *(added 2026-08-02)*, 9.2 Account Deletion Cancelled, 9.3 Location History Deletion Approved, 9. Account & Privacy Emails, code:typescript ({)
 
-### Community 658 - "Community 658"
+### Community 656 - "Community 656"
 Cohesion: 0.33
 Nodes (6): 7.1 Expand → migrate → contract (ADR-8), 7.2 The invariant, 7.3 Fee schedule seeding (D2), 7.4 Index builds, 7.5 Capability migration (D7), 7. Migration strategy
 
-### Community 659 - "Community 659"
+### Community 657 - "Community 657"
 Cohesion: 0.33
 Nodes (6): 13.1 Cross-tenant file access (current §7.1) 🔴, 13.2 Asset ownership never verified (current §7.2) 🔴, 13.3 Upload verification (current §7.10), 13.4 Capability split, 13.5 Audit, 13. Security fixes — prerequisites
 
-### Community 660 - "Community 660"
-Cohesion: 0.33
-Nodes (6): 7. The matching ladder, Tier A — `GATEWAY_VERIFIED`, Tier B — `STATEMENT_MATCH`, Tier C — `SUGGESTED`, Tier D — `UNMATCHED` (orphan money), Tier E — `ORPHAN_CLAIM`
-
-### Community 661 - "Community 661"
+### Community 658 - "Community 658"
 Cohesion: 0.33
 Nodes (5): Motion and our own icons, Track I — our own icons, one set for web and app, Track M — motion (app first, then web), Track P — portal page redesign (2026-10-17), Track W — web portal shell (FoneBiz web, 2026-10-16)
 
-### Community 662 - "Community 662"
+### Community 659 - "Community 659"
 Cohesion: 0.33
 Nodes (6): 1.1 Account Information, 1.2 Payment Information, 1.3 Location Data **⚠️ IMPORTANT**, 1.4 Usage Data, 1.5 Communications, 1. Information We Collect
 
-### Community 663 - "Community 663"
+### Community 660 - "Community 660"
 Cohesion: 0.33
 Nodes (5): Competitor analysis — hostel management software, Nepal, Gaps to close (prioritised), What the SERP tells us, Where we are already better, Who competes for "hostel management software in Nepal"
 
-### Community 664 - "Community 664"
-Cohesion: 0.33
-Nodes (6): Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), Changed (Go and TS), [Free plan] — 2026-11-09
-
-### Community 665 - "Community 665"
-Cohesion: 0.33
-Nodes (6): [0.3.1] - 2026-07-21 — Phase 1 code-side completion, Added, Changed, Fixed, Notes, Tested
-
-### Community 666 - "Community 666"
-Cohesion: 0.33
-Nodes (6): Added, Added, Added, Added, Added, [Phase 7 — progress] — 2026-11-03
-
-### Community 667 - "Community 667"
+### Community 661 - "Community 661"
 Cohesion: 0.33
 Nodes (6): Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), Changed (Go), [Resident edit history; hostel documents under the hostel's letterhead] — 2026-12-18
 
-### Community 668 - "Community 668"
+### Community 662 - "Community 662"
+Cohesion: 0.33
+Nodes (6): Added, Added, Added, Added, Added, [Phase 7 — progress] — 2026-11-03
+
+### Community 663 - "Community 663"
+Cohesion: 0.33
+Nodes (6): [0.3.1] - 2026-07-21 — Phase 1 code-side completion, Added, Changed, Fixed, Notes, Tested
+
+### Community 664 - "Community 664"
 Cohesion: 0.33
 Nodes (5): 1. Where time goes, 2. Server-time budgets, 3. Patterns, 4. Naming and shape (for any new endpoint), DESIGN.md — API design and latency rules
 
-### Community 670 - "Community 670"
+### Community 666 - "Community 666"
 Cohesion: 0.4
 Nodes (3): fs, path, { withDangerousMod, withGradleProperties }
 
-### Community 671 - "Community 671"
+### Community 667 - "Community 667"
 Cohesion: 0.4
 Nodes (4): patches, path, root, text
 
-### Community 672 - "Community 672"
+### Community 668 - "Community 668"
 Cohesion: 0.4
 Nodes (3): readValidationIssues(), error, native
 
-### Community 673 - "Community 673"
-Cohesion: 0.5
-Nodes (4): ToastHost(), useIsUploading(), useUploads(), UploadRow
+### Community 670 - "Community 670"
+Cohesion: 0.4
+Nodes (3): apply, dirname, repoRoot
 
-### Community 675 - "Community 675"
+### Community 671 - "Community 671"
 Cohesion: 0.4
 Nodes (4): dirname, email, looseSchema, repoRoot
 
-### Community 676 - "Community 676"
-Cohesion: 0.4
-Nodes (3): resetPublicFormRateLimitForTests(), allowed, blocked
-
-### Community 677 - "Community 677"
+### Community 672 - "Community 672"
 Cohesion: 0.5
 Nodes (3): at(), json, load()
 
-### Community 679 - "Community 679"
+### Community 674 - "Community 674"
+Cohesion: 0.4
+Nodes (4): bare, base, faq, questions
+
+### Community 675 - "Community 675"
 Cohesion: 0.4
 Nodes (3): declared, mocks, PNG_BYTES
 
-### Community 680 - "Community 680"
+### Community 676 - "Community 676"
 Cohesion: 0.4
 Nodes (3): ahead, BASE, mocks
 
-### Community 681 - "Community 681"
+### Community 677 - "Community 677"
 Cohesion: 0.6
-Nodes (4): CookCredentials(), CookInvitation(), cookLoginLine(), CookPortalEnabled()
+Nodes (3): BS_MONTHS, MONTH_TAGS, nextMonthCode()
 
-### Community 682 - "Community 682"
-Cohesion: 0.6
-Nodes (4): hello(), HostelPortalOpen(), HostelSubmissionReceived(), ServiceProviderRegistrationReceived()
+### Community 678 - "Community 678"
+Cohesion: 0.7
+Nodes (3): openQuestionCall(), recordQuestionCallClick(), openQuestionCall()
 
-### Community 683 - "Community 683"
+### Community 679 - "Community 679"
 Cohesion: 0.4
 Nodes (3): mocks, principal, userId
 
-### Community 684 - "Community 684"
+### Community 680 - "Community 680"
 Cohesion: 0.4
 Nodes (3): page, { PDFDocument }, require
 
-### Community 687 - "Community 687"
+### Community 682 - "Community 682"
 Cohesion: 0.4
 Nodes (3): complaintRow, emergencyRow, guardianRow
 
-### Community 688 - "Community 688"
+### Community 684 - "Community 684"
 Cohesion: 0.4
 Nodes (3): appRelease, release, standings()
 
-### Community 689 - "Community 689"
+### Community 685 - "Community 685"
 Cohesion: 0.4
 Nodes (4): adminSOSOut, nightLine, nightListOut, nightSummary
 
-### Community 690 - "Community 690"
+### Community 686 - "Community 686"
 Cohesion: 0.6
 Nodes (3): DocumentAdDate(), DocumentInstant(), EnGBDay()
 
-### Community 691 - "Community 691"
-Cohesion: 0.5
-Nodes (4): iso(), serialize(), DeletionRequest, deletionRow
-
-### Community 692 - "Community 692"
+### Community 687 - "Community 687"
 Cohesion: 0.5
 Nodes (4): Options, control(), Page(), Public()
 
-### Community 693 - "Community 693"
+### Community 688 - "Community 688"
 Cohesion: 0.4
 Nodes (4): graphify - READ THIS FIRST, Keeping the graph fresh, What you MUST do at the start of every session, What you MUST NOT do
 
-### Community 694 - "Community 694"
+### Community 689 - "Community 689"
 Cohesion: 0.4
 Nodes (4): hostelhub-downloads, What it does not handle, Where it is used, Why it exists
 
-### Community 695 - "Community 695"
+### Community 690 - "Community 690"
 Cohesion: 0.4
 Nodes (5): 10.1 Community (all readers), 10.2 Community Moderation (Hostel Admin / Warden), 10.3 Community Moderation (Platform), 10.4 Sponsors, 10. Community Feature
 
-### Community 696 - "Community 696"
+### Community 691 - "Community 691"
 Cohesion: 0.4
 Nodes (5): 9.1 Scope & Visibility, 9.2 Moderation System, 9.3 Engagement Tracking, 9.4 Notifications, 9. Community Feature Architecture
 
-### Community 697 - "Community 697"
-Cohesion: 0.4
-Nodes (5): code:typescript (interface IResident {), code:typescript (interface IGuardianAccessPermissions {), Guardian, Resident, Residents & Guardians
-
-### Community 698 - "Community 698"
-Cohesion: 0.4
-Nodes (5): AuditLog, code:typescript (interface IPlatformSetting {), code:typescript (interface IAuditLog {), Platform Config & Audit, PlatformSetting
-
-### Community 699 - "Community 699"
-Cohesion: 0.4
-Nodes (5): code:typescript (interface IMoveInChecklistItem {), code:typescript (interface IMoveOutChecklistItem {), Move-in / Move-out, MoveInChecklist, MoveOutChecklist
-
-### Community 700 - "Community 700"
+### Community 692 - "Community 692"
 Cohesion: 0.4
 Nodes (5): AttendanceAlert, AttendanceLog, code:typescript ({), code:typescript ({), Location Tracking & Auto-Attendance
 
-### Community 701 - "Community 701"
+### Community 693 - "Community 693"
+Cohesion: 0.4
+Nodes (5): code:typescript (interface IResident {), code:typescript (interface IGuardianAccessPermissions {), Guardian, Resident, Residents & Guardians
+
+### Community 694 - "Community 694"
+Cohesion: 0.4
+Nodes (5): AuditLog, code:typescript (interface IPlatformSetting {), code:typescript (interface IAuditLog {), Platform Config & Audit, PlatformSetting
+
+### Community 695 - "Community 695"
+Cohesion: 0.4
+Nodes (5): code:typescript (interface IMoveInChecklistItem {), code:typescript (interface IMoveOutChecklistItem {), Move-in / Move-out, MoveInChecklist, MoveOutChecklist
+
+### Community 696 - "Community 696"
 Cohesion: 0.4
 Nodes (5): code:typescript (interface IUser {), code:typescript (interface IUserResidentProfile {), Core Identity, User, UserResidentProfile
 
-### Community 702 - "Community 702"
+### Community 697 - "Community 697"
 Cohesion: 0.4
 Nodes (5): code:typescript (interface IFoodRoutine {), code:typescript (interface IFoodPhoto {), Food, FoodPhoto, FoodRoutine
 
-### Community 703 - "Community 703"
+### Community 698 - "Community 698"
 Cohesion: 0.4
 Nodes (5): 7.1 New Hostel Pending Approval (to Superadmin), 7.2 Subscription Expiring Soon, 7. Platform Admin Emails, code:typescript ({), code:typescript ({)
 
-### Community 704 - "Community 704"
-Cohesion: 0.4
-Nodes (5): 3.1 Money representation ☑ *decided: keep whole NPR rupees, as the target doc specifies*, 3.2 `BedType` is additive and derived; `roomType` stays the capacity key ☑ *accepted*, 3.3 No `StatementRow`; unmatched credits are `PaymentEvent` rows ☑ *accepted*, 3.4 The fee-schedule editor replaces the existing Fee Plans page ☑ *decided: replace*, 3. Deviations from the target doc — all decided
-
-### Community 705 - "Community 705"
+### Community 699 - "Community 699"
 Cohesion: 0.4
 Nodes (5): 8.1 Invariants that must never break, 8.2 Port, don't discard, 8.3 Currently untested, must not stay so, 8.4 Conventions, 8. Test strategy
 
-### Community 706 - "Community 706"
+### Community 700 - "Community 700"
 Cohesion: 0.4
-Nodes (5): 5.1 Format, 5.2 Rules, 5.3 What to do when the resident forgets it, 5. The reference code, code:block13 ({HOSTEL}-{SEQ}-{CHECK})
+Nodes (5): 3.1 Money representation ☑ *decided: keep whole NPR rupees, as the target doc specifies*, 3.2 `BedType` is additive and derived; `roomType` stays the capacity key ☑ *accepted*, 3.3 No `StatementRow`; unmatched credits are `PaymentEvent` rows ☑ *accepted*, 3.4 The fee-schedule editor replaces the existing Fee Plans page ☑ *decided: replace*, 3. Deviations from the target doc — all decided
 
-### Community 707 - "Community 707"
-Cohesion: 0.4
-Nodes (5): 9.1 Cash, 9.2 Delete the unrestricted PATCH, 9.3 Reversals, 9.4 Overpayment, 9. Cash, corrections, reversals
-
-### Community 708 - "Community 708"
+### Community 701 - "Community 701"
 Cohesion: 0.4
 Nodes (5): 4.2 Changes to existing collections, 4.3 Migration from `Payment`, 4.4 `Receipt` restructure, 4. Data model, code:block12 (hostelId, residentId, invoiceId, paymentEventId    all requi)
 
-### Community 709 - "Community 709"
+### Community 702 - "Community 702"
 Cohesion: 0.4
 Nodes (5): 14.1 The line not to cross, 14.2 Revenue model constraint, 14.3 Google Play, 14.4 Data handling, 14. Legal and compliance boundaries
 
-### Community 710 - "Community 710"
+### Community 703 - "Community 703"
+Cohesion: 0.4
+Nodes (5): 5.1 Format, 5.2 Rules, 5.3 What to do when the resident forgets it, 5. The reference code, code:block13 ({HOSTEL}-{SEQ}-{CHECK})
+
+### Community 704 - "Community 704"
+Cohesion: 0.4
+Nodes (5): 9.1 Cash, 9.2 Delete the unrestricted PATCH, 9.3 Reversals, 9.4 Overpayment, 9. Cash, corrections, reversals
+
+### Community 705 - "Community 705"
+Cohesion: 0.4
+Nodes (5): 10.1 Ledger drift job, 10.2 Gateway settlement reconciliation (Tier 1), 10.3 Dunning, 10. Reconciliation, code:block19 (for each invoice with events:)
+
+### Community 706 - "Community 706"
 Cohesion: 0.4
 Nodes (4): Done, Open / check next, Proposed, not built: home-screen widget (Android), Session note — 2026-11-16 (login email + home widget idea)
 
-### Community 711 - "Community 711"
+### Community 707 - "Community 707"
 Cohesion: 0.4
 Nodes (4): Bugs, Features, Layout, Portal polish — 2026-10-20
 
-### Community 712 - "Community 712"
-Cohesion: 0.4
-Nodes (5): 2.1 Core Services, 2.2 Attendance Tracking, 2.3 Community Features, 2.4 Analytics & Improvement, 2. How We Use Your Information
-
-### Community 713 - "Community 713"
+### Community 708 - "Community 708"
 Cohesion: 0.4
 Nodes (5): 8.1 Request Account Deletion, 8.2 60-Day Grace Period, 8.3 What Gets Deleted (After 60 Days), 8.4 Location Data Deletion (Without Account Deletion), 8. Account Deletion & Data Retention
 
-### Community 714 - "Community 714"
+### Community 709 - "Community 709"
+Cohesion: 0.4
+Nodes (5): 2.1 Core Services, 2.2 Attendance Tracking, 2.3 Community Features, 2.4 Analytics & Improvement, 2. How We Use Your Information
+
+### Community 710 - "Community 710"
 Cohesion: 0.4
 Nodes (4): Already-added receipts, background auto-save, residents, speed (2026-10-06), Receipt save notifications (2026-10-03), Receipt sharing, Residents finish in the sheet; logos, Auto tags, category (2026-10-07)
 
-### Community 715 - "Community 715"
+### Community 711 - "Community 711"
 Cohesion: 0.4
 Nodes (4): Blocked / open, Done (in code, branch `claude/nifty-carson-9ntj7l`), Needs a person (outside the code), SEO progress
 
-### Community 716 - "Community 716"
+### Community 712 - "Community 712"
+Cohesion: 0.4
+Nodes (5): 12.1 Flaky Tests, 12.2 Tenant Isolation Bugs, 12.3 E2E Tests Timing Out, 12. Common Pitfalls & Debugging Tips, code:typescript (// Add this to your test)
+
+### Community 713 - "Community 713"
 Cohesion: 0.4
 Nodes (4): Left for the operator, Phase N — the events that never notified anybody, Phase W — the browser transport, Web push (browser) + wider notification coverage — DONE
 
-### Community 717 - "Community 717"
+### Community 714 - "Community 714"
 Cohesion: 0.4
 Nodes (4): Cannibalisation watch, Keyword strategy and keyword-to-URL map, Keyword-to-URL map, Not targeted, on purpose
 
-### Community 718 - "Community 718"
+### Community 715 - "Community 715"
 Cohesion: 0.4
-Nodes (5): Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), [One Fonepay for several branches] — 2026-12-22
+Nodes (5): [0.3.0] - 2026-07-20 — Phase 1 alignment (in progress, ~90%), Added, Changed, Fixed, Known deviations
 
-### Community 719 - "Community 719"
+### Community 716 - "Community 716"
 Cohesion: 0.4
 Nodes (5): [0.1.0] - 2026-07-14, Added, Key Architecture Decisions, No Code Changes Yet, Tech Stack Finalized
 
-### Community 720 - "Community 720"
+### Community 717 - "Community 717"
 Cohesion: 0.4
-Nodes (5): [0.8.0] - 2026-08-01 — Phase 5: Growth, Maintenance & Polish, Added, Changed, Fixed, Removed
+Nodes (5): Added (Go and TS), Added (Go and TS), Added (Go and TS), Added (Go and TS), [One Fonepay for several branches] — 2026-12-22
 
-### Community 721 - "Community 721"
+### Community 718 - "Community 718"
 Cohesion: 0.4
 Nodes (4): Not met, and whose step, Not met on 2026-11-05, and whose step, Re-check, 2026-11-05 (owner: "don't believe the ticks, check really"), READINESS.md — Phase 10 readiness report (2026-11-04, re-checked 2026-11-05)
 
-### Community 726 - "Community 726"
+### Community 723 - "Community 723"
 Cohesion: 0.5
 Nodes (3): { readBrand }, [slug, folder], updates
 
-### Community 732 - "Community 732"
+### Community 729 - "Community 729"
 Cohesion: 0.5
 Nodes (3): bySlug, reached, unmarked
 
-### Community 735 - "Community 735"
+### Community 732 - "Community 732"
 Cohesion: 0.5
 Nodes (3): dirname, hostelArg, repoRoot
 
-### Community 737 - "Community 737"
+### Community 734 - "Community 734"
 Cohesion: 0.5
 Nodes (3): duplicate, refused, response
 
-### Community 738 - "Community 738"
-Cohesion: 0.67
-Nodes (3): ComparisonRow, ComparisonTable(), SettingChangeConfirm()
-
-### Community 740 - "Community 740"
+### Community 736 - "Community 736"
 Cohesion: 0.83
 Nodes (3): BookingAnswerReminder(), BookingMoveInReminder(), HoursWord()
 
-### Community 741 - "Community 741"
+### Community 738 - "Community 738"
 Cohesion: 0.5
 Nodes (3): attemptKeys, pinProof, pinRow
 
-### Community 742 - "Community 742"
+### Community 739 - "Community 739"
 Cohesion: 0.5
 Nodes (3): otpChallenge, otpDelivery, otpVerified
 
-### Community 744 - "Community 744"
+### Community 742 - "Community 742"
 Cohesion: 0.5
 Nodes (3): bonusOut, inviteRow, overviewOut
 
-### Community 746 - "Community 746"
+### Community 744 - "Community 744"
+Cohesion: 0.5
+Nodes (3): sentReminder, dueReminder(), sweepRow
+
+### Community 745 - "Community 745"
 Cohesion: 0.5
 Nodes (3): PayoutForReview, payoutHostel, RevealedPayout
 
-### Community 750 - "Community 750"
-Cohesion: 1.0
-Nodes (3): AmountInWords(), underHundred(), underThousand()
-
 ### Community 751 - "Community 751"
-Cohesion: 0.5
-Nodes (3): EmergencyIn, GuardianIn, UpdateIn
-
-### Community 753 - "Community 753"
-Cohesion: 0.5
-Nodes (3): bucket, namedHostel, trend
-
-### Community 755 - "Community 755"
 Cohesion: 0.5
 Nodes (4): 12.1 User Notifications, 12.2 Admin Notification Creation, 12.3 Superadmin Platform-Wide Notifications, 12. Notifications & Push Messaging
 
-### Community 756 - "Community 756"
+### Community 752 - "Community 752"
 Cohesion: 0.5
 Nodes (4): 11. Migration strategy (one cut-over), 4.2 Runtime Detection Flow, code:block2 (before cut-over  web + app → hostelpalika.com/api/v1 (Vercel), code:typescript (// apps/web/lib/maps/client.tsx)
 
-### Community 757 - "Community 757"
-Cohesion: 0.5
-Nodes (4): 12.1 Redirect Flow, 12.2 Analytics Tracking, 12. QuestionCall Integration Architecture, code:block21 (Resident (STUDENT) taps the QuestionCall row (site config `q)
-
-### Community 758 - "Community 758"
+### Community 753 - "Community 753"
 Cohesion: 0.5
 Nodes (4): 7.1 Infrastructure, 7.2 Flow, 7.3 Notification Categories, 7. Push Notification Architecture (Phase 6)
 
-### Community 759 - "Community 759"
+### Community 754 - "Community 754"
+Cohesion: 0.5
+Nodes (4): 12.1 Redirect Flow, 12.2 Analytics Tracking, 12. QuestionCall Integration Architecture, code:block21 (Resident (STUDENT) taps the QuestionCall row (site config `q)
+
+### Community 755 - "Community 755"
 Cohesion: 0.5
 Nodes (4): 13.0 "Delete my account" is four different actions, 13.1 60-Day Grace Period, 13.2 What Gets Deleted, 13. Account Deletion & Data Retention Architecture
 
-### Community 760 - "Community 760"
+### Community 756 - "Community 756"
 Cohesion: 0.5
 Nodes (4): code:typescript ({), Hostel Configuration & Settings, HostelSettings, PlatformConfig
 
-### Community 761 - "Community 761"
+### Community 757 - "Community 757"
 Cohesion: 0.5
 Nodes (4): Appendix: Location Tracking Technical Details (For Transparency), Battery Impact:, How It Works:, Why This Matters:
 
-### Community 762 - "Community 762"
+### Community 758 - "Community 758"
 Cohesion: 0.5
 Nodes (4): 4.1 We Share Your Data With:, 4.2 We DO NOT Share With:, 4.3 Legal Disclosure, 4. Data Sharing & Disclosure
 
-### Community 763 - "Community 763"
+### Community 759 - "Community 759"
+Cohesion: 0.5
+Nodes (4): Added / Changed, Gate, Parity, [Phase 5] — 2026-11-01
+
+### Community 760 - "Community 760"
 Cohesion: 0.5
 Nodes (3): How to work, The full checklist: every item, nothing else is left, Where it stands (2026-11-04)
 
-### Community 764 - "Community 764"
-Cohesion: 0.5
-Nodes (4): 10.2 Merge Rules, 10. CI/CD Integration, code:yaml (# .github/workflows/test.yml), code:yaml (# .github/workflows/e2e.yml)
+### Community 778 - "Community 778"
+Cohesion: 0.67
+Nodes (3): pa(), initEvent(), Qt()
+
+### Community 792 - "Community 792"
+Cohesion: 0.67
+Nodes (3): 13.1 Resident QuestionCall Access, 13.2 Superadmin QuestionCall Analytics, 13. QuestionCall Integration & Analytics
+
+### Community 793 - "Community 793"
+Cohesion: 0.67
+Nodes (3): 15.1 User Consent, 15.2 Account Deletion, 15. Consent & Privacy
+
+### Community 794 - "Community 794"
+Cohesion: 0.67
+Nodes (3): 2.0 Residency invite (signed-in PUBLIC accounts), 2.1 Temporary access logins (all authenticated roles), 2. Auth
 
 ### Community 795 - "Community 795"
 Cohesion: 0.67
@@ -3770,58 +3773,46 @@ Nodes (3): 11.1 Resident (see section 7 for the full rows), 11.2 Admin Attendanc
 
 ### Community 796 - "Community 796"
 Cohesion: 0.67
-Nodes (3): 15.1 User Consent, 15.2 Account Deletion, 15. Consent & Privacy
+Nodes (3): 14.1 Hostel Settings (Hostel Admin), 14.2 Platform Configuration (Superadmin), 14. Configuration & Settings
 
 ### Community 797 - "Community 797"
 Cohesion: 0.67
-Nodes (3): 14.1 Hostel Settings (Hostel Admin), 14.2 Platform Configuration (Superadmin), 14. Configuration & Settings
+Nodes (3): Attached bathrooms and form fees (2026-10-04), Full branch setup (2026-10-04), Public branch discovery (2026-10-04)
 
 ### Community 798 - "Community 798"
 Cohesion: 0.67
-Nodes (3): 2.0 Residency invite (signed-in PUBLIC accounts), 2.1 Temporary access logins (all authenticated roles), 2. Auth
+Nodes (3): code:typescript ({), RatingReview, Ratings
 
 ### Community 799 - "Community 799"
 Cohesion: 0.67
-Nodes (3): Attached bathrooms and form fees (2026-10-04), Full branch setup (2026-10-04), Public branch discovery (2026-10-04)
+Nodes (3): code:typescript (interface IQuestionCallClick {), QuestionCall Integration & Analytics, QuestionCallClick
 
 ### Community 800 - "Community 800"
 Cohesion: 0.67
-Nodes (3): 13.1 Resident QuestionCall Access, 13.2 Superadmin QuestionCall Analytics, 13. QuestionCall Integration & Analytics
+Nodes (3): 11.1 Updates, 11.2 Your Consent to Changes, 11. Changes to Privacy Policy
 
 ### Community 801 - "Community 801"
 Cohesion: 0.67
-Nodes (3): code:typescript ({), RatingReview, Ratings
+Nodes (3): 12.1 Questions or Concerns, 12.2 Complaints, 12. Contact & Data Protection Officer
 
 ### Community 802 - "Community 802"
 Cohesion: 0.67
-Nodes (3): Branch registration completeness (2026-10-04), Form fee (2026-10-04), Independent branch details (2026-10-04)
-
-### Community 803 - "Community 803"
-Cohesion: 0.67
-Nodes (3): 11.1 Updates, 11.2 Your Consent to Changes, 11. Changes to Privacy Policy
-
-### Community 804 - "Community 804"
-Cohesion: 0.67
 Nodes (3): 5.1 Security Measures, 5.2 Your Responsibility, 5. Data Security
 
-### Community 805 - "Community 805"
-Cohesion: 0.67
-Nodes (3): 12.1 Questions or Concerns, 12.2 Complaints, 12. Contact & Data Protection Officer
-
 ## Knowledge Gaps
-- **10607 isolated node(s):** `iosUrlScheme`, `{ defineConfig }`, `expoConfig`, `path`, `{ getDefaultConfig }` (+10602 more)
+- **10624 isolated node(s):** `iosUrlScheme`, `{ defineConfig }`, `expoConfig`, `path`, `{ getDefaultConfig }` (+10619 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **91 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **87 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `String()` connect `Community 12` to `Community 0`, `Community 1`, `Community 2`, `Community 5`, `Community 6`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 523`, `Community 11`, `Community 15`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 21`, `Community 532`, `Community 23`, `Community 24`, `Community 25`, `Community 26`, `Community 22`, `Community 28`, `Community 30`, `Community 33`, `Community 35`, `Community 36`, `Community 37`, `Community 38`, `Community 39`, `Community 40`, `Community 42`, `Community 44`, `Community 45`, `Community 46`, `Community 47`, `Community 49`, `Community 50`, `Community 51`, `Community 52`, `Community 54`, `Community 56`, `Community 57`, `Community 58`, `Community 60`, `Community 62`, `Community 575`, `Community 64`, `Community 65`, `Community 68`, `Community 70`, `Community 71`, `Community 72`, `Community 73`, `Community 77`, `Community 78`, `Community 79`, `Community 81`, `Community 595`, `Community 85`, `Community 86`, `Community 597`, `Community 89`, `Community 90`, `Community 92`, `Community 93`, `Community 95`, `Community 608`, `Community 96`, `Community 98`, `Community 101`, `Community 102`, `Community 103`, `Community 105`, `Community 107`, `Community 108`, `Community 112`, `Community 113`, `Community 118`, `Community 120`, `Community 124`, `Community 125`, `Community 126`, `Community 127`, `Community 130`, `Community 131`, `Community 133`, `Community 134`, `Community 135`, `Community 137`, `Community 143`, `Community 144`, `Community 145`, `Community 148`, `Community 150`, `Community 152`, `Community 153`, `Community 154`, `Community 155`, `Community 156`, `Community 157`, `Community 159`, `Community 161`, `Community 163`, `Community 169`, `Community 171`, `Community 172`, `Community 173`, `Community 175`, `Community 176`, `Community 178`, `Community 179`, `Community 692`, `Community 181`, `Community 184`, `Community 186`, `Community 190`, `Community 192`, `Community 197`, `Community 199`, `Community 202`, `Community 207`, `Community 208`, `Community 211`, `Community 226`, `Community 231`, `Community 243`, `Community 252`, `Community 253`, `Community 257`, `Community 258`, `Community 260`, `Community 261`, `Community 263`, `Community 267`, `Community 273`, `Community 280`, `Community 286`, `Community 293`, `Community 309`, `Community 310`, `Community 316`, `Community 318`, `Community 323`, `Community 346`, `Community 351`, `Community 359`, `Community 372`, `Community 375`, `Community 376`, `Community 381`, `Community 402`, `Community 441`, `Community 442`, `Community 452`, `Community 457`, `Community 459`, `Community 494`, `Community 498`?**
-  _High betweenness centrality (0.153) - this node is a cross-community bridge._
-- **Why does `Button()` connect `Community 8` to `Community 1`, `Community 7`, `Community 137`, `Community 9`, `Community 13`, `Community 15`, `Community 16`, `Community 17`, `Community 18`, `Community 147`, `Community 20`, `Community 21`, `Community 151`, `Community 28`, `Community 30`, `Community 31`, `Community 36`, `Community 37`, `Community 38`, `Community 40`, `Community 45`, `Community 46`, `Community 47`, `Community 49`, `Community 51`, `Community 52`, `Community 57`, `Community 62`, `Community 64`, `Community 68`, `Community 76`, `Community 81`, `Community 87`, `Community 89`, `Community 221`, `Community 108`, `Community 126`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
-- **Why does `cn()` connect `Community 21` to `Community 1`, `Community 131`, `Community 8`, `Community 9`, `Community 15`, `Community 16`, `Community 20`, `Community 150`, `Community 28`, `Community 159`, `Community 165`, `Community 40`, `Community 45`, `Community 47`, `Community 52`, `Community 57`, `Community 64`, `Community 76`, `Community 87`, `Community 361`, `Community 112`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `String()` connect `Community 11` to `Community 0`, `Community 1`, `Community 4`, `Community 5`, `Community 6`, `Community 519`, `Community 7`, `Community 9`, `Community 10`, `Community 8`, `Community 12`, `Community 13`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 20`, `Community 21`, `Community 22`, `Community 23`, `Community 531`, `Community 25`, `Community 26`, `Community 27`, `Community 24`, `Community 31`, `Community 32`, `Community 35`, `Community 37`, `Community 38`, `Community 39`, `Community 40`, `Community 42`, `Community 43`, `Community 45`, `Community 46`, `Community 48`, `Community 49`, `Community 50`, `Community 51`, `Community 54`, `Community 56`, `Community 60`, `Community 62`, `Community 63`, `Community 65`, `Community 66`, `Community 67`, `Community 68`, `Community 69`, `Community 72`, `Community 76`, `Community 77`, `Community 78`, `Community 79`, `Community 592`, `Community 80`, `Community 83`, `Community 84`, `Community 85`, `Community 598`, `Community 87`, `Community 597`, `Community 86`, `Community 90`, `Community 91`, `Community 92`, `Community 93`, `Community 88`, `Community 98`, `Community 99`, `Community 100`, `Community 102`, `Community 104`, `Community 106`, `Community 108`, `Community 110`, `Community 111`, `Community 113`, `Community 120`, `Community 121`, `Community 122`, `Community 124`, `Community 125`, `Community 126`, `Community 127`, `Community 128`, `Community 129`, `Community 132`, `Community 133`, `Community 134`, `Community 136`, `Community 141`, `Community 143`, `Community 144`, `Community 146`, `Community 148`, `Community 149`, `Community 151`, `Community 152`, `Community 154`, `Community 157`, `Community 160`, `Community 163`, `Community 164`, `Community 677`, `Community 166`, `Community 171`, `Community 172`, `Community 173`, `Community 174`, `Community 687`, `Community 176`, `Community 180`, `Community 183`, `Community 186`, `Community 188`, `Community 192`, `Community 193`, `Community 200`, `Community 203`, `Community 205`, `Community 206`, `Community 208`, `Community 209`, `Community 214`, `Community 221`, `Community 224`, `Community 225`, `Community 234`, `Community 238`, `Community 245`, `Community 247`, `Community 252`, `Community 257`, `Community 258`, `Community 260`, `Community 263`, `Community 268`, `Community 273`, `Community 279`, `Community 280`, `Community 288`, `Community 290`, `Community 296`, `Community 309`, `Community 310`, `Community 311`, `Community 321`, `Community 324`, `Community 327`, `Community 343`, `Community 352`, `Community 354`, `Community 361`, `Community 374`, `Community 377`, `Community 382`, `Community 384`, `Community 400`, `Community 408`, `Community 441`, `Community 448`, `Community 449`, `Community 455`, `Community 456`, `Community 471`, `Community 488`, `Community 494`?**
+  _High betweenness centrality (0.160) - this node is a cross-community bridge._
+- **Why does `Button()` connect `Community 4` to `Community 1`, `Community 6`, `Community 7`, `Community 10`, `Community 15`, `Community 18`, `Community 19`, `Community 22`, `Community 23`, `Community 26`, `Community 28`, `Community 31`, `Community 32`, `Community 34`, `Community 35`, `Community 166`, `Community 39`, `Community 40`, `Community 173`, `Community 46`, `Community 49`, `Community 51`, `Community 56`, `Community 67`, `Community 70`, `Community 72`, `Community 78`, `Community 80`, `Community 84`, `Community 89`, `Community 92`, `Community 93`, `Community 105`, `Community 111`, `Community 113`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Why does `cn()` connect `Community 23` to `Community 1`, `Community 4`, `Community 6`, `Community 10`, `Community 18`, `Community 149`, `Community 406`, `Community 28`, `Community 30`, `Community 31`, `Community 32`, `Community 158`, `Community 40`, `Community 172`, `Community 173`, `Community 56`, `Community 72`, `Community 74`, `Community 78`, `Community 80`, `Community 105`, `Community 113`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Are the 744 inferred relationships involving `connectToDatabase()` (e.g. with `loadPopularHostels()` and `POST()`) actually correct?**
   _`connectToDatabase()` has 744 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 658 inferred relationships involving `String()` (e.g. with `.read()` and `.prepare()`) actually correct?**
@@ -3829,4 +3820,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **Are the 10 inferred relationships involving `useAppTheme()` (e.g. with `CommunityPostCard()` and `MediaGrid()`) actually correct?**
   _`useAppTheme()` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `iosUrlScheme`, `{ defineConfig }`, `expoConfig` to the rest of the system?**
-  _10607 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _10624 weakly-connected nodes found - possible documentation gaps or missing edges._

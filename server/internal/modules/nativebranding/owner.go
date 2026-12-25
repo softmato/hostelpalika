@@ -81,9 +81,10 @@ type ownerBrand struct {
 func (h *Handler) mineOwned(c *gin.Context) {
 	id, _ := bson.ObjectIDFromHex(c.Param("hostelId"))
 	out := struct {
-		Brand  *ownerBrand       `json:"brand"`
-		Hostel string            `json:"hostelName"`
-		Price  plans.NativePrice `json:"price"`
+		Brand   *ownerBrand       `json:"brand"`
+		Hostel  string            `json:"hostelName"`
+		Price   plans.NativePrice `json:"price"`
+		Request *ownRequest       `json:"request,omitempty"` // sent to us, and waiting
 	}{}
 	var hostel hostelRef
 	err := h.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: id}}).Decode(&hostel)
@@ -100,6 +101,12 @@ func (h *Handler) mineOwned(c *gin.Context) {
 		var list plans.NativeList
 		list, err = h.Billing.NativeList(c)
 		out.Price = list.NativePrice
+	}
+	if err == nil {
+		var rows []requestRow
+		if rows, err = h.requests(c, bson.E{Key: "hostelId", Value: id}); len(rows) > 0 {
+			out.Request = &ownRequest{rows[0].Package, httpx.ISO(rows[0].SentAt)}
+		}
 	}
 	if err != nil {
 		httpx.Fail(c, err)
@@ -141,10 +148,10 @@ type step struct {
 }
 
 // handSteps are the ones ticked by hand, kept in `checklist`.
-var handSteps = []string{"playAccount", "approved"}
+var handSteps = []string{"playAccount", "googleSignIn", "firebase", "approved"}
 
 // steps is how far a client is from its lead to live, in the order it happens. What its
-// package does not have is not a step.
+// package does not have is not a step. How each is done: packages/shared/src/plans/native-guide.ts.
 func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 	ticked := map[string]bool{}
 	for _, k := range r.Checklist {
@@ -159,6 +166,9 @@ func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 		{Key: "address", Done: r.Web.Host != "" && r.Web.Status == "ACTIVE"},
 		{Key: "mail", Done: r.Mail.Status == "ACTIVE"},
 		{Key: "playAccount", Done: ticked["playAccount"], Hand: true},
+		{Key: "appKey", Done: len(r.Android.Certificates) > 0},
+		{Key: "googleSignIn", Done: ticked["googleSignIn"], Hand: true},
+		{Key: "firebase", Done: ticked["firebase"], Hand: true},
 		{Key: "app", Done: rel != nil && rel.Number != nil && !rel.NeedsBuild},
 		{Key: "preview", Done: r.Stage != nativebrand.Setup},
 		{Key: "approved", Done: ticked["approved"], Hand: true},
@@ -167,7 +177,7 @@ func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 		{Key: "store", Done: r.Android.StoreURL != ""},
 		{Key: "live", Done: r.Stage == nativebrand.Live},
 	}
-	of := map[string]string{"mail": plans.NativeMail, "playAccount": plans.NativeAndroid, "app": plans.NativeAndroid, "store": plans.NativeAndroid}
+	of := map[string]string{"mail": plans.NativeMail, "playAccount": plans.NativeAndroid, "appKey": plans.NativeAndroid, "googleSignIn": plans.NativeAndroid, "firebase": plans.NativeAndroid, "app": plans.NativeAndroid, "store": plans.NativeAndroid}
 	return slices.DeleteFunc(all, func(s step) bool { return of[s.Key] != "" && !r.Has(of[s.Key]) })
 }
 

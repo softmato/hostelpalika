@@ -1,4 +1,4 @@
-import type { NativePart, NativeState } from "@hostel/plans/native-brand";
+import type { NativeAsked, NativePart, NativeState } from "@hostel/plans/native-brand";
 
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
@@ -92,7 +92,10 @@ const DESK = "/platform/native-brands";
 const one = async (method: "delete" | "patch" | "post", path: string, body?: unknown) =>
   (await send<{ brand: NativeClient }>(method, `${DESK}/${path}`, body)).brand;
 
-export const listNativeClients = async () => (await get<{ brands: NativeClient[] }>(DESK)).brands;
+export const listNativeClients = () => get<{ brands: NativeClient[]; requests?: NativeAsked[] }>(DESK);
+/** Starts a client with the package its owner asked for. */
+export const startNativeClient = async (hostelId: string, slug: string, parts: NativePart[]) =>
+  (await send<{ brand: NativeClient }>("post", DESK, { hostelId, parts, slug })).brand;
 export const getNativeClient = async (hostelId: string) => (await get<{ brand: NativeClient }>(`${DESK}/${hostelId}`)).brand;
 export const tickNativeSteps = (hostelId: string, checklist: string[]) => one("patch", hostelId, { checklist });
 export const showNativePreview = (hostelId: string, on: boolean) => one("post", `${hostelId}/preview`, { on });

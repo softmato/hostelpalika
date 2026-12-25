@@ -19,9 +19,9 @@
     // The company's Vercel project (softmato/hostel-management-software-web).
     "STANDBY_URL": "https://hostel-management-software-web.vercel.app",
     // Clients' own addresses (docs/NATIVE_BRANDING.md D2): Cloudflare covers names on other
-    // domains only by "*/*", and "!" keeps the rest of ours (api, next, files) out of it. A
-    // client's name under our domain is written out.
-    "ROUTES": "!*.hostelpalika.com/*,hostelpalika.com/*,www.hostelpalika.com/*,demo-residency.hostelpalika.com/*,*/*",
+    // domains only by "*/*", which also has their names under ours. "!" keeps a name of our own
+    // out of it: write a new one here if it is behind Cloudflare's proxy.
+    "ROUTES": "!api.hostelpalika.com/*,!next.hostelpalika.com/*,hostelpalika.com/*,www.hostelpalika.com/*,*/*",
     // "on": moves visitors (drill passed 2026-12-23). "off": only watches and reports.
     "SWITCH": "on"
   }

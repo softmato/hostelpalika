@@ -1,8 +1,10 @@
 import { hasNativePart, nativeCanGoLive, nativePackageLabel } from "@hostel/plans/native-brand";
+import { nativeGuide } from "@hostel/plans/native-guide";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { HowList, NativeGuideButton } from "@/components/native-guide";
 import { Rows, Section, TintRow } from "@/components/platform-ui";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
@@ -37,22 +39,6 @@ import { toastError, toastSuccess } from "@/lib/toast";
  * One Native Branding client: how far it is, its bills, who may see it early, and the
  * switches. A new client, its package, prices, addresses and app keys are typed on the website.
  */
-const STEPS: Record<string, string> = {
-  address: "Address works",
-  agreement: "Agreement signed",
-  app: "App built",
-  approved: "Client approved it",
-  live: "Live",
-  look: "Name, logo, colour and contact",
-  mail: "Mail works",
-  period: "First period paid",
-  playAccount: "Play account open, we are admin",
-  preview: "Shown to testers",
-  setupHalf: "Half of setup paid",
-  setupRest: "Setup paid in full",
-  store: "On Google Play",
-};
-
 const CYCLES: [NativeCycle, string][] = [["monthly", "Monthly"], ["halfYearly", "Half-yearly"], ["annual", "Yearly"]];
 const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
 
@@ -63,6 +49,8 @@ export default function NativeClientScreen() {
   const client = useResource(load, { cacheKey: `platform:native-brand:${hostelId}` });
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<"off" | "tester" | null>(null);
+  const [stepKey, setStepKey] = useState("");
+  const [stepOpen, setStepOpen] = useState(false);
   const [text, setText] = useState("");
   const data = client.data;
 
@@ -82,7 +70,9 @@ export default function NativeClientScreen() {
     }
   }
 
-  const header = <AppBar showBack title={data?.brand.name || data?.hostel.name || "Native Branding"} />;
+  const header = (
+    <AppBar actions={data ? <NativeGuideButton parts={data.parts} slug={data.slug} /> : undefined} showBack title={data?.brand.name || data?.hostel.name || "Native Branding"} />
+  );
 
   if (!data) {
     return (
@@ -92,6 +82,10 @@ export default function NativeClientScreen() {
 
   // `more`: the first period was paid, and costs this much more now. Going live then says so.
   const steps: (NonNullable<NativeClient["steps"]>[number] & { more?: number })[] = data.steps ?? [];
+  const guide = nativeGuide(data.slug);
+  const next = steps.find((step) => !step.done)?.key;
+  const chosen = steps.find((step) => step.key === stepKey);
+  const help = guide.find((step) => step.key === stepKey);
   const paid = steps.some((step) => step.key === "period" && (step.done || step.more));
   const ready = nativeCanGoLive(steps);
   const settingUp = data.state === "SETUP" || data.state === "PREVIEW";
@@ -123,28 +117,20 @@ export default function NativeClientScreen() {
           ) : null}
         </View>
 
-        <Section count={steps.filter((step) => step.done).length} title="Steps done">
+        <Section title={`Steps · ${steps.filter((step) => step.done).length} of ${steps.length}`}>
           <Rows>
             {steps.map((step) => (
               <TintRow
                 icon={step.done ? "checkmark-circle" : "time"}
                 key={step.key}
-                right={
-                  step.hand ? (
-                    <Button
-                      disabled={busy}
-                      label={step.done ? "Undo" : "Mark done"}
-                      onPress={() =>
-                        void run("Saved", () => tickNativeSteps(hostelId, steps.filter((s) => s.hand && s.done !== (s.key === step.key)).map((s) => s.key)))
-                      }
-                      size="sm"
-                      variant="outline"
-                    />
-                  ) : undefined
-                }
-                title={STEPS[step.key] ?? step.key}
-                tone={step.done ? "success" : "neutral"}
-                value={step.more ? `${rupees(step.more)} more` : undefined}
+                onPress={() => {
+                  setStepKey(step.key);
+                  setStepOpen(true);
+                }}
+                subtitle={step.done ? undefined : guide.find((one) => one.key === step.key)?.who}
+                title={guide.find((one) => one.key === step.key)?.title ?? step.key}
+                tone={step.done ? "success" : step.key === next ? "warning" : "neutral"}
+                value={step.more ? `${rupees(step.more)} more` : step.key === next ? "Next" : undefined}
               />
             ))}
           </Rows>
@@ -214,6 +200,27 @@ export default function NativeClientScreen() {
         </View>
       </View>
 
+      <Sheet onClose={() => setStepOpen(false)} open={stepOpen} title={help?.title}>
+        {help && chosen ? (
+          <View className="gap-5 pb-2">
+            <Text variant="caption">{`${help.who} · ${help.when}`}</Text>
+            <HowList how={help.how} />
+            {chosen.hand ? (
+              <Button
+                disabled={busy}
+                label={chosen.done ? "Undo" : "Mark done"}
+                loading={busy}
+                onPress={() =>
+                  void run("Saved", () => tickNativeSteps(hostelId, steps.filter((s) => s.hand && s.done !== (s.key === chosen.key)).map((s) => s.key))).then(() => setStepOpen(false))
+                }
+                variant={chosen.done ? "outline" : "primary"}
+              />
+            ) : help.tab ? (
+              <Text variant="caption">Do this step in superadmin on the website.</Text>
+            ) : null}
+          </View>
+        ) : null}
+      </Sheet>
       <Sheet fitContent onClose={() => setSheet(null)} open={sheet !== null}>
         <View className="gap-4 pb-2 pt-4">
           <Text className="text-lg font-semibold text-foreground">{sheet === "off" ? "Switch off?" : "Add a tester"}</Text>

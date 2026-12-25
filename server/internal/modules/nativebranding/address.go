@@ -139,12 +139,14 @@ type addressView struct {
 }
 
 var (
-	hostRe       = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,24}$`)
-	reservedHere = map[string]bool{"api": true, "clients": true, "next": true, "www": true}
-	errAddress   = httpx.NewError(422, "INVALID_ADDRESS", "Use a full name like portal.wowresidency.com.", nil)
-	errOurs      = httpx.NewError(422, "INVALID_ADDRESS", "This name is one of our own.", nil)
-	errNoCloud   = httpx.NewError(503, "CLOUDFLARE_NOT_CONNECTED", "Cloudflare is not connected yet, so only a name on our own domain works.", nil)
-	errCloud     = httpx.NewError(502, "CLOUDFLARE_FAILED", "Cloudflare did not take this address. Try again.", nil)
+	hostRe = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,24}$`)
+	// The "*" record in Cloudflare opens every name here, so one that sounds like us is no client's.
+	reservedHere = map[string]bool{"admin": true, "api": true, "app": true, "assets": true, "blog": true, "cdn": true, "clients": true, "docs": true, "files": true,
+		"help": true, "login": true, "mail": true, "next": true, "pay": true, "secure": true, "send": true, "static": true, "status": true, "support": true, "www": true}
+	errAddress = httpx.NewError(422, "INVALID_ADDRESS", "Use a full name like portal.wowresidency.com.", nil)
+	errOurs    = httpx.NewError(422, "INVALID_ADDRESS", "This name is one of our own.", nil)
+	errNoCloud = httpx.NewError(503, "CLOUDFLARE_NOT_CONNECTED", "Cloudflare is not connected yet, so only a name on our own domain works.", nil)
+	errCloud   = httpx.NewError(502, "CLOUDFLARE_FAILED", "Cloudflare did not take this address. Try again.", nil)
 )
 
 const uploadsRule = "hostelpalika-client-addresses"
@@ -262,9 +264,9 @@ func (h *Handler) address(c *gin.Context, host, message string) {
 		httpx.OK(c, gin.H{"address": v}, message)
 		return
 	}
-	v.Record = &dnsRecord{Name: host, Type: "CNAME", Value: "clients." + h.domain()}
-	waiting := "Waiting for the DNS record."
-	if !h.ours(host) {
+	waiting := "This name does not open yet. Look at the * record of our domain in Cloudflare."
+	if !h.ours(host) { // on our own domain nobody has a record to add
+		v.Record, waiting = &dnsRecord{Name: host, Type: "CNAME", Value: "clients." + h.domain()}, "Waiting for the DNS record."
 		if h.Cloudflare == nil {
 			httpx.Fail(c, errNoCloud)
 			return

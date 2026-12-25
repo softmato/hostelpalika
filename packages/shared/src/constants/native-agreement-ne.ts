@@ -32,8 +32,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "१. तपाईंले के भाडामा लिनुहुन्छ",
   "Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.":
     "Native Branding भनेको तपाईंको आफ्नै नाम, लोगो र रङमा, आफ्नै वेब एड्रेसमा HostelPalika को होस्टल पोर्टल हो।",
-  "Your package has the phone web app: people add your portal to their Home Screen, on Android and iPhone.":
-    "तपाईंको प्याकेजमा फोनको वेब एप छ: Android र iPhone दुवैमा मान्छेले तपाईंको पोर्टल आफ्नो होम स्क्रिनमा थप्छन्।",
+  "Your package has the iPhone web app: people add your portal to the Home Screen of their iPhone.":
+    "तपाईंको प्याकेजमा iPhone को वेब एप छ: मान्छेले तपाईंको पोर्टल आफ्नो iPhone को होम स्क्रिनमा थप्छन्।",
   "Your package has your own Android app on Google Play.":
     "तपाईंको प्याकेजमा Google Play मा आफ्नै Android एप छ।",
   "Your package has mail from your own domain.":
@@ -48,12 +48,10 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "एउटै Native Branding ले तपाईंको होस्टलका सबै ब्रान्च समेट्छ।",
   "Every improvement we make to HostelPalika reaches you too.":
     "हामीले HostelPalika मा गरेको हरेक सुधार तपाईंकोमा पनि आउँछ।",
-  "Your package does not have the phone web app: on a phone, people open your portal in the browser.":
-    "तपाईंको प्याकेजमा फोनको वेब एप छैन: फोनमा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
-  "Your package does not have the phone web app: on an iPhone, people open your portal in the browser.":
-    "तपाईंको प्याकेजमा फोनको वेब एप छैन: iPhone मा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
-  "Your package does not have an Android app.":
-    "तपाईंको प्याकेजमा Android एप छैन।",
+  "Your package does not have the iPhone web app: on an iPhone, people open your portal in the browser.":
+    "तपाईंको प्याकेजमा iPhone को वेब एप छैन: iPhone मा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
+  "Your package does not have an Android app: on an Android phone, people open your portal in the browser.":
+    "तपाईंको प्याकेजमा Android एप छैन: Android फोनमा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
   "Mail goes out from HostelPalika's address, with your name and logo on it.":
     "इमेल HostelPalika को एड्रेसबाट जान्छ, त्यसमा तपाईंको नाम र लोगो हुन्छ।",
   "2. What it costs":

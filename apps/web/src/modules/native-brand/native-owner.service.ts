@@ -8,12 +8,13 @@ import { outstandingFor, type InvoiceRecord } from "@/modules/billing/subscripti
 import type { NativeBrandRow } from "@/modules/native-brand/native-brand.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AppReleaseModel } from "@hostel/db/models/AppRelease";
+import { FeedbackModel } from "@hostel/db/models/Feedback";
 import { HostelModel } from "@hostel/db/models/Hostel";
 import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
 import { hostelDaysBetween } from "@hostel/shared/calendar/bs";
-import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePartsOf, nativeStatus } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePartsOf, type NativeRequest, nativeStatus } from "@hostel/shared/plans/native-brand";
 
 /**
  * Where the owner's Native Branding stands, or what one costs. Go:
@@ -31,14 +32,23 @@ const iso = (date: Date | null | undefined) => date?.toISOString() ?? null;
 export async function ownerNativeBranding(hostelId: string, now = new Date()) {
   await connectToDatabase();
   const main = await billingHostelId(hostelId);
-  const [hostel, row] = await Promise.all([
+  const [hostel, row, asked] = await Promise.all([
     HostelModel.findById(main).select("name").lean<{ name: string } | null>(),
     NativeBrandModel.findOne({ hostelId: main }).lean<Row | null>(),
+    FeedbackModel.findOne({ hostelId: main, kind: "SALES", nativePackage: { $exists: true }, status: { $ne: "DONE" } })
+      .sort({ createdAt: -1 })
+      .lean<{ createdAt: Date; nativePackage: Omit<NativeRequest, "sentAt"> } | null>(),
   ]);
   const { parts: _, ...list } = (await getSiteConfigSection("plans")).native ?? DEFAULT_NATIVE_PRICE;
   const price = row?.price ?? list;
 
-  return { brand: row ? await ownerView(row, now) : null, hostelName: hostel?.name ?? "", price };
+  return {
+    brand: row ? await ownerView(row, now) : null,
+    hostelName: hostel?.name ?? "",
+    price,
+    // The package they sent us, while it waits.
+    ...(asked ? { request: { ...asked.nativePackage, sentAt: asked.createdAt.toISOString() } } : {}),
+  };
 }
 
 async function ownerView(row: Row, now: Date) {

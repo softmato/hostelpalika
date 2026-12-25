@@ -66,11 +66,11 @@ test("down: over to the standby once, then back, and only our routes go", async 
 });
 
 test("clients' own names: the rest of ours is out of the way first in, last out", async () => {
-  env.ROUTES = "!*.hostelpalika.com/*, hostelpalika.com/*, */*";
+  env.ROUTES = "!next.hostelpalika.com/*, hostelpalika.com/*, */*";
   up.site = false;
   await check(env, noPause);
   assert.deepEqual(routeList.slice(1).map(({ pattern, script }) => [pattern, script]), [
-    ["*.hostelpalika.com/*", undefined], ["hostelpalika.com/*", "hostelpalika-switch"], ["*/*", "hostelpalika-switch"],
+    ["next.hostelpalika.com/*", undefined], ["hostelpalika.com/*", "hostelpalika-switch"], ["*/*", "hostelpalika-switch"],
   ]);
   const gone = routeList.slice(1).map((route) => `/${route.id}`).reverse();
   up.site = true;

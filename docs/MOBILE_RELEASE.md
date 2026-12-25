@@ -452,9 +452,6 @@ capitals, for example `DEMORESIDENCY`.
   → Library** → *Google Play Android Developer API* → **Enable**. Then **IAM & Admin → Service accounts → Create service
   account**, name `play-uploads`, no roles → open it → **Keys → Add key → JSON**. Paste the whole file as the GitHub
   secret `PLAY_SERVICE_ACCOUNT`. Note its e-mail address: every client's Play account invites it.
-- [ ] **Firebase.** <https://console.firebase.google.com> → **Add project** → `hostel-clients`, without Analytics. Then
-  **Project settings → Service accounts → Generate new private key**: this one file lets the server send messages to every
-  client's app (step 5 below).
 - [ ] **GitHub, not secret:** **Settings → Secrets and variables → Actions → Variables** → `GOOGLE_WEB_CLIENT_ID` = the web
   client id we already use (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`).
 - [ ] **Our own app on the button.** Secret `HOSTELPALIKA_GOOGLE_SERVICES` = the text of `apps/mobile/google-services.json`.
@@ -464,6 +461,8 @@ capitals, for example `DEMORESIDENCY`.
   build takes many of the free minutes; an update takes few.
 
 ### 8.2 For each client
+
+Superadmin shows the same steps, shorter (`packages/shared/src/plans/native-guide.ts`). Change both.
 
 1. **The folder**, by Claude: `apps/mobile/brands/<client>/` with `brand.json` and six pictures. The folder, the record's
    short name in superadmin and the end of the app id are the same word.
@@ -481,11 +480,13 @@ capitals, for example `DEMORESIDENCY`.
 4. **Google sign-in.** Google Cloud → the project of our Google sign-in → **APIs & Services → Credentials → Create
    credentials → OAuth client ID → Android**: package `com.softmato.<client>`, the **SHA-1** from step 3. Once the app is
    on Play, make a second one with the SHA-1 from **Play Console → App integrity → App signing**. No file to copy.
-5. **Notifications.** Firebase project `hostel-clients` → **Add app → Android**, package `com.softmato.<client>` →
-   download `google-services.json` → its text is the GitHub secret `<CLIENT>_GOOGLE_SERVICES`. Set it once and leave it:
+5. **Notifications.** <https://console.firebase.google.com> → **Add project** → `hostel-<client>`, without Analytics: one
+   project for each client, as [Google asks for apps sold under different names](https://firebase.google.com/docs/projects/dev-workflows/general-best-practices),
+   and one project takes 30 apps at most. In it: **Add app → Android**, package `com.softmato.<client>`, the SHA-1 left
+   empty (step 4 has it, and Google takes that pair once) → download `google-services.json` → its text is the GitHub secret `<CLIENT>_GOOGLE_SERVICES`. Set it once and leave it:
    the file is part of the update number, so a newer copy cuts installed apps off from updates. Then expo.dev →
    `hostel-clients` → **Credentials → Android → com.softmato.<client> → FCM V1 service account key** → upload the file
-   from *Firebase* in 8.1.
+   from this Firebase project's **Project settings → Service accounts → Generate new private key**.
 6. **Links.** Superadmin → Native Branding → the client → **App**: paste the **SHA-256** from step 3, and Google Play's own
    from **App signing** once there is one. `https://<their address>/.well-known/assetlinks.json` then names the app.
 7. **Test.** GitHub → **Actions → Release the apps → Run workflow**: *new build*, the client's name, *test*. The APK is on

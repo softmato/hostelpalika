@@ -76,6 +76,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	own := v1.Group("/hostel-admin/native-branding", authz.Use(h.Guards.RequireHostelAdmin), h.owned)
 	own.GET("", h.mineOwned)
 	own.PATCH("", h.updateOwn)
+	own.POST("/request", h.ask)
 	own.POST("/address/check", h.checkAddress)
 	own.POST("/mail/check", h.checkMail)
 	own.GET("/agreement", h.Agreements.NativeAgreement)

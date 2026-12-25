@@ -36,14 +36,13 @@ export async function webManifest(device: ManifestDevice, client?: ClientBrand):
   const { fill, seo } = await loadSeo();
   const home = resolveSeoPage(seo, "home", fill);
   const playUrl = client ? client.androidUrl : PLATFORM_PLAY_STORE_URL;
-  // An Android phone gets the phone app from the store; a client who is not there yet, from here.
-  const phoneApp = client?.webApp !== false && (device === "iphone" || (device === "android" && !playUrl));
+  const phoneApp = device === "iphone" && client?.webApp !== false;
   const shared: MetadataRoute.Manifest = {
     background_color: "#ffffff",
     categories: ["business", "education", "lifestyle"],
     description: client ? `${client.name}: rent, meals, notices and more.` : home.description,
-    // A client without the phone web app has a portal in the browser, and nothing to install.
-    display: client?.webApp === false ? "browser" : "standalone",
+    // Nothing to install: a client without the web app, or on Android without a store app yet.
+    display: client?.webApp === false || (device === "android" && !playUrl) ? "browser" : "standalone",
     icons: [
       // Opaque white, so the installed shortcut is not a dark logo on a dark desktop.
       { purpose: "any", sizes: "192x192", src: "/pwa-icon-192.png", type: "image/png" },

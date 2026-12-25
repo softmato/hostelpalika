@@ -184,7 +184,7 @@ func (l NativeList) Lead(parts []string, cycle Cycle) string {
 	names := []string{"Web portal"}
 	for _, x := range NativeParts {
 		if slices.Contains(parts, x) {
-			names = append(names, map[string]string{NativeWebApp: "Phone web app", NativeAndroid: "Android app", NativeMail: "Own mail domain"}[x])
+			names = append(names, map[string]string{NativeWebApp: "iPhone web app", NativeAndroid: "Android app", NativeMail: "Own mail domain"}[x])
 		}
 	}
 	p := l.Package(parts)

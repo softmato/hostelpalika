@@ -1,3 +1,4 @@
+import { NATIVE_ADDRESSES, NATIVE_PARTS } from "@hostel/shared/plans/native-brand";
 import { Schema, model, models } from "mongoose";
 
 /**
@@ -6,8 +7,8 @@ import { Schema, model, models } from "mongoose";
  * its title — plus optional screenshots, and the page it was sent from.
  * Read and closed by platform staff in Platform → Feedback.
  *
- * `SALES` is a hostel asking about Native Branding on its public page. They may have no
- * account, so who to call is in `contact`.
+ * `SALES` is an owner asking for Native Branding: the package they built is in
+ * `nativePackage`, and who to call in `contact` (Go: `nativebranding/request.go`).
  */
 const feedbackSchema = new Schema(
   {
@@ -20,6 +21,18 @@ const feedbackSchema = new Schema(
       _id: false,
       default: undefined,
       type: { name: { maxlength: 80, trim: true, type: String }, phone: { maxlength: 20, trim: true, type: String } },
+    },
+    nativePackage: {
+      _id: false,
+      default: undefined,
+      type: {
+        address: { enum: NATIVE_ADDRESSES, type: String },
+        color: String,
+        cycle: { enum: ["monthly", "halfYearly", "annual"], type: String },
+        message: { maxlength: 1000, type: String },
+        name: { maxlength: 40, type: String },
+        parts: { default: undefined, type: [{ enum: NATIVE_PARTS, type: String }] },
+      },
     },
     role: { trim: true, type: String },
     hostelId: { ref: "Hostel", type: Schema.Types.ObjectId },

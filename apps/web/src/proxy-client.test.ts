@@ -224,7 +224,8 @@ describe("a client's own address", () => {
     const { icons = [], name, short_name, start_url } = await webManifest("iphone", WOW);
     for (const { src } of icons) expect(await drawn(src), src).toContain("/client/brand-icon");
     expect({ name, short_name, start_url }).toEqual({ name: "Wow Residency", short_name: "Wow", start_url: "/app" });
-    expect(await webManifest("android", WOW)).toMatchObject({ start_url: "/app" });
+    // Android has the store app or the browser: nothing to install until the app is in the store.
+    expect(await webManifest("android", WOW)).toMatchObject({ display: "browser", start_url: "/" });
     expect(await webManifest("android", WOW)).not.toHaveProperty("related_applications");
     expect(await webManifest("android", { ...WOW, androidUrl: "https://play.google.com/store/apps/details?id=com.softmato.wow" }))
       .toMatchObject({ related_applications: [{ id: "com.softmato.wow" }], start_url: "/" });

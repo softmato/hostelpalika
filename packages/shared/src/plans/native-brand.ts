@@ -3,6 +3,7 @@
  * time it is asked for, so no job has to run on time. Go's copy is
  * `internal/platform/nativebrand/state.go`; both pass `testdata/vectors/native-brand.json`.
  */
+import { PLATFORM_SITE_URL } from "../brand/brand";
 import { bsMonthsEnd, hostelDayEnd } from "../calendar/bs";
 
 /** Days after the end that the brand still shows. They count inside the next period. */
@@ -24,7 +25,7 @@ export const NATIVE_PORTAL_NAME = "Web portal";
 export const NATIVE_PART_NAMES: Record<NativePart, string> = {
   android: "Android app",
   mail: "Own mail domain",
-  webApp: "Phone web app",
+  webApp: "iPhone web app",
 };
 
 /**
@@ -77,8 +78,19 @@ export function nativePackageLabel(parts: readonly string[] | null | undefined) 
   return nativePartsOf(parts).length === NATIVE_PARTS.length ? "Everything" : nativePackageNames(parts).join(", ");
 }
 
+/**
+ * Where the portal lives, at the same price: on the hostel's own domain, or on a name of ours
+ * (himal.hostelpalika.com), which needs no DNS record of theirs and no certificate.
+ */
+export const NATIVE_ADDRESSES = ["own", "ours"] as const;
+export type NativeAddress = (typeof NATIVE_ADDRESSES)[number];
+/** As platform staff read it. Go: `nativebranding.addressWords`. */
+export const NATIVE_ADDRESS_NAMES: Record<NativeAddress, string> = { ours: "a name under hostelpalika.com", own: "their own domain" };
+/** Whether a client's address is a name of ours. */
+export const isOurNativeAddress = (host: string) => host.endsWith(`.${new URL(PLATFORM_SITE_URL).hostname}`);
+
 /** The package as platform staff read it under a lead. Go: `plans.NativeList.Lead`. */
-export function nativeLeadPackage(list: NativeList, parts: readonly string[], cycle: keyof typeof NATIVE_CYCLE_NAMES) {
+export function nativeLeadPackage(list: NativeList, parts: readonly string[], cycle: NativeCycle) {
   const price = nativePackagePrice(list, parts);
   const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
 
@@ -86,6 +98,49 @@ export function nativeLeadPackage(list: NativeList, parts: readonly string[], cy
 }
 
 export const NATIVE_CYCLE_NAMES = { annual: "1 year", halfYearly: "6 months", monthly: "1 month" } as const;
+export type NativeCycle = keyof typeof NATIVE_CYCLE_NAMES;
+
+/** The longest name a client's app and mail can have. */
+export const NATIVE_NAME_MAX = 40;
+
+/** What a hostel put together: on the public page, or in its portal, from where it is sent to us. */
+export type NativePackage = { address: NativeAddress; color: string; cycle: NativeCycle; name: string; parts: NativePart[] };
+/** The one that waits with us. Go: `nativebranding/request.go`. */
+export type NativeRequest = NativePackage & { message: string; sentAt: string };
+
+/** One of them as superadmin sees it, with who to call. `id` is its row in the Feedback inbox. */
+export type NativeAsked = { contact: { name: string; phone: string }; hostel: { id: string; name: string }; id: string; package: Omit<NativeRequest, "sentAt">; sentAt: string };
+
+/** The first word of a hostel's name, as an app id can hold it: where a client's short name starts from. */
+export const nativeShortName = (name: string) => (name.toLowerCase().match(/[a-z][a-z0-9]*/)?.[0] ?? "").slice(0, 31);
+
+const PACKAGE_FILE = "hostelpalika-native-package";
+
+/** A package as a file, for somebody whose hostel is not here yet. No price in it: that is ours to say, on the day it is sent. */
+export function nativePackageFile({ address, color, cycle, name, parts }: NativePackage) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "hostel";
+
+  return { name: `${slug}-native-branding.json`, text: JSON.stringify({ kind: PACKAGE_FILE, name, color, address, parts, cycle }, null, 2) };
+}
+
+/** What such a file says, or null when it is not one. Anybody can have edited it, so nothing else in it is used. */
+export function readNativePackageFile(text: string): NativePackage | null {
+  try {
+    const { address, color, cycle, kind, name, parts } = JSON.parse(text) as Record<string, unknown>;
+    if (kind !== PACKAGE_FILE || typeof name !== "string" || typeof color !== "string" || !Array.isArray(parts)) return null;
+    if (!/^#[0-9a-f]{6}$/i.test(color) || !NATIVE_ADDRESSES.includes(address as NativeAddress) || !Object.hasOwn(NATIVE_CYCLE_NAMES, String(cycle))) return null;
+
+    return {
+      address: address as NativeAddress,
+      color: color.toLowerCase(),
+      cycle: cycle as NativeCycle,
+      name: name.trim().slice(0, NATIVE_NAME_MAX),
+      parts: NATIVE_PARTS.filter((part) => parts.includes(part)),
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Whether what a package needs before going live works: the address always, the mail domain

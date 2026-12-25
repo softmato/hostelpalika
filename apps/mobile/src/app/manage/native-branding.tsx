@@ -1,5 +1,5 @@
 import { BRAND_COLOR, readableBrandColor } from "@hostel/brand/themes";
-import { hasNativePart, NATIVE_INCLUDED_NAMES, nativePackageNames } from "@hostel/plans/native-brand";
+import { hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames } from "@hostel/plans/native-brand";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -257,7 +257,11 @@ function Address({ host }: { host: string }) {
       onCheck={async () => setAddress(await checkOwnAddress())}
       title="Address"
     >
-      <Record record={address?.record ?? { name: host, type: "CNAME", value: PLATFORM_SITE_URL.replace("https://", "clients.") }} />
+      {isOurNativeAddress(host) ? (
+        <Text>{host}</Text>
+      ) : (
+        <Record record={address?.record ?? { name: host, type: "CNAME", value: PLATFORM_SITE_URL.replace("https://", "clients.") }} />
+      )}
     </Checked>
   );
 }

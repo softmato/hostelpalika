@@ -45,6 +45,7 @@ export const BedDouble = icon("bed");
 export const Bell = icon("notifications");
 export const BellOff = icon("notifications-off");
 export const BellRing = icon("bell-ring");
+export const BookOpen = icon("book");
 export const Boxes = icon("cube");
 export const Briefcase = icon("briefcase");
 export const Brush = icon("brush");

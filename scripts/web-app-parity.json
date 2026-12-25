@@ -31,7 +31,6 @@
   "GET /push/status": "Browser push. The app has its own device token (/notifications/devices).",
   "POST /push/subscribe": "Browser push. The app has its own device token (/notifications/devices).",
   "POST /push/unsubscribe": "Browser push. The app has its own device token (/notifications/devices).",
-  "POST /public/sales-leads": "The sales page for Native Branding. Google Play does not let the app sell our services.",
   "DELETE /store/cart/items/:id": "The web sets the amount to 0, which takes the product out.",
   "GET /store/categories": "The web's shelves answer carries the categories.",
   "GET /store/home": "The web opens on the shelves.",

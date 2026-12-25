@@ -57,7 +57,7 @@ A hostel puts its own package together. The web portal at its own address is in 
 | Part (NPR) | Setup, once | Monthly | Half-yearly | Yearly |
 |---|---|---|---|---|
 | Web portal, always | 10,000 | 4,000 | 22,000 | 40,000 |
-| `webApp`: phone web app | 5,000 | 1,500 | 8,250 | 15,000 |
+| `webApp`: iPhone web app | 5,000 | 1,500 | 8,250 | 15,000 |
 | `android`: Android app | 15,000 | 3,500 | 19,250 | 35,000 |
 | `mail`: mail from their own domain (from ours is free) | 5,000 | 1,000 | 5,500 | 10,000 |
 | Server, database, file storage, backup, security, updates, always | Free | Free | Free | Free |
@@ -84,6 +84,14 @@ The list is saved only when the web portal itself has a price for every period.
 
 What a package does not have, it does not show: without `webApp` the address has no web app and no Get the app for iPhone;
 without `android` no store link; without `mail` everything leaves from our address with their name and logo on it.
+
+**Android has the store app or the browser, never the web app** (owner, 2026-12-25), as on our own site. So a client without `android`,
+or whose app is not in the store yet, has its portal in the browser there. `webApp` is the iPhone, and the portal in its own window on a computer.
+
+**The address is a choice of two, at the same price** (owner, 2026-12-25): a name on their own domain (`portal.himal.com`), or one of
+ours (`himal.hostelpalika.com`). Ours needs no DNS record of theirs, no certificate and no Cloudflare card, because one `*` record in
+our own Cloudflare opens every such name, and a name that is on no client's record is refused. The choice is part of
+the package they send. Names that sound like us (`mail`, `admin`, `login`) are kept back in `address.go`.
 
 ## 3. How the data is organised
 
@@ -210,7 +218,7 @@ with Wow Residency". Search engines are told not to list it.
 
 ### Getting the app from their portal
 A **Get the app** page and menu item, in the hostel's name:
-- **Android:** their Play Store app, when their package has one.
+- **Android:** their Play Store app, when their package has one. Without one, the portal in the browser.
 - **iPhone:** their web app, with the Add to Home Screen steps, when their package has it.
 - **Desktop:** installs the portal in its own window from Chrome or Edge.
 
@@ -269,7 +277,7 @@ did not go out.
 - A check stops the release if branding work changed our app's update fingerprint. If that moved, our
   installed apps would stop getting updates.
 - Names fixed in the native code are changed only in the client's temporary build copy.
-- Client apps have their own Expo project, Firebase app, upload key and store account.
+- Client apps have one Expo project apart from ours. Each has its own Firebase project, upload key and store account.
 
 **Store rules.** White labelling is allowed. Google recommends one developer account per client with
 us keeping admin access, which is what we do. Each app needs its own description, icon and
@@ -658,7 +666,7 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   *2026-12-23:* `node scripts/brand-copy.mjs <slug> <new folder>` makes the copy, with its `eas.json` (a channel per client)
   and `.env`. The download folder already follows the app's name. **Left:** the notification tap, on a phone with both apps.
 - ◐ **H3. Accounts for client apps.** *Needs: H1.* **Owner:** one Expo project for all clients under the
-  company account, and one Google service account for uploads. Per client: a Firebase app, an upload
+  company account, and one Google service account for uploads. Per client: a Firebase project, an upload
   key kept only in GitHub's secrets and one offline copy, and a Google sign-in key. *Done when:* the
   steps are written as a checklist in `docs/MOBILE_RELEASE.md`.
   *2026-12-23:* section 8 there. **Left:** the owner's clicks.
@@ -715,6 +723,12 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   price of that day. The pictures are **our real screens** with a made-up hostel, in the name, logo and colour the visitor
   types. After a portal or app screen changes, take them again: `go run ./cmd/dev showcase`, then
   `node apps/web/scripts/native-shots.mjs` (its head says what must be running).
+  *2026-12-25, the owner:* **no Contact sales any more.** A visitor whose hostel is not here yet downloads the package as a file
+  (`nativePackageFile`: name, colour, address, parts, period; no price, no logo). The owner builds one in the portal, or uploads that
+  file there, writes what they want and do not want, and sends it. `POST /hostel-admin/native-branding/request`, always for the
+  **main hostel**, whichever branch they look at. One waits for each hostel; sent again, it takes its place. It is a "Sales" row in
+  the Feedback inbox and a line under **Requests** on superadmin's Native Branding page, web and app: who to call, what they
+  want, **Set up** (starts the client with that package, name and colour) and **Close**. We can still add any hostel ourselves.
 - ◐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
   and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
   it. *Done when:* a signed copy is stored in the private bucket.
@@ -858,11 +872,14 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 
 ## 11. Adding a client, every time
 
-1. Lead arrives from the sales page with the package they built. Add the hostel with the same one. Skip below what it does not have.
+Superadmin → Native Branding → **Guide** has every step with what to press, who does it and when; a client's own page has the same
+under each step, with its names filled in (web and app; text: `packages/shared/src/plans/native-guide.ts`). In short:
+
+1. The owner sends the package they built from their portal. Call them, then press **Set up** on it, or add any hostel yourself. Skip below what the package does not have.
 2. Agreement signed, first half of setup paid.
 3. Name, logo, icon, colour and support contact filled in.
 4. DNS: one address record and the mail records. Checked automatically.
-5. Play account open, our access accepted, store listing and data safety form filled in.
+5. Play account open, our access accepted. Signing key, Google sign-in and the client's own Firebase project made. Store listing and data safety form filled in.
 6. Build sent to testers. State is **Preview**.
 7. Client approves on Android, iPhone and desktop.
 8. Second half paid, store approves, **Go live** pressed. The first period starts.

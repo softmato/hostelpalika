@@ -2,6 +2,8 @@ import { nativePackageLabel } from "@hostel/plans/native-brand";
 import { router } from "expo-router";
 import { View } from "react-native";
 
+import { NativeGuideButton } from "@/components/native-guide";
+import { NativeRequests } from "@/components/native-requests";
 import { Quiet, Rows, TintRow } from "@/components/platform-ui";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
@@ -15,20 +17,22 @@ import { listNativeClients, NATIVE_STATES } from "@/lib/native-branding-api";
 /** The hostels that run under their own name, address and app. Superadmin only on the server. */
 export default function NativeClientsScreen() {
   const dates = useDates();
-  const list = useResource(listNativeClients, { cacheKey: "platform:native-brands" });
+  const list = useResource(listNativeClients, { cacheKey: "platform:native-brands:2" });
+  const clients = list.data?.brands ?? [];
 
   return (
-    <Screen header={<AppBar showBack title="Native Branding" />} onRefresh={list.refresh} refreshing={list.refreshing} scroll>
-      <View>
+    <Screen header={<AppBar actions={<NativeGuideButton />} showBack title="Native Branding" />} onRefresh={list.refresh} refreshing={list.refreshing} scroll>
+      <View className="gap-5">
+        <NativeRequests onChanged={list.refresh} rows={list.data?.requests ?? []} started={clients.map((client) => client.hostel.id)} />
         {list.loading ? (
           <SkeletonRows rows={4} />
         ) : list.error ? (
           <ErrorState message={list.error} onRetry={list.reload} />
-        ) : !list.data?.length ? (
+        ) : !clients.length ? (
           <Quiet>No hostel has its own app yet.</Quiet>
         ) : (
           <Rows>
-            {list.data.map((client) => (
+            {clients.map((client) => (
               <TintRow
                 icon="globe"
                 key={client.hostel.id}
