@@ -80,7 +80,7 @@ func TestNativeBranding(t *testing.T) {
 	router := gin.New()
 	router.ContextWithFallback = true
 	v1 := router.Group("/api/v1")
-	(&Handler{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, CronSecret: "cron", Now: func() time.Time { return now }}).Register(v1)
+	(&Handler{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Billing: &billing.Service{DB: db, Config: platformconfig.New(db), Audit: audit.New(db)}, CronSecret: "cron", Now: func() time.Time { return now }}).Register(v1)
 	hostelAdmin := &hostels.Admin{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Config: platformconfig.New(db)}
 
 	call := func(method, path, tok, body string, want int) map[string]any {
@@ -311,9 +311,9 @@ func TestNativeBranding(t *testing.T) {
 	}
 	var actions []string
 	for _, l := range log {
-		actions = append(actions, strings.TrimPrefix(l.Action, "NATIVE_BRAND_"))
+		actions = append(actions, strings.TrimPrefix(strings.TrimPrefix(l.Action, "NATIVE_BRAND_"), "NATIVE_"))
 	}
-	if got := strings.Join(actions, " "); got != "CREATED UPDATED UPDATED UPDATED SWITCHED_OFF SWITCHED_ON" {
+	if got := strings.Join(actions, " "); got != "CREATED BILL_ISSUED UPDATED UPDATED UPDATED SWITCHED_OFF SWITCHED_ON" {
 		t.Fatalf("audit log: %s", got)
 	}
 }

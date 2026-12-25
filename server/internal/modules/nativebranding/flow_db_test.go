@@ -1,0 +1,253 @@
+package nativebranding
+
+import (
+	"context"
+	"encoding/json"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/softmato/hostelpalika/server/internal/modules/billing"
+	"github.com/softmato/hostelpalika/server/internal/modules/notifications"
+	"github.com/softmato/hostelpalika/server/internal/modules/platformconfig"
+	"github.com/softmato/hostelpalika/server/internal/platform/audit"
+	"github.com/softmato/hostelpalika/server/internal/platform/auth"
+	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+)
+
+// The whole way of a client, as the owner and superadmin walk it: asked, accepted, half paid,
+// tested, paused, paid, live by itself, and the first period paid inside its 7 days.
+func TestFlowFromRequestToLive(t *testing.T) {
+	ctx := context.Background()
+	client, db, err := appmongo.Connect(ctx, "mongodb://127.0.0.1:27018/hostelpalika_nativeflowtest?directConnection=true")
+	if err != nil {
+		t.Skip("local Mongo not running:", err)
+	}
+	defer func() { _ = db.Drop(ctx); _ = client.Disconnect(ctx) }()
+	_ = db.Drop(ctx)
+	gin.SetMode(gin.ReleaseMode)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	insert := func(coll string, doc bson.M) bson.ObjectID {
+		t.Helper()
+		id := bson.NewObjectID()
+		doc["_id"] = id
+		_, err := db.Collection(coll).InsertOne(ctx, doc)
+		must(err)
+		return id
+	}
+	super := insert("users", bson.M{"role": "SUPERADMIN", "status": "ACTIVE"})
+	owner := insert("users", bson.M{"role": "HOSTEL_ADMIN", "status": "ACTIVE", "name": "Sita Owner", "phone": "9800000000"})
+	main := insert("hostels", bson.M{"name": "Wow Residency", "slug": "wow-residency", "ownerId": owner, "status": "PUBLISHED", "isDeleted": false})
+	insert("hostelmembers", bson.M{"hostelId": main, "userId": owner, "role": "HOSTEL_ADMIN", "status": "ACTIVE"})
+	sub := insert("hostelsubscriptions", bson.M{"hostelId": main, "status": "ACTIVE", "source": "PUBLIC", "planId": "go", "planName": "Go", "cycle": "annual", "cycleMonths": 12, "cycleTotal": 9000, "currentPeriodEnd": time.Now().AddDate(0, 5, 0)})
+	tokens := auth.NewTokens("test-access-secret", "test-refresh-secret", time.Hour, time.Hour)
+	token := func(user bson.ObjectID, role authz.Role, hostelIDs ...string) string {
+		s, err := tokens.SignAccess(auth.TokenInput{UserID: user.Hex(), Role: string(role), SessionID: insert("sessions", bson.M{"revokedAt": nil}).Hex(), HostelIDs: hostelIDs})
+		must(err)
+		return s
+	}
+	asSuper, asOwner := token(super, authz.Superadmin), token(owner, authz.HostelAdmin, main.Hex())
+
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	log, site, bells := audit.New(db), platformconfig.New(db), &notifications.Service{DB: db}
+	svc := &billing.Service{DB: db, Config: site, Audit: log, SiteURL: "https://hostelpalika.test"}
+	settler := &billing.Settler{Service: svc, Now: func() time.Time { return now }}
+	guards := authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil)
+	h := &Handler{DB: db, Guards: guards, Audit: log, Billing: svc, Notify: bells, SiteURL: "https://hostelpalika.test", Now: func() time.Time { return now }}
+	svc.NativeNews = h.News
+	router := gin.New()
+	router.ContextWithFallback = true
+	v1 := router.Group("/api/v1")
+	h.Register(v1)
+	(&billing.Admin{Service: svc, Guards: guards, Audit: log}).Register(v1)
+	call := func(method, path, tok, body string, want int) map[string]any {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("%s %s %s = %d %s, want %d", method, path, body, w.Code, w.Body, want)
+		}
+		var out map[string]any
+		must(json.Unmarshal(w.Body.Bytes(), &out))
+		if d, ok := out["data"].(map[string]any); ok {
+			return d
+		}
+		return out
+	}
+	const mine, desk = "/hostel-admin/native-branding", "/platform/native-brands"
+	one := desk + "/" + main.Hex()
+	brand := func() map[string]any {
+		t.Helper()
+		return call("GET", mine, asOwner, "", 200)["brand"].(map[string]any)
+	}
+	put := func(set bson.M) {
+		t.Helper()
+		_, err := db.Collection(nativebrand.Collection).UpdateOne(ctx, bson.M{"hostelId": main}, bson.M{"$set": set})
+		must(err)
+		nativebrand.For(db).Forget()
+	}
+	// told is who heard what since the last time it was asked.
+	told := func(want ...string) {
+		t.Helper()
+		var rows []struct {
+			Title  string        `bson:"title"`
+			UserID bson.ObjectID `bson:"userId"`
+		}
+		cur, err := db.Collection("notifications").Find(ctx, bson.M{}, options.Find().SetSort(bson.M{"_id": 1}))
+		must(err)
+		must(cur.All(ctx, &rows))
+		_, err = db.Collection("notifications").DeleteMany(ctx, bson.M{})
+		must(err)
+		got := []string{}
+		for _, r := range rows {
+			who := "owner: "
+			if r.UserID == super {
+				who = "us: "
+			}
+			got = append(got, who+r.Title)
+		}
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Fatalf("told %q, want %q", got, want)
+		}
+	}
+	// payOpen settles the one bill that waits, as the checkout does.
+	payOpen := func(want float64) {
+		t.Helper()
+		bills := brand()["bills"].([]any)
+		if len(bills) != 1 || bills[0].(map[string]any)["amountDue"] != want {
+			t.Fatalf("to pay %v, want one bill of %v", bills, want)
+		}
+		number := bills[0].(map[string]any)["invoiceNumber"].(string)
+		call("GET", "/hostel-admin/billing/pay-instructions?invoiceNumber="+number, asOwner, "", 200)
+		var inv struct {
+			ID bson.ObjectID `bson:"_id"`
+		}
+		must(db.Collection("subscriptioninvoices").FindOne(ctx, bson.M{"invoiceNumber": number}).Decode(&inv))
+		_, err := settler.SettlePayment(ctx, insert("subscriptionpayments", bson.M{"amount": want, "hostelId": main, "invoiceId": inv.ID, "subscriptionId": sub, "status": "PENDING", "method": "SOFTMATO"}), billing.SettleOptions{})
+		must(err)
+	}
+	morning := func() {
+		t.Helper()
+		for range 2 { // run twice, as a restart would
+			_, err := svc.NativeRenewals(ctx, bells, now)
+			must(err)
+		}
+	}
+
+	// The owner chooses everything, also the app id and the address.
+	free := func(name string) any { return call("GET", "/public/native-names/"+name, "", "", 200)["free"] }
+	if free("wowhome") != true || free("hostelpalika") != false || free("9x") != false || free("wow-home?address=1") != true || free("api?address=1") != false {
+		t.Fatal("which app ids can be had")
+	}
+	want := `{"address":"own","appId":"wowhome","host":"portal.wow.test","color":"#8a1c3b","cycle":"halfYearly","name":"Wow Home","parts":[]}`
+	call("POST", mine+"/request", asOwner, strings.Replace(want, "portal.wow.test", "wow", 1), 422)
+	call("POST", mine+"/request", asOwner, strings.Replace(want, "wowhome", "hostelpalika", 1), 422)
+	call("POST", mine+"/request", asOwner, want, 201)
+	told("us: Wow Residency wants Native Branding")
+	if p := call("GET", desk, asSuper, "", 200)["requests"].([]any)[0].(map[string]any)["package"].(map[string]any); p["appId"] != "wowhome" || p["host"] != "portal.wow.test" {
+		t.Fatalf("the request: %v", p)
+	}
+
+	// One press accepts it: the first half is billed, and waits for the signature.
+	call("POST", desk, asSuper, `{"hostelId":"`+main.Hex()+`","slug":"wowhome","parts":[]}`, 200)
+	told("owner: Your Native Branding is accepted")
+	if free("wowhome") != false {
+		t.Fatal("an app id in use is still free")
+	}
+	number := brand()["bills"].([]any)[0].(map[string]any)["invoiceNumber"].(string)
+	if got := call("GET", "/hostel-admin/billing/pay-instructions?invoiceNumber="+number, asOwner, "", 409)["errorCode"]; got != "SIGN_FIRST" {
+		t.Fatalf("paid before signing: %v", got)
+	}
+	put(bson.M{"agreement.signedAt": now})
+	payOpen(5_000)
+	told("owner: We started your Native Branding", "us: Wow Residency paid half of the setup")
+
+	call("POST", one+"/updates", asSuper, `{"message":""}`, 422)
+	call("POST", one+"/updates", asSuper, `{"message":"Your address works."}`, 200)
+	call("POST", one+"/updates", asSuper, `{"message":"Your logo is in."}`, 200)
+	told("owner: News about your Native Branding", "owner: News about your Native Branding")
+	if b := brand(); b["updates"].([]any)[0].(map[string]any)["text"] != "Your logo is in." || b["setupPaid"] != 5_000.0 || len(b["payments"].([]any)) != 1 {
+		t.Fatalf("the progress: %v", b)
+	}
+
+	// Ready: three days to try it. A problem stops them, and ready again starts them again.
+	put(bson.M{"web.host": "portal.wow.test", "web.status": "ACTIVE"})
+	call("POST", mine+"/problem", asOwner, `{"message":"Too early"}`, 409)
+	call("POST", one+"/preview", asSuper, `{"on":true}`, 200)
+	told("owner: Your Native Branding is ready to test")
+	call("POST", mine+"/problem", asOwner, `{"message":"The logo is cut off."}`, 200)
+	told("us: Wow Residency found a problem")
+	now = now.AddDate(0, 0, 5)
+	morning()
+	told()
+	if b := brand(); b["testEnds"] != nil || b["testOver"] != false || b["problem"].(map[string]any)["text"] != "The logo is cut off." {
+		t.Fatalf("after a problem: %v", b)
+	}
+	call("POST", one+"/preview", asSuper, `{"on":true}`, 200)
+	told("owner: Your Native Branding is ready to test")
+	seen := func() bool {
+		var r nativebrand.Row
+		must(db.Collection(nativebrand.Collection).FindOne(ctx, bson.M{"hostelId": main}).Decode(&r))
+		return r.ShowsTo(owner, now)
+	}
+	now = now.AddDate(0, 0, 3)
+	if !seen() || brand()["testOver"] != false {
+		t.Fatal("the last day to test is a whole day")
+	}
+
+	// The days are over and nobody said yes: paused, and the rest is billed once.
+	now = now.AddDate(0, 0, 1)
+	morning()
+	told("owner: Your Native Branding is paused")
+	if b := brand(); seen() || b["testOver"] != true || b["problem"] != nil {
+		t.Fatalf("after the days to test: %v", b)
+	}
+	// Paying the rest is a yes: it goes live by itself, for the length they chose.
+	payOpen(5_000)
+	told("owner: Your Native Branding is live", "us: Wow Residency is live")
+	b := brand()
+	if bill := b["bills"].([]any)[0].(map[string]any); b["state"] != "LIVE" || b["approved"] != true || b["cycle"] != "halfYearly" || bill["kind"] != "NATIVE" || bill["dueAt"] != b["payBy"] || len(b["payments"].([]any)) != 2 {
+		t.Fatalf("live: %v", b)
+	}
+	// The first period: reminded inside its 7 days, and off after them.
+	for _, x := range []struct {
+		days  int
+		title string
+	}{{1, ""}, {4, "owner: Native Branding ends in 3 days"}, {5, ""}, {6, "owner: Native Branding ends tomorrow"}, {8, ""}} {
+		start := now
+		now = now.AddDate(0, 0, x.days)
+		morning()
+		if x.title == "" {
+			told()
+		} else {
+			told(x.title)
+		}
+		if state := brand()["state"]; (state == "LIVE") != (x.days <= 7) {
+			t.Fatalf("%d days after going live it is %v", x.days, state)
+		}
+		now = start
+	}
+	now = now.AddDate(0, 0, 7)
+	payOpen(22_000)
+	if b := brand(); b["payBy"] != nil || b["state"] != "LIVE" || len(b["bills"].([]any)) != 0 || len(b["payments"].([]any)) != 3 {
+		t.Fatalf("the first period paid: %v", b)
+	}
+}

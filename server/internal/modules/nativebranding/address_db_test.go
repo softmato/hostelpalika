@@ -98,7 +98,7 @@ func TestAddress(t *testing.T) {
 	asSuper := token(super, authz.Superadmin)
 
 	open := map[string]bool{}
-	h := &Handler{DB: db, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), R2: storage.New(config.R2{}), SiteURL: "https://hostelpalika.com",
+	h := &Handler{DB: db, Billing: &billing.Service{DB: db, Config: platformconfig.New(db), Audit: audit.New(db)}, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), R2: storage.New(config.R2{}), SiteURL: "https://hostelpalika.com",
 		Opens: func(_ context.Context, host string) bool { return open[host] }, Now: time.Now}
 	router := gin.New()
 	router.ContextWithFallback = true

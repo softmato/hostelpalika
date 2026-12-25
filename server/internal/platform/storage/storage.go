@@ -130,7 +130,12 @@ func (r *R2) WithKeyPrefix(key string) string {
 // under WriteRoot when one is set. The client names the file, so anything but 1–8
 // letters and digits (a "/", "..", a megabyte of text) becomes "bin" (P11-18).
 func (r *R2) GenerateFileKey(prefix, fileName string) string {
-	key := prefix + "/" + uuid4() + "." + SafeExt(fileName)
+	return r.UnderRoot(prefix + "/" + uuid4() + "." + SafeExt(fileName))
+}
+
+// UnderRoot is where a key is really kept: under WriteRoot outside production, else under
+// R2_KEY_PREFIX.
+func (r *R2) UnderRoot(key string) string {
 	if r.cfg.WriteRoot != "" {
 		return r.cfg.WriteRoot + "/" + key
 	}

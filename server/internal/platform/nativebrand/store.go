@@ -28,9 +28,16 @@ type Row struct {
 		Cycle *string    `bson:"cycle"`
 		Start *time.Time `bson:"start"`
 		End   *time.Time `bson:"end"`
+		PayBy *time.Time `bson:"payBy"` // the first one goes live before it is paid
 	} `bson:"period"`
-	OffAt *time.Time        `bson:"offAt"`
-	Price plans.NativePrice `bson:"price"` // what this client agreed
+	// Testing is when its testers may try it. No end: for as long as it is in Preview.
+	Testing struct {
+		Start *time.Time `bson:"start"`
+		End   *time.Time `bson:"end"`
+	} `bson:"testing"`
+	ApprovedAt *time.Time        `bson:"approvedAt"` // the owner tried it, and it is right
+	OffAt      *time.Time        `bson:"offAt"`
+	Price      plans.NativePrice `bson:"price"` // what this client agreed
 	// Parts are what its package has beside the web portal (plans.NativeParts). Nil: sold
 	// before packages, so all of them.
 	Parts []string `bson:"parts"`
@@ -87,15 +94,18 @@ func (r *Row) Status(now time.Time) Status {
 	if r == nil {
 		return Status{State: Setup}
 	}
-	return StatusOf(Term{Stage: r.Stage, End: r.Period.End, OffAt: r.OffAt}, now)
+	return StatusOf(Term{Stage: r.Stage, End: r.Period.End, PayBy: r.Period.PayBy, OffAt: r.OffAt}, now)
 }
 
 // ShowsTo: whether this reader sees the brand. Everyone while it is live or in grace, only
-// the listed testers in Preview. A zero reader is a stranger.
+// the listed testers in Preview, until their days are over. A zero reader is a stranger.
 func (r *Row) ShowsTo(reader bson.ObjectID, now time.Time) bool {
 	state := r.Status(now).State
 	if state != Preview {
 		return state.Shows()
+	}
+	if r.TestOver(now) {
+		return false
 	}
 	for _, id := range r.Testers {
 		if id == reader && !reader.IsZero() {
@@ -103,6 +113,17 @@ func (r *Row) ShowsTo(reader bson.ObjectID, now time.Time) bool {
 		}
 	}
 	return false
+}
+
+// TestOver: the days to try it have passed, and it waits for the rest of the setup.
+func (r *Row) TestOver(now time.Time) bool {
+	return r.Stage == Preview && r.Testing.End != nil && now.After(*r.Testing.End)
+}
+
+// Works: what people open on the day it goes live is there. The address always, and the mail
+// domain and the app in the store when its package has them.
+func (r *Row) Works() bool {
+	return r.Web.Host != "" && r.Web.Status == "ACTIVE" && (!r.Has(plans.NativeMail) || r.Mail.Status == "ACTIVE") && (!r.Has(plans.NativeAndroid) || r.Android.StoreURL != "")
 }
 
 // TTL is how long another process may keep an old answer after a change here. With the

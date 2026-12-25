@@ -32,8 +32,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "१. तपाईंले के भाडामा लिनुहुन्छ",
   "Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.":
     "Native Branding भनेको तपाईंको आफ्नै नाम, लोगो र रङमा, आफ्नै वेब एड्रेसमा HostelPalika को होस्टल पोर्टल हो।",
-  "Your package has the iPhone web app: people add your portal to the Home Screen of their iPhone.":
-    "तपाईंको प्याकेजमा iPhone को वेब एप छ: मान्छेले तपाईंको पोर्टल आफ्नो iPhone को होम स्क्रिनमा थप्छन्।",
+  "Your package has the iPhone app: people put it on their iPhone from your web address, with Add to Home Screen. It is not in the App Store.":
+    "तपाईंको प्याकेजमा iPhone एप छ: मान्छेले तपाईंको वेब एड्रेसबाट Add to Home Screen थिचेर यो आफ्नो iPhone मा राख्छन्। यो App Store मा हुँदैन।",
   "Your package has your own Android app on Google Play.":
     "तपाईंको प्याकेजमा Google Play मा आफ्नै Android एप छ।",
   "Your package has mail from your own domain.":
@@ -48,8 +48,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "एउटै Native Branding ले तपाईंको होस्टलका सबै ब्रान्च समेट्छ।",
   "Every improvement we make to HostelPalika reaches you too.":
     "हामीले HostelPalika मा गरेको हरेक सुधार तपाईंकोमा पनि आउँछ।",
-  "Your package does not have the iPhone web app: on an iPhone, people open your portal in the browser.":
-    "तपाईंको प्याकेजमा iPhone को वेब एप छैन: iPhone मा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
+  "Your package does not have the iPhone app: on an iPhone, people open your portal in the browser.":
+    "तपाईंको प्याकेजमा iPhone एप छैन: iPhone मा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
   "Your package does not have an Android app: on an Android phone, people open your portal in the browser.":
     "तपाईंको प्याकेजमा Android एप छैन: Android फोनमा मान्छेले तपाईंको पोर्टल ब्राउजरमा खोल्छन्।",
   "Mail goes out from HostelPalika's address, with your name and logo on it.":
@@ -68,6 +68,12 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "सेटअप फी लाग्दैन।",
   "3. Start, end and 3 days of grace":
     "३. सुरु, अन्त्य र ३ दिनको ग्रेस",
+  "When it is ready, you have 3 days to try it with people you choose. If something is wrong, tell us in your portal: the days stop, we fix it free of charge, and they start again.":
+    "तयार भएपछि, आफूले छानेका मान्छेसँग मिलेर चलाई हेर्न तपाईंसँग ३ दिन हुन्छ। केही मिलेन भने पोर्टलबाटै भन्नुहोस्: दिन गन्न रोकिन्छ, हामी फ्रीमा मिलाइदिन्छौं, अनि ३ दिन फेरि सुरु हुन्छ।",
+  "When you approve it, or when those days are over, the rest of the setup fee is due. Your branding waits until it is paid, and then it goes live.":
+    "तपाईंले ठिक छ भनेपछि, वा ती दिन सकिएपछि, सेटअप फीको बाँकी पैसा तिर्नुपर्छ। नतिरेसम्म ब्रान्डिङ रोकिएर बस्छ, तिरेपछि लाइभ हुन्छ।",
+  "You have 7 days from that day to pay for the first period, and these days are part of it. If you do not pay in time, your branding is turned off until you pay.":
+    "पहिलो अवधिको पैसा तिर्न त्यस दिनदेखि ७ दिन पाउनुहुन्छ, र ती दिन त्यही अवधिभित्र गनिन्छन्। समयमा तिर्नुभएन भने, नतिरेसम्म ब्रान्डिङ अफ हुन्छ।",
   "The first period starts on the day we turn your branding on for everybody. Periods are counted in Bikram Sambat months.":
     "पहिलो अवधि हामीले तपाईंको ब्रान्डिङ सबैका लागि अन गरेको दिनदेखि सुरु हुन्छ। अवधि विक्रम सम्बत्को महिनामा गनिन्छ।",
   "If you pay before the end, the next period starts when the old one ends, so you lose no days.":
@@ -102,6 +108,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "तपाईंको एप रिजेक्ट भयो भने, मिलाउन सकिने जति हामी फ्रीमा मिलाइदिन्छौं।",
   "An app in Apple's App Store is not part of this agreement.":
     "Apple को App Store मा एप राख्ने काम यो एग्रिमेन्टमा पर्दैन।",
+  "We build your app with the name, logo, icon and colour you chose. To change one of them after that, we build it again for a fee, which we agree with you first.":
+    "तपाईंले छान्नुभएको नाम, लोगो, आइकन र रङ राखेर हामी तपाईंको एप बनाउँछौं। त्यसपछि कुनै एउटा फेर्नुपरे एप फेरि बनाउनुपर्छ, र त्यसको शुल्क लाग्छ। शुल्क पहिले तपाईंसँग मिलाउँछौं।",
   "A name and icon already on a person's phone cannot be changed from our side.":
     "मान्छेको फोनमा पहिल्यै बसेको नाम र आइकन हाम्रो तर्फबाट फेर्न सकिँदैन।",
   "An app on Google Play is not part of this agreement.":

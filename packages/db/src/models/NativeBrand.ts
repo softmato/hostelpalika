@@ -64,8 +64,18 @@ const nativeBrandSchema = new Schema(
     period: {
       cycle: { default: null, enum: ["monthly", "halfYearly", "annual", null], type: String },
       end: { default: null, type: Date },
+      /** The last instant to pay for the first period; null once it is paid. Its days are part of the period. */
+      payBy: { default: null, type: Date },
       start: { default: null, type: Date },
     },
+    /** The days the owner has to try it, in `PREVIEW`. No end: stopped by a problem they told us. */
+    testing: { end: { default: null, type: Date }, start: { default: null, type: Date } },
+    /** When the owner said that what they tried is right. */
+    approvedAt: { default: null, type: Date },
+    /** What they found while testing, until it is ready again. */
+    problem: { default: null, type: { _id: false, at: Date, text: { maxlength: 1000, type: String } } },
+    /** What we told them about the work, oldest first. */
+    updates: [{ _id: false, at: Date, text: { maxlength: 1000, type: String } }],
 
     /** Our manual switch. Set = off since then, whatever the dates say. */
     offAt: { default: null, type: Date },

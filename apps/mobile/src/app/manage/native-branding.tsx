@@ -1,18 +1,21 @@
 import { BRAND_COLOR, readableBrandColor } from "@hostel/brand/themes";
-import { hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames } from "@hostel/plans/native-brand";
+import { hasNativePart, isOurNativeAddress, NATIVE_FINAL_LOOK, NATIVE_INCLUDED_NAMES, nativePackageNames, nativeProgress } from "@hostel/plans/native-brand";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 
+import { NativeNews, NativeProgress } from "@/components/native-progress";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FactRow } from "@/components/ui/layout";
+import { ListRow } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
+import { Sheet } from "@/components/ui/sheet";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
@@ -21,7 +24,9 @@ import { useResource } from "@/hooks/use-resource";
 import { readApiError } from "@/lib/api-contract";
 import { prepareEvidenceForUpload } from "@/lib/evidence-image";
 import {
+  addOwnTesters,
   type AddressCheck,
+  approveOwnBrand,
   checkOwnAddress,
   checkOwnMail,
   type DnsRecord,
@@ -29,7 +34,9 @@ import {
   NATIVE_STATES,
   type NativeLook,
   type OwnNativeBrand,
+  removeOwnTester,
   saveOwnLook,
+  tellOwnProblem,
 } from "@/lib/native-branding-api";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { uploadAsset } from "@/lib/uploads";
@@ -106,6 +113,22 @@ export default function NativeBrandingScreen() {
       scroll
     >
       <View className="gap-5 pt-1">
+        {brand.state === "SETUP" || brand.state === "PREVIEW" ? (
+          <>
+            <Card>
+              <NativeProgress action={brand.state === "PREVIEW" && !brand.approved && !brand.testOver ? <Trial brand={brand} onChanged={(next) => native.setData(() => next)} /> : null} steps={nativeProgress(brand, true)} />
+            </Card>
+            {brand.updates?.length ? (
+              <View>
+                <SectionHeader title="News from us" />
+                <Card>
+                  <NativeNews news={brand.updates} />
+                </Card>
+              </View>
+            ) : null}
+            <Testers brand={brand} onChanged={(next) => native.setData(() => next)} />
+          </>
+        ) : null}
         <Card>
           <View className="flex-row items-center gap-3 pb-2">
             {brand.look.logoUrl ? <Image contentFit="contain" source={{ uri: brand.look.logoUrl }} style={{ height: 40, width: 40 }} /> : null}
@@ -129,6 +152,7 @@ export default function NativeBrandingScreen() {
           />
         </Card>
 
+
         <View>
           <SectionHeader title="Brand" />
           <Card className="gap-4">
@@ -147,6 +171,7 @@ export default function NativeBrandingScreen() {
             />
             <Input autoCapitalize="none" keyboardType="email-address" label="Support email" onChangeText={(supportEmail) => set({ supportEmail })} value={look.supportEmail} />
             <Input keyboardType="phone-pad" label="Support phone" maxLength={20} onChangeText={(supportPhone) => set({ supportPhone })} value={look.supportPhone} />
+            <Text variant="caption">{NATIVE_FINAL_LOOK}</Text>
           </Card>
         </View>
 
@@ -154,6 +179,96 @@ export default function NativeBrandingScreen() {
         {brand.mail.domain ? <Mail mail={brand.mail} onChecked={(mail) => native.setData((now) => (now ? { ...now, mail } : now))} /> : null}
       </View>
     </Screen>
+  );
+}
+
+/** Their days to try it: a yes, or what is wrong. */
+function Trial({ brand, onChanged }: { brand: OwnNativeBrand; onChanged: (brand: OwnNativeBrand) => void }) {
+  const dates = useDates();
+  const [telling, setTelling] = useState(false);
+  const [words, setWords] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function say(done: string, change: () => Promise<OwnNativeBrand>) {
+    setBusy(true);
+    try {
+      onChanged(await change());
+      setTelling(false);
+      setWords("");
+      toastSuccess(done);
+    } catch (error) {
+      toastError("Could not send", readApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {brand.problem ? (
+        <Text variant="caption">{`You told us on ${dates.date(brand.problem.at)}: ${brand.problem.text}`}</Text>
+      ) : brand.testEnds ? (
+        <Text className="font-semibold">{`Try it until ${dates.date(brand.testEnds)}`}</Text>
+      ) : null}
+      <View className="flex-row gap-2">
+        <Button className="flex-1" disabled={busy} label="Approve" onPress={() => void say("Approved", approveOwnBrand)} size="sm" />
+        <Button className="flex-1" disabled={busy} label="Something is wrong" onPress={() => setTelling(true)} size="sm" variant="outline" />
+      </View>
+      <Sheet fitContent onClose={() => setTelling(false)} open={telling}>
+        <View className="gap-4 pb-2 pt-4">
+          <Text className="text-lg font-semibold text-foreground">What is wrong?</Text>
+          <Input label="Tell us in your own words" maxLength={1000} multiline onChangeText={setWords} value={words} />
+          <Button disabled={words.trim().length < 3} label="Send" loading={busy} onPress={() => void say("Sent. We will fix it and tell you.", () => tellOwnProblem(words.trim()))} />
+        </View>
+      </Sheet>
+    </>
+  );
+}
+
+/** Before it is live: who tries it with them. */
+function Testers({ brand, onChanged }: { brand: OwnNativeBrand; onChanged: (brand: OwnNativeBrand) => void }) {
+  const [adding, setAdding] = useState(false);
+  const [account, setAccount] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function run(done: string, change: () => Promise<OwnNativeBrand>) {
+    setBusy(true);
+    try {
+      onChanged(await change());
+      setAdding(false);
+      setAccount("");
+      toastSuccess(done);
+    } catch (error) {
+      toastError("Could not save", readApiError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View>
+      <SectionHeader action={<Button label="Add" onPress={() => setAdding(true)} size="sm" variant="ghost" />} title="Testers" />
+      <Card className="gap-1">
+        <Text variant="caption">
+          {brand.state === "PREVIEW" ? "They get a button in the app that opens your new address. Nobody else sees it." : "Residents, guardians, cooks or wardens who try it with you. You are one already."}
+        </Text>
+        {brand.testers?.map((tester) => (
+          <ListRow
+            key={tester.id}
+            right={<Button disabled={busy} label="Remove" onPress={() => void run("Removed", () => removeOwnTester(tester.id))} size="sm" variant="ghost" />}
+            subtitle={tester.email ?? undefined}
+            title={tester.name}
+          />
+        ))}
+      </Card>
+      <Sheet fitContent onClose={() => setAdding(false)} open={adding}>
+        <View className="gap-4 pb-2 pt-4">
+          <Text className="text-lg font-semibold text-foreground">Add testers</Text>
+          <Input autoCapitalize="none" autoCorrect={false} label="Emails or phone numbers, with commas between" maxLength={4000} multiline onChangeText={setAccount} value={account} />
+          <Button disabled={account.trim().length < 3} label="Add" loading={busy} onPress={() => void run("Added", () => addOwnTesters(account.trim()))} />
+        </View>
+      </Sheet>
+    </View>
   );
 }
 

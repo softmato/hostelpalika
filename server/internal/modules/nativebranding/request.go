@@ -1,6 +1,7 @@
 package nativebranding
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -27,12 +28,125 @@ var addressWords = map[string]string{"own": "their own domain", "ours": "a name 
 
 // wanted is the package an owner built, on our page or in the portal (TS: NativePackage).
 type wanted struct {
-	Address string   `bson:"address" json:"address"`
-	Color   string   `bson:"color" json:"color"`
-	Cycle   string   `bson:"cycle" json:"cycle"`
-	Message string   `bson:"message" json:"message"`
-	Name    string   `bson:"name" json:"name"`
-	Parts   []string `bson:"parts" json:"parts"`
+	Address     string         `bson:"address" json:"address"`
+	AppID       string         `bson:"appId,omitempty" json:"appId,omitempty"` // after com.softmato.
+	Color       string         `bson:"color" json:"color"`
+	Cycle       string         `bson:"cycle" json:"cycle"`
+	Host        string         `bson:"host,omitempty" json:"host,omitempty"` // the web address they would like
+	IconAssetID *bson.ObjectID `bson:"iconAssetId,omitempty" json:"iconAssetId,omitempty"`
+	IconURL     string         `bson:"iconUrl,omitempty" json:"iconUrl,omitempty"`
+	LogoAssetID *bson.ObjectID `bson:"logoAssetId,omitempty" json:"logoAssetId,omitempty"`
+	LogoURL     string         `bson:"logoUrl,omitempty" json:"logoUrl,omitempty"`
+	Message     string         `bson:"message" json:"message"`
+	Name        string         `bson:"name" json:"name"`
+	Parts       []string       `bson:"parts" json:"parts"`
+}
+
+// wantedFrom reads a package somebody built, with the logo and icon they uploaded for it.
+// `main` is whose it is: a name it has already is not taken.
+func (h *Handler) wantedFrom(c *gin.Context, f *valid.Form, main bson.ObjectID) (w wanted, err error) {
+	w.Address, _ = f.Enum("address", false, nil, "own", "ours")
+	w.Color, _ = f.Str("color", valid.S{Trim: true, Lower: true})
+	w.Cycle, _ = f.Enum("cycle", false, nil, string(plans.Monthly), string(plans.HalfYearly), string(plans.Annual))
+	w.Message, _ = f.Str("message", valid.S{Opt: true, Trim: true, Max: 1000})
+	w.Name, _ = f.Str("name", valid.S{Trim: true, Min: 2, MinMsg: "Write the name people should see.", Max: 40})
+	w.AppID, _ = f.Str("appId", valid.S{Opt: true, Trim: true, Lower: true, Max: 31})
+	if w.AppID != "" {
+		if why, err := h.nameTaken(c, w.AppID, main); err != nil {
+			return w, err
+		} else if why != "" {
+			f.Is.Add("appId", why)
+		}
+	}
+	w.Host, _ = f.Str("host", valid.S{Opt: true, Trim: true, Lower: true, Max: 253})
+	if w.Host != "" {
+		why, err := h.hostTaken(c, w.Host, main)
+		if err != nil {
+			return w, err
+		}
+		if why == "" && h.ours(w.Host) != (w.Address == "ours") {
+			why = "Write the whole address, like portal.yourhostel.com."
+		}
+		if why != "" {
+			f.Is.Add("host", why)
+		}
+	}
+	if w.Color != "" && !nativebrand.IsColor(w.Color) {
+		f.Is.Add("color", "Use a colour like #1a2b3c.")
+	}
+	var sent bool
+	if w.Parts, sent = partsOf(f); !sent {
+		f.Is.Add("parts", "Choose the package.")
+	}
+	for _, x := range []struct {
+		key string
+		id  **bson.ObjectID
+		url *string
+	}{{"iconAssetId", &w.IconAssetID, &w.IconURL}, {"logoAssetId", &w.LogoAssetID, &w.LogoURL}} {
+		if asset, ok := f.Str(x.key, valid.S{Opt: true}); ok && asset != "" {
+			id, url, err := h.logo(c, asset)
+			if err != nil {
+				return w, err
+			}
+			*x.id, *x.url = &id, url
+		}
+	}
+	return w, f.Err()
+}
+
+// nameTaken says why a hostel cannot have an app id, or "". It is for good: the app's id in
+// the store never changes.
+func (h *Handler) nameTaken(ctx context.Context, slug string, except bson.ObjectID) (string, error) {
+	if !slugRe.MatchString(slug) {
+		return "Use 3 to 31 small letters and numbers, starting with a letter.", nil
+	}
+	if slug == "hostelpalika" {
+		return "This name is our own app's.", nil
+	}
+	n, err := h.DB.Collection(nativebrand.Collection).CountDocuments(ctx, bson.D{{Key: "slug", Value: slug}, {Key: "hostelId", Value: bson.D{{Key: "$ne", Value: except}}}})
+	if err != nil || n == 0 {
+		return "", err
+	}
+	return "This one is taken.", nil
+}
+
+// hostTaken says why a hostel cannot have an address, or "".
+func (h *Handler) hostTaken(ctx context.Context, host string, except bson.ObjectID) (string, error) {
+	switch {
+	case !under(host):
+		return "Write the whole address, like portal.yourhostel.com.", nil
+	case h.kept(host):
+		return "We use this name ourselves.", nil
+	}
+	n, err := h.DB.Collection(nativebrand.Collection).CountDocuments(ctx, bson.D{{Key: "web.host", Value: host}, {Key: "hostelId", Value: bson.D{{Key: "$ne", Value: except}}}})
+	if err != nil || n == 0 {
+		return "", err
+	}
+	return "This one is taken.", nil
+}
+
+// nameFree is GET /public/native-names/:name: whether an app id, or with ?address=1 a name
+// under ours, can still be had, while somebody types it. Each one that is taken is public
+// already: on Google Play, or as a website.
+func (h *Handler) nameFree(c *gin.Context) {
+	var why string
+	err := error(nil)
+	if h.Limiter != nil {
+		err = h.Limiter.Check(c, "native-name", 60, time.Minute)
+	}
+	if err == nil {
+		name := strings.ToLower(c.Param("name"))
+		if c.Query("address") != "" {
+			why, err = h.hostTaken(c, name+"."+h.domain(), bson.ObjectID{})
+		} else {
+			why, err = h.nameTaken(c, name, bson.ObjectID{})
+		}
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	httpx.OK(c, gin.H{"free": why == "", "why": why}, "Checked")
 }
 
 type requestRow struct {
@@ -76,31 +190,30 @@ func (h *Handler) ask(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	f := valid.NewForm(body)
-	w := wanted{}
-	w.Address, _ = f.Enum("address", false, nil, "own", "ours")
-	w.Color, _ = f.Str("color", valid.S{Trim: true, Lower: true})
-	w.Cycle, _ = f.Enum("cycle", false, nil, string(plans.Monthly), string(plans.HalfYearly), string(plans.Annual))
-	w.Message, _ = f.Str("message", valid.S{Opt: true, Trim: true, Max: 1000})
-	w.Name, _ = f.Str("name", valid.S{Trim: true, Min: 2, MinMsg: "Write the name people should see.", Max: 40})
-	if w.Color != "" && !nativebrand.IsColor(w.Color) {
-		f.Is.Add("color", "Use a colour like #1a2b3c.")
+	w, err := h.wantedFrom(c, valid.NewForm(body), id)
+	if err == nil {
+		owner, _ := bson.ObjectIDFromHex(authz.From(c).OwnerUserID()) // not us, when we sent it for them in a support session
+		err = h.keep(c, id, owner, w)
 	}
-	var sent bool
-	if w.Parts, sent = partsOf(f); !sent {
-		f.Is.Add("parts", "Choose the package.")
+	if err == nil {
+		h.tell(c, id, news{what: "REQUESTED", w: &w})
+		err = h.changed(c, id, "NATIVE_BRAND_REQUESTED", bson.D{{Key: "parts", Value: w.Parts}, {Key: "cycle", Value: w.Cycle}})
 	}
-	if err := f.Err(); err != nil {
+	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
+	httpx.Write(c, http.StatusCreated, gin.H{"request": ownRequest{w, httpx.ISO(h.now())}}, "Sent. We will contact you.")
+}
+
+// keep writes down what a hostel wants, as the one request of it that waits.
+func (h *Handler) keep(c *gin.Context, id, owner bson.ObjectID, w wanted) error {
 	list, err := h.Billing.NativeList(c)
 	var hostel hostelRef
 	if err == nil {
 		err = h.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: id}}).Decode(&hostel)
 	}
 	who, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
-	owner, _ := bson.ObjectIDFromHex(authz.From(c).OwnerUserID()) // not us, when we sent it for them in a support session
 	var user struct {
 		Name  string `bson:"name"`
 		Phone string `bson:"phone"`
@@ -109,10 +222,9 @@ func (h *Handler) ask(c *gin.Context) {
 		err = h.DB.Collection("users").FindOne(c, bson.D{{Key: "_id", Value: owner}}).Decode(&user)
 	}
 	if err != nil {
-		httpx.Fail(c, err)
-		return
+		return err
 	}
-	said := []string{"Native Branding for " + hostel.Name, list.Lead(w.Parts, plans.Cycle(w.Cycle)) + "\nAddress: " + addressWords[w.Address]}
+	said := []string{"Native Branding for " + hostel.Name, list.Lead(w.Parts, plans.Cycle(w.Cycle), w.Address == "ours") + "\nAddress: " + addressWords[w.Address]}
 	if w.Message != "" {
 		said = append(said, w.Message)
 	}
@@ -124,14 +236,7 @@ func (h *Handler) ask(c *gin.Context) {
 			{Key: "userId", Value: who}, {Key: "status", Value: "NEW"}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}}},
 		{Key: "$setOnInsert", Value: bson.D{{Key: "screenshotAssetIds", Value: bson.A{}}, {Key: "__v", Value: 0}}},
 	}, options.UpdateOne().SetUpsert(true))
-	if err == nil {
-		err = h.changed(c, id, "NATIVE_BRAND_REQUESTED", bson.D{{Key: "parts", Value: w.Parts}, {Key: "cycle", Value: w.Cycle}})
-	}
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	httpx.Write(c, http.StatusCreated, gin.H{"request": ownRequest{w, httpx.ISO(now)}}, "Sent. We will call you.")
+	return err
 }
 
 // askedFor is one waiting request as superadmin sees it.
@@ -180,18 +285,28 @@ func (h *Handler) lastAsked(c *gin.Context, hostel hostelRef) (*askedFor, error)
 	return &askedFor{r.Contact, hostel, r.ID.Hex(), r.Package, httpx.ISO(r.SentAt)}, nil
 }
 
-// startingLook is the name and colour a new client begins with: what its owner asked for. A
-// colour that white text cannot be read on becomes the nearest one that works.
-func (h *Handler) startingLook(c *gin.Context, hostelID bson.ObjectID) (bson.D, error) {
+// waiting is what the hostel's owner asked for, if we have not set it up yet.
+func (h *Handler) waiting(c *gin.Context, hostelID bson.ObjectID) (*wanted, error) {
 	rows, err := h.requests(c, bson.E{Key: "hostelId", Value: hostelID})
 	if err != nil || len(rows) == 0 {
-		return bson.D{}, err
+		return nil, err
 	}
-	color := rows[0].Package.Color
-	if fine, nearest := nativebrand.Readable(color); !fine {
-		color = nearest
+	return &rows[0].Package, nil
+}
+
+// look: a colour that white text cannot be read on becomes the nearest one that works.
+func (w wanted) look() bson.D {
+	if fine, nearest := nativebrand.Readable(w.Color); !fine {
+		w.Color = nearest
 	}
-	return bson.D{{Key: "name", Value: rows[0].Package.Name}, {Key: "color", Value: color}}, nil
+	out := bson.D{{Key: "name", Value: w.Name}, {Key: "color", Value: w.Color}}
+	if w.IconAssetID != nil {
+		out = append(out, bson.E{Key: "iconAssetId", Value: w.IconAssetID}, bson.E{Key: "iconUrl", Value: w.IconURL})
+	}
+	if w.LogoAssetID != nil {
+		out = append(out, bson.E{Key: "logoAssetId", Value: w.LogoAssetID}, bson.E{Key: "logoUrl", Value: w.LogoURL})
+	}
+	return out
 }
 
 // closeRequests: the client is started, so what its owner sent is dealt with.

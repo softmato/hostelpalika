@@ -5,7 +5,7 @@ import type { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/db";
 import { billingHostelId } from "@/modules/billing/billing-hostel";
 import { outstandingFor, type InvoiceRecord } from "@/modules/billing/subscription.service";
-import type { NativeBrandRow } from "@/modules/native-brand/native-brand.service";
+import { type NativeBrandRow, nativeTestOver } from "@/modules/native-brand/native-brand.service";
 import { getSiteConfigSection } from "@/modules/platform-config/site-config.service";
 import { AppReleaseModel } from "@hostel/db/models/AppRelease";
 import { FeedbackModel } from "@hostel/db/models/Feedback";
@@ -13,17 +13,20 @@ import { HostelModel } from "@hostel/db/models/Hostel";
 import { NativeBrandModel } from "@hostel/db/models/NativeBrand";
 import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice";
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
+import { UserModel } from "@hostel/db/models/User";
 import { hostelDaysBetween } from "@hostel/shared/calendar/bs";
-import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePartsOf, type NativeRequest, nativeStatus } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePackagePrice, nativePartsOf, type NativeRequest, nativeStatus } from "@hostel/shared/plans/native-brand";
 
 /**
  * Where the owner's Native Branding stands, or what one costs. Go:
  * `nativebranding/owner.go`, which also takes the changes; the standby only shows it and
  * takes a payment.
  */
+type Said = { at: Date; text: string };
 type Row = NativeBrandRow & {
-  agreement?: { refCode?: string | null; signedAt?: Date | null; signerName?: string | null };
   brand?: { iconAssetId?: Types.ObjectId | null };
+  problem?: Said | null;
+  updates?: Said[];
   mail?: { records?: { name: string; ok?: boolean; priority?: number; type: string; value: string }[] };
 };
 
@@ -39,8 +42,7 @@ export async function ownerNativeBranding(hostelId: string, now = new Date()) {
       .sort({ createdAt: -1 })
       .lean<{ createdAt: Date; nativePackage: Omit<NativeRequest, "sentAt"> } | null>(),
   ]);
-  const { parts: _, ...list } = (await getSiteConfigSection("plans")).native ?? DEFAULT_NATIVE_PRICE;
-  const price = row?.price ?? list;
+  const price = row?.price ?? nativePackagePrice({ ...DEFAULT_NATIVE_PRICE, ...(await getSiteConfigSection("plans")).native }, null);
 
   return {
     brand: row ? await ownerView(row, now) : null,
@@ -52,16 +54,19 @@ export async function ownerNativeBranding(hostelId: string, now = new Date()) {
 }
 
 async function ownerView(row: Row, now: Date) {
-  const [release, bills] = await Promise.all([
+  const [release, bills, payments, testers] = await Promise.all([
     AppReleaseModel.findOne({ app: row.slug, channel: "REAL", ok: true }).sort({ run: -1 }).lean<{ createdAt: Date; run: number } | null>(),
     openBills(row.hostelId),
+    paidBills(row.hostelId),
+    UserModel.find({ _id: { $in: row.testers ?? [] } }).select("email name").lean<{ _id: Types.ObjectId; email?: string; name: string }[]>(),
   ]);
   const { agreement, brand, period } = row;
-  const status = nativeStatus({ end: period?.end ?? null, offAt: row.offAt ?? null, stage: row.stage }, now);
+  const status = nativeStatus({ end: period?.end ?? null, offAt: row.offAt ?? null, payBy: period?.payBy ?? null, stage: row.stage }, now);
 
   return {
     agreement: agreement?.signedAt ? { refCode: agreement.refCode ?? "", signedAt: iso(agreement.signedAt), signerName: agreement.signerName ?? "" } : null,
     app: { storeUrl: row.android?.storeUrl || null, updatedAt: iso(release?.createdAt), version: release?.run ?? null },
+    approved: Boolean(row.approvedAt),
     bills,
     cycle: period?.cycle ?? null,
     daysLeft: period?.end ? Math.max(0, hostelDaysBetween(now, period.end)) : null,
@@ -84,9 +89,34 @@ async function ownerView(row: Row, now: Date) {
     parts: nativePartsOf(row.parts),
     /** Switched off by us: paying does not bring it back. */
     paused: Boolean(row.offAt),
+    payBy: iso(period?.payBy),
+    payments,
+    problem: row.problem ? said(row.problem) : null,
+    setupFee: row.price?.setup ?? 0,
+    setupPaid: payments.reduce((sum, one) => sum + (one.kind === "NATIVE_SETUP" ? one.amount : 0), 0),
     start: iso(period?.start),
     state: status.state,
+    testEnds: iso(row.testing?.end),
+    testOver: nativeTestOver(row, now),
+    updates: (row.updates ?? []).map(said).reverse(),
+    testers: testers.map(({ _id, email, name }) => ({ email: email ?? null, id: _id.toString(), name })),
   };
+}
+
+const said = ({ at, text }: Said) => ({ at: at.toISOString(), text });
+
+/** What came in, newest first, each with the bill it was for. */
+async function paidBills(main: Types.ObjectId) {
+  const bills = await SubscriptionInvoiceModel.find({ hostelId: main, kind: { $in: NATIVE_BILL_KINDS } }).lean<InvoiceRecord[]>();
+  const paid = await SubscriptionPaymentModel.find({ invoiceId: { $in: bills.map((bill) => bill._id) }, status: "SETTLED" })
+    .sort({ settledAt: -1 })
+    .lean<{ amount: number; invoiceId: Types.ObjectId; receiptNumber?: string | null; settledAt?: Date | null }[]>();
+
+  return paid.map(({ amount, invoiceId, receiptNumber, settledAt }) => {
+    const bill = bills.find(({ _id }) => _id.equals(invoiceId))!;
+
+    return { amount, cycle: bill.cycle, invoiceNumber: bill.invoiceNumber, kind: bill.kind, paidAt: iso(settledAt), receiptNumber: receiptNumber ?? "" };
+  });
 }
 
 async function openBills(main: Types.ObjectId) {

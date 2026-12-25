@@ -7,7 +7,6 @@
   "POST /auth/cancel-account-deletion": "Opened from an email link, in the browser.",
   "POST /auth/move": "The browser's way to a client's address and back. The phone app opens the client's own app, where people sign in.",
   "POST /auth/verify-email": "Opened from an email link, in the browser.",
-  "POST /cook/expenses/:id/void": "On both sides. The web's expenses page gets its address as a prop from another page.",
   "POST /email-preferences/unsubscribe": "Called by the mail app's own Unsubscribe button.",
   "POST /files/upload": "The app uploads straight to storage and never needs the way through our server.",
   "GET /guardian/payments": "A part of /guardian/dashboard, which both sides read.",

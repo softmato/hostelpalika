@@ -106,7 +106,7 @@ const DAY = 86_400_000;
 // The end of a Nepal day, as every period end is.
 const END = new Date("2026-11-16T18:14:59.999Z");
 const on = (days: number) => new Date(END.getTime() + days * DAY - 6 * 3_600_000);
-const brand = () => brands.docs[0] as { offAt?: Date | null; period: { cycle: string; end: Date; start: Date } };
+const brand = () => brands.docs[0] as { offAt?: Date | null; period: { cycle: string; end: Date; payBy?: Date | null; start: Date } };
 const open = () => bills.docs.filter((row) => row.status === "OPEN");
 
 function seed(over: Record<string, unknown> = {}) {
@@ -213,7 +213,7 @@ describe("the days a payment buys", () => {
   ])("%s: follows the old end", async (_name, claimedAt, at) => {
     await raiseNativeBill(main, "monthly", null, on(-6));
     await pay(claimedAt, at);
-    expect(brand().period).toEqual({ cycle: "monthly", end: oneMonth, start: new Date(END.getTime() + 1) });
+    expect(brand().period).toEqual({ cycle: "monthly", payBy: null, end: oneMonth, start: new Date(END.getTime() + 1) });
   });
 
   it.each([
@@ -226,33 +226,31 @@ describe("the days a payment buys", () => {
     expect(bills.docs[0]).toMatchObject({ periodEnd: brand().period.end, periodStart: brand().period.start, status: "PAID" });
   });
 
-  it("before go-live: waits, and never touches the plan or earns commission", async () => {
+  it("before go-live: nothing to pay, and the plan and commission stay untouched", async () => {
     const plan = { ...subscriptions.docs[0] };
 
-    seed({ period: { cycle: null, end: null, start: null }, stage: "APP" });
-    await raiseNativeBill(main, "monthly", null, on(-6));
-    await pay(null, on(-5));
-    expect(brand().period.end).toBeNull();
-    expect(bills.docs[0]).toMatchObject({ periodStart: null, status: "PAID" });
-    await expect(raiseNativeBill(main, "monthly", null, on(-4))).rejects.toMatchObject({ errorCode: "NATIVE_FIRST_PERIOD_PAID" });
+    seed({ period: { cycle: null, end: null, start: null }, stage: "PREVIEW" });
+    await expect(raiseNativeBill(main, "monthly", null, on(-6))).rejects.toMatchObject({ errorCode: "NATIVE_NOT_LIVE" });
+    expect(open()).toHaveLength(0);
     expect(subscriptions.docs[0]).toEqual(plan);
     expect(sent.commission).toBe(0);
   });
 
-  it("before go-live: a price that went up asks for the rest, for the same length", async () => {
-    const waiting = { period: { cycle: null, end: null, start: null }, stage: "APP" };
+  it("the first period: its days to pay are part of it, whichever length is paid", async () => {
+    const first = { cycle: "monthly", end: END, payBy: on(-20), start: on(-27) };
 
-    seed(waiting);
-    await raiseNativeBill(main, "annual", null, on(-6));
-    await pay(null, on(-5));
-    seed({ ...waiting, price: { annual: 120000, halfYearly: 60000, monthly: 12000, setup: 0 } });
-    await expect(raiseNativeBill(main, "monthly", null, on(-4))).rejects.toMatchObject({ errorCode: "NATIVE_FIRST_PERIOD_PAID" });
-    expect(await raiseNativeBill(main, "annual", null, on(-4))).toMatchObject({ amount: 30000, periodStart: null });
+    seed({ period: first });
+    expect(await raiseNativeBill(main, "annual", null, on(-22))).toMatchObject({ dueAt: first.payBy, periodStart: first.start });
+    await pay(null, on(-21));
+    expect(brand().period).toMatchObject({ cycle: "annual", payBy: null, start: first.start });
+    expect(brand().period.end.getTime()).toBeGreaterThan(END.getTime());
+  });
 
-    // Cheaper again before the rest is paid: nothing is left to pay.
-    seed({ ...waiting, price: { annual: 80000, halfYearly: 60000, monthly: 12000, setup: 0 } });
-    await expect(raiseNativeBill(main, "annual", null, on(-4))).rejects.toMatchObject({ errorCode: "NATIVE_FIRST_PERIOD_PAID" });
-    expect(open()).toHaveLength(0);
+  it("the first period paid too late starts on the day it is paid", async () => {
+    seed({ period: { cycle: "monthly", end: END, payBy: on(-20), start: on(-27) } });
+    await raiseNativeBill(main, "monthly", null, on(-10));
+    await pay(null, on(-9));
+    expect(brand().period).toMatchObject({ payBy: null, start: on(-9) });
   });
 });
 

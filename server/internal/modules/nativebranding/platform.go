@@ -16,6 +16,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/modules/billing"
 	"github.com/softmato/hostelpalika/server/internal/platform/audit"
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
+	"github.com/softmato/hostelpalika/server/internal/platform/bs"
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
@@ -32,6 +33,43 @@ type record struct {
 	Checklist []string  `bson:"checklist"` // steps ticked by hand
 	OffReason string    `bson:"offReason"`
 	CreatedAt time.Time `bson:"createdAt"`
+	Problem   *said     `bson:"problem"` // what the owner found while testing, until it is ready again
+	Updates   []said    `bson:"updates"` // what we told them about the work, oldest first
+}
+
+// said is something one side wrote to the other.
+type said struct {
+	At   time.Time `bson:"at"`
+	Text string    `bson:"text"`
+}
+
+type saidView struct {
+	At   string `json:"at"`
+	Text string `json:"text"`
+}
+
+// flow is where a client is on its way to live. Superadmin and the owner see the same.
+type flow struct {
+	Approved bool                 `json:"approved"` // they tried it, and it is right
+	PayBy    *string              `json:"payBy"`    // the last day for the first period, while it is not paid
+	Problem  *saidView            `json:"problem"`  // what they found while testing
+	SetupFee int64                `json:"setupFee"`
+	Paid     int64                `json:"setupPaid"`
+	Payments []billing.NativePaid `json:"payments"` // that came in, newest first
+	TestEnds *string              `json:"testEnds"` // the last day to try it
+	TestOver bool                 `json:"testOver"` // and it has passed: paused until the rest of the setup is paid
+	Updates  []saidView           `json:"updates"`  // newest first
+}
+
+func (r *record) flow(money billing.NativeMoney, now time.Time) flow {
+	out := flow{Approved: r.ApprovedAt != nil, PayBy: iso(r.Period.PayBy), SetupFee: r.Price.Setup, Paid: money.SetupPaid, Payments: money.Paid, TestEnds: iso(r.Testing.End), TestOver: r.TestOver(now), Updates: []saidView{}}
+	if r.Problem != nil {
+		out.Problem = &saidView{httpx.ISO(r.Problem.At), r.Problem.Text}
+	}
+	for _, u := range slices.Backward(r.Updates) {
+		out.Updates = append(out.Updates, saidView{httpx.ISO(u.At), u.Text})
+	}
+	return out
 }
 
 type hostelRef struct {
@@ -84,6 +122,7 @@ type view struct {
 	State      nativebrand.State `json:"state"`
 
 	// Only when one brand is asked for: each is a question of its own.
+	*flow
 	Bills   []billing.NativeOpen `json:"bills,omitempty"`
 	Request *askedFor            `json:"request,omitempty"` // what its owner sent us last
 	Steps   []step               `json:"steps,omitempty"`
@@ -168,7 +207,8 @@ func (h *Handler) answer(c *gin.Context, hostelID bson.ObjectID, message string)
 		money, err = h.Billing.NativeMoney(c, hostelID)
 	}
 	if err == nil {
-		out[0].Bills, out[0].Steps = money.Open, r.steps(money, out[0].Release)
+		at := r.flow(money, h.Now())
+		out[0].Bills, out[0].Steps, out[0].flow = money.Open, r.steps(money, out[0].Release), &at
 		out[0].Testers, err = h.testers(c, &r)
 	}
 	if err == nil {
@@ -222,7 +262,8 @@ var slugRe = regexp.MustCompile(`^[a-z][a-z0-9]{2,30}$`)
 
 // create starts a client: its main hostel, a slug that never changes, its package, and what
 // that costs today, which stays theirs when the list changes. What the owner asked for is
-// where it begins, and is dealt with by this.
+// where it begins, and is dealt with by this. On the website we build the package on the same
+// page as an owner, and send all of it; the app starts a client from its owner's request.
 func (h *Handler) create(c *gin.Context) {
 	body, err := valid.Body(c)
 	if err != nil {
@@ -231,13 +272,29 @@ func (h *Handler) create(c *gin.Context) {
 	}
 	f := valid.NewForm(body)
 	hostel, _ := f.Str("hostelId", valid.S{})
-	slug, _ := f.Str("slug", valid.S{Trim: true, Lower: true, Re: slugRe, ReMsg: "Use 3 to 31 small letters and numbers, starting with a letter."})
-	if slug == "hostelpalika" {
-		f.Is.Add("slug", "This name is our own app's.")
+	slug, sent := f.Str("slug", valid.S{Trim: true, Lower: true})
+	if sent {
+		why, err := h.nameTaken(c, slug, bson.ObjectID{})
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if why != "" {
+			f.Is.Add("slug", why)
+		}
 	}
 	parts, chosen := partsOf(f)
 	if !chosen {
 		parts = plans.NativeParts
+	}
+	var built *wanted
+	if f.Present("address") {
+		w, err := h.wantedFrom(c, f, bson.ObjectID{})
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		built = &w
 	}
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
@@ -253,7 +310,10 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	err = h.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: main}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}}).Err()
+	var owned struct {
+		Owner bson.ObjectID `bson:"ownerId"`
+	}
+	err = h.DB.Collection("hostels").FindOne(c, bson.D{{Key: "_id", Value: main}, {Key: "isDeleted", Value: bson.D{{Key: "$ne", Value: true}}}}).Decode(&owned)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		err = httpx.NewError(404, "HOSTEL_NOT_FOUND", "Hostel was not found.", nil)
 	}
@@ -266,19 +326,42 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	look, err := h.startingLook(c, main)
-	if err != nil {
-		httpx.Fail(c, err)
-		return
+	want := built
+	if want == nil {
+		if want, err = h.waiting(c, main); err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+	}
+	look, ours, period, web := bson.D{}, false, bson.D{}, bson.D{}
+	if want != nil {
+		// A name under ours needs nothing from anybody, so it is theirs from the first day. It is
+		// asked again here: the request may have waited while somebody else took it.
+		if want.Address == "ours" && want.Host != "" {
+			if why, err := h.hostTaken(c, want.Host, bson.ObjectID{}); err != nil {
+				httpx.Fail(c, err)
+				return
+			} else if why == "" {
+				web = bson.D{{Key: "host", Value: want.Host}, {Key: "status", Value: "PENDING"}}
+			}
+		}
+		look, ours, period = want.look(), want.Address == "ours", bson.D{{Key: "cycle", Value: want.Cycle}} // what the first bill is for
+	}
+	testers := bson.A{} // the owner tries it first
+	if !owned.Owner.IsZero() {
+		testers = append(testers, owned.Owner)
 	}
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := h.now()
-	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "price", Value: list.Package(parts)}, {Key: "brand", Value: look},
+	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "price", Value: list.Package(parts, ours)}, {Key: "brand", Value: look}, {Key: "period", Value: period}, {Key: "web", Value: web},
 		{Key: "android", Value: bson.D{{Key: "package", Value: "com.softmato." + slug}}}, {Key: "ios", Value: bson.D{{Key: "bundleId", Value: "com.softmato." + slug}}},
-		{Key: "testers", Value: bson.A{}}, {Key: "checklist", Value: bson.A{}},
+		{Key: "testers", Value: testers}, {Key: "checklist", Value: bson.A{}},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
 	if mongo.IsDuplicateKeyError(err) {
 		err = httpx.NewError(409, "NATIVE_BRAND_EXISTS", "This hostel already has Native Branding, or the short name is taken.", nil)
+	}
+	if err == nil && built != nil {
+		err = h.keep(c, main, owned.Owner, *built)
 	}
 	if err == nil {
 		err = h.closeRequests(c, main, actor, now)
@@ -290,6 +373,14 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
+	// Accepted: the first half of the setup is theirs to pay. Without its bill the owner still
+	// has a Pay button, which makes it.
+	if list.Package(parts, ours).Setup > 0 {
+		if _, err := h.Billing.RaiseNativeBill(c, main, billing.NativeBill{Setup: true}, &actor, now); err != nil {
+			slog.ErrorContext(c, "native_setup_bill_failed", "hostelId", main.Hex(), "err", err)
+		}
+	}
+	h.tell(c, main, news{what: "ACCEPTED"})
 	h.answer(c, main, "Native Branding started")
 }
 
@@ -535,11 +626,13 @@ func (h *Handler) preview(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	to := nativebrand.Setup
-	if on {
-		to = nativebrand.Preview
+	// Ready to test: the days start now, also when they start again after a problem was fixed.
+	to, testing := nativebrand.Setup, bson.D{}
+	if now := h.now(); on {
+		to, testing = nativebrand.Preview, bson.D{{Key: "start", Value: now}, {Key: "end", Value: bs.DayEnd(now, nativebrand.TestDays)}}
 	}
-	moved, err := h.write(c, bson.D{{Key: "_id", Value: row.ID}, {Key: "stage", Value: bson.D{{Key: "$in", Value: bson.A{nativebrand.Setup, nativebrand.Preview}}}}}, bson.D{{Key: "stage", Value: to}})
+	moved, err := h.write(c, bson.D{{Key: "_id", Value: row.ID}, {Key: "stage", Value: bson.D{{Key: "$in", Value: bson.A{nativebrand.Setup, nativebrand.Preview}}}}},
+		bson.D{{Key: "stage", Value: to}, {Key: "testing", Value: testing}, {Key: "problem", Value: nil}, {Key: "approvedAt", Value: nil}})
 	if err == nil && !moved {
 		err = httpx.NewError(409, "NATIVE_ALREADY_LIVE", "This brand is already live.", nil)
 	}
@@ -549,6 +642,9 @@ func (h *Handler) preview(c *gin.Context) {
 	if err != nil {
 		httpx.Fail(c, err)
 		return
+	}
+	if on {
+		h.tell(c, row.HostelID, news{what: "READY"})
 	}
 	h.answer(c, row.HostelID, "Saved")
 }
@@ -694,8 +790,8 @@ func (h *Handler) goLive(c *gin.Context) {
 	f := valid.NewForm(body)
 	free := billing.NativeCycle(f, "free", true)
 	if err = f.Err(); err == nil && free == "" { // a free start is our own demo, or a gift
-		var signed int64
-		if signed, err = h.DB.Collection(nativebrand.Collection).CountDocuments(c, bson.D{{Key: "hostelId", Value: id}, {Key: "agreement.signedAt", Value: bson.D{{Key: "$type", Value: "date"}}}}); err == nil && signed == 0 {
+		var signed bool
+		if signed, err = h.Billing.NativeSigned(c, id); err == nil && !signed {
 			err = errNotSigned
 		}
 	}
@@ -708,6 +804,9 @@ func (h *Handler) goLive(c *gin.Context) {
 	if err != nil {
 		httpx.Fail(c, err)
 		return
+	}
+	if free == "" {
+		h.tell(c, id, news{what: billing.NativeWentLive})
 	}
 	h.answer(c, id, "Native Branding is live")
 }

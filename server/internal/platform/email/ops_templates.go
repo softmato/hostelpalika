@@ -110,6 +110,30 @@ func NativeMailBroken(url, domain, hostelName string, missing []DNSRecord) Conte
 		Heading: "Your mail domain stopped working", Urgent: true, BodyHTML: strings.Join(append(parts, CTAButton(url, "Open HostelPalika")), "\n")})}
 }
 
+// NativeStep is one step of a client's way to live, to the owner or to superadmin: what
+// happened, and the one thing to do next. Go only.
+type NativeStep struct {
+	Heading, Button, URL string
+	Lines                []string // plain text
+	Rows                 []DetailRow
+	Attached             bool // the bill is with it
+}
+
+func NativeStepMail(in NativeStep) Content {
+	parts := []string{}
+	for _, line := range in.Lines {
+		parts = append(parts, Paragraph(strings.ReplaceAll(EscapeHTML(line), "\n", "<br>")))
+	}
+	if len(in.Rows) > 0 {
+		parts = append(parts, DetailsTable(in.Rows))
+	}
+	parts = append(parts, CTAButton(in.URL, in.Button))
+	if in.Attached {
+		parts = append(parts, SmallPrint("The bill is attached."))
+	}
+	return Content{Category: Billing, Subject: in.Heading, HTML: EmailLayout(Layout{Eyebrow: "Native Branding", Heading: in.Heading, BodyHTML: strings.Join(parts, "\n")})}
+}
+
 // JobAlert tells a superadmin a scheduled job failed, timed out or was missed.
 // Go only: TS jobs ran from cron-job.org and alerted nobody.
 func JobAlert(cronURL, job, problem string) Content {

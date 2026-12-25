@@ -25,9 +25,9 @@ const vectors = JSON.parse(
   readFileSync(path.resolve(__dirname, "../../../../../server/testdata/vectors/native-brand.json"), "utf8"),
 ) as {
   list: NativeList;
-  packages: Array<{ cycle?: "annual" | "halfYearly" | "monthly"; lead?: string; name: string; parts: string[] | null; price: NativePrice }>;
+  packages: Array<{ address?: "ours"; cycle?: "annual" | "halfYearly" | "monthly"; lead?: string; name: string; parts: string[] | null; price: NativePrice }>;
   periods: Array<{ end: string | null; months: number; name: string; newEnd: string; paidAt: string; start: string }>;
-  status: Array<Record<"endedAt" | "end" | "graceUntil" | "offAt" | "offSince", string | null> & { name: string; now: string; stage: NativeStage; state: string }>;
+  status: Array<Record<"endedAt" | "end" | "graceUntil" | "offAt" | "offSince", string | null> & { payBy?: string | null; name: string; now: string; stage: NativeStage; state: string }>;
 };
 
 /** "2083-10-15 23:59:59.999": a BS date and a Nepal time. */
@@ -46,7 +46,7 @@ function nepal(value: string | null) {
 
 describe("native brand state", () => {
   it.each(vectors.status)("$name", (row) => {
-    expect(nativeStatus({ end: nepal(row.end), offAt: nepal(row.offAt), stage: row.stage }, nepal(row.now))).toEqual({
+    expect(nativeStatus({ end: nepal(row.end), offAt: nepal(row.offAt), payBy: row.payBy ? nepal(row.payBy) : null, stage: row.stage }, nepal(row.now))).toEqual({
       endedAt: nepal(row.endedAt),
       graceUntil: nepal(row.graceUntil),
       offSince: nepal(row.offSince),
@@ -65,9 +65,9 @@ describe("the period a payment buys", () => {
 });
 
 describe("what a package costs", () => {
-  it.each(vectors.packages)("$name", ({ cycle, lead, parts, price }) => {
-    expect(nativePackagePrice(vectors.list, parts)).toEqual(price);
-    if (cycle && parts) expect(nativeLeadPackage(vectors.list, parts, cycle)).toBe(lead);
+  it.each(vectors.packages)("$name", ({ address, cycle, lead, parts, price }) => {
+    expect(nativePackagePrice(vectors.list, parts, address)).toEqual(price);
+    if (cycle && parts) expect(nativeLeadPackage(vectors.list, parts, cycle, address ?? "own")).toBe(lead);
   });
 
   it("ships the list the cases are about", () => expect(DEFAULT_NATIVE_PRICE).toEqual(vectors.list));
@@ -96,6 +96,15 @@ describe("a package as a file", () => {
     expect(file.name).toBe("ekta-girls-hostel-native-branding.json");
     expect(readNativePackageFile(file.text)).toEqual(built);
     expect(nativePackageFile({ ...built, name: "एकता" }).name).toBe("hostel-native-branding.json");
+  });
+
+  it("carries the logo and the icon, and only as pictures", () => {
+    const at = "https://files.example.com/native-pictures/0b0e4f0a-5a0c-4d6e-8f3a-2f1f6f0f9c11";
+    const logo = { id: "6d1e0000000000000000000a", url: `${at}.webp` }, icon = { id: "6d1e0000000000000000000b", url: `${at}.png` };
+    expect(readNativePackageFile(nativePackageFile({ ...built, icon, logo }).text)).toEqual({ ...built, icon, logo });
+    expect(nativePackageFile({ ...built, logo: { ...logo, token: "secret" } as typeof logo }).text).not.toContain("secret");
+    for (const url of ["https://example.com/a.png", "javascript:alert(1)//native-pictures/", `${at}.svg`, `${at}.png?x=1`, at.replace("https", "http") + ".png", 5]) expect(edited({ logo: { ...logo, url } })).toEqual(built);
+    for (const bad of [logo.url, { url: logo.url }, { ...logo, id: "1" }, null, 5]) expect(edited({ logo: bad })).toEqual(built);
   });
 
   it("takes nothing else from a file somebody changed", () => {

@@ -166,6 +166,12 @@ func (h *Handler) domain() string {
 // ours: a name on our own domain, which Cloudflare already has a certificate for.
 func (h *Handler) ours(host string) bool { return strings.HasSuffix(host, "."+h.domain()) }
 
+// kept: a name no client can have, because it is ours.
+func (h *Handler) kept(host string) bool {
+	return h.ours(host) && (reservedHere[strings.TrimSuffix(host, "."+h.domain())] || strings.Count(host, ".") != strings.Count(h.domain(), ".")+1) ||
+		host == h.domain() || strings.HasSuffix(host, ".softmato.com")
+}
+
 // setAddress is where a client's portal lives; null takes it away.
 func (h *Handler) setAddress(c *gin.Context) {
 	row, ok := h.brandOf(c)
@@ -191,8 +197,7 @@ func (h *Handler) setAddress(c *gin.Context) {
 	case host == "":
 	case !under(host):
 		err = errAddress
-	case h.ours(host) && (reservedHere[strings.TrimSuffix(host, "."+h.domain())] || strings.Count(host, ".") != strings.Count(h.domain(), ".")+1),
-		host == h.domain(), strings.HasSuffix(host, ".softmato.com"):
+	case h.kept(host):
 		err = errOurs
 	case !h.ours(host) && h.Cloudflare == nil:
 		err = errNoCloud

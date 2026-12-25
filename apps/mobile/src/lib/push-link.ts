@@ -301,6 +301,9 @@ const BOOKING_DETAIL = /^\/bookings?\/([A-Za-z0-9_-]+)$/;
 /** `/store/order/<id>` — a store order the hostel placed; the same path on both surfaces. */
 const STORE_ORDER = /^\/store\/order\/([A-Za-z0-9_-]+)$/;
 
+/** A Native Branding client on superadmin's desk. */
+const NATIVE_CLIENT = /^\/platform\/native-branding\/([0-9a-f]{24})$/;
+
 /** `/join/<token>` — "your request was sent back", landing on the join form to fix it. */
 const JOIN_LINK = /^\/join\/([A-Za-z0-9_-]+)$/;
 
@@ -366,6 +369,17 @@ export function resolvePushPath(path: unknown): string {
 
   if (join) {
     return `/join/${join[1]}`;
+  }
+
+  const client = NATIVE_CLIENT.exec(normalized);
+
+  if (client) {
+    return `/manage/platform/native-brand/${client[1]}`;
+  }
+
+  // The website keeps it as a part of Settings; the app has a screen for it.
+  if (normalized === "/hostel-admin/settings" && trimmed.includes("section=native-branding")) {
+    return "/manage/native-branding";
   }
 
   if (KNOWN_PATHS.has(normalized)) {

@@ -275,6 +275,8 @@ describe("platform bells open the native platform screens", () => {
     expect(resolvePushPath("/platform/store/orders")).toBe("/manage/platform/store-orders");
     expect(notificationRoute({ actionUrl: "/platform/listing-flags" })).toBe("/manage/platform/listing-flags");
     expect(notificationRoute({ actionUrl: "/platform/hostel-leaves?request=1" })).toBe("/manage/platform/hostel-leaves");
+    expect(notificationRoute({ actionUrl: "/platform/native-branding/6b2e79b9661b46e9f5b8e28d" })).toBe("/manage/platform/native-brand/6b2e79b9661b46e9f5b8e28d");
+    expect(notificationRoute({ actionUrl: "/wow-residency/admin/settings?section=native-branding" })).toBe("/manage/native-branding");
     expect(resolvePushPath("/platform/account-deletions")).toBe("/manage/platform/account-deletions");
     expect(resolvePushPath("/platform/bookings")).toBe("/manage/platform/bookings");
   });

@@ -1,5 +1,6 @@
 import {
   NATIVE_ADDRESS_NAMES,
+  NATIVE_APP_PREFIX,
   NATIVE_CYCLE_NAMES,
   type NativeAsked,
   nativePackageLabel,
@@ -25,14 +26,15 @@ import { toastError, toastSuccess } from "@/lib/toast";
 const openClient = (hostelId: string) => router.push({ params: { hostelId }, pathname: "/manage/platform/native-brand/[hostelId]" });
 
 /** What an owner sent: on the request, and beside the steps while we set the client up. */
-export function AskedFor({ request: { contact, package: { address, cycle, message, name, parts } } }: { request: NativeAsked }) {
+export function AskedFor({ request: { contact, package: { address, appId, cycle, host, message, name, parts } } }: { request: NativeAsked }) {
   return (
     <>
       <View>
         <FactRow label="Name to show" value={name} />
         <FactRow label="Package" value={nativePackageNames(parts).join(", ")} />
         <FactRow label="Pay for" value={NATIVE_CYCLE_NAMES[cycle]} />
-        <FactRow label="Address" value={NATIVE_ADDRESS_NAMES[address].replace(/^./, (first) => first.toUpperCase())} />
+        <FactRow label="Address" value={host ?? NATIVE_ADDRESS_NAMES[address].replace(/^./, (first) => first.toUpperCase())} />
+        {appId ? <FactRow label="App ID" value={`${NATIVE_APP_PREFIX}${appId}`} /> : null}
         <FactRow label="Sent by" value={contact.name} />
       </View>
       {message ? <Text>{message}</Text> : null}
@@ -43,7 +45,7 @@ export function AskedFor({ request: { contact, package: { address, cycle, messag
 
 /**
  * The packages owners built and sent from their portal on the website, for superadmin: who to
- * call, what they want, and Set up. `started`: hostels that have Native Branding already.
+ * call, what they want, and Accept. `started`: hostels that have Native Branding already.
  */
 export function NativeRequests({ onChanged, rows, started }: { onChanged: () => void; rows: NativeAsked[]; started: string[] }) {
   const dates = useDates();
@@ -79,7 +81,7 @@ export function NativeRequests({ onChanged, rows, started }: { onChanged: () => 
             key={one.id}
             onPress={() => {
               setRow(one);
-              setSlug(nativeShortName(one.hostel.name));
+              setSlug(one.package.appId ?? nativeShortName(one.package.name));
               setOpen(true);
             }}
             subtitle={`${nativePackageLabel(one.package.parts)} · ${dates.date(one.sentAt)}`}
@@ -104,18 +106,18 @@ export function NativeRequests({ onChanged, rows, started }: { onChanged: () => 
               <>
                 <Input
                   autoCapitalize="none"
-                  hint={`The app's id will be com.softmato.${slug || "…"}. It can never change.`}
-                  label="Short name"
+                  hint={`${NATIVE_APP_PREFIX}${slug || "…"} is the app's ID on Google Play. It can never change.`}
+                  label="App ID"
                   maxLength={31}
                   onChangeText={(text) => setSlug(text.toLowerCase().replace(/[^a-z0-9]/g, ""))}
                   value={slug}
                 />
                 <Button
                   disabled={slug.length < 3 || busy !== null}
-                  label="Set up"
+                  label="Accept"
                   loading={busy === "start"}
                   onPress={() =>
-                    void run("start", "Native Branding started", () => startNativeClient(row.hostel.id, slug, row.package.parts)).then((ok) => {
+                    void run("start", "Accepted. The owner gets a mail.", () => startNativeClient(row.hostel.id, slug, row.package.parts)).then((ok) => {
                       if (ok) openClient(row.hostel.id);
                     })
                   }

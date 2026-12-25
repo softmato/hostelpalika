@@ -184,16 +184,17 @@ func TestPackages(t *testing.T) {
 		}
 	}
 
-	// Parts added after the first period is paid: the rest is billed, and going live waits for it.
+	// Parts added after half of the setup is paid: the rest asks for the difference, and going
+	// live waits for it. The first period is billed on that day, for the length they chose.
 	grown := insert("hostels", bson.M{"name": "Grown", "slug": "grown", "ownerId": owner, "status": "PUBLISHED", "isDeleted": false})
 	one = desk + "/" + grown.Hex()
-	call("POST", desk, `{"hostelId":"`+grown.Hex()+`","slug":"grown","parts":[]}`, 200)
+	call("POST", desk, `{"hostelId":"`+grown.Hex()+`","slug":"grown","address":"own","color":"#8a1c3b","cycle":"annual","name":"Grown","parts":[]}`, 200)
 	put(grown, address("grown"))
-	paid := func(body string, want float64) {
+	paid := func(want float64) {
 		t.Helper()
-		bill := call("POST", one+"/bills", body, 200)["bill"].(map[string]any)
+		bill := call("POST", one+"/bills", `{"kind":"setup"}`, 200)["bill"].(map[string]any)
 		if bill["amount"] != want {
-			t.Fatalf("%s asks %v, want %v", body, bill["amount"], want)
+			t.Fatalf("the setup asks %v, want %v", bill["amount"], want)
 		}
 		if _, err := db.Collection("subscriptioninvoices").UpdateOne(ctx, bson.M{"invoiceNumber": bill["invoiceNumber"]}, bson.M{"$set": bson.M{"status": "PAID"}}); err != nil {
 			t.Fatal(err)
@@ -205,45 +206,19 @@ func TestPackages(t *testing.T) {
 			t.Fatalf("%s %s: %v, want %s", path, body, got, want)
 		}
 	}
-	period := func() map[string]any {
-		t.Helper()
-		for _, s := range call("GET", one, "", 200)["brand"].(map[string]any)["steps"].([]any) {
-			if s := s.(map[string]any); s["key"] == "period" {
-				return s
-			}
-		}
-		return nil
-	}
-	yearly := `{"kind":"period","cycle":"annual"}`
-	paid(`{"kind":"setup"}`, 5_000)
-	paid(`{"kind":"setup"}`, 5_000)
-	paid(yearly, 40_000)
-	refused("/bills", yearly, "NATIVE_FIRST_PERIOD_PAID")
-	call("PATCH", one, `{"parts":["webApp","android"],"price":{"annual":90000,"halfYearly":49500,"monthly":9000,"setup":10000}}`, 200)
+	paid(5_000)
+	refused("/bills", `{"kind":"period","cycle":"annual"}`, "NATIVE_NOT_LIVE")
+	call("PATCH", one, `{"parts":["webApp","android"],"price":{"annual":90000,"halfYearly":49500,"monthly":9000,"setup":25000}}`, 200)
 	put(grown, bson.M{"$set": bson.M{"agreement.signedAt": now}})
-	refused("/go-live", `{}`, "NATIVE_FIRST_PERIOD_SHORT")
-	refused("/go-live", `{"free":"monthly"}`, "NATIVE_FIRST_PERIOD_SHORT")
-	refused("/bills", `{"kind":"period","cycle":"monthly"}`, "NATIVE_FIRST_PERIOD_PAID")
-	if s := period(); s["done"] != false || s["more"] != 50_000.0 {
-		t.Fatalf("the first period's step: %v", s)
-	}
-	paid(yearly, 50_000)
-	// Dearer once more, then cheaper before that rest is paid: nothing is left to pay, and nothing goes back.
-	call("PATCH", one, `{"price":{"annual":95000}}`, 200)
-	call("POST", one+"/bills", yearly, 200)
-	call("PATCH", one, `{"price":{"annual":80000}}`, 200)
-	if s := period(); s["done"] != true || s["more"] != nil {
-		t.Fatalf("paid in full: %v", s)
-	}
-	put(grown, bson.M{"$set": bson.M{"agreement.signedAt": now}})
+	refused("/go-live", `{}`, "NATIVE_SETUP_UNPAID")
+	paid(20_000)
 	call("POST", one+"/go-live", `{}`, 200)
-	for status, want := range map[string]int64{"PAID": 2, "OPEN": 0} {
-		filter := bson.M{"hostelId": grown, "kind": "NATIVE", "status": status}
-		if status == "PAID" {
-			filter["periodStart"] = bson.M{"$type": "date"} // both say the days they bought
-		}
-		if n, err := db.Collection("subscriptioninvoices").CountDocuments(ctx, filter); err != nil || n != want {
-			t.Fatalf("%d %s bills, want %d: %v", n, status, want, err)
-		}
+	var first struct {
+		Amount int64
+		DueAt  time.Time `bson:"dueAt"`
+		Cycle  string
+	}
+	if err := db.Collection("subscriptioninvoices").FindOne(ctx, bson.M{"hostelId": grown, "kind": "NATIVE", "status": "OPEN"}).Decode(&first); err != nil || first.Amount != 90_000 || first.Cycle != "annual" || !first.DueAt.After(now.AddDate(0, 0, 6)) {
+		t.Fatalf("the first period's bill: %+v %v", first, err)
 	}
 }

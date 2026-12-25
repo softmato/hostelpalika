@@ -57,7 +57,7 @@ A hostel puts its own package together. The web portal at its own address is in 
 | Part (NPR) | Setup, once | Monthly | Half-yearly | Yearly |
 |---|---|---|---|---|
 | Web portal, always | 10,000 | 4,000 | 22,000 | 40,000 |
-| `webApp`: iPhone web app | 5,000 | 1,500 | 8,250 | 15,000 |
+| `webApp`: iPhone app | 5,000 | 1,500 | 8,250 | 15,000 |
 | `android`: Android app | 15,000 | 3,500 | 19,250 | 35,000 |
 | `mail`: mail from their own domain (from ours is free) | 5,000 | 1,000 | 5,500 | 10,000 |
 | Server, database, file storage, backup, security, updates, always | Free | Free | Free | Free |
@@ -69,14 +69,13 @@ the agreement. A bigger one that is sold, such as a server of their own, becomes
 These are defaults in superadmin (Plans → Native Branding), and **the owner has not yet agreed the split**. `plans.native`
 keeps the four totals of everything together and, in `parts`, how much of them each part is; the portal is the rest. The sum
 is `nativePackagePrice` in `packages/shared/src/plans/native-brand.ts` and `NativeList.Package` in Go's `plans.go`, both held
-by `testdata/vectors/native-brand.json`. Setup is paid half to start, half at go-live.
+by `testdata/vectors/native-brand.json`. Setup is paid half to start, and half after the owner has tested it (§4).
 
 The package and price agreed with a client are saved on that client (`nativebrands.parts`, `.price`), so a later change of the
 list never moves a running agreement. **No `parts` on a client means it was sold before packages: it has everything.** Changing
 a client's package asks for a new signature, like a price does. One package covers all of a hostel's branches.
 
-A part added **before going live** is in the first period: when that is paid already, the difference is billed and must be paid
-before the client goes live. A part added **after going live** works at once and is charged from the next period. A price that
+A part added **before going live** is in the first period, which is billed on the day it goes live. A part added **after going live** works at once and is charged from the next period. A price that
 goes down gives nothing back. Open bills are made again at the new price; one that is half paid, or that a payment is on its
 way for, keeps the old price until that is over, and the morning job then makes it again.
 
@@ -88,10 +87,14 @@ without `android` no store link; without `mail` everything leaves from our addre
 **Android has the store app or the browser, never the web app** (owner, 2026-12-25), as on our own site. So a client without `android`,
 or whose app is not in the store yet, has its portal in the browser there. `webApp` is the iPhone, and the portal in its own window on a computer.
 
-**The address is a choice of two, at the same price** (owner, 2026-12-25): a name on their own domain (`portal.himal.com`), or one of
-ours (`himal.hostelpalika.com`). Ours needs no DNS record of theirs, no certificate and no Cloudflare card, because one `*` record in
+**The address is a choice of two** (owner, 2026-12-25): a name on their own domain (`portal.himal.com`), or one of
+ours (`himal.hostelpalika.com`). Ours costs a little (`plans.native.ours`: no setup, NPR 99 a month, 549 for six months, 999 a year), and needs no DNS record of theirs, no certificate and no Cloudflare card, because one `*` record in
 our own Cloudflare opens every such name, and a name that is on no client's record is refused. The choice is part of
 the package they send. Names that sound like us (`mail`, `admin`, `login`) are kept back in `address.go`.
+
+**The owner types their own names in the package** (owner, 2026-12-25): the address under ours, and the Android app's ID. Our part
+is fixed (`.hostelpalika.com`, `com.softmato.`) and they type the rest; `GET /public/native-names/:name` says at once whether it is
+free. Superadmin sees both on the request and can still change the app's ID until pressing **Accept**. After that it never changes.
 
 ## 3. How the data is organised
 
@@ -113,7 +116,25 @@ icon, colour, support email and phone), `web` (`host`, unique, and its DNS statu
 Resend id, records, status), `android` (package, store link, live version, status), `ios`,
 `agreement` (file, signed date), `testers`, `checklist`.
 
-## 4. Start, end and grace
+## 4. From the request to live, then start, end and grace
+
+**Before it is live** (owner, 2026-12-25). Each step tells the owner by mail and in the bell, and their portal shows where they are,
+what to do now, every update we wrote, and every bill and receipt.
+
+| Step | Who | What happens |
+|---|---|---|
+| Package sent | Owner | From the portal, with names, logo, icon and colour. The page can also be filled in from the package file |
+| **Accept** | Superadmin | One button. The first half of the setup fee is billed, and the owner is asked to sign and pay |
+| Agreement, then first half | Owner | The bill can be paid only after signing. Paid: superadmin is told, and the work starts |
+| Updates | Superadmin | A line about the work, sent whenever there is something to say |
+| **Ready to test** | Superadmin | 3 days to test start (`TestDays`). The owner is a tester already and adds others by email or phone |
+| **Approve**, or **Something is wrong** | Owner | A problem stops the days until superadmin presses Ready to test again |
+| Second half | Owner | Billed on approval, or when the days are over. The work waits until it is paid, however long that takes |
+| Live | By itself | When it is signed, paid, and the address and mail work. Otherwise superadmin's **Go live** |
+| First period | Owner | Billed on the go-live day, with 7 days to pay (`PayDays`). Those days are part of the period |
+
+The rules are in `platform/nativebrand/state.go` and `store.go`, the messages in `nativebranding/news.go`, and
+`TestFlowFromRequestToLive` walks the whole way. Superadmin can still put a client live without any of it: one free month.
 
 The state is worked out from the dates each time it is asked for. No job has to run on time.
 
@@ -135,7 +156,8 @@ The state is worked out from the dates each time it is asked for. No job has to 
 Example, monthly, ending 15 Magh: grace is 16, 17 and 18 Magh, and Off starts on 19 Magh. Paid on
 17 Magh, it runs to 15 Falgun. Paid on 25 Magh, it runs from 25 Magh to 24 Falgun.
 
-The first period starts on the go-live day. The owner is told 7, 3 and 1 days before the end, then
+The first period starts on the go-live day. Not paid within its 7 days, the branding is Off, and paying later starts the period on
+that day. The owner is told 7, 3 and 1 days before the end, then
 daily in grace. The hostel's own plan keeps its own dates and rules.
 
 **What Off does.** Web: the client's address sends people to hostelpalika.com. App: the name, colour
@@ -219,7 +241,8 @@ with Wow Residency". Search engines are told not to list it.
 ### Getting the app from their portal
 A **Get the app** page and menu item, in the hostel's name:
 - **Android:** their Play Store app, when their package has one. Without one, the portal in the browser.
-- **iPhone:** their web app, with the Add to Home Screen steps, when their package has it.
+- **iPhone:** their iPhone app, with the Add to Home Screen steps, when their package has it. Owner, 2026-12-25: never call it a "web app" to
+  a client, it sounds like a website in Safari. Say iPhone app, and that it goes on from their own address, not the App Store.
 - **Desktop:** installs the portal in its own window from Chrome or Edge.
 
 ## 7. Mail
@@ -730,6 +753,9 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
   the Feedback inbox and a line under **Requests** on superadmin's Native Branding page, web and app: who to call, what they
   want, **Set up** (starts the client with that package, name and colour) and **Close**. We can still add any hostel ourselves.
   While we set a client up, what its owner sent last stays on its page (**The owner asked for**).
+  *2026-12-25, the whole way from request to live:* see §4. Superadmin's own page for adding a hostel is the owner's page with a Go back
+  button. Pictures are kept in our public storage, one per hostel and kind: replacing or removing one deletes the old file, and a
+  daily limit stops somebody filling it.
 - ◐ **I5. The agreement.** *Needs: B7.* Separate from the hostel agreement, reusing the signature screen
   and PDF in `agreement.go` and `agreement_pdf.go`. Its points are in §12. **Owner:** have a lawyer read
   it. *Done when:* a signed copy is stored in the private bucket.
@@ -876,19 +902,19 @@ passwords, PINs, bills and history, seen at a new address. Only people have to m
 Superadmin → Native Branding → **Guide** has every step with what to press, who does it and when; a client's own page has the same
 under each step, with its names filled in (web and app; text: `packages/shared/src/plans/native-guide.ts`). In short:
 
-1. The owner sends the package they built from their portal. Call them, then press **Set up** on it, or add any hostel yourself. Skip below what the package does not have.
-2. Agreement signed, first half of setup paid.
-3. Name, logo, icon, colour and support contact filled in.
+1. The owner sends the package they built from their portal. Read it, check the app's ID, and press **Accept**, or add any hostel yourself. Skip below what the package does not have.
+2. The owner signs the agreement and pays the first half of setup. The work starts here.
+3. Name, logo, icon and colour are filled in from the package. Add the support contact.
 4. DNS: one address record and the mail records. Checked automatically.
 5. Play account open, our access accepted. Signing key, Google sign-in and the client's own Firebase project made. Store listing and data safety form filled in.
-6. Build sent to testers. State is **Preview**.
-7. Client approves on Android, iPhone and desktop.
-8. Second half paid, store approves, **Go live** pressed. The first period starts.
+6. Press **Ready to test**. State is **Preview**, for 3 days.
+7. The owner approves, or says what is wrong: fix it and press Ready to test again.
+8. They pay the second half and it goes live by itself. The first period starts that day, and they have 7 days to pay it.
 
 ## 12. The agreement
 
-**The agreement says:** what is in the package and its price, and only the terms that package needs; it is rented and the software stays Softmato's; start, end, 3 grace days, and
-what Off and Ended mean; removing our store access or the DNS records ends the service, and fees paid
+**The agreement says:** what is in the package and its price, and only the terms that package needs; it is rented and the software stays Softmato's; 3 days to
+test it, 7 days to pay the first period, start, end, 3 grace days, and what Off and Ended mean; removing our store access or the DNS records ends the service, and fees paid
 are not returned; store approval is not guaranteed, and a rejection is fixed free where a fix exists;
 our credit stays; whose data it is, and that Softmato processes it.
 

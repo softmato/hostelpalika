@@ -67,12 +67,17 @@ func TestNativeOwnerDesk(t *testing.T) {
 	owner := insert("users", bson.M{"role": "HOSTEL_ADMIN", "status": "ACTIVE", "name": "Sita Owner", "email": "sita@x.test", "phone": "9800000001"})
 	partner := insert("users", bson.M{"role": "HOSTEL_ADMIN", "status": "ACTIVE", "name": "Hari Partner"})
 	warden := insert("users", bson.M{"role": "WARDEN", "status": "ACTIVE", "name": "Gita Warden"})
+	resident := insert("users", bson.M{"role": "RESIDENT", "status": "ACTIVE", "name": "Ram Resident", "email": "ram@x.test"})
+	stranger := insert("users", bson.M{"role": "RESIDENT", "status": "ACTIVE", "name": "Not Theirs", "email": "far@x.test"})
 	main := insert("hostels", bson.M{"name": "Wow Residency", "slug": "wow-residency", "ownerId": owner, "status": "PUBLISHED", "location": bson.M{"area": "Baneshwor", "city": "Kathmandu"}})
 	branch := insert("hostels", bson.M{"name": "Wow Two", "slug": "wow-two", "ownerId": owner, "parentHostelId": main, "status": "PUBLISHED"})
 	for u, role := range map[bson.ObjectID]string{owner: "HOSTEL_ADMIN", partner: "HOSTEL_ADMIN", warden: "WARDEN"} {
 		for _, h := range []bson.ObjectID{main, branch} {
 			insert("hostelmembers", bson.M{"hostelId": h, "userId": u, "role": role, "status": "ACTIVE"})
 		}
+	}
+	if _, err := db.Collection("users").UpdateOne(ctx, bson.M{"_id": resident}, bson.M{"$set": bson.M{"hostelIds": bson.A{branch}}}); err != nil {
+		t.Fatal(err)
 	}
 	icon := insert("fileassets", bson.M{"bucket": "public", "key": "icon.png", "mimeType": "image/png", "ownerId": owner})
 
@@ -93,8 +98,10 @@ func TestNativeOwnerDesk(t *testing.T) {
 	cfg := platformconfig.New(db)
 	router := gin.New()
 	router.ContextWithFallback = true
+	money := &billing.Service{DB: db, Config: cfg, Audit: audit.New(db)}
+	(&billing.Admin{Service: money, Guards: guards, Audit: audit.New(db)}).Register(router.Group("/api/v1"))
 	(&Handler{DB: db, Guards: guards, Agreements: &hostels.Admin{DB: db, Guards: guards, Audit: audit.New(db), R2: r2, Config: cfg}, Audit: audit.New(db), R2: r2,
-		Billing: &billing.Service{DB: db, Config: cfg, Audit: audit.New(db)}, SiteURL: "https://hostelpalika.com", Opens: func(context.Context, string) bool { return true }, Now: time.Now}).Register(router.Group("/api/v1"))
+		Billing: money, SiteURL: "https://hostelpalika.com", Opens: func(context.Context, string) bool { return true }, Now: time.Now}).Register(router.Group("/api/v1"))
 
 	raw := func(method, path, tok, body string, want int) []byte {
 		t.Helper()
@@ -124,7 +131,7 @@ func TestNativeOwnerDesk(t *testing.T) {
 
 	// Nobody but the owner, and nobody from outside the superadmin's desk.
 	for _, tok := range []string{asPartner, asWarden} {
-		for _, x := range [][2]string{{"GET", ""}, {"PATCH", ""}, {"POST", "/address/check"}, {"POST", "/mail/check"}, {"GET", "/agreement"}, {"POST", "/agreement"}, {"POST", "/request"}} {
+		for _, x := range [][2]string{{"GET", ""}, {"PATCH", ""}, {"POST", "/address/check"}, {"POST", "/mail/check"}, {"GET", "/agreement"}, {"POST", "/agreement"}, {"POST", "/request"}, {"POST", "/testers"}, {"DELETE", "/testers/" + owner.Hex()}, {"POST", "/approve"}, {"POST", "/bill"}} {
 			call(x[0], mine+x[1], tok, `{}`, http.StatusForbidden)
 		}
 	}
@@ -137,8 +144,8 @@ func TestNativeOwnerDesk(t *testing.T) {
 	}
 
 	// The owner builds a package and sends it, from a branch's portal: it is the main hostel's.
-	want := `{"address":"ours","color":"#FFEE00","cycle":"annual","message":"No app for now","name":"Wow Residency","parts":["webApp"]}`
-	for _, bad := range []string{`"address":"mars"`, `"color":"red"`, `"cycle":"week"`, `"name":"W"`, `"parts":["free"]`} {
+	want := `{"address":"ours","color":"#FFEE00","cycle":"annual","message":"No app for now","name":"Wow Residency","parts":["webApp"],"iconAssetId":"` + icon.Hex() + `"}`
+	for _, bad := range []string{`"address":"mars"`, `"color":"red"`, `"cycle":"week"`, `"name":"W"`, `"parts":["free"]`, `"logoAssetId":"6d1e0000000000000000000a"`} {
 		key := strings.SplitN(bad, ":", 2)[0]
 		var m map[string]json.RawMessage
 		_ = json.Unmarshal([]byte(want), &m)
@@ -159,13 +166,13 @@ func TestNativeOwnerDesk(t *testing.T) {
 		t.Fatalf("what superadmin sees: %v", r)
 	}
 	var row struct{ Message string }
-	if err := db.Collection("feedbacks").FindOne(ctx, bson.M{"kind": "SALES"}).Decode(&row); err != nil || row.Message != "Native Branding for Wow Residency\n\nPackage: Web portal, iPhone web app\nPrice: setup NPR 15,000, then NPR 55,000 for 1 year\nAddress: a name under hostelpalika.com\n\nNo app for now" {
+	if err := db.Collection("feedbacks").FindOne(ctx, bson.M{"kind": "SALES"}).Decode(&row); err != nil || row.Message != "Native Branding for Wow Residency\n\nPackage: Web portal, iPhone app\nPrice: setup NPR 15,000, then NPR 55,999 for 1 year\nAddress: a name under hostelpalika.com\n\nNo app for now" {
 		t.Fatalf("in the inbox: %q %v", row.Message, err)
 	}
 	call("GET", mine+"/agreement", asOwner, "", http.StatusNotFound)
 
 	// Started: with the name they asked for, a yellow that white text can be read on, and nothing left waiting.
-	if b := brand(call("POST", "/platform/native-brands", asSuper, `{"hostelId":"`+main.Hex()+`","slug":"wow"}`, 200))["brand"].(map[string]any); b["name"] != "Wow Residency" || b["color"] == "#ffee00" || b["color"] == "" {
+	if b := brand(call("POST", "/platform/native-brands", asSuper, `{"hostelId":"`+main.Hex()+`","slug":"wow"}`, 200))["brand"].(map[string]any); b["name"] != "Wow Residency" || b["color"] == "#ffee00" || b["color"] == "" || b["iconAssetId"] != icon.Hex() || b["iconUrl"] != "https://files.test/icon.png" {
 		t.Fatalf("where a new client begins: %v", b)
 	}
 	if got := call("GET", "/platform/native-brands", asSuper, "", 200)["requests"].([]any); len(got) != 0 {
@@ -182,7 +189,7 @@ func TestNativeOwnerDesk(t *testing.T) {
 	if look["color"] != "#7a1f2b" || look["iconUrl"] != "https://files.test/icon.png" || look["supportEmail"] != "hi@wow.test" || look["name"] != "Wow Residency" || got["app"].(map[string]any)["storeUrl"] != nil {
 		t.Fatalf("the owner's changes: %v", got)
 	}
-	if got := call("GET", mine, asOwner, "", 200); got["price"].(map[string]any)["monthly"] != 10000.0 || brand(got)["offReason"] != nil || brand(got)["state"] != "SETUP" {
+	if got := call("GET", mine, asOwner, "", 200); got["price"].(map[string]any)["monthly"] != 10099.0 || brand(got)["offReason"] != nil || brand(got)["state"] != "SETUP" {
 		t.Fatalf("the owner's page: %v", got)
 	}
 
@@ -213,6 +220,24 @@ func TestNativeOwnerDesk(t *testing.T) {
 			t.Fatalf("the signed copy is at %s", path)
 		}
 	}
+	// Accepting it billed the first half. The rest comes only after approving.
+	if got := brand(call("GET", mine, asOwner, "", 200)); got["setupDue"] != nil || got["approved"] != false || len(got["bills"].([]any)) != 1 {
+		t.Fatalf("what the owner can pay: %v %v", got["setupDue"], got["bills"])
+	}
+	half := call("POST", mine+"/bill", asOwner, `{"kind":"setup"}`, 200)["bill"].(map[string]any)
+	if half["kind"] != "NATIVE_SETUP" || half["amount"] != 17500.0 {
+		t.Fatalf("the first half: %v", half)
+	}
+	if got := brand(call("GET", mine, asOwner, "", 200)); got["setupDue"] != nil || len(got["bills"].([]any)) != 1 {
+		t.Fatalf("billed, and still offered: %v", got)
+	}
+	if _, err := db.Collection("subscriptioninvoices").UpdateOne(ctx, bson.M{"invoiceNumber": half["invoiceNumber"]}, bson.M{"$set": bson.M{"status": "PAID"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := brand(call("GET", mine, asOwner, "", 200)); got["setupDue"] != nil {
+		t.Fatalf("the rest before they approved: %v", got["setupDue"])
+	}
+
 	if signed := brand(call("GET", mine, asOwner, "", 200))["agreement"].(map[string]any); signed["signerName"] != "Sita Owner" || !strings.HasPrefix(signed["refCode"].(string), "SMT/NB/") {
 		t.Fatalf("signed: %v", signed)
 	}
@@ -238,20 +263,36 @@ func TestNativeOwnerDesk(t *testing.T) {
 		}
 		return strings.Join(keys, " ")
 	}
-	if got := done(); got != "agreement" {
+	if got := done(); got != "agreement setupHalf" {
 		t.Fatalf("done after signing: %s", got)
 	}
 	call("PATCH", one, asSuper, `{"checklist":["live"]}`, http.StatusUnprocessableEntity)
-	call("PATCH", one, asSuper, `{"checklist":["approved"],"price":{"setup":0}}`, 200)
+	call("PATCH", one, asSuper, `{"checklist":["approved"]}`, http.StatusUnprocessableEntity) // the owner's own word
+	call("PATCH", one, asSuper, `{"price":{"setup":0}}`, 200)
 	call("PUT", one+"/address", asSuper, `{"host":"wow.hostelpalika.com"}`, 200)
 	if got := call("POST", mine+"/address/check", asOwner, "", 200)["address"].(map[string]any); got["ready"] != true || got["record"] != nil { // a name of ours needs none of theirs
 		t.Fatalf("the owner's check: %v", got)
 	}
-	if got := done(); got != "setupHalf address approved setupRest" {
+	if got := done(); got != "setupHalf address setupRest" {
 		t.Fatalf("done with no setup fee, and a price that asks for a new signature: %s", got)
 	}
 
-	// Preview is for the testers.
+	// Preview is for the testers: the owner from the start, and people of the hostel the owner adds.
+	if got := brand(call("GET", mine, asOwner, "", 200))["testers"].([]any); len(got) != 1 || got[0].(map[string]any)["name"] != "Sita Owner" {
+		t.Fatalf("the first tester: %v", got)
+	}
+	if got := call("POST", mine+"/testers", asOwner, `{"account":"ram@x.test\nfar@x.test"}`, http.StatusNotFound); got["message"] != "Nobody in your hostel uses far@x.test." {
+		t.Fatalf("somebody of another hostel: %v", got)
+	}
+	if got := brand(call("POST", mine+"/testers", asOwner, `{"account":"Ram@x.test"}`, 200))["testers"].([]any); len(got) != 2 {
+		t.Fatalf("the owner's testers: %v", got)
+	}
+	if got := brand(call("DELETE", mine+"/testers/"+resident.Hex(), asOwner, "", 200))["testers"].([]any); len(got) != 1 {
+		t.Fatalf("one taken off again: %v", got)
+	}
+	call("POST", mine+"/testers", asOwner, `{"account":"Ram@x.test"}`, 200)
+	call("POST", mine+"/approve", asOwner, "", http.StatusConflict)
+	call("DELETE", one+"/testers/"+resident.Hex(), asSuper, "", 200)
 	call("POST", one+"/testers", asSuper, `{"account":"nobody@x.test"}`, http.StatusNotFound)
 	if got := brand(call("POST", one+"/testers", asSuper, `{"account":"Sita@x.test"}`, 200))["testers"].([]any); len(got) != 1 || got[0].(map[string]any)["name"] != "Sita Owner" {
 		t.Fatalf("testers: %v", got)
@@ -260,15 +301,39 @@ func TestNativeOwnerDesk(t *testing.T) {
 	if a, b := call("GET", "/public/brand?app=com.softmato.wow", asOwner, "", 200), call("GET", "/public/brand?app=com.softmato.wow", asPartner, "", 200); a["brand"] == nil || b["brand"] != nil || b["state"] != "PREVIEW" {
 		t.Fatalf("preview: tester %v, other %v", a, b)
 	}
+	// Their own portal offers the testers the new address already, and nobody else.
+	asRam, asFar := token(resident, authz.Resident, branch.Hex()), token(stranger, authz.Resident, branch.Hex())
+	call("POST", one+"/testers", asSuper, `{"account":"ram@x.test"}`, 200)
+	if a, b := call("GET", "/public/brand?mine=1", asRam, "", 200), call("GET", "/public/brand?mine=1", asFar, "", 200); a["host"] != "wow.hostelpalika.com" || a["state"] != "PREVIEW" || b["brand"] != nil || b["host"] != nil {
+		t.Fatalf("offered to a tester %v, and to anybody else %v", a, b)
+	}
+	call("DELETE", one+"/testers/"+resident.Hex(), asSuper, "", 200)
+	// The owner approves what they tried.
+	call("PATCH", one, asSuper, `{"checklist":[],"price":{"setup":35000}}`, 200)
+	if got := brand(call("POST", mine+"/approve", asOwner, "", 200)); got["approved"] != true || len(got["bills"].([]any)) != 1 || got["bills"].([]any)[0].(map[string]any)["amountDue"] != 17500.0 {
+		t.Fatalf("approved: %v", got)
+	}
 	if got := brand(call("DELETE", one+"/testers/"+owner.Hex(), asSuper, "", 200)); got["testers"] != nil || got["state"] != "PREVIEW" {
 		t.Fatalf("tester removed: %v", got)
 	}
 	call("POST", one+"/preview", asSuper, `{"on":false}`, 200)
 
 	// A bill is on the owner's page with what is left of it.
-	call("POST", one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)
 	bills := brand(call("GET", mine, asOwner, "", 200))["bills"].([]any)
-	if len(bills) != 1 || bills[0].(map[string]any)["amountDue"] != 9500.0 || bills[0].(map[string]any)["kind"] != "NATIVE" {
+	if len(bills) != 1 || bills[0].(map[string]any)["amountDue"] != 17500.0 || bills[0].(map[string]any)["kind"] != "NATIVE_SETUP" {
 		t.Fatalf("bills: %v", bills)
+	}
+
+	// We build a package for any hostel on the same page an owner has, and all of it is kept.
+	far := insert("hostels", bson.M{"name": "Far Hostel", "slug": "far", "ownerId": stranger, "status": "PUBLISHED"})
+	built := `{"hostelId":"` + far.Hex() + `","slug":"far","address":"own","color":"#1d5fd6","cycle":"halfYearly","message":"Agreed on the phone","name":"Far Home","parts":["android"],"logoAssetId":"` + icon.Hex() + `"}`
+	call("POST", "/platform/native-brands", asSuper, strings.Replace(built, "Far Home", "", 1), http.StatusUnprocessableEntity)
+	b := brand(call("POST", "/platform/native-brands", asSuper, built, 200))
+	kept := b["request"].(map[string]any)["package"].(map[string]any)
+	if b["brand"].(map[string]any)["logoUrl"] != "https://files.test/icon.png" || kept["cycle"] != "halfYearly" || kept["message"] != "Agreed on the phone" || len(b["parts"].([]any)) != 1 || b["testers"].([]any)[0].(map[string]any)["name"] != "Not Theirs" {
+		t.Fatalf("built by us: %v", b)
+	}
+	if got := call("GET", "/platform/native-brands", asSuper, "", 200)["requests"].([]any); len(got) != 0 {
+		t.Fatalf("our own is not a request to answer: %v", got)
 	}
 }

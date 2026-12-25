@@ -24,6 +24,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/httpx"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
+	"github.com/softmato/hostelpalika/server/internal/platform/ratelimit"
 	"github.com/softmato/hostelpalika/server/internal/platform/storage"
 )
 
@@ -47,6 +48,9 @@ type Handler struct {
 	BG     *background.Runner
 	// CronSecret is what the Release button's jobs report with.
 	CronSecret string
+	// Limiter and Secret are for the pictures of a package still being built (pictures.go).
+	Limiter *ratelimit.Limiter
+	Secret  string
 	// Opens says whether an address answers as ours; nil asks it over the internet.
 	Opens func(ctx context.Context, host string) bool
 	Now   func() time.Time
@@ -55,6 +59,9 @@ type Handler struct {
 func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.GET("/public/brand", h.public)
 	v1.POST("/cron/app-release", h.reportRelease)
+	v1.GET("/public/native-names/:name", h.nameFree)
+	v1.POST("/public/native-pictures", h.addPicture)
+	v1.DELETE("/public/native-pictures/:id", h.removePicture)
 
 	super := authz.Use(h.Guards.RequireSuperadmin)
 	v1.GET("/platform/native-brands", super, h.list)
@@ -69,6 +76,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/platform/native-brands/:hostelId/bills", super, h.bill)
 	v1.POST("/platform/native-brands/:hostelId/go-live", super, h.goLive)
 	v1.POST("/platform/native-brands/:hostelId/preview", super, h.preview)
+	v1.POST("/platform/native-brands/:hostelId/updates", super, h.sendUpdate)
 	v1.POST("/platform/native-brands/:hostelId/testers", super, h.setTester)
 	v1.DELETE("/platform/native-brands/:hostelId/testers/:userId", super, h.setTester)
 	v1.GET("/platform/native-brands/:hostelId/agreement", super, h.Agreements.NativeAgreement)
@@ -77,6 +85,10 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	own.GET("", h.mineOwned)
 	own.PATCH("", h.updateOwn)
 	own.POST("/request", h.ask)
+	own.POST("/testers", h.setTester)
+	own.DELETE("/testers/:userId", h.setTester)
+	own.POST("/approve", h.approve)
+	own.POST("/problem", h.problem)
 	own.POST("/address/check", h.checkAddress)
 	own.POST("/mail/check", h.checkMail)
 	own.GET("/agreement", h.Agreements.NativeAgreement)
@@ -244,6 +256,22 @@ func (h *Handler) withAddress(ctx context.Context, hostelID string) (*nativebran
 	return row, nil
 }
 
+// testing is the brand in Preview whose tester this is, once its address works.
+func (h *Handler) testing(ctx context.Context, p *authz.Principal) (*nativebrand.Row, error) {
+	id, _ := bson.ObjectIDFromHex(p.UserID)
+	rows, err := h.store().All(ctx)
+	for _, row := range rows {
+		if row.Status(h.Now()).State != nativebrand.Preview || !row.ShowsTo(id, h.Now()) || !row.Opens() {
+			continue
+		}
+		// A tester of ours from no hostel of theirs could not sign in there.
+		if _, no := h.store().Here(nativebrand.With(ctx, row), p.HostelIDs); no == nil {
+			return row, nil
+		}
+	}
+	return nil, err
+}
+
 // mine answers whoever asks with their own hostel's brand, to offer them its address. Never
 // 404: nearly everybody has none. On the client's own address there is nothing to offer.
 func (h *Handler) mine(c *gin.Context) {
@@ -264,6 +292,16 @@ func (h *Handler) mine(c *gin.Context) {
 			if row != nil {
 				out.Brand, out.Host, out.State = publicOf(row), row.Web.Host, nativebrand.Live
 				break
+			}
+		}
+		if out.Brand == nil {
+			row, err := h.testing(c, p)
+			if err != nil {
+				httpx.Fail(c, err)
+				return
+			}
+			if row != nil {
+				out.Brand, out.Host, out.State = publicOf(row), row.Web.Host, nativebrand.Preview
 			}
 		}
 	}

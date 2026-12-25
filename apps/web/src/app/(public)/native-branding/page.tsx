@@ -2,6 +2,7 @@ import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 import { DEFAULT_NATIVE_PRICE } from "@hostel/shared/plans/native-brand";
 import type { Metadata } from "next";
 
+import { NativeIntro } from "@/app/_components/native-intro";
 import { PublicNativeBrandingPage } from "@/app/_components/public-native-branding-page";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd } from "@/lib/json-ld";
@@ -26,6 +27,7 @@ export default async function NativeBrandingPage() {
           { name: "Native Branding", path: "/native-branding" },
         ])}
       />
+      <NativeIntro />
       <PublicNativeBrandingPage price={{ ...DEFAULT_NATIVE_PRICE, ...plans.native }} />
     </>
   );

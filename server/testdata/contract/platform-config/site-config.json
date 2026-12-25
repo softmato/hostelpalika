@@ -1119,6 +1119,12 @@
                 "annual": 100000,
                 "halfYearly": 55000,
                 "monthly": 10000,
+                "ours": {
+                  "annual": 999,
+                  "halfYearly": 549,
+                  "monthly": 99,
+                  "setup": 0
+                },
                 "parts": {
                   "android": {
                     "annual": 35000,
@@ -4252,6 +4258,12 @@
                 "annual": 100000,
                 "halfYearly": 55000,
                 "monthly": 10000,
+                "ours": {
+                  "annual": 999,
+                  "halfYearly": 549,
+                  "monthly": 99,
+                  "setup": 0
+                },
                 "parts": {
                   "android": {
                     "annual": 35000,
@@ -7150,6 +7162,12 @@
                 "annual": 100000,
                 "halfYearly": 55000,
                 "monthly": 10000,
+                "ours": {
+                  "annual": 999,
+                  "halfYearly": 549,
+                  "monthly": 99,
+                  "setup": 0
+                },
                 "parts": {
                   "android": {
                     "annual": 35000,

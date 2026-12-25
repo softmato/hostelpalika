@@ -600,6 +600,8 @@ export const plansSchema = z.object({
       annual: nativePeriodPrice,
       halfYearly: nativePeriodPrice,
       monthly: nativePeriodPrice,
+      /** What a name under hostelpalika.com adds; not in the four above. */
+      ours: nativePart.default({ ...DEFAULT_NATIVE_PRICE.ours }),
       /** How much of the four above each part is; the web portal is the rest. */
       parts: z
         .object({ android: nativePart, mail: nativePart, webApp: nativePart })

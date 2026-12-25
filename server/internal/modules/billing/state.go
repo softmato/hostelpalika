@@ -40,6 +40,8 @@ type Service struct {
 	PayLinkSecret string
 	// Cache drops the public pages when a hostel goes live or reopens; nil = none.
 	Cache *cache.Cache
+	// NativeNews tells the owner and superadmin what happened to a client (nativebranding.News).
+	NativeNews func(ctx context.Context, main bson.ObjectID, what string)
 }
 
 // HostelCode is hostelCode: the id an owner types at the plan checkout.

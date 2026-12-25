@@ -3,11 +3,15 @@
  * time it is asked for, so no job has to run on time. Go's copy is
  * `internal/platform/nativebrand/state.go`; both pass `testdata/vectors/native-brand.json`.
  */
-import { PLATFORM_SITE_URL } from "../brand/brand";
+import { PLATFORM_NAME, PLATFORM_SITE_URL } from "../brand/brand";
 import { bsMonthsEnd, hostelDayEnd } from "../calendar/bs";
 
 /** Days after the end that the brand still shows. They count inside the next period. */
 export const NATIVE_GRACE_DAYS = 3;
+/** Days the owner has to try it before the rest of the setup is due. Go: `nativebrand.TestDays`. */
+export const NATIVE_TEST_DAYS = 3;
+/** Days to pay for the first period, counted inside it from the go-live day. Go: `nativebrand.PayDays`. */
+export const NATIVE_PAY_DAYS = 7;
 /** Days after Off when the client's own app only says "We have moved". */
 export const NATIVE_ENDED_AFTER_DAYS = 30;
 
@@ -25,7 +29,7 @@ export const NATIVE_PORTAL_NAME = "Web portal";
 export const NATIVE_PART_NAMES: Record<NativePart, string> = {
   android: "Android app",
   mail: "Own mail domain",
-  webApp: "iPhone web app",
+  webApp: "iPhone app",
 };
 
 /**
@@ -42,13 +46,17 @@ export const NATIVE_INCLUDED = [
 ] as const;
 export const NATIVE_INCLUDED_NAMES = NATIVE_INCLUDED.map((one) => one.name).join(", ");
 
-/** The list: every part together, and how much of that each part is. The web portal is the rest. */
-export type NativeList = NativePrice & { parts: Record<NativePart, NativePrice> };
+/**
+ * The list: every part together, and how much of that each part is. The web portal is the rest.
+ * `ours` is not in that sum: what a name under hostelpalika.com adds (owner, 2026-12-25).
+ */
+export type NativeList = NativePrice & { ours: NativePrice; parts: Record<NativePart, NativePrice> };
 
 export const DEFAULT_NATIVE_PRICE: NativeList = {
   annual: 100_000,
   halfYearly: 55_000,
   monthly: 10_000,
+  ours: { annual: 999, halfYearly: 549, monthly: 99, setup: 0 },
   parts: {
     android: { annual: 35_000, halfYearly: 19_250, monthly: 3_500, setup: 15_000 },
     mail: { annual: 10_000, halfYearly: 5_500, monthly: 1_000, setup: 5_000 },
@@ -62,10 +70,10 @@ export const hasNativePart = (parts: readonly string[] | null | undefined, part:
 /** The parts of a package in the order they are shown. */
 export const nativePartsOf = (parts: readonly string[] | null | undefined) => NATIVE_PARTS.filter((part) => hasNativePart(parts, part));
 
-/** What a package costs: everything, less the parts left out. Go: `plans.NativeList.Package`. */
-export function nativePackagePrice(list: NativeList, parts: readonly string[] | null | undefined): NativePrice {
+/** What a package costs: everything, less the parts left out, and a name of ours if it has one. Go: `plans.NativeList.Package`. */
+export function nativePackagePrice(list: NativeList, parts: readonly string[] | null | undefined, address: NativeAddress = "own"): NativePrice {
   const without = NATIVE_PARTS.filter((part) => !hasNativePart(parts, part));
-  const of = (key: keyof NativePrice) => Math.max(0, without.reduce((sum, part) => sum - list.parts[part][key], list[key]));
+  const of = (key: keyof NativePrice) => Math.max(0, without.reduce((sum, part) => sum - list.parts[part][key], list[key])) + (address === "ours" ? list.ours[key] : 0);
 
   return { annual: of("annual"), halfYearly: of("halfYearly"), monthly: of("monthly"), setup: of("setup") };
 }
@@ -79,8 +87,8 @@ export function nativePackageLabel(parts: readonly string[] | null | undefined) 
 }
 
 /**
- * Where the portal lives, at the same price: on the hostel's own domain, or on a name of ours
- * (himal.hostelpalika.com), which needs no DNS record of theirs and no certificate.
+ * Where the portal lives: on the hostel's own domain, or on a name of ours (himal.hostelpalika.com),
+ * which needs no DNS record of theirs and no certificate, and costs a little more (`ours`).
  */
 export const NATIVE_ADDRESSES = ["own", "ours"] as const;
 export type NativeAddress = (typeof NATIVE_ADDRESSES)[number];
@@ -90,8 +98,8 @@ export const NATIVE_ADDRESS_NAMES: Record<NativeAddress, string> = { ours: "a na
 export const isOurNativeAddress = (host: string) => host.endsWith(`.${new URL(PLATFORM_SITE_URL).hostname}`);
 
 /** The package as platform staff read it under a lead. Go: `plans.NativeList.Lead`. */
-export function nativeLeadPackage(list: NativeList, parts: readonly string[], cycle: NativeCycle) {
-  const price = nativePackagePrice(list, parts);
+export function nativeLeadPackage(list: NativeList, parts: readonly string[], cycle: NativeCycle, address: NativeAddress) {
+  const price = nativePackagePrice(list, parts, address);
   const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
 
   return `Package: ${nativePackageNames(parts).join(", ")}\nPrice: setup ${rupees(price.setup)}, then ${rupees(price[cycle])} for ${NATIVE_CYCLE_NAMES[cycle]}`;
@@ -104,9 +112,34 @@ export type NativeCycle = keyof typeof NATIVE_CYCLE_NAMES;
 export const NATIVE_NAME_MAX = 40;
 
 /** What a hostel put together: on the public page, or in its portal, from where it is sent to us. */
-export type NativePackage = { address: NativeAddress; color: string; cycle: NativeCycle; name: string; parts: NativePart[] };
+export type NativePackage = {
+  address: NativeAddress;
+  /** The end of their Android app's id, after `NATIVE_APP_PREFIX`. */
+  appId?: string;
+  color: string;
+  cycle: NativeCycle;
+  /** The web address they would like. */
+  host?: string;
+  name: string;
+  parts: NativePart[];
+};
+/** Every client's app id starts like this: Google Play has one for each app, for good. */
+export const NATIVE_APP_PREFIX = "com.softmato.";
+/** Go: `slugRe` and `hostRe`. */
+const NATIVE_APP_ID = /^[a-z][a-z0-9]{2,30}$/;
+const NATIVE_HOST = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,24}$/;
+export const isNativeHost = (host: string) => host.length <= 253 && NATIVE_HOST.test(host);
+/** The logo and the app's icon uploaded for a package. */
+export type NativePictures = { iconAssetId?: string; iconUrl?: string; logoAssetId?: string; logoUrl?: string };
+/** One of them while a package is being built: its id with us, and where it is. */
+export type NativePicture = { id: string; url: string };
+export type NativeFile = NativePackage & { icon?: NativePicture; logo?: NativePicture };
+/** How long we keep one for a package that is not sent. Go: `nativebranding.pictureWaits`. */
+export const NATIVE_PICTURE_DAYS = 30;
+/** Said where a client chooses its look, on the website and in the app. */
+export const NATIVE_FINAL_LOOK = "Make sure this is your final name, logo, icon and colour. Once your Android app is built with them, a change means building it again, and that costs a fee.";
 /** The one that waits with us. Go: `nativebranding/request.go`. */
-export type NativeRequest = NativePackage & { message: string; sentAt: string };
+export type NativeRequest = NativePackage & NativePictures & { message: string; sentAt: string };
 
 /** One of them as superadmin sees it, with who to call. `id` is its row in the Feedback inbox. */
 export type NativeAsked = { contact: { name: string; phone: string }; hostel: { id: string; name: string }; id: string; package: Omit<NativeRequest, "sentAt">; sentAt: string };
@@ -117,29 +150,107 @@ export const nativeShortName = (name: string) => (name.toLowerCase().match(/[a-z
 const PACKAGE_FILE = "hostelpalika-native-package";
 
 /** A package as a file, for somebody whose hostel is not here yet. No price in it: that is ours to say, on the day it is sent. */
-export function nativePackageFile({ address, color, cycle, name, parts }: NativePackage) {
+/** Only what a file may have: whoever has it cannot delete the pictures in it. */
+export function nativePackageFile({ address, appId, color, cycle, host, icon, logo, name, parts }: NativeFile) {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "hostel";
 
-  return { name: `${slug}-native-branding.json`, text: JSON.stringify({ kind: PACKAGE_FILE, name, color, address, parts, cycle }, null, 2) };
+  return { name: `${slug}-native-branding.json`, text: JSON.stringify({ kind: PACKAGE_FILE, name, color, address, host, parts, appId, cycle, logo: filePicture(logo), icon: filePicture(icon) }, null, 2) };
+}
+
+/** Where Go keeps them (`nativebranding.picturePrefix`), and on a developer's own machine. */
+const PICTURE_URL = /^(?:https:\/\/[\w.-]+|http:\/\/(?:localhost|127\.0\.0\.1):\d+)\/(?:[\w-]+\/)*native-pictures\/[0-9a-f-]{36}\.(?:jpeg|png|webp)$/;
+function filePicture(value: unknown): NativePicture | undefined {
+  const { id, url } = (value ?? {}) as Record<string, unknown>;
+  return typeof id === "string" && /^[0-9a-f]{24}$/.test(id) && typeof url === "string" && url.length < 300 && PICTURE_URL.test(url) ? { id, url } : undefined;
 }
 
 /** What such a file says, or null when it is not one. Anybody can have edited it, so nothing else in it is used. */
-export function readNativePackageFile(text: string): NativePackage | null {
+export function readNativePackageFile(text: string): NativeFile | null {
   try {
-    const { address, color, cycle, kind, name, parts } = JSON.parse(text) as Record<string, unknown>;
+    const { address, appId, color, cycle, host, icon, kind, logo, name, parts } = JSON.parse(text) as Record<string, unknown>;
     if (kind !== PACKAGE_FILE || typeof name !== "string" || typeof color !== "string" || !Array.isArray(parts)) return null;
     if (!/^#[0-9a-f]{6}$/i.test(color) || !NATIVE_ADDRESSES.includes(address as NativeAddress) || !Object.hasOwn(NATIVE_CYCLE_NAMES, String(cycle))) return null;
 
     return {
       address: address as NativeAddress,
+      appId: typeof appId === "string" && NATIVE_APP_ID.test(appId) ? appId : undefined,
       color: color.toLowerCase(),
       cycle: cycle as NativeCycle,
+      host: typeof host === "string" && isNativeHost(host) && isOurNativeAddress(host) === (address === "ours") ? host : undefined,
+      icon: filePicture(icon),
+      logo: filePicture(logo),
       name: name.trim().slice(0, NATIVE_NAME_MAX),
       parts: NATIVE_PARTS.filter((part) => parts.includes(part)),
     };
   } catch {
     return null;
   }
+}
+
+/** Something one side wrote to the other. */
+export type NativeSaid = { at: string; text: string };
+export type NativePaid = { amount: number; cycle: string; invoiceNumber: string; kind: "NATIVE" | "NATIVE_SETUP"; paidAt: string | null; receiptNumber: string };
+/** Where a client is on its way to live. The owner and platform staff see the same. Go: `flow`. */
+export type NativeFlow = {
+  /** The owner tried it, and it is right. */
+  approved: boolean;
+  /** The last day for the first period, while it is not paid. */
+  payBy: string | null;
+  /** That came in, newest first. */
+  payments: NativePaid[];
+  /** What the owner found while testing, until it is ready again. */
+  problem: NativeSaid | null;
+  setupFee: number;
+  setupPaid: number;
+  testEnds: string | null;
+  /** The days to test are over: paused until the rest of the setup is paid. */
+  testOver: boolean;
+  /** What we told the owner about the work, newest first. */
+  updates: NativeSaid[];
+};
+
+export type NativeProgressKey = "live" | "period" | "rest" | "start" | "test" | "work";
+export type NativeProgressStep = { key: NativeProgressKey; state: "done" | "next" | "now"; text: string; title: string };
+
+/**
+ * The way to live as the owner reads it, in short words. `inApp` leaves the paying out: Google
+ * Play wants its own billing for that, so the app only says how the work stands.
+ */
+export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown; state: NativeState }, inApp = false): NativeProgressStep[] {
+  const { approved, payBy, problem, setupFee = 0, setupPaid = 0, state, testOver } = brand;
+  const live = state !== "SETUP" && state !== "PREVIEW";
+  const rest = setupPaid < setupFee;
+  const now: NativeProgressKey | null = live
+    ? payBy ? "period" : null
+    : state === "PREVIEW"
+      ? approved || testOver ? (rest ? "rest" : "live") : "test"
+      : brand.agreement && (setupFee === 0 || setupPaid > 0) ? "work" : "start";
+  const all: Omit<NativeProgressStep, "state">[] = [
+    inApp
+      ? { key: "start", text: "Sign it on the website, in Settings.", title: "Agreement" }
+      : { key: "start", text: "Our work starts that day.", title: setupFee ? "Sign, and pay half of the setup" : "Sign the agreement" },
+    { key: "work", text: "Your address and your look. We tell you here how it goes.", title: "We set it up" },
+    {
+      key: "test",
+      text: problem ? `We are fixing what you told us. Then you get ${NATIVE_TEST_DAYS} new days.` : "Only your testers see it. Approve it, or tell us what is wrong. We fix that free of charge.",
+      title: `You try it for ${NATIVE_TEST_DAYS} days`,
+    },
+    {
+      key: "rest",
+      text: inApp ? "We finish the last steps." : testOver && !approved ? "Your days to test are over. It is paused until this is paid, then it goes live." : "Then it goes live. Until it is paid, everything waits.",
+      title: inApp ? "Setup finished" : "Pay the rest of the setup",
+    },
+    { key: "live", text: "Everybody in your hostel sees your own name.", title: "It goes live" },
+    {
+      key: "period",
+      text: `You have ${NATIVE_PAY_DAYS} days from the day it goes live. They are part of the period, so paying early costs you nothing. Not paid in time, ${PLATFORM_NAME}'s name comes back and nothing is lost.`,
+      title: "Pay for your first period",
+    },
+  ];
+  const steps = all.filter(({ key }) => (key !== "rest" || setupFee > 0) && (key !== "period" || !inApp));
+  const at = now ? steps.findIndex(({ key }) => key === now) : -1;
+
+  return steps.map((step, index) => ({ ...step, state: at < 0 || index < at ? "done" : index === at ? "now" : "next" }));
 }
 
 /**
@@ -172,13 +283,15 @@ export type NativeTerm = {
   end: Date | null;
   /** Our manual switch: off since then, whatever the dates say. */
   offAt: Date | null;
+  /** The last instant to pay for the first period; null once it is paid. */
+  payBy?: Date | null;
   stage: NativeStage;
 };
 
 export type NativeStatus = {
   /** The first instant it is ended; null while nothing has a date yet. */
   endedAt: Date | null;
-  /** The last instant of grace; null before the go-live day. */
+  /** The last instant it shows without another payment; null before the go-live day. */
   graceUntil: Date | null;
   /** The first instant it is (or will be) off; null while nothing has a date yet. */
   offSince: Date | null;
@@ -189,7 +302,7 @@ const after = (instant: Date) => new Date(instant.getTime() + 1);
 
 export function nativeStatus(term: NativeTerm, now: Date): NativeStatus {
   const live = term.stage === "LIVE";
-  const graceUntil = live && term.end ? hostelDayEnd(term.end, NATIVE_GRACE_DAYS) : null;
+  const graceUntil = live && term.end ? (term.payBy ?? hostelDayEnd(term.end, NATIVE_GRACE_DAYS)) : null;
   const lapses = graceUntil && after(graceUntil);
   const offSince = term.offAt && (!lapses || term.offAt < lapses) ? term.offAt : lapses;
 
@@ -217,6 +330,13 @@ export function nativeNextPeriod(end: Date | null, paidAt: Date, months: number)
   const start = end && paidAt <= hostelDayEnd(end, NATIVE_GRACE_DAYS) ? after(end) : paidAt;
 
   return { end: bsMonthsEnd(start, months), start };
+}
+
+/** The first period runs since the go-live day, whichever length is paid. Paid too late, it starts that day. Go: `nextNative`. */
+export function nativeFirstPeriod(start: Date | null, payBy: Date, paidAt: Date, months: number) {
+  const from = start && paidAt <= payBy ? start : paidAt;
+
+  return { end: bsMonthsEnd(from, months), start: from };
 }
 
 /**

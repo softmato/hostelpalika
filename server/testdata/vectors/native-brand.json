@@ -6,6 +6,8 @@
     { "name": "preview switched off by us", "stage": "PREVIEW", "end": null, "offAt": "2083-10-01 12:00", "now": "2083-10-01 12:00", "state": "OFF", "graceUntil": null, "offSince": "2083-10-01 12:00", "endedAt": "2083-11-02 00:00" },
     { "name": "live with no end shows nothing", "stage": "LIVE", "end": null, "offAt": null, "now": "2083-10-01 12:00", "state": "SETUP", "graceUntil": null, "offSince": null, "endedAt": null },
     { "name": "live", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-01 12:00", "state": "LIVE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
+    { "name": "first period, not paid yet", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "payBy": "2083-09-23 23:59:59.999", "offAt": null, "now": "2083-09-23 23:59:59.999", "state": "LIVE", "graceUntil": "2083-09-23 23:59:59.999", "offSince": "2083-09-24 00:00", "endedAt": "2083-10-24 00:00" },
+    { "name": "first period, not paid in its 7 days", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "payBy": "2083-09-23 23:59:59.999", "offAt": null, "now": "2083-09-24 00:00", "state": "OFF", "graceUntil": "2083-09-23 23:59:59.999", "offSince": "2083-09-24 00:00", "endedAt": "2083-10-24 00:00" },
     { "name": "last moment of the period", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-15 23:59:59.999", "state": "LIVE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
     { "name": "first minute of grace", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-16 00:00", "state": "GRACE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
     { "name": "last minute of grace", "stage": "LIVE", "end": "2083-10-15 23:59:59.999", "offAt": null, "now": "2083-10-18 23:59:59.999", "state": "GRACE", "graceUntil": "2083-10-18 23:59:59.999", "offSince": "2083-10-19 00:00", "endedAt": "2083-11-20 00:00" },
@@ -29,6 +31,7 @@
   ],
   "list": {
     "annual": 100000, "halfYearly": 55000, "monthly": 10000, "setup": 35000,
+    "ours": { "annual": 999, "halfYearly": 549, "monthly": 99, "setup": 0 },
     "parts": {
       "android": { "annual": 35000, "halfYearly": 19250, "monthly": 3500, "setup": 15000 },
       "mail": { "annual": 10000, "halfYearly": 5500, "monthly": 1000, "setup": 5000 },
@@ -39,8 +42,9 @@
     { "name": "sold before packages: everything", "parts": null, "price": { "annual": 100000, "halfYearly": 55000, "monthly": 10000, "setup": 35000 } },
     { "name": "everything", "parts": ["webApp", "android", "mail"], "price": { "annual": 100000, "halfYearly": 55000, "monthly": 10000, "setup": 35000 } },
     { "name": "web portal only", "parts": [], "price": { "annual": 40000, "halfYearly": 22000, "monthly": 4000, "setup": 10000 }, "cycle": "monthly", "lead": "Package: Web portal\nPrice: setup NPR 10,000, then NPR 4,000 for 1 month" },
-    { "name": "phones without an app in the store", "parts": ["webApp"], "price": { "annual": 55000, "halfYearly": 30250, "monthly": 5500, "setup": 15000 }, "cycle": "halfYearly", "lead": "Package: Web portal, iPhone web app\nPrice: setup NPR 15,000, then NPR 30,250 for 6 months" },
-    { "name": "both apps, mail from us", "parts": ["android", "webApp"], "price": { "annual": 90000, "halfYearly": 49500, "monthly": 9000, "setup": 30000 }, "cycle": "annual", "lead": "Package: Web portal, iPhone web app, Android app\nPrice: setup NPR 30,000, then NPR 90,000 for 1 year" },
-    { "name": "own mail only", "parts": ["mail"], "price": { "annual": 50000, "halfYearly": 27500, "monthly": 5000, "setup": 15000 }, "cycle": "annual", "lead": "Package: Web portal, Own mail domain\nPrice: setup NPR 15,000, then NPR 50,000 for 1 year" }
+    { "name": "phones without an app in the store", "parts": ["webApp"], "price": { "annual": 55000, "halfYearly": 30250, "monthly": 5500, "setup": 15000 }, "cycle": "halfYearly", "lead": "Package: Web portal, iPhone app\nPrice: setup NPR 15,000, then NPR 30,250 for 6 months" },
+    { "name": "both apps, mail from us", "parts": ["android", "webApp"], "price": { "annual": 90000, "halfYearly": 49500, "monthly": 9000, "setup": 30000 }, "cycle": "annual", "lead": "Package: Web portal, iPhone app, Android app\nPrice: setup NPR 30,000, then NPR 90,000 for 1 year" },
+    { "name": "own mail only", "parts": ["mail"], "price": { "annual": 50000, "halfYearly": 27500, "monthly": 5000, "setup": 15000 }, "cycle": "annual", "lead": "Package: Web portal, Own mail domain\nPrice: setup NPR 15,000, then NPR 50,000 for 1 year" },
+    { "name": "web portal on a name of ours", "parts": [], "address": "ours", "price": { "annual": 40999, "halfYearly": 22549, "monthly": 4099, "setup": 10000 }, "cycle": "monthly", "lead": "Package: Web portal\nPrice: setup NPR 10,000, then NPR 4,099 for 1 month" }
   ]
 }

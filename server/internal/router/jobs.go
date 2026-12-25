@@ -238,7 +238,15 @@ func mountJobs(v1 *gin.RouterGroup, s *shared) {
 		&jobs.Job{Name: "push-receipts", Schedule: "0 * * * *", Deadline: minute, Message: "Push receipts checked",
 			Run: func(ctx context.Context) (any, error) { return s.Push.SweepReceipts(ctx) }},
 		&jobs.Job{Name: "native-mail", Schedule: "35 * * * *", Deadline: 5 * minute, Message: "Clients' addresses and mail domains checked",
-			Run: func(ctx context.Context) (any, error) { return j.Native.WatchMail(ctx) }},
+			Run: func(ctx context.Context) (any, error) {
+				swept, err := j.Native.SweepPictures(ctx)
+				pictures := soft(ctx, "Native Branding pictures not swept.", swept, err)
+				out, err := j.Native.WatchMail(ctx)
+				if err != nil {
+					return nil, err
+				}
+				return append(out, ordered.Map{{Key: "pictures", Value: pictures}}...), nil
+			}},
 		&jobs.Job{Name: "refresh-nearby-places", Schedule: "0 * * * *", Deadline: minute, Message: "Nearby places refreshed",
 			Run: func(ctx context.Context) (any, error) { return hostels.RefreshStaleNearby(ctx, db, mapsClient) }},
 		&jobs.Job{Name: "customer-backup", Schedule: "5 * * * *", Deadline: 5 * minute, Heavy: true, Message: "Customer backups run",

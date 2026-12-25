@@ -185,10 +185,18 @@ var goOnlyAllowed = map[string]bool{
 	// up needs Resend, R2's rule and the signed copy, which are Go's.
 	"PATCH /api/v1/hostel-admin/native-branding":              true,
 	"POST /api/v1/hostel-admin/native-branding/request":       true,
+	"POST /api/v1/hostel-admin/native-branding/approve":       true,
+	"POST /api/v1/hostel-admin/native-branding/testers":       true,
+	"DELETE /api/v1/hostel-admin/native-branding/testers/:":   true,
 	"POST /api/v1/hostel-admin/native-branding/address/check": true,
 	"POST /api/v1/hostel-admin/native-branding/mail/check":    true,
 	"GET /api/v1/hostel-admin/native-branding/agreement":      true,
 	"POST /api/v1/hostel-admin/native-branding/agreement":     true,
+	"POST /api/v1/public/native-pictures":                     true, // the standby takes no request, so no picture of one
+	"DELETE /api/v1/public/native-pictures/:":                 true,
+	"GET /api/v1/public/native-names/:":                       true, // for the same package
+	"POST /api/v1/hostel-admin/native-branding/problem":       true, // the desk that hears it is Go only
+	"POST /api/v1/platform/native-brands/:/updates":           true,
 	"POST /api/v1/cron/native-mail":                           true, // the standby runs no jobs
 	"POST /api/v1/cron/app-release":                           true, // read on that desk only
 }

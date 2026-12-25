@@ -296,8 +296,16 @@ async function uploadViaMultipart(
  *   the file is a registration document and comes back as `assetId` +
  *   `claimToken`. With `visibility: "public"` (images only) it is published and
  *   comes back as a URL.
+ * - `native-picture` — the logo or icon of a Native Branding package that is still being built,
+ *   with or without an account. Comes back as `assetId`, `claimToken` and a URL.
  */
-export type UploadTarget = "asset" | "authenticated-form" | "public";
+export type UploadTarget = "asset" | "authenticated-form" | "native-picture" | "public";
+
+const FORM_ENDPOINTS = {
+  "authenticated-form": "/api/v1/files/upload",
+  "native-picture": "/api/v1/public/native-pictures",
+  public: "/api/v1/public/files/upload",
+} satisfies Record<Exclude<UploadTarget, "asset">, string>;
 
 export function sendUpload(
   file: File,
@@ -321,10 +329,7 @@ export function sendUpload(
 
   return uploadViaMultipart(file, {
     accessLevel: options.accessLevel,
-    endpoint:
-      options.target === "public"
-        ? "/api/v1/public/files/upload"
-        : "/api/v1/files/upload",
+    endpoint: FORM_ENDPOINTS[options.target],
     onProgress: options.onProgress,
     requiresAuth: options.target === "authenticated-form",
     signal: options.signal,

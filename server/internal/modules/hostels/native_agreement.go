@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -66,16 +67,20 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 		stores = []string{
 			"Google decides whether an app is accepted. We cannot promise that it will be.",
 			"If your app is refused, we fix it free of charge wherever a fix exists.",
+			"We build your app with the name, logo, icon and colour you chose. To change one of them after that, we build it again for a fee, which we agree with you first.",
 		}
 	}
 	setup := "There is no setup fee."
+	trial := "When it is ready, you have " + strconv.Itoa(nativebrand.TestDays) + " days to try it with people you choose. If something is wrong, tell us in your portal: the days stop, we fix it free of charge, and they start again."
+	start := []string{trial}
 	if p.Setup > 0 {
 		setup = "The setup fee is " + email.Rupees(p.Setup) + ", paid once: half before the work starts and the rest before your branding goes live."
+		start = append(start, "When you approve it, or when those days are over, the rest of the setup fee is due. Your branding waits until it is paid, and then it goes live.")
 	}
 	return []agreementSection{
 		{Heading: "1. What you rent", Points: []string{
 			"Native Branding is HostelPalika's hostel portal under your own name, logo and colour, at your own web address.",
-			either(plans.NativeWebApp, "Your package has the iPhone web app: people add your portal to the Home Screen of their iPhone.", "Your package does not have the iPhone web app: on an iPhone, people open your portal in the browser."),
+			either(plans.NativeWebApp, "Your package has the iPhone app: people put it on their iPhone from your web address, with Add to Home Screen. It is not in the App Store.", "Your package does not have the iPhone app: on an iPhone, people open your portal in the browser."),
 			either(plans.NativeAndroid, "Your package has your own Android app on Google Play.", "Your package does not have an Android app: on an Android phone, people open your portal in the browser."),
 			either(plans.NativeMail, "Your package has mail from your own domain.", "Mail goes out from HostelPalika's address, with your name and logo on it."),
 			"You can add a part later. We agree its price first, and you sign again.",
@@ -90,14 +95,15 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 			"These prices are agreed with you. A later change to our list price does not change them.",
 			"Fees already paid are not returned, except a payment made twice or by mistake.",
 		}},
-		{Heading: "3. Start, end and 3 days of grace", Points: []string{
+		{Heading: "3. Start, end and 3 days of grace", Points: append(start,
 			"The first period starts on the day we turn your branding on for everybody. Periods are counted in Bikram Sambat months.",
+			"You have "+strconv.Itoa(nativebrand.PayDays)+" days from that day to pay for the first period, and these days are part of it. If you do not pay in time, your branding is turned off until you pay.",
 			"If you pay before the end, the next period starts when the old one ends, so you lose no days.",
 			"If you do not pay by the last day, your branding stays on for 3 more days. A payment in those 3 days still counts from the old end.",
 			"After that your branding is Off. HostelPalika's own name and look come back everywhere. Nothing is lost: your residents, rooms, bills and logins stay as they are, and everybody keeps working at hostelpalika.com.",
 			"Your branding returns when you pay. The new period then starts on the day you pay.",
 			either(plans.NativeAndroid, "30 days after Off, your branding has Ended. Your app then only says that you have moved, and we take it out of the store. To start again after that, the app goes through the store's review again.", "30 days after Off, your branding has Ended."),
-		}},
+		)},
 		{Heading: "4. What you give us", Points: append(give,
 			"The DNS records we ask for, added where your domain is managed, and kept there.",
 			either(plans.NativeAndroid, "If you take away our access to the store account, or remove those records, the service ends from that moment, and fees already paid are not returned.", "If you remove those records, the service ends from that moment, and fees already paid are not returned."),

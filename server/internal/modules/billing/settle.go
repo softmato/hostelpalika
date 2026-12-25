@@ -191,6 +191,9 @@ func (s *Settler) SettlePayment(ctx context.Context, paymentID bson.ObjectID, o 
 		return nil, err
 	}
 	s.receiptEmail(ctx, &pay, &inv, outstanding, dueBy, receiptNumber)
+	if inv.Kind == plans.KindNativeSetup && outstanding <= 0 {
+		s.nativeSetupSettled(ctx, inv.HostelID, now)
+	}
 
 	actor, actorType := bson.ObjectID{}, "SYSTEM"
 	if o.ActorID != "" {

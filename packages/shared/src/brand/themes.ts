@@ -95,7 +95,7 @@ const WHITE = "#ffffff";
 const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
 /** Moves a colour towards another by `share`, 0 to 1. */
-function mix(from: string, to: string, share: number) {
+export function mix(from: string, to: string, share: number) {
   const target = channels(to);
 
   return `#${channels(from)

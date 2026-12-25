@@ -117,7 +117,7 @@ func TestMailDomain(t *testing.T) {
 	}
 	asSuper := token(super, authz.Superadmin)
 
-	h := &Handler{DB: db, Billing: &billing.Service{DB: db, Config: platformconfig.New(db)}, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), SiteURL: "https://hostelpalika.com", Now: time.Now}
+	h := &Handler{DB: db, Billing: &billing.Service{DB: db, Config: platformconfig.New(db), Audit: audit.New(db)}, Guards: authz.New(tokens, &auth.Cookies{Tokens: tokens}, db, nil, nil), Audit: audit.New(db), SiteURL: "https://hostelpalika.com", Now: time.Now}
 	router := gin.New()
 	router.ContextWithFallback = true
 	h.Register(router.Group("/api/v1"))

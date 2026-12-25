@@ -33,6 +33,8 @@ import {
   NATIVE_BILL_KINDS,
   NATIVE_GRACE_DAYS,
   NATIVE_PLAN_ID,
+  NATIVE_RAISE_AHEAD_DAYS,
+  nativeFirstPeriod,
   nativeNextPeriod,
   nativeNotice,
   nativeStatus,
@@ -66,6 +68,13 @@ function openPeriodBill(main: Types.ObjectId) {
     .lean<InvoiceRecord | null>();
 }
 
+/** What a payment on this day buys: the first period while that is not paid, or the next one. */
+function nextPeriod(brand: NativeBrandRow, end: Date, paidAt: Date, months: number) {
+  const payBy = brand.period?.payBy;
+
+  return payBy ? nativeFirstPeriod(brand.period?.start ?? null, payBy, paidAt, months) : nativeNextPeriod(end, paidAt, months);
+}
+
 /** Native Branding is the owner's business: nobody else may see it or pay it. */
 export async function isNativeOwner(hostelId: string, userId: string) {
   return Boolean(await HostelModel.exists({ _id: await billingHostelId(hostelId), ownerId: userId }));
@@ -92,8 +101,7 @@ export async function isNotTheirs(kind: "invoice" | "receipt", number: string, h
 /**
  * The bill for one more period, at the price this client agreed. One is open at a time:
  * asking again answers with it. Another length, or a price that has changed since, replaces
- * it while nothing has been paid on it. Before the go-live day, a first period that costs more
- * than what was paid for it is billed for the rest.
+ * it while nothing has been paid on it. The first period is billed on the go-live day.
  */
 export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: BillingCycle, actorId: string | null, now = new Date()) {
   await connectToDatabase();
@@ -102,26 +110,17 @@ export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: 
   const brand = await brandOf(main);
   const open = await openPeriodBill(main);
   const end = brand.period?.end ?? null;
-  // Paid and waiting for the go-live day: all of one length. Go: `firstNativePaid`.
-  const first = end
-    ? []
-    : await SubscriptionInvoiceModel.find({ hostelId: main, kind: "NATIVE", periodStart: null, status: "PAID" }).lean<InvoiceRecord[]>();
-  const price = brand.price?.[cycle] ?? 0;
-  const amount = price - first.reduce((sum, bill) => sum + bill.amount, 0);
+  const amount = brand.price?.[cycle] ?? 0;
 
   if (open?.cycle === cycle && open.amount === amount) return open;
   if (brand.offAt) throw switchedOff();
-  if (price <= 0) throw new SubscriptionError("Choose monthly, half-yearly or yearly.", "NATIVE_PRICE_MISSING", 422);
-  if (first[0] && first[0].cycle !== cycle) {
-    throw new SubscriptionError("The first period is already paid, for another length.", "NATIVE_FIRST_PERIOD_PAID", 409);
-  }
+  if (amount <= 0) throw new SubscriptionError("Choose monthly, half-yearly or yearly.", "NATIVE_PRICE_MISSING", 422);
+  if (brand.stage !== "LIVE" || !end) throw new SubscriptionError("The first period is billed on the day it goes live.", "NATIVE_NOT_LIVE", 409);
 
-  const period = end && nativeNextPeriod(end, now, cycleMonths(cycle));
+  const period = nextPeriod(brand, end, now, cycleMonths(cycle));
+  const due = brand.period?.payBy ?? end;
 
   if (open) await voidUnpaidInvoice(open, actorId, now);
-  if (amount <= 0) {
-    throw new SubscriptionError("The first period is already paid. It starts on the go-live day.", "NATIVE_FIRST_PERIOD_PAID", 409);
-  }
 
   const subscription = await getOrCreateSubscription(main);
   const hostel = await HostelModel.findById(main).select("name").lean<{ name?: string } | null>();
@@ -137,13 +136,13 @@ export async function raiseNativeBill(hostelId: string | Types.ObjectId, cycle: 
         billedTo: { email: owner.email, hostelName: hostel?.name, name: owner.name },
         cycle,
         cycleMonths: cycleMonths(cycle),
-        dueAt: end && end > now ? end : null,
+        dueAt: due > now ? due : null,
         hostelId: main,
         invoiceNumber,
         issuedAt: now,
         kind: "NATIVE",
-        periodEnd: period?.end ?? null,
-        periodStart: period?.start ?? null,
+        periodEnd: period.end,
+        periodStart: period.start,
         planId: NATIVE_PLAN_ID,
         planName: "Native Branding",
         source: "PUBLIC",
@@ -204,14 +203,16 @@ export async function payableNativeInvoice(hostelId: string, invoiceNumber: stri
   }).lean<InvoiceRecord | null>();
 
   if (!invoice) throw new SubscriptionError("There is no outstanding invoice to pay.", "NO_OPEN_INVOICE", 409);
-  if (invoice.kind === "NATIVE" && (await brandOf(main)).offAt) throw switchedOff();
+  const brand = await brandOf(main);
+  if (invoice.kind === "NATIVE" && brand.offAt) throw switchedOff();
+  if (invoice.kind === "NATIVE_SETUP" && !brand.agreement?.signedAt) throw new SubscriptionError("Sign the agreement first.", "SIGN_FIRST", 409);
 
   return invoice;
 }
 
 /**
  * Gives a brand the period this bill paid for. Proof sent in grace counts from the day it
- * was sent, not the day we checked it. Before go-live the paid period waits for that day.
+ * was sent, not the day we checked it.
  */
 export async function startNativePeriod(
   invoice: Pick<InvoiceRecord, "_id" | "cycle" | "cycleMonths" | "hostelId" | "kind">,
@@ -225,10 +226,11 @@ export async function startNativePeriod(
 
   if (!brand || brand.stage !== "LIVE" || !old) return;
 
-  const paidAt = claimedAt && claimedAt <= hostelDayEnd(old, NATIVE_GRACE_DAYS) ? claimedAt : now;
-  const { end, start } = nativeNextPeriod(old, paidAt, invoice.cycleMonths || 1);
+  const last = brand.period?.payBy ?? hostelDayEnd(old, NATIVE_GRACE_DAYS);
+  const paidAt = claimedAt && claimedAt <= last ? claimedAt : now;
+  const { end, start } = nextPeriod(brand, old, paidAt, invoice.cycleMonths || 1);
 
-  await NativeBrandModel.updateOne({ hostelId: invoice.hostelId }, { $set: { period: { cycle: invoice.cycle, end, start } } });
+  await NativeBrandModel.updateOne({ hostelId: invoice.hostelId }, { $set: { period: { cycle: invoice.cycle, end, payBy: null, start } } });
   // The bill says the days it really bought: paid after Off, they moved.
   await SubscriptionInvoiceModel.updateOne({ _id: invoice._id }, { $set: { periodEnd: end, periodStart: start } });
   forgetNativeBrands();
@@ -301,9 +303,11 @@ async function renew(brand: NativeBrandRow, now: Date) {
 
   await repriceNativeBill(main, null, now);
 
-  const end = brand.period?.end;
+  const payBy = brand.period?.payBy ?? null;
+  // The day to pay by: the first period's own, or the end of the one that runs.
+  const end = payBy ?? brand.period?.end;
   const cycle = brand.period?.cycle;
-  const { state } = nativeStatus({ end: end ?? null, offAt: brand.offAt ?? null, stage: brand.stage }, now);
+  const { state } = nativeStatus({ end: brand.period?.end ?? null, offAt: brand.offAt ?? null, payBy, stage: brand.stage }, now);
 
   if (!end || !cycle || brand.offAt || (state !== "LIVE" && state !== "GRACE")) return done;
 
@@ -324,6 +328,8 @@ async function renew(brand: NativeBrandRow, now: Date) {
     done.raised = true;
   }
 
+  // Said on the day it went live.
+  if (payBy && offset === NATIVE_RAISE_AHEAD_DAYS) return done;
   // Proof we are still checking: the owner has done their part.
   if (await SubscriptionPaymentModel.exists({ invoiceId: invoice._id, status: "IN_REVIEW" })) return done;
 

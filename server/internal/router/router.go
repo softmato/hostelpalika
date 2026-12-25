@@ -102,6 +102,7 @@ var routeBudgets = map[string]time.Duration{
 	"/api/v1/account/hostel-leave/:requestId/files/zip": 300 * time.Second,
 	"/api/v1/files/upload":                              120 * time.Second,
 	"/api/v1/public/files/upload":                       120 * time.Second,
+	"/api/v1/public/native-pictures":                    60 * time.Second,
 	// One hostel's whole list, month or room type in one request.
 	"/api/v1/hostel-admin/residents/existing/add":                 300 * time.Second,
 	"/api/v1/hostel-admin/residents/existing/one":                 300 * time.Second,

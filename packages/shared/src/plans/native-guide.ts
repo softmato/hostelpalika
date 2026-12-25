@@ -65,7 +65,7 @@ export const NATIVE_ONCE: { how: NativeHow[]; title: string; when: string }[] = 
 const STEPS: NativeGuideStep[] = [
   {
     how: [
-      { text: "Call the owner. Agree on the package, the address and the price, and set them under Package and bills." },
+      { text: "Open their request and press Accept. The first half of the setup is billed, and the owner gets a mail to sign and pay." },
       { text: "The owner signs it on the website, in their portal: Settings → Native Branding. Nobody else can sign for them." },
       { text: "If a price changes after that, they sign again." },
     ],
@@ -76,7 +76,7 @@ const STEPS: NativeGuideStep[] = [
     who: "Client",
   },
   {
-    how: [{ text: "Press Bill setup under Package and bills. It bills the first half." }, { text: "The owner pays it on the website, in Settings → Native Branding. Check their proof if they send one." }],
+    how: [{ text: "The owner pays it online in the same place, after signing. You get a mail that day, and this step ticks itself." }, { text: "They were told that the work starts the day they pay. Start it, and tell them how it goes with Send an update." }],
     key: "setupHalf",
     tab: "money",
     title: "Half of setup paid",
@@ -85,7 +85,8 @@ const STEPS: NativeGuideStep[] = [
   },
   {
     how: [
-      { text: "Fill in the name, short name, logo, icon, colour, support email and phone." },
+      { text: "The name, logo, icon and colour are the ones they chose on their package page. Add the short name, support email and phone." },
+      { text: "Ask them if this is final before you build the app. A change after that needs a new build, and that costs them a fee." },
       { text: "White text must be readable on the colour. If it is not, the page says the nearest shade that works." },
     ],
     key: "look",
@@ -183,33 +184,32 @@ const STEPS: NativeGuideStep[] = [
     who: "Us",
   },
   {
-    how: [{ text: "Add the owner as a tester, by their email or phone." }, { text: "Press Show to testers. Only testers see the new name and address until you go live." }],
+    how: [
+      { text: "The owner is a tester from the start, and adds residents, guardians, cooks and wardens by email in their portal. You can add people here too." },
+      { text: "Press Ready to test. The owner gets a mail, and has 3 days to try it. Each tester gets a button in their portal that opens the new address, already signed in. Nobody else sees it." },
+    ],
     key: "preview",
-    title: "Shown to testers",
+    title: "Ready to test",
     when: "When the address works",
     who: "Us",
   },
   {
-    how: [{ text: "The owner opens their address on a computer and an iPhone, and the Android app if they have one." }, { text: "They sign in, look at the name, logo and colour, and open a bill and a mail. Fix what they find, then mark this done." }],
+    how: [
+      { text: "The owner tries it on a computer and a phone, and presses Approve in Settings → Native Branding. This step ticks itself." },
+      { text: "If something is wrong, they write it there. You get a mail, and their 3 days stop. Fix it and press Ready to test again: they get 3 new days." },
+      { text: "If they say nothing for 3 days, it pauses, and waits until they pay the rest of the setup." },
+    ],
     key: "approved",
     title: "Client approved it",
-    when: "After they have tried it",
+    when: "In their 3 days to test",
     who: "Client",
   },
   {
-    how: [{ text: "Press Bill setup again. It bills the rest, and the owner pays it the same way." }],
+    how: [{ text: "It is billed when they approve, or when their 3 days are over. They pay it online, and this step ticks itself." }],
     key: "setupRest",
     tab: "money",
     title: "Setup paid in full",
     when: "After they approve it",
-    who: "Client",
-  },
-  {
-    how: [{ text: "Bill the period they chose: monthly, half-yearly or yearly." }, { text: "It starts on the day you go live, not on the day they pay." }],
-    key: "period",
-    tab: "money",
-    title: "First period paid",
-    when: "Before you go live",
     who: "Client",
   },
   {
@@ -221,15 +221,29 @@ const STEPS: NativeGuideStep[] = [
     part: "android",
     tab: "app",
     title: "On Google Play",
-    when: "After they approve it",
+    when: "Send it for review early. Needed to go live",
     who: "Us",
   },
   {
-    how: [{ text: "Press Go live. Everybody in the hostel and its branches sees the new name from then on, and the paid period starts." }, { text: "If they stop paying, it turns off after 3 extra days and they are back on HostelPalika's name. No data is lost." }],
+    how: [
+      { text: "It goes live by itself when the setup is paid and the address, the mail and the app work. If something was still missing on that day, finish it and press Go live." },
+      { text: "Everybody in the hostel and its branches sees the new name from then on." },
+    ],
     key: "live",
     title: "Live",
-    when: "Last",
+    when: "When the setup is paid",
     who: "Us",
+  },
+  {
+    how: [
+      { text: "It is billed on the go-live day, for the length they chose. They have 7 days to pay, and these days are part of the period." },
+      { text: "If they do not pay in time, HostelPalika's name comes back. No data is lost, and paying turns it on again." },
+    ],
+    key: "period",
+    tab: "money",
+    title: "First period paid",
+    when: "In the 7 days after it goes live",
+    who: "Client",
   },
 ];
 

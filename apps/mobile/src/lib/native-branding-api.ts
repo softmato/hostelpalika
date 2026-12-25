@@ -1,4 +1,4 @@
-import type { NativeAsked, NativePart, NativeState } from "@hostel/plans/native-brand";
+import type { NativeAsked, NativeFlow, NativePart, NativeState } from "@hostel/plans/native-brand";
 
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
@@ -24,7 +24,10 @@ export type DnsRecord = { name: string; ok?: boolean; priority?: number; type: s
 type Agreement = { refCode: string; signedAt: string; signerName: string } | null;
 type Mail = { domain: string; records: DnsRecord[]; status: "" | "ACTIVE" | "BROKEN" | "PENDING" };
 
-export type OwnNativeBrand = {
+/** Somebody who sees the brand before it is live. */
+export type NativeTester = { email: string | null; id: string; name: string };
+
+export type OwnNativeBrand = Partial<NativeFlow> & {
   agreement: Agreement;
   app: { storeUrl: string | null; updatedAt: string | null; version: number | null };
   daysLeft: number | null;
@@ -37,6 +40,7 @@ export type OwnNativeBrand = {
   /** Of its package, beside the web portal. */
   parts: NativePart[];
   state: NativeState;
+  testers?: NativeTester[];
 };
 
 export type AddressCheck = { host: string; problem: string | null; ready: boolean; record: DnsRecord | null };
@@ -59,6 +63,12 @@ const OWN = "/hostel-admin/native-branding";
 /** Null: not rented. Refused to everybody but the hostel's owner. */
 export const getOwnNativeBrand = async () => (await get<{ brand: OwnNativeBrand | null }>(OWN)).brand;
 export const saveOwnLook = async (look: Partial<NativeLook>) => (await send<{ brand: OwnNativeBrand }>("patch", OWN, look)).brand;
+/** People of the hostel, by email or phone: one on each line, or with commas between. */
+export const addOwnTesters = async (account: string) => (await send<{ brand: OwnNativeBrand }>("post", `${OWN}/testers`, { account })).brand;
+export const removeOwnTester = async (userId: string) => (await send<{ brand: OwnNativeBrand }>("delete", `${OWN}/testers/${userId}`)).brand;
+export const approveOwnBrand = async () => (await send<{ brand: OwnNativeBrand }>("post", `${OWN}/approve`)).brand;
+/** What is wrong with what they tried. Their days to test stop until we have fixed it. */
+export const tellOwnProblem = async (message: string) => (await send<{ brand: OwnNativeBrand }>("post", `${OWN}/problem`, { message })).brand;
 export const checkOwnAddress = async () => (await send<{ address: AddressCheck }>("post", `${OWN}/address/check`)).address;
 export const checkOwnMail = async () => (await send<{ mail: Mail }>("post", `${OWN}/mail/check`)).mail;
 
@@ -66,7 +76,7 @@ export const checkOwnMail = async () => (await send<{ mail: Mail }>("post", `${O
 
 export type NativeCycle = "annual" | "halfYearly" | "monthly";
 
-export type NativeClient = {
+export type NativeClient = Partial<NativeFlow> & {
   agreement: Agreement;
   android: { package: string | null; storeUrl: string | null };
   bills?: { amountDue: number; cycle: string; inReview: boolean; invoiceNumber: string; kind: "NATIVE" | "NATIVE_SETUP" }[];
@@ -87,7 +97,7 @@ export type NativeClient = {
   slug: string;
   state: NativeState;
   steps?: { done: boolean; hand: boolean; key: string }[];
-  testers?: { email: string | null; id: string; name: string }[];
+  testers?: NativeTester[];
 };
 
 const DESK = "/platform/native-brands";
@@ -101,6 +111,8 @@ export const startNativeClient = async (hostelId: string, slug: string, parts: N
 export const getNativeClient = async (hostelId: string) => (await get<{ brand: NativeClient }>(`${DESK}/${hostelId}`)).brand;
 export const tickNativeSteps = (hostelId: string, checklist: string[]) => one("patch", hostelId, { checklist });
 export const showNativePreview = (hostelId: string, on: boolean) => one("post", `${hostelId}/preview`, { on });
+/** How the work goes, to the owner: a mail, a notification, and the list in their portal. */
+export const sendNativeUpdate = (hostelId: string, message: string) => one("post", `${hostelId}/updates`, { message });
 export const nativeGoLive = (hostelId: string, free?: NativeCycle) => one("post", `${hostelId}/go-live`, free ? { free } : {});
 export const switchNative = (hostelId: string, on: boolean, reason = "") => one("post", `${hostelId}/switch`, { on, reason });
 export const addNativeTester = (hostelId: string, account: string) => one("post", `${hostelId}/testers`, { account });

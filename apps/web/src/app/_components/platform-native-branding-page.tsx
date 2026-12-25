@@ -6,11 +6,16 @@ import {
   DEFAULT_NATIVE_PRICE,
   hasNativePart,
   NATIVE_ADDRESS_NAMES,
+  NATIVE_APP_PREFIX,
   NATIVE_CYCLE_NAMES,
   NATIVE_PART_NAMES,
   NATIVE_PARTS,
   NATIVE_PORTAL_NAME,
+  NATIVE_PAY_DAYS,
+  NATIVE_TEST_DAYS,
   type NativeAsked,
+  type NativeFlow,
+  nativeShortName,
   nativeCanGoLive,
   type NativeList,
   nativePackageLabel,
@@ -19,23 +24,23 @@ import {
   type NativePart,
   nativePartsOf,
   type NativePrice,
-  nativeShortName,
   type NativeState,
 } from "@hostel/shared/plans/native-brand";
 import { nativeGuide, type NativeTab } from "@hostel/shared/plans/native-guide";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { HowList, NativeGuideButton } from "@/app/_components/native-guide";
+import { FinalLook, PictureField } from "@/app/_components/native-picture-field";
+import { type Bill, NewsList, PaymentsPanel, rupees } from "@/app/_components/native-progress";
 import { Phone } from "@/app/_components/native-screen";
 import { CopyButton } from "@/app/_components/payment-method-ui";
 import {
   DataTable,
   InitialsAvatar,
   PortalPageHeader,
-  SearchField,
   SoftBadge,
   type SoftTone,
   TableBody,
@@ -50,11 +55,10 @@ import { useSiteConfig } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useUploader } from "@/components/uploads";
 import { browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
 import { useInvalidateResources, usePortalResource } from "@/lib/portal-query";
-import { type Hostel, Message } from "./core-portal-shared";
+import { Message } from "./core-portal-shared";
 
 /**
  * Native Branding (docs/NATIVE_BRANDING.md): the hostels that run under their own name,
@@ -90,17 +94,7 @@ type Release = {
   url: string;
 };
 
-export type Bill = {
-  amountDue: number;
-  /** Empty on a setup bill. */
-  cycle: string;
-  dueAt: string | null;
-  inReview: boolean;
-  invoiceNumber: string;
-  kind: "NATIVE" | "NATIVE_SETUP";
-};
-
-type NativeBrand = {
+export type NativeBrand = Partial<NativeFlow> & {
   agreement: { refCode: string; signedAt: string; signerName: string } | null;
   /** The copy signed before a price changed. */
   oldCopy: string | null;
@@ -129,10 +123,11 @@ type NativeBrand = {
   bills?: Bill[];
   /** What its owner sent us last. */
   request?: NativeAsked;
-  /** `more`: the first period was paid, and costs this much more now. */
-  steps?: { done: boolean; hand: boolean; key: string; more?: number }[];
-  testers?: { email: string | null; id: string; name: string }[];
+  steps?: { done: boolean; hand: boolean; key: string }[];
+  testers?: Tester[];
 };
+
+export type Tester = { email: string | null; id: string; name: string };
 
 export const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
   ENDED: { label: "Ended", tone: "slate" },
@@ -143,9 +138,10 @@ export const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
   SETUP: { label: "Setting up", tone: "amber" },
 };
 
+const DOCUMENTS = "/api/v1/platform/subscriptions/documents";
 const CYCLES = { monthly: "Monthly", halfYearly: "Half-yearly", annual: "Yearly" };
-const HOME = "/platform/native-branding";
-export const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
+export const HOME = "/platform/native-branding";
+const BUILD = `${HOME}/new`;
 export const problem = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
 /** Beside ours at a glance: whose app did not get the last release. */
@@ -168,10 +164,11 @@ function AppRelease({ release }: { release: Release | null | undefined }) {
 }
 
 /** The packages owners built and sent from their portal, with who to call. Each waits until we set it up or close it. The same rows are in Feedback, as Sales. */
-function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBrand[]; onChanged: () => void; onSetUp: (row: NativeAsked) => void; rows: NativeAsked[] }) {
+function RequestsPanel({ brands, onChanged, rows }: { brands: NativeBrand[]; onChanged: () => void; rows: NativeAsked[] }) {
   const list = useNativeList();
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [accepting, setAccepting] = useState<NativeAsked | null>(null);
 
   async function close(row: NativeAsked) {
     setBusy(row.id);
@@ -191,8 +188,8 @@ function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBra
       <Message value={message} />
       <ul className="divide-y divide-border/60">
         {rows.map((row) => {
-          const { address, color, cycle, message: words, name, parts } = row.package;
-          const price = nativePackagePrice(list, parts);
+          const { address, appId, color, cycle, host, message: words, name, parts } = row.package;
+          const price = nativePackagePrice(list, parts, address);
 
           return (
             <li className="flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0" key={row.id}>
@@ -204,7 +201,11 @@ function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBra
                 </p>
                 <p className="mt-1">{nativePackageNames(parts).join(", ")}</p>
                 <p className="mt-0.5 text-muted-foreground tabular-nums">
-                  Setup {rupees(price.setup)}, then {rupees(price[cycle])} for {NATIVE_CYCLE_NAMES[cycle]}. Address: {NATIVE_ADDRESS_NAMES[address]}.
+                  Setup {rupees(price.setup)}, then {rupees(price[cycle])} for {NATIVE_CYCLE_NAMES[cycle]}
+                </p>
+                <p className="mt-0.5 break-words text-muted-foreground">
+                  {host ?? NATIVE_ADDRESS_NAMES[address]}
+                  {appId ? `, ${NATIVE_APP_PREFIX}${appId}` : ""}
                 </p>
                 {words ? <p className="mt-2 whitespace-pre-line">{words}</p> : null}
                 <p className="mt-2 text-[12.5px] text-muted-foreground">
@@ -216,7 +217,10 @@ function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBra
                 {brands.some((brand) => brand.hostel.id === row.hostel.id) ? (
                   <Button asChild size="sm"><Link href={`${HOME}/${row.hostel.id}`}>Open</Link></Button>
                 ) : (
-                  <Button onClick={() => onSetUp(row)} size="sm">Set up</Button>
+                  <>
+                    <Button onClick={() => setAccepting(row)} size="sm">Accept</Button>
+                    <Button asChild size="sm" variant="outline"><Link href={`${BUILD}?hostel=${row.hostel.id}`}>Change</Link></Button>
+                  </>
                 )}
                 <Button disabled={busy === row.id} onClick={() => void close(row)} size="sm" variant="outline">Close</Button>
               </div>
@@ -224,24 +228,76 @@ function RequestsPanel({ brands, onChanged, onSetUp, rows }: { brands: NativeBra
           );
         })}
       </ul>
+      {accepting ? <AcceptDialog onClose={() => setAccepting(null)} request={accepting} /> : null}
     </Panel>
   );
 }
 
-/** What the owner sent, beside the steps: Set up takes their request off the list, not out of sight. */
-function AskedPanel({ request: { contact, package: { address, cycle, message, name, parts }, sentAt } }: { request: NativeAsked }) {
+/** One press starts a client: their package as they sent it, the first half billed, and a mail to the owner. */
+function AcceptDialog({ onClose, request: { hostel, package: asked } }: { onClose: () => void; request: NativeAsked }) {
+  const router = useRouter();
+  const invalidate = useInvalidateResources();
+  const { setup } = nativePackagePrice(useNativeList(), asked.parts, asked.address);
+  const [slug, setSlug] = useState(asked.appId ?? nativeShortName(asked.name));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function accept(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      await browserApi(platformEndpoints.nativeBrands, { body: JSON.stringify({ hostelId: hostel.id, parts: asked.parts, slug }), method: "POST" });
+      invalidate(platformEndpoints.nativeBrands);
+      router.push(`${HOME}/${hostel.id}`);
+    } catch (error) {
+      setMessage(problem(error, "Could not accept it."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog onOpenChange={(open) => (open || busy ? undefined : onClose())} open>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Accept {hostel.name}?</DialogTitle>
+          <DialogDescription>
+            {setup ? `The owner gets a mail to sign the agreement and pay ${rupees(Math.ceil(setup / 2))}, half of the setup. The work starts the day they pay.` : "The owner gets a mail to sign the agreement."}
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={(event) => void accept(event)}>
+          <Input
+            hint={`${NATIVE_APP_PREFIX}${slug || "…"} is the app's ID on Google Play. It can never change.`}
+            label="App ID"
+            name="slug"
+            onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 31))}
+            value={slug}
+          />
+          <Message value={message} />
+          <DialogFooter>
+            <Button disabled={busy || slug.length < 3} type="submit">{busy ? "Accepting" : "Accept"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The package its owner sent, or we built for them, beside the steps: nothing chosen is out of sight. */
+function AskedPanel({ request: { contact, package: { address, appId, cycle, host, message, name, parts }, sentAt } }: { request: NativeAsked }) {
   const facts: [string, ReactNode][] = [
     ["Name", name],
     ["Package", nativePackageNames(parts).join(", ")],
-    ["Address", NATIVE_ADDRESS_NAMES[address]],
+    ["Address", host ?? NATIVE_ADDRESS_NAMES[address]],
+    ...(appId ? ([["App ID", `${NATIVE_APP_PREFIX}${appId}`]] as [string, ReactNode][]) : []),
     ["Pay for", NATIVE_CYCLE_NAMES[cycle]],
-    ["Sent by", contact.name],
+    ["Owner", contact.name],
     ["Phone", contact.phone ? <a className="underline-offset-2 hover:underline" href={`tel:${contact.phone}`}>{contact.phone}</a> : "—"],
-    ["Sent on", formatHostelDate(sentAt)],
+    ["Date", formatHostelDate(sentAt)],
   ];
 
   return (
-    <Panel title="The owner asked for">
+    <Panel title="What they want">
       <dl className="divide-y divide-border/60 text-[13.5px]">
         {facts.map(([label, value]) => (
           <div className="flex justify-between gap-4 py-2" key={label}>
@@ -256,7 +312,6 @@ function AskedPanel({ request: { contact, package: { address, cycle, message, na
 }
 
 export function PlatformNativeBrandingPageContent() {
-  const [adding, setAdding] = useState<NativeAsked | boolean>(false);
   const resource = usePortalResource<{ brands: NativeBrand[]; ours?: Release | null; requests?: NativeAsked[] }>(platformEndpoints.nativeBrands, {
     errorMessage: "Could not load Native Branding.",
   });
@@ -265,9 +320,11 @@ export function PlatformNativeBrandingPageContent() {
   const add = (
     <>
       <NativeGuideButton />
-      <Button onClick={() => setAdding(true)} size="sm">
-        <Plus className="size-4" />
-        Add a hostel
+      <Button asChild size="sm">
+        <Link href={BUILD}>
+          <Plus className="size-4" />
+          Add a hostel
+        </Link>
       </Button>
     </>
   );
@@ -276,7 +333,7 @@ export function PlatformNativeBrandingPageContent() {
     <div className="mx-auto max-w-[1448px] space-y-4">
       <PortalPageHeader actions={add} title="Native Branding" />
       <Message value={resource.message} />
-      {requests.length ? <RequestsPanel brands={brands} onChanged={() => void resource.refresh()} onSetUp={setAdding} rows={requests} /> : null}
+      {requests.length ? <RequestsPanel brands={brands} onChanged={() => void resource.refresh()} rows={requests} /> : null}
       <Panel>
         {resource.state === "loading" ? <LoadingRows /> : null}
         {resource.state === "error" ? <EmptyState label="Native Branding could not be loaded." /> : null}
@@ -337,7 +394,6 @@ export function PlatformNativeBrandingPageContent() {
           </p>
         ) : null}
       </Panel>
-      {adding ? <AddDialog asked={adding === true ? undefined : adding} onClose={() => setAdding(false)} taken={brands.map((row) => row.hostel.id)} /> : null}
     </div>
   );
 }
@@ -366,112 +422,6 @@ function PartsField({ onChange, parts }: { onChange: (parts: NativePart[]) => vo
         </label>
       ))}
     </fieldset>
-  );
-}
-
-/** Any hostel: pick it, the package it agreed, then the short name its app and address files are kept under. `asked` fills in what its owner sent. */
-function AddDialog({ asked, onClose, taken }: { asked?: NativeAsked; onClose: () => void; taken: string[] }) {
-  const router = useRouter();
-  const invalidate = useInvalidateResources();
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [hostel, setHostel] = useState<Pick<Hostel, "id" | "name"> | null>(asked?.hostel ?? null);
-  const [slug, setSlug] = useState(asked ? nativeShortName(asked.hostel.name) : "");
-  const [parts, setParts] = useState<NativePart[]>(asked?.package.parts ?? [...NATIVE_PARTS]);
-  const price = nativePackagePrice(useNativeList(), parts);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-
-  const found = usePortalResource<{ hostels: Hostel[] }>(
-    search ? platformEndpoints.hostelList({ page: 1, pageSize: 6, search }) : null,
-    { errorMessage: "Could not search hostels.", keepPrevious: true },
-  );
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!hostel || busy) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      const { brand } = await browserApi<{ brand: NativeBrand }>(platformEndpoints.nativeBrands, {
-        body: JSON.stringify({ hostelId: hostel.id, parts, slug }),
-        method: "POST",
-      });
-      invalidate(platformEndpoints.nativeBrands);
-      router.push(`${HOME}/${brand.hostel.id}`);
-    } catch (error) {
-      setMessage(problem(error, "Could not add this hostel."));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Dialog onOpenChange={(open) => (open || busy ? undefined : onClose())} open>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add a hostel</DialogTitle>
-          <DialogDescription className="sr-only">Starts Native Branding for one hostel and all its branches.</DialogDescription>
-        </DialogHeader>
-        <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
-          {hostel ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-              <p className="min-w-0 truncate text-[13.5px] font-semibold">{hostel.name}</p>
-              <Button disabled={busy} onClick={() => setHostel(null)} size="sm" type="button" variant="ghost">
-                Change
-              </Button>
-            </div>
-          ) : (
-            <div className="grid gap-2">
-              <SearchField onChange={setQuery} placeholder="Search hostels..." value={query} />
-              {(search ? (found.data?.hostels ?? []) : [])
-                .filter((row) => !row.branchOf && !taken.includes(row.id))
-                .map((row) => (
-                  <button
-                    className="rounded-lg border border-border px-3 py-2 text-left text-[13.5px] font-medium hover:bg-muted"
-                    key={row.id}
-                    onClick={() => {
-                      setHostel(row);
-                      setSlug(nativeShortName(row.name));
-                    }}
-                    type="button"
-                  >
-                    {row.name}
-                    <span className="ml-2 text-[12px] font-normal text-muted-foreground">{row.location.area}</span>
-                  </button>
-                ))}
-            </div>
-          )}
-          {hostel ? (
-            <Input
-              hint={`The app's id will be com.softmato.${slug || "…"}. It can never change.`}
-              label="Short name"
-              name="slug"
-              onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 31))}
-              value={slug}
-            />
-          ) : null}
-          {hostel ? (
-            <>
-              <PartsField onChange={setParts} parts={parts} />
-              <p className="text-[13.5px] text-muted-foreground">
-                Setup {rupees(price.setup)}, then {rupees(price.monthly)} a month. You can change the price after this.
-              </p>
-            </>
-          ) : null}
-          <Message value={message} />
-          <DialogFooter>
-            <Button disabled={!hostel || slug.length < 3 || busy} type="submit">
-              Add
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -540,6 +490,11 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
     ["Grace until", formatHostelDate(row.graceUntil)],
     [row.state === "OFF" || row.state === "ENDED" ? "Off since" : "Turns off", formatHostelDate(row.offSince)],
   ];
+  // Before it is live there is no period to tell of: where its test stands instead.
+  if (row.state === "SETUP" || row.state === "PREVIEW") {
+    facts.splice(1, facts.length - 1, ["Setup paid", `${rupees(row.setupPaid ?? 0)} of ${rupees(row.setupFee ?? 0)}`]);
+    if (row.state === "PREVIEW") facts.push(["Testing", row.approved ? "Approved" : row.problem ? "Stopped by a problem" : row.testOver ? "Over, waits for the rest" : `Until ${formatHostelDate(row.testEnds)}`]);
+  } else if (row.payBy) facts.push(["First period, pay by", formatHostelDate(row.payBy)]);
 
   return (
     <div className="mx-auto max-w-[1448px] space-y-4">
@@ -557,8 +512,17 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
           </TabsList>
         </div>
         <TabsContent className="grid items-start gap-4 data-[state=inactive]:hidden xl:grid-cols-[1.6fr_1fr]" forceMount value="steps">
-          <StepsPanel onChanged={changed} onOpen={setTab} row={row} />
           <div className="grid gap-4">
+            {row.problem ? (
+              <Panel action={<SoftBadge tone="rose">{formatHostelDate(row.problem.at)}</SoftBadge>} title="The owner found a problem">
+                <p className="text-[13.5px] whitespace-pre-line">{row.problem.text}</p>
+                <p className="mt-2 text-[13px] text-muted-foreground">Their days to test are stopped. Press Ready to test again when it is fixed.</p>
+              </Panel>
+            ) : null}
+            <StepsPanel onChanged={changed} onOpen={setTab} row={row} />
+          </div>
+          <div className="grid gap-4">
+            <UpdatesPanel onChanged={changed} row={row} />
             <Panel action={<SoftBadge tone={STATES[row.state].tone}>{STATES[row.state].label}</SoftBadge>} title="Now">
               {row.offAt ? (
                 <p className="mb-3 rounded-lg bg-muted/60 p-3 text-[13px]">
@@ -575,11 +539,14 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
               </dl>
             </Panel>
             {row.request ? <AskedPanel request={row.request} /> : null}
-            <TestersPanel onChanged={changed} row={row} />
+            <TestersPanel endpoint={platformEndpoints.nativeBrand(row.hostel.id)} onChanged={changed} testers={row.testers} />
           </div>
         </TabsContent>
         <TabsContent className="max-w-3xl data-[state=inactive]:hidden" forceMount value="money">
-          <MoneyPanel key={JSON.stringify([row.price, row.parts])} onChanged={changed} row={row} />
+          <div className="grid gap-4">
+            <MoneyPanel key={JSON.stringify([row.price, row.parts])} onChanged={changed} row={row} />
+            <PaymentsPanel bills={row.bills ?? []} documents={DOCUMENTS} payments={row.payments ?? []} />
+          </div>
         </TabsContent>
         <TabsContent className="data-[state=inactive]:hidden" forceMount value="brand">
           <LookPanel
@@ -644,8 +611,8 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
   const [chosen, setChosen] = useState<string | null>();
   const open = chosen === undefined ? next : chosen;
   const at = platformEndpoints.nativeBrand(row.hostel.id);
-  // Paid at an older price still: going live then says what is missing, and offers no free month.
-  const paid = steps.some((step) => step.key === "period" && (step.done || step.more));
+  const did = (key: string) => steps.some((step) => step.key === key && step.done);
+  const paid = did("agreement") && did("setupRest");
   const ready = nativeCanGoLive(steps);
 
   function tick(key: string) {
@@ -654,10 +621,19 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
     setChosen(undefined);
   }
 
+  async function toTest() {
+    const sure = await confirm({
+      actionLabel: "Ready to test",
+      description: `The owner gets a mail, and has ${NATIVE_TEST_DAYS} days to try it and approve it. Only testers see it.`,
+      title: "Tell the owner it is ready?",
+    });
+    if (sure) await change("The owner was told.", `${at}/preview`, "POST", { on: true });
+  }
+
   async function goLive() {
     const sure = await confirm({
       actionLabel: "Go live",
-      description: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
+      description: paid ? `Everybody sees the new name from now on. The first period is billed today, and the owner has ${NATIVE_PAY_DAYS} days to pay.` : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
       title: `Put ${row.brand.name || row.hostel.name} live?`,
     });
     if (sure) await change("Live.", `${at}/go-live`, "POST", paid ? {} : { free: "monthly" });
@@ -691,7 +667,6 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
                   <span className="sr-only">{step.done ? ", done" : ", not done"}</span>
                 </span>
                 {step.key === next ? <SoftBadge tone="amber">Next</SoftBadge> : null}
-                {step.more ? <span className="text-[13px] font-medium tabular-nums">{rupees(step.more)} more to pay</span> : null}
                 <span className="hidden text-[12.5px] text-muted-foreground sm:block">{help?.who}</span>
                 <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
               </button>
@@ -725,10 +700,17 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
       <Message value={message} />
       {row.state === "SETUP" || row.state === "PREVIEW" ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button disabled={busy} onClick={() => void change("Saved.", `${at}/preview`, "POST", { on: row.state === "SETUP" })} size="sm" variant="outline">
-            {row.state === "SETUP" ? "Show to testers" : "Hide from testers"}
-          </Button>
-          <Button disabled={busy || !ready} onClick={() => void goLive()} size="sm" variant={paid ? "default" : "outline"}>
+          {row.state === "SETUP" || row.problem || row.testOver ? (
+            <Button disabled={busy || !did("address")} onClick={() => void toTest()} size="sm">
+              {row.state === "SETUP" ? "Ready to test" : "Ready to test again"}
+            </Button>
+          ) : null}
+          {row.state === "PREVIEW" ? (
+            <Button disabled={busy} onClick={() => void change("Hidden.", `${at}/preview`, "POST", { on: false })} size="sm" variant="outline">
+              Hide from testers
+            </Button>
+          ) : null}
+          <Button disabled={busy || !ready} onClick={() => void goLive()} size="sm" variant="outline">
             {paid ? "Go live" : "Go live, one month free"}
           </Button>
           {ready ? null : <p className="w-full text-[13px] text-muted-foreground">{steps.some((step) => step.key === "mail") ? "The address and the mail must work first." : "The address must work first."}</p>}
@@ -778,7 +760,7 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   }
 
   return (
-    <Panel title="Package, prices and bills">
+    <Panel title="Package and prices">
       <form className="grid gap-4" onSubmit={(event) => void save(event)}>
         <PartsField onChange={changeParts} parts={parts} />
         <div className="grid grid-cols-2 gap-3">
@@ -802,17 +784,6 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
           </div>
         )}
       </form>
-      {row.bills?.map((bill) => (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-[13.5px]" key={bill.invoiceNumber}>
-          <span>
-            <span className="block font-medium">
-              {bill.kind === "NATIVE_SETUP" ? "Setup" : CYCLES[bill.cycle as keyof typeof CYCLES]}: {rupees(bill.amountDue)}
-            </span>
-            <span className="text-muted-foreground">{bill.invoiceNumber}</span>
-          </span>
-          <SoftBadge tone={bill.inReview ? "blue" : "amber"}>{bill.inReview ? "Being checked" : "Not paid"}</SoftBadge>
-        </div>
-      ))}
       <Message value={message} />
       <div className="mt-4 flex flex-wrap gap-2">
         {row.price.setup > 0 ? (
@@ -820,7 +791,7 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
             Bill setup
           </Button>
         ) : null}
-        {(Object.keys(CYCLES) as (keyof typeof CYCLES)[]).map((cycle) => (
+        {(row.end ? (Object.keys(CYCLES) as (keyof typeof CYCLES)[]) : []).map((cycle) => (
           <Button disabled={busy} key={cycle} onClick={() => void change("Bill ready.", `${at}/bills`, "POST", { cycle, kind: "period" })} size="sm" variant="outline">
             Bill {CYCLES[cycle].toLowerCase()}
           </Button>
@@ -831,17 +802,60 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   );
 }
 
-/** Who sees the brand before it is live. */
-function TestersPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
+const COMMON_NEWS = ["Your address works.", "Your name, logo and colour are in.", "Your app is being built.", "Your app is with Google for review."];
+
+/** How the work goes, to the owner: a mail, a notification, and the list in their portal. */
+function UpdatesPanel({ onChanged, row }: { onChanged: (text: string) => void; row: NativeBrand }) {
+  const { busy, change, message } = useChange(onChanged);
+  const [text, setText] = useState("");
+  const sent = row.updates ?? [];
+
+  return (
+    <Panel title="Send an update">
+      <form
+        className="grid gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void change("Sent to the owner.", `${platformEndpoints.nativeBrand(row.hostel.id)}/updates`, "POST", { message: text.trim() }).then((done) => {
+            if (done) setText("");
+          });
+        }}
+      >
+        <TextArea label="How the work goes" name="update" onChange={(event) => setText(event.target.value.slice(0, 1000))} value={text} />
+        <div className="flex flex-wrap gap-1.5">
+          {COMMON_NEWS.filter((news) => !sent.some((one) => one.text === news)).map((news) => (
+            <button
+              className="rounded-full border border-border px-3 py-1.5 text-[12.5px] transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              key={news}
+              onClick={() => setText(news)}
+              type="button"
+            >
+              {news}
+            </button>
+          ))}
+        </div>
+        <Message value={message} />
+        <div>
+          <Button disabled={busy || text.trim().length < 3} size="sm" type="submit" variant="outline">Send to the owner</Button>
+        </div>
+      </form>
+      {sent.length ? <div className="mt-4 border-t border-border/60 pt-4"><NewsList news={sent} /></div> : null}
+    </Panel>
+  );
+}
+
+/** Who sees the brand before it is live. We add anybody; an owner adds the people of their hostel. */
+export function TestersPanel({ children, endpoint, onChanged, testers }: { children?: ReactNode; endpoint: string; onChanged: (text: string) => void; testers?: Tester[] }) {
   const { busy, change, message } = useChange(onChanged);
   const [account, setAccount] = useState("");
-  const at = `${platformEndpoints.nativeBrand(row.hostel.id)}/testers`;
+  const at = `${endpoint}/testers`;
 
   return (
     <Panel title="Testers">
-      {row.testers?.length ? (
+      {children}
+      {testers?.length ? (
         <ul className="mb-3 divide-y divide-border/60 text-[13.5px]">
-          {row.testers.map((tester) => (
+          {testers.map((tester) => (
             <li className="flex items-center justify-between gap-3 py-2" key={tester.id}>
               <span className="min-w-0">
                 <span className="block truncate font-medium">{tester.name}</span>
@@ -863,7 +877,7 @@ function TestersPanel({ onChanged, row }: { onChanged: (text: string) => void; r
           });
         }}
       >
-        <Input label="Email or phone" name="account" onChange={(event) => setAccount(event.target.value)} value={account} />
+        <TextArea label="Emails or phone numbers, one on each line" name="account" onChange={(event) => setAccount(event.target.value)} value={account} />
         <Message value={message} />
         <div>
           <Button disabled={busy || account.trim().length < 3} size="sm" type="submit" variant="outline">
@@ -911,7 +925,8 @@ export function DnsRecord({ record }: { record: { name: string; ok?: boolean; pr
 /** Where their portal lives, and the one DNS record their people have to add for it. */
 function AddressPanel({ onChanged, row }: { onChanged: () => void; row: NativeBrand }) {
   const { confirm, confirmDialog } = useConfirm();
-  const [host, setHost] = useState(row.host ?? "");
+  // The one the owner asked for, until one is saved.
+  const [host, setHost] = useState(row.host ?? row.request?.package.host ?? "");
   const [address, setAddress] = useState<Address | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -1102,33 +1117,6 @@ function AppPanel({ onSaved, row }: { onSaved: () => void; row: NativeBrand }) {
 }
 
 /** A square picture with its own upload: the logo, or the app's icon. */
-function Picture({ label, onPick, url }: { label: string; onPick: (assetId: string | null, url: string | null) => void; url: string | null }) {
-  const uploader = useUploader({ accessLevel: "PUBLIC", kind: "image", label, optimizeImage: true });
-
-  async function pick(file: File | undefined) {
-    const uploaded = file ? await uploader.upload(file) : null;
-    uploader.clear();
-    if (uploaded?.assetId) onPick(uploaded.assetId, uploaded.url ?? (file ? URL.createObjectURL(file) : null));
-  }
-
-  return (
-    <div className="flex items-center gap-4">
-      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40">
-        {url ? <img alt={label} className="size-full object-contain" src={url} /> : null}
-      </div>
-      <label className="cursor-pointer whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-[13px] font-semibold hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-        {uploader.isUploading ? "Uploading…" : `${url ? "Change" : "Upload"} ${label.toLowerCase()}`}
-        <input accept="image/*" className="sr-only" disabled={uploader.isUploading} onChange={(event) => void pick(event.target.files?.[0])} type="file" />
-      </label>
-      {url ? (
-        <Button onClick={() => onPick(null, null)} size="sm" type="button" variant="ghost">
-          Remove
-        </Button>
-      ) : null}
-    </div>
-  );
-}
-
 /** What people see in place of HostelPalika: name, logo, colour, and who to call. `owner`: the name is ours to change. */
 export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { endpoint: string; hostel: string; now: Look; onSaved: () => void; owner?: boolean }) {
   const [look, setLook] = useState(now);
@@ -1144,7 +1132,7 @@ export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { e
     event.preventDefault();
     setBusy(true);
     setMessage("");
-    const { iconUrl: _icon, logoUrl: _logo, ...body } = look;
+    const body = { ...look, iconUrl: undefined, logoUrl: undefined };
     try {
       await browserApi(endpoint, { body: JSON.stringify(body), method: "PATCH" });
       onSaved();
@@ -1168,8 +1156,8 @@ export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { e
             readOnly={owner}
             value={look.shortName}
           />
-          <Picture label="Logo" onPick={(logoAssetId, logoUrl) => set({ logoAssetId, logoUrl })} url={look.logoUrl} />
-          <Picture label="App icon" onPick={(iconAssetId, iconUrl) => set({ iconAssetId, iconUrl })} url={look.iconUrl} />
+          <PictureField label="Logo" live onPick={(logo) => set({ logoAssetId: logo?.id ?? null, logoUrl: logo?.url ?? null })} url={look.logoUrl} />
+          <PictureField label="App icon" live onPick={(icon) => set({ iconAssetId: icon?.id ?? null, iconUrl: icon?.url ?? null })} url={look.iconUrl} />
           <div className="grid gap-2">
             <div className="flex items-end gap-3">
               <input
@@ -1215,6 +1203,7 @@ export function LookPanel({ endpoint, hostel, now, onSaved, owner = false }: { e
             type="tel"
             value={look.supportPhone}
           />
+          {owner ? <FinalLook /> : null}
           <Message value={message} />
           <div>
             <Button disabled={busy || colorWrong} size="sm" type="submit">

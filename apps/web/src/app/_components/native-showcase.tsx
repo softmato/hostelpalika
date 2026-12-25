@@ -1,5 +1,6 @@
 "use client";
 
+import { mix } from "@hostel/shared/brand/themes";
 import { type ReactNode, useState } from "react";
 
 import { HostelMark, type NativeLook, NativeScreen, Phone, PhoneFrame, type ScreenId, shadesOf, shownAddress, shownName } from "@/app/_components/native-screen";
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
 /** The ground a picture stands on, with a little of the hostel's own colour in it. */
 export function Ground({ children, className, look }: { children: ReactNode; className?: string; look: NativeLook }) {
   return (
-    <div className={cn("relative isolate overflow-hidden rounded-3xl bg-muted/60", className)}>
+    <div className={cn("scroll-rise relative isolate overflow-clip rounded-3xl bg-muted/60", className)}>
       <div aria-hidden className="absolute inset-0 -z-10 opacity-15 transition-[background] duration-500 dark:opacity-30" style={{ background: `radial-gradient(70% 60% at 50% 0%, ${shadesOf(look).accent}, transparent)` }} />
       {children}
     </div>
@@ -122,13 +123,13 @@ export function Papers({ look }: { look: NativeLook }) {
   );
 }
 
-/** The two ways onto a phone: an app on Google Play, and on an iPhone the portal on the Home Screen. */
+/** The two ways onto a phone: an app on Google Play, and an iPhone app from the hostel's own address. */
 export function PhoneApps({ look }: { look: NativeLook }) {
   const name = shownName(look);
 
   return (
     <section aria-labelledby="phones">
-      <SectionTitle id="phones" note="Android people get an app from Google Play. iPhone people add your portal to their Home Screen.">
+      <SectionTitle id="phones" note="Your own app on Android and iPhone, with your icon and notifications.">
         {name} on every phone
       </SectionTitle>
       <div className="mt-7 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -137,12 +138,13 @@ export function PhoneApps({ look }: { look: NativeLook }) {
           <PlayListing look={look} />
         </Ground>
         <Ground className="flex flex-col p-5 sm:p-8" look={look}>
-          <h3 className="font-semibold">iPhone web app</h3>
+          <h3 className="font-semibold">iPhone app</h3>
           <div className="mt-5 flex flex-1 items-center justify-center gap-[5%]">
             <HomeScreen className="w-[46%] max-w-60" look={look} />
-            <Phone alt="The portal opened from the Home Screen" className="mt-10 w-[46%] max-w-60" id="resident-phone" look={look} sizes="240px" />
+            <Phone alt="The iPhone app, open" className="mt-10 w-[46%] max-w-60" id="resident-phone" look={look} sizes="240px" />
           </div>
-          <ol className="mt-6 grid gap-2 text-[14px]">
+          <p className="mt-6 text-[14px] text-muted-foreground">Full screen, with your icon. Installs in 3 steps, with no App Store:</p>
+          <ol className="mt-3 grid gap-2 text-[14px]">
             {[
               { icon: "globe", text: <>Open <b className="font-semibold break-all">{shownAddress(look)}</b> in Safari</> },
               { icon: "share", text: "Tap Share" },
@@ -177,7 +179,7 @@ function PlayListing({ look }: { look: NativeLook }) {
         <Glyph className="size-5" name="search" />
       </p>
       <div className="mt-4 flex items-center gap-4 sm:gap-5">
-        <HostelMark className="size-16 shrink-0 rounded-[22%] shadow-md ring-1 ring-black/5 sm:size-20" letter="2.1rem" look={look} />
+        <HostelMark className="size-16 shrink-0 rounded-[22%] shadow-md ring-1 ring-black/5 sm:size-20" letter="2.1rem" look={iconOf(look)} />
         <div className="min-w-0">
           <p className="text-lg leading-tight font-semibold break-words sm:text-2xl">{name}</p>
           <p className="mt-1 truncate text-[13.5px] font-medium" style={{ color: shadesOf(look).accent }}>
@@ -199,6 +201,9 @@ function PlayListing({ look }: { look: NativeLook }) {
   );
 }
 
+/** On a phone the app wears its icon, where they gave one apart from the logo. */
+const iconOf = (look: NativeLook): NativeLook => ({ ...look, logo: look.icon || look.logo });
+
 /** An iPhone's Home Screen with the hostel's icon on it. The other icons are left blank: they are nobody's. */
 function HomeScreen({ className, look }: { className?: string; look: NativeLook }) {
   const { accent, deep } = shadesOf(look);
@@ -210,7 +215,7 @@ function HomeScreen({ className, look }: { className?: string; look: NativeLook 
         aria-label={`The icon of ${shownName(look)} on an iPhone`}
         className="relative flex aspect-[390/844] flex-col overflow-hidden rounded-[11.4cqw] px-[6cqw] pt-[21cqw] pb-[5cqw] transition-[background] duration-500"
         role="img"
-        style={{ background: `radial-gradient(90% 60% at 80% 10%, color-mix(in oklab, ${accent} 45%, white), transparent), linear-gradient(160deg, ${accent}, ${deep} 60%, #0b0b0c)` }}
+        style={{ background: `radial-gradient(90% 60% at 80% 10%, ${mix(accent, "#ffffff", 0.55)}, transparent), linear-gradient(160deg, ${accent}, ${deep} 60%, #0b0b0c)` }}
       >
         <span className="absolute top-[3.4cqw] left-1/2 h-[7.4cqw] w-[27cqw] -translate-x-1/2 rounded-full bg-black" />
         <div className="grid grid-cols-4 gap-x-[5.4cqw] gap-y-[9cqw]">
@@ -218,7 +223,7 @@ function HomeScreen({ className, look }: { className?: string; look: NativeLook 
             <span className={blank} key={at} />
           ))}
           <span className="relative">
-            <HostelMark className="aspect-square w-full rounded-[4.4cqw] bg-white shadow-lg ring-1 ring-white/40" letter="9cqw" look={look} />
+            <HostelMark className="aspect-square w-full rounded-[4.4cqw] bg-white shadow-lg ring-1 ring-white/40" letter="9cqw" look={iconOf(look)} />
             <span className="absolute top-full left-1/2 mt-[1.4cqw] w-[24cqw] -translate-x-1/2 truncate text-center text-[3.6cqw] leading-tight font-medium text-white">{shownName(look)}</span>
           </span>
           {Array.from({ length: 6 }, (_, at) => (

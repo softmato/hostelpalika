@@ -1133,6 +1133,54 @@ html[data-hostel-theme] .dark {
   font-weight: 700;
 }
 
+/* The opening of /native-branding (`native-intro.tsx`): the page behind glass, in the theme's own
+   light, and still until the glass has gone. */
+.native-intro {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-native-intro] {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  html[data-native-intro] .native-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: block;
+    color: var(--foreground);
+  }
+
+  .native-glass {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--background) 45%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+  }
+}
+
+@keyframes scroll-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* A panel that comes up a little as it is scrolled to. Tied to the scroll itself, so no script;
+   a browser that cannot do that just shows it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-rise {
+      animation: scroll-rise ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 160px;
+    }
+  }
+}
+
 /* Money. Manrope for every amount, with digits of equal width so columns line up.
    `tabular-nums` is already how the portals mark a figure, so it carries the font too. */
 .font-amount,

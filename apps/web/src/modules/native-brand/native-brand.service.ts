@@ -21,6 +21,7 @@ import { hasNativePart, type NativePart, nativeShows, nativeStatus, type NativeP
  * written by Go, except a paid period (`native-billing.service.ts`).
  */
 export type NativeBrandRow = {
+  agreement?: { refCode?: string | null; signedAt?: Date | null; signerName?: string | null };
   android?: { certificates?: string[]; package?: string | null; storeUrl?: string | null };
   brand?: {
     color?: string;
@@ -36,7 +37,8 @@ export type NativeBrandRow = {
   ios?: { bundleId?: string | null; storeUrl?: string | null };
   mail?: { domain?: string | null; status?: "ACTIVE" | "BROKEN" | "PENDING" };
   offAt?: Date | null;
-  period?: { cycle?: BillingCycle | null; end?: Date | null; start?: Date | null };
+  approvedAt?: Date | null;
+  period?: { cycle?: BillingCycle | null; end?: Date | null; payBy?: Date | null; start?: Date | null };
   /** Of its package, beside the web portal; none written = all of them. */
   parts?: NativePart[] | null;
   /** What this client agreed. */
@@ -44,6 +46,8 @@ export type NativeBrandRow = {
   slug: string;
   stage: NativeStage;
   testers?: Types.ObjectId[];
+  /** When its testers may try it. No end: for as long as it is in Preview. */
+  testing?: { end?: Date | null; start?: Date | null } | null;
   web?: { host?: string | null; status?: "ACTIVE" | "BROKEN" | "PENDING" };
 };
 
@@ -214,7 +218,7 @@ export async function nativeBrandOfApp(id: string) {
 }
 
 const statusOf = (row: NativeBrandRow, now: Date) =>
-  nativeStatus({ end: row.period?.end ?? null, offAt: row.offAt ?? null, stage: row.stage }, now);
+  nativeStatus({ end: row.period?.end ?? null, offAt: row.offAt ?? null, payBy: row.period?.payBy ?? null, stage: row.stage }, now);
 
 export const nativeBrandState = (row: NativeBrandRow, now = new Date()) => statusOf(row, now).state;
 
@@ -227,13 +231,16 @@ export const nativeBrandShows = (row: NativeBrandRow, now = new Date()) => nativ
  */
 export const nativeBrandOpens = (row: NativeBrandRow) => Boolean(row.web?.host) && row.web?.status === "ACTIVE";
 
-/** Whether this reader sees the brand: everyone while it is live or in grace, only its testers in Preview. */
+/** The days to try it have passed, and it waits for the rest of the setup. Go: `Row.TestOver`. */
+export const nativeTestOver = (row: NativeBrandRow, now = new Date()) => row.stage === "PREVIEW" && Boolean(row.testing?.end && now > row.testing.end);
+
+/** Whether this reader sees the brand: everyone while it is live or in grace, only its testers in Preview, until their days are over. */
 export function nativeBrandShowsTo(row: NativeBrandRow | null, readerId?: string | null, now = new Date()) {
   if (!row) return false;
   const { state } = statusOf(row, now);
 
   return state === "PREVIEW"
-    ? Boolean(readerId && row.testers?.some((id) => id.toString() === readerId))
+    ? !nativeTestOver(row, now) && Boolean(readerId && row.testers?.some((id) => id.toString() === readerId))
     : nativeShows(state);
 }
 

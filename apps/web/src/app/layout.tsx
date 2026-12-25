@@ -133,6 +133,12 @@ export default async function RootLayout({
             __html: `(function(){var n=performance.getEntriesByType("navigation")[0];if(n&&location.pathname==="/"&&new URL(n.name).pathname==="/"&&n.type!=="back_forward")document.documentElement.setAttribute("data-home-entrance","")})()`,
           }}
         />
+        {/* The same for the opening of /native-branding (`native-intro.tsx`). Gone if the page takes too long to wake up. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var r=document.documentElement;if(location.pathname!=="/native-branding"||location.hash)return;r.setAttribute("data-native-intro","");setTimeout(function(){if(r.dataset.nativeIntro==="")r.removeAttribute("data-native-intro")},${process.env.NODE_ENV === "production" ? 4000 : 15000})})()`,
+          }}
+        />
         {/*
           Re-applies the saved theme before first paint, so a refresh does not
           flash light — and, inside a hostel's portals, its Custom Branding

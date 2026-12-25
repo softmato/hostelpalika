@@ -241,21 +241,9 @@ func TestNativeBilling(t *testing.T) {
 	}
 	pay(second["invoiceNumber"].(string), nil)
 	bill(one+"/bills", asSuper, `{"kind":"setup"}`, 409)
-	call("POST", one+"/go-live", asSuper, `{}`, 409) // the first period is not paid
 
-	// The first period waits for the go-live day, however early it was paid.
-	period := bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)
-	if period["amount"] != 10_000.0 || period["dueAt"] != nil {
-		t.Fatalf("first period %v", period)
-	}
-	pay(period["invoiceNumber"].(string), nil)
-	if r := row(); r.Period.End != nil || r.Stage != nativebrand.Setup {
-		t.Fatalf("started before go-live: %+v", r.Period)
-	}
+	// Nobody pays for a period before the go-live day.
 	bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 409)
-	if got := call("POST", one+"/go-live", asSuper, `{"free":"monthly"}`, 409)["errorCode"]; got != "NATIVE_FIRST_PERIOD_PAID" {
-		t.Fatalf("a free start beside a paid period: %v", got)
-	}
 	offered := func() bool {
 		list, err := svc.Addons(ctx, main)
 		must(err)
@@ -270,6 +258,29 @@ func TestNativeBilling(t *testing.T) {
 	end := row().Period.End
 	if want, _ := bs.MonthsEnd(now, 1); !end.Equal(want) || *row().Period.Cycle != "monthly" {
 		t.Fatalf("first period ends %v, want %v", end, want)
+	}
+	// It is billed that day, and may be paid for 7 days: another length moves the end, never the start.
+	live, by := now, bs.DayEnd(now, 7)
+	period := bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)
+	if r := row(); period["amount"] != 10_000.0 || period["dueAt"] == nil || !r.Period.PayBy.Equal(by) || r.Status(by).State != nativebrand.Live || r.Status(by.Add(time.Second)).State != nativebrand.Off {
+		t.Fatalf("the first period: %v %+v", period, r.Period)
+	}
+	was := row()
+	now = by.Add(time.Hour) // too late: it starts on the day it is paid
+	pay(bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)["invoiceNumber"].(string), nil)
+	if r, want := row(), now; !r.Period.Start.Equal(want.Truncate(time.Millisecond)) || r.Period.PayBy != nil {
+		t.Fatalf("paid late: %+v", r.Period)
+	}
+	_, err = db.Collection("subscriptioninvoices").DeleteMany(ctx, bson.M{"kind": "NATIVE"})
+	must(err)
+	_, err = db.Collection("subscriptionpayments").DeleteMany(ctx, bson.M{"settledAt": now})
+	must(err)
+	put(bson.M{"period": was.Period})
+	now = live.AddDate(0, 0, 5)
+	period = bill(one+"/bills", asSuper, `{"kind":"period","cycle":"monthly"}`, 200)
+	pay(period["invoiceNumber"].(string), nil)
+	if r := row(); !r.Period.Start.Equal(*was.Period.Start) || !r.Period.End.Equal(*end) || r.Period.PayBy != nil {
+		t.Fatalf("paid in time: %+v", r.Period)
 	}
 	planUntouched("live")
 	// It includes Custom Branding: nobody buys that beside it.

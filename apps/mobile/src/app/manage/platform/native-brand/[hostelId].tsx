@@ -1,10 +1,11 @@
-import { hasNativePart, nativeCanGoLive, nativePackageLabel } from "@hostel/plans/native-brand";
+import { hasNativePart, NATIVE_PAY_DAYS, NATIVE_TEST_DAYS, nativeCanGoLive, nativePackageLabel } from "@hostel/plans/native-brand";
 import { nativeGuide } from "@hostel/plans/native-guide";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { HowList, NativeGuideButton } from "@/components/native-guide";
+import { NativeNews } from "@/components/native-progress";
 import { AskedFor } from "@/components/native-requests";
 import { Rows, Section, TintRow } from "@/components/platform-ui";
 import { AppBar } from "@/components/ui/app-bar";
@@ -30,6 +31,7 @@ import {
   nativeGoLive,
   raiseNativeBill,
   removeNativeTester,
+  sendNativeUpdate,
   showNativePreview,
   switchNative,
   tickNativeSteps,
@@ -49,7 +51,7 @@ export default function NativeClientScreen() {
   const load = useCallback(() => getNativeClient(hostelId), [hostelId]);
   const client = useResource(load, { cacheKey: `platform:native-brand:${hostelId}` });
   const [busy, setBusy] = useState(false);
-  const [sheet, setSheet] = useState<"off" | "tester" | null>(null);
+  const [sheet, setSheet] = useState<"off" | "tester" | "update" | null>(null);
   const [stepKey, setStepKey] = useState("");
   const [stepOpen, setStepOpen] = useState(false);
   const [text, setText] = useState("");
@@ -81,13 +83,13 @@ export default function NativeClientScreen() {
     );
   }
 
-  // `more`: the first period was paid, and costs this much more now. Going live then says so.
-  const steps: (NonNullable<NativeClient["steps"]>[number] & { more?: number })[] = data.steps ?? [];
+  const steps = data.steps ?? [];
+  const did = (key: string) => steps.some((step) => step.key === key && step.done);
   const guide = nativeGuide(data.slug);
   const next = steps.find((step) => !step.done)?.key;
   const chosen = steps.find((step) => step.key === stepKey);
   const help = guide.find((step) => step.key === stepKey);
-  const paid = steps.some((step) => step.key === "period" && (step.done || step.more));
+  const paid = did("agreement") && did("setupRest");
   const ready = nativeCanGoLive(steps);
   const settingUp = data.state === "SETUP" || data.state === "PREVIEW";
   const state = NATIVE_STATES[data.state];
@@ -95,9 +97,18 @@ export default function NativeClientScreen() {
   function goLive() {
     openConfirm({
       confirmLabel: "Go live",
-      message: paid ? "The paid period starts today, for everybody." : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
+      message: paid ? `Everybody sees the new name from now on. The first period is billed today, and the owner has ${NATIVE_PAY_DAYS} days to pay.` : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
       onConfirm: () => run("Live", () => nativeGoLive(hostelId, paid ? undefined : "monthly")),
       title: `Put ${data!.brand.name || data!.hostel.name} live?`,
+    });
+  }
+
+  function toTest() {
+    openConfirm({
+      confirmLabel: "Ready to test",
+      message: `The owner gets a mail, and has ${NATIVE_TEST_DAYS} days to try it and approve it. Only testers see it.`,
+      onConfirm: () => run("The owner was told", () => showNativePreview(hostelId, true)),
+      title: "Tell the owner it is ready?",
     });
   }
 
@@ -108,6 +119,9 @@ export default function NativeClientScreen() {
           <FactRow label="Now" value={<Badge className="self-end" label={state.label} tone={state.tone} />} />
           <FactRow label="Package" value={nativePackageLabel(data.parts)} />
           <FactRow label="Address" value={data.host ?? "Not set yet"} />
+          {settingUp ? <FactRow label="Setup paid" value={`${rupees(data.setupPaid ?? 0)} of ${rupees(data.setupFee ?? 0)}`} /> : null}
+          {data.state === "PREVIEW" ? <FactRow label="Testing" value={data.approved ? "Approved" : data.problem ? "Stopped by a problem" : data.testOver ? "Over, waits for the rest" : `Until ${dates.date(data.testEnds)}`} /> : null}
+          {data.payBy ? <FactRow label="First period, pay by" value={dates.date(data.payBy)} /> : null}
           {data.end ? <FactRow label="Runs until" value={dates.date(data.end)} /> : null}
           {data.offAt ? <FactRow label="Switched off" value={data.offReason} /> : null}
           {hasNativePart(data.parts, "android") ? (
@@ -117,6 +131,13 @@ export default function NativeClientScreen() {
             />
           ) : null}
         </View>
+
+        {data.problem ? (
+          <Section title="The owner found a problem">
+            <Text>{data.problem.text}</Text>
+            <Text className="pt-1" variant="caption">{`${dates.date(data.problem.at)}. Press Ready to test again when it is fixed.`}</Text>
+          </Section>
+        ) : null}
 
         <Section title={`Steps · ${steps.filter((step) => step.done).length} of ${steps.length}`}>
           <Rows>
@@ -131,7 +152,7 @@ export default function NativeClientScreen() {
                 subtitle={step.done ? undefined : guide.find((one) => one.key === step.key)?.who}
                 title={guide.find((one) => one.key === step.key)?.title ?? step.key}
                 tone={step.done ? "success" : step.key === next ? "warning" : "neutral"}
-                value={step.more ? `${rupees(step.more)} more` : step.key === next ? "Next" : undefined}
+                value={step.key === next ? "Next" : undefined}
               />
             ))}
           </Rows>
@@ -142,6 +163,10 @@ export default function NativeClientScreen() {
             <AskedFor request={data.request} />
           </Section>
         ) : null}
+
+        <Section action={<Button label="Send" onPress={() => setSheet("update")} size="sm" variant="ghost" />} title="Updates to the owner">
+          {data.updates?.length ? <NativeNews news={data.updates} /> : <Text variant="muted">None sent yet.</Text>}
+        </Section>
 
         <Section title="Bills">
           <Rows>
@@ -155,12 +180,22 @@ export default function NativeClientScreen() {
                 value={bill.inReview ? "Being checked" : rupees(bill.amountDue)}
               />
             ))}
+            {data.payments?.map((payment, at) => (
+              <TintRow
+                icon="receipt"
+                key={`${payment.invoiceNumber} ${at}`}
+                subtitle={payment.paidAt ? `Paid ${dates.date(payment.paidAt)}` : payment.invoiceNumber}
+                title={payment.kind === "NATIVE_SETUP" ? "Setup" : (CYCLES.find(([key]) => key === payment.cycle)?.[1] ?? "Period")}
+                tone="success"
+                value={rupees(payment.amount)}
+              />
+            ))}
           </Rows>
           <View className="flex-row flex-wrap gap-2 pt-2">
             {data.price.setup > 0 ? (
               <Button disabled={busy} label="Bill setup" onPress={() => void run("Bill ready", () => raiseNativeBill(hostelId, null))} size="sm" variant="outline" />
             ) : null}
-            {CYCLES.map(([cycle, label]) => (
+            {(data.end ? CYCLES : []).map(([cycle, label]) => (
               <Button disabled={busy} key={cycle} label={`Bill ${label.toLowerCase()}`} onPress={() => void run("Bill ready", () => raiseNativeBill(hostelId, cycle))} size="sm" variant="outline" />
             ))}
           </View>
@@ -189,14 +224,12 @@ export default function NativeClientScreen() {
         <View className="gap-2">
           {settingUp ? (
             <>
-              <Button disabled={busy || !ready} label={paid ? "Go live" : "Go live, one month free"} onPress={goLive} />
+              {data.state === "SETUP" || data.problem || data.testOver ? (
+                <Button disabled={busy || !did("address")} label={data.state === "SETUP" ? "Ready to test" : "Ready to test again"} onPress={toTest} />
+              ) : null}
+              <Button disabled={busy || !ready} label={paid ? "Go live" : "Go live, one month free"} onPress={goLive} variant="outline" />
               {ready ? null : <Text variant="caption">{steps.some((step) => step.key === "mail") ? "The address and the mail must work first." : "The address must work first."}</Text>}
-              <Button
-                disabled={busy}
-                label={data.state === "SETUP" ? "Show to testers" : "Hide from testers"}
-                onPress={() => void run("Saved", () => showNativePreview(hostelId, data.state === "SETUP"))}
-                variant="outline"
-              />
+              {data.state === "PREVIEW" ? <Button disabled={busy} label="Hide from testers" onPress={() => void run("Hidden", () => showNativePreview(hostelId, false))} variant="outline" /> : null}
             </>
           ) : null}
           {data.offAt ? (
@@ -230,22 +263,25 @@ export default function NativeClientScreen() {
       </Sheet>
       <Sheet fitContent onClose={() => setSheet(null)} open={sheet !== null}>
         <View className="gap-4 pb-2 pt-4">
-          <Text className="text-lg font-semibold text-foreground">{sheet === "off" ? "Switch off?" : "Add a tester"}</Text>
+          <Text className="text-lg font-semibold text-foreground">{sheet === "off" ? "Switch off?" : sheet === "update" ? "Send an update" : "Add a tester"}</Text>
           <Input
-            autoCapitalize={sheet === "off" ? "sentences" : "none"}
-            label={sheet === "off" ? "Reason" : "Email or phone"}
-            maxLength={sheet === "off" ? 500 : 120}
+            autoCapitalize={sheet === "tester" ? "none" : "sentences"}
+            label={sheet === "off" ? "Reason" : sheet === "update" ? "How the work goes" : "Email or phone"}
+            maxLength={sheet === "off" ? 500 : sheet === "update" ? 1000 : 120}
+            multiline={sheet === "update"}
             onChangeText={setText}
             value={text}
           />
           <Button
             disabled={text.trim().length < 3}
-            label={sheet === "off" ? "Switch off" : "Add"}
+            label={sheet === "off" ? "Switch off" : sheet === "update" ? "Send to the owner" : "Add"}
             loading={busy}
             onPress={() =>
               void (sheet === "off"
                 ? run("Switched off", () => switchNative(hostelId, false, text.trim()))
-                : run("Added", () => addNativeTester(hostelId, text.trim())))
+                : sheet === "update"
+                  ? run("Sent to the owner", () => sendNativeUpdate(hostelId, text.trim()))
+                  : run("Added", () => addNativeTester(hostelId, text.trim())))
             }
             variant={sheet === "off" ? "danger" : "primary"}
           />

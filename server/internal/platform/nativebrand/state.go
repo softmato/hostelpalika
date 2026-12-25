@@ -15,6 +15,10 @@ const (
 	GraceDays = 3
 	// EndedAfterDays after Off the client's own app only says "We have moved".
 	EndedAfterDays = 30
+	// TestDays is how long its testers try a brand before it goes live.
+	TestDays = 3
+	// PayDays after going live the first period may still be paid. They count inside it.
+	PayDays = 7
 )
 
 // State is what a brand is right now. The stored stage is one of the first three.
@@ -38,6 +42,8 @@ type Term struct {
 	Stage State
 	// End is the last instant of the period paid for; nil before the go-live day.
 	End *time.Time
+	// PayBy is the last instant to pay for the first period; nil once it is paid.
+	PayBy *time.Time
 	// OffAt is our manual switch: off since then, whatever the dates say.
 	OffAt *time.Time
 }
@@ -45,7 +51,7 @@ type Term struct {
 // Status is nativeStatus's answer. The times are nil while nothing has a date yet.
 type Status struct {
 	State      State
-	GraceUntil *time.Time // the last instant of grace
+	GraceUntil *time.Time // the last instant it shows without another payment
 	OffSince   *time.Time // the first instant it is, or will be, off
 	EndedAt    *time.Time // the first instant it is ended
 }
@@ -56,6 +62,9 @@ func StatusOf(t Term, now time.Time) Status {
 	var out Status
 	if live && t.End != nil {
 		grace := bs.DayEnd(*t.End, GraceDays)
+		if t.PayBy != nil {
+			grace = *t.PayBy
+		}
 		lapses := grace.Add(time.Millisecond)
 		out.GraceUntil, out.OffSince = &grace, &lapses
 	}

@@ -48,7 +48,7 @@ func TestStateVectors(t *testing.T) {
 		Status []struct {
 			Name, Now                                 string
 			Stage, State                              State
-			End, OffAt, GraceUntil, OffSince, EndedAt *string
+			End, OffAt, PayBy, GraceUntil, OffSince, EndedAt *string
 		}
 		Periods []struct {
 			Name, PaidAt, Start, NewEnd string
@@ -59,12 +59,12 @@ func TestStateVectors(t *testing.T) {
 	if err := json.Unmarshal(raw, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Status) < 14 || len(v.Periods) < 9 {
+	if len(v.Status) < 16 || len(v.Periods) < 9 {
 		t.Fatalf("read %d and %d cases", len(v.Status), len(v.Periods))
 	}
 	for _, c := range v.Status {
 		t.Run(c.Name, func(t *testing.T) {
-			got := StatusOf(Term{Stage: c.Stage, End: nepal(t, c.End), OffAt: nepal(t, c.OffAt)}, *nepal(t, &c.Now))
+			got := StatusOf(Term{Stage: c.Stage, End: nepal(t, c.End), OffAt: nepal(t, c.OffAt), PayBy: nepal(t, c.PayBy)}, *nepal(t, &c.Now))
 			if got.State != c.State || !same(got.GraceUntil, nepal(t, c.GraceUntil)) || !same(got.OffSince, nepal(t, c.OffSince)) || !same(got.EndedAt, nepal(t, c.EndedAt)) {
 				t.Errorf("got %s grace %v off %v ended %v", got.State, got.GraceUntil, got.OffSince, got.EndedAt)
 			}

@@ -739,7 +739,8 @@ function PricingTab({
   const nativeProblem = nativeListProblem(native);
 
   /** The saved totals are every part together, so they follow each part. */
-  function priceNative(part: "portal" | NativePart, key: keyof NativePrice, amount: number) {
+  function priceNative(part: "ours" | "portal" | NativePart, key: keyof NativePrice, amount: number) {
+    if (part === "ours") return onPatch({ native: { ...native, ours: { ...native.ours, [key]: amount } } });
     const parts = part === "portal" ? native.parts : { ...native.parts, [part]: { ...native.parts[part], [key]: amount } };
     const total = NATIVE_PARTS.reduce((sum, one) => sum + parts[one][key], part === "portal" ? amount : portal[key]);
     onPatch({ native: { ...native, [key]: total, parts } });
@@ -819,9 +820,9 @@ function PricingTab({
         title="Native Branding"
       >
         <div className="grid gap-5">
-          {(["portal", ...NATIVE_PARTS] as const).map((part) => (
+          {(["portal", "ours", ...NATIVE_PARTS] as const).map((part) => (
             <fieldset key={part}>
-              <legend className="mb-2 text-[13px] font-semibold">{part === "portal" ? `${NATIVE_PORTAL_NAME}, in every package` : NATIVE_PART_NAMES[part]}</legend>
+              <legend className="mb-2 text-[13px] font-semibold">{part === "portal" ? `${NATIVE_PORTAL_NAME}, in every package` : part === "ours" ? "A name under hostelpalika.com" : NATIVE_PART_NAMES[part]}</legend>
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 {NATIVE_PRICES.map(([key, label]) => (
                   <NumberField
@@ -830,14 +831,14 @@ function PricingTab({
                     max={10_000_000}
                     onChange={(amount) => priceNative(part, key, amount ?? 0)}
                     prefix="NPR"
-                    value={part === "portal" ? portal[key] : native.parts[part][key]}
+                    value={part === "portal" ? portal[key] : part === "ours" ? native.ours[key] : native.parts[part][key]}
                   />
                 ))}
               </div>
             </fieldset>
           ))}
           <p className="text-[13px] font-medium tabular-nums">
-            Everything together: {NATIVE_PRICES.map(([key, label]) => `${label} NPR ${native[key].toLocaleString("en-IN")}`).join("; ")}
+            Everything together, on their own domain: {NATIVE_PRICES.map(([key, label]) => `${label} NPR ${native[key].toLocaleString("en-IN")}`).join("; ")}
           </p>
           {nativeProblem ? <p className="text-[13px] text-destructive">{nativeProblem}</p> : null}
         </div>

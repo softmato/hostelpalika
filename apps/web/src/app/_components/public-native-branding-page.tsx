@@ -1,41 +1,64 @@
 "use client";
 
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
+import { mix } from "@hostel/shared/brand/themes";
 import {
   NATIVE_CYCLE_NAMES,
   NATIVE_INCLUDED,
+  isNativeHost,
+  isOurNativeAddress,
   NATIVE_NAME_MAX,
   NATIVE_PART_NAMES,
+  NATIVE_PAY_DAYS,
+  NATIVE_TEST_DAYS,
   type NativeAddress,
   type NativeCycle,
   type NativeList,
   type NativePackage,
+  NATIVE_PICTURE_DAYS,
+  type NativeFile,
   nativePackageFile,
   nativePackageNames,
   nativePackagePrice,
   type NativePart,
   nativePartsOf,
+  type NativePictures,
+  type NativePrice,
+  nativeShortName,
 } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useDeferredValue } from "react";
 
-import { Laptop, type NativeLook, NativeScreen, Phone, SAMPLE_HOSTEL, SAMPLE_LOOK, type ScreenId, shadesOf, shownAddress, shownDomain, shownName } from "@/app/_components/native-screen";
+import { HostelMark, Laptop, type NativeLook, NativeScreen, Phone, SAMPLE_HOSTEL, SAMPLE_LOOK, type ScreenId, shadesOf, shownAddress, shownDomain, shownName } from "@/app/_components/native-screen";
+import { AddressField, AppIdField } from "@/app/_components/native-name-field";
+import { dropPicture, FinalLook, type KeptPicture, PictureField } from "@/app/_components/native-picture-field";
 import { AfterPaying, Ground, Papers, PhoneApps, SectionTitle } from "@/app/_components/native-showcase";
 import { PublicShell } from "@/app/_components/shared";
 import { Input } from "@/app/_components/shared-ui";
 import { Glyph } from "@/components/glyph";
-import { CheckCircle2, Download, Globe, ImagePlus, Mail, Smartphone } from "@/components/icons";
+import { CheckCircle2, Download, Globe, Mail, Smartphone } from "@/components/icons";
+import { EtherFabric } from "@/components/react-bits/ether-fabric";
+import { FrostGradient } from "@/components/react-bits/frost-gradient";
+import { WhenNear } from "@/components/react-bits/when-near";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { forgetKept, useKept } from "@/hooks/use-kept";
 import { saveBlob } from "@/lib/downloads/downloader";
 import { cn } from "@/lib/utils";
+
+/** What they typed for their address and app. Until then we suggest one from their name. */
+type Names = { app?: string; ours?: string; own?: string };
+const namesOf = (pkg?: Pick<NativePackage, "address" | "appId" | "host">): Names => ({
+  ...(pkg?.appId ? { app: pkg.appId } : {}),
+  ...(pkg?.host ? (pkg.address === "ours" ? { ours: pkg.host.split(".")[0] } : { own: pkg.host }) : {}),
+});
 
 type Choice = Pick<NativePackage, "cycle" | "parts">;
 
 const OUR_HOST = new URL(PLATFORM_SITE_URL).host;
 
 const MONTHS: Record<NativeCycle, number> = { annual: 12, halfYearly: 6, monthly: 1 };
-const COLOURS = { Blue: SAMPLE_LOOK.color, Maroon: "#7a1f2b", Orange: "#b45309", Teal: "#0b7a82", Violet: "#6d3fd1" };
+const COLOURS = { Green: SAMPLE_LOOK.color, Blue: "#1d5fd6", Maroon: "#7a1f2b", Orange: "#b45309", Violet: "#6d3fd1" };
 const TABS: { alt: string; laptop: ScreenId; name: string; phone: ScreenId }[] = [
   { alt: "Residents, their rooms and what they owe", laptop: "admin-people", name: "Owner", phone: "admin-phone" },
   { alt: "Tonight's night check and daily work", laptop: "warden-laptop", name: "Warden", phone: "warden-phone" },
@@ -47,41 +70,75 @@ const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
 const every = (cycle: NativeCycle) => (cycle === "monthly" ? "a month" : `for ${NATIVE_CYCLE_NAMES[cycle]}`);
 
 /**
- * A package somebody is putting together, with how it looks and what it costs. `start` and
- * `logo` are a hostel's own, in its portal.
+ * A package somebody is putting together, with how it looks and what it costs. `start` is a
+ * hostel's own, in its portal, with the logo and icon it has. A refresh keeps it under `kept`: a
+ * visitor's for as long as they like, one in a portal until the tab is closed.
  */
-export function useNativePackage(list: NativeList, start?: NativePackage, logo: string | null = null) {
-  const [look, setLook] = useState<NativeLook>(start ? { address: start.address, color: start.color, logo, name: start.name } : SAMPLE_LOOK);
-  const [choice, setChoice] = useState<Choice>({ cycle: start?.cycle ?? "monthly", parts: start?.parts ?? [] });
+export function useNativePackage(list: NativeList, kept: string, start?: NativePackage & NativePictures & { message?: string }) {
+  const store = start ? "sessionStorage" : "localStorage";
+  const key = `hostelpalika:native-package:${kept}`;
+  const had = (id?: string, url?: string) => (id && url ? { id, url } : undefined);
+  const [{ choice, look: words, message, names, pictures }, set] = useKept(store, key, {
+    choice: { cycle: start?.cycle ?? "monthly", parts: start?.parts ?? [] } as Choice,
+    look: (start ? { address: start.address, color: start.color, name: start.name } : SAMPLE_LOOK) as NativeLook,
+    message: start?.message ?? "",
+    names: namesOf(start),
+    pictures: { icon: had(start?.iconAssetId, start?.iconUrl), logo: had(start?.logoAssetId, start?.logoUrl) } as { icon?: KeptPicture; logo?: KeptPicture },
+  });
+  const typed = words.address === "ours" ? (names.ours ?? words.name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40)) : (names.own ?? "");
+  const host = words.address === "ours" ? typed && `${typed}.${OUR_HOST}` : isNativeHost(typed) && !isOurNativeAddress(typed) ? typed : "";
+  const look: NativeLook = { ...words, host, icon: pictures.icon?.url ?? null, logo: pictures.logo?.url ?? start?.logoUrl ?? null };
   const address = look.address ?? "own";
   // Mail from their own domain needs that domain, whatever a file says.
   const parts = address === "ours" ? choice.parts.filter((part) => part !== "mail") : choice.parts;
-
-  useEffect(() => () => {
-    if (look.logo?.startsWith("blob:")) URL.revokeObjectURL(look.logo);
-  }, [look.logo]);
+  const appId = names.app ?? nativeShortName(words.name);
 
   return {
+    /** Of the Android app, after our own part. */
+    appId,
     choice: { ...choice, parts },
-    fill: ({ address, color, cycle, name, parts }: NativePackage) => {
-      setLook({ ...look, address, color, name: name || look.name });
-      setChoice({ cycle, parts });
+    /** A package's file. The pictures it brings take the place of the ones here. */
+    fill: ({ address, appId, color, cycle, host, icon, logo, name, parts }: NativeFile) => {
+      if (icon) dropPicture(pictures.icon);
+      if (logo) dropPicture(pictures.logo);
+      set((now) => ({
+        ...now,
+        choice: { cycle, parts },
+        look: { ...now.look, address, color, name: name || now.look.name },
+        names: { ...now.names, ...namesOf({ address, appId, host }) },
+        pictures: { icon: icon ?? now.pictures.icon, logo: logo ?? now.pictures.logo },
+      }));
     },
+    /** It is sent: a refresh starts from what we have. */
+    forget: () => forgetKept(store, key),
     list,
     look,
-    pkg: { address, color: look.color, cycle: choice.cycle, name: look.name.trim(), parts } satisfies NativePackage,
-    price: nativePackagePrice(list, parts),
-    setChoice,
-    setLook,
+    message,
+    names,
+    ourHost: OUR_HOST,
+    /** What is sent beside the package. */
+    pictureIds: { iconAssetId: pictures.icon?.id, logoAssetId: pictures.logo?.id },
+    pictures,
+    pkg: { address, ...(parts.includes("android") && appId ? { appId } : {}), color: look.color, cycle: choice.cycle, ...(host ? { host } : {}), name: look.name.trim(), parts } satisfies NativePackage,
+    price: nativePackagePrice(list, parts, address),
+    setChoice: (choice: Choice) => set((now) => ({ ...now, choice })),
+    setLook: (part: Partial<NativeLook>) => set((now) => ({ ...now, look: { ...now.look, ...part } })),
+    setNames: (part: Names) => set((now) => ({ ...now, names: { ...now.names, ...part } })),
+    setMessage: (message: string) => set((now) => ({ ...now, message })),
+    /** The one it takes the place of is deleted, so nobody leaves a pile of them with us. */
+    setPicture: (which: "icon" | "logo", picture: KeptPicture | null) => {
+      dropPicture(pictures[which]);
+      set((now) => ({ ...now, pictures: { ...now.pictures, [which]: picture ?? undefined } }));
+    },
   };
 }
 export type Built = ReturnType<typeof useNativePackage>;
 
 /** `/native-branding`: a visitor puts a package together and takes it with them as a file (docs/NATIVE_BRANDING.md I4). */
 export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
-  const built = useNativePackage(price);
+  const built = useNativePackage(price, "mine");
   const save = () => {
-    const file = nativePackageFile(built.pkg);
+    const file = nativePackageFile({ ...built.pkg, ...built.pictures });
     saveBlob(new Blob([file.text], { type: "application/json" }), file.name);
   };
 
@@ -101,7 +158,7 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
           <Button className="h-11 px-6" onClick={save} type="button">
             <Download className="size-4" /> Download package file
           </Button>
-          {built.look.logo ? <p className="mt-3 text-[13.5px] text-muted-foreground">Your logo is not in the file. Add it in your portal.</p> : null}
+          {built.pictures.icon || built.pictures.logo ? <p className="mt-3 text-[13.5px]">Send it to us within {NATIVE_PICTURE_DAYS} days. After that you add your logo and icon again.</p> : null}
           <ol className="mt-7 grid gap-4">
             {[
               <>
@@ -114,7 +171,7 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
                 </Link>
               </>,
               "In your portal, open Settings, then Native Branding",
-              "Upload this file and send it to us. We call you and guide you",
+              "Upload this file and send it to us. We contact you and guide you",
             ].map((step, index) => (
               <li className="flex gap-3" key={index}>
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[12.5px] font-semibold">{index + 1}</span>
@@ -134,7 +191,9 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
  * the price, `children` where the package goes from here, and `top` a line under the name.
  */
 export function NativeBrandingBody({ action, built, children, portal = false, top }: { action: ReactNode; built: Built; children: ReactNode; portal?: boolean; top?: ReactNode }) {
-  const { choice, look, setLook } = built;
+  // The field takes a letter at once, and the pictures follow it.
+  const look = useDeferredValue(built.look);
+  const { choice, setLook } = built;
 
   return (
     <div className="mx-auto grid max-w-7xl gap-20 px-4 py-10 sm:px-6 sm:py-14 lg:gap-28">
@@ -146,7 +205,7 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
           </p>
           <h1 className="font-heading text-4xl font-bold tracking-tight text-balance xl:text-5xl">Your hostel, under its own name</h1>
           <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground">The portal, the app and the mail wear your name, logo and colour. Take only what you need.</p>
-          <LookFields look={look} portal={portal} set={setLook} />
+          <LookFields look={built.look} portal={portal} set={setLook} setPicture={built.setPicture} />
           <div className="mt-6 flex flex-wrap items-start gap-2">
             <Button asChild className="h-11 px-5">
               <a href="#build">Build your package</a>
@@ -179,8 +238,9 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
             <Ground className="grid items-center gap-8 p-5 sm:p-10 md:grid-cols-[minmax(0,1fr)_24%] lg:p-14" look={look}>
               <figure className="grid gap-4">
                 <Laptop alt={`${tab.name}, on a laptop: ${tab.alt}`} className="mx-[4%]" id={tab.laptop} look={look} sizes="(min-width: 1280px) 780px, 88vw" />
-                <figcaption>
-                  <AddressLine>{shownAddress(look)}</AddressLine>
+                <figcaption className="flex flex-wrap justify-center gap-2">
+                  <AddressLine>{shownAddress({ ...look, address: "own" })}</AddressLine>
+                  <AddressLine>{shownAddress({ ...look, address: "ours" })}</AddressLine>
                 </figcaption>
               </figure>
               <Phone alt={`${tab.name}, in the app: ${tab.alt}`} className="mx-auto w-3/5 max-w-64 md:w-full" id={tab.phone} look={look} sizes="256px" />
@@ -192,9 +252,9 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
       <AfterPaying look={look} />
       <Papers look={look} />
       <PhoneApps look={look} />
-      <Builder action={action} built={built} />
+      <Builder action={action} built={built} look={look} />
       {children}
-      <GoodToKnow address={look.address} parts={choice.parts} />
+      <GoodToKnow look={look} parts={choice.parts} />
     </div>
   );
 }
@@ -202,59 +262,48 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
 /** The address the pictures open at. */
 function AddressLine({ children }: { children: string }) {
   return (
-    <span className="mx-auto flex w-fit max-w-full items-center gap-1.5 rounded-full bg-background px-3.5 py-1.5 text-[13.5px] ring-1 ring-border">
+    <span className="flex w-fit max-w-full items-center gap-1.5 rounded-full bg-background px-3.5 py-1.5 text-[13.5px] ring-1 ring-border">
       <Globe className="size-4 shrink-0 text-muted-foreground" />
       <span className="truncate">{children}</span>
     </span>
   );
 }
 
-/** In the portal the logo is the hostel's own, from its settings. */
-function LookFields({ look, portal, set }: { look: NativeLook; portal: boolean; set: (look: NativeLook) => void }) {
+function LookFields({ look, portal, set, setPicture }: { look: NativeLook; portal: boolean; set: Built["setLook"]; setPicture: Built["setPicture"] }) {
   return (
     <div className="mt-7 grid max-w-md gap-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-        <Input label={portal ? "The name people see" : "Try it with your hostel"} name="preview-name" onChange={(event) => set({ ...look, name: event.target.value.slice(0, NATIVE_NAME_MAX) })} placeholder={SAMPLE_HOSTEL} value={look.name} />
-        {portal ? null : (
-          <label className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors hover:bg-muted has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
-            <ImagePlus className="size-4" />
-            {look.logo ? "Change logo" : "Add logo"}
-            <input
-              accept="image/*"
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) set({ ...look, logo: URL.createObjectURL(file) });
-              }}
-              type="file"
-            />
-          </label>
-        )}
-      </div>
+      <Input label={portal ? "The name people see" : "Try it with your hostel"} name="preview-name" onChange={(event) => set({ name: event.target.value.slice(0, NATIVE_NAME_MAX) })} placeholder={SAMPLE_HOSTEL} value={look.name} />
       <fieldset className="flex items-center gap-2.5">
         <legend className="sr-only">Your colour</legend>
         {Object.entries(COLOURS).map(([name, color]) => (
           <label className="grid size-9 cursor-pointer place-items-center rounded-full ring-offset-2 ring-offset-background transition-transform active:scale-95 has-[:checked]:ring-2 has-[:checked]:ring-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring" key={name} style={{ background: color }}>
-            <input aria-label={name} checked={look.color === color} className="sr-only" name="preview-color" onChange={() => set({ ...look, color })} type="radio" />
+            <input aria-label={name} checked={look.color === color} className="sr-only" name="preview-color" onChange={() => set({ color })} type="radio" />
           </label>
         ))}
         <label className="ml-1 flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border pr-3.5 pl-1.5 text-[13px] font-medium transition-colors hover:bg-muted has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
-          <input className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0" onChange={(event) => set({ ...look, color: event.target.value.toLowerCase() })} type="color" value={look.color} />
+          <input className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0" onChange={(event) => set({ color: event.target.value.toLowerCase() })} type="color" value={look.color} />
           Yours
         </label>
       </fieldset>
+      <div className="flex flex-wrap gap-x-5 gap-y-3">
+        <PictureField label="Logo" onPick={(picture) => setPicture("logo", picture)} url={look.logo} />
+        <PictureField label="App icon" onPick={(picture) => setPicture("icon", picture)} url={look.icon ?? null} />
+      </div>
+      {portal ? <FinalLook /> : null}
     </div>
   );
 }
 
-function Builder({ action, built: { choice, list, look, price, setChoice: set, setLook } }: { action: ReactNode; built: Built }) {
+function Builder({ action, built, look }: { action: ReactNode; built: Built; look: NativeLook }) {
+  const { choice, list, price, setChoice: set, setLook } = built;
   const has = (part: NativePart) => choice.parts.includes(part);
   const put = (part: NativePart, on: boolean) => set({ ...choice, parts: nativePartsOf(on ? [...choice.parts, part] : choice.parts.filter((other) => other !== part)) });
-  const more = (part: NativePart) => `+ ${rupees(list.parts[part][choice.cycle])}`;
-  const from = `billing@${shownDomain(look)}`;
+  const portal = nativePackagePrice(list, []);
+  const theirs = `billing@${shownDomain(look)}`;
+  const from = has("mail") ? theirs : `billing@${OUR_HOST}`;
   const own = look.address !== "ours";
-  // Both addresses cost the same. Mail from their own domain needs that domain.
-  const move = (address: NativeAddress) => setLook({ ...look, address });
+  // Mail from their own domain needs that domain.
+  const move = (address: NativeAddress) => setLook({ address });
 
   return (
     <section aria-labelledby="build-title" className="scroll-mt-24" id="build">
@@ -275,23 +324,25 @@ function Builder({ action, built: { choice, list, look, price, setChoice: set, s
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <Stage from={has("mail") ? from : null} look={look} parts={choice.parts} />
+          <Stage from={from} look={look} parts={choice.parts} />
         </div>
 
         <div className="grid gap-8">
-          <Group note="One portal for the owner, wardens, cooks and residents." title="Web portal">
-            <Option body={`${shownAddress({ ...look, address: "own" })}, or any name on your domain.`} checked={own} icon={Globe} name="address" onChange={() => move("own")} price="Included" title="Your own domain" />
-            <Option body={`${shownAddress({ ...look, address: "ours" })}. You need no domain.`} checked={!own} icon={Globe} name="address" onChange={() => move("ours")} price="Included" title={`A name under ${OUR_HOST}`} />
+          <Group aside={<Cost cycle={choice.cycle} price={portal} />} note="One portal for the owner, wardens, cooks and residents." title="Web portal">
+            <Option cycle={choice.cycle} body={`${shownAddress({ ...look, address: "own" })}, or any name on your domain.`} checked={own} icon={Globe} name="address" onChange={() => move("own")} title="Your own domain" />
+            <Option cycle={choice.cycle} body={`${shownAddress({ ...look, address: "ours" })}. You need no domain.`} checked={!own} icon={Globe} name="address" onChange={() => move("ours")} price={list.ours} title={`A name under ${OUR_HOST}`} />
+            <AddressField built={built} />
           </Group>
 
           <Group note={has("android") && !has("webApp") ? "On an iPhone, people open your portal in the browser." : null} title="On the phone">
-            <Option body="Your own app on Google Play, with your name and icon on every notification." checked={has("android")} icon={Smartphone} onChange={(on) => put("android", on)} price={more("android")} title={NATIVE_PART_NAMES.android} />
-            <Option body="People add your portal to the Home Screen, and it opens like an app with your icon." checked={has("webApp")} icon={Smartphone} onChange={(on) => put("webApp", on)} price={more("webApp")} title={NATIVE_PART_NAMES.webApp} />
+            <Option cycle={choice.cycle} body="Your own app on Google Play, with your name and icon on every notification." checked={has("android")} icon={Smartphone} onChange={(on) => put("android", on)} price={list.parts.android} title={NATIVE_PART_NAMES.android} />
+            {has("android") ? <AppIdField built={built} /> : null}
+            <Option cycle={choice.cycle} body="Your icon on their iPhone, full screen, with notifications. It installs from your own address, not the App Store." checked={has("webApp")} icon={Smartphone} onChange={(on) => put("webApp", on)} price={list.parts.webApp} title={NATIVE_PART_NAMES.webApp} />
           </Group>
 
           <Group title="Mail">
-            <Option body={`It says ${shownName(look)} and comes from our address. Replies go to you.`} checked={!has("mail")} icon={Mail} name="mail" onChange={() => put("mail", false)} price="Included" title="Sent by us" />
-            <Option body={own ? `It says ${shownName(look)} and comes from ${from}. Replies go to you.` : "For this, the portal must be on your own domain."} checked={has("mail")} disabled={!own} icon={Mail} name="mail" onChange={() => put("mail", true)} price={more("mail")} title="From your own domain" />
+            <Option cycle={choice.cycle} body={`It says ${shownName(look)} and comes from billing@${OUR_HOST}. Replies go to you.`} checked={!has("mail")} icon={Mail} name="mail" onChange={() => put("mail", false)} title="Sent by us" />
+            <Option cycle={choice.cycle} body={own ? `It says ${shownName(look)} and comes from ${theirs}. Replies go to you.` : "For this, the portal must be on your own domain."} checked={has("mail")} disabled={!own} icon={Mail} name="mail" onChange={() => put("mail", true)} price={list.parts.mail} title="From your own domain" />
           </Group>
 
           <Group title="Server and data">
@@ -311,7 +362,7 @@ function Builder({ action, built: { choice, list, look, price, setChoice: set, s
             </ul>
           </Group>
 
-          <Group note={`On top of your ${PLATFORM_NAME} plan. All your branches are included.`} title="Pay for">
+          <Group note={`On top of your ${PLATFORM_NAME} plan. All your branches are included.${price.setup ? ` ${SETUP_HALVES}` : ""}`} title="Pay for">
             <div className="grid gap-2 sm:grid-cols-3">
               {(["monthly", "halfYearly", "annual"] as const).map((cycle) => {
                 const saved = price.monthly * MONTHS[cycle] - price[cycle];
@@ -335,7 +386,7 @@ function Builder({ action, built: { choice, list, look, price, setChoice: set, s
           <span className="text-[14.5px] font-bold">
             {rupees(price[choice.cycle])} <span className="text-[12.5px] font-medium text-muted-foreground">{every(choice.cycle)}</span>
           </span>
-          <span className="text-[12px] text-muted-foreground">Setup {rupees(price.setup)}, once</span>
+          {price.setup ? <span className="text-[12px] text-muted-foreground">+ {rupees(price.setup)} setup, only once</span> : null}
         </p>
         {action}
       </div>
@@ -343,25 +394,39 @@ function Builder({ action, built: { choice, list, look, price, setChoice: set, s
   );
 }
 
-/** The package as it grows: the portal is always there, the rest comes in when it is chosen. */
-function Stage({ from, look, parts }: { from: string | null; look: NativeLook; parts: NativePart[] }) {
+/** The package as it grows: the portal and its mail are always there, the apps come in when they are chosen. */
+function Stage({ from, look, parts }: { from: string; look: NativeLook; parts: NativePart[] }) {
   const has = (part: NativePart) => parts.includes(part);
   const shown = (on: boolean) => cn("absolute transition-[opacity,transform] duration-300 motion-reduce:transition-none", on ? "opacity-100" : "pointer-events-none invisible translate-y-6 opacity-0");
   const phones = has("webApp") || has("android");
 
   return (
     <Ground className="p-5 sm:p-8" look={look}>
-      <AddressLine>{shownAddress(look)}</AddressLine>
+      <div className="flex justify-center">
+        <AddressLine>{shownAddress(look)}</AddressLine>
+      </div>
       <div className="relative mt-5 aspect-[10/9]">
         <Laptop
           alt="The owner's portal"
-          className={cn("absolute inset-x-[5%] top-0 transition-transform duration-300 motion-reduce:transition-none", !phones && !from && "translate-y-[24%]")}
+          className="absolute inset-x-[5%] top-0"
           id="admin-laptop"
           look={look}
           sizes="(min-width: 1024px) 560px, 84vw"
         />
-        <NativeScreen alt="A receipt from your own domain" className={cn(shown(Boolean(from)), "bottom-0 left-0 w-[46%] rounded-xl shadow-xl ring-1 ring-black/10")} id="mail" look={look} sizes="300px" />
-        <Phone alt="The portal on an iPhone's Home Screen" className={cn(shown(has("webApp")), "bottom-0 w-[23%]", has("android") ? "right-[25%]" : "right-0")} id="resident-phone" look={look} sizes="160px" />
+        <div className={cn("absolute bottom-0 w-[46%] transition-[left] duration-500 motion-reduce:transition-none", phones ? "left-0" : "left-[27%]")}>
+          {/* A new sender is a new mail: it comes in again. */}
+          <div className="overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-black/10 motion-safe:animate-in motion-safe:duration-500 motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:zoom-in-95" key={from}>
+            <p className="flex items-center gap-2 border-b border-black/10 px-3 py-2 text-[11.5px] leading-tight text-neutral-900">
+              <HostelMark className="size-6 shrink-0 rounded-full" letter="11px" look={look} />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{shownName(look)}</span>
+                <span className="block truncate text-neutral-600">{from}</span>
+              </span>
+            </p>
+            <NativeScreen alt="The mail a resident gets when their rent is in" id="mail" look={look} sizes="300px" />
+          </div>
+        </div>
+        <Phone alt="Your iPhone app" className={cn(shown(has("webApp")), "bottom-0 w-[23%]", has("android") ? "right-[25%]" : "right-0")} id="resident-phone" look={look} sizes="160px" />
         <Phone alt="The Android app" className={cn(shown(has("android")), "right-0 bottom-0 w-[23%]")} id="admin-phone" look={look} sizes="160px" />
       </div>
       <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13.5px] font-medium">
@@ -379,18 +444,38 @@ function Stage({ from, look, parts }: { from: string | null; look: NativeLook; p
 const CARD =
   "relative cursor-pointer rounded-2xl border border-border bg-card transition-[border-color,box-shadow,background-color] hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
 
-function Group({ children, note, title }: { children: ReactNode; note?: string | null; title: string }) {
+const SETUP_HALVES = "Setup is paid once: half when we start, half before you go live.";
+
+/** What something costs each time, and to set up. */
+function Cost({ cycle, more, price }: { cycle: NativeCycle; more?: boolean; price: NativePrice }) {
+  const plus = more ? "+ " : "";
+
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2 text-[14px] font-medium tabular-nums">
+      <span>
+        {plus}
+        {rupees(price[cycle])} <span className="text-[12.5px] font-normal text-muted-foreground">{every(cycle)}</span>
+      </span>
+      {price.setup ? <span className="text-[12.5px] font-normal text-muted-foreground">+ {rupees(price.setup)} setup</span> : null}
+    </span>
+  );
+}
+
+function Group({ aside, children, note, title }: { aside?: ReactNode; children: ReactNode; note?: string | null; title: string }) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-3 text-[17px] font-semibold">{title}</legend>
+      <legend className="mb-3 flex w-full flex-wrap items-baseline justify-between gap-x-3">
+        <span className="text-[17px] font-semibold">{title}</span>
+        {aside}
+      </legend>
       {children}
       {note ? <p className="text-[13.5px] text-muted-foreground">{note}</p> : null}
     </fieldset>
   );
 }
 
-/** One thing to choose: a checkbox, or a radio when it has a `name`. */
-function Option({ body, checked, disabled, icon: Icon, name, onChange, price, title }: { body: string; checked: boolean; disabled?: boolean; icon: typeof Globe; name?: string; onChange: (on: boolean) => void; price: string; title: string }) {
+/** One thing to choose: a checkbox, or a radio when it has a `name`. Without a price, it is in every package. */
+function Option({ body, checked, cycle, disabled, icon: Icon, name, onChange, price, title }: { body: string; checked: boolean; cycle: NativeCycle; disabled?: boolean; icon: typeof Globe; name?: string; onChange: (on: boolean) => void; price?: NativePrice; title: string }) {
   return (
     <label className={cn(CARD, "flex gap-3.5 p-4", disabled && "cursor-not-allowed border-dashed bg-transparent hover:bg-transparent")}>
       <input checked={checked} className="sr-only" disabled={disabled} name={name} onChange={(event) => onChange(event.target.checked)} type={name ? "radio" : "checkbox"} />
@@ -398,7 +483,7 @@ function Option({ body, checked, disabled, icon: Icon, name, onChange, price, ti
       <span className="grid min-w-0 flex-1 gap-1">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className={cn("font-semibold", disabled && "text-muted-foreground")}>{title}</span>
-          <span className={cn("text-[14px] font-medium tabular-nums", disabled && "text-muted-foreground")}>{price}</span>
+          {price && (price[cycle] || price.setup) ? <Cost cycle={cycle} more price={price} /> : <span className="text-[14px] font-medium">Included</span>}
         </span>
         <span className="text-[13.5px] leading-5 break-words text-muted-foreground">{body}</span>
       </span>
@@ -407,32 +492,39 @@ function Option({ body, checked, disabled, icon: Icon, name, onChange, price, ti
 }
 
 /** The package as it stands, beside where it goes from here. */
-export function PackageCard({ built: { choice, look, price }, children, id, title }: { built: Built; children: ReactNode; id: string; title: string }) {
+export function PackageCard({ built: { choice, look: typed, price }, children, id, title }: { built: Built; children: ReactNode; id: string; title: string }) {
+  const look = useDeferredValue(typed);
+  const { accent, deep } = shadesOf(look);
+
   return (
-    <section aria-labelledby={`${id}-title`} className="grid scroll-mt-24 overflow-hidden rounded-3xl border border-border bg-card md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" id={id}>
-      <div className="bg-muted/60 p-6 sm:p-10">
+    <section aria-labelledby={`${id}-title`} className="scroll-rise relative isolate grid scroll-mt-24 overflow-hidden rounded-3xl md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" id={id} style={{ background: deep }}>
+      {/* Their own colour, never lighter than white words can be read on. */}
+      <WhenNear className="absolute inset-0 -z-10">
+        <EtherFabric colors={[mix(deep, "#000000", 0.7), mix(deep, "#000000", 0.35), deep, accent]} grain={0.3} sheen={0.4} />
+      </WhenNear>
+      <div className="p-6 text-white sm:p-10">
         <p className="font-heading text-xl font-bold tracking-tight">{shownName(look)}</p>
         <ul className="mt-5 grid gap-2.5 text-[14.5px]">
           {nativePackageNames(choice.parts).map((name) => (
             <li className="flex items-center gap-2" key={name}>
-              <CheckCircle2 className="size-4 shrink-0 text-primary" />
+              <CheckCircle2 className="size-4 shrink-0" />
               {name}
             </li>
           ))}
-          <li className="flex items-center gap-2 text-muted-foreground">
+          <li className="flex items-center gap-2">
             <Globe className="size-4 shrink-0" />
             <span className="min-w-0 break-words">{shownAddress(look)}</span>
           </li>
         </ul>
         <p className="mt-6 text-xl font-bold tabular-nums">
-          {rupees(price[choice.cycle])} <span className="text-[14px] font-medium text-muted-foreground">{every(choice.cycle)}</span>
+          {rupees(price[choice.cycle])} <span className="text-[14px] font-medium">{every(choice.cycle)}</span>
         </p>
-        <p className="mt-0.5 text-[13.5px] text-muted-foreground tabular-nums">Setup {rupees(price.setup)}, once</p>
-        <Button asChild className="mt-5 h-9 px-3.5" variant="outline">
+        {price.setup ? <p className="mt-1 text-[13.5px] tabular-nums">+ {rupees(price.setup)} setup. {SETUP_HALVES}</p> : null}
+        <Button asChild className="mt-5 h-9 bg-white px-3.5 text-neutral-900 hover:bg-white/90">
           <a href="#build">Change</a>
         </Button>
       </div>
-      <div className="p-6 sm:p-10">
+      <div className="m-2 rounded-2xl bg-card p-6 sm:p-10">
         <h2 className="mb-6 font-heading text-2xl font-bold tracking-tight" id={`${id}-title`}>
           {title}
         </h2>
@@ -442,41 +534,53 @@ export function PackageCard({ built: { choice, look, price }, children, id, titl
   );
 }
 
-function GoodToKnow({ address, parts }: { address?: NativeAddress; parts: NativePart[] }) {
+function GoodToKnow({ look, parts }: { look: NativeLook; parts: NativePart[] }) {
   const android = parts.includes("android"), app = android || parts.includes("webApp"), mail = parts.includes("mail");
   const lists = [
     {
-      items: ["A logo and a colour", address === "ours" ? `The name you want before .${OUR_HOST}` : mail ? "A domain name, with a few records we send you" : "A domain name, with one record we send you", android && "A Google Play account in your hostel's name. Google charges for it once."],
+      items: ["A logo and a colour", look.address === "ours" ? `The name you want before .${OUR_HOST}` : mail ? "A domain name, with a few records we send you" : "A domain name, with one record we send you", android && "A Google Play account in your hostel's name. Google charges for it once."],
       title: "You give",
     },
     { items: ["The software. You rent it.", app && "\"Powered by Softmato\" when the app opens", `The ${PLATFORM_NAME} name under the login form and at the end of documents`], title: "Stays ours" },
     { items: [`${PLATFORM_NAME}'s name and look come back after 3 days`, "Your residents, rooms, bills and logins stay as they are"], title: "If you stop paying" },
   ];
 
+  const { accent, deep } = shadesOf(look);
+
   return (
-    <section aria-labelledby="live" className="grid gap-10 md:grid-cols-2 lg:gap-16">
-      <div>
+    <section aria-labelledby="live" className="grid gap-4">
+      <div className="scroll-rise relative isolate overflow-clip rounded-3xl p-6 pb-20 text-white sm:p-10 sm:pb-32" style={{ background: mix(deep, "#000000", 0.6) }}>
+        {/* The light comes from below, away from the words. */}
+        <WhenNear className="absolute inset-0 -z-10">
+          <FrostGradient angle={180} color={accent} spread={0.2} />
+        </WhenNear>
         <SectionTitle id="live">How it goes live</SectionTitle>
-        <ol className="mt-6 grid gap-5 border-l border-border pl-6">
+        <ol className="mt-8 grid gap-6 lg:grid-cols-5 lg:gap-5">
           {[
-            ["We call you", "And agree the package."],
-            ["You sign and pay half of the setup", "Both in your portal."],
+            ["You send us your package", "From your portal, with everything you want."],
+            ["You sign and pay half of the setup", "Both in your portal. Our work starts that day."],
             ["We put it together", app ? "Your address, your app and your look." : "Your address and your look."],
-            ["You try it", "With your own people first."],
-            ["You pay the rest and your first period", "It goes live, and the period starts that day."],
-          ].map(([title, body]) => (
-            <li key={title}>
-              <p className="font-semibold">{title}</p>
-              <p className="text-[14.5px] text-muted-foreground">{body}</p>
+            [`You try it for ${NATIVE_TEST_DAYS} days`, "With your own people first. We fix what is wrong."],
+            ["You pay the rest, and it goes live", `You have ${NATIVE_PAY_DAYS} days to pay for your first period. They are part of it.`],
+          ].map(([title, body], at) => (
+            <li className="group relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 lg:block" key={title}>
+              <span aria-hidden className="absolute top-3.5 -right-3 left-10 h-px bg-white/30 group-last:hidden max-lg:hidden" />
+              <span aria-hidden className="grid size-7 place-items-center rounded-full bg-white text-[13px] font-bold text-neutral-900 tabular-nums">
+                {at + 1}
+              </span>
+              <div className="lg:mt-4">
+                <p className="font-semibold text-balance">{title}</p>
+                <p className="mt-1 text-[14.5px]">{body}</p>
+              </div>
             </li>
           ))}
         </ol>
       </div>
-      <div className="grid content-start gap-7">
+      <div className="grid gap-4 md:grid-cols-3">
         {lists.map((entry) => (
-          <div key={entry.title}>
-            <h3 className="font-semibold">{entry.title}</h3>
-            <ul className="mt-1.5 grid gap-1 text-[14.5px] text-muted-foreground">
+          <div className="scroll-rise rounded-2xl border border-border bg-card p-6" key={entry.title}>
+            <h3 className="text-[17px] font-semibold">{entry.title}</h3>
+            <ul className="mt-3 grid gap-2 text-[14.5px] text-pretty text-muted-foreground">
               {entry.items.filter((item) => typeof item === "string").map((item) => (
                 <li key={item}>{item}</li>
               ))}

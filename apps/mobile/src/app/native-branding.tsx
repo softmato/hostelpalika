@@ -11,7 +11,7 @@ import { Screen } from "@/components/ui/screen";
 const PARTS: { icon: GlyphName; subtitle: string; title: string }[] = [
   { icon: "globe", subtitle: "On your own domain, or a name under ours", title: NATIVE_PORTAL_NAME },
   { icon: "phone-portrait", subtitle: "On Google Play, with your icon", title: NATIVE_PART_NAMES.android },
-  { icon: "add-circle", subtitle: "On the Home Screen, with your icon", title: NATIVE_PART_NAMES.webApp },
+  { icon: "add-circle", subtitle: "Full screen, with your icon", title: NATIVE_PART_NAMES.webApp },
   { icon: "mail", subtitle: "Mail from your own domain", title: NATIVE_PART_NAMES.mail },
   { icon: "receipt", subtitle: "Receipts, statements and reports", title: "Your papers" },
 ];

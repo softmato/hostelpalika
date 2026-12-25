@@ -253,24 +253,24 @@ func TestNativePackages(t *testing.T) {
 	var v struct {
 		List     NativeList
 		Packages []struct {
-			Name, Lead string
-			Cycle      Cycle
-			Parts      []string
-			Price      NativePrice
+			Name, Lead, Address string
+			Cycle               Cycle
+			Parts               []string
+			Price               NativePrice
 		}
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
 		t.Fatal(err)
 	}
-	if c, _ := Defaults(); !reflect.DeepEqual(c.Native, v.List) || len(v.Packages) < 6 {
+	if c, _ := Defaults(); !reflect.DeepEqual(c.Native, v.List) || len(v.Packages) < 7 {
 		t.Fatalf("%d cases, list %+v, shipped %+v", len(v.Packages), v.List, c.Native)
 	}
 	for _, p := range v.Packages {
-		if got := v.List.Package(p.Parts); got != p.Price {
+		if got := v.List.Package(p.Parts, p.Address == "ours"); got != p.Price {
 			t.Errorf("%s: %+v", p.Name, got)
 		}
-		if p.Lead != "" && v.List.Lead(p.Parts, p.Cycle) != p.Lead {
-			t.Errorf("%s: %q", p.Name, v.List.Lead(p.Parts, p.Cycle))
+		if got := v.List.Lead(p.Parts, p.Cycle, p.Address == "ours"); p.Lead != "" && got != p.Lead {
+			t.Errorf("%s: %q", p.Name, got)
 		}
 	}
 	// A list is not saved with a web portal that costs nothing. TS: site-config.validation.test.ts.
@@ -279,7 +279,7 @@ func TestNativePackages(t *testing.T) {
 		l.Annual, l.Setup = l.Annual-year, l.Setup-setup
 		return l
 	}
-	portal := v.List.Package([]string{})
+	portal := v.List.Package([]string{}, false)
 	for name, x := range map[string]struct {
 		list NativeList
 		fine bool

@@ -147,11 +147,14 @@ func NativePartsFrom(sent []any) ([]string, bool) {
 // web portal is the rest.
 type NativeList struct {
 	NativePrice
+	// Ours is what a name under hostelpalika.com adds; not in the sum above.
+	Ours  NativePrice            `json:"ours"`
 	Parts map[string]NativePrice `json:"parts"`
 }
 
-// Package is nativePackagePrice: everything, less the parts left out. Nil parts are all of them.
-func (l NativeList) Package(parts []string) NativePrice {
+// Package is nativePackagePrice: everything, less the parts left out, and a name of ours if it
+// has one. Nil parts are all of them.
+func (l NativeList) Package(parts []string, ours bool) NativePrice {
 	p := l.NativePrice
 	for _, x := range NativeParts {
 		if parts == nil || slices.Contains(parts, x) {
@@ -160,7 +163,11 @@ func (l NativeList) Package(parts []string) NativePrice {
 		less := l.Parts[x]
 		p.Annual, p.HalfYearly, p.Monthly, p.Setup = p.Annual-less.Annual, p.HalfYearly-less.HalfYearly, p.Monthly-less.Monthly, p.Setup-less.Setup
 	}
-	return NativePrice{Annual: max(0, p.Annual), HalfYearly: max(0, p.HalfYearly), Monthly: max(0, p.Monthly), Setup: max(0, p.Setup)}
+	p = NativePrice{Annual: max(0, p.Annual), HalfYearly: max(0, p.HalfYearly), Monthly: max(0, p.Monthly), Setup: max(0, p.Setup)}
+	if o := l.Ours; ours {
+		p.Annual, p.HalfYearly, p.Monthly, p.Setup = p.Annual+o.Annual, p.HalfYearly+o.HalfYearly, p.Monthly+o.Monthly, p.Setup+o.Setup
+	}
+	return p
 }
 
 // Problem is nativeListProblem: why this list cannot be saved, or "". The web portal is in every
@@ -180,14 +187,14 @@ func (l NativeList) Problem() string {
 }
 
 // Lead is nativeLeadPackage: the package as platform staff read it under a lead.
-func (l NativeList) Lead(parts []string, cycle Cycle) string {
+func (l NativeList) Lead(parts []string, cycle Cycle, ours bool) string {
 	names := []string{"Web portal"}
 	for _, x := range NativeParts {
 		if slices.Contains(parts, x) {
-			names = append(names, map[string]string{NativeWebApp: "iPhone web app", NativeAndroid: "Android app", NativeMail: "Own mail domain"}[x])
+			names = append(names, map[string]string{NativeWebApp: "iPhone app", NativeAndroid: "Android app", NativeMail: "Own mail domain"}[x])
 		}
 	}
-	p := l.Package(parts)
+	p := l.Package(parts, ours)
 	return "Package: " + strings.Join(names, ", ") + "\nPrice: setup " + money.FormatPlanRate(p.Setup) + ", then " + money.FormatPlanRate(p.For(cycle)) + " for " +
 		map[Cycle]string{Monthly: "1 month", HalfYearly: "6 months", Annual: "1 year"}[cycle]
 }
