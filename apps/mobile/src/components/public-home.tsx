@@ -395,16 +395,14 @@ function HomeShortcuts({ browseHref }: { browseHref: string }) {
           tone: "brand",
         }
       : null,
-    features.serviceProviderSignup
-      ? {
-          glyph: colors.primary,
-          icon: "construct",
-          key: "provider",
-          label: "Service provider",
-          onPress: () => router.push("/service-providers"),
-          tone: "brand",
-        }
-      : null,
+    {
+      glyph: colors.primary,
+      icon: "crown",
+      key: "native-branding",
+      label: "Native Branding",
+      onPress: () => router.push("/native-branding"),
+      tone: "brand",
+    },
     {
       glyph: colors.primary,
       icon: "bookmark",
@@ -452,6 +450,16 @@ function HomeShortcuts({ browseHref }: { browseHref: string }) {
       onPress: () => router.push(`${browseHref}?near=1`),
       tone: "success",
     },
+    features.serviceProviderSignup
+      ? {
+          glyph: colors.primary,
+          icon: "construct",
+          key: "provider",
+          label: "Service provider",
+          onPress: () => router.push("/service-providers"),
+          tone: "brand",
+        }
+      : null,
     {
       glyph: colors.primary,
       icon: "help-circle",

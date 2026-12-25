@@ -262,6 +262,19 @@
         "y": 165
       },
       {
+        "kind": "name",
+        "center": false,
+        "color": "rgb(113, 113, 122)",
+        "font": "body",
+        "h": 16,
+        "room": 494,
+        "size": 12,
+        "text": "https://showcase.localhost/resident/payments",
+        "weight": 400,
+        "x": 53,
+        "y": 541
+      },
+      {
         "kind": "logo",
         "h": 32,
         "radius": "6px",
@@ -283,6 +296,127 @@
     "widths": [
       390,
       780
+    ]
+  },
+  "receipt": {
+    "h": 420,
+    "spots": [
+      {
+        "kind": "logo",
+        "h": 42,
+        "radius": "20%",
+        "w": 42,
+        "x": 30,
+        "y": 24
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "deep",
+        "font": "body",
+        "h": 26.6,
+        "room": 383.18,
+        "size": 19,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 84,
+        "y": 18.75
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "#15181c",
+        "end": true,
+        "font": "body",
+        "h": 12.6,
+        "room": 162.43,
+        "size": 9,
+        "text": "Himal Residency",
+        "weight": 500,
+        "x": 402.85,
+        "y": 316.55
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "#8a9098",
+        "font": "body",
+        "h": 10.08,
+        "room": 529.28,
+        "size": 7.2,
+        "text": "Issued by HostelPalika on behalf of Himal Residency.",
+        "weight": 500,
+        "x": 30,
+        "y": 396.47
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "#8a9098",
+        "font": "body",
+        "h": 10.08,
+        "room": 529.28,
+        "size": 7.2,
+        "text": "Verify code HP-DADC-8849-V63V at showcase.localhost/verify-receipt.",
+        "weight": 500,
+        "x": 30,
+        "y": 406.97
+      }
+    ],
+    "w": 595,
+    "widths": [
+      600,
+      1200
+    ]
+  },
+  "report": {
+    "h": 842,
+    "spots": [
+      {
+        "kind": "logo",
+        "h": 44,
+        "radius": "20%",
+        "w": 44,
+        "x": 52,
+        "y": 46
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "deep",
+        "font": "body",
+        "h": 26.6,
+        "room": 327.22,
+        "size": 19,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 108,
+        "y": 41.75
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "#8a9098",
+        "font": "body",
+        "h": 10.08,
+        "room": 507.28,
+        "size": 7.2,
+        "text": "Issued by HostelPalika on behalf of Himal Residency.",
+        "weight": 500,
+        "x": 52,
+        "y": 806.83
+      }
+    ],
+    "w": 595,
+    "widths": [
+      600,
+      1200
     ]
   },
   "resident-laptop": {
@@ -367,19 +501,6 @@
         "y": 106
       },
       {
-        "kind": "name",
-        "center": true,
-        "color": "rgb(120, 113, 108)",
-        "font": "body",
-        "h": 14,
-        "room": 75.81,
-        "size": 10.5,
-        "text": "Himal Residency",
-        "weight": 400,
-        "x": 157.09,
-        "y": 312.5
-      },
-      {
         "kind": "logo",
         "h": 26,
         "radius": "0px",
@@ -392,6 +513,52 @@
     "widths": [
       390,
       780
+    ]
+  },
+  "statement": {
+    "h": 842,
+    "spots": [
+      {
+        "kind": "logo",
+        "h": 44,
+        "radius": "20%",
+        "w": 44,
+        "x": 40,
+        "y": 34
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "deep",
+        "font": "body",
+        "h": 26.6,
+        "room": 377.64,
+        "size": 19,
+        "text": "Himal Residency",
+        "weight": 800,
+        "x": 96,
+        "y": 29.75
+      },
+      {
+        "kind": "name",
+        "line": true,
+        "center": false,
+        "color": "#8a9098",
+        "font": "body",
+        "h": 10.08,
+        "room": 519.28,
+        "size": 7.2,
+        "text": "Issued by HostelPalika on behalf of Himal Residency.",
+        "weight": 500,
+        "x": 40,
+        "y": 806.83
+      }
+    ],
+    "w": 595,
+    "widths": [
+      600,
+      1200
     ]
   },
   "warden-laptop": {

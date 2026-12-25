@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Glyph } from "@/components/ui/glyph";
+import { CardRow } from "@/components/ui/list-row";
 import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
@@ -200,6 +201,9 @@ export default function PricingScreen() {
             />
           </Card>
         )}
+
+        {/* No price here: Google Play wants its own billing for what the app sells. */}
+        <CardRow icon="crown" onPress={() => router.push("/native-branding")} subtitle="Your hostel's own portal and app" title="Native Branding" />
 
         {/* "Can I leave, and do I keep my data?" — answered before anyone has to ask. */}
         <LeavePromiseCard />

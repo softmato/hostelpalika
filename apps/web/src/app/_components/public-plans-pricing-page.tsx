@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { getPlan } from "@hostel/shared/plans/catalog";
 import { lifetimeOfferFor, lifetimeWindow } from "@hostel/shared/plans/lifetime";
+import { DEFAULT_NATIVE_PRICE, nativePackagePrice } from "@hostel/shared/plans/native-brand";
 
 import { Infinity as InfinityIcon, LayoutList, Timer } from "@/components/icons";
 import { useSiteConfig } from "@/components/site-config-provider";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { LifetimeDeal, useLifetimeAvailability } from "./lifetime-deal";
 import { LeavePromise } from "./leave-promise";
-import { NativeBrandingLink } from "./native-branding-link";
+import { NativeBrandingHighlight } from "./native-branding-link";
 import { PlansFaq } from "./plans-faq";
 import {
   BillingToggle,
@@ -40,6 +41,8 @@ import { PublicShell } from "./shared";
  * (Platform → Website Config); the trial length is Platform → Operations.
  */
 
+const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
+
 type Module = "standard" | "lifetime";
 
 const MODULE_KEY = "hostelpalika:pricing-module";
@@ -66,6 +69,8 @@ export function PublicPlansPricingPage({ trialDays }: { trialDays: number }) {
   const chosen = picked ?? stored;
   const { availability } = useLifetimeAvailability();
   const { container, item, reduced } = useEntranceVariants();
+  // The web portal alone: every package starts there.
+  const native = nativePackagePrice({ ...DEFAULT_NATIVE_PRICE, ...catalog.native }, []);
 
   // The lifetime chip exists only while the deal is on sale with something to sell.
   const lifetimeOpen =
@@ -155,7 +160,7 @@ export function PublicPlansPricingPage({ trialDays }: { trialDays: number }) {
           </motion.section>
         </AnimatePresence>
 
-        <NativeBrandingLink className="mx-auto mt-14 max-w-5xl" />
+        <NativeBrandingHighlight className="mx-auto mt-14 max-w-5xl" price={`From ${rupees(native.monthly)} a month, and ${rupees(native.setup)} once`} />
 
         {/* Before the questions: the answer to "can I leave, and what happens to my data". */}
         <LeavePromise className="mx-auto mt-5 max-w-5xl" />

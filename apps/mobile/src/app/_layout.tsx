@@ -564,6 +564,7 @@ function RootShell() {
         */}
         <Stack.Screen name="offer-program/index" />
         <Stack.Screen name="offer-program/mine" />
+        <Stack.Screen name="native-branding" />
         <Stack.Screen name="register-hostel/index" />
         <Stack.Screen name="service-providers/index" />
         {/*

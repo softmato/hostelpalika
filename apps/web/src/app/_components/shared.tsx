@@ -418,6 +418,7 @@ export function PublicShell({
     | "how-booking-works"
     | "jobs"
     | "map"
+    | "native-branding"
     | "offer-program"
     | "plans-pricing"
     | "privacy"

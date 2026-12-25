@@ -28,6 +28,7 @@ import {
   requestResidentProfileForm,
   requestResidentQr,
 } from "@/components/resident-identity";
+import { Glyph } from "@/components/glyph";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PublicPushOptIn } from "@/components/public-push-optin";
@@ -54,6 +55,7 @@ type PublicHeaderProps = {
     | "how-booking-works"
     | "jobs"
     | "map"
+    | "native-branding"
     | "offer-program"
     | "plans-pricing"
     | "privacy"
@@ -113,8 +115,7 @@ const navItems = [
   // Top level, next to Register Hostel: it is the question an owner has the
   // moment after they decide to list, and burying it under More made them hunt.
   { href: "/plans-pricing", id: "plans-pricing", label: "Plans & Pricing" },
-  // Lands on the public directory; registering is the CTA on that page.
-  { href: "/service-providers", id: "providers", label: "Service Providers" },
+  { href: "/native-branding", id: "native-branding", label: "Native Branding" },
 ] as const;
 
 /**
@@ -142,7 +143,6 @@ const providerNavItems = [
  * neither exists today, and both are a feature rather than a copy change.
  */
 const moreItems = [
-  { href: "/native-branding", id: "native-branding", label: "Native Branding" },
   // Under More rather than top level: the page is reached by its own link from
   // every payment email and receipt, so it does not need to hold a tab. Labelled
   // short — the page itself carries the full "Resident Offer Program" name.
@@ -154,6 +154,18 @@ const moreItems = [
   { href: "/refund-policy", id: "refund-policy", label: "Refund Policy" },
   { href: "/how-booking-works", id: "how-booking-works", label: "How Booking Works" },
 ] as const;
+
+/** Native Branding wears the one golden thing on the site: a crown on its first letter. */
+function NavLabel({ id, label }: { id: string; label: string }) {
+  if (id !== "native-branding") return label;
+
+  return (
+    <span className="relative">
+      <Glyph className="absolute -top-2.5 -left-2 size-4 -rotate-[24deg] text-crown" name="crown" variant="solid" />
+      {label}
+    </span>
+  );
+}
 
 export function PublicHeader(props: PublicHeaderProps) {
   return useClientBrand() ? <ClientHeader /> : <SiteHeader {...props} />;
@@ -294,7 +306,7 @@ function SiteHeader({ active }: PublicHeaderProps) {
                 active === item.id && "border-b-2 border-brand-teal text-brand-teal",
               )}
             >
-              {item.label}
+              <NavLabel {...item} />
             </Link>
           ))}
           <div className="group relative flex h-full items-center">
@@ -479,7 +491,7 @@ function SiteHeader({ active }: PublicHeaderProps) {
                   active === item.id && "bg-brand-teal/10 font-semibold text-brand-teal",
                 )}
               >
-                {item.label}
+                <NavLabel {...item} />
               </Link>
             ))}
           </nav>

@@ -74,6 +74,8 @@
   --radius: 0.625rem;
   --surface: #ffffff;
   --surface-strong: #fafafa;
+  /* Gold is for the crown on Native Branding and for nothing else. */
+  --crown: #d39a12;
   --warning: #d97706;
   --success: #16a34a;
   --brand-teal: #0a8a4b;
@@ -182,6 +184,7 @@
   --color-ring: var(--ring);
   --color-surface: var(--surface);
   --color-surface-strong: var(--surface-strong);
+  --color-crown: var(--crown);
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-brand-teal: var(--brand-teal);
@@ -299,6 +302,7 @@ html.dark {
   --ring: oklch(0.553 0.013 58.071);
   --surface: #292524;
   --surface-strong: #292524;
+  --crown: #f0bc3a;
   --warning: #d97706;
   --success: #16a34a;
   --brand-teal: #0a8a4b;

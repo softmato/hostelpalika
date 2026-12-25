@@ -4,11 +4,12 @@
 // difference says how much of the colour is in every pixel, so one see-through WebP over
 // `background: <their colour>` is the screen exactly as it looks in that colour. The hostel's
 // name and logo are left out, and where they were is written down, so the page puts the
-// visitor's own there. Take them again after a portal screen changes:
+// visitor's own there. A receipt, a statement and a report are the PDFs the API gives, drawn by
+// pdf.js. Take them again after a portal screen or a document changes:
 //
 //   go run ./cmd/dev showcase                       (in server/: the made-up hostel, local only)
 //   the site on :3101 and the API on :8091 against that database, a phone app build in public/app
-//   node apps/web/scripts/native-shots.mjs [shot…]
+//   node apps/web/scripts/native-shots.mjs [shot…]    (for the PDFs alone, only the API is needed)
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import http from "node:http";
@@ -25,6 +26,8 @@ const NAME = "Himal Residency", SAVED = "#7a1f2b", PASSWORD = "Showcase-pass-1";
 const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 
 const laptop = { w: 1280, h: 800, dpr: 1.5, widths: [800, 1600] }, phone = { app: true, dpr: 2, h: 844, w: 390, widths: [390, 780] };
+/** The first page of a PDF: `doc` finds its address. */
+const paper = (who, doc) => ({ doc, dpr: 2, h: 842, w: 595, who, widths: [600, 1200] });
 const SHOTS = {
   "admin-people": { ...laptop, path: "/hostel-admin/residents", who: "owner" },
   "admin-laptop": { ...laptop, path: "/hostel-admin/payments", who: "owner" },
@@ -34,6 +37,9 @@ const SHOTS = {
   "mail": { dpr: 2, h: 560, path: "/showcase-mail.html", w: 600, widths: [600, 1200] },
   "bill": { ...phone, path: "/app/", tap: ["Payments", "Payments", "Monthly rent"], who: "resident" },
   "notices": { ...phone, path: "/app/", tap: ["Notifications"], who: "resident" },
+  "receipt": paper("resident", `get("/api/v1/resident/finance/invoices").then((data) => "/api/v1/resident/finance/receipts/" + data.invoices.flatMap((bill) => bill.receipts)[0].id + "/pdf")`),
+  "report": paper("owner", `"/api/v1/hostel-admin/reports/performance/pdf"`),
+  "statement": paper("resident", `"/api/v1/resident/finance/statement/pdf"`),
   "resident-laptop": { ...laptop, path: "/resident/dashboard", who: "resident" },
   "resident-phone": { ...phone, path: "/app/", who: "resident" },
   "warden-laptop": { ...laptop, path: "/hostel-admin/night-status", who: "warden" },
@@ -51,7 +57,15 @@ const fronts = Object.entries(COLOURS).map(([colour, port]) =>
   .createServer((request, response) => {
     if (request.url === "/showcase-mail.html") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return response.end(readFileSync(join(tmpdir(), "showcase-mail.html"), "utf8").replaceAll("#0a8a4b", colour));
+      return response.end(readFileSync(join(tmpdir(), "showcase-mail.html"), "utf8").replaceAll("#0a8a4b", colour).replaceAll("https://portal.example.com", "https://showcase.localhost"));
+    }
+    if (request.url === "/showcase-paper.html") {
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return response.end("<!doctype html><body style='margin:0'>");
+    }
+    if (request.url === "/showcase-pdfjs.mjs") {
+      response.writeHead(200, { "Content-Type": "text/javascript" });
+      return response.end(readFileSync(fileURLToPath(import.meta.resolve("unpdf/pdfjs"))));
     }
     if (request.url.startsWith("/showcase-")) {
       response.writeHead(200, { "Content-Type": "image/svg+xml" });
@@ -126,7 +140,7 @@ const SPOTS = `(() => {
     for (const e of [box, ...box.querySelectorAll("*")]) e.style.setProperty("color", "transparent", "important");
   }
   for (let node; (node = walk.nextNode()); ) {
-    if (!node.data.includes(${JSON.stringify(NAME)}) || /^(SCRIPT|STYLE)$/.test(node.parentElement.tagName) || !node.parentElement.checkVisibility({ checkOpacity: true })) continue;
+    if (!(node.data.includes(${JSON.stringify(NAME)}) || node.data.includes("showcase.localhost")) || /^(SCRIPT|STYLE)$/.test(node.parentElement.tagName) || !node.parentElement.checkVisibility({ checkOpacity: true })) continue;
     const range = document.createRange(); range.selectNodeContents(node);
     const at = range.getBoundingClientRect(), box = node.parentElement, style = getComputedStyle(box);
     if (!seen(at, box)) continue;
@@ -143,6 +157,57 @@ const SPOTS = `(() => {
   return JSON.stringify(spots);
 })()`;
 
+/** `hostelTheme(colour).light`, as numbers. */
+const shades = (colour) => {
+  const shade = (share, white) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16) * share + 255 * white);
+
+  return { accent: shade(1, 0), deep: shade(0.77, 0), soft: shade(0.1, 0.9) };
+};
+const hexOf = (rgb) => `#${rgb.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
+
+/** Draws page one with the brand's colours swapped, then takes out the hostel's name and its initials and says where they were. */
+const draw = (doc, colour, dpr) => {
+  const from = shades(SAVED), to = shades(colour), swap = Object.fromEntries(Object.keys(from).map((key) => [hexOf(from[key]), hexOf(to[key])]));
+
+  return `(async () => {
+  const get = (path) => fetch(path).then((answer) => answer.json()).then((answer) => answer.data);
+  const pdfjs = await import("/showcase-pdfjs.mjs"), swap = ${JSON.stringify(swap)}, names = ${JSON.stringify({ [hexOf(to.accent)]: "accent", [hexOf(to.deep)]: "deep" })};
+  for (const name of ["fillStyle", "strokeStyle"]) {
+    const was = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, name);
+    Object.defineProperty(CanvasRenderingContext2D.prototype, name, { ...was, set(value) { was.set.call(this, swap[value] ?? value); } });
+  }
+  const page = await (await pdfjs.getDocument({ data: await (await fetch(await ${doc})).arrayBuffer() }).promise).getPage(1);
+  const view = page.getViewport({ scale: ${dpr} }), canvas = document.createElement("canvas"), pen = canvas.getContext("2d", { willReadFrequently: true });
+  Object.assign(canvas, { height: view.height, width: view.width });
+  canvas.style.cssText = "display:block;width:" + view.width / ${dpr} + "px";
+  document.body.append(canvas);
+  await page.render({ canvasContext: pen, viewport: view }).promise;
+  const W = view.width / ${dpr}, H = view.height / ${dpr}, round = (n) => Math.round(n * 100) / 100;
+  const pixel = (x, y) => [...pen.getImageData(Math.round(x * ${dpr}), Math.round(y * ${dpr}), 1, 1).data].slice(0, 3);
+  const hex = (rgb) => "#" + rgb.map((value) => value.toString(16).padStart(2, "0")).join("");
+  const words = (await page.getTextContent()).items.filter((one) => one.str.trim()).map((one) => ({ size: Math.hypot(one.transform[2], one.transform[3]), text: one.str, wide: one.width, x: one.transform[4], y: H - one.transform[5] }));
+  const cover = (x, y, w, h) => { pen.fillStyle = hex(pixel(x - 2, y - 2)); pen.fillRect(x * ${dpr}, y * ${dpr}, w * ${dpr}, h * ${dpr}); };
+  const spots = [];
+  for (const word of words) {
+    if (word.text === "HR") {
+      const side = word.size / 0.38, x = word.x + word.wide / 2 - side / 2, y = word.y - word.size * 0.36 - side / 2;
+      cover(x - 1, y - 1, side + 2, side + 2);
+      spots.push({ kind: "logo", h: round(side), radius: "20%", w: round(side), x: round(x), y: round(y) });
+    } else if (word.text.includes(${JSON.stringify(NAME)}) || word.text.includes("showcase.localhost")) {
+      const back = pixel(word.x - 2, word.y), far = (rgb) => rgb.reduce((sum, value, at) => sum + Math.abs(value - back[at]), 0);
+      let ink = back;
+      for (let x = word.x; x < word.x + word.wide; x += 0.5) for (let y = word.y - word.size * 0.7; y < word.y; y += 0.5) if (far(pixel(x, y)) > far(ink)) ink = pixel(x, y);
+      const right = Math.min(W - 36, ...words.filter((one) => one.x > word.x + word.wide && Math.abs(one.y - word.y) < word.size).map((one) => one.x - 16));
+      cover(word.x - 1, word.y - word.size, word.wide + 2, word.size * 1.35);
+      // One that stands against the right edge grows to the left.
+      const end = W - 36 - word.x - word.wide < 8, left = end ? word.x - 90 : word.x;
+      spots.push({ kind: "name", center: false, color: names[hex(ink)] ?? hex(ink), ...(end && { end }), font: "body", h: round(word.size * 1.4), line: true, room: round(end ? word.x + word.wide - left : right - left), size: round(word.size), text: word.text.trim(), weight: word.size > 11 ? 800 : 500, x: round(left), y: round(word.y - word.size * 1.05) });
+    }
+  }
+  return JSON.stringify({ h: Math.round(H), spots, w: Math.round(W) });
+})()`;
+};
+
 /** The site painted its shades on the server; these are `hostelTheme(colour).light`. */
 const paint = (colour) => {
   const shade = (share, white) => `rgb(${[1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16) * share + 255 * white).join(" ")})`;
@@ -150,6 +215,12 @@ const paint = (colour) => {
 
   return `document.querySelector("nextjs-portal")?.remove(); for (const [name, value] of Object.entries(${JSON.stringify(vars)})) document.documentElement.style.setProperty(name, value)`;
 };
+
+async function photograph(sessionId, browserContextId) {
+  const { result: { data } } = await cdp("Page.captureScreenshot", { format: "png" }, sessionId);
+  await cdp("Target.disposeBrowserContext", { browserContextId });
+  return { image: await sharp(Buffer.from(data, "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true }) };
+}
 
 async function take(shot, colour) {
   const { result: { browserContextId } } = await cdp("Target.createBrowserContext");
@@ -165,9 +236,17 @@ async function take(shot, colour) {
     await cdp("Emulation.setSafeAreaInsetsOverride", { insets: { top: 34 } }, sessionId);
   }
   if (shot.who) {
-    await open(shot.app ? "/app/login" : "/login");
-    await sleep(2500);
+    await open(shot.doc ? "/showcase-paper.html" : shot.app ? "/app/login" : "/login");
+    await sleep(shot.doc ? 500 : 2500);
     await js(`(async () => { const answer = await (await fetch("/api/v1/auth/login", { method: "POST", headers: { "content-type": "application/json"${shot.app ? ', "x-hostelhub-client": "mobile"' : ""} }, body: JSON.stringify({ identifier: "${shot.who}@showcase.test", password: "${PASSWORD}" }) })).json(); ${shot.app ? 'localStorage.setItem("hostelpalika_session", JSON.stringify({ accessToken: answer.data.accessToken, refreshToken: answer.data.refreshToken }));' : ""} })()`);
+  }
+  if (shot.doc) {
+    const drawn = await js(draw(shot.doc, colour, shot.dpr));
+    if (!drawn) throw new Error("The document did not draw. Is the API on :8091, and is there one for this person?");
+    const { h, spots, w } = JSON.parse(drawn);
+    await cdp("Emulation.setDeviceMetricsOverride", { deviceScaleFactor: shot.dpr, height: h, mobile: false, width: w }, sessionId);
+    await sleep(300);
+    return { ...(await photograph(sessionId, browserContextId)), size: { h, w }, spots };
   }
   await open(shot.path);
   await sleep(shot.app ? 5000 : 4000);
@@ -185,10 +264,8 @@ async function take(shot, colour) {
   if (!shot.app) await js(paint(colour));
   const spots = JSON.parse(await js(SPOTS));
   await sleep(150);
-  const { result: { data } } = await cdp("Page.captureScreenshot", { format: "png" }, sessionId);
   console.log("  ", colour, await js("location.pathname"), spots.length, "spots");
-  await cdp("Target.disposeBrowserContext", { browserContextId });
-  return { image: await sharp(Buffer.from(data, "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true }), spots };
+  return { ...(await photograph(sessionId, browserContextId)), spots };
 }
 
 const list = (() => { try { return JSON.parse(readFileSync(LIST, "utf8")); } catch { return {}; } })();
@@ -208,7 +285,9 @@ for (const id of asked.length ? asked : Object.keys(SHOTS)) {
   }
   for (const size of shot.widths) await sharp(out, { raw: { channels: 4, height, width } }).resize(size).webp({ alphaQuality: 90, effort: 6, quality: 80 }).toFile(join(OUT, `${id}-${size}.webp`));
   // A name written in the brand's own colour differs between the two.
-  list[id] = { h: shot.h, spots: black.spots.map((spot, at) => (spot.color && spot.color !== grey.spots[at]?.color ? { ...spot, color: "accent" } : spot)), w: shot.w, widths: shot.widths };
+  const inked = (spot, other) => (spot.color && spot.color !== other ? { ...spot, color: other === "deep" ? "deep" : "accent" } : spot);
+  const { h, w } = black.size ?? shot;
+  list[id] = { h, spots: black.spots.map((spot, at) => inked(spot, grey.spots[at]?.color)), w, widths: shot.widths };
   writeFileSync(LIST, `${JSON.stringify(Object.fromEntries(Object.entries(list).sort()), null, 2)}\n`);
 }
 await cdp("Browser.close");
