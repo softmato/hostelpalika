@@ -318,15 +318,13 @@ export function IdScanner({
    * second CameraX takes to come up. It now stays bound for a few seconds, which
    * covers any quick back-and-forth, and only then pauses to save the battery.
    */
-  const [cameraOn, setCameraOn] = useState(true);
+  const [warm, setWarm] = useState(true);
+  const cameraOn = page === 0 || warm;
 
   useEffect(() => {
-    if (page === 0) {
-      setCameraOn(true);
-      return;
-    }
+    if (page === 0) return;
 
-    const timer = setTimeout(() => setCameraOn(false), CAMERA_GRACE_MS);
+    const timer = setTimeout(() => setWarm(false), CAMERA_GRACE_MS);
     return () => clearTimeout(timer);
   }, [page]);
 
@@ -336,6 +334,7 @@ export function IdScanner({
 
     if (next === 1) {
       setTorch(false);
+      setWarm(true);
     }
   }, []);
 

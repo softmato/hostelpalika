@@ -118,12 +118,13 @@ export function useBranchesLock(): string | null | undefined {
   const role = useAppSelector((state) => state.auth.account?.role);
   const query = adminQuery.subscription();
   const subscription = useResource(query.load, { cacheKey: query.key, topics: query.topics });
+  // Once per mount: a trial that ends with the app open closes on the next screen, and on the server at once.
+  const [now] = useState(Date.now);
 
   // No answer is not "no plan": a failed read leaves the verdict open.
   if (subscription.loading || (subscription.error && !subscription.data)) return undefined;
 
   const sub = subscription.data?.subscription;
-  const now = Date.now();
   const paidLive =
     Boolean(sub?.planId) && (Boolean(sub?.lifetimeSince) || Date.parse(sub?.currentPeriodEnd ?? "") > now);
   // The trial is everything in Max (the server's `branchPlan`), until a plan is paid.

@@ -124,13 +124,6 @@ function CheckForm({
   const [busy, setBusy] = useState(false);
   const [sendBack, setSendBack] = useState("");
 
-  const switchExisting = (next: boolean) => {
-    setExisting(next);
-    // Someone already living here paid their deposit and admission before: recorded, not billed.
-    setBillDeposit(!next);
-    setAdmission(next ? "0" : "");
-  };
-
   const rooms = useMemo(
     () => (layout?.tracking ? layout.rooms.filter((room) => room.roomType === roomType && !room.usedAs) : []),
     [layout, roomType],
@@ -149,7 +142,16 @@ function CheckForm({
         roomType,
         ...(existing ? { paidThrough: isoDay(day) } : { moveInDate: isoDay(day) }),
       })
-        .then((next) => live && setQuote(next))
+        .then((next) => {
+          if (!live) return;
+          setQuote(next);
+          // Fill what the rate card already knows; staff can still edit it.
+          const known = next.standard;
+          if (!known) return;
+          if (known.monthlyRent != null) setRent((value) => value || String(known.monthlyRent));
+          setDeposit((value) => value || String(known.depositAmount));
+          if (!existing) setAdmission((value) => value || String(known.admissionFee));
+        })
         .catch((error: unknown) => live && toastError("Bill not worked out", readApiError(error)));
     }, 400);
     return () => {
@@ -176,13 +178,14 @@ function CheckForm({
   const shown = lines.filter(([, value]) => value > 0);
   const total = shown.reduce((sum, [, value]) => sum + value, 0);
   const standard = quote?.standard;
-  // Fill what the rate card already knows; staff can still edit it.
-  useEffect(() => {
-    if (!standard) return;
-    if (standard.monthlyRent != null) setRent((value) => value || String(standard.monthlyRent));
-    setDeposit((value) => value || String(standard.depositAmount));
-    if (!existing) setAdmission((value) => value || String(standard.admissionFee));
-  }, [standard, existing]);
+
+  const switchExisting = (next: boolean) => {
+    setExisting(next);
+    // Someone already living here paid their deposit and admission before: recorded, not billed.
+    setBillDeposit(!next);
+    setAdmission(next ? "0" : standard ? String(standard.admissionFee) : "");
+  };
+
   const changed = Boolean(
     standard &&
       ((rupees(rent) !== undefined && rupees(rent) !== standard.monthlyRent) ||
