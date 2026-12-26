@@ -333,6 +333,7 @@ export function NativeIntro() {
       await run(0.3, (t) => open(0, t)); // our own glass comes over the browser's
       if (left) return;
       glass.current!.style.display = "none";
+      root.dataset.nativeIntro = "open"; // the pictures behind settle as the water opens (`.arrive-hero`)
       await run(1.3, (t) => {
         mark.current!.style.opacity = String(1 - Math.min(1, t * 8));
         open(t, 1);

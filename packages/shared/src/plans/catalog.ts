@@ -572,7 +572,7 @@ export function listingTierHref(slug: string) {
   return `/plans-pricing/badge/${slug}`;
 }
 
-/** `/plans-pricing/<slug>`. One place builds it, so links and sitemap agree. */
+/** A feature, or an area of them, opened on `/features`: none has a page of its own. */
 export function serviceHref(slug: string) {
-  return `/plans-pricing/${slug}`;
+  return `/features#${slug}`;
 }

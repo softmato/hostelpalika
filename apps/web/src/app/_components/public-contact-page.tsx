@@ -1,5 +1,7 @@
 "use client";
 
+import { SALES_EMAIL } from "@hostel/shared/brand/brand";
+
 import { PublicShell } from "@/app/_components/shared";
 import {
   useSiteConfig,
@@ -15,8 +17,8 @@ const buildContactMethods = (identity: SiteIdentity) => [
   {
     icon: Mail,
     title: "Email",
-    details: [identity.supportEmail].filter(Boolean),
-    description: "We respond within 24 hours on business days.",
+    details: [SALES_EMAIL, identity.supportEmail].filter(Boolean),
+    description: "Sales for new hostels, support for everyone here. We respond within 24 hours on business days.",
   },
   {
     icon: Phone,

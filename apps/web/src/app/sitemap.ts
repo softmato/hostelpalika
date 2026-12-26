@@ -1,15 +1,12 @@
 import type { MetadataRoute } from "next";
 
-import { guidePages } from "@hostel/shared/guide/guide";
-
 import { listingTiers } from "@/app/_components/plans-catalog";
 import { ARTICLES } from "@/lib/articles";
-import { loadPublicGuide } from "@/lib/guide-access";
 import { HOSTEL_TYPE_PAGES } from "@/lib/hostel-locations";
 import { loadCityIndex } from "@/lib/location-pages";
 import { loadNearPlaces } from "@/lib/near-pages";
 import { ROLE_PAGES } from "@/lib/role-pages";
-import { loadSeo, resolveModulePages } from "@/lib/seo-config";
+import { loadSeo } from "@/lib/seo-config";
 import { serverApi } from "@/lib/server-api";
 import { siteUrl } from "@/lib/site";
 
@@ -45,7 +42,6 @@ const STATIC_ROUTES: Array<Pick<Entry, "changeFrequency" | "priority"> & { path:
   { changeFrequency: "weekly", path: "/compare", priority: 0.5 },
   { changeFrequency: "monthly", path: "/service-providers", priority: 0.5 },
   { changeFrequency: "monthly", path: "/about", priority: 0.5 },
-  { changeFrequency: "monthly", path: "/guide", priority: 0.5 },
   { changeFrequency: "monthly", path: "/contact", priority: 0.5 },
   { changeFrequency: "monthly", path: "/resident-offer-program", priority: 0.3 },
   { changeFrequency: "yearly", path: "/privacy", priority: 0.2 },
@@ -141,21 +137,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * are read at generation time. `loadSeo` never throws, so an unreachable
    * database costs the sitemap these rows rather than the whole file.
    */
-  const [{ config, fill, seo }, publicGuide] = await Promise.all([loadSeo(), loadPublicGuide()]);
+  const { config, seo } = await loadSeo();
   const catalog = config.plans;
 
   const marketingEntries: Entry[] = [
-    // Every chapter a signed-out visitor may read: all of them but a private one (guide.ts canReadChapter).
-    ...(publicGuide ? guidePages(publicGuide.guide) : []).map((page) => ({
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-      url: `${base}${page.href}`,
-    })),
-    ...resolveModulePages(seo, catalog, fill).map((page) => ({
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-      url: `${base}/features/${page.slug}`,
-    })),
     ...ROLE_PAGES.map((page) => ({
       changeFrequency: "monthly" as const,
       priority: page.slug === "owners" ? 0.8 : 0.6,
@@ -171,11 +156,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(`${article.updated}T00:00:00Z`),
       priority: 0.6,
       url: `${base}/blog/${article.slug}`,
-    })),
-    ...catalog.services.map((service) => ({
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-      url: `${base}/plans-pricing/${service.slug}`,
     })),
     ...listingTiers(catalog).map(({ tier }) => ({
       changeFrequency: "monthly" as const,

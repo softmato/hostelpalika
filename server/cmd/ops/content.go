@@ -214,7 +214,7 @@ func syncPlanServices(ctx context.Context, e env, args []string) error {
 		if i := slices.IndexFunc(list(catalog, "modules"), func(m ordered.Map) bool { return str(m, "id") == module }); i >= 0 {
 			module = str(list(catalog, "modules")[i], "name")
 		}
-		fmt.Printf("+ %s — %s, %s plan, /plans-pricing/%s\n", str(s, "name"), module, str(s, "plan"), str(s, "slug"))
+		fmt.Printf("+ %s — %s, %s plan, /features#%s\n", str(s, "name"), module, str(s, "plan"), str(s, "slug"))
 	}
 	if *dry {
 		fmt.Println("\nDry run: nothing saved.")

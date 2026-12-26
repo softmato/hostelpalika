@@ -564,4 +564,4 @@ func GetListingTier(c Catalog, slug string) *TierEntry {
 
 func ListingTierHref(slug string) string { return "/plans-pricing/badge/" + slug }
 
-func ServiceHref(slug string) string { return "/plans-pricing/" + slug }
+func ServiceHref(slug string) string { return "/features#" + slug }

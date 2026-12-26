@@ -20,7 +20,7 @@ process.stdout.write(
     "",
     `NEXT_PUBLIC_VAPID_PUBLIC_KEY=${keys.publicKey}`,
     `VAPID_PRIVATE_KEY=${keys.privateKey}`,
-    "VAPID_SUBJECT=mailto:support@softmato.com",
+    "VAPID_SUBJECT=mailto:support@hostelpalika.com",
     "",
     "The private key is a credential. It never belongs in the repo, in a",
     "screenshot, or in a NEXT_PUBLIC_ variable.",

@@ -412,9 +412,7 @@ export function ModuleAtlas({ modules }: { modules: ResolvedModulePage[] }) {
               </span>
               <div className="min-w-0">
                 <h3 className="font-heading text-base font-bold text-foreground">
-                  <Link className="transition hover:text-primary" href={`/features/${entry.slug}`}>
-                    {entry.module.name}
-                  </Link>
+                  {entry.module.name}
                 </h3>
                 <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                   {entry.module.description}
@@ -436,7 +434,7 @@ export function ModuleAtlas({ modules }: { modules: ResolvedModulePage[] }) {
                       <p className="text-sm font-semibold text-foreground">
                         <Link
                           className="transition hover:text-primary"
-                          href={`/plans-pricing/${service.slug}`}
+                          href={`/features#${service.slug}`}
                         >
                           {service.name}
                         </Link>

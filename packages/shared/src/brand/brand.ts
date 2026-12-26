@@ -24,6 +24,12 @@ export const PLATFORM_VENDOR = "Softmato";
  */
 export const PLATFORM_SITE_URL = "https://hostelpalika.com";
 
+/**
+ * Where a hostel that is not with us yet writes. Help for people who are is
+ * `identity.supportEmail` (Website Config), never this.
+ */
+export const SALES_EMAIL = "sales@hostelpalika.com";
+
 /** The Android app's Play listing — the package id is fixed by the store. */
 export const PLATFORM_PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.softmato.hostelpalika";

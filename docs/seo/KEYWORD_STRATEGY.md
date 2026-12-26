@@ -39,9 +39,9 @@ they never target its head term in their own title.
 
 ## Cannibalisation watch
 
-- `/plans-pricing/<service>` pages overlap `/features/*` topics (e.g. room-bed-map vs
-  resident-room-management). Their titles must stay product-noun ("Room & Bed Map for Hostels"),
-  never the feature page's head term. See audit item 8.
+- Features have no pages of their own since 2026-12-26: `/features/<slug>` and
+  `/plans-pricing/<service>` redirect to `/features#<slug>`. The billing, rooms, food, attendance,
+  parent and accounting terms above now belong to `/features` and to a guide each under `/blog`.
 - Home vs pillar: home title leads with "Hostels in Nepal" (finder) and mentions the software;
   the pillar owns "hostel management software". Keep it that way.
 - Guides never use "hostel management software" as their title's head term except the buyer's

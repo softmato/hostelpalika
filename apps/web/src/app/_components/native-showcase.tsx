@@ -5,21 +5,34 @@ import { type ReactNode, useState } from "react";
 
 import { HostelMark, type NativeLook, NativeScreen, Phone, PhoneFrame, type ScreenId, shadesOf, shownAddress, shownName } from "@/app/_components/native-screen";
 import { Glyph } from "@/components/glyph";
+import { EtherFabric } from "@/components/react-bits/ether-fabric";
+import { WhenNear } from "@/components/react-bits/when-near";
 import { cn } from "@/lib/utils";
 
 /** The ground a picture stands on, with a little of the hostel's own colour in it. */
 export function Ground({ children, className, look }: { children: ReactNode; className?: string; look: NativeLook }) {
   return (
-    <div className={cn("scroll-rise relative isolate overflow-clip rounded-3xl bg-muted/60", className)}>
+    <div className={cn("arrive scroll-rise relative isolate overflow-clip rounded-3xl bg-muted/60", className)}>
       <div aria-hidden className="absolute inset-0 -z-10 opacity-15 transition-[background] duration-500 dark:opacity-30" style={{ background: `radial-gradient(70% 60% at 50% 0%, ${shadesOf(look).accent}, transparent)` }} />
       {children}
     </div>
   );
 }
 
+/** Silk in the hostel's own colour, never lighter than white words can be read on. The card under it is `isolate`, on `deep`. */
+export function Silk({ look }: { look: NativeLook }) {
+  const { accent, deep } = shadesOf(look);
+
+  return (
+    <WhenNear className="absolute inset-0 -z-10">
+      <EtherFabric colors={[mix(deep, "#000000", 0.7), mix(deep, "#000000", 0.35), deep, accent]} grain={0.3} sheen={0.4} />
+    </WhenNear>
+  );
+}
+
 export function SectionTitle({ children, id, note }: { children: ReactNode; id: string; note?: string }) {
   return (
-    <div className="max-w-2xl">
+    <div className="arrive max-w-2xl">
       <h2 className="font-heading text-2xl font-bold tracking-tight text-balance sm:text-3xl" id={id}>
         {children}
       </h2>
@@ -42,21 +55,21 @@ export function AfterPaying({ look }: { look: NativeLook }) {
       <div className="mt-7 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Ground className="p-5 sm:p-8" look={look}>
           <h3 className="font-semibold">The receipt</h3>
-          <Paper alt="A rent receipt, as a PDF" className="mx-auto mt-5 w-full max-w-[600px]" id="receipt" look={look} sizes="(min-width: 1024px) 600px, 88vw" />
+          <Paper alt="A rent receipt, as a PDF" className="arrive-up mx-auto mt-5 w-full max-w-[600px]" id="receipt" look={look} sizes="(min-width: 1024px) 600px, 88vw" />
         </Ground>
         {/* As tall as the receipt beside it, and the mail runs off the bottom. */}
-        <Ground className="flex flex-col p-5 pb-0 sm:p-8 sm:pb-0" look={look}>
+        <Ground className="flex flex-col p-5 pb-0 [--after:0.14s] sm:p-8 sm:pb-0" look={look}>
           <h3 className="font-semibold">The mail</h3>
           <div className="mt-5 max-h-80 min-h-0 flex-1 basis-80 lg:max-h-none lg:basis-0">
-            <NativeScreen alt="The mail a resident gets when their rent is in" className="mx-auto w-full max-w-[480px] rounded-t-xl shadow-xl ring-1 ring-black/10" id="mail" look={look} sizes="480px" />
+            <NativeScreen alt="The mail a resident gets when their rent is in" className="arrive-up mx-auto w-full max-w-[480px] rounded-t-xl [--far:45%] shadow-xl ring-1 ring-black/10" id="mail" look={look} sizes="480px" />
           </div>
         </Ground>
         <Ground className="p-5 pb-0 sm:p-8 sm:pb-0 lg:col-span-2" look={look}>
           <h3 className="font-semibold">In the app</h3>
           <div className="mt-5 flex max-h-72 justify-center gap-[6%] sm:max-h-80">
-            <Phone alt="The resident's home in the app" className="mt-8 w-[42%] max-w-60 max-sm:hidden" id="resident-phone" look={look} sizes="240px" />
-            <Phone alt="The paid bill in the app" className="w-[42%] max-w-60" id="bill" look={look} sizes="240px" />
-            <Phone alt="The notification in the app" className="mt-8 w-[42%] max-w-60" id="notices" look={look} sizes="240px" />
+            <Phone alt="The resident's home in the app" className="arrive-up mt-8 w-[42%] max-w-60 [--far:55%] [--i:1] max-sm:hidden" id="resident-phone" look={look} sizes="240px" />
+            <Phone alt="The paid bill in the app" className="arrive-up w-[42%] max-w-60 [--far:55%]" id="bill" look={look} sizes="240px" />
+            <Phone alt="The notification in the app" className="arrive-up mt-8 w-[42%] max-w-60 [--far:55%] [--i:2]" id="notices" look={look} sizes="240px" />
           </div>
         </Ground>
       </div>
@@ -103,7 +116,7 @@ export function Papers({ look }: { look: NativeLook }) {
               <button
                 aria-label={`Show the ${paper.title.toLowerCase()}`}
                 className={cn(
-                  "absolute top-1/2 left-1/2 w-[60%] text-left transition-transform duration-500 ease-out motion-reduce:transition-none",
+                  "arrive-fan absolute top-1/2 left-1/2 w-[60%] text-left transition-transform duration-500 ease-out motion-reduce:transition-none",
                   place === 0 ? "z-20 -translate-x-1/2 -translate-y-1/2" : "z-10 cursor-pointer",
                   place === 1 && "-translate-x-[14%] -translate-y-1/2 rotate-6 scale-[.86]",
                   place === 2 && "-translate-x-[86%] -translate-y-1/2 -rotate-6 scale-[.86]",
@@ -137,11 +150,11 @@ export function PhoneApps({ look }: { look: NativeLook }) {
           <h3 className="font-semibold">Android app</h3>
           <PlayListing look={look} />
         </Ground>
-        <Ground className="flex flex-col p-5 sm:p-8" look={look}>
+        <Ground className="flex flex-col p-5 [--after:0.14s] sm:p-8" look={look}>
           <h3 className="font-semibold">iPhone app</h3>
           <div className="mt-5 flex flex-1 items-center justify-center gap-[5%]">
-            <HomeScreen className="w-[46%] max-w-60" look={look} />
-            <Phone alt="The iPhone app, open" className="mt-10 w-[46%] max-w-60" id="resident-phone" look={look} sizes="240px" />
+            <HomeScreen className="arrive-up w-[46%] max-w-60 [--far:22%]" look={look} />
+            <Phone alt="The iPhone app, open" className="arrive-up mt-10 w-[46%] max-w-60 [--far:22%] [--i:2]" id="resident-phone" look={look} sizes="240px" />
           </div>
           <p className="mt-6 text-[14px] text-muted-foreground">Full screen, with your icon. Installs in 3 steps, with no App Store:</p>
           <ol className="mt-3 grid gap-2 text-[14px]">
@@ -173,7 +186,7 @@ function PlayListing({ look }: { look: NativeLook }) {
   ];
 
   return (
-    <div className="mt-5 rounded-2xl bg-white p-4 text-neutral-900 shadow-xl ring-1 ring-black/10 sm:p-6">
+    <div className="arrive-up mt-5 rounded-2xl bg-white p-4 text-neutral-900 shadow-xl ring-1 ring-black/10 sm:p-6">
       <p className="flex items-center justify-between gap-3 text-[13px] text-neutral-500">
         Google Play
         <Glyph className="size-5" name="search" />
@@ -192,7 +205,7 @@ function PlayListing({ look }: { look: NativeLook }) {
       </p>
       <div className="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {pictures.map((picture, at) => (
-          <NativeScreen alt={picture.alt} className={cn("rounded-lg ring-1 ring-black/10", at === 3 && "max-sm:hidden")} id={picture.id} key={picture.id} look={look} sizes="160px" />
+          <NativeScreen alt={picture.alt} className={cn("arrive-up rounded-lg ring-1 ring-black/10", ["[--i:1]", "[--i:2]", "[--i:3]", "[--i:4] max-sm:hidden"][at])} id={picture.id} key={picture.id} look={look} sizes="160px" />
         ))}
       </div>
       <p className="mt-5 text-[14.5px] font-semibold">About this app</p>

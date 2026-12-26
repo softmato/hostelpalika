@@ -1,5 +1,3 @@
-import { portalAccessLines as sharedPortalAccessLines } from "@hostel/shared/plans/catalog";
-import { serviceHref } from "@hostel/shared/plans/catalog";
 import { DEFAULT_FREE_PLAN } from "@/lib/platform-config/site-config.validation";
 
 import type {
@@ -44,6 +42,7 @@ export {
   getService,
   getServiceModule,
   listingTierHref,
+  portalAccessLines,
   listingTiers,
   listMonthly,
   monthlyRateFor,
@@ -80,22 +79,6 @@ export type ServiceModule = PlanModule;
 export type PlanId = string;
 export type ServiceModuleId = string;
 export type ListingTierTone = PlanListingTier["tone"];
-
-/**
- * The seat lines, with the shared slug turned into this app's URL.
- *
- * The shared version returns a slug (or `null` when the service it names has
- * been removed) rather than a path, because the app routes to a screen and the
- * website to `/plans-pricing/<slug>` — a shared function that returned a web
- * URL would be one the phone had to parse back apart.
- */
-export function portalAccessLines(catalog: PlansConfig, plan: PlanTier) {
-  return sharedPortalAccessLines(catalog, plan).map((line) => ({
-    href: line.slug ? serviceHref(line.slug) : null,
-    id: line.id,
-    label: line.label,
-  }));
-}
 
 /** The free tier, or its defaults when the API serving the catalogue predates it. */
 export function freeTierOf(catalog: PlansConfig): PlansConfig["free"] {

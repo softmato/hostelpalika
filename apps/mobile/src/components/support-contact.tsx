@@ -5,6 +5,7 @@ import { MenuGroup, MenuRow } from "@/components/more-menu";
 import { IconButton } from "@/components/ui/icon-button";
 import { Text } from "@/components/ui/text";
 import { CREDIT } from "@/constants/branding";
+import { PORTAL_ROLES } from "@/constants/roles";
 import { useAppSelector } from "@/hooks/redux";
 import { useSiteConfig } from "@/hooks/use-site-config";
 import { CLIENT, isHere } from "@/lib/client-brand";
@@ -19,6 +20,8 @@ export function SupportContact() {
   const { identity } = useSiteConfig().config;
   // Feedback is filed against an account, so a signed-out visitor sees only the contacts.
   const signedIn = useAppSelector((state) => Boolean(state.auth.account));
+  // The guide is for the portals only, and the API refuses everyone else; the web's `/guide` rule.
+  const hasPortal = useAppSelector((state) => Boolean(state.auth.account && PORTAL_ROLES.has(state.auth.account.role)));
   // Up to two numbers with a note each (Website Config); the one support phone otherwise.
   const lines = identity.supportLines?.length
     ? identity.supportLines
@@ -55,7 +58,7 @@ export function SupportContact() {
             tone="warning"
           />
         ) : null}
-        {signedIn && isHere("/guide") ? (
+        {hasPortal && isHere("/guide") ? (
           <MenuRow
             icon="book"
             onPress={() => router.push("/guide")}

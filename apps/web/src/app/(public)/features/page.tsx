@@ -29,7 +29,7 @@ export default async function FeaturesPage() {
           ]),
           itemListJsonLd(
             title,
-            modules.map((entry) => ({ name: entry.headline, path: `/features/${entry.slug}` })),
+            modules.map((entry) => ({ name: entry.headline, path: `/features#${entry.slug}` })),
           ),
         ]}
       />

@@ -121,10 +121,17 @@ type Framed = Omit<Parameters<typeof NativeScreen>[0], "className"> & { classNam
 
 export function Laptop({ className, ...screen }: Framed) {
   return (
+    <LaptopFrame className={className}>
+      <NativeScreen {...screen} className="rounded-[1cqw]" />
+    </LaptopFrame>
+  );
+}
+
+/** The laptop itself. Sizes inside are in `cqw`: 100 is its width. */
+export function LaptopFrame({ children, className }: { children: ReactNode; className?: string }) {
+  return (
     <div className={cn("[container-type:inline-size]", className)}>
-      <div className="rounded-t-[2.4cqw] bg-neutral-900 p-[1.2cqw] pb-[1.6cqw] shadow-xl ring-1 ring-black/10 dark:ring-white/15">
-        <NativeScreen {...screen} className="rounded-[1cqw]" />
-      </div>
+      <div className="rounded-t-[2.4cqw] bg-neutral-900 p-[1.2cqw] pb-[1.6cqw] shadow-xl ring-1 ring-black/10 dark:ring-white/15">{children}</div>
       <div className="relative -mx-[5%] h-[1.7cqw] rounded-b-[1.7cqw] bg-neutral-300 dark:bg-neutral-700">
         <div className="mx-auto h-1/2 w-[14%] rounded-b-[1cqw] bg-neutral-400/60 dark:bg-neutral-600" />
       </div>

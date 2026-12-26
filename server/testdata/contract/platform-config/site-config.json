@@ -904,14 +904,14 @@
             "identity": {
               "address": "Kathmandu, Nepal",
               "siteName": "HostelPalika",
-              "supportEmail": "support@softmato.com",
+              "supportEmail": "support@hostelpalika.com",
               "supportPhone": "+977-1-5432123",
               "supportLines": [],
               "tagline": "A Hostel Management Eco-Software"
             },
             "issuer": {
               "address": "Kathmandu, Nepal",
-              "email": "info@softmato.com",
+              "email": "billing@hostelpalika.com",
               "legalName": "Softmato Technology Private Limited",
               "pan": "623692242",
               "phone": "9709155982",
@@ -2670,8 +2670,8 @@
                   "title": "{siteName} Features — Hostel Management System"
                 },
                 "home": {
-                  "description": "Find verified boys, girls and co-living hostels in Nepal, and run your hostel on {siteName} — hostel management software for rent, rooms, food and attendance.",
-                  "title": "{siteName} — Hostels in Nepal \u0026 Hostel Management Software"
+                  "description": "Hostel management software for private hostels in Nepal: automatic rent bills and reminders, payment checks, rooms, food and staff. Students find verified hostels too.",
+                  "title": "{siteName} — Hostel Management Software \u0026 Hostels in Nepal"
                 },
                 "hostels": {
                   "description": "Search verified hostels in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara and more. Filter by area, rent, room type, food and facilities, then compare and enquire.",
@@ -4043,14 +4043,14 @@
             "identity": {
               "address": "Kathmandu, Nepal",
               "siteName": "HostelPalika",
-              "supportEmail": "support@softmato.com",
+              "supportEmail": "support@hostelpalika.com",
               "supportPhone": "+977-1-5432123",
               "supportLines": [],
               "tagline": "A Hostel Management Eco-Software"
             },
             "issuer": {
               "address": "Kathmandu, Nepal",
-              "email": "info@softmato.com",
+              "email": "billing@hostelpalika.com",
               "legalName": "Softmato Technology Private Limited",
               "pan": "623692242",
               "phone": "9709155982",
@@ -5809,8 +5809,8 @@
                   "title": "{siteName} Features — Hostel Management System"
                 },
                 "home": {
-                  "description": "Find verified boys, girls and co-living hostels in Nepal, and run your hostel on {siteName} — hostel management software for rent, rooms, food and attendance.",
-                  "title": "{siteName} — Hostels in Nepal \u0026 Hostel Management Software"
+                  "description": "Hostel management software for private hostels in Nepal: automatic rent bills and reminders, payment checks, rooms, food and staff. Students find verified hostels too.",
+                  "title": "{siteName} — Hostel Management Software \u0026 Hostels in Nepal"
                 },
                 "hostels": {
                   "description": "Search verified hostels in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara and more. Filter by area, rent, room type, food and facilities, then compare and enquire.",
@@ -6968,7 +6968,7 @@
             "identity": {
               "address": "Kathmandu, Nepal",
               "siteName": "HostelPalika",
-              "supportEmail": "support@softmato.com",
+              "supportEmail": "support@hostelpalika.com",
               "supportPhone": "+977-1-5432123",
               "supportLines": [],
               "tagline": "A Hostel Management Eco-Software"
@@ -8704,8 +8704,8 @@
                   "title": "{siteName} Features — Hostel Management System"
                 },
                 "home": {
-                  "description": "Find verified boys, girls and co-living hostels in Nepal, and run your hostel on {siteName} — hostel management software for rent, rooms, food and attendance.",
-                  "title": "{siteName} — Hostels in Nepal \u0026 Hostel Management Software"
+                  "description": "Hostel management software for private hostels in Nepal: automatic rent bills and reminders, payment checks, rooms, food and staff. Students find verified hostels too.",
+                  "title": "{siteName} — Hostel Management Software \u0026 Hostels in Nepal"
                 },
                 "hostels": {
                   "description": "Search verified hostels in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara and more. Filter by area, rent, room type, food and facilities, then compare and enquire.",

@@ -1,3 +1,4 @@
+import { SALES_EMAIL } from "@hostel/brand/brand";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
@@ -9,6 +10,7 @@ import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useSiteConfig } from "@/hooks/use-site-config";
+import { CLIENT } from "@/lib/client-brand";
 import type { SiteIdentity } from "@/lib/site-config-api";
 import { fillPlaceholders } from "@/lib/site-content";
 
@@ -45,6 +47,14 @@ type ContactMethod = {
 
 const buildContactMethods = (identity: SiteIdentity): ContactMethod[] =>
   [
+    {
+      description: "For a hostel that is not with us yet.",
+      // A client's own app never sells ours.
+      details: CLIENT ? [] : [SALES_EMAIL],
+      href: `mailto:${SALES_EMAIL}`,
+      icon: "mail" as const,
+      title: "Sales",
+    },
     {
       description: "We respond within 24 hours on business days.",
       details: [identity.supportEmail].filter(Boolean),

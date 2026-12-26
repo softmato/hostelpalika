@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -88,7 +87,7 @@ export function FaqAccordion({
               </span>
             </button>
             <Collapse open={open}>
-              <p className="px-5 pb-4 text-sm leading-relaxed text-muted-foreground">
+              <p className="px-5 pb-4 text-base leading-relaxed text-muted-foreground">
                 {entry.answer}
               </p>
             </Collapse>
@@ -99,12 +98,11 @@ export function FaqAccordion({
   );
 }
 
-/** A feature area: header row toggles a smooth panel of its features; "View all" still links out. */
+/** A feature area: its header opens a smooth panel, and so does an address (`#id`) naming it or something in it. */
 export function AreaAccordion({
   children,
   count,
   defaultOpen = false,
-  href,
   icon,
   id,
   subtitle,
@@ -113,16 +111,26 @@ export function AreaAccordion({
   children: ReactNode;
   count: number;
   defaultOpen?: boolean;
-  href: string;
   icon: ReactNode;
   id: string;
   subtitle: string;
   title: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const area = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const arrive = () => {
+      const named = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (named && area.current?.contains(named)) setOpen(true);
+    };
+    arrive();
+    window.addEventListener("hashchange", arrive);
+    return () => window.removeEventListener("hashchange", arrive);
+  }, []);
 
   return (
-    <section id={id} className="hp-card scroll-mt-28 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <section id={id} className="hp-card scroll-mt-28 rounded-2xl border border-border bg-surface p-4 sm:p-5" ref={area}>
       <div className="flex items-center gap-4">
         <button
           aria-expanded={open}
@@ -142,12 +150,6 @@ export function AreaAccordion({
             className={cn("size-5 shrink-0 text-primary transition-transform duration-300", open && "rotate-180")}
           />
         </button>
-        <Link
-          className="hidden shrink-0 text-sm font-bold text-primary hover:underline sm:inline"
-          href={href}
-        >
-          View all
-        </Link>
       </div>
       <Collapse open={open}>
         <div className="pt-5">{children}</div>

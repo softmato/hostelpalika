@@ -358,8 +358,8 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     home: {
       description:
-        "Find verified boys, girls and co-living hostels in Nepal, and run your hostel on {siteName} — hostel management software for rent, rooms, food and attendance.",
-      title: "{siteName} — Hostels in Nepal & Hostel Management Software",
+        "Hostel management software for private hostels in Nepal: automatic rent bills and reminders, payment checks, rooms, food and staff. Students find verified hostels too.",
+      title: "{siteName} — Hostel Management Software & Hostels in Nepal",
     },
     hostels: {
       description:

@@ -132,7 +132,7 @@ export function HeroPulseChip() {
 
   return (
     <span
-      className="inline-flex max-w-full items-center gap-2 rounded-full border border-brand-teal/25 bg-card/70 px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur"
+      className="inline-flex max-w-full items-center gap-2 rounded-full border border-brand-teal/25 bg-card/70 type-note px-3.5 py-1.5 font-semibold shadow-sm backdrop-blur"
       onBlur={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onMouseEnter={() => setPaused(true)}

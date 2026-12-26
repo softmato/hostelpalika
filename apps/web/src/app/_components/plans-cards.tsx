@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowUpRight, Check } from "@/components/icons";
+import { Check, ChevronDown } from "@/components/icons";
+import { Collapse } from "@/components/smooth-collapse";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
@@ -27,14 +28,12 @@ import {
   cycleTotal,
   freeTierLines,
   freeTierOf,
-  listingTierHref,
   monthlyRateFor,
   planBelow,
   planRank,
   portalAccessLines,
   residentRangeLabel,
   savingFor,
-  serviceHref,
   type BillingCycle,
   type Plan,
   type PlanService,
@@ -97,8 +96,6 @@ export type PlansEditor = {
   onPatchPage: (patch: Partial<PlansConfig["page"]>) => void;
   onPatchPlan: (planId: string, patch: Partial<PlanTier>) => void;
   onPatchService: (slug: string, patch: Partial<PlanService>) => void;
-  /** Where a service line goes when opened — its admin page, not its public one. */
-  serviceHrefFor: (slug: string) => string;
 };
 
 /**
@@ -296,107 +293,54 @@ function listHeadingFor(catalog: PlansConfig, plan: Plan) {
 }
 
 /**
- * One ticked line in a plan card, and the only one there is.
- *
- * Every line in the list goes somewhere — the caps and the badge as much as the
- * services — because a reader who wants "3 cook portal accounts" explained has
- * the same question as one who wants "Cook portal" explained, and a line that
- * looks like a fact but behaves like a link (or the reverse) is worse than
- * either. The two weights are the only difference between them: the caps and
- * the badge carry the plan's own terms and lead in `foreground`, the services
- * under them read one step back.
- *
- * A line with no `href` is a line whose target no longer exists — an owner has
- * removed the service that explained it — and it renders as plain text rather
- * than as a link into a 404.
+ * One ticked line in a plan card, and the only one there is. The caps and the badge carry the
+ * plan's own terms and lead in `foreground`; the services under them read one step back. A line
+ * with something to `explain` opens it right below itself.
  */
-// ponytail: service and badge pages are off for now; set true to bring back the links and "open" buttons.
-const LINE_LINKS = false;
-
 function PlanLine({
-  action,
   after,
   checkClassName,
   children,
-  href,
+  explain,
   muted = false,
 }: {
-  /** Trailing control, outside the label. The editor's "open" button. */
-  action?: ReactNode;
-  /**
-   * Trailing text that explains the line without being part of its name — the
-   * badge's "ranked above unbadged listings", say. Outside the underline on
-   * purpose: dotted-underlining a whole sentence turns the cue that says "this
-   * opens" into decoration on the sentence next to it.
-   */
+  /** Trailing text that explains the line without being part of its name, as the badge's note does. */
   after?: ReactNode;
   /** Tier badges tint their own tick; everything else takes the brand's. */
   checkClassName?: string;
   children: ReactNode;
-  href: string | null;
+  explain?: string;
   muted?: boolean;
 }) {
-  if (!LINE_LINKS) {
-    action = undefined;
-    href = null;
-  }
-  const tone = muted ? "font-medium text-foreground/80" : "font-semibold text-foreground";
+  const [open, setOpen] = useState(false);
+  const className = cn("flex w-full items-start gap-2.5 text-left text-sm", muted ? "font-medium text-foreground/80" : "font-semibold text-foreground");
   const body = (
     <>
-      <Check
-        className={cn("mt-0.5 size-4 shrink-0", checkClassName ?? "text-brand-teal")}
-      />
-      <span>
-        <span
-          className={cn(
-            href &&
-              "underline decoration-border decoration-dotted underline-offset-4 transition group-hover:decoration-brand-teal",
-          )}
-        >
-          {children}
-        </span>
+      <Check className={cn("mt-0.5 size-4 shrink-0", checkClassName ?? "text-brand-teal")} />
+      <span className="min-w-0 flex-1">
+        {children}
         {after}
       </span>
     </>
   );
 
-  if (action) {
-    return (
-      <span className={cn("flex items-start gap-2.5 text-sm", tone)}>
+  if (!explain) return <span className={className}>{body}</span>;
+
+  return (
+    <>
+      <button
+        aria-expanded={open}
+        className={cn(className, "cursor-pointer transition-colors hover:text-brand-teal")}
+        onClick={() => setOpen((value) => !value)}
+        type="button"
+      >
         {body}
-        {action}
-      </span>
-    );
-  }
-
-  if (!href) {
-    return <span className={cn("flex items-start gap-2.5 text-sm", tone)}>{body}</span>;
-  }
-
-  return (
-    <Link
-      className={cn(
-        "group flex items-start gap-2.5 text-sm transition hover:text-brand-teal",
-        tone,
-      )}
-      href={href}
-    >
-      {body}
-    </Link>
-  );
-}
-
-/** The editor's "open this service's own page" affordance. */
-function OpenServiceButton({ href, name }: { href: string; name: string }) {
-  return (
-    <Link
-      aria-label={`Open ${name}`}
-      className="ml-auto shrink-0 rounded-md border border-border p-1 text-muted-foreground transition hover:border-role-platform/50 hover:text-role-platform"
-      href={href}
-      title={`Open ${name} — walkthrough clips and the what/how/why`}
-    >
-      <ArrowUpRight className="size-3.5" />
-    </Link>
+        <ChevronDown aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-300", open && "rotate-180")} />
+      </button>
+      <Collapse open={open}>
+        <p className="pb-1 pl-6.5 pt-1 text-sm leading-relaxed text-muted-foreground">{explain}</p>
+      </Collapse>
+    </>
   );
 }
 
@@ -655,7 +599,7 @@ export function PlanCard({
               and it is the number a hostel owner checks before reading another
               word of the card. */}
           <li>
-            <PlanLine href={editor ? null : serviceHref("resident-directory")}>
+            <PlanLine>
               {residentRangeLabel(catalog, plan)}
             </PlanLine>
           </li>
@@ -666,7 +610,7 @@ export function PlanCard({
               before it needs a feature list. */}
           {portalAccessLines(catalog, plan).map((line) => (
             <li key={line.id}>
-              <PlanLine href={editor ? null : line.href}>{line.label}</PlanLine>
+              <PlanLine>{line.label}</PlanLine>
             </li>
           ))}
 
@@ -691,7 +635,6 @@ export function PlanCard({
                   </span>
                 }
                 checkClassName={TIER_TONE[plan.listingTier.tone].check}
-                href={editor ? null : listingTierHref(plan.listingTier.slug)}
               >
                 <span className={TIER_TONE[plan.listingTier.tone].label}>
                   <Label
@@ -712,15 +655,7 @@ export function PlanCard({
           {services.map((service) => (
             <li key={service.slug}>
               <PlanLine
-                action={
-                  editor ? (
-                    <OpenServiceButton
-                      href={editor.serviceHrefFor(service.slug)}
-                      name={service.name}
-                    />
-                  ) : null
-                }
-                href={editor ? null : serviceHref(service.slug)}
+                explain={editor ? undefined : service.blurb}
                 muted
               >
                 <Label
@@ -858,7 +793,7 @@ export function FreePlanCard({ catalog, editor }: { catalog: PlansConfig; editor
       <ul className="grid flex-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
         {freeTierLines(free).map((line) => (
           <li key={line}>
-            <PlanLine href={null}>{line}</PlanLine>
+            <PlanLine>{line}</PlanLine>
           </li>
         ))}
       </ul>

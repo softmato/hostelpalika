@@ -852,9 +852,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
      * The previous default was `support@hostelhub.com.np` — a plausible-looking
      * address nobody owns — which sat unnoticed until it leaked into the email
      * `Reply-To` and bounced. A placeholder that looks real is worse than an
-     * obvious one; this is the actual Softmato support address.
+     * obvious one; every address here must exist as an ImprovMX alias.
      */
-    supportEmail: "support@softmato.com",
+    supportEmail: "support@hostelpalika.com",
     supportPhone: "+977-1-5432123",
     supportLines: [],
     tagline: "A Hostel Management Eco-Software",
@@ -869,7 +869,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
    */
   issuer: {
     address: "Kathmandu, Nepal",
-    email: "info@softmato.com",
+    email: "billing@hostelpalika.com",
     legalName: "Softmato Technology Private Limited",
     pan: "623692242",
     phone: "9709155982",

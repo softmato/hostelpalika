@@ -445,6 +445,7 @@ html.dark {
   }
 }
 
+/* Registered, so the header can cross from the light page to a dark band in one move. */
 /*
  * The public header separates itself from every page state with a soft blur,
  * not a bar or a divider. Stacking the filters makes the blur sharpen as it
@@ -453,7 +454,7 @@ html.dark {
 .public-header-veil {
   position: absolute;
   inset: 0 0 auto;
-  height: 9rem;
+  height: 6.5rem;
   pointer-events: none;
   opacity: 1;
   transition:
@@ -1133,6 +1134,292 @@ html[data-hostel-theme] .dark {
   font-weight: 700;
 }
 
+/* The home page's text, one size for each job. A section picks from these and sets no size of its own:
+   title 30-48, head 24-30, card 20-24, lead 16-18, item 18, body 16, note 14. */
+@utility type-title {
+  font-size: 1.875rem; line-height: 1.12; text-wrap: pretty;
+  @media (min-width: 640px) { font-size: 2.75rem; line-height: 1.1; text-wrap: balance; }
+  @media (min-width: 1024px) { font-size: clamp(2.5rem, 6svh, 3rem); }
+}
+@utility type-head {
+  font-size: 1.5rem; line-height: 1.2; text-wrap: balance;
+  @media (min-width: 1024px) { font-size: 1.875rem; }
+}
+@utility type-card {
+  font-size: 1.25rem; line-height: 1.25; text-wrap: balance;
+  @media (min-width: 640px) { font-size: 1.5rem; }
+}
+@utility type-item { font-size: 1.125rem; line-height: 1.3; text-wrap: balance; }
+@utility type-lead {
+  font-size: 1rem; line-height: 1.6; text-wrap: pretty;
+  @media (min-width: 640px) { font-size: 1.125rem; line-height: 1.55; }
+}
+@utility type-body { font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+@utility type-note { font-size: 0.875rem; line-height: 1.45; }
+
+/* A home section fills the window on a wide screen, or grows past it. */
+.home-screen { overflow-x: clip; }
+@media (min-width: 1024px) {
+  .home-screen {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 5.25rem 1.5rem;
+  }
+}
+/* The open step of the rent story counts down, and its end opens the next one. It waits under
+   the mouse or keyboard focus and off the screen; with reduced motion nothing moves on by itself. */
+@keyframes home-tick { from { scale: 0 1; } }
+.home-tick { transform-origin: 0 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-tick { animation: home-tick var(--for) linear both; }
+  .home-tick[data-held], .home-ticking:focus-within .home-tick { animation-play-state: paused; }
+}
+@media (hover: hover) { .home-ticking:hover .home-tick { animation-play-state: paused; } }
+
+/* Arrivals, played once when a section is reached (`Arrivals` sets `data-seen`).
+   `--i` is a piece's turn. A title fills from left to right; a panel flies in from the
+   bottom right; what is inside it travels further and settles later. Without scripts, or
+   with reduced motion, everything is simply in place. */
+.home-sweep {
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(100deg, currentcolor 46%, color-mix(in srgb, currentcolor 16%, transparent) 54%) 0 0 / 230% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@media (forced-colors: active) { .home-sweep { -webkit-text-fill-color: currentcolor; background: none; } }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .home-sweep { transition: background-position 1s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--i, 0) * 0.35s); }
+  .home-rise { transition: opacity 0.7s ease-out calc(0.15s + var(--i, 0) * 90ms), translate 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.15s + var(--i, 0) * 90ms); }
+  .home-deal { transition: flex-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease-out calc(var(--i, 0) * 110ms), translate 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 110ms); }
+  .home-drift { transition: translate 1.5s cubic-bezier(0.16, 1, 0.3, 1) calc(0.1s + var(--i, 0) * 110ms); }
+  .home-screen:not([data-seen]) .home-sweep { background-position: 100% 0; }
+  .home-screen:not([data-seen]) .home-rise { opacity: 0; translate: 0 36px; }
+  .home-screen:not([data-seen]) .home-deal { opacity: 0; translate: 26vw 16vh; }
+  .home-screen:not([data-seen]) .home-drift { translate: 14vw 0; }
+
+  /* The same settling, told differently in each section: a card opens like a page being
+     uncovered, papers stand up one after another, the laptop lifts its lid, a list
+     slides in line by line, the stage wipes open. */
+  .home-unveil { transition: clip-path 1.1s cubic-bezier(0.65, 0, 0.1, 1) calc(var(--i, 0) * 0.16s); clip-path: inset(0 round 2rem); }
+  .home-unveil .home-lift { transition: translate 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(0.25s + var(--i, 0) * 0.16s); }
+  .home-stand { transform-origin: 50% 100%; transition: opacity 0.4s ease-out calc(var(--i, 0) * 0.1s), transform 0.95s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 0.1s); }
+  .home-lid { transform-origin: 50% 90%; transition: opacity 0.5s ease-out 0.1s, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s; }
+  .home-row { transition: opacity 0.5s ease-out calc(0.2s + var(--i, 0) * 70ms), translate 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(0.2s + var(--i, 0) * 70ms); }
+  .home-wipe { clip-path: inset(0 round 2rem); transition: clip-path 1.2s cubic-bezier(0.65, 0, 0.1, 1) 0.1s; }
+  .home-screen:not([data-seen]) .home-unveil { clip-path: inset(100% 0 0 0 round 2rem); }
+  .home-screen:not([data-seen]) .home-unveil .home-lift { translate: 0 45%; }
+  .home-screen:not([data-seen]) .home-stand { opacity: 0; transform: perspective(1100px) translateY(110px) rotateX(-32deg) scale(0.94); }
+  .home-screen:not([data-seen]) .home-lid { opacity: 0; transform: perspective(1400px) translateY(12%) rotateX(42deg) scale(0.8); }
+  .home-screen:not([data-seen]) .home-row { opacity: 0; translate: -56px 0; }
+  .home-screen:not([data-seen]) .home-wipe { clip-path: inset(0 0 0 100% round 2rem); }
+}
+
+/* Our name across the whole foot of every public page, in the logo's own letters: cut from
+   the logo file, so the dark half follows the theme, and fading out towards the bottom. */
+.footer-wordmark {
+  aspect-ratio: 1614 / 212;
+  background: linear-gradient(90deg, var(--foreground) 51.4%, var(--brand-teal) 51.4%);
+  -webkit-mask: url(/brand/hostelpalika-wordmark.webp) 50% 0 / 100% auto no-repeat, linear-gradient(#000 12%, transparent 94%);
+  mask: url(/brand/hostelpalika-wordmark.webp) 50% 0 / 100% auto no-repeat, linear-gradient(#000 12%, transparent 94%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+@keyframes footer-wordmark { from { opacity: 0; translate: 0 45%; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .footer-wordmark { animation: footer-wordmark linear both; animation-range: entry 0% entry 100%; animation-timeline: view(); }
+  }
+}
+
+/* The register book. The page is in `cqw` of its stage, so each line can fly to its own
+   place in the phone at any size: `--dx`/`--dy` say how far. */
+.home-book-stage { container-type: inline-size; position: relative; aspect-ratio: 100 / 82; }
+.home-book-line { translate: var(--dx) var(--dy); opacity: 0; }
+.home-book-ink { opacity: 0.28; }
+.home-book-strike { scale: 1 1; transform-origin: 0 50%; }
+.home-book-cover { opacity: 0; }
+
+@keyframes home-word { from { opacity: 0.16; } to { opacity: 1; } }
+@keyframes home-book-page { from { rotate: -1.5deg; translate: 14cqw 0; } to { rotate: -7deg; translate: 0 0; } }
+@keyframes home-book-phone { from { opacity: 0; rotate: 14deg; translate: 34cqw 18cqw; } to { opacity: 1; rotate: 0deg; translate: 0 0; } }
+@keyframes home-book-ink { from { opacity: 1; } to { opacity: 0.28; } }
+@keyframes home-book-strike { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes home-book-line {
+  0% { opacity: 0; translate: 0 0; }
+  12% { opacity: 1; translate: 0 0; }
+  84% { opacity: 1; translate: var(--dx) var(--dy); }
+  100% { opacity: 0; translate: var(--dx) var(--dy); }
+}
+@keyframes home-book-turn { from { rotate: -7deg; } to { rotate: 0deg; } }
+@keyframes home-book-shrink { from { scale: 1; } to { scale: 0.64; } }
+@keyframes home-book-cover { from { opacity: 1; } to { opacity: 0; } }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-book { height: 250svh; view-timeline: --book block; }
+    .home-book-pin { position: sticky; top: 0; height: 100svh; }
+    .home-book :is(.home-word, .home-book-page, .home-book-phone, .home-book-ink, .home-book-strike, .home-book-line, .home-book-line-text, .home-book-cover) {
+      animation-duration: auto;
+      animation-fill-mode: both;
+      animation-timeline: --book;
+      animation-timing-function: linear;
+    }
+    .home-book .home-word {
+      animation-name: home-word;
+      animation-range: contain calc(4% + var(--i) * 2.35%) contain calc(9% + var(--i) * 2.35%);
+    }
+    .home-book .home-book-page,
+    .home-book .home-book-phone {
+      animation-range: contain 0% contain 24%;
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .home-book .home-book-page { animation-name: home-book-page; }
+    .home-book .home-book-phone { animation-name: home-book-phone; }
+    .home-book :is(.home-book-ink, .home-book-strike, .home-book-line, .home-book-line-text) {
+      animation-range: contain calc(24% + var(--i) * 14%) contain calc(40% + var(--i) * 14%);
+    }
+    .home-book .home-book-ink { animation-name: home-book-ink; }
+    .home-book .home-book-strike { animation-name: home-book-strike; }
+    .home-book .home-book-line { animation-name: home-book-line, home-book-turn; }
+    .home-book .home-book-line-text { animation-name: home-book-shrink; }
+    .home-book .home-book-cover {
+      animation-name: home-book-cover;
+      animation-range: contain calc(36% + var(--i) * 14%) contain calc(40% + var(--i) * 14%);
+    }
+  }
+}
+
+/* The comparison pages: our answer crosses over from the side of what they use now, which fades. */
+@keyframes versus-them { to { opacity: 0.55; } }
+@keyframes versus-us { from { opacity: 0; translate: -55% 0; } 35% { opacity: 1; } }
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .versus-row { view-timeline: --versus block; }
+    .versus-row > * { animation-duration: auto; animation-fill-mode: both; animation-timeline: --versus; animation-timing-function: linear; }
+    .versus-them { animation-name: versus-them; animation-range: cover 12% cover 36%; }
+    .versus-us { position: relative; animation-name: versus-us; animation-range: cover 6% cover 34%; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  }
+}
+
+/* Pick any job (`home-jobs.tsx`): five screens in a row to swipe on a phone. On a wide screen they
+   lie back like a wall and stand up, in a slight arc, as the section comes to the middle. */
+.home-jobs-wall { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.5rem 19vw 2.5rem; }
+.home-job { width: 62vw; max-width: 15rem; flex-shrink: 0; scroll-snap-align: center; }
+@keyframes home-jobs-stand { from { transform: rotateX(48deg) rotateZ(-24deg) scale(1.12); } }
+@keyframes home-job-stand { from { opacity: 0.35; transform: translateY(calc((var(--i) - 2) * 3rem)); } }
+@media (min-width: 1024px) {
+  .home-jobs { perspective: 1800px; }
+  .home-jobs-wall { justify-content: center; gap: 2.25rem; overflow: visible; padding: 0; perspective: 1800px; }
+  .home-job { width: min(14vw, 27.5svh); max-width: none; transform: translateY(calc((2 - max(var(--i), var(--i) * -1)) * 0.7rem)) rotateY(calc(var(--i) * -7deg)); }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .home-jobs { view-timeline: --jobs block; }
+      .home-jobs-wall { animation: home-jobs-stand cubic-bezier(0.3, 0, 0.25, 1) both; animation-timeline: --jobs; animation-range: cover 14% cover 46%; }
+      .home-job { animation: home-job-stand cubic-bezier(0.3, 0, 0.25, 1) both; animation-timeline: --jobs; animation-range: cover 14% cover 48%; }
+    }
+  }
+}
+
+/* The sign-in page's screens, at a slant and always gliding. The columns only move up or down,
+   which the graphics card does alone. */
+.auth-wall { position: absolute; inset: 0; perspective: 2100px; -webkit-mask: linear-gradient(90deg, #000 66%, transparent); mask: linear-gradient(90deg, #000 66%, transparent); }
+/* Cut to one round of screens: longer, and its near end would pass behind the eye and not be drawn. */
+.auth-wall-plane { position: absolute; left: 50%; top: 50%; display: flex; gap: 26px; width: 1329px; height: 1980px; overflow: hidden; transform: translate(-50%, -50%) rotateX(46deg) rotateY(-6deg) rotateZ(-27deg) scale(1.08); }
+.auth-wall-column { display: grid; width: 245px; flex: none; align-self: start; gap: 26px; }
+@keyframes auth-wall { to { translate: 0 calc(-50% - 13px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-wall-column { animation: auth-wall 70s linear infinite; will-change: translate; }
+  .auth-wall-column:nth-child(even) { animation-direction: reverse; animation-duration: 84s; }
+}
+
+@keyframes home-film-fall {
+  /* The first 20vh: still on the screen, right over the card's film. The two change places here. */
+  0% { translate: var(--dx, 0px) calc(var(--dy, 0px) - 20vh); scale: var(--from, 1); }
+  16.6667% { translate: var(--dx, 0px) var(--dy, 0px); scale: var(--from, 1); }
+  100% { translate: 0px 0px; scale: 1; }
+}
+
+/* Four steps and the drop (`home-journey.tsx`). Script sets `--e` arriving, `--p`
+   travelling and `--t` falling, each 0 to 1 and eased behind the wheel; the rest is here. */
+.home-step { width: 86%; flex-shrink: 0; scroll-snap-align: start; overflow: clip; border-radius: 2rem; background: var(--muted); }
+@media (min-width: 640px) { .home-step { width: 68%; } }
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .home-journey-scope {
+    --step: min(58vw, 66rem);
+    --gap: 1.5rem;
+    --edge: max(1.5rem, calc((100vw - 1400px) / 2));
+    /* The last card stands still for the last stretch, so the film leaves from rest. */
+    --go: min(1, var(--p) * 1.08);
+    --way: calc(var(--edge) + 3 * (var(--step) + var(--gap)) + var(--step) / 2 - 50vw);
+    /* How far the last card's film still is from the middle: the falling one starts there. */
+    --late: calc((1 - var(--go)) * var(--way) - clamp(-1.2, (var(--go) - 1) * 3, 1.2) * 9rem);
+  }
+  .home-journey {
+    height: 360svh;
+    padding: 0;
+  }
+  .home-journey-pin { position: sticky; top: 0; display: flex; height: 100svh; flex-direction: column; justify-content: center; overflow-x: clip; padding-top: 4.5rem; }
+  .home-journey-head { opacity: clamp(0, (var(--e) - 0.45) * 2.2, 1); }
+  .home-journey-track {
+    width: max-content;
+    overflow: visible;
+    padding-inline: var(--edge);
+    translate:
+      calc((1 - var(--e)) * 44vw - var(--go) * var(--way))
+      calc((1 - var(--e)) * 14svh);
+    will-change: translate;
+  }
+  /* `--c`: -1 one card away on the right, 0 at rest, 1 one card gone on the left. */
+  .home-step {
+    --c: clamp(-1.2, var(--go) * 3 - var(--i) - (1 - var(--e)) * 0.8, 1.2);
+    width: var(--step);
+    height: min(60svh, calc(var(--step) * 0.6));
+  }
+  .home-step-number { translate: calc(var(--c) * 5rem) 0; }
+  .home-step-words { translate: calc(var(--c) * -4rem) 0; }
+  .home-step-back { translate: calc(var(--c) * -9rem) 0; }
+  .home-step-front { translate: calc(var(--c) * -17rem) calc(var(--c) * var(--c) * 1.5rem); }
+
+  .home-step-note { translate: calc(var(--c) * -24rem) 0; }
+
+  .home-film-slot { translate: calc(var(--c) * -9rem) 0; }
+  .home-film-slot[data-left] { visibility: hidden; }
+  .home-trust { position: relative; z-index: 1; overflow-x: visible; view-timeline: --trust block; }
+  /* `--drop` is the bare scroll, not eased: an eased value trails the page and the film wobbles. */
+  .home-film {
+    position: relative;
+    z-index: 2;
+    --f: calc(var(--drop) * 1.1 - 0.1);
+    translate: calc((1 - max(0, var(--f))) * var(--dx, 0px)) calc((1 - max(0, var(--f))) * var(--dy, 0px) + min(0, var(--f)) * 100vh);
+    scale: calc(var(--from, 1) + (1 - var(--from, 1)) * max(0, var(--f)));
+    visibility: hidden;
+    will-change: translate, scale;
+  }
+  /* Where the browser can, it moves the film itself, in the same frame as the page. */
+  @supports (animation-timeline: view()) {
+    .home-film { animation: home-film-fall linear both; animation-timeline: --trust; animation-range: cover -20vh cover 100vh; }
+  }
+  .home-film-late { translate: calc(var(--late) / var(--from, 1)) 0; }
+  .home-film[data-out] { visibility: visible; }
+  /* The film passes here on its way down, so the words wait for it. */
+  .home-trust-head { opacity: clamp(0, (var(--t) - 0.82) * 6, 1); }
+  .home-promise {
+    opacity: clamp(0, (var(--t) - 0.35) * 2.2, 1);
+    translate: calc((1 - var(--t)) * var(--side) * 14vw) calc((1 - var(--t)) * (var(--i) + 1) * 3rem);
+  }
+}
+
+/* The open person's screen: the old one leaves as the new one comes, so nothing goes dark. */
+.home-panel { transition: opacity 0.22s ease-out, visibility 0s; }
+.home-panel[data-state="inactive"] { visibility: hidden; opacity: 0; transition: opacity 0.16s ease-in, visibility 0s 0.16s; }
+.home-panel > * { transition: translate 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+.home-panel[data-state="inactive"] > .home-panel-shot { translate: 28px 0; }
+.home-panel[data-state="inactive"] > .home-panel-text { translate: 56px 0; }
+@media (prefers-reduced-motion: reduce) { .home-panel > * { transition: none; } }
+
 /* The opening of /native-branding (`native-intro.tsx`): the page behind glass, in the theme's own
    light, and still until the glass has gone. */
 .native-intro {
@@ -1179,6 +1466,28 @@ html[data-hostel-theme] .dark {
       animation-range: entry 0px entry 160px;
     }
   }
+}
+
+/* Arrivals on the public Native Branding page, once each (`Arrivals` sets `data-seen`): the ground
+   comes up, and what stands on it settles a little later, in its own way. `--i` is a piece's turn.
+   A piece inside one already seen, such as a new tab, is simply there. */
+.arrivals { overflow-x: clip; }
+@keyframes arrive-fan { from { translate: -50% -50%; rotate: 0deg; scale: 0.86; } }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .arrivals { --settle: cubic-bezier(0.16, 1, 0.3, 1); }
+  .arrivals .arrive { animation: none; transition: opacity 0.6s ease-out var(--after, 0s), translate 1s var(--settle) var(--after, 0s), scale 1s var(--settle) var(--after, 0s); }
+  .arrivals :is(.arrive-up, .arrive-side) { transition: opacity 0.6s ease-out calc(0.2s + var(--after, 0s) + var(--i, 0) * 0.09s), translate 1.2s var(--settle) calc(0.2s + var(--after, 0s) + var(--i, 0) * 0.09s); }
+  .arrivals .arrive-lid { transform-origin: 50% 100%; transition: opacity 0.5s ease-out 0.15s, transform 1.3s var(--settle) 0.15s; }
+  .arrivals .arrive[data-seen] .arrive-fan { animation: arrive-fan 1.1s var(--settle) 0.3s backwards; }
+
+  .arrivals .arrive:not([data-seen], [data-seen] .arrive) { opacity: 0; translate: 0 56px; scale: 0.97; }
+  .arrivals .arrive:not([data-seen], [data-seen] .arrive) .arrive-up { opacity: 0; translate: 0 var(--far, 56px); }
+  .arrivals .arrive:not([data-seen], [data-seen] .arrive) .arrive-side { opacity: 0; translate: 45% 0; }
+  .arrivals .arrive:not([data-seen], [data-seen] .arrive) .arrive-lid { opacity: 0; transform: perspective(1400px) translateY(8%) rotateX(38deg) scale(0.86); }
+
+  /* The top of the page waits behind the glass, a little out of place, and settles as it opens. */
+  .arrivals .arrive-hero { transition: translate 1.5s var(--settle), scale 1.5s var(--settle); }
+  html[data-native-intro]:not([data-native-intro="open"]) .arrivals .arrive-hero { translate: var(--from); scale: var(--size, 1); }
 }
 
 /* Money. Manrope for every amount, with digits of equal width so columns line up.

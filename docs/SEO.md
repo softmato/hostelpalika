@@ -12,7 +12,7 @@ HostelPalika is two-sided, so it ranks for two very different audiences.
 | Intent | Typical searches (Nepal) | Page that answers |
 |---|---|---|
 | Owner, ready to buy (BOFU) | hostel management software nepal · hostel management system · hostel software | `/hostel-management-software` |
-| Owner, one job | hostel billing / fee collection software · hostel mess management · hostel attendance app | `/features/[module]`, `/plans-pricing/[service]` |
+| Owner, one job | hostel billing / fee collection software · hostel mess management · hostel attendance app | `/features` (each feature opens in place, `/features#<slug>`) |
 | Owner, comparing | hostel management in excel · hostel register book | `/vs/[slug]` |
 | Owner, pricing | hostel software price nepal | `/plans-pricing` |
 | Student / parent | hostels in kathmandu · girls hostel in lalitpur · boys hostel baneshwor | `/hostels/in/[city]`, `/hostels/in/[city]/[filter]` |
@@ -72,8 +72,9 @@ Rules every page follows:
    name lacks the word. Known wrinkle: config "Koteshwor" and a hostel's "Koteshwar" are two areas.
 7. ☑ **SaaS pages** — `/hostel-management-software` (headline, intro, the 9 modules, Nepal-specific
    sections, how-it-works steps, live plan prices, comparisons, 18-question owner FAQ, "A product
-   of Softmato" credit with its logo), `/features` hub, `/features/[slug]` (one per plan module,
-   every service with its plan price, linked to its `/plans-pricing` page), `/vs/[slug]` (honest
+   of Softmato" credit with its logo), `/features` (every service, opened in
+   place at `/features#<slug>`; a feature has no page of its own since 2026-12-26, and the old
+   `/features/<slug>` and `/plans-pricing/<service>` addresses redirect there), `/vs/[slug]` (honest
    comparison table, when the old way is enough, FAQ). All server-rendered from Website Config →
    SEO + the plans catalogue (`resolveSoftwarePage` / `resolveModulePages` / `resolveComparison`);
    shared blocks in `public-seo-blocks.tsx`. JSON-LD: SoftwareApplication, BreadcrumbList, FAQPage,
@@ -81,8 +82,8 @@ Rules every page follows:
 8. ☑ **Internal links + sitemap** — `components/public-footer.tsx` is now on every public page via
    `PublicShell` (the full-screen map opts out; the home page's private copy is gone): city pages,
    the software page, features, pricing, comparisons, company links, and "A product of Softmato"
-   with its logo. `sitemap.ts` lists static pages without fake `lastModified`, feature pages,
-   comparisons, services, badges, location pages that have hostels (`lastModified` = newest hostel)
+   with its logo. `sitemap.ts` lists static pages without fake `lastModified`,
+   comparisons, badges, location pages that have hostels (`lastModified` = newest hostel)
    and hostels with up to 10 photos each — 73 URLs against live data on 2026-09-15. `robots.ts`
    fixed: the old `Disallow: /resident` prefix also blocked `/resident-offer-program`; portals are
    now closed as `/x/` + `/x$`, and `/team` and `/pay/` were added.
@@ -232,7 +233,7 @@ Listing confirmed live 2026-10-08.
 
 Open on the deployed site after the next deploy:
 
-- `/hostel-management-software`, `/features`, `/features/fee-collection-billing`, `/vs/excel-spreadsheets`
+- `/hostel-management-software`, `/features`, `/vs/excel-spreadsheets`
 - `/hostels/in`, `/hostels/in/kathmandu`, `/hostels/in/kathmandu/boys`
 - `/hostels/education-light-hostel-narephat` — view source: the hostel is in the HTML, with a
   `"@type":"Hostel"` script
@@ -263,7 +264,7 @@ Sequence matters; each step unlocks the next.
 6. List HostelPalika on software directories (Capterra, G2, GetApp, SaaSworthy, Software Suggest) and
    Nepali startup/tech listings; ask onboarded hostels to link to their HostelPalika page.
 7. Record one short walkthrough per feature and upload it on the service's Plans & Pricing entry —
-   the service pages already have a slot for it.
+   it plays where the feature opens on `/features`.
 8. ☑ 2026-12-07: `/blog` is real now — five owner guides (`lib/articles.ts`), indexed and in the sitemap.
 9. **softmato.com still calls this product HostelHub** (`D:\company`). `/products` links to
    `/products/hostelhub`, that page is titled "HostelHub · Softmato", and neither page links to

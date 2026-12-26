@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL } from "@hostel/shared/brand/brand";
+import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL, SALES_EMAIL } from "@hostel/shared/brand/brand";
 
 import { BrandMark, PlatformCredit } from "@/components/brand-mark";
 import { GooglePlayBadge } from "@/components/google-play-badge";
@@ -90,7 +90,6 @@ function SiteFooter() {
         ["Features", "/features"],
         ["Plans & pricing", "/plans-pricing"],
         ["Native Branding", "/native-branding"],
-        ["User guide", "/guide"],
         ["Guides for owners", "/blog"],
         ["Recharge your hostel", "/plans-pricing/checkout"],
         ...(features.publicRegistration
@@ -147,14 +146,9 @@ function SiteFooter() {
                 {identity.supportPhone}
               </a>
             ) : null}
-            {identity.supportEmail ? (
-              <a
-                className="block transition hover:text-primary"
-                href={`mailto:${identity.supportEmail}`}
-              >
-                {identity.supportEmail}
-              </a>
-            ) : null}
+            <a className="block transition hover:text-primary" href={`mailto:${SALES_EMAIL}`}>
+              {SALES_EMAIL}
+            </a>
             {identity.address ? <p>{identity.address}</p> : null}
           </div>
 
@@ -251,6 +245,8 @@ function SiteFooter() {
           </div>
         </div>
       </div>
+
+      <div aria-hidden className="footer-wordmark w-full" />
     </footer>
   );
 }

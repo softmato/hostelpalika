@@ -55,6 +55,7 @@ Once every printed line is handled, **move the baseline**: replace `6281d03d` in
 | 2026-11-05 | `6281d03d` → `9a29795f` | 134 TS server files changed; only two commits did not touch `server/`: `dfb807f1` (saved hostels, platform hostel billing, plan grace, BS date format, report charts — all on Go, R31) and `be39f565` (TS side of Go-review bugs: `INVALID_JSON`/`INVALID_FORM`/`STORAGE_NOT_CONFIGURED`, per-IP budget — all already in Go). Every other commit changed Go and TS together. `ROUTES_COMPLETE=1 TestRoutesMatchWeb`: TS 630, Go 642, 0 missing | — | — |
 | 2026-11-01 | `8e965ad8` → `6281d03d` | — (Phase 4: client base URL, `lib/api-url.ts`, cookie domain; Go `auth.Cookies` already matches) | — | — |
 | 2026-12-07 | `2c4d75d6` → working tree | — (`packages/shared/src/guide/guide.ts`: the guide is open — `canReadChapter` reads only a chapter's own audience, `ownPartsFirst` orders a role's parts; chapters may carry `video`. Ported in the same change: `modules/guide/reader.go`, goldens re-written by `scripts/guide-golden.ts`) | — | — |
+| 2026-12-26 | `7faad03e` → working tree | — (`packages/shared/src/guide/guide.ts`: the guide is private and each role reads only the parts written for it, a warden the owner's too, the owner all — `canReadChapter`. Ported in the same change: `modules/guide/reader.go`, goldens re-written by `scripts/guide-golden.ts`, now with a cook) | — | — |
 
 ---
 
@@ -412,7 +413,7 @@ row says otherwise; tick it once that decision is confirmed per row.
 
 | ☐ | Methods | Path | Guard | Notes | Modules |
 |---|---|---|---|---|---|
-| ☑ | GET | `/api/v1/guide` | loadApiPrincipal | R2 content (open to all but a chapter with its own audience), signed pictures; contract covers 503/401 (R2 off), goldens cover the filter | guide |
+| ☑ | GET | `/api/v1/guide` | loadApiPrincipal | R2 content for portal accounts only (signed out 401, no portal 403), signed pictures; contract covers 503/401/403 (R2 off), goldens cover the filter | guide |
 
 ### `health` (1)
 

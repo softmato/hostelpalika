@@ -165,7 +165,7 @@ export const ARTICLES: Article[] = [
     ],
     related: [
       PILLAR,
-      { href: "/features/fee-collection-billing", label: "Fee collection & billing" },
+      { href: "/features#fee-collection-billing", label: "Fee collection & billing" },
       { href: "/for/residents", label: "What residents see" },
     ],
   },
@@ -223,7 +223,7 @@ export const ARTICLES: Article[] = [
     ],
     related: [
       PILLAR,
-      { href: "/features/fee-collection-billing", label: "Fee collection & billing" },
+      { href: "/features#fee-collection-billing", label: "Fee collection & billing" },
       { href: "/blog/collect-hostel-rent-esewa-khalti", label: "Collecting rent with eSewa and Khalti" },
     ],
   },

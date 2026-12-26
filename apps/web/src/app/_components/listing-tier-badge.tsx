@@ -20,7 +20,7 @@ export function ListingTierBadge({
     <span className={cn("inline-flex rounded-full bg-surface", className)}>
       <span
         className={cn(
-          "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold",
+          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold",
           TIER_TONE[tier.tone].badge,
         )}
         title={`${tier.label}: a paid plan placement, not a rating`}

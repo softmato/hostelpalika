@@ -39,6 +39,7 @@ import {
   orphanedServices,
   planRank,
   savingFor,
+  serviceHref,
   sellingCatalog,
   sellingPlan,
   servicesByModule,
@@ -145,7 +146,6 @@ export const PlatformConfigPlansPageContent = memo(
         onPatchPage: (changes) => patch({ page: { ...catalog.page, ...changes } }),
         onPatchPlan: patchPlan,
         onPatchService: patchService,
-        serviceHrefFor: (slug) => `/platform/config/plans/${slug}`,
       }),
       [catalog, patch, patchPlan, patchService],
     );
@@ -601,7 +601,7 @@ function ModuleRow({
                 value={service.blurb}
               />
               <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground/70">
-                /plans-pricing/{service.slug}
+                {serviceHref(service.slug)}
               </span>
             </span>
 

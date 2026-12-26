@@ -237,7 +237,7 @@ export const FALLBACK_SITE_CONFIG: MobileSiteConfig = {
   identity: {
     address: "Kathmandu, Nepal",
     siteName: APP_NAME,
-    supportEmail: "support@softmato.com",
+    supportEmail: "support@hostelpalika.com",
     supportPhone: "",
     tagline: "",
   },

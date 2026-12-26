@@ -60,7 +60,7 @@ func generateVAPID() error {
 	fmt.Print("Add these to the repo root .env (see .env.example):\n\n" +
 		"NEXT_PUBLIC_VAPID_PUBLIC_KEY=" + enc(key.PublicKey().Bytes()) + "\n" +
 		"VAPID_PRIVATE_KEY=" + enc(key.Bytes()) + "\n" +
-		"VAPID_SUBJECT=mailto:support@softmato.com\n\n" +
+		"VAPID_SUBJECT=mailto:support@hostelpalika.com\n\n" +
 		"The private key is a credential. It never belongs in the repo, in a\nscreenshot, or in a NEXT_PUBLIC_ variable.\n")
 	return nil
 }

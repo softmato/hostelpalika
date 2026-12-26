@@ -4,11 +4,14 @@ import {
   mapPublicHostelToSummary,
   type PublicHostel,
 } from "@/app/_components/public-hostel-data";
+import { HOME_FAQ, HOME_GUIDE_SLUGS } from "@/app/_components/public-home-content";
 import { PublicHomePage } from "@/app/_components/public-home-page";
 import type { HostelSummary } from "@/app/_components/public-hostel-types";
+import { JsonLd } from "@/components/json-ld";
+import { ARTICLES } from "@/lib/articles";
+import { faqJsonLd } from "@/lib/json-ld";
 import { staticPageMetadata } from "@/lib/seo-config";
 import { HOSTELS_TAG, serverApi } from "@/lib/server-api";
-import { loadSiteConfig } from "@/lib/site-config-server";
 
 export function generateMetadata(): Promise<Metadata> {
   return staticPageMetadata("home");
@@ -31,7 +34,16 @@ async function loadHostels(): Promise<HostelSummary[]> {
   }
 }
 
+/** Only the title and slug travel to the page; the articles themselves stay on the server. */
+const GUIDES = HOME_GUIDE_SLUGS.flatMap((slug) =>
+  ARTICLES.filter((article) => article.slug === slug).map(({ title }) => ({ slug, title })),
+);
+
 export default async function HomePage() {
-  const [hostels, { platformStats }] = await Promise.all([loadHostels(), loadSiteConfig()]);
-  return <PublicHomePage hostels={hostels} platformStats={platformStats} />;
+  return (
+    <>
+      <JsonLd data={faqJsonLd(HOME_FAQ)} />
+      <PublicHomePage guides={GUIDES} hostels={await loadHostels()} />
+    </>
+  );
 }

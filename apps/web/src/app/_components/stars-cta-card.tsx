@@ -1,9 +1,14 @@
 "use client";
 
+import { mix } from "@hostel/shared/brand/themes";
 import type { ReactNode } from "react";
 
-import { StarsBackground } from "@/components/animate-ui/components/backgrounds/stars";
+import { FrostGradient } from "@/components/react-bits/frost-gradient";
+import { WhenNear } from "@/components/react-bits/when-near";
 import { cn } from "@/lib/utils";
+
+import { HOME_LOOK } from "./home-shots";
+import { shadesOf } from "./native-screen";
 
 type StarsCtaCardProps = {
   children: ReactNode;
@@ -11,12 +16,11 @@ type StarsCtaCardProps = {
   contentClassName?: string;
 };
 
+const { accent, deep } = shadesOf(HOME_LOOK);
+
 /**
- * The public site's high-emphasis callout treatment.
- *
- * Keeping the stars inside their own inert layer lets callers retain normal
- * links and editable content while every public CTA gets the same branded
- * treatment.
+ * The public site's high-emphasis callout: the frosted night sky of the Native Branding page
+ * ("How it goes live"), in our own green. The light stays low, under the words.
  */
 export function StarsCtaCard({
   children,
@@ -25,20 +29,13 @@ export function StarsCtaCard({
 }: StarsCtaCardProps) {
   return (
     <section
-      className={cn(
-        "relative isolate overflow-hidden rounded-2xl border border-brand-teal/60 shadow-sm",
-        className,
-      )}
+      className={cn("relative isolate overflow-clip rounded-3xl", className)}
+      style={{ background: mix(deep, "#000000", 0.6) }}
     >
-      <StarsBackground
-        aria-hidden
-        className="absolute inset-0 z-0 h-full w-full bg-[radial-gradient(ellipse_at_bottom,_#087d47_0%,_#023a25_72%)]"
-        factor={0.025}
-        pointerEvents={false}
-        speed={65}
-        starColor="#d6ffe6"
-      />
-      <div className={cn("relative z-10", contentClassName)}>{children}</div>
+      <WhenNear className="absolute inset-0 -z-10">
+        <FrostGradient angle={180} color={accent} spread={0.06} />
+      </WhenNear>
+      <div className={contentClassName}>{children}</div>
     </section>
   );
 }

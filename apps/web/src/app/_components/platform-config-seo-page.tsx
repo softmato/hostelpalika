@@ -271,11 +271,11 @@ export const PlatformConfigSeoPageContent = memo(function PlatformConfigSeoPageC
 
       <ConfigCard
         {...card}
-        description={`/features/[slug], one page per plan module. Module ids: ${moduleIds.join(", ")}.`}
-        title="Feature Pages"
+        description={`The areas on /features, one per plan module. Module ids: ${moduleIds.join(", ")}.`}
+        title="Feature Areas"
       >
         <Repeater<SeoModulePage>
-          addLabel="Add feature page"
+          addLabel="Add feature area"
           items={seo.modulePages}
           makeItem={() => ({
             description: "",

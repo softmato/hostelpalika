@@ -16,7 +16,7 @@ no invented statistics, quotes, authors or dates, no legal advice, answer first.
   - ☑ `/blog/hostel-billing-bikram-sambat-months`
   - ☑ `/blog/manage-multiple-hostel-branches`
   - ☑ `/blog/how-to-manage-a-hostel-in-nepal`
-- **Next guides** (write in this order; each needs a real screenshot from `public/guide`):
+- **Next guides** (write in this order; each needs a real screenshot from `public/mockups`):
   1. Hostel admission form and join link — online joining, documents, deposit on one bill.
   2. Hostel expenses and petty cash — bill photos, cash handed to wardens, running balance.
   3. Night attendance and safety for student hostels — what parents expect, location never stored.
@@ -24,7 +24,7 @@ no invented statistics, quotes, authors or dates, no legal advice, answer first.
   5. Hostel management for girls' hostels — parents, night status, SOS (only what the product does).
   6. Moving residents out cleanly — leaving date, last-month billing, deposit settlement.
 - **Internal links:** every guide links the pillar (label "Hostel management software for Nepal")
-  plus one feature page and one sibling guide. The pillar links `/blog` from the footer.
+  plus one feature on `/features#<slug>` and one sibling guide. The pillar links `/blog` from the footer.
 
 ## Cluster 2 — Finding a hostel (students and parents, local)
 

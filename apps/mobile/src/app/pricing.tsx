@@ -18,7 +18,7 @@ import {
 } from "@hostel/plans/catalog";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { InfoHeader } from "@/components/info-page";
 import { PlanMark } from "@/components/plan-mark";
@@ -61,9 +61,8 @@ import type { SitePlans } from "@/lib/site-config-api";
  * task. The per-plan feature list carries the same information in the shape a
  * phone reads, so the table would be a second, harder copy of it.
  *
- * The per-service detail pages are not here either. They are a page each on the
- * website; on a phone they belong behind the service rows rather than as forty
- * screens reachable only from a pricing list — see `tasks.md`.
+ * A service has no page of its own, here or on the website: tapping its row
+ * opens what it does under it.
  *
  * The FAQ is on the Contact screen, where the platform's configured FAQ lives,
  * rather than duplicated per page.
@@ -347,7 +346,7 @@ function PlanCard({
             </PlanLine>
           ) : null}
           {cardServicesForPlan(catalog, plan.id).map((service) => (
-            <PlanLine color={colors.primary} key={service.slug} muted>
+            <PlanLine color={colors.primary} explain={service.blurb} key={service.slug} muted>
               {service.name}
             </PlanLine>
           ))}
@@ -435,15 +434,21 @@ function Money({
 function PlanLine({
   children,
   color,
+  explain,
   muted = false,
   note,
 }: {
   children: string;
   color: string;
+  /** What it does, shown under the line when it is tapped. */
+  explain?: string;
   muted?: boolean;
   note?: string;
 }) {
-  return (
+  const { colors } = useAppTheme();
+  const [open, setOpen] = useState(false);
+
+  const line = (
     <View className="flex-row items-start gap-2.5">
       <Glyph color={color} name="checkmark" size={16} style={{ marginTop: 2 }} />
       {/* Solid foreground for both weights: `text-foreground/80` does not
@@ -459,6 +464,28 @@ function PlanLine({
           </Text>
         ) : null}
       </Text>
+      {explain ? (
+        <Glyph color={colors.mutedForeground} name={open ? "chevron-up" : "chevron-down"} size={16} style={{ marginTop: 2 }} />
+      ) : null}
     </View>
+  );
+
+  if (!explain) return line;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      className="active:opacity-70"
+      hitSlop={{ bottom: 4, top: 4 }}
+      onPress={() => setOpen(!open)}
+    >
+      {line}
+      {open ? (
+        <Text className="pb-1 pl-[26px] pt-1 leading-5" variant="muted">
+          {explain}
+        </Text>
+      ) : null}
+    </Pressable>
   );
 }

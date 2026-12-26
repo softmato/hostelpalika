@@ -1,5 +1,4 @@
 import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL } from "@hostel/shared/brand/brand";
-import { guideAsMarkdown, type GuideContent } from "@hostel/shared/guide/guide";
 
 import { formatNpr } from "@/lib/json-ld";
 import { ROLE_LINKS } from "@/lib/role-links";
@@ -41,10 +40,6 @@ export type LlmsHostel = {
 
 export type LlmsData = {
   base: string;
-  /** The user guide's version line (`legal.guide`); absent means the shipped default. */
-  guide?: { updatedAt: string; version: string };
-  /** The guide's public part (`GET /api/v1/guide` signed out); absent leaves the guide out. */
-  guideContent?: GuideContent | null;
   cities: Array<{
     areas: Array<{ count: number; name: string; slug: string }>;
     count: number;
@@ -146,7 +141,6 @@ export function buildLlmsTxt(data: LlmsData) {
     "",
     "## Each person in a hostel",
     "",
-    link(base, "/guide", "User guide", "getting started and finding a hostel; the rest opens after sign-in, for each role"),
     ...ROLE_LINKS.map((role) =>
       link(base, `/for/${role.slug}`, `For ${role.label.toLowerCase()}`, ROLE_NOTES[role.slug]),
     ),
@@ -236,7 +230,7 @@ export function buildLlmsFullTxt(data: LlmsData) {
       lines.push(`- ${entry.name}: ${entry.description}`);
     }
     for (const feature of data.features) {
-      lines.push(link(base, `/features/${feature.slug}`, feature.headline, feature.description));
+      lines.push(link(base, `/features#${feature.slug}`, feature.headline, feature.description));
     }
   }
 
@@ -257,12 +251,6 @@ export function buildLlmsFullTxt(data: LlmsData) {
     for (const entry of data.software.faq) {
       lines.push(`### ${entry.question}`, "", entry.answer, "");
     }
-  }
-
-  // The user guide, one heading level down so it nests under this file's title.
-  if (data.guideContent) {
-    const guide = guideAsMarkdown(data.guideContent, data.guide ?? { updatedAt: "18 November 2026", version: "1.0" }, data.base);
-    lines.push("", guide.replace(/^(#+) /gm, "#$1 "), "");
   }
 
   return `${lines.join("\n").trimEnd()}\n`;

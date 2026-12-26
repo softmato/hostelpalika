@@ -58,6 +58,7 @@ describe("buildLlmsTxt", () => {
     expect(text).not.toContain("/hostels/in/pokhara");
     expect(text).toContain("https://hostelpalika.com/hostel-management-software");
     expect(text).toContain("https://hostelpalika.com/llms-full.txt");
+    expect(text).not.toContain("/guide");
   });
 });
 

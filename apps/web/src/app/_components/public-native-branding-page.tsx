@@ -32,12 +32,12 @@ import { type ReactNode, useDeferredValue } from "react";
 import { HostelMark, Laptop, type NativeLook, NativeScreen, Phone, SAMPLE_HOSTEL, SAMPLE_LOOK, type ScreenId, shadesOf, shownAddress, shownDomain, shownName } from "@/app/_components/native-screen";
 import { AddressField, AppIdField } from "@/app/_components/native-name-field";
 import { dropPicture, FinalLook, type KeptPicture, PictureField } from "@/app/_components/native-picture-field";
-import { AfterPaying, Ground, Papers, PhoneApps, SectionTitle } from "@/app/_components/native-showcase";
+import { Arrivals } from "@/app/_components/home-motion";
+import { AfterPaying, Ground, Papers, PhoneApps, SectionTitle, Silk } from "@/app/_components/native-showcase";
 import { PublicShell } from "@/app/_components/shared";
 import { Input } from "@/app/_components/shared-ui";
 import { Glyph } from "@/components/glyph";
 import { CheckCircle2, Download, Globe, Mail, Smartphone } from "@/components/icons";
-import { EtherFabric } from "@/components/react-bits/ether-fabric";
 import { FrostGradient } from "@/components/react-bits/frost-gradient";
 import { WhenNear } from "@/components/react-bits/when-near";
 import { Button } from "@/components/ui/button";
@@ -144,43 +144,46 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
 
   return (
     <PublicShell active="native-branding">
-      <NativeBrandingBody
-        action={
-          <Button asChild className="h-9 rounded-full px-4">
-            <a href="#package">
-              <Download className="size-4" /> Download
-            </a>
-          </Button>
-        }
-        built={built}
-      >
-        <PackageCard built={built} id="package" title="Download your package">
-          <Button className="h-11 px-6" onClick={save} type="button">
-            <Download className="size-4" /> Download package file
-          </Button>
-          {built.pictures.icon || built.pictures.logo ? <p className="mt-3 text-[13.5px]">Send it to us within {NATIVE_PICTURE_DAYS} days. After that you add your logo and icon again.</p> : null}
-          <ol className="mt-7 grid gap-4">
-            {[
-              <>
-                <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/register-hostel">
-                  Register your hostel
-                </Link>
-                . Already here?{" "}
-                <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/hostel-admin/native-branding">
-                  Open it in your portal
-                </Link>
-              </>,
-              "In your portal, open Settings, then Native Branding",
-              "Upload this file and send it to us. We contact you and guide you",
-            ].map((step, index) => (
-              <li className="flex gap-3" key={index}>
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[12.5px] font-semibold">{index + 1}</span>
-                <span className="min-w-0 pt-px leading-6">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </PackageCard>
-      </NativeBrandingBody>
+      <div className="arrivals">
+        <Arrivals />
+        <NativeBrandingBody
+          action={
+            <Button asChild className="h-9 rounded-full px-4">
+              <a href="#package">
+                <Download className="size-4" /> Download
+              </a>
+            </Button>
+          }
+          built={built}
+        >
+          <PackageCard built={built} id="package" title="Download your package">
+            <Button className="h-11 px-6" onClick={save} type="button">
+              <Download className="size-4" /> Download package file
+            </Button>
+            {built.pictures.icon || built.pictures.logo ? <p className="mt-3 text-[13.5px]">Send it to us within {NATIVE_PICTURE_DAYS} days. After that you add your logo and icon again.</p> : null}
+            <ol className="mt-7 grid gap-4">
+              {[
+                <>
+                  <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/register-hostel">
+                    Register your hostel
+                  </Link>
+                  . Already here?{" "}
+                  <Link className="font-semibold text-primary underline-offset-4 hover:underline" href="/hostel-admin/native-branding">
+                    Open it in your portal
+                  </Link>
+                </>,
+                "In your portal, open Settings, then Native Branding",
+                "Upload this file and send it to us. We contact you and guide you",
+              ].map((step, index) => (
+                <li className="flex gap-3" key={index}>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[12.5px] font-semibold">{index + 1}</span>
+                  <span className="min-w-0 pt-px leading-6">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </PackageCard>
+        </NativeBrandingBody>
+      </div>
     </PublicShell>
   );
 }
@@ -198,7 +201,7 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
   return (
     <div className="mx-auto grid max-w-7xl gap-20 px-4 py-10 sm:px-6 sm:py-14 lg:gap-28">
       <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-        <div>
+        <div className="arrive-hero [--from:0_28px]">
           <p className="mb-3 flex items-center gap-1.5 text-[14.5px] font-semibold">
             <Glyph className="size-5 text-crown" name="crown" variant="solid" />
             Native Branding
@@ -215,12 +218,12 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
         </div>
         <div className="relative isolate px-[3%] pb-[9%]">
           <div aria-hidden className="absolute -inset-x-[6%] -inset-y-[14%] -z-10 opacity-25 transition-[background] duration-500 dark:opacity-40" style={{ background: `radial-gradient(closest-side, ${shadesOf(look).accent}, transparent)` }} />
-          <Laptop alt={`${shownName(look)}: the owner's portal on a laptop`} eager id="admin-laptop" look={look} sizes="(min-width: 1024px) 700px, 92vw" />
-          <Phone alt={`${shownName(look)}: the resident's app on a phone`} className="absolute right-0 bottom-0 w-[24%]" eager id="resident-phone" look={look} sizes="(min-width: 1024px) 180px, 24vw" />
+          <Laptop alt={`${shownName(look)}: the owner's portal on a laptop`} className="arrive-hero [--from:0_16%] [--size:0.9]" eager id="admin-laptop" look={look} sizes="(min-width: 1024px) 700px, 92vw" />
+          <Phone alt={`${shownName(look)}: the resident's app on a phone`} className="arrive-hero absolute right-0 bottom-0 w-[24%] [--from:60%_24%]" eager id="resident-phone" look={look} sizes="(min-width: 1024px) 180px, 24vw" />
         </div>
       </section>
 
-      <Tabs aria-labelledby="screens" className="gap-6" defaultValue="Owner">
+      <Tabs aria-labelledby="screens" className="arrive gap-6" defaultValue="Owner">
         <div className="grid justify-items-center gap-5 text-center">
           <h2 className="font-heading text-2xl font-bold tracking-tight text-balance sm:text-3xl" id="screens">
             Every screen says {shownName(look)}
@@ -237,13 +240,13 @@ export function NativeBrandingBody({ action, built, children, portal = false, to
           <TabsContent className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" key={tab.name} value={tab.name}>
             <Ground className="grid items-center gap-8 p-5 sm:p-10 md:grid-cols-[minmax(0,1fr)_24%] lg:p-14" look={look}>
               <figure className="grid gap-4">
-                <Laptop alt={`${tab.name}, on a laptop: ${tab.alt}`} className="mx-[4%]" id={tab.laptop} look={look} sizes="(min-width: 1280px) 780px, 88vw" />
+                <Laptop alt={`${tab.name}, on a laptop: ${tab.alt}`} className="arrive-lid mx-[4%]" id={tab.laptop} look={look} sizes="(min-width: 1280px) 780px, 88vw" />
                 <figcaption className="flex flex-wrap justify-center gap-2">
                   <AddressLine>{shownAddress({ ...look, address: "own" })}</AddressLine>
                   <AddressLine>{shownAddress({ ...look, address: "ours" })}</AddressLine>
                 </figcaption>
               </figure>
-              <Phone alt={`${tab.name}, in the app: ${tab.alt}`} className="mx-auto w-3/5 max-w-64 md:w-full" id={tab.phone} look={look} sizes="256px" />
+              <Phone alt={`${tab.name}, in the app: ${tab.alt}`} className="arrive-side mx-auto w-3/5 max-w-64 md:w-full" id={tab.phone} look={look} sizes="256px" />
             </Ground>
           </TabsContent>
         ))}
@@ -408,7 +411,7 @@ function Stage({ from, look, parts }: { from: string; look: NativeLook; parts: N
       <div className="relative mt-5 aspect-[10/9]">
         <Laptop
           alt="The owner's portal"
-          className="absolute inset-x-[5%] top-0"
+          className="arrive-lid absolute inset-x-[5%] top-0"
           id="admin-laptop"
           look={look}
           sizes="(min-width: 1024px) 560px, 84vw"
@@ -494,14 +497,11 @@ function Option({ body, checked, cycle, disabled, icon: Icon, name, onChange, pr
 /** The package as it stands, beside where it goes from here. */
 export function PackageCard({ built: { choice, look: typed, price }, children, id, title }: { built: Built; children: ReactNode; id: string; title: string }) {
   const look = useDeferredValue(typed);
-  const { accent, deep } = shadesOf(look);
+  const { deep } = shadesOf(look);
 
   return (
     <section aria-labelledby={`${id}-title`} className="scroll-rise relative isolate grid scroll-mt-24 overflow-hidden rounded-3xl md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" id={id} style={{ background: deep }}>
-      {/* Their own colour, never lighter than white words can be read on. */}
-      <WhenNear className="absolute inset-0 -z-10">
-        <EtherFabric colors={[mix(deep, "#000000", 0.7), mix(deep, "#000000", 0.35), deep, accent]} grain={0.3} sheen={0.4} />
-      </WhenNear>
+      <Silk look={look} />
       <div className="p-6 text-white sm:p-10">
         <p className="font-heading text-xl font-bold tracking-tight">{shownName(look)}</p>
         <ul className="mt-5 grid gap-2.5 text-[14.5px]">

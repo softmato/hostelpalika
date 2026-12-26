@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { InlineText } from "./inline-text";
 import {
   getService,
+  serviceHref,
   type PlanService,
   type PlansConfig,
 } from "./plans-catalog";
@@ -193,7 +194,7 @@ function ServiceHeader({
           The page&apos;s head
         </h2>
         <span className="font-mono text-[10.5px] text-muted-foreground/70">
-          /plans-pricing/{service.slug}
+          {serviceHref(service.slug)}
         </span>
       </header>
 

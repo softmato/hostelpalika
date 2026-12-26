@@ -299,6 +299,9 @@ const nextConfig: NextConfig = {
         permanent: true,
         source: "/hostel-management-system",
       },
+      // Features had a page each until 2026-12-26; now they open in place on `/features`.
+      { destination: "/features#:slug", permanent: true, source: "/features/:slug" },
+      { destination: "/features#:slug", permanent: true, source: "/plans-pricing/:slug((?!checkout$)[^/]+)" },
       // Old and misspelt paths. These lived in the proxy, which put a function
       // invocation in front of every request just to check this list.
       // `/pricing` was the first pricing page; `/plans-pricing` replaced it.
