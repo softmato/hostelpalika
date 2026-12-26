@@ -114,7 +114,7 @@ export const FEATURE_TOPICS: FeatureTopic[] = [
       "Hostel accounting software for Nepal: rent in, expenses with bill photos, staff cash, supplier dues and one statement with a running balance. PDF and CSV.",
     faq: [
       {
-        answer: `It keeps the day-to-day money of a hostel: rent, expenses, staff cash, supplier dues and a statement. It does not file tax or replace your accountant. They can work from the PDF and CSV files you download.`,
+        answer: `It keeps the day-to-day money of a hostel: rent, expenses, staff cash, supplier dues and a statement. Your accountant can work from the PDF and CSV files you download.`,
         question: `Is ${PLATFORM_NAME} full accounting software?`,
       },
       {
@@ -396,10 +396,6 @@ export const MODULE_FAQ: Record<string, Array<{ answer: string; question: string
     },
   ],
   "fee-collection-billing": [
-    {
-      answer: `No. ${PLATFORM_NAME} makes numbered bills and receipts for rent, and prints your hostel's PAN on them if you add it. They are records between you and the resident. They are not tax invoices sent to the Inland Revenue Department, so ask your accountant what your hostel has to issue.`,
-      question: "Is this IRD-approved tax billing software?",
-    },
     {
       answer:
         "Yes. You choose for each resident: one bill per Bikram Sambat month, or one bill from the same day each month, such as the 20th. A part month at the start is worked out by days.",

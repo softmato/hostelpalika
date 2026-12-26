@@ -307,7 +307,7 @@ city, an area, "with price", or the word software. Work those first.
 | hostel management system / software / app nepal | same page | Not on Google page 1 for "system"; Bing #3 | Outside links; sajilohostel, nepalihostels and HostelPro are ahead | Medium |
 | hostel software, hostel management (no "Nepal") | same page | Absent | India and school-portal results own these | High |
 | hostel management software price nepal | `/plans-pricing` | Bing #1 | None on the page | Low |
-| hostel billing software, rent collection | `/features/fee-collection-billing` | Bing #5 to #6 | FAQ added, tax position stated | Medium |
+| hostel billing software, rent collection | `/features/fee-collection-billing` | Bing #5 to #6 | FAQ added | Medium |
 | hostel rent reminder, rent reminder SMS | `/features/automatic-rent-reminders`, `/blog/hostel-rent-reminder-messages` | Google #2, Bing #8 | Pages added; SMS worded as coming | Low |
 | hostel accounting software | `/features/hostel-accounting-software` | Bing #5 | Page added | Medium |
 | hostel mess management | `/features/mess-food-management` | Bing #4 to #7 through the main page | FAQ added | Medium |
@@ -366,7 +366,7 @@ reader labels, including the one heading on `/map` and `/community`.
 | RFID gate attendance | No | Product gap |
 | WhatsApp assistant | No | Product gap |
 | Shared mess cost split across residents' bills | No. Food is in the rent, extras go on the khata, and the owner sees cost per resident | Product gap |
-| IRD-approved tax billing | No. Bills and receipts are numbered and can print the hostel's PAN, with no VAT line and no link to IRD | Owner to confirm with an accountant |
+| IRD-approved billing | The owner says we are approved (2026-12-26) | Public wording waits for the owner to say exactly what the approval covers. Until then no page mentions approval, either way |
 
 ### When SMS goes live
 

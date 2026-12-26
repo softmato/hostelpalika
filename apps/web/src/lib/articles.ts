@@ -120,7 +120,7 @@ export const ARTICLES: Article[] = [
             ["Night attendance", "Yes, from the phone. No RFID or fingerprint gate machine"],
             ["Food and inventory", "Menu, kitchen use, stock counts and supplier dues"],
             ["Branches", "Yes, on the top plan, with one bill for the group"],
-            ["Accounts", "Expenses and a running statement. It does not file tax or run payroll"],
+            ["Accounts", "Expenses, staff cash and a running statement. No payroll"],
             ["Exports", "CSV and PDF"],
             ["Try it first", "Free trial, and a Free plan for a very small hostel"],
           ],

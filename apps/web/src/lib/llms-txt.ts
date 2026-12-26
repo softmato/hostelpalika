@@ -119,7 +119,7 @@ function softwareFacts({ plans, start }: LlmsData) {
     "- Reminders: automatic, by app and browser notification and by email. SMS reminders are planned, not live yet.",
     "- Payments: eSewa and Khalti payment screenshots are read and checked against the bill; Fonepay QR inside the app once the hostel's bank has set it up; cash and bank are recorded with a receipt.",
     "- Runs on: any web browser and an Android app on Google Play; iPhone through the browser.",
-    "- Tax: bills and receipts are numbered and can carry the hostel's PAN. They are not IRD-approved tax invoices, and there is no tax filing.",
+    "- Bills and receipts: numbered, and can carry the hostel's PAN.",
     "- Listing: the hostel's public page, map pin, reviews and bookings come with the plan. They are not sold as add-ons.",
     "- Not included today: RFID or biometric gate machines, a WhatsApp assistant, payroll, and splitting shared mess costs across residents' bills.",
   ];
