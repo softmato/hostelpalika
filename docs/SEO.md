@@ -246,22 +246,29 @@ Sequence matters; each step unlocks the next.
 
 1. Verify `hostelpalika.com` in Google Search Console (Domain property, DNS TXT at Vercel DNS) and
    Bing Webmaster Tools; paste the HTML-tag codes into Website Config → SEO if using the tag method.
+   Google's TXT record is in the DNS (checked 2026-12-26).
 2. Submit `https://hostelpalika.com/sitemap.xml` in both. In Google, URL Inspection → Request
    indexing for the pages that matter most (home, `/hostel-management-software`, `/hostels`,
    `/hostels/in/kathmandu`, each hostel page) — there is a small daily quota, so not all 72.
    In Vercel → Settings → Domains, set the `www.hostelpalika.com` redirect to **308 Permanent**; it
    was 307 (temporary) on 2026-09-15.
-3. Create the Google Business Profile for HostelPalika (Softmato, Kathmandu) — same name, address and
-   phone as the site footer.
+3. Google Business Profile: only if we qualify. See step 4 of "Outside the code, in order" below.
 4. ☑ Social links — 2026-12-04: Instagram, Facebook and YouTube (`@hostelpalika`) are the shipped
    `social` defaults (TS `site-config.defaults.ts`, Go `schemas.json` regenerated); the footer shows
    them with `rel="me"` and they are `sameAs` on the Organization record. Link
    `https://hostelpalika.com/hostel-management-software` from each profile's bio and every video
    description — those are the backlinks.
+   Live on 2026-12-26: `sameAs` lists softmato.com/products/hostelpalika, Facebook, Instagram, TikTok,
+   X and YouTube. Left:
+   - LinkedIn: only Softmato has a page. Make one for HostelPalika, then fill Website Config → Social →
+     LinkedIn.
+   - YouTube: the channel is named "Hostel Palika". Make it one word, `HostelPalika`, and add a link to
+     `https://hostelpalika.com`; none was found on its page.
 5. Replace the placeholder `supportPhone` in Site Identity with a real number before it is published
    in structured data and on the Business Profile.
 6. List HostelPalika on software directories (Capterra, G2, GetApp, SaaSworthy, Software Suggest) and
-   Nepali startup/tech listings; ask onboarded hostels to link to their HostelPalika page.
+   Nepali startup/tech listings; ask onboarded hostels to link to their HostelPalika page. None lists us
+   yet; the owner started on them on 2026-12-26. Copy every field from `docs/SEO_LISTING_KIT.md`.
 7. Record one short walkthrough per feature and upload it on the service's Plans & Pricing entry —
    the service pages already have a slot for it.
 8. ☑ 2026-12-07: `/blog` is real now — five owner guides (`lib/articles.ts`), indexed and in the sitemap.
@@ -276,13 +283,11 @@ Sequence matters; each step unlocks the next.
      own company's site describes us as a listing site first and software second.
    - The softmato.com home page shows our logo and name, but links to neither the product page nor
      hostelpalika.com.
-10. Apart from softmato.com, nothing external points here: `sameAs` is absent from the Organization record because
-    every field in Website Config → Social is blank, the Play listing is still in review, and the
-    directories in item 6 were never done.
-    2026-12-04: social profiles now exist and are `sameAs`; software page meta description carries the
-    price, its `sr-only` intro adds a city list and a Nepali paragraph (`lang="ne"`), keywords add
-    Nepali and long-tail variants. No visible text changed. Until some of that exists, `hostelpalika` stays a
-    spelling Google corrects rather than a brand it knows.
+10. **What points here from outside** (checked live 2026-12-26). In place: softmato.com (item 9), the
+    social profiles in `sameAs` (item 4), and the Play listing, which is live and links to
+    hostelpalika.com. Missing: every directory (item 6), a LinkedIn page, and the YouTube name and link
+    (item 4). The more sites agree on the one-word name, the sooner Google treats `hostelpalika` as a
+    brand and not as a spelling to correct.
 
 ## Search push, 2026-12-25
 
@@ -411,11 +416,11 @@ All need the owner's login. Claude can prepare text and check results.
    feeds other assistants too.
 3. **Cloudflare**: Caching → Configuration → Crawler Hints → On. It tells Bing about changed pages.
    Under Security → Bots, keep "Block AI bots" off; every AI crawler could read the site on 2026-12-25.
-4. **Google Business Profile**: name `HostelPalika`, category "Software company", website
-   `https://hostelpalika.com`, same phone as the footer. Description:
-   > HostelPalika is hostel management software for private hostels in Nepal. Owners run rooms,
-   > automatic Bikram Sambat rent bills, reminders, eSewa and Khalti checks, food, night attendance,
-   > staff and expenses from one web portal and Android app. Students and parents find verified hostels.
+4. **Google Business Profile**: check first that we qualify. Google does not accept an online-only
+   business: it must meet customers in person during the hours it states
+   ([rule](https://support.google.com/business/answer/13763036)). The name must be the one the business
+   uses in the real world, with no extra keywords. If we qualify: category "Software company", and the
+   name, phone, website and description from `docs/SEO_LISTING_KIT.md`.
 5. **Google Play listing**: short description:
    > Hostel management app for Nepal: rent bills, reminders, food, attendance.
 6. **Reviews**: ask each real hostel for an honest review on Google and Play. Never pay or write one.
@@ -423,12 +428,13 @@ All need the owner's login. Claude can prepare text and check results.
    > and what does not? It helps other hostel owners decide. [link]
 7. **Lists that leave us out**: Google's AI answer repeats the wilson.com.np page "Hostel Management
    Software in Nepal (2026): 7 Options". It names HostelPro, MyHostelNepal and Kaha App, and not us.
-   Kaha App also has an ICT Frame article and video, so offer ICT Frame a story too. Write to them:
+   Kaha App also has an ICT Frame article and video, so offer ICT Frame a story too, with the news story
+   in `docs/SEO_LISTING_KIT.md`. Write to wilson.com.np:
    > Namaste, your hostel software comparison is useful. HostelPalika is also made for hostels in Nepal,
    > with open prices at https://hostelpalika.com/plans-pricing. You are welcome to try it free and judge
    > it yourself. Would you consider adding it?
-8. **Directories**: Capterra, G2, SaaSworthy, SoftwareSuggest. Category "Hostel management", with the
-   text from step 4.
+8. **Directories**: Capterra, G2, SaaSworthy, SoftwareSuggest. Everything they ask for is in
+   `docs/SEO_LISTING_KIT.md`.
 9. **YouTube**: first line of every description: "HostelPalika, hostel management software for Nepal:
    https://hostelpalika.com/hostel-management-software".
 10. **Backlinks**: ask live hostels to use Profile → Link to Us; offer the Kathmandu rules guide to
