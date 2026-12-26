@@ -2587,10 +2587,6 @@
                   "description": "Search verified hostels in Kathmandu, Lalitpur, Bhaktapur, Pokhara and across Nepal. Filter by area, rent, room type and food, then compare and enquire.",
                   "title": "Best Hostels in Nepal: Boys, Girls \u0026 Co-living"
                 },
-                "howBookingWorks": {
-                  "description": "How booking a hostel bed on {siteName} works: the booking fee, the payment check, how long the hostel has to answer, how long your bed is held and how you check in.",
-                  "title": "How Booking Works"
-                },
                 "login": {
                   "description": "Log in to {siteName}. Residents, parents, hostel owners, wardens and cooks all sign in here.",
                   "title": "{siteName} Login"
@@ -2611,10 +2607,6 @@
                   "description": "How {siteName} collects, uses and protects the personal data of residents, guardians, hostel staff and visitors.",
                   "title": "Privacy Policy"
                 },
-                "refundPolicy": {
-                  "description": "What a room booking on {siteName} costs, when the booking fee is refunded in full, and how much comes back after the hostel confirms.",
-                  "title": "Refund Policy"
-                },
                 "registerHostel": {
                   "description": "List your hostel where students and parents in Nepal search, and run residents, rent and food from the same account. Starts with a {trialDays}-day free trial.",
                   "title": "List Your Hostel in Nepal"
@@ -2634,6 +2626,14 @@
                 "terms": {
                   "description": "The terms for using {siteName} — for people looking for hostels, residents, guardians, hostel owners and their staff.",
                   "title": "Terms of Service"
+                },
+                "refundPolicy": {
+                  "description": "What a room booking on {siteName} costs, when the booking fee is refunded in full, and how much comes back after the hostel confirms.",
+                  "title": "Refund Policy"
+                },
+                "howBookingWorks": {
+                  "description": "How booking a hostel bed on {siteName} works: the booking fee, the payment check, how long the hostel has to answer, how long your bed is held and how you check in.",
+                  "title": "How Booking Works"
                 }
               },
               "software": {
