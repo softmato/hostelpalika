@@ -3,15 +3,15 @@
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { NATIVE_AGREEMENT_INTRO_NE, nativeAgreementInNepali } from "@hostel/shared/constants/native-agreement-ne";
-import { DEFAULT_NATIVE_PRICE, hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, NATIVE_APP_PREFIX, NATIVE_CYCLE_NAMES, type NativeFlow, type NativePart, type NativePrice, nativeProgress, type NativeRequest, type NativeState } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, NATIVE_APP_PREFIX, NATIVE_CHANGE_NOTE, NATIVE_CYCLE_NAMES, NATIVE_PART_NAMES, NATIVE_PARTS, type NativeChange, nativeChanges, type NativeFlow, nativeHalf, type NativePart, type NativePrice, nativeProgress, type NativeRequest, type NativeState, type NativeWork } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { GuideLangSwitch, useGuideLang } from "@/app/_components/guide/guide-lang";
 import { AgreementText, SignAgreement } from "@/app/_components/kyc-steps";
 import { carryPackage, UploadPackage } from "@/app/_components/native-package-file";
-import { Laptop, type NativeLook, Phone, SAMPLE_LOOK } from "@/app/_components/native-screen";
+import { type NativeLook, SAMPLE_LOOK } from "@/app/_components/native-screen";
 import {
   type Address,
   DnsRecord,
@@ -24,10 +24,11 @@ import {
   type Tester,
   TestersPanel,
 } from "@/app/_components/platform-native-branding-page";
-import { type Bill, billName, NewsList, PaymentsPanel, ProgressList, rupees } from "@/app/_components/native-progress";
+import { type Bill, billName, Facts, NewsList, PaymentsPanel, Preview, ProgressList, rupees, WorkList } from "@/app/_components/native-progress";
 import { SoftBadge } from "@/app/_components/portal-dashboard-ui";
 import { CheckoutHandoffButton, useCheckoutHandoff } from "@/app/_components/checkout-handoff";
 import { Panel, TextArea } from "@/app/_components/shared-ui";
+import { CheckCircle2 } from "@/components/icons";
 import { useSiteConfig } from "@/components/site-config-provider";
 import { Button } from "@/components/ui/button";
 import { browserApi } from "@/lib/browser-api";
@@ -63,6 +64,8 @@ type Brand = NativeFlow & {
   start: string | null;
   state: NativeState;
   testers?: Tester[];
+  /** Our part of the way, and what of it is ready. */
+  work?: NativeWork[];
 };
 
 /** `request`: the package they sent us, while it waits. */
@@ -81,7 +84,7 @@ export default function NativeBrandingPanel({ adminBase }: { adminBase: string }
 
   return (
     <div className="grid gap-4">
-      {data.request ? <Sent builder={builder} request={data.request} /> : null}
+      {data.request ? <Sent brand={data.brand} builder={builder} request={data.request} /> : null}
       {data.brand ? (
         <Rented brand={data.brand} builder={builder} hostel={data.hostelName} onChanged={() => void resource.refresh()} price={data.price} />
       ) : data.request ? null : (
@@ -106,39 +109,99 @@ function UploadHere({ builder }: { builder: string }) {
   );
 }
 
-function Facts({ of }: { of: [string, ReactNode][] }) {
-  return (
-    <dl className="divide-y divide-border/60 text-[13.5px]">
-      {of.map(([label, value]) => (
-        <div className="flex justify-between gap-4 py-2" key={label}>
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 text-right font-medium break-words whitespace-pre-line">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+/** Where sending it lands: the package as we got it, what it costs, and what comes next. */
+function Sent({ brand, builder, request }: { brand: Brand | null; builder: string; request: NativeRequest }) {
+  const price = nativePackagePrice({ ...DEFAULT_NATIVE_PRICE, ...useSiteConfig().plans.native }, request.parts, request.address);
 
-function Sent({ builder, request }: { builder: string; request: NativeRequest }) {
   return (
-    <Panel action={<SoftBadge tone="amber">We are looking at it</SoftBadge>} title={`Sent on ${formatHostelDate(request.sentAt)}`}>
-      <p className="mb-3 text-[13.5px] text-muted-foreground">You get a mail when we accept it. Then you sign here, and pay half of the setup.</p>
-      <Facts
-        of={[
-          ["Name", request.name],
-          ["Colour", <span className="flex items-center gap-2" key="colour"><span className="size-4 rounded-full ring-1 ring-border" style={{ background: request.color }} />{request.color}</span>],
-          ["Package", nativePackageNames(request.parts).join(", ")],
-          ["Address", request.host ?? (request.address === "ours" ? `A name under ${new URL(PLATFORM_SITE_URL).host}` : "Your own domain")],
-          ...(request.appId ? ([["App ID", `${NATIVE_APP_PREFIX}${request.appId}`]] as [string, string][]) : []),
-          ["Pay for", CYCLES[request.cycle]],
-          ...(request.message ? ([["You wrote", request.message]] as [string, string][]) : []),
-        ]}
-      />
-      <div className="mt-3 flex flex-wrap items-start gap-2">
+    <Panel action={<SoftBadge tone="amber">We are looking at it</SoftBadge>} title={brand ? "The change you asked for" : "Your package"}>
+      <p className="mb-5 flex gap-2 rounded-xl bg-muted/60 p-3.5 text-[14px] leading-6">
+        <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
+        <span>
+          <span className="font-semibold">Sent on {formatHostelDate(request.sentAt)}.</span>{" "}
+          {brand ? "We contact you soon, and tell you the price here. Until you say yes, everything stays as it is." : "Our team looks at it and contacts you soon."}
+        </span>
+      </p>
+      <div className="grid items-center gap-8 lg:grid-cols-2">
+        <Preview look={{ color: request.color, logo: request.logoUrl ?? null, name: request.name }} />
+        <Facts
+          of={[
+            ...(brand ? ([["What changes", nativeChanges(brand, request).join("\n") || "Nothing yet"]] as [string, string][]) : []),
+            ["Name", request.name],
+            ["Colour", <span className="flex items-center gap-2" key="colour"><span className="size-4 rounded-full ring-1 ring-border" style={{ background: request.color }} />{request.color}</span>],
+            ["Package", nativePackageNames(request.parts).join(", ")],
+            ["Address", request.host ?? (request.address === "ours" ? `A name under ${new URL(PLATFORM_SITE_URL).host}` : "Your own domain")],
+            ...(request.appId && !brand ? ([["App ID", `${NATIVE_APP_PREFIX}${request.appId}`]] as [string, string][]) : []),
+            // What a change costs, we say first.
+            ...(brand ? [] : ([["Price", `${rupees(price[request.cycle])} for ${CYCLES[request.cycle]}`], ...(price.setup ? [["Setup, paid once", rupees(price.setup)]] : [])] as [string, string][])),
+            ...(request.message ? ([["You wrote", request.message]] as [string, string][]) : []),
+          ]}
+        />
+      </div>
+      <div className="mt-5 flex flex-wrap items-start gap-2">
         <Button asChild size="sm" variant="outline">
           <Link href={builder}>Change it</Link>
         </Button>
         <UploadHere builder={builder} />
+      </div>
+      {brand ? null : (
+        <div className="mt-6 border-t border-border pt-5">
+          <p className="mb-4 text-[14px] font-semibold">What happens next</p>
+          <ProgressList steps={nativeProgress({ agreement: null, sent: true, setupFee: price.setup, setupFirst: nativeHalf(price.setup), state: "SETUP" })} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** Our price for a change they asked for: a yes or a no, and after a yes what is left to do. */
+function Change({ brand, change, onChanged, price }: { brand: Brand; change: NativeChange; onChanged: () => void; price: NativePrice }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const cycle = brand.cycle ?? change.package.cycle;
+  const now = price[cycle];
+  const setup = brand.bills.filter((bill) => bill.kind === "NATIVE_SETUP");
+
+  async function say(yes: boolean) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await browserApi(`${OWNER_NATIVE}/change`, { body: JSON.stringify({ at: change.at, yes }), method: "POST" });
+    } catch (error) {
+      setMessage(problem(error, "Could not send. Try again."));
+    } finally {
+      setBusy(false);
+      onChanged(); // also after a refusal: the price may have moved
+    }
+  }
+
+  return (
+    <Panel action={<SoftBadge tone="amber">{change.agreed ? "To pay" : "Your answer"}</SoftBadge>} title="The change you asked for">
+      <div className="grid gap-4">
+        <Facts
+          of={[
+            ["What changes", nativeChanges(brand, change.package).join("\n") || "Nothing"],
+            ["To pay once", change.once ? rupees(change.once) : "Nothing"],
+            [`Then for ${CYCLES[cycle]}`, now === change.price[cycle] ? `${rupees(change.price[cycle])}, as now` : `${rupees(change.price[cycle])}, now ${rupees(now)}`],
+          ]}
+        />
+        {change.agreed ? (
+          brand.agreement ? (
+            <div className="grid gap-3">
+              <p className="text-[13.5px] text-muted-foreground">The work starts the day you pay.</p>
+              {setup.map((bill) => <BillRow bill={bill} key={bill.invoiceNumber} />)}
+              {brand.setupDue ? <PaySetup amount={brand.setupDue} name="Your change" onBilled={onChanged} /> : null}
+            </div>
+          ) : (
+            <Button asChild className="justify-self-start" size="sm"><a href="#agreement">Read and sign</a></Button>
+          )
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button disabled={busy} onClick={() => void say(true)} size="sm">{change.once ? `Yes, for ${rupees(change.once)}` : "Yes, change it"}</Button>
+            <Button disabled={busy} onClick={() => void say(false)} size="sm" variant="outline">No, keep it as it is</Button>
+          </div>
+        )}
+        <Message value={message} />
       </div>
     </Panel>
   );
@@ -153,10 +216,7 @@ function Offer({ builder, hostel }: { builder: string; hostel: string }) {
   return (
     <Panel title={`${PLATFORM_NAME} under your own name`}>
       <div className="grid items-center gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="relative px-[3%] pb-[9%]">
-          <Laptop alt="Your portal on a laptop" id="admin-laptop" look={look} sizes="(min-width: 1024px) 480px, 84vw" />
-          <Phone alt="Your app on a phone" className="absolute right-0 bottom-0 w-[24%]" id="resident-phone" look={look} sizes="130px" />
-        </div>
+        <Preview look={look} />
         <div>
           <p className="text-[14px] leading-6 text-muted-foreground">Your own web address. Add your own app and mail if you need them.</p>
           <p className="mt-3 text-[15px] font-semibold tabular-nums">From {rupees(nativePackagePrice(list, []).monthly)} a month</p>
@@ -174,6 +234,8 @@ function Offer({ builder, hostel }: { builder: string; hostel: string }) {
 
 function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; builder: string; hostel: string; onChanged: () => void; price: NativePrice }) {
   const settingUp = brand.state === "SETUP" || brand.state === "PREVIEW";
+  const live = !settingUp;
+  const more = NATIVE_PARTS.filter((part) => !hasNativePart(brand.parts, part));
   const facts: [string, string][] = [
     ["Package", nativePackageNames(brand.parts).join(", ")],
     ["Included", NATIVE_INCLUDED_NAMES],
@@ -186,6 +248,7 @@ function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; bu
 
   return (
     <div className="grid gap-4">
+      {brand.change && !brand.paused ? <Change brand={brand} change={brand.change} onChanged={onChanged} price={price} /> : null}
       {brand.paused ? (
         <Panel title="Switched off">
           <p className="text-[13.5px] text-muted-foreground">Our team switched it off. Contact us before paying.</p>
@@ -214,6 +277,10 @@ function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; bu
       <PaymentsPanel bills={brand.bills} documents={DOCUMENTS} payments={brand.payments ?? []} />
       <Panel action={<SoftBadge tone={STATES[brand.state].tone}>{STATES[brand.state].label}</SoftBadge>} title={brand.look.name || hostel}>
         <Facts of={facts} />
+        <p className="mt-4 text-[13.5px] text-muted-foreground">
+          {more.length ? <><span className="font-semibold text-foreground">You can add:</span> {more.map((part) => NATIVE_PART_NAMES[part]).join(", ")}. </> : null}
+          {NATIVE_CHANGE_NOTE}
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {brand.app.storeUrl ? (
             <Button asChild size="sm" variant="outline">
@@ -221,12 +288,12 @@ function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; bu
             </Button>
           ) : null}
           <Button asChild size="sm" variant="outline">
-            <Link href={builder}>See other packages</Link>
+            <Link href={builder}>{more.length ? "Add or change" : "Change something"}</Link>
           </Button>
         </div>
       </Panel>
-      <LookPanel endpoint={OWNER_NATIVE} hostel={hostel} key={JSON.stringify(brand.look)} now={brand.look} onSaved={onChanged} owner />
-      {brand.host ? <AddressCheck host={brand.host} live={!settingUp} /> : null}
+      <LookPanel built={live || brand.state === "PREVIEW"} endpoint={OWNER_NATIVE} hostel={hostel} key={JSON.stringify(brand.look)} now={brand.look} onSaved={onChanged} owner />
+      {brand.host ? <AddressCheck host={brand.host} live={live} /> : null}
       {brand.mail.domain ? <MailCheck mail={brand.mail} onChanged={onChanged} /> : null}
       {brand.agreement ? <Agreement onSigned={onChanged} signed={brand.agreement} /> : null}
     </div>
@@ -293,7 +360,7 @@ function Progress({ brand, onChanged, price }: { brand: Brand; onChanged: () => 
       {setup.map((bill) => (
         <BillRow bill={bill} key={bill.invoiceNumber} />
       ))}
-      {brand.setupDue ? <PaySetup amount={brand.setupDue} onBilled={onChanged} rest={Boolean(brand.approved || brand.testOver)} /> : null}
+      {brand.setupDue ? <PaySetup amount={brand.setupDue} name={brand.setupPaid ? "The rest of the setup" : brand.setupDue < brand.setupFee ? "Setup, first part" : "Setup"} onBilled={onChanged} /> : null}
     </div>
   );
 
@@ -317,6 +384,7 @@ function Progress({ brand, onChanged, price }: { brand: Brand; onChanged: () => 
             </Button>
           ),
           test: <Trial brand={brand} onChanged={onChanged} />,
+          work: brand.work?.length ? <WorkList work={brand.work} /> : null,
         }}
         steps={steps}
       />
@@ -380,8 +448,8 @@ function Trial({ brand: { host, problem: told, testEnds }, onChanged }: { brand:
   );
 }
 
-/** Half of the setup fee, or the rest: its bill is made on the press, and the checkout opens on it. */
-function PaySetup({ amount, onBilled, rest }: { amount: number; onBilled: () => void; rest: boolean }) {
+/** The next part of the setup fee: its bill is made on the press, and the checkout opens on it. */
+function PaySetup({ amount, name, onBilled }: { amount: number; name: string; onBilled: () => void }) {
   const { busy, overlay, start } = useCheckoutHandoff();
   const [making, setMaking] = useState(false);
   const [message, setMessage] = useState("");
@@ -402,7 +470,7 @@ function PaySetup({ amount, onBilled, rest }: { amount: number; onBilled: () => 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
       <div className="text-[13.5px]">
-        <p className="font-semibold">{rest ? "The rest of the setup" : "Setup, first half"}</p>
+        <p className="font-semibold">{name}</p>
         <p className="text-muted-foreground">{rupees(amount)}</p>
       </div>
       <Button disabled={busy || making} onClick={() => void pay()}>

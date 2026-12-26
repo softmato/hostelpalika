@@ -94,7 +94,8 @@ Each has a reason from outside this repo.
 
 - **Paying a HostelPalika plan or add-on** — web only. Google Play does not allow
   the app to take or point to that payment. The same for building a Native
-  Branding package, its file, and sending it to us.
+  Branding package, its file, and sending it to us,
+  and for saying yes or no to the price of a change. The app shows its state.
 - **Fingerprint, answers from the notification shade, receipts shared from another
   app, QR scanning with the camera** — app only. The phone does these.
 - **Web push keys, email links (verify, unsubscribe, reset), payment return pages,

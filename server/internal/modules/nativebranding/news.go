@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -31,6 +32,10 @@ type news struct {
 	what string
 	text string  // what somebody wrote
 	w    *wanted // the package that was sent
+
+	offer *offer   // our price for a change
+	parts []string // new ones, and what they cost
+	list  plans.NativeList
 }
 
 // maxUpdates is how many of our messages about the work are kept.
@@ -38,7 +43,27 @@ const maxUpdates = 50
 
 // News is billing's way in here: what a payment, or a day that passed, changed.
 func (h *Handler) News(ctx context.Context, main bson.ObjectID, what string) {
-	h.tell(ctx, main, news{what: what})
+	switch what {
+	case billing.NativeChangePaid:
+		h.changePaid(ctx, main)
+	case billing.NativeNewParts:
+		h.newParts(ctx, main)
+	default:
+		h.tell(ctx, main, news{what: what})
+	}
+}
+
+// cost is what a change costs, as rows of a mail.
+func (r *record) cost(o *offer) []email.DetailRow {
+	cycle := plans.Cycle(o.Package.Cycle)
+	if r.Period.Cycle != nil {
+		cycle = plans.Cycle(*r.Period.Cycle)
+	}
+	rows := []email.DetailRow{{Label: "To pay once", Value: email.Rupees(o.Once)}}
+	if was := r.Price.For(cycle); was != o.Price.For(cycle) {
+		rows = append(rows, email.DetailRow{Label: "Then for " + plans.CycleNames[cycle], Value: email.Rupees(o.Price.For(cycle))})
+	}
+	return rows
 }
 
 // words reads a message somebody wrote.
@@ -72,6 +97,21 @@ func (h *Handler) sendUpdate(c *gin.Context) {
 	}
 	h.tell(c, row.HostelID, news{what: "UPDATE", text: text})
 	h.answer(c, row.HostelID, "Sent to the owner")
+}
+
+// signed follows the owner's signature. With something to pay first, the payment starts the
+// work and tells us; with nothing, the signature does.
+func (h *Handler) signed(c *gin.Context) {
+	if c.Writer.Status() != http.StatusOK {
+		return
+	}
+	var r nativebrand.Row
+	id, _ := bson.ObjectIDFromHex(c.Param("hostelId"))
+	if err := h.DB.Collection(nativebrand.Collection).FindOne(c, bson.D{{Key: "hostelId", Value: id}}).Decode(&r); err != nil {
+		slog.ErrorContext(c, "native_signed_not_told", "hostelId", id.Hex(), "err", err)
+	} else if r.Stage == nativebrand.Setup && r.First() == 0 {
+		h.tell(c, id, news{what: "SIGNED"})
+	}
 }
 
 // tell sends one piece of news once the answer is out. Nothing it does can fail what happened.
@@ -150,20 +190,73 @@ func (h *Handler) letters(hostel string, r *record, money billing.NativeMoney, n
 	}
 	switch n.what {
 	case "REQUESTED":
-		return nil, &letter{bell: "They sent the package they want. Look at it and accept it.", mail: email.NativeStep{Heading: hostel + " wants Native Branding", Button: "Open the request",
-			Lines: append([]string{"They chose everything in their portal. Look at it, and press Accept."}, lines(n.w.Message)...), Rows: []email.DetailRow{{Label: "Name", Value: n.w.Name}, {Label: "Address", Value: orElse(n.w.Host, addressWords[n.w.Address])}}}}
+		rows := []email.DetailRow{{Label: "Name", Value: n.w.Name}, {Label: "Package", Value: strings.Join(plans.NativePackageNames(n.w.Parts), ", ")}, {Label: "Address", Value: orElse(n.w.Host, yourAddressWords[n.w.Address])}}
+		owner = &letter{bell: "We got your package. We look at it and contact you soon.", mail: email.NativeStep{Heading: "We got your Native Branding package", Button: "See your package", Rows: rows,
+			Lines: []string{"Thank you for choosing Native Branding for " + hostel + ". Our team is looking at your package and will contact you soon.", "You pay nothing yet. When we accept it, you get a mail to sign the agreement."}}}
+		us = &letter{bell: "They sent the package they want. Look at it and approve it.", mail: email.NativeStep{Heading: hostel + " wants Native Branding", Button: "Open the request",
+			Lines: append([]string{"They chose everything in their portal. Open it, look at their design and press Look and approve."}, lines(n.w.Message)...), Rows: rows}}
+		if !r.HostelID.IsZero() { // they have it already, and want something else
+			owner.bell, owner.mail.Heading = "We got your change. We look at it and contact you soon.", "We got your Native Branding change"
+			owner.mail.Lines = []string{"Thank you. Our team is looking at the change you sent for " + hostel + " and will contact you soon.", "Until then everything stays as it is."}
+			owner.mail.Rows = []email.DetailRow{{Label: "Change", Value: r.changes(n.w)}}
+			us.mail.Rows = owner.mail.Rows
+			us.mail.Lines = append([]string{"Open it to see the change and send them its price."}, lines(n.w.Message)...)
+			us.bell, us.mail.Heading = "They sent a change. Look at it and send them its price.", hostel+" wants to change its Native Branding"
+		}
+		return owner, us
+	case "CHANGE_PRICED":
+		return &letter{bell: "We looked at your change. Read what it costs, and say yes or no.", mail: email.NativeStep{Heading: "The price of your Native Branding change", Button: "Say yes or no", Rows: append([]email.DetailRow{{Label: "Change", Value: r.changes(&n.offer.Package)}}, r.cost(n.offer)...),
+			Lines: []string{"We looked at the change you asked for. Nothing changes until you say yes in your portal."}}}, nil
+	case "CHANGE_REFUSED":
+		return nil, &letter{bell: "They said no to the price of their change.", mail: email.NativeStep{Heading: hostel + " said no to the change", Button: "Open " + hostel, Lines: []string{"Nothing changed. Call them if you want to offer another price."}, Rows: r.cost(n.offer)}}
+	case "CHANGE_AGREED":
+		next := "Start the work."
+		if n.offer.Once > 0 && r.Stage == nativebrand.Live {
+			next = "Start the work when they have paid. You get a mail then."
+		}
+		return nil, &letter{bell: "They said yes to their change. " + next, mail: email.NativeStep{Heading: hostel + " said yes to the change", Button: "Open the steps", Lines: []string{next}, Rows: r.cost(n.offer)}}
+	case billing.NativeChangePaid:
+		return &letter{bell: "Your payment came in. We started on your change.", mail: email.NativeStep{Heading: "We started on your change", Button: "Open Native Branding",
+				Lines: []string{"Your payment came in, and the work started today.", "A new name, logo or colour is in your portal now. In your Android app it comes with its next version."}}},
+			&letter{bell: "Their change is paid. Start the work.", mail: email.NativeStep{Heading: hostel + " paid for the change", Button: "Open the steps", Lines: []string{"Start the work. Their new look is in the portal already. An Android app needs a new build."}, Rows: r.cost(n.offer)}}
+	case billing.NativeNewParts:
+		names, rows := []string{}, []email.DetailRow{}
+		for _, x := range n.parts {
+			names = append(names, plans.NativePartNames[x])
+			price := email.Rupees(n.list.Parts[x].Monthly) + " a month"
+			if once := n.list.Parts[x].Setup; once > 0 {
+				price += ", and " + email.Rupees(once) + " once"
+			}
+			rows = append(rows, email.DetailRow{Label: plans.NativePartNames[x], Value: price})
+		}
+		what := strings.Join(names, ", ")
+		return &letter{bell: "New for Native Branding: " + what + ".", mail: email.NativeStep{Heading: "New for Native Branding: " + what, Button: "See it in your portal", Rows: rows,
+			Lines: []string{"You can add it to your package now. If you do not need it, there is nothing to do: everything stays as it is."}}}, nil
+	case "SIGNED":
+		return nil, &letter{bell: "They signed, and nothing is to be paid first. Start the work.", mail: email.NativeStep{Heading: hostel + " signed the agreement", Button: "Open the steps", Lines: []string{"Nothing is to be paid first. Start the work."}}}
 	case "ACCEPTED":
-		b := open(plans.KindNativeSetup)
-		o := &letter{bell: "Your request is accepted. The agreement is ready to sign.", bill: b, mail: email.NativeStep{Heading: "Your Native Branding is accepted", Button: "Sign and pay", Rows: pay(b),
-			Lines: []string{"Sign the agreement and pay half of the setup. Our work starts the day you pay.", "The other half waits until you have tried it yourself."}}}
-		if b == nil {
+		b, first := open(plans.KindNativeSetup), r.First()
+		o := &letter{bell: "Your request is accepted. The agreement is ready to sign.", bill: b, mail: email.NativeStep{Heading: "Your Native Branding is accepted", Button: "Sign and pay", Rows: pay(b)}}
+		switch {
+		case first == 0:
 			o.mail.Button, o.mail.Lines = "Sign the agreement", []string{"Sign the agreement. Our work starts then."}
+			if r.Price.Setup > 0 {
+				o.mail.Lines = append(o.mail.Lines, "You pay the setup after you have tried it yourself.")
+			}
+		case first == r.Price.Setup:
+			o.mail.Lines = []string{"Sign the agreement and pay the setup. Our work starts the day you pay."}
+		default:
+			o.mail.Lines = []string{"Sign the agreement and pay " + email.Rupees(first) + " of the setup. Our work starts the day you pay.", "The rest, " + email.Rupees(r.Price.Setup-first) + ", waits until you have tried it yourself."}
 		}
 		return o, nil
 	case billing.NativeHalfPaid:
+		try := "When it is ready, you try it for " + days(nativebrand.TestDays)
+		if money.SetupPaid < r.Price.Setup {
+			try += " before you pay the rest"
+		}
 		return &letter{bell: "Your payment came in. We started the work.", mail: email.NativeStep{Heading: "We started your Native Branding", Button: "See the progress",
-				Lines: []string{"Your payment came in, and the work started today. You see every step in your portal.", "When it is ready, you try it for " + days(nativebrand.TestDays) + " before you pay the rest."}}},
-			&letter{bell: "Half of the setup is paid. Start the work.", mail: email.NativeStep{Heading: hostel + " paid half of the setup", Button: "Open the steps", Lines: []string{"Start the work. They were told that it begins today."}}}
+				Lines: []string{"Your payment came in, and the work started today. You see every step in your portal.", try + "."}}},
+			&letter{bell: "Their first payment is in. Start the work.", mail: email.NativeStep{Heading: hostel + " paid. Start the work", Button: "Open the steps", Lines: []string{"They paid " + email.Rupees(money.SetupPaid) + " of the setup, and were told that the work begins today."}}}
 	case "UPDATE":
 		return &letter{bell: n.text, mail: email.NativeStep{Heading: "News about your Native Branding", Button: "See the progress", Lines: lines(n.text)}}, nil
 	case "READY":

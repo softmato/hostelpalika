@@ -60,6 +60,14 @@ const nativeBrandSchema = new Schema(
       /** Zero: waived for this client. */
       setup: { ...wholeRupees, required: true },
     },
+    /** Of the setup, what is paid before the work starts. Null: half. */
+    setupFirst: { default: null, ...wholeRupees },
+    /** Their address is a name under ours, as agreed; its price is the list's `ours`. */
+    ours: { default: null, type: Boolean },
+    /** Our price for a change they asked for, until it is refused, or agreed and paid. Written by Go only (`change.go`). */
+    offer: { default: null, type: Schema.Types.Mixed },
+    /** The parts they know they can add. A new one is told once. */
+    toldParts: { default: undefined, type: [String] },
     /** The running period: both ends are inside it. Empty until the go-live day. */
     period: {
       cycle: { default: null, enum: ["monthly", "halfYearly", "annual", null], type: String },

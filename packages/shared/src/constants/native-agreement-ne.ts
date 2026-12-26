@@ -10,7 +10,7 @@ const AMOUNT = /Rs [\d,]+/g;
 
 /** The line's Nepali, with this client's own amounts put back in. */
 function inNepali(line: string) {
-  const amounts = line.match(AMOUNT) ?? [];
+  const amounts = (line.match(AMOUNT) ?? []).map((amount) => amount.replace(/,$/, ""));
 
   return NATIVE_AGREEMENT_NE[line.replace(AMOUNT, "Rs #")]?.replace(/\{(\d)\}/g, (_, which: string) => amounts[Number(which)] ?? "");
 }
@@ -64,6 +64,16 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "यी मूल्य तपाईंसँग मिलाइएका हुन्। पछि हाम्रो मूल्य सूची फेरिए पनि यी फेरिँदैनन्।",
   "Fees already paid are not returned, except a payment made twice or by mistake.":
     "तिरिसकेको फी फिर्ता हुँदैन। दुई पटक वा गल्तीले तिरेको भए मात्र फिर्ता हुन्छ।",
+  "The setup fee is Rs # paid once: Rs # before the work starts and the rest before your branding goes live.":
+    "सेटअप फी {0} हो, एक पटक मात्र तिर्ने: {1} काम सुरु हुनुअघि र बाँकी तपाईंको ब्रान्डिङ लाइभ हुनुअघि।",
+  "The setup fee is Rs # paid once, before the work starts.":
+    "सेटअप फी {0} हो, एक पटक मात्र, काम सुरु हुनुअघि तिर्ने।",
+  "The setup fee is Rs # paid once, before your branding goes live.":
+    "सेटअप फी {0} हो, एक पटक मात्र, तपाईंको ब्रान्डिङ लाइभ हुनुअघि तिर्ने।",
+  "The setup fee is Rs # paid once. What is not paid of it yet is due before we start on your change.":
+    "सेटअप फी {0} हो, एक पटक मात्र तिर्ने। यसमा तिर्न बाँकी जति छ, तपाईंले मागेको परिवर्तनको काम सुरु हुनुअघि तिर्नुपर्छ।",
+  "When you approve it, or when those days are over, the setup fee is due. Your branding waits until it is paid, and then it goes live.":
+    "तपाईंले ठिक छ भनेपछि, वा ती दिन सकिएपछि, सेटअप फी तिर्नुपर्छ। नतिरेसम्म ब्रान्डिङ रोकिएर बस्छ, तिरेपछि लाइभ हुन्छ।",
   "There is no setup fee.":
     "सेटअप फी लाग्दैन।",
   "3. Start, end and 3 days of grace":

@@ -21,6 +21,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/authz"
 	appmongo "github.com/softmato/hostelpalika/server/internal/platform/mongo"
 	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
+	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
 // The whole way of a client, as the owner and superadmin walk it: asked, accepted, half paid,
@@ -161,7 +162,7 @@ func TestFlowFromRequestToLive(t *testing.T) {
 	call("POST", mine+"/request", asOwner, strings.Replace(want, "portal.wow.test", "wow", 1), 422)
 	call("POST", mine+"/request", asOwner, strings.Replace(want, "wowhome", "hostelpalika", 1), 422)
 	call("POST", mine+"/request", asOwner, want, 201)
-	told("us: Wow Residency wants Native Branding")
+	told("owner: We got your Native Branding package", "us: Wow Residency wants Native Branding")
 	if p := call("GET", desk, asSuper, "", 200)["requests"].([]any)[0].(map[string]any)["package"].(map[string]any); p["appId"] != "wowhome" || p["host"] != "portal.wow.test" {
 		t.Fatalf("the request: %v", p)
 	}
@@ -178,7 +179,7 @@ func TestFlowFromRequestToLive(t *testing.T) {
 	}
 	put(bson.M{"agreement.signedAt": now})
 	payOpen(5_000)
-	told("owner: We started your Native Branding", "us: Wow Residency paid half of the setup")
+	told("owner: We started your Native Branding", "us: Wow Residency paid. Start the work")
 
 	call("POST", one+"/updates", asSuper, `{"message":""}`, 422)
 	call("POST", one+"/updates", asSuper, `{"message":"Your address works."}`, 200)
@@ -249,5 +250,86 @@ func TestFlowFromRequestToLive(t *testing.T) {
 	payOpen(22_000)
 	if b := brand(); b["payBy"] != nil || b["state"] != "LIVE" || len(b["bills"].([]any)) != 0 || len(b["payments"].([]any)) != 3 {
 		t.Fatalf("the first period paid: %v", b)
+	}
+
+	// Later they want their own mail and another colour. Not by themselves, and not before a yes to our price.
+	call("PATCH", mine, asOwner, `{"color":"#1f3a7a"}`, 409)
+	call("PATCH", mine, asOwner, `{"supportPhone":"9811111111"}`, 200)
+	call("POST", one+"/accept", asSuper, `{}`, 409)
+	change := `{"address":"own","color":"#1f3a7a","cycle":"halfYearly","name":"Wow Home","parts":["mail"]}`
+	call("POST", mine+"/request", asOwner, change, 201)
+	told("owner: We got your Native Branding change", "us: Wow Residency wants to change its Native Branding")
+	if q := call("GET", one, asSuper, "", 200)["brand"].(map[string]any)["quote"].(map[string]any); q["once"] != 5_000.0 || q["price"].(map[string]any)["halfYearly"] != 27_500.0 {
+		t.Fatalf("what our list says: %v", q)
+	}
+	priced := func(body string) (at string) {
+		t.Helper()
+		call("POST", one+"/accept", asSuper, body, 200)
+		told("owner: The price of your Native Branding change")
+		b := brand()
+		if b["look"].(map[string]any)["color"] != "#8a1c3b" || len(b["parts"].([]any)) != 0 || len(b["bills"].([]any)) != 0 {
+			t.Fatalf("changed before they said yes: %v", b)
+		}
+		return b["change"].(map[string]any)["at"].(string)
+	}
+	say := func(yes, at string, want int) {
+		t.Helper()
+		call("POST", mine+"/change", asOwner, `{"yes":`+yes+`,"at":"`+at+`"}`, want)
+	}
+	say("false", priced(`{"once":9000}`), 200)
+	told("us: Wow Residency said no to the change")
+	if got := call("GET", mine, asOwner, "", 200); got["request"] != nil || got["brand"].(map[string]any)["change"] != nil {
+		t.Fatalf("after a no: %v", got)
+	}
+	call("POST", mine+"/request", asOwner, change, 201)
+	told("owner: We got your Native Branding change", "us: Wow Residency wants to change its Native Branding")
+	old := priced(`{"once":7000}`)
+	now = now.Add(time.Minute)
+	at := priced(`{"once":6000,"price":{"halfYearly":25000}}`) // they asked for less
+	say("true", old, 409)
+	say("true", at, 200)
+	say("true", at, 409)
+	told("us: Wow Residency said yes to the change")
+	if b := brand(); b["agreement"] != nil || b["look"].(map[string]any)["color"] != "#8a1c3b" || b["change"].(map[string]any)["agreed"] != true || len(b["parts"].([]any)) != 1 {
+		t.Fatalf("agreed, not signed and not paid: %v", b)
+	}
+	put(bson.M{"agreement.signedAt": now})
+	payOpen(6_000)
+	told("owner: We started on your change", "us: Wow Residency paid for the change")
+	b = brand()
+	if b["change"] != nil || b["look"].(map[string]any)["color"] != "#1f3a7a" || b["look"].(map[string]any)["supportPhone"] != "9811111111" {
+		t.Fatalf("the change is paid: %v", b)
+	}
+	for _, x := range b["work"].([]any) {
+		if w := x.(map[string]any); (w["key"] == "mail") == (w["done"] == true) && w["key"] != "look" {
+			t.Fatalf("what is left of our work: %v", b["work"])
+		}
+	}
+	// A colour we do not charge for: on at once, and nothing to sign again.
+	call("POST", mine+"/request", asOwner, strings.Replace(change, "#1f3a7a", "#5b2a86", 1), 201)
+	call("POST", one+"/accept", asSuper, `{}`, 200)
+	now = now.Add(time.Minute)
+	say("true", brand()["change"].(map[string]any)["at"].(string), 200)
+	if b := brand(); b["change"] != nil || b["agreement"] == nil || b["look"].(map[string]any)["color"] != "#5b2a86" || len(b["bills"].([]any)) != 0 {
+		t.Fatalf("a free change: %v", b)
+	}
+	told("owner: We got your Native Branding change", "us: Wow Residency wants to change its Native Branding", "owner: The price of your Native Branding change", "us: Wow Residency said yes to the change")
+
+	// Paid while the standby took the payments, so nobody here saw it: the morning job puts it on.
+	put(bson.M{"offer": bson.M{"agreedAt": now, "at": now, "once": 0, "package": bson.M{"color": "#225577", "name": "Wow Residency"}}})
+	morning()
+	told("owner: We started on your change", "us: Wow Residency paid for the change")
+	if b := brand(); b["change"] != nil || b["look"].(map[string]any)["color"] != "#225577" {
+		t.Fatalf("a change the morning job caught up: %v", b)
+	}
+
+	// The day we ship something new, they hear of it once, and do not have it until they buy it.
+	was := plans.NativeParts
+	plans.NativeParts, plans.NativePartNames["sms"] = append(slices.Clone(was), "sms"), "SMS in your name"
+	defer func() { plans.NativeParts = was; delete(plans.NativePartNames, "sms") }()
+	morning()
+	told("owner: New for Native Branding: SMS in your name")
+	if parts := brand()["parts"].([]any); len(parts) != 1 {
+		t.Fatalf("a new part is not theirs yet: %v", parts)
 	}
 }

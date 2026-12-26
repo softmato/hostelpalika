@@ -88,6 +88,7 @@ export const platformEndpoints = {
   nativeBrand: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}`,
   nativeBrandAddress: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/address`,
   nativeBrandMail: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/mail`,
+  nativeBrandAccept: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/accept`,
   nativeBrandSwitch: (hostelId: string) => `/api/v1/platform/native-brands/${hostelId}/switch`,
   nativeBrands: "/api/v1/platform/native-brands",
   /** Whether an app id, or a name under our own address, can still be had. */

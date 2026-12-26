@@ -170,6 +170,8 @@ var goOnlyAllowed = map[string]bool{
 	"POST /api/v1/platform/native-brands":                 true,
 	"GET /api/v1/platform/native-brands/:":                true,
 	"PATCH /api/v1/platform/native-brands/:":              true,
+	"POST /api/v1/hostel-admin/native-branding/change":    true,
+	"POST /api/v1/platform/native-brands/:/accept":        true,
 	"POST /api/v1/platform/native-brands/:/switch":        true,
 	"PUT /api/v1/platform/native-brands/:/address":        true,
 	"POST /api/v1/platform/native-brands/:/address/check": true,

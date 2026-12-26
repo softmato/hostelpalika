@@ -115,6 +115,27 @@ func (p NativePrice) For(c Cycle) int64 {
 	return map[Cycle]int64{Monthly: p.Monthly, HalfYearly: p.HalfYearly, Annual: p.Annual}[c]
 }
 
+// Moved is the price a client agreed, moved by what a change of its package costs today: from
+// one list price to another. A discount stays. Its setup is not in it: that is paid once.
+func (p NativePrice) Moved(from, to NativePrice) NativePrice {
+	by := func(had, was, is int64) int64 {
+		if was == is {
+			return had
+		}
+		return max(1, had+is-was)
+	}
+	return NativePrice{Annual: by(p.Annual, from.Annual, to.Annual), HalfYearly: by(p.HalfYearly, from.HalfYearly, to.HalfYearly), Monthly: by(p.Monthly, from.Monthly, to.Monthly), Setup: p.Setup}
+}
+
+// First is how much of the setup is paid before the work starts: what was agreed with the
+// client, else half (nil). The rest is paid before it goes live. TS: nativeSetupFirst.
+func (p NativePrice) First(agreed *int64) int64 {
+	if agreed != nil {
+		return min(*agreed, p.Setup)
+	}
+	return (p.Setup + 1) / 2
+}
+
 // NativeParts is NATIVE_PARTS: what a hostel may add to its web portal, which every package
 // has. TS: packages/shared/src/plans/native-brand.ts.
 var NativeParts = []string{NativeWebApp, NativeAndroid, NativeMail}
@@ -128,8 +149,18 @@ const (
 // HasNativePart: whether a package has a part. None saved (nil) is a client from before
 // packages, who has every part; an empty list is the web portal alone.
 func HasNativePart(parts []string, part string) bool {
-	return parts == nil || slices.Contains(parts, part)
+	if parts == nil {
+		return slices.Contains(NativeFirst, part)
+	}
+	return slices.Contains(parts, part)
 }
+
+// NativeFirst are the parts there were before packages. One added to NativeParts later is not
+// theirs until they buy it.
+var NativeFirst = []string{NativeWebApp, NativeAndroid, NativeMail}
+
+// NativePartNames is NATIVE_PART_NAMES.
+var NativePartNames = map[string]string{NativeWebApp: "iPhone app", NativeAndroid: "Android app", NativeMail: "Own mail domain"}
 
 // NativePartsFrom reads the parts a request names, in the order the list has them. False:
 // one of them is no part, or is named twice.
@@ -157,7 +188,7 @@ type NativeList struct {
 func (l NativeList) Package(parts []string, ours bool) NativePrice {
 	p := l.NativePrice
 	for _, x := range NativeParts {
-		if parts == nil || slices.Contains(parts, x) {
+		if HasNativePart(parts, x) {
 			continue
 		}
 		less := l.Parts[x]
@@ -186,18 +217,26 @@ func (l NativeList) Problem() string {
 	return ""
 }
 
-// Lead is nativeLeadPackage: the package as platform staff read it under a lead.
-func (l NativeList) Lead(parts []string, cycle Cycle, ours bool) string {
+// NativePackageNames is nativePackageNames: what a package has, as people read it.
+func NativePackageNames(parts []string) []string {
 	names := []string{"Web portal"}
 	for _, x := range NativeParts {
 		if slices.Contains(parts, x) {
-			names = append(names, map[string]string{NativeWebApp: "iPhone app", NativeAndroid: "Android app", NativeMail: "Own mail domain"}[x])
+			names = append(names, NativePartNames[x])
 		}
 	}
-	p := l.Package(parts, ours)
-	return "Package: " + strings.Join(names, ", ") + "\nPrice: setup " + money.FormatPlanRate(p.Setup) + ", then " + money.FormatPlanRate(p.For(cycle)) + " for " +
-		map[Cycle]string{Monthly: "1 month", HalfYearly: "6 months", Annual: "1 year"}[cycle]
+	return names
 }
+
+// Lead is nativeLeadPackage: the package as platform staff read it under a lead.
+func (l NativeList) Lead(parts []string, cycle Cycle, ours bool) string {
+	p := l.Package(parts, ours)
+	return "Package: " + strings.Join(NativePackageNames(parts), ", ") + "\nPrice: setup " + money.FormatPlanRate(p.Setup) + ", then " + money.FormatPlanRate(p.For(cycle)) + " for " +
+		CycleNames[cycle]
+}
+
+// CycleNames is NATIVE_CYCLE_NAMES.
+var CycleNames = map[Cycle]string{Monthly: "1 month", HalfYearly: "6 months", Annual: "1 year"}
 
 // Kinds of a hostel's bill that are not about its plan: one left unpaid never blocks,
 // renews or lapses the plan. TS's are in packages/shared/src/plans/native-brand.ts.

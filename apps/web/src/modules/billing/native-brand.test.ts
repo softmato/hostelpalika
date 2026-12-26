@@ -17,8 +17,12 @@ import {
   nativeStatus,
   type NativeStage,
   readNativePackageFile,
+  hasNativePart,
+  nativeChanges,
+  nativeHalf,
+  nativeProgress,
 } from "@hostel/shared/plans/native-brand";
-import { nativeGuide, nativeStepsOf } from "@hostel/shared/plans/native-guide";
+import { NATIVE_PHASES, nativeGuide, nativeStepsOf } from "@hostel/shared/plans/native-guide";
 
 /** The cases Go passes too (`plans.TestNativeBrandVectors`), written by hand from the plan. */
 const vectors = JSON.parse(
@@ -124,4 +128,44 @@ describe("whether a package may go live", () => {
     expect(nativeCanGoLive(steps({ address: true }))).toBe(true); // mail from us
     expect(nativeCanGoLive(steps({ address: false }))).toBe(false);
   });
+});
+
+describe("the way to live, as the owner reads it", () => {
+  const now = (brand: Parameters<typeof nativeProgress>[0], inApp = false) => nativeProgress(brand, inApp).find((step) => step.state === "now");
+  const setup = { setupFee: 30_000, state: "SETUP" as const };
+
+  it("names the first payment: half, or what we agreed", () => {
+    expect(nativeHalf(9_999)).toBe(5_000);
+    expect(now({ ...setup, agreement: null })?.title).toContain("NPR 15,000");
+    expect(now({ ...setup, agreement: null, setupFirst: 4_000 })?.title).toContain("NPR 4,000");
+    expect(now({ ...setup, agreement: null, setupFirst: 0 })?.title).toBe("Sign the agreement");
+  });
+
+  it("starts the work once the first part is in, also when there is none", () => {
+    expect(now({ ...setup, agreement: {}, setupFirst: 4_000 })?.key).toBe("start");
+    expect(now({ ...setup, agreement: {}, setupFirst: 4_000, setupPaid: 4_000 })?.key).toBe("work");
+    expect(now({ ...setup, agreement: {}, setupFirst: 0 })?.key).toBe("work");
+  });
+
+  it("asks for the rest after the test, and says no price in the app", () => {
+    expect(now({ agreement: {}, approved: true, setupFee: 30_000, setupFirst: 30_000, setupPaid: 0, state: "PREVIEW" })?.key).toBe("rest");
+    expect(nativeProgress({ ...setup, agreement: null, sent: true }, true).map(({ text, title }) => title + text).join()).not.toMatch(/NPR|[Pp]ay/);
+  });
+});
+
+it("puts every step of the guide in one part of the way", () => {
+  expect(NATIVE_PHASES.flatMap(({ keys }) => keys).sort()).toEqual(nativeGuide().map(({ key }) => key).sort());
+});
+
+it("does not give a part we add later to those who never bought it", () => {
+  expect(hasNativePart(null, "mail")).toBe(true);
+  expect(hasNativePart(null, "sms" as never)).toBe(false);
+});
+
+it("says what a change is, and nothing when it is the same", () => {
+  const has = { host: "app.wow.test", look: { color: "#111111", name: "Wow" }, parts: ["webApp"] };
+  const same = { address: "own" as const, color: "#111111", cycle: "monthly" as const, host: "app.wow.test", message: "", name: "Wow", parts: ["webApp" as const] };
+
+  expect(nativeChanges(has, same)).toEqual([]);
+  expect(nativeChanges(has, { ...same, color: "#222222", name: "Wow Two", parts: ["mail"] })).toHaveLength(4);
 });

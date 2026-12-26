@@ -220,6 +220,17 @@ func TestNativeBilling(t *testing.T) {
 		}
 	}
 	setup("30000", 15_000)
+	// They cannot pay half first: another amount, or nothing until they have tried it.
+	call("PATCH", one, asSuper, `{"setupFirst":4000}`, 200)
+	if first = bill(one+"/bills", asSuper, `{"kind":"setup"}`, 200); first["amount"] != 4_000.0 {
+		t.Fatalf("a smaller first payment asks %v", first["amount"])
+	}
+	call("PATCH", one, asSuper, `{"setupFirst":0}`, 200)
+	if got := call("POST", one+"/bills", asSuper, `{"kind":"setup"}`, 409)["errorCode"]; got != "NATIVE_SETUP_LATER" {
+		t.Fatalf("nothing first, and still %v", got)
+	}
+	call("PATCH", one, asSuper, `{"setupFirst":-1}`, 422)
+	call("PATCH", one, asSuper, `{"setupFirst":null}`, 200)
 	setup("35000", 17_500)
 	planUntouched("setup owed")
 	for _, x := range []struct {
@@ -295,9 +306,9 @@ func TestNativeBilling(t *testing.T) {
 		ReceiptNumber string `bson:"receiptNumber"`
 	}
 	must(db.Collection("subscriptionpayments").FindOne(ctx, bson.M{"hostelId": main, "status": "SETTLED"}).Decode(&paid))
-	for tok, want := range map[string]int{asOwner: 3, asPartner: 0} { // and the owner sees the two cancelled ones
+	for tok, want := range map[string]int{asOwner: 3, asPartner: 0} { // and the owner sees the three cancelled ones
 		h := call("GET", "/hostel-admin/billing", tok, "", 200)["history"].(map[string]any)
-		if len(h["invoices"].([]any)) != want+want/3*2 || len(h["payments"].([]any)) != want {
+		if len(h["invoices"].([]any)) != want*2 || len(h["payments"].([]any)) != want {
 			t.Fatalf("bills %v, payments %v, want %d of each", h["invoices"], h["payments"], want)
 		}
 	}

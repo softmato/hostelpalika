@@ -1,12 +1,12 @@
-import { hasNativePart, NATIVE_PAY_DAYS, NATIVE_TEST_DAYS, nativeCanGoLive, nativePackageLabel } from "@hostel/plans/native-brand";
-import { nativeGuide } from "@hostel/plans/native-guide";
+import { hasNativePart, NATIVE_PAY_DAYS, NATIVE_TEST_DAYS, nativeCanGoLive, nativeHalf, nativePackageLabel } from "@hostel/plans/native-brand";
+import { NATIVE_PHASES, nativeGuide } from "@hostel/plans/native-guide";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { HowList, NativeGuideButton } from "@/components/native-guide";
 import { NativeNews } from "@/components/native-progress";
-import { AskedFor } from "@/components/native-requests";
+import { AskedFor, NativeChangeSection } from "@/components/native-requests";
 import { Rows, Section, TintRow } from "@/components/platform-ui";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,7 @@ import {
   raiseNativeBill,
   removeNativeTester,
   sendNativeUpdate,
+  setNativeFirst,
   showNativePreview,
   switchNative,
   tickNativeSteps,
@@ -40,7 +41,7 @@ import { toastError, toastSuccess } from "@/lib/toast";
 
 /**
  * One Native Branding client: how far it is, its bills, who may see it early, and the
- * switches. A new client, its package, prices, addresses and app keys are typed on the website.
+ * switches. Its package, period prices, addresses and app keys are changed on the website.
  */
 const CYCLES: [NativeCycle, string][] = [["monthly", "Monthly"], ["halfYearly", "Half-yearly"], ["annual", "Yearly"]];
 const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}`;
@@ -51,7 +52,7 @@ export default function NativeClientScreen() {
   const load = useCallback(() => getNativeClient(hostelId), [hostelId]);
   const client = useResource(load, { cacheKey: `platform:native-brand:${hostelId}` });
   const [busy, setBusy] = useState(false);
-  const [sheet, setSheet] = useState<"off" | "tester" | "update" | null>(null);
+  const [sheet, setSheet] = useState<"first" | "off" | "tester" | "update" | null>(null);
   const [stepKey, setStepKey] = useState("");
   const [stepOpen, setStepOpen] = useState(false);
   const [text, setText] = useState("");
@@ -139,9 +140,12 @@ export default function NativeClientScreen() {
           </Section>
         ) : null}
 
-        <Section title={`Steps · ${steps.filter((step) => step.done).length} of ${steps.length}`}>
+        <NativeChangeSection brand={data} onChanged={(now) => client.setData(() => now)} />
+
+        {NATIVE_PHASES.map(({ keys, title }) => ({ mine: steps.filter((step) => keys.includes(step.key)), title })).filter(({ mine }) => mine.length).map(({ mine, title }) => (
+        <Section key={title} title={`${title} · ${mine.every((step) => step.done) ? "done" : `${mine.filter((step) => step.done).length} of ${mine.length}`}`}>
           <Rows>
-            {steps.map((step) => (
+            {mine.map((step) => (
               <TintRow
                 icon={step.done ? "checkmark-circle" : "time"}
                 key={step.key}
@@ -149,16 +153,16 @@ export default function NativeClientScreen() {
                   setStepKey(step.key);
                   setStepOpen(true);
                 }}
-                subtitle={step.done ? undefined : guide.find((one) => one.key === step.key)?.who}
                 title={guide.find((one) => one.key === step.key)?.title ?? step.key}
                 tone={step.done ? "success" : step.key === next ? "warning" : "neutral"}
-                value={step.key === next ? "Next" : undefined}
+                value={step.key === next ? (guide.find((one) => one.key === step.key)?.who === "Client" ? "Waiting for them" : "Your turn") : undefined}
               />
             ))}
           </Rows>
         </Section>
+        ))}
 
-        {data.request ? (
+        {data.request && !data.request.waiting ? (
           <Section title="The owner asked for">
             <AskedFor request={data.request} />
           </Section>
@@ -192,6 +196,18 @@ export default function NativeClientScreen() {
             ))}
           </Rows>
           <View className="flex-row flex-wrap gap-2 pt-2">
+            {settingUp && !data.setupPaid && data.price.setup > 0 ? (
+              <Button
+                disabled={busy}
+                label={`First payment: ${rupees(data.setupFirst ?? nativeHalf(data.price.setup))}`}
+                onPress={() => {
+                  setText(String(data.setupFirst ?? nativeHalf(data.price.setup)));
+                  setSheet("first");
+                }}
+                size="sm"
+                variant="outline"
+              />
+            ) : null}
             {data.price.setup > 0 ? (
               <Button disabled={busy} label="Bill setup" onPress={() => void run("Bill ready", () => raiseNativeBill(hostelId, null))} size="sm" variant="outline" />
             ) : null}
@@ -263,21 +279,25 @@ export default function NativeClientScreen() {
       </Sheet>
       <Sheet fitContent onClose={() => setSheet(null)} open={sheet !== null}>
         <View className="gap-4 pb-2 pt-4">
-          <Text className="text-lg font-semibold text-foreground">{sheet === "off" ? "Switch off?" : sheet === "update" ? "Send an update" : "Add a tester"}</Text>
+          <Text className="text-lg font-semibold text-foreground">{sheet === "first" ? "The first payment" : sheet === "off" ? "Switch off?" : sheet === "update" ? "Send an update" : "Add a tester"}</Text>
           <Input
             autoCapitalize={sheet === "tester" ? "none" : "sentences"}
-            label={sheet === "off" ? "Reason" : sheet === "update" ? "How the work goes" : "Email or phone"}
+            hint={sheet === "first" ? `Half is ${rupees(nativeHalf(data.price.setup))}. They pay the rest after they have tried it.` : undefined}
+            keyboardType={sheet === "first" ? "number-pad" : "default"}
+            label={sheet === "first" ? "To pay first, NPR" : sheet === "off" ? "Reason" : sheet === "update" ? "How the work goes" : "Email or phone"}
             maxLength={sheet === "off" ? 500 : sheet === "update" ? 1000 : 120}
             multiline={sheet === "update"}
             onChangeText={setText}
             value={text}
           />
           <Button
-            disabled={text.trim().length < 3}
-            label={sheet === "off" ? "Switch off" : sheet === "update" ? "Send to the owner" : "Add"}
+            disabled={sheet === "first" ? !/^\d+$/.test(text.trim()) || Number(text) > data.price.setup : text.trim().length < 3}
+            label={sheet === "first" ? "Save" : sheet === "off" ? "Switch off" : sheet === "update" ? "Send to the owner" : "Add"}
             loading={busy}
             onPress={() =>
-              void (sheet === "off"
+              void (sheet === "first"
+                ? run("Saved", () => setNativeFirst(hostelId, Number(text) === nativeHalf(data.price.setup) ? null : Number(text)))
+                : sheet === "off"
                 ? run("Switched off", () => switchNative(hostelId, false, text.trim()))
                 : sheet === "update"
                   ? run("Sent to the owner", () => sendNativeUpdate(hostelId, text.trim()))

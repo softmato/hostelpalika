@@ -68,6 +68,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	v1.POST("/platform/native-brands", super, h.create)
 	v1.GET("/platform/native-brands/:hostelId", super, h.get)
 	v1.PATCH("/platform/native-brands/:hostelId", super, h.update)
+	v1.POST("/platform/native-brands/:hostelId/accept", super, h.accept)
 	v1.POST("/platform/native-brands/:hostelId/switch", super, h.toggle)
 	v1.PUT("/platform/native-brands/:hostelId/address", super, h.setAddress)
 	v1.POST("/platform/native-brands/:hostelId/address/check", super, h.checkAddress)
@@ -85,6 +86,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	own.GET("", h.mineOwned)
 	own.PATCH("", h.updateOwn)
 	own.POST("/request", h.ask)
+	own.POST("/change", h.decide)
 	own.POST("/testers", h.setTester)
 	own.DELETE("/testers/:userId", h.setTester)
 	own.POST("/approve", h.approve)
@@ -92,7 +94,7 @@ func (h *Handler) Register(v1 *gin.RouterGroup) {
 	own.POST("/address/check", h.checkAddress)
 	own.POST("/mail/check", h.checkMail)
 	own.GET("/agreement", h.Agreements.NativeAgreement)
-	own.POST("/agreement", h.Agreements.SignNativeAgreement)
+	own.POST("/agreement", h.Agreements.SignNativeAgreement, h.signed)
 }
 
 func (h *Handler) store() *nativebrand.Store { return nativebrand.For(h.DB) }

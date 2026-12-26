@@ -31,6 +31,7 @@ type record struct {
 		SignerName string     `bson:"signerName"`
 	} `bson:"agreement"`
 	Checklist []string  `bson:"checklist"` // steps ticked by hand
+	Offer     *offer    `bson:"offer"`     // our price for a change they asked for
 	OffReason string    `bson:"offReason"`
 	CreatedAt time.Time `bson:"createdAt"`
 	Problem   *said     `bson:"problem"` // what the owner found while testing, until it is ready again
@@ -50,9 +51,11 @@ type saidView struct {
 
 // flow is where a client is on its way to live. Superadmin and the owner see the same.
 type flow struct {
-	Approved bool                 `json:"approved"` // they tried it, and it is right
-	PayBy    *string              `json:"payBy"`    // the last day for the first period, while it is not paid
-	Problem  *saidView            `json:"problem"`  // what they found while testing
+	Approved bool                 `json:"approved"`   // they tried it, and it is right
+	Change   *offerView           `json:"change"`     // what they asked for since, with our price
+	PayBy    *string              `json:"payBy"`      // the last day for the first period, while it is not paid
+	Problem  *saidView            `json:"problem"`    // what they found while testing
+	First    int64                `json:"setupFirst"` // of the setup, paid before the work starts
 	SetupFee int64                `json:"setupFee"`
 	Paid     int64                `json:"setupPaid"`
 	Payments []billing.NativePaid `json:"payments"` // that came in, newest first
@@ -62,7 +65,7 @@ type flow struct {
 }
 
 func (r *record) flow(money billing.NativeMoney, now time.Time) flow {
-	out := flow{Approved: r.ApprovedAt != nil, PayBy: iso(r.Period.PayBy), SetupFee: r.Price.Setup, Paid: money.SetupPaid, Payments: money.Paid, TestEnds: iso(r.Testing.End), TestOver: r.TestOver(now), Updates: []saidView{}}
+	out := flow{Approved: r.ApprovedAt != nil, Change: r.Offer.view(), PayBy: iso(r.Period.PayBy), First: r.First(), SetupFee: r.Price.Setup, Paid: money.SetupPaid, Payments: money.Paid, TestEnds: iso(r.Testing.End), TestOver: r.TestOver(now), Updates: []saidView{}}
 	if r.Problem != nil {
 		out.Problem = &saidView{httpx.ISO(r.Problem.At), r.Problem.Text}
 	}
@@ -124,6 +127,7 @@ type view struct {
 	// Only when one brand is asked for: each is a question of its own.
 	*flow
 	Bills   []billing.NativeOpen `json:"bills,omitempty"`
+	Quote   *quote               `json:"quote,omitempty"`   // what the change that waits costs at our list
 	Request *askedFor            `json:"request,omitempty"` // what its owner sent us last
 	Steps   []step               `json:"steps,omitempty"`
 	Testers []tester             `json:"testers,omitempty"`
@@ -214,6 +218,17 @@ func (h *Handler) answer(c *gin.Context, hostelID bson.ObjectID, message string)
 	if err == nil {
 		out[0].Request, err = h.lastAsked(c, out[0].Hostel)
 	}
+	var want *wanted
+	if err == nil {
+		want, err = h.toPrice(c, &r)
+	}
+	if err == nil && want != nil {
+		var list plans.NativeList
+		if list, err = h.Billing.NativeList(c); err == nil {
+			q := h.quote(&r.Row, want, list)
+			out[0].Quote = &q
+		}
+	}
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -287,6 +302,7 @@ func (h *Handler) create(c *gin.Context) {
 	if !chosen {
 		parts = plans.NativeParts
 	}
+	terms := termsFrom(f)
 	var built *wanted
 	if f.Present("address") {
 		w, err := h.wantedFrom(c, f, bson.ObjectID{})
@@ -353,7 +369,14 @@ func (h *Handler) create(c *gin.Context) {
 	}
 	actor, _ := bson.ObjectIDFromHex(authz.From(c).UserID)
 	now := h.now()
-	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "price", Value: list.Package(parts, ours)}, {Key: "brand", Value: look}, {Key: "period", Value: period}, {Key: "web", Value: web},
+	price := agreed(list.Package(parts, ours), terms)
+	var first *int64
+	for _, e := range terms {
+		if v, ok := e.Value.(int64); ok && e.Key == "setupFirst" {
+			first = &v
+		}
+	}
+	_, err = h.DB.Collection(nativebrand.Collection).InsertOne(c, bson.D{{Key: "hostelId", Value: main}, {Key: "slug", Value: slug}, {Key: "stage", Value: nativebrand.Setup}, {Key: "parts", Value: parts}, {Key: "ours", Value: ours}, {Key: "price", Value: price}, {Key: "setupFirst", Value: first}, {Key: "toldParts", Value: plans.NativeParts}, {Key: "brand", Value: look}, {Key: "period", Value: period}, {Key: "web", Value: web},
 		{Key: "android", Value: bson.D{{Key: "package", Value: "com.softmato." + slug}}}, {Key: "ios", Value: bson.D{{Key: "bundleId", Value: "com.softmato." + slug}}},
 		{Key: "testers", Value: testers}, {Key: "checklist", Value: bson.A{}},
 		{Key: "createdBy", Value: actor}, {Key: "updatedBy", Value: actor}, {Key: "createdAt", Value: now}, {Key: "updatedAt", Value: now}, {Key: "__v", Value: 0}})
@@ -373,9 +396,9 @@ func (h *Handler) create(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	// Accepted: the first half of the setup is theirs to pay. Without its bill the owner still
+	// Accepted: the first part of the setup is theirs to pay. Without its bill the owner still
 	// has a Pay button, which makes it.
-	if list.Package(parts, ours).Setup > 0 {
+	if price.First(first) > 0 {
 		if _, err := h.Billing.RaiseNativeBill(c, main, billing.NativeBill{Setup: true}, &actor, now); err != nil {
 			slog.ErrorContext(c, "native_setup_bill_failed", "hostelId", main.Hex(), "err", err)
 		}
@@ -486,34 +509,23 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 		httpx.Fail(c, err)
 		return
 	}
+	// Built with it: from now on the owner asks for another look, and hears its price first.
+	if !ours && slices.ContainsFunc(set, func(e bson.E) bool { return !strings.HasPrefix(e.Key, "brand.support") }) {
+		row, ok := h.brandOf(c)
+		if ok && row.Stage != nativebrand.Setup {
+			httpx.Fail(c, httpx.NewError(409, "NATIVE_LOOK_BUILT", "Your branding is built with this look. Send us the change, and we tell you its price first.", nil))
+		}
+		if !ok || row.Stage != nativebrand.Setup {
+			return
+		}
+	}
 	found := true
 	if len(set) > 0 {
-		one := bson.D{{Key: "hostelId", Value: id}}
-		// Taken out of the package while it is connected, their domain would go on sending unpaid.
-		if at := slices.IndexFunc(set, func(e bson.E) bool { return e.Key == "parts" }); at >= 0 && !slices.Contains(set[at].Value.([]string), plans.NativeMail) {
-			n, err := h.DB.Collection(nativebrand.Collection).CountDocuments(c, bson.D{{Key: "hostelId", Value: id}, {Key: "mail.domain", Value: bson.D{{Key: "$type", Value: "string"}}}})
-			if err == nil && n > 0 {
-				err = errMailStillThere
-			}
-			if err != nil {
-				httpx.Fail(c, err)
-				return
-			}
-		}
-		// The signed agreement names the package and its prices: others need another signature. The signed copy
-		// stays. In one write with the new terms, or the owner could sign the old ones in between.
-		found = false
-		other := termsOtherThan(set)
-		if len(other) > 0 {
-			found, err = h.write(c, append(slices.Clone(one), bson.E{Key: "$or", Value: other}), append(slices.Clone(set), bson.E{Key: "agreement.signedAt", Value: nil}))
-		}
-		if err == nil && !found {
-			found, err = h.write(c, one, set)
-		}
+		found, err = h.put(c, id, set)
 		if err == nil && found {
 			err = h.changed(c, id, "NATIVE_BRAND_UPDATED", bson.D{{Key: "fields", Value: fields}})
 		}
-		if err == nil && found && len(other) > 0 {
+		if err == nil && found && len(termsOtherThan(set)) > 0 {
 			err = h.reprice(c, id)
 		}
 	}
@@ -525,6 +537,37 @@ func (h *Handler) save(c *gin.Context, ours bool) {
 		return
 	}
 	h.answer(c, id, "Brand saved")
+}
+
+// mailStays: taken out of the package while it is connected, their domain would go on sending unpaid.
+func (h *Handler) mailStays(c *gin.Context, id bson.ObjectID, parts []string) error {
+	if slices.Contains(parts, plans.NativeMail) {
+		return nil
+	}
+	n, err := h.DB.Collection(nativebrand.Collection).CountDocuments(c, bson.D{{Key: "hostelId", Value: id}, {Key: "mail.domain", Value: bson.D{{Key: "$type", Value: "string"}}}})
+	if err == nil && n > 0 {
+		err = errMailStillThere
+	}
+	return err
+}
+
+// put writes a change to a brand. The signed agreement names the package and its prices: others
+// need another signature. The signed copy stays. In one write with the new terms, or the owner
+// could sign the old ones in between. False: there is no such brand.
+func (h *Handler) put(c *gin.Context, id bson.ObjectID, set bson.D) (found bool, err error) {
+	one := bson.D{{Key: "hostelId", Value: id}}
+	if at := slices.IndexFunc(set, func(e bson.E) bool { return e.Key == "parts" }); at >= 0 {
+		if err := h.mailStays(c, id, set[at].Value.([]string)); err != nil {
+			return false, err
+		}
+	}
+	if other := termsOtherThan(set); len(other) > 0 {
+		found, err = h.write(c, append(slices.Clone(one), bson.E{Key: "$or", Value: other}), append(slices.Clone(set), bson.E{Key: "agreement.signedAt", Value: nil}))
+	}
+	if err == nil && !found {
+		found, err = h.write(c, one, set)
+	}
+	return found, err
 }
 
 // reprice gives the open bills the price agreed now. What was saved stands when that fails:
@@ -545,16 +588,49 @@ func termsOtherThan(set bson.D) bson.A {
 	for _, e := range set {
 		if e.Key == "parts" {
 			same := bson.A{e.Value}
-			if len(e.Value.([]string)) == len(plans.NativeParts) {
-				same = append(same, nil) // none written there is all of them
+			if slices.Equal(e.Value.([]string), plans.NativeFirst) {
+				same = append(same, nil) // what none written there stands for
 			}
 			out = append(out, bson.D{{Key: e.Key, Value: bson.D{{Key: "$nin", Value: same}}}})
 		}
-		if strings.HasPrefix(e.Key, "price.") {
+		if strings.HasPrefix(e.Key, "price.") || e.Key == "setupFirst" {
 			out = append(out, bson.D{{Key: e.Key, Value: bson.D{{Key: "$ne", Value: e.Value}}}})
 		}
 	}
 	return out
+}
+
+// termsFrom reads what we agreed with one client: its prices, and how much of the setup is paid
+// before the work starts (null: half).
+func termsFrom(f *valid.Form) (set bson.D) {
+	for _, x := range []struct {
+		key string
+		min float64
+	}{{"annual", 1}, {"halfYearly", 1}, {"monthly", 1}, {"setup", 0}} {
+		f.Nest("price", true, func(p *valid.Form) {
+			if v, ok := p.Num(x.key, valid.N{Opt: true, Int: true, Min: &x.min}); ok {
+				set = append(set, bson.E{Key: "price." + x.key, Value: int64(v)})
+			}
+		})
+	}
+	var none float64
+	if v, sent := f.M["setupFirst"]; sent && v == nil {
+		set = append(set, bson.E{Key: "setupFirst", Value: nil})
+	} else if v, ok := f.Num("setupFirst", valid.N{Opt: true, Int: true, Min: &none}); ok {
+		set = append(set, bson.E{Key: "setupFirst", Value: int64(v)})
+	}
+	return set
+}
+
+// agreed is a price with what we agreed with this client in it.
+func agreed(p plans.NativePrice, terms bson.D) plans.NativePrice {
+	of := map[string]*int64{"price.annual": &p.Annual, "price.halfYearly": &p.HalfYearly, "price.monthly": &p.Monthly, "price.setup": &p.Setup}
+	for _, e := range terms {
+		if to := of[e.Key]; to != nil {
+			*to = e.Value.(int64)
+		}
+	}
+	return p
 }
 
 // oursOnly is what only we change: the package, the prices, the app and the steps ticked by hand.
@@ -563,15 +639,8 @@ func (h *Handler) oursOnly(f *valid.Form, to *bson.D, named *bson.A) {
 	if parts, ok := partsOf(f); ok {
 		set, fields = append(set, bson.E{Key: "parts", Value: parts}), append(fields, "parts")
 	}
-	for _, x := range []struct {
-		key string
-		min float64
-	}{{"annual", 1}, {"halfYearly", 1}, {"monthly", 1}, {"setup", 0}} {
-		f.Nest("price", true, func(p *valid.Form) {
-			if v, ok := p.Num(x.key, valid.N{Opt: true, Int: true, Min: &x.min}); ok {
-				set, fields = append(set, bson.E{Key: "price." + x.key, Value: int64(v)}), append(fields, "price."+x.key)
-			}
-		})
+	for _, e := range termsFrom(f) {
+		set, fields = append(set, e), append(fields, e.Key)
 	}
 	f.Nest("android", true, func(a *valid.Form) {
 		if list, ok := a.Array("certificates", true, false); ok {
@@ -728,7 +797,7 @@ func (h *Handler) toggle(c *gin.Context) {
 	h.answer(c, id, message)
 }
 
-// bill raises a client's next bill: half of the setup fee and then the rest, or a period.
+// bill raises a client's next bill: the first part of the setup fee and then the rest, or a period.
 func (h *Handler) bill(c *gin.Context) {
 	id, err := httpx.OID(c.Param("hostelId"), "hostel id")
 	if err != nil {

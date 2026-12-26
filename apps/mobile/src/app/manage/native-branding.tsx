@@ -1,12 +1,12 @@
 import { BRAND_COLOR, readableBrandColor } from "@hostel/brand/themes";
-import { hasNativePart, isOurNativeAddress, NATIVE_FINAL_LOOK, NATIVE_INCLUDED_NAMES, nativePackageNames, nativeProgress } from "@hostel/plans/native-brand";
+import { hasNativePart, isOurNativeAddress, NATIVE_FINAL_LOOK, NATIVE_INCLUDED_NAMES, NATIVE_PART_NAMES, NATIVE_PARTS, nativeChanges, nativePackageNames, nativeProgress } from "@hostel/plans/native-brand";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 
-import { NativeNews, NativeProgress } from "@/components/native-progress";
+import { NativeNews, NativeProgress, NativeWorkList } from "@/components/native-progress";
 import { AppBar } from "@/components/ui/app-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,11 @@ import {
   checkOwnAddress,
   checkOwnMail,
   type DnsRecord,
-  getOwnNativeBrand,
+  getOwnNative,
   NATIVE_STATES,
   type NativeLook,
+  OWN_NATIVE_KEY,
+  type OwnNative,
   type OwnNativeBrand,
   removeOwnTester,
   saveOwnLook,
@@ -48,12 +50,14 @@ import { PLATFORM_SITE_URL } from "@hostel/brand/brand";
  */
 export default function NativeBrandingScreen() {
   const dates = useDates();
-  const native = useResource<OwnNativeBrand | null>(getOwnNativeBrand, { cacheKey: "admin:native-branding" });
+  const native = useResource<OwnNative>(getOwnNative, { cacheKey: OWN_NATIVE_KEY });
+  const setBrand = (brand: OwnNativeBrand) => native.setData((now) => ({ ...now, brand }));
   const [draft, setDraft] = useState<NativeLook | null>(null);
   const [saving, setSaving] = useState(false);
 
   const header = <AppBar accent centerTitle showBack title="Native Branding" />;
-  const brand = native.data;
+  const brand = native.data?.brand;
+  const request = native.data?.request;
 
   if (native.loading) {
     return (
@@ -68,6 +72,20 @@ export default function NativeBrandingScreen() {
       <Screen header={header}>
         {native.error ? (
           <ErrorState message={native.error} onRetry={native.refresh} />
+        ) : request ? (
+          <View className="gap-5 pt-1">
+            <Card>
+              <FactRow label="Name" value={request.name} />
+              <FactRow label="Package" value={nativePackageNames(request.parts).join(", ")} />
+              <FactRow label="Sent" value={dates.date(request.sentAt)} />
+            </Card>
+            <View>
+              <SectionHeader title="What happens next" />
+              <Card>
+                <NativeProgress steps={nativeProgress({ agreement: null, sent: true, state: "SETUP" }, true)} />
+              </Card>
+            </View>
+          </View>
         ) : (
           <EmptyState icon="globe" title="Your hostel does not have Native Branding yet" />
         )}
@@ -81,13 +99,17 @@ export default function NativeBrandingScreen() {
   const nearest = known ? readableBrandColor(look.color) : look.color;
   const wrongColor = look.color !== "" && nearest !== look.color ? `White text cannot be read on this. Use ${nearest}.` : !known && look.color !== "" ? "Use a colour like #7a1f2b." : null;
   const state = NATIVE_STATES[brand.state];
+  // Built with this look: a change of it has a price, which is the website's.
+  const built = brand.state !== "SETUP";
+  const change = brand.change?.package ?? request;
+  const more = NATIVE_PARTS.filter((part) => !hasNativePart(brand.parts, part)).map((part) => NATIVE_PART_NAMES[part]);
 
   async function save() {
     setSaving(true);
     try {
       const { color, iconAssetId, logoAssetId, supportEmail, supportPhone } = look;
-      const saved = await saveOwnLook({ color, iconAssetId, logoAssetId, supportEmail: supportEmail.trim(), supportPhone: supportPhone.trim() });
-      native.setData(() => saved);
+      const contact = { supportEmail: supportEmail.trim(), supportPhone: supportPhone.trim() };
+      setBrand(await saveOwnLook(built ? contact : { color, iconAssetId, logoAssetId, ...contact }));
       setDraft(null);
       toastSuccess("Saved");
     } catch (error) {
@@ -113,10 +135,25 @@ export default function NativeBrandingScreen() {
       scroll
     >
       <View className="gap-5 pt-1">
+        {change ? (
+          <Card className="gap-2">
+            <Text className="font-semibold text-foreground">The change you asked for</Text>
+            {nativeChanges(brand, change).map((one) => (
+              <Text key={one}>{one}</Text>
+            ))}
+            <Text variant="caption">
+              {!brand.change || request
+                ? "We look at it and contact you soon. Until you say yes, everything stays as it is."
+                : brand.change.agreed
+                  ? "You said yes. The last steps are on the website, in Settings."
+                  : "We have answered. Say yes or no on the website, in Settings."}
+            </Text>
+          </Card>
+        ) : null}
         {brand.state === "SETUP" || brand.state === "PREVIEW" ? (
           <>
             <Card>
-              <NativeProgress action={brand.state === "PREVIEW" && !brand.approved && !brand.testOver ? <Trial brand={brand} onChanged={(next) => native.setData(() => next)} /> : null} steps={nativeProgress(brand, true)} />
+              <NativeProgress action={brand.state === "PREVIEW" ? (brand.approved || brand.testOver ? null : <Trial brand={brand} onChanged={setBrand} />) : brand.work?.length && nativeProgress(brand, true).some(({ key, state }) => key === "work" && state === "now") ? <NativeWorkList work={brand.work} /> : null} steps={nativeProgress(brand, true)} />
             </Card>
             {brand.updates?.length ? (
               <View>
@@ -126,7 +163,7 @@ export default function NativeBrandingScreen() {
                 </Card>
               </View>
             ) : null}
-            <Testers brand={brand} onChanged={(next) => native.setData(() => next)} />
+            <Testers brand={brand} onChanged={setBrand} />
           </>
         ) : null}
         <Card>
@@ -150,12 +187,14 @@ export default function NativeBrandingScreen() {
             label="Agreement"
             value={brand.agreement ? `Signed ${dates.date(brand.agreement.signedAt)}` : "Not signed. Sign it on the website, in Settings."}
           />
+          {built && more.length ? <FactRow label="You can add" value={`${more.join(", ")}. Ask on the website, in Settings.`} /> : null}
         </Card>
 
-
         <View>
-          <SectionHeader title="Brand" />
+          <SectionHeader title={built ? "Who your people contact" : "Brand"} />
           <Card className="gap-4">
+            {built ? null : (
+              <>
             <Picture label="Logo" onPick={(logoAssetId, logoUrl) => set({ logoAssetId, logoUrl })} url={look.logoUrl} />
             <Picture label="App icon" onPick={(iconAssetId, iconUrl) => set({ iconAssetId, iconUrl })} url={look.iconUrl} />
             <Input
@@ -169,14 +208,16 @@ export default function NativeBrandingScreen() {
               trailing={<View className="h-6 w-6 rounded-full" style={{ backgroundColor: known ? look.color : "transparent" }} />}
               value={look.color}
             />
+              </>
+            )}
             <Input autoCapitalize="none" keyboardType="email-address" label="Support email" onChangeText={(supportEmail) => set({ supportEmail })} value={look.supportEmail} />
             <Input keyboardType="phone-pad" label="Support phone" maxLength={20} onChangeText={(supportPhone) => set({ supportPhone })} value={look.supportPhone} />
-            <Text variant="caption">{NATIVE_FINAL_LOOK}</Text>
+            {built ? null : <Text variant="caption">{NATIVE_FINAL_LOOK}</Text>}
           </Card>
         </View>
 
         {brand.host ? <Address host={brand.host} /> : null}
-        {brand.mail.domain ? <Mail mail={brand.mail} onChecked={(mail) => native.setData((now) => (now ? { ...now, mail } : now))} /> : null}
+        {brand.mail.domain ? <Mail mail={brand.mail} onChecked={(mail) => setBrand({ ...brand, mail })} /> : null}
       </View>
     </Screen>
   );

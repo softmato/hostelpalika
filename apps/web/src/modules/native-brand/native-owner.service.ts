@@ -15,7 +15,7 @@ import { SubscriptionInvoiceModel } from "@hostel/db/models/SubscriptionInvoice"
 import { SubscriptionPaymentModel } from "@hostel/db/models/SubscriptionPayment";
 import { UserModel } from "@hostel/db/models/User";
 import { hostelDaysBetween } from "@hostel/shared/calendar/bs";
-import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePackagePrice, nativePartsOf, type NativeRequest, nativeStatus } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, hasNativePart, NATIVE_BILL_KINDS, type NativeChange, nativeHalf, nativePackagePrice, nativePartsOf, type NativeRequest, nativeStatus, type NativeWork } from "@hostel/shared/plans/native-brand";
 
 /**
  * Where the owner's Native Branding stands, or what one costs. Go:
@@ -25,7 +25,9 @@ import { DEFAULT_NATIVE_PRICE, NATIVE_BILL_KINDS, nativePackagePrice, nativePart
 type Said = { at: Date; text: string };
 type Row = NativeBrandRow & {
   brand?: { iconAssetId?: Types.ObjectId | null };
+  offer?: (Omit<NativeChange, "agreed" | "at"> & { agreedAt?: Date | null; at: Date }) | null;
   problem?: Said | null;
+  setupFirst?: number | null;
   updates?: Said[];
   mail?: { records?: { name: string; ok?: boolean; priority?: number; type: string; value: string }[] };
 };
@@ -68,6 +70,7 @@ async function ownerView(row: Row, now: Date) {
     app: { storeUrl: row.android?.storeUrl || null, updatedAt: iso(release?.createdAt), version: release?.run ?? null },
     approved: Boolean(row.approvedAt),
     bills,
+    change: row.offer ? { agreed: Boolean(row.offer.agreedAt), at: row.offer.at.toISOString(), once: row.offer.once, package: row.offer.package, price: row.offer.price } : null,
     cycle: period?.cycle ?? null,
     daysLeft: period?.end ? Math.max(0, hostelDaysBetween(now, period.end)) : null,
     end: iso(period?.end),
@@ -93,6 +96,7 @@ async function ownerView(row: Row, now: Date) {
     payments,
     problem: row.problem ? said(row.problem) : null,
     setupFee: row.price?.setup ?? 0,
+    setupFirst: Math.min(row.setupFirst ?? nativeHalf(row.price?.setup ?? 0), row.price?.setup ?? 0),
     setupPaid: payments.reduce((sum, one) => sum + (one.kind === "NATIVE_SETUP" ? one.amount : 0), 0),
     start: iso(period?.start),
     state: status.state,
@@ -100,7 +104,20 @@ async function ownerView(row: Row, now: Date) {
     testOver: nativeTestOver(row, now),
     updates: (row.updates ?? []).map(said).reverse(),
     testers: testers.map(({ _id, email, name }) => ({ email: email ?? null, id: _id.toString(), name })),
+    work: workOf(row, Boolean(release)),
   };
+}
+
+/** Our work, and what of it is ready. Go: `steps` in `nativebranding/owner.go`. */
+function workOf({ android, brand, mail, parts, web }: Row, built: boolean): NativeWork[] {
+  const app = hasNativePart(parts, "android");
+
+  return [
+    { done: Boolean(brand?.name && brand.shortName && brand.logoUrl && brand.color && brand.supportEmail && brand.supportPhone), key: "look" },
+    { done: Boolean(web?.host) && web?.status === "ACTIVE", key: "address" },
+    ...(hasNativePart(parts, "mail") ? [{ done: mail?.status === "ACTIVE", key: "mail" }] : []),
+    ...(app ? [{ done: built, key: "app" }, { done: Boolean(android?.storeUrl), key: "store" }] : []),
+  ];
 }
 
 const said = ({ at, text }: Said) => ({ at: at.toISOString(), text });

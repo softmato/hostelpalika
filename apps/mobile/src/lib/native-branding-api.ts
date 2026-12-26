@@ -1,4 +1,4 @@
-import type { NativeAsked, NativeFlow, NativePart, NativeState } from "@hostel/plans/native-brand";
+import type { NativeAsked, NativeFlow, NativePart, NativePrice, NativeRequest, NativeState, NativeWork } from "@hostel/plans/native-brand";
 
 import { api } from "@/lib/api";
 import { type ApiEnvelope, unwrap } from "@/lib/api-contract";
@@ -41,7 +41,12 @@ export type OwnNativeBrand = Partial<NativeFlow> & {
   parts: NativePart[];
   state: NativeState;
   testers?: NativeTester[];
+  /** Our part of the way, and what of it is ready. */
+  work?: NativeWork[];
 };
+
+/** `brand` null: not set up yet. `request`: the package, or the change, they sent and we look at. */
+export type OwnNative = { brand: OwnNativeBrand | null; request?: NativeRequest };
 
 export type AddressCheck = { host: string; problem: string | null; ready: boolean; record: DnsRecord | null };
 
@@ -60,8 +65,9 @@ const send = async <T>(method: "delete" | "patch" | "post", path: string, body?:
 
 const OWN = "/hostel-admin/native-branding";
 
-/** Null: not rented. Refused to everybody but the hostel's owner. */
-export const getOwnNativeBrand = async () => (await get<{ brand: OwnNativeBrand | null }>(OWN)).brand;
+/** Refused to everybody but the hostel's owner. */
+export const getOwnNative = () => get<OwnNative>(OWN);
+export const OWN_NATIVE_KEY = "admin:native-branding:2";
 export const saveOwnLook = async (look: Partial<NativeLook>) => (await send<{ brand: OwnNativeBrand }>("patch", OWN, look)).brand;
 /** People of the hostel, by email or phone: one on each line, or with commas between. */
 export const addOwnTesters = async (account: string) => (await send<{ brand: OwnNativeBrand }>("post", `${OWN}/testers`, { account })).brand;
@@ -75,12 +81,15 @@ export const checkOwnMail = async () => (await send<{ mail: Mail }>("post", `${O
 /* The superadmin's desk. Go only: `server/internal/modules/nativebranding`. */
 
 export type NativeCycle = "annual" | "halfYearly" | "monthly";
+/** A price we typed: once, and for the length they pay. */
+export type NativeTyped = { once: number; price: Partial<Record<NativeCycle, number>> };
 
 export type NativeClient = Partial<NativeFlow> & {
   agreement: Agreement;
   android: { package: string | null; storeUrl: string | null };
   bills?: { amountDue: number; cycle: string; inReview: boolean; invoiceNumber: string; kind: "NATIVE" | "NATIVE_SETUP" }[];
   brand: NativeLook;
+  cycle: NativeCycle | null;
   end: string | null;
   graceUntil: string | null;
   host: string | null;
@@ -91,6 +100,8 @@ export type NativeClient = Partial<NativeFlow> & {
   offSince: string | null;
   parts: NativePart[];
   price: Record<NativeCycle | "setup", number>;
+  /** What the change that waits for our price costs at our list. */
+  quote?: { once: number; price: NativePrice };
   /** What its owner sent us last. */
   request?: NativeAsked;
   release: { at: string | null; behind: number; failed: boolean; needsBuild: boolean; number: number | null } | null;
@@ -105,9 +116,13 @@ const one = async (method: "delete" | "patch" | "post", path: string, body?: unk
   (await send<{ brand: NativeClient }>(method, `${DESK}/${path}`, body)).brand;
 
 export const listNativeClients = () => get<{ brands: NativeClient[]; requests?: NativeAsked[] }>(DESK);
-/** Starts a client with the package its owner asked for. */
-export const startNativeClient = async (hostelId: string, slug: string, parts: NativePart[]) =>
-  (await send<{ brand: NativeClient }>("post", DESK, { hostelId, parts, slug })).brand;
+/** Starts a client with the package its owner asked for, at our price. `setupFirst`: left out, half. */
+export const startNativeClient = async (hostelId: string, slug: string, parts: NativePart[], { once, price }: NativeTyped, setupFirst?: number) =>
+  (await send<{ brand: NativeClient }>("post", DESK, { hostelId, parts, price: { ...price, setup: once }, slug, ...(setupFirst === undefined ? {} : { setupFirst }) })).brand;
+/** Our price for a change they asked for. They say yes or no in their portal. */
+export const priceNativeChange = (hostelId: string, typed: NativeTyped) => one("post", `${hostelId}/accept`, typed);
+/** Of the setup, what is paid before the work starts. Null: half. */
+export const setNativeFirst = (hostelId: string, setupFirst: number | null) => one("patch", hostelId, { setupFirst });
 export const getNativeClient = async (hostelId: string) => (await get<{ brand: NativeClient }>(`${DESK}/${hostelId}`)).brand;
 export const tickNativeSteps = (hostelId: string, checklist: string[]) => one("patch", hostelId, { checklist });
 export const showNativePreview = (hostelId: string, on: boolean) => one("post", `${hostelId}/preview`, { on });

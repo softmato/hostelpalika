@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/softmato/hostelpalika/server/internal/platform/nativebrand"
 	"github.com/softmato/hostelpalika/server/internal/platform/plans"
 )
 
@@ -19,6 +20,11 @@ func TestNativeTermsMatchTheKeptText(t *testing.T) {
 	for name, parts := range map[string][]string{"androidOnly": {plans.NativeAndroid}, "everything": nil, "portalOnly": {}} {
 		got[name] = nativeTerms(&nativeDeal{Parts: parts, Price: plans.NativePrice{Annual: 100000, HalfYearly: 55000, Monthly: 10000, Setup: 35000}}, "Softmato Technology Private Limited")
 	}
+	// The setup paid another way than in two halves: nothing first, all of it first, or a part.
+	for name, first := range map[string]int64{"setupFirstNothing": 0, "setupFirstAll": 35000, "setupFirstPart": 10000} {
+		got[name] = nativeTerms(&nativeDeal{Price: plans.NativePrice{Annual: 100000, HalfYearly: 55000, Monthly: 10000, Setup: 35000}, SetupFirst: &first}, "Softmato Technology Private Limited")
+	}
+	got["liveChange"] = nativeTerms(&nativeDeal{Price: plans.NativePrice{Annual: 100000, HalfYearly: 55000, Monthly: 10000, Setup: 35000}, Stage: nativebrand.Live}, "Softmato Technology Private Limited")
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		b, err := json.MarshalIndent(got, "", "  ")
 		if err != nil {

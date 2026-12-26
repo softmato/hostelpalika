@@ -1,12 +1,13 @@
 "use client";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
-import { NATIVE_CYCLE_NAMES, type NativeCycle, type NativePaid, type NativeProgressKey, type NativeProgressStep, type NativeSaid } from "@hostel/shared/plans/native-brand";
+import { NATIVE_CYCLE_NAMES, type NativeCycle, type NativePaid, type NativeProgressKey, type NativeProgressStep, type NativeSaid, NATIVE_WORK_NAMES, type NativeWork } from "@hostel/shared/plans/native-brand";
 import { type ReactNode, useState } from "react";
 
+import { Laptop, type NativeLook, Phone } from "@/app/_components/native-screen";
 import { SoftBadge } from "@/app/_components/portal-dashboard-ui";
 import { Panel } from "@/app/_components/shared-ui";
-import { CheckCircle2, Download } from "@/components/icons";
+import { CheckCircle2, Circle, Download } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { downloadFile } from "@/lib/downloads/downloader";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ export const rupees = (amount: number) => `NPR ${amount.toLocaleString("en-IN")}
 export const billName = ({ cycle, kind }: Pick<Bill, "cycle" | "kind">) => (kind === "NATIVE_SETUP" ? "Setup" : (NATIVE_CYCLE_NAMES[cycle as NativeCycle] ?? "Period"));
 
 /** Every step with what it means. `action`: what there is to do on the one that is now. */
-export function ProgressList({ action, steps }: { action: Partial<Record<NativeProgressKey, ReactNode>>; steps: NativeProgressStep[] }) {
+export function ProgressList({ action = {}, steps }: { action?: Partial<Record<NativeProgressKey, ReactNode>>; steps: NativeProgressStep[] }) {
   return (
     <ol>
       {steps.map((step, at) => (
@@ -51,6 +52,44 @@ export function ProgressList({ action, steps }: { action: Partial<Record<NativeP
         </li>
       ))}
     </ol>
+  );
+}
+
+export function Facts({ of }: { of: [string, ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-border/60 text-[13.5px]">
+      {of.map(([label, value]) => (
+        <div className="flex justify-between gap-4 py-2" key={label}>
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 text-right font-medium break-words whitespace-pre-line">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Their name, logo and colour on our real screens. */
+export function Preview({ look }: { look: NativeLook }) {
+  return (
+    <div className="relative px-[3%] pb-[9%]">
+      <Laptop alt="Your portal on a laptop" id="admin-laptop" look={look} sizes="(min-width: 1024px) 480px, 84vw" />
+      <Phone alt="Your app on a phone" className="absolute right-0 bottom-0 w-[24%]" id="resident-phone" look={look} sizes="130px" />
+    </div>
+  );
+}
+
+/** Our work, and what of it is ready. It ticks itself as we get it done. */
+export function WorkList({ work }: { work: NativeWork[] }) {
+  return (
+    <ul className="grid gap-2 text-[13.5px]">
+      {work.map(({ done, key }) => (
+        <li className="flex items-center gap-2" key={key}>
+          {done ? <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" /> : <Circle aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+          <span className={done ? "text-muted-foreground" : "font-medium"}>{NATIVE_WORK_NAMES[key] ?? key}</span>
+          {done ? <span className="text-[12.5px] text-muted-foreground">Ready</span> : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 

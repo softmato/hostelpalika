@@ -20,6 +20,7 @@
  */
 
 import type { PlansCatalog } from "@hostel/plans/catalog";
+import type { NativeList } from "@hostel/plans/native-brand";
 
 import { APP_NAME } from "@/constants/branding";
 import { publicApi } from "@/lib/api";
@@ -137,6 +138,8 @@ export type SiteSocial = {
  * ways from two different sections of the config.
  */
 export type SitePlans = PlansCatalog & {
+  /** The list price of Native Branding, for superadmin's desk only. An owner sees no price in the app. */
+  native?: Partial<NativeList>;
   page: {
     ctaBody: string;
     ctaHref: string;

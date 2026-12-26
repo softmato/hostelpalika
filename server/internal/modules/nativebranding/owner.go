@@ -78,8 +78,18 @@ type ownerBrand struct {
 	Start      *string              `json:"start"`
 	State      nativebrand.State    `json:"state"`
 	Testers    []tester             `json:"testers"`
+	Work       []work               `json:"work"`
 	flow
 }
+
+// work is a part of our work, and whether it is done. The words are nativeWork's.
+type work struct {
+	Done bool   `json:"done"`
+	Key  string `json:"key"`
+}
+
+// ourWork are the steps an owner sees: what they get, not how we make it.
+var ourWork = []string{"look", "address", "mail", "app", "store"}
 
 // mineOwned is GET /hostel-admin/native-branding: where the owner's brand stands, or what one costs.
 func (h *Handler) mineOwned(c *gin.Context) {
@@ -139,9 +149,14 @@ func (h *Handler) ownerView(c *gin.Context, r *record) (*ownerBrand, error) {
 		return nil, err
 	}
 	out.flow = r.flow(money, now)
-	// We bill each half when it is due. One that could not be made is theirs to start.
+	for _, s := range r.steps(money, releases[r.Slug]) {
+		if slices.Contains(ourWork, s.Key) {
+			out.Work = append(out.Work, work{s.Done, s.Key})
+		}
+	}
+	// We bill each part of the setup when it is due. One that could not be made is theirs to start.
 	if (money.SetupBilled == 0 || out.Approved || out.TestOver) && !slices.ContainsFunc(money.Open, func(b billing.NativeOpen) bool { return b.Kind == plans.KindNativeSetup }) {
-		out.SetupDue = max(0, billing.NextSetup(r.Price.Setup, money.SetupBilled))
+		out.SetupDue = max(0, r.NextSetup(money.SetupBilled))
 	}
 	if r.Period.End != nil {
 		days := max(0, bs.DaysBetween(now, *r.Period.End))
@@ -171,7 +186,7 @@ func (r *record) steps(money billing.NativeMoney, rel *release) []step {
 	b := r.Brand
 	all := []step{
 		{Key: "agreement", Done: r.Agreement.SignedAt != nil},
-		{Key: "setupHalf", Done: money.SetupPaid*2 >= r.Price.Setup},
+		{Key: "setupHalf", Done: money.SetupPaid > 0 || r.First() == 0},
 		{Key: "look", Done: b.Name != "" && b.ShortName != "" && b.LogoURL != "" && b.Color != "" && b.SupportEmail != "" && b.SupportPhone != ""},
 		{Key: "address", Done: r.Web.Host != "" && r.Web.Status == "ACTIVE"},
 		{Key: "mail", Done: r.Mail.Status == "ACTIVE"},

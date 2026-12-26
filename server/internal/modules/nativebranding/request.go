@@ -26,6 +26,9 @@ const inbox = "feedbacks"
 // addressWords is NATIVE_ADDRESS_NAMES.
 var addressWords = map[string]string{"own": "their own domain", "ours": "a name under hostelpalika.com"}
 
+// yourAddressWords is the same in a mail about one package.
+var yourAddressWords = map[string]string{"own": "Own domain", "ours": "A name under hostelpalika.com"}
+
 // wanted is the package an owner built, on our page or in the portal (TS: NativePackage).
 type wanted struct {
 	Address     string         `bson:"address" json:"address"`
@@ -157,6 +160,7 @@ type requestRow struct {
 		Phone string `bson:"phone" json:"phone"`
 	} `bson:"contact"`
 	Package wanted    `bson:"nativePackage"`
+	Status  string    `bson:"status"`
 	SentAt  time.Time `bson:"createdAt"`
 }
 
@@ -246,6 +250,11 @@ type askedFor struct {
 	ID      string    `json:"id"` // of the inbox row
 	Package wanted    `json:"package"`
 	SentAt  string    `json:"sentAt"`
+	Waiting bool      `json:"waiting"` // nobody has dealt with it yet
+}
+
+func (r requestRow) asked(hostel hostelRef) askedFor {
+	return askedFor{r.Contact, hostel, r.ID.Hex(), r.Package, httpx.ISO(r.SentAt), r.Status != "DONE"}
 }
 
 func (h *Handler) asked(c *gin.Context) ([]askedFor, error) {
@@ -264,7 +273,7 @@ func (h *Handler) asked(c *gin.Context) ([]askedFor, error) {
 	out := []askedFor{}
 	for _, r := range rows {
 		if ref, ok := byID[r.HostelID]; ok { // a hostel deleted since has nothing to set up
-			out = append(out, askedFor{r.Contact, ref, r.ID.Hex(), r.Package, httpx.ISO(r.SentAt)})
+			out = append(out, r.asked(ref))
 		}
 	}
 	return out, nil
@@ -282,7 +291,8 @@ func (h *Handler) lastAsked(c *gin.Context, hostel hostelRef) (*askedFor, error)
 	if err != nil {
 		return nil, err
 	}
-	return &askedFor{r.Contact, hostel, r.ID.Hex(), r.Package, httpx.ISO(r.SentAt)}, nil
+	out := r.asked(hostel)
+	return &out, nil
 }
 
 // waiting is what the hostel's owner asked for, if we have not set it up yet.

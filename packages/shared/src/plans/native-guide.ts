@@ -18,6 +18,15 @@ export type NativeHow = {
 export type NativeTab = "address" | "app" | "brand" | "money" | "steps";
 export type NativeGuideStep = { how: NativeHow[]; key: string; part?: NativePart; tab?: NativeTab; title: string; when: string; who: "Client" | "Us" | "Us and client" };
 
+/** The way in five parts, each with its steps in order. */
+export const NATIVE_PHASES: { keys: string[]; title: string }[] = [
+  { keys: ["agreement", "setupHalf"], title: "They sign and pay" },
+  { keys: ["look", "address", "mail"], title: "Build the website" },
+  { keys: ["playAccount", "appKey", "googleSignIn", "firebase", "app"], title: "Build the Android app" },
+  { keys: ["preview", "approved", "setupRest"], title: "They test it" },
+  { keys: ["store", "live", "period"], title: "Go live" },
+];
+
 const CLOUDFLARE = { href: "https://dash.cloudflare.com", label: "Open Cloudflare" };
 const SECRETS = { href: "https://github.com/softmato/hostelpalika/settings/secrets/actions", label: "Open GitHub secrets" };
 const PLAY = { href: "https://play.google.com/console", label: "Open Play Console" };
@@ -65,7 +74,8 @@ export const NATIVE_ONCE: { how: NativeHow[]; title: string; when: string }[] = 
 const STEPS: NativeGuideStep[] = [
   {
     how: [
-      { text: "Open their request and press Accept. The first half of the setup is billed, and the owner gets a mail to sign and pay." },
+      { text: "Open their request, look at their design and press Approve. You choose the setup fee and how much of it is paid first; half is filled in. The owner gets a mail to sign and pay that." },
+      { text: "They cannot pay so much first? Change it under Package and bills at any time before it is paid. The bill is made again by itself." },
       { text: "The owner signs it on the website, in their portal: Settings → Native Branding. Nobody else can sign for them." },
       { text: "If a price changes after that, they sign again." },
     ],
@@ -79,7 +89,7 @@ const STEPS: NativeGuideStep[] = [
     how: [{ text: "The owner pays it online in the same place, after signing. You get a mail that day, and this step ticks itself." }, { text: "They were told that the work starts the day they pay. Start it, and tell them how it goes with Send an update." }],
     key: "setupHalf",
     tab: "money",
-    title: "Half of setup paid",
+    title: "First payment in",
     when: "Before we start the work",
     who: "Client",
   },
@@ -92,7 +102,7 @@ const STEPS: NativeGuideStep[] = [
     key: "look",
     tab: "brand",
     title: "Name, logo, colour and contact",
-    when: "After the first half is paid",
+    when: "After the first payment",
     who: "Us and client",
   },
   {
@@ -104,7 +114,7 @@ const STEPS: NativeGuideStep[] = [
     key: "address",
     tab: "address",
     title: "Address works",
-    when: "After the first half is paid. Needed to go live",
+    when: "After the first payment. Needed to go live",
     who: "Us and client",
   },
   {

@@ -21,7 +21,7 @@ import { ErrorState } from "@/components/ui/states";
 import { Text } from "@/components/ui/text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useResource } from "@/hooks/use-resource";
-import { getOwnNativeBrand } from "@/lib/native-branding-api";
+import { getOwnNative, OWN_NATIVE_KEY } from "@/lib/native-branding-api";
 import { nativeShows } from "@hostel/plans/native-brand";
 import {
   geocodeHostelLocation,
@@ -144,8 +144,9 @@ export default function ManageSettingsScreen() {
   const attendance = settings.data?.attendance ?? null;
 
   const { setData } = settings;
-  // Answers only the owner: for anybody else, and without one, there is no row.
-  const native = useResource(getOwnNativeBrand, { cacheKey: "admin:native-branding" }).data;
+  // Answers only the owner: for anybody else, and before a package is sent, there is no row.
+  const own = useResource(getOwnNative, { cacheKey: OWN_NATIVE_KEY }).data;
+  const native = own?.brand;
 
   /*
    * Three of the saves on this screen do not re-ask the server afterwards, and
@@ -515,9 +516,9 @@ export default function ManageSettingsScreen() {
                 title="Branding"
               />
             )}
-            {native ? (
+            {native || own?.request ? (
               <>
-                {nativeShows(native.state) ? null : <RowDivider inset />}
+                {native && nativeShows(native.state) ? null : <RowDivider inset />}
                 <ListRow
                   icon="globe"
                   iconBgColor="#5856D6"

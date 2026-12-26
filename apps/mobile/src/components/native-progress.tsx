@@ -1,4 +1,4 @@
-import type { NativeProgressStep, NativeSaid } from "@hostel/plans/native-brand";
+import { NATIVE_WORK_NAMES, type NativeProgressStep, type NativeSaid, type NativeWork } from "@hostel/plans/native-brand";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
@@ -32,6 +32,23 @@ export function NativeProgress({ action, steps }: { action?: ReactNode; steps: N
             {step.state === "done" ? null : <Text variant="caption">{step.text}</Text>}
             {step.state === "now" && action ? <View className="gap-2 pt-3">{action}</View> : null}
           </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Our work, and what of it is ready. The website's `WorkList`. */
+export function NativeWorkList({ work }: { work: NativeWork[] }) {
+  const { colors } = useAppTheme();
+
+  return (
+    <View className="gap-2">
+      {work.map(({ done, key }) => (
+        <View accessible className="flex-row items-center gap-2" key={key}>
+          {done ? <Glyph color={colors.primary} name="checkmark-circle" size={18} /> : <View className="h-[18px] w-[18px] rounded-full border border-border" />}
+          <Text className={done ? "text-muted-foreground" : "font-medium text-foreground"}>{NATIVE_WORK_NAMES[key] ?? key}</Text>
+          {done ? <Text variant="caption">Ready</Text> : null}
         </View>
       ))}
     </View>

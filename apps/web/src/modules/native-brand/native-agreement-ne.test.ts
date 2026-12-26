@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import kept from "@hostel/shared/constants/native-agreement.en.json";
 import { nativeAgreementInNepali } from "@hostel/shared/constants/native-agreement-ne";
 
-/** The English is what gets signed; Go's own test keeps the file equal to it. Every part and none say every line there is. */
+/** The English is what gets signed; Go's own test keeps the file equal to it. Every part, none, and each way to pay the setup say every line there is. */
 describe("the Native Branding agreement in Nepali", () => {
   it.each(Object.entries(kept))("covers every section: %s", (_, terms) => {
     const own = terms.map((section) => ({ ...section, points: section.points.map((point) => point.replace("Rs 10,000", "Rs 9,000")) }));

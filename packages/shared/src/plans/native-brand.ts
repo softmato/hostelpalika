@@ -65,7 +65,10 @@ export const DEFAULT_NATIVE_PRICE: NativeList = {
   setup: 35_000,
 };
 
-export const hasNativePart = (parts: readonly string[] | null | undefined, part: NativePart) => !parts || parts.includes(part);
+/** What there was before packages. A part added to `NATIVE_PARTS` later is not theirs until they buy it. Go: `plans.NativeFirst`. */
+const NATIVE_FIRST: readonly string[] = ["webApp", "android", "mail"];
+
+export const hasNativePart = (parts: readonly string[] | null | undefined, part: NativePart) => (parts ?? NATIVE_FIRST).includes(part);
 
 /** The parts of a package in the order they are shown. */
 export const nativePartsOf = (parts: readonly string[] | null | undefined) => NATIVE_PARTS.filter((part) => hasNativePart(parts, part));
@@ -142,7 +145,39 @@ export const NATIVE_FINAL_LOOK = "Make sure this is your final name, logo, icon 
 export type NativeRequest = NativePackage & NativePictures & { message: string; sentAt: string };
 
 /** One of them as superadmin sees it, with who to call. `id` is its row in the Feedback inbox. */
-export type NativeAsked = { contact: { name: string; phone: string }; hostel: { id: string; name: string }; id: string; package: Omit<NativeRequest, "sentAt">; sentAt: string };
+export type NativeAsked = {
+  contact: { name: string; phone: string };
+  hostel: { id: string; name: string };
+  id: string;
+  package: Omit<NativeRequest, "sentAt">;
+  sentAt: string;
+  /** Nobody has dealt with it yet. */
+  waiting?: boolean;
+};
+
+/**
+ * Our price for a change a client asked for: another package, name, logo or colour. Nothing
+ * changes until the owner says yes; a live client's look changes once it is paid. Go: `change.go`.
+ */
+export type NativeChange = { agreed: boolean; at: string; once: number; package: Omit<NativeRequest, "sentAt">; price: NativePrice };
+
+type Changeable = { host: string | null; look: { color: string; iconUrl?: string | null; logoUrl?: string | null; name: string }; parts: readonly string[] };
+
+/** What is different in a package a client asked for, one short line each. */
+export function nativeChanges({ host, look, parts }: Changeable, to: Omit<NativeRequest, "sentAt">): string[] {
+  const out = NATIVE_PARTS.filter((part) => hasNativePart(parts, part) !== to.parts.includes(part)).map((part) => `${to.parts.includes(part) ? "Add" : "Take out"}: ${NATIVE_PART_NAMES[part]}`);
+
+  if (to.name !== look.name) out.push(`Name: ${to.name}`);
+  if (to.color !== look.color) out.push("A new colour");
+  if (to.logoUrl && to.logoUrl !== look.logoUrl) out.push("A new logo");
+  if (to.iconUrl && to.iconUrl !== look.iconUrl) out.push("A new app icon");
+  if (to.host && to.host !== host) out.push(`Address: ${to.host}`);
+
+  return out;
+}
+
+/** Said where a client asks for a change, on the website and in the app. */
+export const NATIVE_CHANGE_NOTE = "A change costs a fee, because we build it again. We tell you the price first. Nothing changes until you say yes.";
 
 /** The first word of a hostel's name, as an app id can hold it: where a client's short name starts from. */
 export const nativeShortName = (name: string) => (name.toLowerCase().match(/[a-z][a-z0-9]*/)?.[0] ?? "").slice(0, 31);
@@ -194,6 +229,8 @@ export type NativePaid = { amount: number; cycle: string; invoiceNumber: string;
 export type NativeFlow = {
   /** The owner tried it, and it is right. */
   approved: boolean;
+  /** What they asked for since, with our price. */
+  change: NativeChange | null;
   /** The last day for the first period, while it is not paid. */
   payBy: string | null;
   /** That came in, newest first. */
@@ -201,6 +238,8 @@ export type NativeFlow = {
   /** What the owner found while testing, until it is ready again. */
   problem: NativeSaid | null;
   setupFee: number;
+  /** Of the setup, what is paid before the work starts. Half, if nothing else was agreed. */
+  setupFirst: number;
   setupPaid: number;
   testEnds: string | null;
   /** The days to test are over: paused until the rest of the setup is paid. */
@@ -209,27 +248,45 @@ export type NativeFlow = {
   updates: NativeSaid[];
 };
 
-export type NativeProgressKey = "live" | "period" | "rest" | "start" | "test" | "work";
+/** Half of the setup is paid before the work starts, unless we agreed something else. Go: `plans.NativePrice.First`. */
+export const nativeHalf = (setup: number) => Math.ceil(setup / 2);
+
+/** A part of our work, as the owner reads it. Go: `ourWork` in `nativebranding/owner.go`. */
+export type NativeWork = { done: boolean; key: string };
+export const NATIVE_WORK_NAMES: Record<string, string> = {
+  address: "Your web address",
+  app: "Your Android app, to try",
+  look: "Your name, logo and colour",
+  mail: "Mail from your own domain",
+  store: "Your app on Google Play",
+};
+
+export type NativeProgressKey = "live" | "period" | "rest" | "sent" | "start" | "test" | "work";
 export type NativeProgressStep = { key: NativeProgressKey; state: "done" | "next" | "now"; text: string; title: string };
 
 /**
  * The way to live as the owner reads it, in short words. `inApp` leaves the paying out: Google
  * Play wants its own billing for that, so the app only says how the work stands.
  */
-export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown; state: NativeState }, inApp = false): NativeProgressStep[] {
+export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown; /** Sent, and not accepted yet. */ sent?: boolean; state: NativeState }, inApp = false): NativeProgressStep[] {
   const { approved, payBy, problem, setupFee = 0, setupPaid = 0, state, testOver } = brand;
+  const first = brand.setupFirst ?? nativeHalf(setupFee);
+  const rupees = `NPR ${first.toLocaleString("en-IN")}`;
   const live = state !== "SETUP" && state !== "PREVIEW";
   const rest = setupPaid < setupFee;
-  const now: NativeProgressKey | null = live
+  const now: NativeProgressKey | null = brand.sent
+    ? "sent"
+    : live
     ? payBy ? "period" : null
     : state === "PREVIEW"
       ? approved || testOver ? (rest ? "rest" : "live") : "test"
-      : brand.agreement && (setupFee === 0 || setupPaid > 0) ? "work" : "start";
+      : brand.agreement && (first === 0 || setupPaid > 0) ? "work" : "start";
   const all: Omit<NativeProgressStep, "state">[] = [
+    { key: "sent", text: "Our team contacts you soon. When we accept it, you get a mail.", title: "We look at your package" },
     inApp
       ? { key: "start", text: "Sign it on the website, in Settings.", title: "Agreement" }
-      : { key: "start", text: "Our work starts that day.", title: setupFee ? "Sign, and pay half of the setup" : "Sign the agreement" },
-    { key: "work", text: "Your address and your look. We tell you here how it goes.", title: "We set it up" },
+      : { key: "start", text: "Our work starts that day.", title: first ? `Sign, and pay ${rupees}${first < setupFee ? " of the setup" : ", the setup"}` : "Sign the agreement" },
+    { key: "work", text: "First your website, then your app. You see here what is ready.", title: "We build it" },
     {
       key: "test",
       text: problem ? `We are fixing what you told us. Then you get ${NATIVE_TEST_DAYS} new days.` : "Only your testers see it. Approve it, or tell us what is wrong. We fix that free of charge.",
@@ -238,7 +295,7 @@ export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown
     {
       key: "rest",
       text: inApp ? "We finish the last steps." : testOver && !approved ? "Your days to test are over. It is paused until this is paid, then it goes live." : "Then it goes live. Until it is paid, everything waits.",
-      title: inApp ? "Setup finished" : "Pay the rest of the setup",
+      title: inApp ? "Setup finished" : first ? "Pay the rest of the setup" : "Pay the setup",
     },
     { key: "live", text: "Everybody in your hostel sees your own name.", title: "It goes live" },
     {
@@ -247,7 +304,7 @@ export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown
       title: "Pay for your first period",
     },
   ];
-  const steps = all.filter(({ key }) => (key !== "rest" || setupFee > 0) && (key !== "period" || !inApp));
+  const steps = all.filter(({ key }) => (key !== "rest" || setupFee > first || now === "rest") && (key !== "period" || !inApp));
   const at = now ? steps.findIndex(({ key }) => key === now) : -1;
 
   return steps.map((step, index) => ({ ...step, state: at < 0 || index < at ? "done" : index === at ? "now" : "next" }));

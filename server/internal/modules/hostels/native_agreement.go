@@ -74,8 +74,26 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 	trial := "When it is ready, you have " + strconv.Itoa(nativebrand.TestDays) + " days to try it with people you choose. If something is wrong, tell us in your portal: the days stop, we fix it free of charge, and they start again."
 	start := []string{trial}
 	if p.Setup > 0 {
-		setup = "The setup fee is " + email.Rupees(p.Setup) + ", paid once: half before the work starts and the rest before your branding goes live."
-		start = append(start, "When you approve it, or when those days are over, the rest of the setup fee is due. Your branding waits until it is paid, and then it goes live.")
+		first, due := p.First(d.SetupFirst), "the rest of the setup fee"
+		if d.Stage == nativebrand.Live { // signs again for a change: the setup has grown by it
+			first = -1
+		}
+		setup = "The setup fee is " + email.Rupees(p.Setup) + ", paid once"
+		switch first {
+		case p.First(nil):
+			setup += ": half before the work starts and the rest before your branding goes live."
+		case -1:
+			setup += ". What is not paid of it yet is due before we start on your change."
+		case 0:
+			setup, due = setup+", before your branding goes live.", "the setup fee"
+		case p.Setup:
+			setup, due = setup+", before the work starts.", ""
+		default:
+			setup += ": " + email.Rupees(first) + " before the work starts and the rest before your branding goes live."
+		}
+		if due != "" {
+			start = append(start, "When you approve it, or when those days are over, "+due+" is due. Your branding waits until it is paid, and then it goes live.")
+		}
 	}
 	return []agreementSection{
 		{Heading: "1. What you rent", Points: []string{
@@ -147,6 +165,9 @@ type nativeDeal struct {
 	HostelID  bson.ObjectID     `bson:"hostelId"`
 	Parts     []string          `bson:"parts"` // nil: every part, sold before packages
 	Price     plans.NativePrice `bson:"price"`
+	// SetupFirst is how much of the setup is paid before the work starts. Nil: half.
+	SetupFirst *int64            `bson:"setupFirst"`
+	Stage      nativebrand.State `bson:"stage"`
 }
 
 // nativeDealOf is the brand the path names (`hostelId`), or the answer that there is none.

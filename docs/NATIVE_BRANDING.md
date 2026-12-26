@@ -123,15 +123,34 @@ what to do now, every update we wrote, and every bill and receipt.
 
 | Step | Who | What happens |
 |---|---|---|
-| Package sent | Owner | From the portal, with names, logo, icon and colour. The page can also be filled in from the package file |
-| **Accept** | Superadmin | One button. The first half of the setup fee is billed, and the owner is asked to sign and pay |
-| Agreement, then first half | Owner | The bill can be paid only after signing. Paid: superadmin is told, and the work starts |
+| Package sent | Owner | From the portal, with names, logo, icon and colour. The page can also be filled in from the package file. They go back to the portal, see what they sent, and get a mail that we got it |
+| **Look and approve** | Superadmin | Their look on our real screens, their message, and the amounts: the setup, **what of it is paid first** (half is filled in; `setupFirst`), and the period. The owner is asked to sign and pay that |
+| Agreement, then the first payment | Owner | The bill can be paid only after signing. Paid: superadmin is told, and the work starts. With nothing to pay first, it starts when they sign |
+| The work | Superadmin | Website first, then the app: `NATIVE_PHASES` in `native-guide.ts`. The owner sees each part tick itself (`work`) |
 | Updates | Superadmin | A line about the work, sent whenever there is something to say |
 | **Ready to test** | Superadmin | 3 days to test start (`TestDays`). The owner is a tester already and adds others by email or phone |
 | **Approve**, or **Something is wrong** | Owner | A problem stops the days until superadmin presses Ready to test again |
-| Second half | Owner | Billed on approval, or when the days are over. The work waits until it is paid, however long that takes |
+| The rest of the setup | Owner | Billed on approval, or when the days are over. The work waits until it is paid, however long that takes |
 | Live | By itself | When it is signed, paid, and the address and mail work. Otherwise superadmin's **Go live** |
 | First period | Owner | Billed on the go-live day, with 7 days to pay (`PayDays`). Those days are part of the period |
+
+The first payment can be changed in superadmin until it is paid; the open bill is made again by itself.
+
+**A change after it is built** (owner, 2026-12-26; `nativebranding/change.go`). Parts, name, logo, icon, colour or address: a client asks
+from the same package page, and it costs a fee, because we build it again.
+
+1. The owner asks. Nothing changes yet.
+2. Superadmin sees what is different and types a price: once, and for the next periods. The list difference is filled in; a new look has
+   no list price, so superadmin types it.
+3. The owner says yes or no. A price sent again in the meantime has to be answered again.
+4. After a yes they pay the one-time part, and sign again when the parts or the period prices change. Paid: a live client's new look goes on
+   and the work starts. Nobody is ever billed for a change they did not agree to.
+
+Free, and theirs to change at any time: the support email and phone. While we still set up (before Ready to test), the look is free too.
+
+**A new part, such as SMS.** Add it to `NativeParts` and `NativePartNames` (`platform/plans/plans.go`) and to `NATIVE_PARTS` and
+`NATIVE_PART_NAMES` (`native-brand.ts`), with its price in the list. The morning job then tells every live client once, by mail and in the
+bell, and their portal lists it under "You can add". Nobody has it until they buy it (`toldParts`, `NativeFirst`).
 
 The rules are in `platform/nativebrand/state.go` and `store.go`, the messages in `nativebranding/news.go`, and
 `TestFlowFromRequestToLive` walks the whole way. Superadmin can still put a client live without any of it: one free month.

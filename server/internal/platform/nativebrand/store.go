@@ -37,7 +37,9 @@ type Row struct {
 	} `bson:"testing"`
 	ApprovedAt *time.Time        `bson:"approvedAt"` // the owner tried it, and it is right
 	OffAt      *time.Time        `bson:"offAt"`
-	Price      plans.NativePrice `bson:"price"` // what this client agreed
+	Price      plans.NativePrice `bson:"price"`      // what this client agreed
+	SetupFirst *int64            `bson:"setupFirst"` // of the setup, before the work starts. Nil: half
+	Ours       *bool             `bson:"ours"`       // the price has a name under ours in it. Nil: from before it was kept
 	// Parts are what its package has beside the web portal (plans.NativeParts). Nil: sold
 	// before packages, so all of them.
 	Parts []string `bson:"parts"`
@@ -66,11 +68,34 @@ type Row struct {
 		BundleID string `bson:"bundleId"`
 		StoreURL string `bson:"storeUrl"`
 	} `bson:"ios"`
-	Testers []bson.ObjectID `bson:"testers"`
+	Testers   []bson.ObjectID `bson:"testers"`
+	ToldParts []string        `bson:"toldParts"` // the parts there were when this client last heard what can be added
+}
+
+// NewParts are the ones that came since, and that it does not have.
+func (r *Row) NewParts() (fresh []string) {
+	for _, x := range plans.NativeParts {
+		if !r.Has(x) && !plans.HasNativePart(r.ToldParts, x) {
+			fresh = append(fresh, x)
+		}
+	}
+	return fresh
 }
 
 // Has: whether this client's package has a part.
 func (r *Row) Has(part string) bool { return plans.HasNativePart(r.Parts, part) }
+
+// First is how much of the setup this client pays before the work starts.
+func (r *Row) First() int64 { return r.Price.First(r.SetupFirst) }
+
+// NextSetup is the next bill of the setup, after `billed` of it: the first part, and then the
+// rest. With no first part, all of it once they have tried it.
+func (r *Row) NextSetup(billed int64) int64 {
+	if billed > 0 || (r.Stage != Setup && r.First() == 0) {
+		return r.Price.Setup - billed
+	}
+	return r.First()
+}
 
 // Mail is the domain this client's mail is sent from, and how far it is in Resend.
 type Mail struct {

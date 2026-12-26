@@ -5,6 +5,7 @@ import { DEFAULT_HOSTEL_THEME, hostelTheme } from "@hostel/shared/brand/themes";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { isOurNativeAddress, NATIVE_CYCLE_NAMES, NATIVE_NAME_MAX, NATIVE_PART_NAMES, type NativeFile, type NativeList, type NativePackage, type NativePictures } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import type { OwnerNative } from "@/app/_components/native-branding-panel";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { browserApi } from "@/lib/browser-api";
 import { platformEndpoints } from "@/lib/platform-endpoints";
 import { usePortalResource } from "@/lib/portal-query";
+import { toast } from "@/stores/toast-store";
 
 type Branding = { branding: { logoAssetId?: string | null; logoUrl: string | null; theme: string } };
 
@@ -56,11 +58,20 @@ function picturesOf({ brand, request }: OwnerNative, branding?: Branding["brandi
 export function NativePackagePage({ adminBase, list }: { adminBase: string; list: NativeList }) {
   const native = usePortalResource<OwnerNative>(OWNER_NATIVE);
   const own = usePortalResource<Branding>("/api/v1/hostel-admin/branding");
+  const router = useRouter();
+  const back = `${adminBase}/settings?section=native-branding`;
+
+  // Sent: back in the portal, where what they sent is shown. It is read first, so that page opens with it.
+  async function sent() {
+    await native.refreshAsync();
+    toast.success(`Sent to ${PLATFORM_NAME}`);
+    router.replace(back);
+  }
 
   return (
-    <PackageWindow back={`${adminBase}/settings?section=native-branding`}>
+    <PackageWindow back={back}>
       {native.data && own.state !== "loading" ? (
-        <Package branding={own.data?.branding} data={native.data} kept={adminBase} list={list} onSent={native.refresh} />
+        <Package branding={own.data?.branding} data={native.data} kept={adminBase} list={list} onSent={sent} />
       ) : native.state === "error" ? (
         <p className="px-4 py-16 text-center text-muted-foreground" role="alert">{native.message}</p>
       ) : (
@@ -98,7 +109,7 @@ export function PackageLoading() {
   );
 }
 
-function Package({ branding, data, kept, list, onSent }: { branding?: Branding["branding"]; data: OwnerNative; kept: string; list: NativeList; onSent: () => void }) {
+function Package({ branding, data, kept, list, onSent }: { branding?: Branding["branding"]; data: OwnerNative; kept: string; list: NativeList; onSent: () => Promise<void> }) {
   const [start] = useState(() => ({ ...startOf(data, branding?.theme), ...picturesOf(data, branding) }));
   const built = useNativePackage(list, kept, start);
 
@@ -180,7 +191,7 @@ function ReadFile({ file }: { file: NativeFile }) {
   );
 }
 
-function Send({ built, data: { hostelName, request }, onSent }: { built: Built; data: OwnerNative; onSent: () => void }) {
+function Send({ built, data: { hostelName, request }, onSent }: { built: Built; data: OwnerNative; onSent: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -191,10 +202,9 @@ function Send({ built, data: { hostelName, request }, onSent }: { built: Built; 
     try {
       await browserApi(`${OWNER_NATIVE}/request`, { body: JSON.stringify({ ...built.pkg, ...built.pictureIds, message: built.message.trim() }), method: "POST" });
       built.forget();
-      onSent();
+      await onSent(); // leaves this page, so the button stays busy
     } catch (caught) {
       setError(problem(caught, "Could not send. Try again."));
-    } finally {
       setBusy(false);
     }
   }

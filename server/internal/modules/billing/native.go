@@ -146,14 +146,6 @@ func (s *Service) nativePaid(ctx context.Context, main bson.ObjectID) ([]NativeP
 	return out, nil
 }
 
-// NextSetup is the next bill of a setup fee: half of it, and then the rest.
-func NextSetup(fee, billed int64) int64 {
-	if billed == 0 {
-		return (fee + 1) / 2
-	}
-	return fee - billed
-}
-
 func (s *Service) NativeMoney(ctx context.Context, main bson.ObjectID) (NativeMoney, error) {
 	m := NativeMoney{Open: []NativeOpen{}}
 	billed, paid, err := s.nativeSetup(ctx, main)
@@ -187,7 +179,7 @@ func (s *Service) NativeMoney(ctx context.Context, main bson.ObjectID) (NativeMo
 
 // NativeBill is what to bill one client for.
 type NativeBill struct {
-	Setup bool        // half of the setup fee, then the rest
+	Setup bool        // the first part of the setup fee, then the rest
 	Cycle plans.Cycle // else one period of this length
 }
 
@@ -221,11 +213,14 @@ func (s *Service) RaiseNativeBill(ctx context.Context, hostelID bson.ObjectID, b
 		if open != nil {
 			billed -= open.Amount // what it would ask if it were made today
 		}
-		f.Amount = NextSetup(brand.Price.Setup, billed)
+		f.Amount = brand.NextSetup(billed)
 		if open != nil && open.Amount == f.Amount {
 			return open, nil
 		}
 		nothingLeft = payErr(409, "NATIVE_SETUP_BILLED", "The whole setup fee is already billed.")
+		if billed == 0 {
+			nothingLeft = payErr(409, "NATIVE_SETUP_LATER", "Nothing is paid before the work starts. The setup is billed after they have tried it.")
+		}
 	} else {
 		f.Amount = brand.Price.For(b.Cycle)
 		if open != nil && open.Cycle == f.Cycle && open.Amount == f.Amount {
@@ -456,10 +451,12 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 
 // What happened to a client, for NativeNews.
 const (
-	NativeHalfPaid  = "HALF_PAID"  // the work starts
-	NativeRestDue   = "REST_DUE"   // approved, or the days to test are over
-	NativeSetupPaid = "SETUP_PAID" // all of it, and something of ours is still missing
-	NativeWentLive  = "WENT_LIVE"
+	NativeHalfPaid   = "HALF_PAID"  // the first part of the setup: the work starts
+	NativeRestDue    = "REST_DUE"   // approved, or the days to test are over
+	NativeSetupPaid  = "SETUP_PAID" // all of it, and something of ours is still missing
+	NativeWentLive   = "WENT_LIVE"
+	NativeChangePaid = "CHANGE_PAID" // live, and nothing of what was agreed since is left to pay
+	NativeNewParts   = "NEW_PARTS"   // more can be added to a package than they know of
 )
 
 func (s *Service) nativeNews(ctx context.Context, main bson.ObjectID, what string) {
@@ -512,7 +509,16 @@ func (s *Service) nativeSetupSettled(ctx context.Context, main bson.ObjectID, no
 	brand, err := s.nativeBrand(ctx, main)
 	if err == nil {
 		var paid int64
-		if _, paid, err = s.nativeSetup(ctx, main); err == nil && paid >= brand.Price.Setup {
+		// All of it before the work is still only the start of the work.
+		upFront := brand.Stage == nativebrand.Setup && brand.First() == brand.Price.Setup
+		_, paid, err = s.nativeSetup(ctx, main)
+		switch {
+		case err != nil:
+		case brand.Stage == nativebrand.Live:
+			if what = ""; paid >= brand.Price.Setup {
+				what = NativeChangePaid
+			}
+		case paid >= brand.Price.Setup && !upFront:
 			what, err = s.NativeNext(ctx, main, now)
 		}
 	}
@@ -587,6 +593,15 @@ func (s *Service) renewNative(ctx context.Context, n *notifications.Service, b *
 	state := b.Status(now).State
 	if b.OffAt != nil || (state != nativebrand.Live && state != nativebrand.Grace) || b.Period.Cycle == nil {
 		return false, false, nil
+	}
+	if len(b.NewParts()) > 0 {
+		s.nativeNews(ctx, b.HostelID, NativeNewParts)
+	}
+	// A change paid while the standby took the payments goes on now. Nothing when none waits.
+	if _, paid, err := s.nativeSetup(ctx, b.HostelID); err != nil {
+		return false, false, err
+	} else if paid >= b.Price.Setup {
+		s.nativeNews(ctx, b.HostelID, NativeChangePaid)
 	}
 	end := *lastDayOf(b)
 	offset, due := nativeNotice(bs.DaysBetween(now, end))
@@ -832,7 +847,7 @@ func (a *Admin) nativeBill(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	if b.Setup { // it names the fee and when each half is due
+	if b.Setup { // it names the fee and when each part is due
 		main, err := BillingHostelID(c, a.Service.DB, id)
 		var signed bool
 		if err == nil {
