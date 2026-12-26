@@ -131,10 +131,21 @@ what to do now, every update we wrote, and every bill and receipt.
 | **Ready to test** | Superadmin | 3 days to test start (`TestDays`). The owner is a tester already and adds others by email or phone |
 | **Approve**, or **Something is wrong** | Owner | A problem stops the days until superadmin presses Ready to test again |
 | The rest of the setup | Owner | Billed on approval, or when the days are over. The work waits until it is paid, however long that takes |
-| Live | By itself | When it is signed, paid, and the address and mail work. Otherwise superadmin's **Go live** |
+| Open to everybody, free | Superadmin, if the client wants it | Paid and approved, but the app still waits for Google: everybody in the hostel may use the portal already (`openAt`, state `OPEN`). No period runs and nothing is billed. Until then they use HostelPalika's own app and portal |
+| Live | Superadmin presses **Go live** | Never by itself (owner, 2026-12-26). Signed, paid, and everything in the package works: the address, the mail, and the app on Google Play |
 | First period | Owner | Billed on the go-live day, with 7 days to pay (`PayDays`). Those days are part of the period |
 
 The first payment can be changed in superadmin until it is paid; the open bill is made again by itself.
+
+**What is paid, and when** (owner, 2026-12-26: "that should be too clear both side"). One list, `nativeDues`, shown to the owner on the
+website and to superadmin on both; the owner's app says no prices, because of Google Play:
+
+1. The first part of the setup: after they sign, before our work starts.
+2. The rest of the setup: after they tried it and approved it, or when the days to test are over. It does not wait for Google.
+3. The monthly, half-yearly or yearly price: from the day superadmin presses Go live, not before. 7 days to pay the first one.
+
+**The way to their own portal** is offered on app and web to people of that hostel only (`PortalOffer`): once when it opens, again when
+its app is on Google Play, and always in the More menu (app) and the account menu (web).
 
 **A change after it is built** (owner, 2026-12-26; `nativebranding/change.go`). Parts, name, logo, icon, colour or address: a client asks
 from the same package page, and it costs a fee, because we build it again.
@@ -928,7 +939,8 @@ under each step, with its names filled in (web and app; text: `packages/shared/s
 5. Play account open, our access accepted. Signing key, Google sign-in and the client's own Firebase project made. Store listing and data safety form filled in.
 6. Press **Ready to test**. State is **Preview**, for 3 days.
 7. The owner approves, or says what is wrong: fix it and press Ready to test again.
-8. They pay the second half and it goes live by itself. The first period starts that day, and they have 7 days to pay it.
+8. They pay the second half. If they want it before Google is done with the app, press **Open to everybody, free**.
+9. Everything works: press **Go live**. The first period starts that day, and they have 7 days to pay it.
 
 ## 12. The agreement
 

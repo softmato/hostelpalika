@@ -19,8 +19,10 @@ import {
   readNativePackageFile,
   hasNativePart,
   nativeChanges,
+  nativeDues,
   nativeHalf,
   nativeProgress,
+  nativeWaitsFor,
 } from "@hostel/shared/plans/native-brand";
 import { NATIVE_PHASES, nativeGuide, nativeStepsOf } from "@hostel/shared/plans/native-guide";
 
@@ -31,7 +33,7 @@ const vectors = JSON.parse(
   list: NativeList;
   packages: Array<{ address?: "ours"; cycle?: "annual" | "halfYearly" | "monthly"; lead?: string; name: string; parts: string[] | null; price: NativePrice }>;
   periods: Array<{ end: string | null; months: number; name: string; newEnd: string; paidAt: string; start: string }>;
-  status: Array<Record<"endedAt" | "end" | "graceUntil" | "offAt" | "offSince", string | null> & { payBy?: string | null; name: string; now: string; stage: NativeStage; state: string }>;
+  status: Array<Record<"endedAt" | "end" | "graceUntil" | "offAt" | "offSince", string | null> & { open?: boolean; payBy?: string | null; name: string; now: string; stage: NativeStage; state: string }>;
 };
 
 /** "2083-10-15 23:59:59.999": a BS date and a Nepal time. */
@@ -50,7 +52,7 @@ function nepal(value: string | null) {
 
 describe("native brand state", () => {
   it.each(vectors.status)("$name", (row) => {
-    expect(nativeStatus({ end: nepal(row.end), offAt: nepal(row.offAt), payBy: row.payBy ? nepal(row.payBy) : null, stage: row.stage }, nepal(row.now))).toEqual({
+    expect(nativeStatus({ end: nepal(row.end), offAt: nepal(row.offAt), open: row.open, payBy: row.payBy ? nepal(row.payBy) : null, stage: row.stage }, nepal(row.now))).toEqual({
       endedAt: nepal(row.endedAt),
       graceUntil: nepal(row.graceUntil),
       offSince: nepal(row.offSince),
@@ -123,8 +125,12 @@ describe("whether a package may go live", () => {
   const steps = (keys: Record<string, boolean>) => Object.entries(keys).map(([key, done]) => ({ done, key }));
 
   it("waits for the address in every package, and for the mail domain only when it has one", () => {
-    expect(nativeCanGoLive(steps({ address: true, mail: true, store: false }))).toBe(true);
+    // Nobody pays a period for an app they do not have. Open to everybody, for free, may come first.
+    expect(nativeCanGoLive(steps({ address: true, mail: true, store: false }))).toBe(false);
+    expect(nativeCanGoLive(steps({ address: true, mail: true, store: false }), true)).toBe(true);
+    expect(nativeCanGoLive(steps({ address: false, store: true }), true)).toBe(false);
     expect(nativeCanGoLive(steps({ address: true, mail: false }))).toBe(false);
+    expect(nativeWaitsFor(steps({ address: false, app: false, store: false }))).toEqual(["their address", "their app on Google Play"]);
     expect(nativeCanGoLive(steps({ address: true }))).toBe(true); // mail from us
     expect(nativeCanGoLive(steps({ address: false }))).toBe(false);
   });
@@ -150,6 +156,34 @@ describe("the way to live, as the owner reads it", () => {
   it("asks for the rest after the test, and says no price in the app", () => {
     expect(now({ agreement: {}, approved: true, setupFee: 30_000, setupFirst: 30_000, setupPaid: 0, state: "PREVIEW" })?.key).toBe("rest");
     expect(nativeProgress({ ...setup, agreement: null, sent: true }, true).map(({ text, title }) => title + text).join()).not.toMatch(/NPR|[Pp]ay/);
+  });
+});
+
+describe("what is paid, and when", () => {
+  const price = { annual: 100_000, halfYearly: 55_000, monthly: 10_000, setup: 35_000 };
+  const states = (brand: Partial<Parameters<typeof nativeDues>[0]>, sent = false) => nativeDues({ cycle: "monthly", price, ...brand }, sent).map(({ amount, key, state }) => `${key} ${amount} ${state}`);
+
+  it("asks for the period only from the day we put it live", () => {
+    expect(states({}, true)).toEqual(["first 17500 later", "rest 17500 later", "period 10000 later"]);
+    expect(states({ state: "SETUP" })).toEqual(["first 17500 now", "rest 17500 later", "period 10000 later"]);
+    expect(states({ approved: true, setupPaid: 17_500, state: "PREVIEW" })).toEqual(["first 17500 paid", "rest 17500 now", "period 10000 later"]);
+    expect(states({ approved: true, setupPaid: 35_000, state: "PREVIEW" })).toEqual(["first 17500 paid", "rest 17500 paid", "period 10000 later"]);
+    expect(states({ approved: true, setupPaid: 35_000, state: "OPEN" })[2]).toBe("period 10000 later");
+    expect(states({ approved: true, payBy: "2027-01-01", setupPaid: 35_000, state: "LIVE" })[2]).toBe("period 10000 now");
+  });
+
+  it("leaves out a part of nothing", () => {
+    expect(states({ setupFirst: 0, state: "SETUP" })).toEqual(["rest 35000 later", "period 10000 later"]);
+    expect(states({ setupFirst: 35_000, state: "SETUP" })).toEqual(["first 35000 now", "period 10000 later"]);
+    expect(states({ price: { ...price, setup: 0 }, state: "SETUP" })).toEqual(["period 10000 later"]);
+  });
+
+  it("tells an owner who waits for Google that it is open already", () => {
+    const live = (parts: string[], inApp = false) => nativeProgress({ agreement: {}, approved: true, parts, setupFee: 35_000, setupPaid: 35_000, state: "OPEN" }, inApp).find((step) => step.state === "now");
+    expect(live(["android"])?.key).toBe("live");
+    expect(live(["android"])?.text).toContain("Google Play");
+    expect(live([])?.text).not.toContain("Google Play");
+    expect(live(["android"], true)?.text).not.toMatch(/NPR|[Pp]ay|free|period/);
   });
 });
 

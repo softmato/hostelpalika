@@ -37,6 +37,7 @@ export type NativeBrandRow = {
   ios?: { bundleId?: string | null; storeUrl?: string | null };
   mail?: { domain?: string | null; status?: "ACTIVE" | "BROKEN" | "PENDING" };
   offAt?: Date | null;
+  openAt?: Date | null;
   approvedAt?: Date | null;
   period?: { cycle?: BillingCycle | null; end?: Date | null; payBy?: Date | null; start?: Date | null };
   /** Of its package, beside the web portal; none written = all of them. */
@@ -218,7 +219,7 @@ export async function nativeBrandOfApp(id: string) {
 }
 
 const statusOf = (row: NativeBrandRow, now: Date) =>
-  nativeStatus({ end: row.period?.end ?? null, offAt: row.offAt ?? null, payBy: row.period?.payBy ?? null, stage: row.stage }, now);
+  nativeStatus({ end: row.period?.end ?? null, offAt: row.offAt ?? null, open: Boolean(row.openAt), payBy: row.period?.payBy ?? null, stage: row.stage }, now);
 
 export const nativeBrandState = (row: NativeBrandRow, now = new Date()) => statusOf(row, now).state;
 
@@ -279,7 +280,7 @@ export function publicBrand(row: NativeBrandRow | null, readerId?: string | null
         }
       : null,
     ...(nativeBrandOpens(row) ? { host: row.web!.host! } : {}),
-    state: state === "GRACE" ? ("LIVE" as const) : state,
+    state: nativeShows(state) ? ("LIVE" as const) : state,
   };
 }
 

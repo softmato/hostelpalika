@@ -456,7 +456,7 @@ function Stage({ from, look, parts }: { from: string; look: NativeLook; parts: N
 const CARD =
   "relative cursor-pointer rounded-2xl border border-border bg-card transition-[border-color,box-shadow,background-color] hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50";
 
-const SETUP_HALVES = "Setup is paid once: half when we start, half before you go live.";
+const SETUP_HALVES = "Setup is paid once: half when we start, half after you have tried it. This price starts the day everything is live.";
 
 /** What something costs each time, and to set up. */
 function Cost({ cycle, more, price }: { cycle: NativeCycle; more?: boolean; price: NativePrice }) {
@@ -570,7 +570,7 @@ function GoodToKnow({ look, parts }: { look: NativeLook; parts: NativePart[] }) 
             ["You sign and pay half of the setup", "Both in your portal. Our work starts that day."],
             ["We put it together", app ? "Your address, your app and your look." : "Your address and your look."],
             [`You try it for ${NATIVE_TEST_DAYS} days`, "With your own people first. We fix what is wrong."],
-            ["You pay the rest, and it goes live", `You have ${NATIVE_PAY_DAYS} days to pay for your first period. They are part of it.`],
+            ["You pay the rest, and we put it live", `${app ? "Once your app is on Google Play. " : ""}Your first period starts on that day, with ${NATIVE_PAY_DAYS} days to pay for it.`],
           ].map(([title, body], at) => (
             <li className="group relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 lg:block" key={title}>
               <span aria-hidden className="absolute top-3.5 -right-3 left-10 h-px bg-white/30 group-last:hidden max-lg:hidden" />

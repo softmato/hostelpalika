@@ -12,6 +12,7 @@ import { disableBrowserPush } from "@/lib/web-push-client";
 import { type SessionUser, type SupportSession, useSessionStore } from "@/stores/session-store";
 import { signOutRequest } from "@/lib/sign-out";
 import { GetAppDialog } from "@/components/get-app-dialog";
+import { OwnPortalItem } from "@/components/portal-offer";
 import { useClientBrand } from "@/components/site-config-provider";
 import { PinSetupDialog } from "@/components/pin-setup-dialog";
 import { HostelPreviewLink } from "@/components/hostel-preview-link";
@@ -390,6 +391,9 @@ export function PortalAccount({
                 >
                   <Users className="size-4" /> Community
                 </Link>
+              )}
+              {client || tone === "platform" || tone === "team" ? null : (
+                <OwnPortalItem className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted" />
               )}
               {tone === "admin" && !client ? (
                 <HostelPreviewLink menu onNavigate={() => setMenuOpen(false)} />

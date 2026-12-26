@@ -55,6 +55,7 @@ export const NATIVE_STATES: Record<NativeState, { label: string; tone: "danger" 
   GRACE: { label: "Grace", tone: "warning" },
   LIVE: { label: "Live", tone: "success" },
   OFF: { label: "Off", tone: "danger" },
+  OPEN: { label: "Open, free", tone: "info" },
   PREVIEW: { label: "Preview", tone: "info" },
   SETUP: { label: "Setting up", tone: "warning" },
 };
@@ -126,6 +127,8 @@ export const setNativeFirst = (hostelId: string, setupFirst: number | null) => o
 export const getNativeClient = async (hostelId: string) => (await get<{ brand: NativeClient }>(`${DESK}/${hostelId}`)).brand;
 export const tickNativeSteps = (hostelId: string, checklist: string[]) => one("patch", hostelId, { checklist });
 export const showNativePreview = (hostelId: string, on: boolean) => one("post", `${hostelId}/preview`, { on });
+/** To everybody, free, before the day it goes live. */
+export const openNativeToAll = (hostelId: string, on: boolean) => one("post", `${hostelId}/preview`, { all: true, on });
 /** How the work goes, to the owner: a mail, a notification, and the list in their portal. */
 export const sendNativeUpdate = (hostelId: string, message: string) => one("post", `${hostelId}/updates`, { message });
 export const nativeGoLive = (hostelId: string, free?: NativeCycle) => one("post", `${hostelId}/go-live`, free ? { free } : {});

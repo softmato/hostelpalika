@@ -221,8 +221,43 @@ func TestFlowFromRequestToLive(t *testing.T) {
 	if b := brand(); seen() || b["testOver"] != true || b["problem"] != nil {
 		t.Fatalf("after the days to test: %v", b)
 	}
-	// Paying the rest is a yes: it goes live by itself, for the length they chose.
+	// Paying the rest is a yes, and then it waits for us: nothing more is billed before we put it live.
+	everybody := `{"on":true,"all":true}`
+	call("POST", one+"/preview", asSuper, everybody, 409)
 	payOpen(5_000)
+	told("owner: Your setup is paid", "us: Wow Residency is ready to go live")
+	morning()
+	told()
+	stranger := func() (sees bool, state any) {
+		got := call("GET", "/public/brand?host=portal.wow.test", "", "", 200)
+		return got["brand"] != nil, got["state"]
+	}
+	if sees, state := stranger(); sees || state != "PREVIEW" || brand()["state"] != "PREVIEW" || len(brand()["bills"].([]any)) != 0 {
+		t.Fatalf("paid, and not live yet: %v %v", sees, brand())
+	}
+	// We can open the portal to everybody until then, and take it back. It costs them nothing.
+	call("POST", one+"/preview", asSuper, everybody, 200)
+	call("POST", one+"/preview", asSuper, everybody, 200)
+	told("owner: Your portal is open")
+	now = now.AddDate(0, 2, 0)
+	morning()
+	told()
+	if sees, state := stranger(); !sees || state != "LIVE" || brand()["state"] != "OPEN" || len(brand()["bills"].([]any)) != 0 {
+		t.Fatalf("open to everybody: %v %v %v", sees, state, brand())
+	}
+	call("POST", one+"/preview", asSuper, `{"on":false,"all":true}`, 200)
+	if sees, _ := stranger(); sees || brand()["approved"] != true {
+		t.Fatalf("closed again: %v %v", sees, brand())
+	}
+	call("POST", one+"/preview", asSuper, everybody, 200)
+	told("owner: Your portal is open")
+	// With an app in the package, no period starts before it is on Google Play.
+	put(bson.M{"parts": bson.A{"android"}})
+	if got := call("POST", one+"/go-live", asSuper, `{}`, 409)["errorCode"]; got != "NATIVE_APP_NOT_OUT" {
+		t.Fatalf("billed for an app they do not have: %v", got)
+	}
+	put(bson.M{"parts": bson.A{}})
+	call("POST", one+"/go-live", asSuper, `{}`, 200)
 	told("owner: Your Native Branding is live", "us: Wow Residency is live")
 	b := brand()
 	if bill := b["bills"].([]any)[0].(map[string]any); b["state"] != "LIVE" || b["approved"] != true || b["cycle"] != "halfYearly" || bill["kind"] != "NATIVE" || bill["dueAt"] != b["payBy"] || len(b["payments"].([]any)) != 2 {

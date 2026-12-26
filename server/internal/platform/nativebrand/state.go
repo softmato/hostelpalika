@@ -27,15 +27,17 @@ type State string
 const (
 	Setup   State = "SETUP"
 	Preview State = "PREVIEW"
-	Live    State = "LIVE"
-	Grace   State = "GRACE"
-	Off     State = "OFF"
-	Ended   State = "ENDED"
+	// Open is Preview for everybody in the hostel: free, until we put it live.
+	Open  State = "OPEN"
+	Live  State = "LIVE"
+	Grace State = "GRACE"
+	Off   State = "OFF"
+	Ended State = "ENDED"
 )
 
 // Shows is nativeShows: whether people see the client's name, logo and colour.
 // Preview is for its testers only.
-func (s State) Shows() bool { return s == Live || s == Grace }
+func (s State) Shows() bool { return s == Live || s == Grace || s == Open }
 
 // Term is the part of a nativebrands row the state is worked out from.
 type Term struct {
@@ -46,6 +48,8 @@ type Term struct {
 	PayBy *time.Time
 	// OffAt is our manual switch: off since then, whatever the dates say.
 	OffAt *time.Time
+	// Open: we let everybody in before the go-live day.
+	Open bool
 }
 
 // Status is nativeStatus's answer. The times are nil while nothing has a date yet.
@@ -59,6 +63,9 @@ type Status struct {
 // StatusOf is nativeStatus.
 func StatusOf(t Term, now time.Time) Status {
 	live := t.Stage == Live
+	if t.Stage == Preview && t.Open {
+		t.Stage = Open
+	}
 	var out Status
 	if live && t.End != nil {
 		grace := bs.DayEnd(*t.End, GraceDays)

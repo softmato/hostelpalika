@@ -236,12 +236,13 @@ const STEPS: NativeGuideStep[] = [
   },
   {
     how: [
-      { text: "It goes live by itself when the setup is paid and the address, the mail and the app work. If something was still missing on that day, finish it and press Go live." },
-      { text: "Everybody in the hostel and its branches sees the new name from then on." },
+      { text: "Press Go live when everything in their package works. Nothing goes live by itself. Their first period starts and is billed on the day you press it, not before." },
+      { text: "Google is still checking the app? They go on with HostelPalika's app and portal, and pay nothing more. Do they want their portal now? Press Open to everybody: it is free until you press Go live." },
+      { text: "Everybody in the hostel and its branches sees the new name from then on, and our app offers them the way to their own." },
     ],
     key: "live",
     title: "Live",
-    when: "When the setup is paid",
+    when: "When the setup is paid and everything works",
     who: "Us",
   },
   {

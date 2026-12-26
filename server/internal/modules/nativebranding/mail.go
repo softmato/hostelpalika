@@ -136,6 +136,7 @@ var (
 	// They pay for mail from their own domain, and until it works it goes from ours.
 	errMailNotReady    = httpx.NewError(409, "MAIL_NOT_READY", "Their mail domain is not working yet. Connect it first, then go live.", nil)
 	errAddressNotReady = httpx.NewError(409, "ADDRESS_NOT_READY", "Their address is not working yet. Connect it first, then go live.", nil)
+	errNotApproved     = httpx.NewError(409, "NATIVE_NOT_APPROVED", "The owner tries it and approves it first, and pays the rest of the setup.", nil)
 	errNotSigned       = httpx.NewError(409, "AGREEMENT_NOT_SIGNED", "The owner has not signed the agreement yet.", nil)
 	errMailNotRented   = httpx.NewError(409, "MAIL_NOT_IN_PACKAGE", "This package's mail is sent from our own domain. Add their own domain to the package first.", nil)
 	errMailStillThere  = httpx.NewError(409, "MAIL_DOMAIN_CONNECTED", "Mail still leaves from their domain. Remove the mail domain first.", nil)

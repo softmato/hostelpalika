@@ -1,7 +1,7 @@
 "use client";
 
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
-import { NATIVE_CYCLE_NAMES, type NativeCycle, type NativePaid, type NativeProgressKey, type NativeProgressStep, type NativeSaid, NATIVE_WORK_NAMES, type NativeWork } from "@hostel/shared/plans/native-brand";
+import { NATIVE_CYCLE_NAMES, type NativeCycle, type NativeDue, type NativePaid, type NativeProgressKey, type NativeProgressStep, type NativeSaid, NATIVE_WORK_NAMES, type NativeWork } from "@hostel/shared/plans/native-brand";
 import { type ReactNode, useState } from "react";
 
 import { Laptop, type NativeLook, Phone } from "@/app/_components/native-screen";
@@ -52,6 +52,30 @@ export function ProgressList({ action = {}, steps }: { action?: Partial<Record<N
         </li>
       ))}
     </ol>
+  );
+}
+
+const DUE = { later: <SoftBadge tone="slate">Later</SoftBadge>, now: <SoftBadge tone="amber">Due now</SoftBadge>, paid: <SoftBadge tone="green">Paid</SoftBadge> };
+
+/** What is paid, and when: the same list for the owner and for us. */
+export function DuesList({ dues }: { dues: NativeDue[] }) {
+  const begun = dues.some(({ state }) => state !== "later");
+
+  return (
+    <ul className="divide-y divide-border/60 text-[13.5px]">
+      {dues.map((due) => (
+        <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 py-3 first:pt-0 last:pb-0" key={due.key}>
+          <div>
+            <p className="font-medium">{due.title}</p>
+            <p className="mt-0.5 text-pretty text-muted-foreground">{due.when}</p>
+          </div>
+          <div className="grid justify-items-end gap-1">
+            <span className="font-semibold tabular-nums">{rupees(due.amount)}</span>
+            {begun ? DUE[due.state] : null}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

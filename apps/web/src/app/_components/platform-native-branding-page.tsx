@@ -19,6 +19,7 @@ import {
   nativeHalf,
   nativeShortName,
   nativeCanGoLive,
+  nativeDues,
   type NativeList,
   nativePackageLabel,
   nativePackageNames,
@@ -26,6 +27,8 @@ import {
   type NativePart,
   nativePartsOf,
   type NativePrice,
+  nativeSettingUp,
+  nativeWaitsFor,
   type NativeState,
 } from "@hostel/shared/plans/native-brand";
 import { NATIVE_PHASES, nativeGuide, type NativeTab } from "@hostel/shared/plans/native-guide";
@@ -36,7 +39,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { useConfirm } from "@/app/_components/confirm-dialog";
 import { HowList, NativeGuideButton } from "@/app/_components/native-guide";
 import { FinalLook, PictureField } from "@/app/_components/native-picture-field";
-import { type Bill, Facts, NewsList, PaymentsPanel, Preview, rupees } from "@/app/_components/native-progress";
+import { type Bill, DuesList, Facts, NewsList, PaymentsPanel, Preview, rupees } from "@/app/_components/native-progress";
 import { Phone } from "@/app/_components/native-screen";
 import { CopyButton } from "@/app/_components/payment-method-ui";
 import {
@@ -138,6 +141,7 @@ export const STATES: Record<NativeState, { label: string; tone: SoftTone }> = {
   GRACE: { label: "Grace", tone: "amber" },
   LIVE: { label: "Live", tone: "green" },
   OFF: { label: "Off", tone: "rose" },
+  OPEN: { label: "Open, free", tone: "blue" },
   PREVIEW: { label: "Preview", tone: "blue" },
   SETUP: { label: "Setting up", tone: "amber" },
 };
@@ -328,23 +332,19 @@ function ApproveDialog({ brand, onClose, onDone, request: { contact, hostel, pac
             )}
             <Input label={`Then for ${each}, NPR`} min="1" name="period" onChange={(event) => setPeriod(whole(event.target.value))} type="number" value={String(period)} />
             <div className="rounded-xl border border-border p-4 text-[13.5px]">
-              <p className="font-semibold">What happens next</p>
-              <ol className="mt-2 grid list-decimal gap-1.5 pl-4 text-muted-foreground tabular-nums">
-                {brand ? (
-                  <>
+              <p className="mb-3 font-semibold">{brand ? "What happens next" : "What they pay, and when"}</p>
+              {brand ? (
+                <ol className="grid list-decimal gap-1.5 pl-4 text-muted-foreground tabular-nums">
                     <li>They get a mail with this price, and say yes or no.</li>
                     <li>{once ? `They pay ${rupees(once)}. You get a mail, and start the work.` : "After their yes you start the work. There is nothing to pay once."}</li>
                     {period === brand.price[cycle] ? null : <li>From their next period they pay {rupees(period)} for {each}, not {rupees(brand.price[cycle])}.</li>}
-                  </>
-                ) : (
-                  <>
-                    <li>They get a mail to sign the agreement{now ? ` and pay ${rupees(now)}` : ""}.</li>
-                    <li>You get a mail that day, and start the work.</li>
-                    {once > now ? <li>They try it, and pay the {now ? "rest, " : "setup, "}{rupees(once - now)}.</li> : <li>They try it.</li>}
-                    <li>It goes live. From then on they pay {rupees(period)} for {each}.</li>
-                  </>
-                )}
-              </ol>
+                </ol>
+              ) : (
+                <>
+                  <DuesList dues={nativeDues({ cycle, price: { ...list, [cycle]: period, setup: once }, setupFirst: now }, true)} />
+                  <p className="mt-3 border-t border-border/60 pt-3 text-pretty text-muted-foreground">They get this in a mail, to sign and pay. You get a mail that day, and start the work.</p>
+                </>
+              )}
             </div>
             <Message value={message} />
             <Button className="h-11" disabled={busy || period < 1 || (!brand && slug.length < 3)} type="submit">{busy ? "Sending" : brand ? "Send the price" : "Approve and send"}</Button>
@@ -598,7 +598,7 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
     [row.state === "OFF" || row.state === "ENDED" ? "Off since" : "Turns off", formatHostelDate(row.offSince)],
   ];
   // Before it is live there is no period to tell of: where its test stands instead.
-  if (row.state === "SETUP" || row.state === "PREVIEW") {
+  if (nativeSettingUp(row.state)) {
     facts.splice(1, facts.length - 1, ["Setup paid", `${rupees(row.setupPaid ?? 0)} of ${rupees(row.setupFee ?? 0)}`]);
     if (row.state === "PREVIEW") facts.push(["Testing", row.approved ? "Approved" : row.problem ? "Stopped by a problem" : row.testOver ? "Over, waits for the rest" : `Until ${formatHostelDate(row.testEnds)}`]);
   } else if (row.payBy) facts.push(["First period, pay by", formatHostelDate(row.payBy)]);
@@ -646,6 +646,11 @@ export function PlatformNativeBrandPageContent({ hostelId }: { hostelId: string 
                 ))}
               </dl>
             </Panel>
+            {nativeSettingUp(row.state) || row.payBy ? (
+              <Panel title="What they pay, and when">
+                <DuesList dues={nativeDues({ ...row, cycle: row.cycle ?? "monthly" })} />
+              </Panel>
+            ) : null}
             {row.request && !row.request.waiting ? <AskedPanel request={row.request} /> : null}
             <TestersPanel endpoint={platformEndpoints.nativeBrand(row.hostel.id)} onChanged={changed} testers={row.testers} />
           </div>
@@ -721,7 +726,8 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
   const at = platformEndpoints.nativeBrand(row.hostel.id);
   const did = (key: string) => steps.some((step) => step.key === key && step.done);
   const paid = did("agreement") && did("setupRest");
-  const ready = nativeCanGoLive(steps);
+  const ready = nativeCanGoLive(steps, !paid);
+  const canOpen = paid && did("approved") && nativeCanGoLive(steps, true);
 
   function tick(key: string) {
     const checklist = steps.filter((step) => step.hand && step.done !== (step.key === key)).map((step) => step.key);
@@ -738,10 +744,19 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
     if (sure) await change("The owner was told.", `${at}/preview`, "POST", { on: true });
   }
 
+  async function openToAll() {
+    const sure = await confirm({
+      actionLabel: "Open to everybody",
+      description: "Everybody in the hostel can use their own portal from now on, free of charge. Nothing is billed until you press Go live.",
+      title: `Open ${row.brand.name || row.hostel.name} to everybody?`,
+    });
+    if (sure) await change("Open to everybody.", `${at}/preview`, "POST", { all: true, on: true });
+  }
+
   async function goLive() {
     const sure = await confirm({
       actionLabel: "Go live",
-      description: paid ? `Everybody sees the new name from now on. The first period is billed today, and the owner has ${NATIVE_PAY_DAYS} days to pay.` : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
+      description: paid ? `Everybody has it from now on. Their first period starts and is billed today, and the owner has ${NATIVE_PAY_DAYS} days to pay.` : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
       title: `Put ${row.brand.name || row.hostel.name} live?`,
     });
     if (sure) await change("Live.", `${at}/go-live`, "POST", paid ? {} : { free: "monthly" });
@@ -820,7 +835,7 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
         })}
       </ol>
       <Message value={message} />
-      {row.state === "SETUP" || row.state === "PREVIEW" ? (
+      {nativeSettingUp(row.state) ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {row.state === "SETUP" || row.problem || row.testOver ? (
             <Button disabled={busy || !did("address")} onClick={() => void toTest()} size="sm">
@@ -832,10 +847,20 @@ function StepsPanel({ onChanged, onOpen, row }: { onChanged: (text: string) => v
               Hide from testers
             </Button>
           ) : null}
-          <Button disabled={busy || !ready} onClick={() => void goLive()} size="sm" variant="outline">
+          {row.state === "PREVIEW" && canOpen ? (
+            <Button disabled={busy} onClick={() => void openToAll()} size="sm" variant="outline">
+              Open to everybody, free
+            </Button>
+          ) : null}
+          {row.state === "OPEN" ? (
+            <Button disabled={busy} onClick={() => void change("Only testers see it now.", `${at}/preview`, "POST", { all: true, on: false })} size="sm" variant="outline">
+              Close it again
+            </Button>
+          ) : null}
+          <Button disabled={busy || !ready} onClick={() => void goLive()} size="sm" variant={paid && ready ? "default" : "outline"}>
             {paid ? "Go live" : "Go live, one month free"}
           </Button>
-          {ready ? null : <p className="w-full text-[13px] text-muted-foreground">{steps.some((step) => step.key === "mail") ? "The address and the mail must work first." : "The address must work first."}</p>}
+          {ready ? null : <p className="w-full text-[13px] text-muted-foreground">Go live waits for {nativeWaitsFor(steps, !paid).join(" and ")}.</p>}
         </div>
       ) : null}
       {confirmDialog}
@@ -856,7 +881,7 @@ function MoneyPanel({ onChanged, row }: { onChanged: (text: string) => void; row
   const agreed = row.setupFirst === undefined || row.setupFirst === nativeHalf(row.price.setup) ? null : row.setupFirst;
   const [first, setFirst] = useState(agreed);
   const toFirst = Math.min(first ?? nativeHalf(price.setup), price.setup);
-  const askFirst = !row.setupPaid && (row.state === "SETUP" || row.state === "PREVIEW") && price.setup > 0;
+  const askFirst = !row.setupPaid && nativeSettingUp(row.state) && price.setup > 0;
   const sameFirst = !askFirst || first === agreed;
   const at = platformEndpoints.nativeBrand(row.hostel.id);
   const samePackage = parts.join() === nativePartsOf(row.parts).join();

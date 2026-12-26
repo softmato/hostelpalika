@@ -3,7 +3,7 @@
 import { PLATFORM_NAME, PLATFORM_SITE_URL } from "@hostel/shared/brand/brand";
 import { formatHostelDate } from "@hostel/shared/calendar/bs";
 import { NATIVE_AGREEMENT_INTRO_NE, nativeAgreementInNepali } from "@hostel/shared/constants/native-agreement-ne";
-import { DEFAULT_NATIVE_PRICE, hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, NATIVE_APP_PREFIX, NATIVE_CHANGE_NOTE, NATIVE_CYCLE_NAMES, NATIVE_PART_NAMES, NATIVE_PARTS, type NativeChange, nativeChanges, type NativeFlow, nativeHalf, type NativePart, type NativePrice, nativeProgress, type NativeRequest, type NativeState, type NativeWork } from "@hostel/shared/plans/native-brand";
+import { DEFAULT_NATIVE_PRICE, hasNativePart, isOurNativeAddress, NATIVE_INCLUDED_NAMES, nativePackageNames, nativePackagePrice, NATIVE_APP_PREFIX, NATIVE_CHANGE_NOTE, NATIVE_CYCLE_NAMES, NATIVE_PART_NAMES, NATIVE_PARTS, type NativeChange, nativeChanges, nativeDues, type NativeFlow, nativeHalf, type NativePart, type NativePrice, nativeProgress, type NativeRequest, nativeSettingUp, type NativeState, type NativeWork } from "@hostel/shared/plans/native-brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,7 +24,7 @@ import {
   type Tester,
   TestersPanel,
 } from "@/app/_components/platform-native-branding-page";
-import { type Bill, billName, Facts, NewsList, PaymentsPanel, Preview, ProgressList, rupees, WorkList } from "@/app/_components/native-progress";
+import { type Bill, billName, DuesList, Facts, NewsList, PaymentsPanel, Preview, ProgressList, rupees, WorkList } from "@/app/_components/native-progress";
 import { SoftBadge } from "@/app/_components/portal-dashboard-ui";
 import { CheckoutHandoffButton, useCheckoutHandoff } from "@/app/_components/checkout-handoff";
 import { Panel, TextArea } from "@/app/_components/shared-ui";
@@ -147,7 +147,9 @@ function Sent({ brand, builder, request }: { brand: Brand | null; builder: strin
       {brand ? null : (
         <div className="mt-6 border-t border-border pt-5">
           <p className="mb-4 text-[14px] font-semibold">What happens next</p>
-          <ProgressList steps={nativeProgress({ agreement: null, sent: true, setupFee: price.setup, setupFirst: nativeHalf(price.setup), state: "SETUP" })} />
+          <ProgressList steps={nativeProgress({ agreement: null, parts: request.parts, sent: true, setupFee: price.setup, setupFirst: nativeHalf(price.setup), state: "SETUP" })} />
+          <p className="mt-6 mb-3 border-t border-border pt-5 text-[14px] font-semibold">What you pay, and when</p>
+          <DuesList dues={nativeDues({ cycle: request.cycle, price }, true)} />
         </div>
       )}
     </Panel>
@@ -233,7 +235,7 @@ function Offer({ builder, hostel }: { builder: string; hostel: string }) {
 }
 
 function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; builder: string; hostel: string; onChanged: () => void; price: NativePrice }) {
-  const settingUp = brand.state === "SETUP" || brand.state === "PREVIEW";
+  const settingUp = nativeSettingUp(brand.state);
   const live = !settingUp;
   const more = NATIVE_PARTS.filter((part) => !hasNativePart(brand.parts, part));
   const facts: [string, string][] = [
@@ -254,7 +256,12 @@ function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; bu
           <p className="text-[13.5px] text-muted-foreground">Our team switched it off. Contact us before paying.</p>
         </Panel>
       ) : settingUp || brand.payBy ? (
-        <Progress brand={brand} onChanged={onChanged} price={price} />
+        <>
+          <Progress brand={brand} onChanged={onChanged} price={price} />
+          <Panel title="What you pay, and when">
+            <DuesList dues={nativeDues({ ...brand, cycle: brand.cycle ?? "monthly", price })} />
+          </Panel>
+        </>
       ) : null}
       {settingUp && brand.updates?.length ? (
         <Panel title="News from us">
@@ -262,10 +269,10 @@ function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; bu
         </Panel>
       ) : null}
       {brand.agreement ? null : <Agreement onSigned={onChanged} signed={null} />}
-      {settingUp && brand.testers ? (
+      {settingUp && brand.state !== "OPEN" && brand.testers ? (
         <TestersPanel endpoint={OWNER_NATIVE} onChanged={onChanged} testers={brand.testers}>
           <p className="mb-3 text-[13.5px] text-muted-foreground">
-            {brand.state === "PREVIEW" ? "They get a button in their portal that opens your new address. Nobody else sees it." : "Residents, guardians, cooks or wardens who try it with you. You are one already."}
+            {brand.state !== "SETUP" ? "They get a button in their portal that opens your new address. Nobody else sees it." : "Residents, guardians, cooks or wardens who try it with you. You are one already."}
           </p>
         </TestersPanel>
       ) : null}
@@ -292,7 +299,7 @@ function Rented({ brand, builder, hostel, onChanged, price }: { brand: Brand; bu
           </Button>
         </div>
       </Panel>
-      <LookPanel built={live || brand.state === "PREVIEW"} endpoint={OWNER_NATIVE} hostel={hostel} key={JSON.stringify(brand.look)} now={brand.look} onSaved={onChanged} owner />
+      <LookPanel built={brand.state !== "SETUP"} endpoint={OWNER_NATIVE} hostel={hostel} key={JSON.stringify(brand.look)} now={brand.look} onSaved={onChanged} owner />
       {brand.host ? <AddressCheck host={brand.host} live={live} /> : null}
       {brand.mail.domain ? <MailCheck mail={brand.mail} onChanged={onChanged} /> : null}
       {brand.agreement ? <Agreement onSigned={onChanged} signed={brand.agreement} /> : null}
@@ -368,7 +375,7 @@ function Progress({ brand, onChanged, price }: { brand: Brand; onChanged: () => 
     <Panel action={<SoftBadge tone={STATES[brand.state].tone}>{STATES[brand.state].label}</SoftBadge>} title="Your way to live">
       <ProgressList
         action={{
-          live: <p className="text-[13.5px]">The setup is paid. We finish the last steps, and you get a mail that day.</p>,
+          live: <p className="text-[13.5px]">The setup is paid in full. You get a mail the day it goes live.</p>,
           period: (
             <div className="grid gap-3">
               <p className="text-[13.5px] font-semibold">Pay by {formatHostelDate(brand.payBy)}</p>

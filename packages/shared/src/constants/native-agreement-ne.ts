@@ -84,8 +84,8 @@ const NATIVE_AGREEMENT_NE: Record<string, string> = {
     "तपाईंले ठिक छ भनेपछि, वा ती दिन सकिएपछि, सेटअप फीको बाँकी पैसा तिर्नुपर्छ। नतिरेसम्म ब्रान्डिङ रोकिएर बस्छ, तिरेपछि लाइभ हुन्छ।",
   "You have 7 days from that day to pay for the first period, and these days are part of it. If you do not pay in time, your branding is turned off until you pay.":
     "पहिलो अवधिको पैसा तिर्न त्यस दिनदेखि ७ दिन पाउनुहुन्छ, र ती दिन त्यही अवधिभित्र गनिन्छन्। समयमा तिर्नुभएन भने, नतिरेसम्म ब्रान्डिङ अफ हुन्छ।",
-  "The first period starts on the day we turn your branding on for everybody. Periods are counted in Bikram Sambat months.":
-    "पहिलो अवधि हामीले तपाईंको ब्रान्डिङ सबैका लागि अन गरेको दिनदेखि सुरु हुन्छ। अवधि विक्रम सम्बत्को महिनामा गनिन्छ।",
+  "The first period starts on the day we put your branding live, when everything in your package works. If we open your portal to everybody before that day, that time is free. Periods are counted in Bikram Sambat months.":
+    "प्याकेजमा भएका सबै कुरा चलेपछि हामीले तपाईंको ब्रान्डिङ लाइभ गरेको दिनदेखि पहिलो अवधि सुरु हुन्छ। त्यसअघि नै पोर्टल सबैका लागि खोल्यौं भने त्यो समय फ्री हो। अवधि विक्रम सम्बत्को महिनामा गनिन्छ।",
   "If you pay before the end, the next period starts when the old one ends, so you lose no days.":
     "सकिनुअघि नै तिर्नुभयो भने अर्को अवधि पुरानो सकिएपछि सुरु हुन्छ, त्यसैले तपाईंको कुनै दिन खेर जाँदैन।",
   "If you do not pay by the last day, your branding stays on for 3 more days. A payment in those 3 days still counts from the old end.":

@@ -114,7 +114,7 @@ func nativeTerms(d *nativeDeal, company string) []agreementSection {
 			"Fees already paid are not returned, except a payment made twice or by mistake.",
 		}},
 		{Heading: "3. Start, end and 3 days of grace", Points: append(start,
-			"The first period starts on the day we turn your branding on for everybody. Periods are counted in Bikram Sambat months.",
+			"The first period starts on the day we put your branding live, when everything in your package works. If we open your portal to everybody before that day, that time is free. Periods are counted in Bikram Sambat months.",
 			"You have "+strconv.Itoa(nativebrand.PayDays)+" days from that day to pay for the first period, and these days are part of it. If you do not pay in time, your branding is turned off until you pay.",
 			"If you pay before the end, the next period starts when the old one ends, so you lose no days.",
 			"If you do not pay by the last day, your branding stays on for 3 more days. A payment in those 3 days still counts from the old end.",

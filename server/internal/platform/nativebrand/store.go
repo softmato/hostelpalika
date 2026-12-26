@@ -37,6 +37,7 @@ type Row struct {
 	} `bson:"testing"`
 	ApprovedAt *time.Time        `bson:"approvedAt"` // the owner tried it, and it is right
 	OffAt      *time.Time        `bson:"offAt"`
+	OpenAt     *time.Time        `bson:"openAt"`     // everybody has it since, free, while it waits to go live
 	Price      plans.NativePrice `bson:"price"`      // what this client agreed
 	SetupFirst *int64            `bson:"setupFirst"` // of the setup, before the work starts. Nil: half
 	Ours       *bool             `bson:"ours"`       // the price has a name under ours in it. Nil: from before it was kept
@@ -119,7 +120,7 @@ func (r *Row) Status(now time.Time) Status {
 	if r == nil {
 		return Status{State: Setup}
 	}
-	return StatusOf(Term{Stage: r.Stage, End: r.Period.End, PayBy: r.Period.PayBy, OffAt: r.OffAt}, now)
+	return StatusOf(Term{Stage: r.Stage, End: r.Period.End, PayBy: r.Period.PayBy, OffAt: r.OffAt, Open: r.OpenAt != nil}, now)
 }
 
 // ShowsTo: whether this reader sees the brand. Everyone while it is live or in grace, only
@@ -145,7 +146,7 @@ func (r *Row) TestOver(now time.Time) bool {
 	return r.Stage == Preview && r.Testing.End != nil && now.After(*r.Testing.End)
 }
 
-// Works: what people open on the day it goes live is there. The address always, and the mail
+// Works: what people open on the day we put it live is there. The address always, and the mail
 // domain and the app in the store when its package has them.
 func (r *Row) Works() bool {
 	return r.Web.Host != "" && r.Web.Status == "ACTIVE" && (!r.Has(plans.NativeMail) || r.Mail.Status == "ACTIVE") && (!r.Has(plans.NativeAndroid) || r.Android.StoreURL != "")

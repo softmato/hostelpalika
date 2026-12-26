@@ -5,6 +5,7 @@ import {
   NATIVE_CYCLE_NAMES,
   type NativeAsked,
   nativeChanges,
+  nativeDues,
   nativeHalf,
   nativePackageLabel,
   nativePackageNames,
@@ -16,6 +17,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 
+import { NativeDuesList } from "@/components/native-progress";
 import { Rows, Section, TintRow } from "@/components/platform-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,6 +116,7 @@ export function PriceForm({ asked, brand, onDone }: { asked: Pick<NativeAsked, "
         />
       )}
       <Input keyboardType="number-pad" label={`Then for ${NATIVE_CYCLE_NAMES[cycle]}, NPR`} onChangeText={(text) => setPeriod(whole(text))} value={String(period)} />
+      {brand ? null : <NativeDuesList dues={nativeDues({ cycle, price: { ...list, [cycle]: period, setup: once }, setupFirst: now }, true)} />}
       <Text variant="caption">
         {brand
           ? `They get a mail with this price, and say yes or no.${once ? " The work starts when they have paid." : ""}`

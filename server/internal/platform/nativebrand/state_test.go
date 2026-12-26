@@ -48,6 +48,7 @@ func TestStateVectors(t *testing.T) {
 		Status []struct {
 			Name, Now                                        string
 			Stage, State                                     State
+			Open                                             bool
 			End, OffAt, PayBy, GraceUntil, OffSince, EndedAt *string
 		}
 		Periods []struct {
@@ -64,7 +65,7 @@ func TestStateVectors(t *testing.T) {
 	}
 	for _, c := range v.Status {
 		t.Run(c.Name, func(t *testing.T) {
-			got := StatusOf(Term{Stage: c.Stage, End: nepal(t, c.End), OffAt: nepal(t, c.OffAt), PayBy: nepal(t, c.PayBy)}, *nepal(t, &c.Now))
+			got := StatusOf(Term{Stage: c.Stage, End: nepal(t, c.End), OffAt: nepal(t, c.OffAt), PayBy: nepal(t, c.PayBy), Open: c.Open}, *nepal(t, &c.Now))
 			if got.State != c.State || !same(got.GraceUntil, nepal(t, c.GraceUntil)) || !same(got.OffSince, nepal(t, c.OffSince)) || !same(got.EndedAt, nepal(t, c.EndedAt)) {
 				t.Errorf("got %s grace %v off %v ended %v", got.State, got.GraceUntil, got.OffSince, got.EndedAt)
 			}

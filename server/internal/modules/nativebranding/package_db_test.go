@@ -212,6 +212,8 @@ func TestPackages(t *testing.T) {
 	put(grown, bson.M{"$set": bson.M{"agreement.signedAt": now}})
 	refused("/go-live", `{}`, "NATIVE_SETUP_UNPAID")
 	paid(20_000)
+	refused("/go-live", `{}`, "NATIVE_APP_NOT_OUT")
+	call("PATCH", one, `{"android":{"storeUrl":"https://play.google.com/store/apps/details?id=com.softmato.grown"}}`, 200)
 	call("POST", one+"/go-live", `{}`, 200)
 	var first struct {
 		Amount int64

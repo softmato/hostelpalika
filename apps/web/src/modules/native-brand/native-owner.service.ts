@@ -63,7 +63,7 @@ async function ownerView(row: Row, now: Date) {
     UserModel.find({ _id: { $in: row.testers ?? [] } }).select("email name").lean<{ _id: Types.ObjectId; email?: string; name: string }[]>(),
   ]);
   const { agreement, brand, period } = row;
-  const status = nativeStatus({ end: period?.end ?? null, offAt: row.offAt ?? null, payBy: period?.payBy ?? null, stage: row.stage }, now);
+  const status = nativeStatus({ end: period?.end ?? null, offAt: row.offAt ?? null, open: Boolean(row.openAt), payBy: period?.payBy ?? null, stage: row.stage }, now);
 
   return {
     agreement: agreement?.signedAt ? { refCode: agreement.refCode ?? "", signedAt: iso(agreement.signedAt), signerName: agreement.signerName ?? "" } : null,

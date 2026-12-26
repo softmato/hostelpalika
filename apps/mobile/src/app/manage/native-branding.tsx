@@ -1,5 +1,5 @@
 import { BRAND_COLOR, readableBrandColor } from "@hostel/brand/themes";
-import { hasNativePart, isOurNativeAddress, NATIVE_FINAL_LOOK, NATIVE_INCLUDED_NAMES, NATIVE_PART_NAMES, NATIVE_PARTS, nativeChanges, nativePackageNames, nativeProgress } from "@hostel/plans/native-brand";
+import { hasNativePart, isOurNativeAddress, NATIVE_FINAL_LOOK, NATIVE_INCLUDED_NAMES, NATIVE_PART_NAMES, NATIVE_PARTS, nativeChanges, nativePackageNames, nativeProgress, nativeSettingUp } from "@hostel/plans/native-brand";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -82,7 +82,7 @@ export default function NativeBrandingScreen() {
             <View>
               <SectionHeader title="What happens next" />
               <Card>
-                <NativeProgress steps={nativeProgress({ agreement: null, sent: true, state: "SETUP" }, true)} />
+                <NativeProgress steps={nativeProgress({ agreement: null, parts: request.parts, sent: true, state: "SETUP" }, true)} />
               </Card>
             </View>
           </View>
@@ -150,7 +150,7 @@ export default function NativeBrandingScreen() {
             </Text>
           </Card>
         ) : null}
-        {brand.state === "SETUP" || brand.state === "PREVIEW" ? (
+        {nativeSettingUp(brand.state) ? (
           <>
             <Card>
               <NativeProgress action={brand.state === "PREVIEW" ? (brand.approved || brand.testOver ? null : <Trial brand={brand} onChanged={setBrand} />) : brand.work?.length && nativeProgress(brand, true).some(({ key, state }) => key === "work" && state === "now") ? <NativeWorkList work={brand.work} /> : null} steps={nativeProgress(brand, true)} />
@@ -163,7 +163,7 @@ export default function NativeBrandingScreen() {
                 </Card>
               </View>
             ) : null}
-            <Testers brand={brand} onChanged={setBrand} />
+            {brand.state === "OPEN" ? null : <Testers brand={brand} onChanged={setBrand} />}
           </>
         ) : null}
         <Card>
@@ -291,7 +291,7 @@ function Testers({ brand, onChanged }: { brand: OwnNativeBrand; onChanged: (bran
       <SectionHeader action={<Button label="Add" onPress={() => setAdding(true)} size="sm" variant="ghost" />} title="Testers" />
       <Card className="gap-1">
         <Text variant="caption">
-          {brand.state === "PREVIEW" ? "They get a button in the app that opens your new address. Nobody else sees it." : "Residents, guardians, cooks or wardens who try it with you. You are one already."}
+          {brand.state !== "SETUP" ? "They get a button in the app that opens your new address. Nobody else sees it." : "Residents, guardians, cooks or wardens who try it with you. You are one already."}
         </Text>
         {brand.testers?.map((tester) => (
           <ListRow

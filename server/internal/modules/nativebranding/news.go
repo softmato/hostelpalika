@@ -277,15 +277,21 @@ func (h *Handler) letters(hostel string, r *record, money billing.NativeMoney, n
 	case billing.NativeRestDue:
 		b := open(plans.KindNativeSetup)
 		if r.ApprovedAt != nil {
-			return &letter{bell: "You approved it. The rest of the setup is due.", bill: b, mail: email.NativeStep{Heading: "Pay the rest, and it goes live", Button: "Pay now", Rows: pay(b), Lines: []string{"Thank you for approving it. When the rest of the setup is paid, everybody in your hostel sees your own name."}}}, nil
+			return &letter{bell: "You approved it. The rest of the setup is due.", bill: b, mail: email.NativeStep{Heading: "Pay the rest of the setup", Button: "Pay now", Rows: pay(b), Lines: []string{"Thank you for approving it. This is the last part of the setup.", r.waits()}}}, nil
 		}
 		return &letter{bell: "Your days to test are over. It is paused until the rest of the setup is paid.", bill: b, mail: email.NativeStep{Heading: "Your Native Branding is paused", Button: "Open Native Branding", Rows: pay(b),
-			Lines: []string{"Your " + days(nativebrand.TestDays) + " to test are over, so your testers no longer see it.", "Pay the rest of the setup and it goes live. If something is wrong, tell us there."}}}, nil
+			Lines: []string{"Your " + days(nativebrand.TestDays) + " to test are over, so your testers no longer see it.", "Pay the rest of the setup to go on. If something is wrong, tell us there.", r.waits()}}}, nil
 	case billing.NativeSetupPaid:
 		if money.SetupPaid > 0 { // a client without a setup fee paid nothing
-			owner = &letter{bell: "The setup is paid. We finish the last steps and put it live.", mail: email.NativeStep{Heading: "Your setup is paid", Button: "See the progress", Lines: []string{"Thank you. We finish the last steps and put it live. You get a mail that day."}}}
+			owner = &letter{bell: "The setup is paid. You get a mail the day it goes live.", mail: email.NativeStep{Heading: "Your setup is paid", Button: "See the progress", Lines: []string{"Thank you. The setup is paid in full.", r.waits(), "You get a mail the day it goes live."}}}
 		}
-		return owner, &letter{bell: "The setup is paid in full. Finish what is left, then press Go live.", mail: email.NativeStep{Heading: hostel + " can go live soon", Button: "Open the steps", Lines: []string{"Something still has to work before it can go live. Finish the open steps, then press Go live."}}}
+		if r.Works() {
+			return owner, &letter{bell: "The setup is paid in full and everything works. Press Go live.", mail: email.NativeStep{Heading: hostel + " is ready to go live", Button: "Open the steps", Lines: []string{"The setup is paid in full and everything works. Press Go live.", "Their first period is billed on the day you press it."}}}
+		}
+		return owner, &letter{bell: "The setup is paid in full. Finish what is left, then press Go live.", mail: email.NativeStep{Heading: hostel + " can go live soon", Button: "Open the steps", Lines: []string{"Finish the open steps, then press Go live. Their first period is billed on the day you press it.", "If only the app is missing, you can open the portal to everybody until then, free of charge."}}}
+	case "OPENED":
+		return &letter{bell: "Everybody in your hostel can use your own portal now, free of charge.", mail: email.NativeStep{Heading: "Your portal is open", Button: "Open Native Branding",
+			Lines: []string{"Everybody in your hostel can use your own portal now, at " + r.Web.Host + ".", r.waits()}}}, nil
 	case billing.NativeWentLive:
 		b := open(plans.KindNative)
 		o := &letter{bell: "It is live. Everybody in your hostel sees your own name now.", bill: b, mail: email.NativeStep{Heading: "Your Native Branding is live", Button: "Pay for the first period", Rows: pay(b),
@@ -300,6 +306,14 @@ func (h *Handler) letters(hostel string, r *record, money billing.NativeMoney, n
 		return o, &letter{bell: "It is live.", mail: email.NativeStep{Heading: hostel + " is live", Button: "Open it", Lines: []string{"Everybody there sees their own name now. The first period is due by " + email.EmailDate(*r.Period.PayBy) + "."}}}
 	}
 	return nil, nil
+}
+
+// waits is what the owner pays until the day it goes live, and why it may still take a while.
+func (r *record) waits() string {
+	if r.Has(plans.NativeAndroid) && r.Android.StoreURL == "" {
+		return "Next, Google checks your app. You pay nothing more until it is on Google Play and we put everything live."
+	}
+	return "Next, we put it live. Your first period starts on that day, not before."
 }
 
 func (h *Handler) send(ctx context.Context, main bson.ObjectID, who bson.D, path, what string, l *letter) error {

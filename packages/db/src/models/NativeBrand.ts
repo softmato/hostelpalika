@@ -87,6 +87,8 @@ const nativeBrandSchema = new Schema(
 
     /** Our manual switch. Set = off since then, whatever the dates say. */
     offAt: { default: null, type: Date },
+    /** Everybody has the portal since, free, while it waits for the day it goes live. */
+    openAt: { default: null, type: Date },
     offReason: { default: null, maxlength: 500, trim: true, type: String },
 
     brand: {

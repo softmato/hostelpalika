@@ -425,6 +425,10 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 		if paid < brand.Price.Setup {
 			return payErr(409, "NATIVE_SETUP_UNPAID", "The setup fee is not fully paid yet.")
 		}
+		// Nobody pays a period for an app they do not have.
+		if brand.Has(plans.NativeAndroid) && brand.Android.StoreURL == "" {
+			return payErr(409, "NATIVE_APP_NOT_OUT", "Their app is not on Google Play yet. Paste its link under App first. Until then you can open the portal to everybody, free of charge.")
+		}
 		cycle = plans.Monthly
 		if brand.Period.Cycle != nil {
 			cycle = plans.Cycle(*brand.Period.Cycle)
@@ -453,7 +457,7 @@ func (s *Service) NativeGoLive(ctx context.Context, main bson.ObjectID, free pla
 const (
 	NativeHalfPaid   = "HALF_PAID"  // the first part of the setup: the work starts
 	NativeRestDue    = "REST_DUE"   // approved, or the days to test are over
-	NativeSetupPaid  = "SETUP_PAID" // all of it, and something of ours is still missing
+	NativeSetupPaid  = "SETUP_PAID" // all of it: we put it live when everything works
 	NativeWentLive   = "WENT_LIVE"
 	NativeChangePaid = "CHANGE_PAID" // live, and nothing of what was agreed since is left to pay
 	NativeNewParts   = "NEW_PARTS"   // more can be added to a package than they know of
@@ -466,8 +470,9 @@ func (s *Service) nativeNews(ctx context.Context, main bson.ObjectID, what strin
 }
 
 // NativeNext moves a client on after it was approved, its days to test ended, or its setup was
-// paid: the rest is billed, and with that paid it goes live by itself when all of it works.
-// Paying the rest is a yes too. It answers what is new; "" is nothing.
+// paid: the rest is billed, and with that paid it waits for us to put it live, because the first
+// period is billed on that day (owner, 2026-12-26). Paying the rest is a yes too. It answers what
+// is new; "" is nothing.
 func (s *Service) NativeNext(ctx context.Context, main bson.ObjectID, now time.Time) (string, error) {
 	brand, err := s.nativeBrand(ctx, main)
 	if err != nil || brand.Stage == nativebrand.Live || brand.OffAt != nil {
@@ -484,22 +489,14 @@ func (s *Service) NativeNext(ctx context.Context, main bson.ObjectID, now time.T
 		_, err := s.RaiseNativeBill(ctx, main, NativeBill{Setup: true}, nil, now)
 		return NativeRestDue, err
 	}
-	if brand.Stage != nativebrand.Preview {
+	if brand.Stage != nativebrand.Preview || (brand.ApprovedAt != nil && brand.Testing.End == nil) {
 		return NativeSetupPaid, nil
 	}
 	if _, err := s.DB.Collection(nativebrand.Collection).UpdateOne(ctx, bson.D{{Key: "_id", Value: brand.ID}}, bson.D{{Key: "$set", Value: bson.D{{Key: "approvedAt", Value: now}, {Key: "testing.end", Value: nil}, {Key: "problem", Value: nil}}}}); err != nil {
 		return "", err
 	}
 	nativebrand.For(s.DB).Forget()
-	if signed, err := s.NativeSigned(ctx, main); err != nil {
-		return "", err
-	} else if !signed || !brand.Works() {
-		return NativeSetupPaid, nil
-	}
-	if err := s.NativeGoLive(ctx, main, "", now); err != nil {
-		return "", err
-	}
-	return NativeWentLive, s.Audit.Write(ctx, audit.Entry{Action: "NATIVE_BRAND_WENT_LIVE", ActorType: "SYSTEM", EntityID: main.Hex(), EntityType: "NativeBrand", HostelID: main})
+	return NativeSetupPaid, nil
 }
 
 // nativeSetupSettled follows a setup bill that was paid. The money is in: nothing here may
@@ -582,13 +579,16 @@ func (s *Service) renewNative(ctx context.Context, n *notifications.Service, b *
 	if err := s.RepriceNative(ctx, b.HostelID, nil, now); err != nil {
 		return false, false, err
 	}
-	// Approved, or its days to test are over: the rest is billed, and it goes live once it can.
+	// Approved, or its days to test are over: the rest is billed.
 	if b.Stage == nativebrand.Preview && (b.ApprovedAt != nil || b.TestOver(now)) {
 		what, err := s.NativeNext(ctx, b.HostelID, now)
-		if err == nil && what != NativeSetupPaid { // told on the day it was paid
+		if what == NativeSetupPaid && b.Testing.End == nil { // told already, and it waits for us
+			what = ""
+		}
+		if err == nil {
 			s.nativeNews(ctx, b.HostelID, what)
 		}
-		return what == NativeRestDue || what == NativeWentLive, what != "", err
+		return what == NativeRestDue, what != "", err
 	}
 	state := b.Status(now).State
 	if b.OffAt != nil || (state != nativebrand.Live && state != nativebrand.Grace) || b.Period.Cycle == nil {

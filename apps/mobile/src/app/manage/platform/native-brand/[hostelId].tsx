@@ -1,11 +1,11 @@
-import { hasNativePart, NATIVE_PAY_DAYS, NATIVE_TEST_DAYS, nativeCanGoLive, nativeHalf, nativePackageLabel } from "@hostel/plans/native-brand";
+import { hasNativePart, NATIVE_PAY_DAYS, NATIVE_TEST_DAYS, nativeCanGoLive, nativeDues, nativeHalf, nativePackageLabel, nativeSettingUp, nativeWaitsFor } from "@hostel/plans/native-brand";
 import { NATIVE_PHASES, nativeGuide } from "@hostel/plans/native-guide";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { HowList, NativeGuideButton } from "@/components/native-guide";
-import { NativeNews } from "@/components/native-progress";
+import { NativeDuesList, NativeNews } from "@/components/native-progress";
 import { AskedFor, NativeChangeSection } from "@/components/native-requests";
 import { Rows, Section, TintRow } from "@/components/platform-ui";
 import { AppBar } from "@/components/ui/app-bar";
@@ -29,6 +29,7 @@ import {
   type NativeClient,
   type NativeCycle,
   nativeGoLive,
+  openNativeToAll,
   raiseNativeBill,
   removeNativeTester,
   sendNativeUpdate,
@@ -91,14 +92,24 @@ export default function NativeClientScreen() {
   const chosen = steps.find((step) => step.key === stepKey);
   const help = guide.find((step) => step.key === stepKey);
   const paid = did("agreement") && did("setupRest");
-  const ready = nativeCanGoLive(steps);
-  const settingUp = data.state === "SETUP" || data.state === "PREVIEW";
+  const ready = nativeCanGoLive(steps, !paid);
+  const canOpen = paid && did("approved") && nativeCanGoLive(steps, true);
+  const settingUp = nativeSettingUp(data.state);
   const state = NATIVE_STATES[data.state];
+
+  function openToAll() {
+    openConfirm({
+      confirmLabel: "Open to everybody",
+      message: "Everybody in the hostel can use their own portal from now on, free of charge. Nothing is billed until you press Go live.",
+      onConfirm: () => run("Open to everybody", () => openNativeToAll(hostelId, true)),
+      title: `Open ${data!.brand.name || data!.hostel.name} to everybody?`,
+    });
+  }
 
   function goLive() {
     openConfirm({
       confirmLabel: "Go live",
-      message: paid ? `Everybody sees the new name from now on. The first period is billed today, and the owner has ${NATIVE_PAY_DAYS} days to pay.` : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
+      message: paid ? `Everybody has it from now on. Their first period starts and is billed today, and the owner has ${NATIVE_PAY_DAYS} days to pay.` : "No period is paid. One free month starts today, for everybody, without a setup fee or a signed agreement.",
       onConfirm: () => run("Live", () => nativeGoLive(hostelId, paid ? undefined : "monthly")),
       title: `Put ${data!.brand.name || data!.hostel.name} live?`,
     });
@@ -172,6 +183,12 @@ export default function NativeClientScreen() {
           {data.updates?.length ? <NativeNews news={data.updates} /> : <Text variant="muted">None sent yet.</Text>}
         </Section>
 
+        {settingUp || data.payBy ? (
+          <Section title="What they pay, and when">
+            <NativeDuesList dues={nativeDues({ ...data, cycle: data.cycle ?? "monthly" })} />
+          </Section>
+        ) : null}
+
         <Section title="Bills">
           <Rows>
             {data.bills?.map((bill) => (
@@ -243,8 +260,10 @@ export default function NativeClientScreen() {
               {data.state === "SETUP" || data.problem || data.testOver ? (
                 <Button disabled={busy || !did("address")} label={data.state === "SETUP" ? "Ready to test" : "Ready to test again"} onPress={toTest} />
               ) : null}
-              <Button disabled={busy || !ready} label={paid ? "Go live" : "Go live, one month free"} onPress={goLive} variant="outline" />
-              {ready ? null : <Text variant="caption">{steps.some((step) => step.key === "mail") ? "The address and the mail must work first." : "The address must work first."}</Text>}
+              <Button disabled={busy || !ready} label={paid ? "Go live" : "Go live, one month free"} onPress={goLive} variant={paid && ready ? "primary" : "outline"} />
+              {ready ? null : <Text variant="caption">{`Go live waits for ${nativeWaitsFor(steps, !paid).join(" and ")}.`}</Text>}
+              {data.state === "PREVIEW" && canOpen ? <Button disabled={busy} label="Open to everybody, free" onPress={openToAll} variant="outline" /> : null}
+              {data.state === "OPEN" ? <Button disabled={busy} label="Close it again" onPress={() => void run("Only testers see it now", () => openNativeToAll(hostelId, false))} variant="outline" /> : null}
               {data.state === "PREVIEW" ? <Button disabled={busy} label="Hide from testers" onPress={() => void run("Hidden", () => showNativePreview(hostelId, false))} variant="outline" /> : null}
             </>
           ) : null}

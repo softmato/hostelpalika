@@ -264,6 +264,7 @@ func TestNativeBilling(t *testing.T) {
 		t.Fatal("Custom Branding is not offered before Native Branding shows")
 	}
 	now = at("2026-12-31T06:00:00Z") // 16 Poush 2083
+	put(bson.M{"android.storeUrl": "https://play.google.com/store/apps/details?id=com.softmato.wow"})
 	call("POST", one+"/go-live", asSuper, `{}`, 200)
 	call("POST", one+"/go-live", asSuper, `{}`, 409)
 	end := row().Period.End

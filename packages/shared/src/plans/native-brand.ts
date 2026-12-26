@@ -268,16 +268,20 @@ export type NativeProgressStep = { key: NativeProgressKey; state: "done" | "next
  * The way to live as the owner reads it, in short words. `inApp` leaves the paying out: Google
  * Play wants its own billing for that, so the app only says how the work stands.
  */
-export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown; /** Sent, and not accepted yet. */ sent?: boolean; state: NativeState }, inApp = false): NativeProgressStep[] {
+export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown; parts?: readonly string[] | null; /** Sent, and not accepted yet. */ sent?: boolean; state: NativeState }, inApp = false): NativeProgressStep[] {
   const { approved, payBy, problem, setupFee = 0, setupPaid = 0, state, testOver } = brand;
   const first = brand.setupFirst ?? nativeHalf(setupFee);
   const rupees = `NPR ${first.toLocaleString("en-IN")}`;
-  const live = state !== "SETUP" && state !== "PREVIEW";
+  const open = state === "OPEN";
+  const live = !nativeSettingUp(state);
   const rest = setupPaid < setupFee;
+  const android = hasNativePart(brand.parts, "android");
   const now: NativeProgressKey | null = brand.sent
     ? "sent"
     : live
     ? payBy ? "period" : null
+    : open
+    ? "live"
     : state === "PREVIEW"
       ? approved || testOver ? (rest ? "rest" : "live") : "test"
       : brand.agreement && (first === 0 || setupPaid > 0) ? "work" : "start";
@@ -294,10 +298,16 @@ export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown
     },
     {
       key: "rest",
-      text: inApp ? "We finish the last steps." : testOver && !approved ? "Your days to test are over. It is paused until this is paid, then it goes live." : "Then it goes live. Until it is paid, everything waits.",
+      text: inApp ? "We finish the last steps." : testOver && !approved ? "Your days to test are over. It is paused until this is paid." : "After you approved it. Until it is paid, everything waits.",
       title: inApp ? "Setup finished" : first ? "Pay the rest of the setup" : "Pay the setup",
     },
-    { key: "live", text: "Everybody in your hostel sees your own name.", title: "It goes live" },
+    {
+      key: "live",
+      text: open
+        ? `Everybody in your hostel can use your portal already${inApp ? "" : ", free of charge"}. ${android ? "It goes live when your app is on Google Play." : "We put it live soon."}`
+        : `${android ? "When your app is on Google Play. Google checks it first, and until then your people go on as now." : "Everybody in your hostel sees your own name."}${inApp ? "" : ` Your first period starts on this day, not before.`}`,
+      title: "We put it live",
+    },
     {
       key: "period",
       text: `You have ${NATIVE_PAY_DAYS} days from the day it goes live. They are part of the period, so paying early costs you nothing. Not paid in time, ${PLATFORM_NAME}'s name comes back and nothing is lost.`,
@@ -310,13 +320,35 @@ export function nativeProgress(brand: Partial<NativeFlow> & { agreement: unknown
   return steps.map((step, index) => ({ ...step, state: at < 0 || index < at ? "done" : index === at ? "now" : "next" }));
 }
 
+/** One payment of a client: how much, and when we ask for it. */
+export type NativeDue = { amount: number; key: "first" | "period" | "rest"; state: "later" | "now" | "paid"; title: string; when: string };
+
 /**
- * Whether what a package needs before going live works: the address always, the mail domain
- * only when the package has one, because a step it does not need is not in its list. The
- * server refuses the same (Go: `nativebranding.goLive`).
+ * What a client pays, and when, for both sides (owner, 2026-12-26). The setup in two parts, and
+ * the period only from the day we put it live. A part of nothing is left out.
  */
-export const nativeCanGoLive = (steps: readonly { done: boolean; key: string }[]) =>
-  steps.every((step) => step.done || (step.key !== "address" && step.key !== "mail"));
+export function nativeDues({ approved, cycle, payBy, price, setupFirst, setupPaid = 0, state = "SETUP", testOver }: Partial<Pick<NativeFlow, "approved" | "payBy" | "setupFirst" | "setupPaid" | "testOver">> & { cycle: NativeCycle; price: NativePrice; /** None: only what will be. */ state?: NativeState }, sent = false): NativeDue[] {
+  const first = Math.min(setupFirst ?? nativeHalf(price.setup), price.setup);
+  const started = !nativeSettingUp(state);
+  const dues: NativeDue[] = [
+    { amount: first, key: "first", state: setupPaid >= first ? "paid" : sent ? "later" : "now", title: first === price.setup ? "Setup" : "First part of the setup", when: "After signing, before the work starts" },
+    { amount: price.setup - first, key: "rest", state: setupPaid >= price.setup ? "paid" : approved || testOver ? "now" : "later", title: first ? "Rest of the setup" : "Setup", when: "After testing and approval" },
+    { amount: price[cycle], key: "period", state: started ? (payBy ? "now" : "paid") : "later", title: `Every ${NATIVE_CYCLE_NAMES[cycle].replace(/^1 /, "")}`, when: `From the day everything is live. The first one within ${NATIVE_PAY_DAYS} days` },
+  ];
+
+  return dues.filter((due) => due.amount > 0);
+}
+
+/**
+ * Whether what a package needs before going live works: the address always, the mail domain and
+ * the app on Google Play only when the package has them, because a step it does not need is not in
+ * its list. For everybody free of charge, the app may still be missing. The server refuses the
+ * same (Go: `goLive`, `openToAll`, `billing.NativeGoLive`).
+ */
+export const nativeCanGoLive = (steps: readonly { done: boolean; key: string }[], free = false) => !nativeWaitsFor(steps, free).length;
+const NATIVE_NEEDS: Record<string, string> = { address: "their address", mail: "their mail domain", store: "their app on Google Play" };
+/** What of that is missing, in words for platform staff. */
+export const nativeWaitsFor = (steps: readonly { done: boolean; key: string }[], free = false) => steps.filter(({ done, key }) => !done && NATIVE_NEEDS[key] && !(free && key === "store")).map(({ key }) => NATIVE_NEEDS[key]);
 
 /** `planId` on Native Branding's bills: they buy no plan. */
 export const NATIVE_PLAN_ID = "native-branding";
@@ -333,13 +365,18 @@ export function isNativeBill(kind: string | null | undefined) {
 }
 
 export type NativeStage = "LIVE" | "PREVIEW" | "SETUP";
-export type NativeState = "ENDED" | "GRACE" | "LIVE" | "OFF" | "PREVIEW" | "SETUP";
+/** `OPEN`: everybody has it, free, before the day it goes live. */
+export type NativeState = "ENDED" | "GRACE" | "LIVE" | "OFF" | "OPEN" | "PREVIEW" | "SETUP";
+/** Before the day it goes live: no period runs, and nothing but the setup is paid. */
+export const nativeSettingUp = (state: NativeState) => state === "SETUP" || state === "PREVIEW" || state === "OPEN";
 
 export type NativeTerm = {
   /** The last instant of the period paid for; null before the go-live day. */
   end: Date | null;
   /** Our manual switch: off since then, whatever the dates say. */
   offAt: Date | null;
+  /** We let everybody in before the go-live day. */
+  open?: boolean;
   /** The last instant to pay for the first period; null once it is paid. */
   payBy?: Date | null;
   stage: NativeStage;
@@ -359,24 +396,25 @@ const after = (instant: Date) => new Date(instant.getTime() + 1);
 
 export function nativeStatus(term: NativeTerm, now: Date): NativeStatus {
   const live = term.stage === "LIVE";
+  const stage = term.stage === "PREVIEW" && term.open ? "OPEN" : term.stage;
   const graceUntil = live && term.end ? (term.payBy ?? hostelDayEnd(term.end, NATIVE_GRACE_DAYS)) : null;
   const lapses = graceUntil && after(graceUntil);
   const offSince = term.offAt && (!lapses || term.offAt < lapses) ? term.offAt : lapses;
 
   if (!offSince || !(live ? term.end : term.offAt)) {
     // Live with no end is a broken row: show nothing rather than show it for ever.
-    return { endedAt: null, graceUntil, offSince, state: live ? "SETUP" : term.stage };
+    return { endedAt: null, graceUntil, offSince, state: live ? "SETUP" : stage };
   }
 
   const endedAt = after(hostelDayEnd(offSince, NATIVE_ENDED_AFTER_DAYS - 1));
-  const state = now >= endedAt ? "ENDED" : now >= offSince ? "OFF" : live && now > term.end! ? "GRACE" : term.stage;
+  const state = now >= endedAt ? "ENDED" : now >= offSince ? "OFF" : live && now > term.end! ? "GRACE" : stage;
 
   return { endedAt, graceUntil, offSince, state };
 }
 
 /** Whether people see the client's name, logo and colour. Preview is for its testers only. */
 export function nativeShows(state: NativeState) {
-  return state === "LIVE" || state === "GRACE";
+  return state === "LIVE" || state === "GRACE" || state === "OPEN";
 }
 
 /**

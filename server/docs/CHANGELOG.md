@@ -3,6 +3,14 @@
 Newest first. One entry per closed phase gate, plus any decision that changes
 these docs.
 
+## [Native Branding is billed from the day we put it live] — 2026-12-26
+
+### Changed (Go; state rules also in TS)
+- A client never goes live by itself. Paid in full, it waits for `POST /platform/native-brands/:hostelId/go-live`, which starts and
+  bills the first period. 409 `NATIVE_APP_NOT_OUT` while its package has an Android app that is not on Google Play.
+- `POST /platform/native-brands/:hostelId/preview` takes `all: true`: open to everybody before that day, free, or closed again.
+  409 `NATIVE_NOT_APPROVED` until it is approved and the setup is paid. New state `OPEN`; `GET /public/brand` says `LIVE` for it.
+
 ## [What four reviewers found in Native Branding] — 2026-12-24
 
 ### Fixed (Go and TS; the whole list is in `docs/NATIVE_BRANDING.md` K3)

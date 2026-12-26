@@ -44,7 +44,7 @@ async function keepMoveCode(row: { challenge: string; google?: GoogleAccount; se
 export async function makeGoogleMoveCode(input: MoveGoogleInput) {
   const row = await nativeBrandAtHost(input.to);
   // In Preview its testers sign in with Google too; who they are is checked there.
-  if ((await nativeBrandHere()) || !row || !["GRACE", "LIVE", "PREVIEW"].includes(nativeBrandState(row))) throw notAllowed();
+  if ((await nativeBrandHere()) || !row || !["GRACE", "LIVE", "OPEN", "PREVIEW"].includes(nativeBrandState(row))) throw notAllowed();
 
   const { nonce, ...google } = await verifyGoogleIdToken(input);
   if (!/^[A-Za-z0-9_-]{43}$/.test(nonce)) throw badCode();

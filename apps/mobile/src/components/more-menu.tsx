@@ -19,9 +19,11 @@ import { Text } from "@/components/ui/text";
 import { useAppDispatch, useAppSelector } from "@/hooks/redux";
 import { applyThemePreference, useAppTheme } from "@/hooks/use-app-theme";
 import { useLockEnabled } from "@/components/app-lock";
+import { useOwnPortal } from "@/components/portal-offer";
 import { canOfferLock } from "@/lib/app-lock";
 import { endSession } from "@/lib/auth-session";
 import { openConfirm } from "@/lib/confirm";
+import { openPortal } from "@/lib/open-portal";
 import { KycFrost } from "@/components/kyc-frost";
 import { crossFadeTheme } from "@/components/theme-fade";
 import { SIGNED_OUT_HOME } from "@/constants/roles";
@@ -199,7 +201,7 @@ export function MenuRow({
   );
 }
 
-/** Theme, the notification feed, notification settings and privacy — whichever this portal has. */
+/** The hostel's own portal, theme, the notification feed, notification settings and privacy — whichever this portal has. */
 export function AppRows({
   feed = true,
   notificationSettings = false,
@@ -214,9 +216,17 @@ export function AppRows({
   const lockOn = useLockEnabled();
   const dispatch = useAppDispatch();
   const dark = preference === "dark";
+  const own = useOwnPortal();
 
   return (
     <MenuGroup>
+      {own.brand && own.host ? (
+        <MenuRow
+          icon="open"
+          onPress={() => void openPortal(own.host!, own.brand!).catch(() => {})}
+          title={own.store ? `Get the ${own.brand.name} app` : `Open ${own.brand.name}`}
+        />
+      ) : null}
       <MenuRow
         icon={dark ? "moon" : "sunny"}
         onPress={() => crossFadeTheme(() => applyThemePreference(dark ? "light" : "dark", dispatch))}

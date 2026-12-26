@@ -691,8 +691,13 @@ func (h *Handler) preview(c *gin.Context) {
 	}
 	f := valid.NewForm(body)
 	on, _ := f.Bool("on", false, nil)
+	all, _ := f.Bool("all", true, nil)
 	if err := f.Err(); err != nil {
 		httpx.Fail(c, err)
+		return
+	}
+	if all {
+		h.openToAll(c, row, on)
 		return
 	}
 	// Ready to test: the days start now, also when they start again after a problem was fixed.
@@ -701,7 +706,7 @@ func (h *Handler) preview(c *gin.Context) {
 		to, testing = nativebrand.Preview, bson.D{{Key: "start", Value: now}, {Key: "end", Value: bs.DayEnd(now, nativebrand.TestDays)}}
 	}
 	moved, err := h.write(c, bson.D{{Key: "_id", Value: row.ID}, {Key: "stage", Value: bson.D{{Key: "$in", Value: bson.A{nativebrand.Setup, nativebrand.Preview}}}}},
-		bson.D{{Key: "stage", Value: to}, {Key: "testing", Value: testing}, {Key: "problem", Value: nil}, {Key: "approvedAt", Value: nil}})
+		bson.D{{Key: "stage", Value: to}, {Key: "testing", Value: testing}, {Key: "problem", Value: nil}, {Key: "approvedAt", Value: nil}, {Key: "openAt", Value: nil}})
 	if err == nil && !moved {
 		err = httpx.NewError(409, "NATIVE_ALREADY_LIVE", "This brand is already live.", nil)
 	}
@@ -832,6 +837,52 @@ func (h *Handler) bill(c *gin.Context) {
 	httpx.OK(c, struct {
 		Bill billing.NativeBillOut `json:"bill"`
 	}{billing.NativeBillView(inv)}, "Bill ready")
+}
+
+// openToAll gives everybody in the hostel the portal before the day it goes live, while the app
+// waits for Google, or takes it back. No period runs and nothing is billed until goLive.
+func (h *Handler) openToAll(c *gin.Context, row *nativebrand.Row, on bool) {
+	id, now := row.HostelID, h.now()
+	var at *time.Time
+	err := func() error {
+		if !on {
+			return nil
+		}
+		at = &now
+		if row.Has(plans.NativeMail) && row.Mail.Status != "ACTIVE" {
+			return errMailNotReady
+		}
+		if row.Web.Host == "" || row.Web.Status != "ACTIVE" {
+			return errAddressNotReady
+		}
+		if signed, err := h.Billing.NativeSigned(c, id); err != nil {
+			return err
+		} else if !signed {
+			return errNotSigned
+		}
+		money, err := h.Billing.NativeMoney(c, id)
+		if err == nil && (row.ApprovedAt == nil || money.SetupPaid < row.Price.Setup) {
+			err = errNotApproved
+		}
+		return err
+	}()
+	if err == nil {
+		var moved bool
+		if moved, err = h.write(c, bson.D{{Key: "_id", Value: row.ID}, {Key: "stage", Value: nativebrand.Preview}}, bson.D{{Key: "openAt", Value: at}}); err == nil && !moved {
+			err = errNothingToTry
+		}
+	}
+	if err == nil {
+		err = h.changed(c, id, "NATIVE_BRAND_OPENED", bson.D{{Key: "on", Value: on}})
+	}
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	if on && row.OpenAt == nil {
+		h.tell(c, id, news{what: "OPENED"})
+	}
+	h.answer(c, id, "Saved")
 }
 
 // goLive starts the first period today. `free` names its length when nothing is charged. Mail

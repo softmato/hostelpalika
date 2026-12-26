@@ -183,7 +183,7 @@ func (h *Handler) public(c *gin.Context) {
 	if a := row.Android; a.Package != "" && len(a.Certificates) > 0 {
 		out.App = &androidApp{a.Certificates, a.Package}
 	}
-	if out.State = state; state == nativebrand.Grace {
+	if out.State = state; state.Shows() {
 		out.State = nativebrand.Live
 	}
 	if row.ShowsTo(reader, now) {

@@ -313,7 +313,7 @@ func (h *Handler) accountsOf(c *gin.Context, main bson.ObjectID) ([]bson.ObjectI
 }
 
 // approve is the owner saying that what they and their people tried is right. The rest of the
-// setup is billed then, and once that is paid it goes live by itself.
+// setup is billed then, and once that is paid we put it live.
 func (h *Handler) approve(c *gin.Context) {
 	row, ok := h.brandOf(c)
 	if !ok {
