@@ -367,7 +367,7 @@ reader labels, including the one heading on `/map` and `/community`.
 | RFID gate attendance | No | Product gap |
 | WhatsApp assistant | No | Product gap |
 | Shared mess cost split across residents' bills | No. Food is in the rent, extras go on the khata, and the owner sees cost per resident | Product gap |
-| IRD-approved billing | The owner says we are approved (2026-12-26) | Public wording waits for the owner to say exactly what the approval covers. Until then no page mentions approval, either way |
+| Tax registration | The company has its own PAN (owner, 2026-12-26). That is the company, not the software | A page may say "a registered company with its own PAN". No page says the software is IRD-approved, or that it is not |
 
 ### When SMS goes live
 
