@@ -139,7 +139,7 @@ export const loadNearPage = cache(async (slug: string): Promise<NearPage | null>
   const path = `/hostels/near/${place.slug}`;
   const radius = formatDistance(NEAR_RADIUS_METERS);
 
-  const title = `Hostels Near ${place.name}${place.city ? `, ${place.city}` : ""} — Rent & Distance`;
+  const title = `Hostels Near ${place.name}${place.city ? `, ${place.city}` : ""}`;
   const description = `${counted(count, "verified hostel")} within ${radius} of ${where}${
     min ? `, rent from ${formatNpr(min)} a month` : ""
   }. The nearest is ${nearest.name}, about ${nearest.distance} away. Photos, rooms and reviews on ${PLATFORM_NAME}.`;

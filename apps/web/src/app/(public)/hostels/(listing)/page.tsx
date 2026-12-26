@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import type { PublicHostel } from "@/app/_components/public-hostel-data";
 import { PublicHostelListingPage } from "@/app/_components/public-hostel-listing-page";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/json-ld";
 import { staticPageMetadata } from "@/lib/seo-config";
 import { HOSTELS_TAG, serverApi } from "@/lib/server-api";
 
@@ -22,5 +24,25 @@ async function loadHostels(): Promise<PublicHostel[] | undefined> {
 }
 
 export default async function HostelListingPage() {
-  return <PublicHostelListingPage initialHostels={await loadHostels()} />;
+  const hostels = await loadHostels();
+
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Hostels", path: "/hostels" },
+          ]),
+          hostels?.length
+            ? itemListJsonLd(
+                "Hostels in Nepal",
+                hostels.map((hostel) => ({ name: hostel.name, path: `/hostels/${hostel.slug}` })),
+              )
+            : null,
+        ]}
+      />
+      <PublicHostelListingPage initialHostels={hostels} />
+    </>
+  );
 }

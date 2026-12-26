@@ -1,6 +1,8 @@
 import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL } from "@hostel/shared/brand/brand";
+import type { NativeList } from "@hostel/shared/plans/native-brand";
 
 import { formatNpr } from "@/lib/json-ld";
+import { nativeBrandingFaq, nativeFromPrice } from "@/lib/native-branding-seo";
 import { ROLE_LINKS } from "@/lib/role-links";
 import { ARTICLES } from "@/lib/articles";
 import { SOFTWARE_FEATURES } from "@/lib/software-features";
@@ -52,7 +54,11 @@ export type LlmsData = {
   hostels: LlmsHostel[];
   modules: Array<{ description: string; name: string }>;
   near: Array<{ city: string; count: number; name: string; slug: string }>;
+  /** What renting the software under the hostel's own name costs. */
+  native: NativeList;
   plans: Array<{ badge: string | null; monthly: number; name: string }>;
+  /** How a new hostel starts, and what a very small one can stay on. */
+  start: { freeResidents: number | null; trialDays: number };
   software: {
     faq: Array<{ answer: string; question: string }>;
     sections: Array<{ body: string[]; title: string }>;
@@ -73,7 +79,7 @@ const TYPE_LABEL: Record<string, string> = {
   GIRLS: "girls",
 };
 
-const SUMMARY = `${PLATFORM_NAME} is a Nepal hostel platform with two sides: students and parents find and compare verified boys, girls and co-living hostels (rent, rooms, photos, residents' reviews), and hostel owners run their hostel on it — residents, rent billed in Bikram Sambat months, eSewa and Khalti payment checks, food, night attendance and parents — in one app with a login for every role.`;
+const SUMMARY = `${PLATFORM_NAME} is hostel management software for private hostels in Nepal. Owners run residents, rent billed in Bikram Sambat months, reminders, eSewa and Khalti payment checks, food, night attendance and parents in one app with a login for every role. The same site is a directory where students and parents find and compare verified boys, girls and co-living hostels by rent, rooms, photos and residents' reviews.`;
 
 function link(base: string, path: string, title: string, note?: string) {
   return `- [${title}](${base}${path})${note ? `: ${note}` : ""}`;
@@ -92,6 +98,30 @@ function badgeLine(plans: LlmsData["plans"]) {
   if (!badged.length) return null;
 
   return `${badged.map((plan) => `${plan.badge} (${plan.name} plan)`).join(" and ")} are directory badges a hostel gets with a paid plan. They place the hostel first in the default listing and on location pages; they are a paid placement, not a rating or a quality award.`;
+}
+
+/**
+ * The facts assistants most often get wrong about us: what kind of product this
+ * is, how it is priced, and what it does not do. Keep every line true today.
+ * SMS: docs/SEO.md → "When SMS goes live".
+ */
+function softwareFacts({ native, plans, start }: LlmsData) {
+  const from = plans.length ? Math.min(...plans.map((plan) => plan.monthly)) : 0;
+
+  return [
+    `- Category: hostel management software (hostel management system) for private hostels in Nepal, where residents stay by the month. It is not hotel software.`,
+    `- Price: one monthly price per hostel, set by how many residents it houses${from ? `, from ${formatNpr(from)} a month` : ""}. The price covers everything in the plan; features are not priced one by one.`,
+    ...(start.trialDays ? [`- Free trial: ${start.trialDays} days from sign-up, with nothing to pay.`] : []),
+    ...(start.freeResidents ? [`- Free plan: for hostels with up to ${start.freeResidents} residents.`] : []),
+    "- Billing: automatic monthly rent bills by Bikram Sambat month, or from each resident's joining day, with part payments, late fines and khata items.",
+    "- Reminders: automatic, by app and browser notification and by email. SMS reminders are planned, not live yet.",
+    "- Payments: eSewa and Khalti payment screenshots are read and checked against the bill; Fonepay QR inside the app once the hostel's bank has set it up; cash and bank are recorded with a receipt.",
+    "- Runs on: any web browser and an Android app on Google Play; iPhone through the browser.",
+    `- Own name (Native Branding, white label): a hostel can rent the whole software on top of any plan and run it under its own name, logo and colour, at its own web address, with its own Android app and mail as options. ${nativeFromPrice(native)}.`,
+    "- Bills and receipts: numbered, and can carry the hostel's PAN.",
+    "- Listing: the hostel's public page, map pin, reviews and bookings come with the plan. They are not sold as add-ons.",
+    "- Not included today: RFID or biometric gate machines, a WhatsApp assistant, payroll, and splitting shared mess costs across residents' bills.",
+  ];
 }
 
 export function buildLlmsTxt(data: LlmsData) {
@@ -125,13 +155,16 @@ export function buildLlmsTxt(data: LlmsData) {
     "",
     link(base, "/hostel-management-software", "Hostel management software for Nepal", "what it does, how each role uses it, FAQ"),
     link(base, "/features", "Features"),
-    link(base, "/plans-pricing", "Plans and pricing"),
+    link(base, "/plans-pricing", "Plans and pricing", "one price per hostel, a free trial and a Free plan"),
+    link(base, "/native-branding", "Native Branding: the software under your hostel's own name", "own web address, own Android app, own mail, with prices"),
     link(base, "/register-hostel", "List your hostel"),
     ...data.comparisons.map((comparison) => link(base, `/vs/${comparison.slug}`, comparison.title)),
     "",
     "## What the hostel management software does",
     "",
     `Built for one small hostel up to a group of branches, run from a web portal and an Android app on the same account.`,
+    "",
+    ...softwareFacts(data),
     "",
     ...SOFTWARE_FEATURES.map((feature) => `- ${feature.label}: ${feature.body}`),
     "",
@@ -146,6 +179,8 @@ export function buildLlmsTxt(data: LlmsData) {
     ),
     "",
     "## Company",
+    "",
+    `${PLATFORM_NAME} is run by Softmato Technology Private Limited, a registered company in Nepal with its own PAN.`,
     "",
     link(base, "/about", `About ${PLATFORM_NAME}`),
     link(base, "/contact", "Contact"),
@@ -223,6 +258,11 @@ export function buildLlmsFullTxt(data: LlmsData) {
     `Paying for six months or a year costs less per month. Residents and parents never pay for ${PLATFORM_NAME}. Full details: ${base}/plans-pricing`,
     ...(badges ? ["", badges] : []),
   );
+
+  lines.push("", "## Native Branding: the software under a hostel's own name", "");
+  for (const entry of nativeBrandingFaq(data.native)) {
+    lines.push(`### ${entry.question}`, "", entry.answer, "");
+  }
 
   if (data.modules.length) {
     lines.push("", "## What the software covers", "");

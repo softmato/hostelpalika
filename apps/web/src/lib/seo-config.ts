@@ -29,11 +29,15 @@ export function cheapestMonthly(plans: PlansConfig) {
 
 export type SeoFill = (text: string) => string;
 
-export function seoFiller(plans: PlansConfig): SeoFill {
-  const fromPrice = formatNpr(cheapestMonthly(plans));
+export function seoFiller(plans: PlansConfig, trialDays: number): SeoFill {
+  const values: Record<string, string> = {
+    freeResidents: String((plans.free ?? DEFAULT_PLANS.free).maxResidents),
+    fromPrice: formatNpr(cheapestMonthly(plans)),
+    siteName: PLATFORM_NAME,
+    trialDays: String(trialDays),
+  };
 
-  return (text) =>
-    text.replace(/\{siteName\}/g, PLATFORM_NAME).replace(/\{fromPrice\}/g, fromPrice);
+  return (text) => text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
 }
 
 export function resolveSeoPage(seo: SeoConfig, key: SeoPageKey, fill: SeoFill) {
@@ -49,7 +53,7 @@ export function resolveSeoPage(seo: SeoConfig, key: SeoPageKey, fill: SeoFill) {
 export async function loadSeo() {
   const config = await loadSiteConfig();
   const seo = config.seo ?? DEFAULT_SEO;
-  const fill = seoFiller(config.plans);
+  const fill = seoFiller(config.plans, config.trialDays);
 
   return { config, fill, seo };
 }

@@ -1,5 +1,4 @@
 import { ArrowRight } from "@/components/icons";
-import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -8,7 +7,7 @@ import {
   PLATFORM_VENDOR_URL,
 } from "@hostel/shared/brand/brand";
 
-import { FaqAccordion } from "@/components/smooth-collapse";
+import { FaqAccordion, MoreToggle } from "@/components/smooth-collapse";
 import { FAQ_LIMIT } from "@/lib/json-ld";
 import { cn } from "@/lib/utils";
 
@@ -116,6 +115,73 @@ export function SeoFaq({
   );
 }
 
+/** A plain table of facts. Scrolls inside itself on a phone; the first column names the row. */
+/**
+ * What a page is about, in plain sight: one short paragraph, the rest behind
+ * "Read more". Text written for search engines never goes in `sr-only`: Google
+ * calls that hidden text, and it can cost a page its place.
+ */
+export function PageIntro({ className, paragraphs }: { className?: string; paragraphs: string[] }) {
+  const [first, ...rest] = paragraphs;
+
+  if (!first) return null;
+
+  return (
+    <div className={cn("mt-4 max-w-3xl leading-relaxed text-muted-foreground", className)}>
+      <p>{first}</p>
+      {rest.length ? (
+        <MoreToggle>
+          <div className="space-y-3">
+            {rest.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </MoreToggle>
+      ) : null}
+    </div>
+  );
+}
+
+export function FactTable({
+  className,
+  head,
+  rows,
+}: {
+  className?: string;
+  head: string[];
+  rows: string[][];
+}) {
+  return (
+    <div className={cn("overflow-x-auto rounded-2xl border border-border bg-surface", className)}>
+      <table className="w-full text-left text-sm">
+        <thead className="bg-primary/5 text-foreground">
+          <tr>
+            {head.map((cell) => (
+              <th className="px-4 py-3 font-heading font-bold" key={cell} scope="col">
+                {cell}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map(([first, ...rest]) => (
+            <tr key={first}>
+              <th className="px-4 py-3 align-top font-semibold text-foreground" scope="row">
+                {first}
+              </th>
+              {rest.map((cell, index) => (
+                <td className="px-4 py-3 align-top leading-relaxed text-muted-foreground" key={head[index + 1]}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function OwnerCallout({ body, title }: { body: string; title: string }) {
   return (
     <StarsCtaCard contentClassName="p-6 text-white sm:p-8">
@@ -140,7 +206,10 @@ export function OwnerCallout({ body, title }: { body: string; title: string }) {
   );
 }
 
-/** "HostelPalika is a product of Softmato", with Softmato's own logo and site. */
+/**
+ * "HostelPalika is a product of Softmato", linking to its site. Words only: with
+ * the logo here, Google's AI answer showed Softmato's logo as the product's picture.
+ */
 export function SoftmatoCredit({ className }: { className?: string }) {
   return (
     <a
@@ -152,14 +221,7 @@ export function SoftmatoCredit({ className }: { className?: string }) {
       rel="noopener"
       target="_blank"
     >
-      <span>{PLATFORM_NAME} is a product of</span>
-      <Image
-        alt={PLATFORM_VENDOR}
-        className="h-10 w-auto"
-        height={776}
-        src="/brand/softmato.png"
-        width={1032}
-      />
+      {PLATFORM_NAME} is a product of {PLATFORM_VENDOR}
     </a>
   );
 }

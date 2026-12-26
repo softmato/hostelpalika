@@ -1,7 +1,7 @@
 "use client";
 
 import { PublicShell } from "@/app/_components/shared";
-import { ContentHeader, ContentIntro, ContentSections } from "@/components/content-sections";
+import { ContentHeader, ContentIntro, ContentSections, ReadingPage } from "@/components/content-sections";
 import { LegalBody } from "@/components/legal-body";
 import type { RefundPolicy } from "@/lib/bookings/booking.types";
 
@@ -13,13 +13,16 @@ import type { RefundPolicy } from "@/lib/bookings/booking.types";
 export function PublicRefundPolicyPage({ policy }: { policy: RefundPolicy }) {
   return (
     <PublicShell active="refund-policy">
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <ContentHeader
-          icon="credit-card"
-          subtitle={policy.updatedAt ? `Last updated: ${policy.updatedAt}` : undefined}
-          title="Refund Policy"
-        />
-
+      <ReadingPage
+        header={
+          <ContentHeader
+            icon="credit-card"
+            subtitle={policy.updatedAt ? `Last updated: ${policy.updatedAt}` : undefined}
+            title="Refund Policy"
+          />
+        }
+        titles={policy.customBody ? [] : policy.sections.map((section) => section.title)}
+      >
         <ContentIntro paragraphs={policy.intro} />
 
         {policy.customBody ? (
@@ -27,7 +30,7 @@ export function PublicRefundPolicyPage({ policy }: { policy: RefundPolicy }) {
         ) : (
           <ContentSections sections={policy.sections} />
         )}
-      </div>
+      </ReadingPage>
     </PublicShell>
   );
 }

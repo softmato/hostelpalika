@@ -188,9 +188,9 @@ function SiteFooter() {
             <Image
               alt={PLATFORM_VENDOR}
               className="h-9 w-auto"
-              height={776}
+              height={72}
               src="/brand/softmato.png"
-              width={1032}
+              width={96}
             />
           </a>
         </div>

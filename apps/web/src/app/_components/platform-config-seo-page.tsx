@@ -37,7 +37,7 @@ import {
 type Faq = SeoConfig["software"]["faq"][number];
 type Step = SeoConfig["software"]["steps"][number];
 
-const FILL_HINT = "{siteName} and {fromPrice} are filled in on the page.";
+const FILL_HINT = "{siteName}, {fromPrice}, {trialDays} and {freeResidents} are filled in on the page.";
 const ICON_HINT = `Icon name, e.g. ${CONTENT_ICON_SLUGS.slice(0, 5).join(", ")}.`;
 
 function lines(value: string) {

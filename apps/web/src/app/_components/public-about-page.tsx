@@ -35,17 +35,19 @@ export function PublicAboutPage() {
 
   return (
     <PublicShell active="about">
-      <div className="mx-auto max-w-3xl px-6 py-20">
+      <div className="mx-auto max-w-[1120px] px-6 py-16">
         <ContentHeader
           icon="building"
           subtitle={page.subtitle}
           title={`About ${identity.siteName}`}
         />
 
-        <ContentIntro paragraphs={page.intro} />
+        <div className="mx-auto max-w-3xl">
+          <ContentIntro paragraphs={page.intro} />
+        </div>
 
         {otherSpellings.length > 0 ? (
-          <section className="mb-14">
+          <section className="mx-auto mb-14 max-w-3xl">
             <h2 className="mb-3 font-heading text-2xl font-bold text-foreground">
               The name
             </h2>
@@ -61,7 +63,7 @@ export function PublicAboutPage() {
         <h2 className="mb-8 font-heading text-2xl font-bold text-foreground">
           Our Values
         </h2>
-        <div className="space-y-10">
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
           {page.sections.map((section) => {
             return (
               <section key={section.title}>

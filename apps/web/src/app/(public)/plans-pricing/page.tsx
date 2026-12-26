@@ -19,7 +19,7 @@ export default async function PlansPricingPage() {
           softwareApplicationJsonLd({
             description: resolveSeoPage(seo, "software", fill).description,
             features: config.plans.modules.map((module) => module.name),
-            monthlyPrices: config.plans.plans.map((plan) => plan.monthly),
+            plans: [{ ...config.plans.free, monthly: 0 }, ...config.plans.plans],
           }),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },

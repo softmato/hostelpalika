@@ -36,17 +36,13 @@ export const SEO_PAGE_ROUTES: Record<SeoPageKey, { label: string; path: string }
  * nothing is free. Pages about a city or a hostel are not here: their copy is
  * computed from the listings themselves.
  *
- * `{siteName}` and `{fromPrice}` are filled at render time.
+ * `{siteName}`, `{fromPrice}`, `{trialDays}` and `{freeResidents}` are filled at
+ * render time (`seoFiller`).
  */
 export const DEFAULT_SEO: SeoConfig = {
-  alternateNames: [
-    "hostelpalika",
-    "hostelpalika.com",
-    "Hostel Palika",
-    "Palika Hostel",
-    "PalikaHostel",
-    "HostelPalika Nepal",
-  ],
+  // No domain and no other case of the name: Google reads this list as the site
+  // name we want (`siteNameAlternates` in json-ld.ts).
+  alternateNames: ["Hostel Palika", "HostelPalika Nepal", "Palika Hostel", "PalikaHostel"],
   comparisons: [
     {
       description:
@@ -333,13 +329,13 @@ export const DEFAULT_SEO: SeoConfig = {
   pages: {
     about: {
       description:
-        "{siteName} is a hostel platform for Nepal — find verified hostels, and run a hostel's residents, rent, food and safety. A product of Softmato, Kathmandu.",
-      title: "About {siteName} — Hostel Platform & Software, Nepal",
+        "{siteName} is hostel management software made in Nepal by Softmato, Kathmandu. Hostels run rent, rooms and food on it, and students find verified hostels.",
+      title: "About {siteName}: Hostel Software Made in Nepal",
     },
     community: {
       description:
         "Ask about hostels in Nepal, share photos and read what people living in hostels say about rent, food, rooms and daily life.",
-      title: "Hostel Community — Questions & Answers From Residents in Nepal",
+      title: "Hostel Community in Nepal: Questions & Answers",
     },
     compare: {
       description:
@@ -353,8 +349,8 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     features: {
       description:
-        "Everything the {siteName} hostel management system does — residents and rooms, fee collection, food, attendance and safety, notices, maintenance, parents and reports.",
-      title: "{siteName} Features — Hostel Management System",
+        "Every feature of the {siteName} hostel management system: residents and rooms, rent and reminders, food, attendance, notices, repairs, parents and reports.",
+      title: "{siteName} Features: Hostel Management System",
     },
     home: {
       description:
@@ -363,8 +359,8 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     hostels: {
       description:
-        "Search verified hostels in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara and more. Filter by area, rent, room type, food and facilities, then compare and enquire.",
-      title: "Best Hostels in Nepal — Verified Boys, Girls & Co-living",
+        "Search verified hostels in Kathmandu, Lalitpur, Bhaktapur, Pokhara and across Nepal. Filter by area, rent, room type and food, then compare and enquire.",
+      title: "Best Hostels in Nepal: Boys, Girls & Co-living",
     },
     login: {
       description:
@@ -383,8 +379,8 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     plansPricing: {
       description:
-        "Hostel management system pricing in Nepal. Plans from {fromPrice} a month — see what each plan includes for residents, fees, food, safety and reports.",
-      title: "{siteName} Pricing — Hostel Management Software Plans in Nepal",
+        "{siteName} costs from {fromPrice} a month for one hostel, everything in the plan included. {trialDays}-day free trial, and a Free plan for up to {freeResidents} residents.",
+      title: "Hostel Management Software Price in Nepal",
     },
     privacy: {
       description:
@@ -393,7 +389,7 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     registerHostel: {
       description:
-        "List your hostel on {siteName} to reach students and parents searching for hostels in Nepal, and manage residents, rent and daily work from the same account.",
+        "List your hostel where students and parents in Nepal search, and run residents, rent and food from the same account. Starts with a {trialDays}-day free trial.",
       title: "List Your Hostel in Nepal",
     },
     serviceProviders: {
@@ -408,7 +404,7 @@ export const DEFAULT_SEO: SeoConfig = {
     },
     software: {
       description:
-        "Hostel management software for Nepal from {fromPrice} a month: rooms and beds, rent in Bikram Sambat months, eSewa and Khalti checks, food, night attendance, parents and an Android app.",
+        "Hostel management software for private hostels in Nepal: automatic rent bills and reminders, eSewa and Khalti checks, food, attendance and parents. Free trial.",
       title: "Best Hostel Management Software in Nepal",
     },
     terms: {
@@ -441,8 +437,18 @@ export const DEFAULT_SEO: SeoConfig = {
       },
       {
         answer:
-          "Yes. Every Bikram Sambat month each resident's rent bill is made from the rate card for their room type, with no button to press. The joining bill, a part month on move-in and the last month on move-out are worked out for you, due reminders go to residents on their own, and an optional late fine can be added per day after a grace period.",
-        question: "Does {siteName} raise rent bills automatically?",
+          "{siteName} costs from {fromPrice} a month for one hostel. That is one price for everything in the plan, not a price per feature. Every hostel starts with a {trialDays}-day free trial, a hostel with up to {freeResidents} residents can stay on the Free plan, and paying for six months or a year costs less per month.",
+        question: "How much does hostel management software cost in Nepal?",
+      },
+      {
+        answer:
+          "Yes. Each resident's rent bill is made from the rate card for their room type with no button to press, either on the Bikram Sambat month or on the resident's own joining day. The joining bill, a part month on move-in and the last month on move-out are worked out too. Reminders then go to the resident's phone a week before, five days before, and every morning and evening from three days before until the bill is paid.",
+        question: "Does {siteName} raise rent bills and send reminders automatically?",
+      },
+      {
+        answer:
+          "Yes, in two ways. A hostel whose bank has set up Fonepay can take payment inside the app: the resident scans one QR with any bank app or wallet and the bill is marked paid. Without it, residents pay the hostel's own eSewa, Khalti or bank QR and upload the screenshot, which is read and checked against their invoice before the payment is recorded.",
+        question: "Can residents pay hostel fees with eSewa or Khalti?",
       },
       {
         answer:
@@ -476,13 +482,13 @@ export const DEFAULT_SEO: SeoConfig = {
       },
       {
         answer:
-          "Register your hostel online and upload its documents, or have a {siteName} team member register it with you. Once the documents are verified and your plan is active, the hostel goes live and your team can start adding rooms and residents.",
+          "Register your hostel online with your name, phone and hostel name, and the free trial starts. Set up rooms, food and notices straight away, then send the hostel's documents. Once the {siteName} team has verified them, billing, residents and the public page open.",
         question: "How do I start using {siteName}?",
       },
       {
         answer:
-          "Plans start from {fromPrice} a month, and paying for six months or a year costs less per month. Everything each plan includes is listed on the Plans & Pricing page, so you know exactly what you are paying for.",
-        question: "How much does {siteName} cost?",
+          "Yes. A hostel with up to {freeResidents} residents can use the Free plan for as long as it runs. Every new hostel also gets a {trialDays}-day free trial with the features of the top plan and nothing to pay. After the trial you pick a paid plan or carry on with Free.",
+        question: "Is there free hostel management software in Nepal?",
       },
       {
         answer:
@@ -501,12 +507,7 @@ export const DEFAULT_SEO: SeoConfig = {
       },
       {
         answer:
-          "Yes. Residents pay the way they already do and upload the payment screenshot, which is checked against their invoice before the payment is recorded.",
-        question: "Can residents pay hostel fees with eSewa or Khalti?",
-      },
-      {
-        answer:
-          "Yes. Rent periods are Bikram Sambat months, so invoices, receipts and dues show the months residents and parents already use.",
+          "Yes. Rent periods are Bikram Sambat months, so invoices, receipts and dues show the months residents and parents already use. A resident can also be billed from their own joining day, for example on the 20th of every month.",
         question: "Does billing follow the Nepali calendar?",
       },
       {
@@ -531,8 +532,8 @@ export const DEFAULT_SEO: SeoConfig = {
       },
       {
         answer:
-          "Yes. Each hostel is listed as a boys, girls or co-living hostel, and the same tools run all three.",
-        question: "Does it work for boys hostels, girls hostels and co-living?",
+          "Yes. {siteName} is made for private hostels: boys hostels, girls hostels and co-living houses run by an owner with wardens and cooks. The same tools run all three.",
+        question: "Is it for private boys hostels, girls hostels and co-living?",
       },
       {
         answer:
@@ -562,10 +563,9 @@ export const DEFAULT_SEO: SeoConfig = {
     ],
     headline: "Hostel Management Software in Nepal",
     intro: [
-      "{siteName} is hostel management software for boys hostels, girls hostels and co-living houses in Nepal. The rooms you rent, the people who live in them, what they owe and what they eat are kept in one place your whole team works from.",
-      "It is also where students and parents look for hostels, so the hostel you run on {siteName} is a hostel they can find, compare and contact.",
-      "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal. It works for hostels anywhere in Nepal — Kathmandu, Lalitpur, Bhaktapur, Pokhara, Chitwan, Biratnagar, Butwal, Dharan and every other city — on the web and on Android.",
-      "{siteName} नेपालका होस्टलका लागि बनेको होस्टल म्यानेजमेन्ट सफ्टवेयर (होस्टल व्यवस्थापन प्रणाली) हो। बोइज होस्टल, गर्ल्स होस्टल र को-लिभिङका कोठा र बेड, बिक्रम संवत् महिनाअनुसार भाडा, eSewa र Khalti भुक्तानी, खाना, हाजिरी, अभिभावकको लगइन र वार्डन तथा कुकको काम एउटै एपमा हुन्छ। प्लान {fromPrice} प्रति महिनाबाट सुरु हुन्छ।",
+      "{siteName} is hostel management software for private hostels in Nepal: boys hostels, girls hostels and co-living houses. The rooms you rent, the people who live in them, what they owe and what they eat are kept in one place your whole team works from.",
+      "The same account gives your hostel a public page where students and parents search, compare and get in touch. That page, the map pin, reviews and bookings come with the plan. They are not add-ons with a price each.",
+      "{siteName} is a product of Softmato, a software company in Kathmandu, Nepal. It runs in any web browser and as an Android app, for one small hostel or a group of branches, anywhere in Nepal.",
     ],
     sections: [
       {
@@ -573,11 +573,11 @@ export const DEFAULT_SEO: SeoConfig = {
           "Hostel owners, wardens, cooks, residents, parents and verified repair workers all work on the same {siteName} platform, and it is where students and parents look for hostels too. A new resident can go from finding your hostel to paying their first rent without leaving it, and the hostel can order its supplies here as well, paid on delivery.",
         ],
         icon: "globe",
-        title: "One connected platform, not five separate tools",
+        title: "A hostel management system, not five separate tools",
       },
       {
         body: [
-          "Rent periods follow the Bikram Sambat calendar, so invoices, receipts and dues read the way residents and parents already count months.",
+          "Rent bills are made on their own, in Bikram Sambat months or from each resident's joining day. A part month, a late fine and khata items are worked out on the bill, and part payments stay open until the rest comes in.",
         ],
         icon: "receipt",
         title: "Rent billed in Bikram Sambat months",
@@ -635,28 +635,28 @@ export const DEFAULT_SEO: SeoConfig = {
     ],
     steps: [
       {
-        body: "Fill in your hostel's details and upload its documents online, or have a {siteName} team member register it with you.",
+        body: "Your name, phone and hostel name are enough. The {trialDays}-day free trial starts at once, with nothing to pay.",
         title: "Register your hostel",
       },
       {
-        body: "The {siteName} team checks the documents, so every hostel on the platform is a real, verified hostel.",
+        body: "Send the hostel's location, photos and documents. The {siteName} team checks them, so every hostel here is a real one.",
         title: "Get verified",
-      },
-      {
-        body: "Pick the plan that fits your hostel — monthly, six-monthly or yearly — then pay for it on the website by QR and upload the proof.",
-        title: "Choose your plan",
       },
       {
         body: "Add rooms, beds and the rent for each room type, bring in the residents already living with you, and invite wardens, cooks and parents to the app.",
         title: "Set up rooms and people",
       },
       {
-        body: "Invoices go out, payments are checked, the menu is published and night status comes in — the whole month's work in one place.",
+        body: "Bills go out, payments are checked, the menu is published and night status comes in. The whole month's work is in one place.",
         title: "Run the month from the app",
+      },
+      {
+        body: "When the trial ends, pick the plan that fits your hostel by the month, six months or year, or stay on Free if you are small.",
+        title: "Choose your plan",
       },
     ],
     subtitle:
-      "Residents, rooms, rent, food, attendance and parents — one system and one dedicated app instead of a register book, a spreadsheet and three WhatsApp groups.",
+      "For private boys, girls and co-living hostels: residents, rooms, rent, food, attendance and parents in one system and one app.",
   },
   verification: { bing: "", google: "" },
 };

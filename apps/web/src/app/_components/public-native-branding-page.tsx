@@ -34,6 +34,7 @@ import { AddressField, AppIdField } from "@/app/_components/native-name-field";
 import { dropPicture, FinalLook, type KeptPicture, PictureField } from "@/app/_components/native-picture-field";
 import { Arrivals } from "@/app/_components/home-motion";
 import { AfterPaying, Ground, Papers, PhoneApps, SectionTitle, Silk } from "@/app/_components/native-showcase";
+import { SeoFaq } from "@/app/_components/public-seo-blocks";
 import { PublicShell } from "@/app/_components/shared";
 import { Input } from "@/app/_components/shared-ui";
 import { Glyph } from "@/components/glyph";
@@ -135,7 +136,7 @@ export function useNativePackage(list: NativeList, kept: string, start?: NativeP
 export type Built = ReturnType<typeof useNativePackage>;
 
 /** `/native-branding`: a visitor puts a package together and takes it with them as a file (docs/NATIVE_BRANDING.md I4). */
-export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
+export function PublicNativeBrandingPage({ faq, price }: { faq: Array<{ answer: string; question: string }>; price: NativeList }) {
   const built = useNativePackage(price, "mine");
   const save = () => {
     const file = nativePackageFile({ ...built.pkg, ...built.pictures });
@@ -183,6 +184,14 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
             </ol>
           </PackageCard>
         </NativeBrandingBody>
+        <div className="px-4 pb-20 sm:px-6">
+          <SeoFaq entries={faq} title="Questions about Native Branding" />
+          <p className="mt-10 text-center text-[14.5px]">
+            <Link className="font-semibold text-primary hover:underline" href="/hostel-management-software">
+              See what the software does
+            </Link>
+          </p>
+        </div>
       </div>
     </PublicShell>
   );

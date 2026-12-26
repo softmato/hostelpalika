@@ -46,8 +46,8 @@ func TestStateVectors(t *testing.T) {
 	}
 	var v struct {
 		Status []struct {
-			Name, Now                                 string
-			Stage, State                              State
+			Name, Now                                        string
+			Stage, State                                     State
 			End, OffAt, PayBy, GraceUntil, OffSince, EndedAt *string
 		}
 		Periods []struct {

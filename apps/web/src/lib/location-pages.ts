@@ -14,6 +14,7 @@ import {
   HOSTEL_TYPE_PAGES,
   hostelTypePage,
   locationSlug,
+  roomPrices,
   type CityIndexEntry,
 } from "@/lib/hostel-locations";
 import { breadcrumbJsonLd, faqJsonLd, formatNpr, itemListJsonLd } from "@/lib/json-ld";
@@ -80,6 +81,8 @@ export type LocationPage = {
   otherCities: Array<{ count: number; href: string; label: string }>;
   path: string;
   placeName: string;
+  /** Rent by room size; null when too few hostels here publish one. */
+  prices: ReturnType<typeof roomPrices>;
   title: string;
   typeLinks: Link[];
 };
@@ -167,18 +170,18 @@ export const loadLocationPage = cache(
      * word is a promise to compare, not a ranking nobody made.
      */
     const verified = count ? ` (${count} Verified)` : "";
-    let title = count ? `Best ${heading}${verified} — Rent & Reviews` : `${heading}, Nepal`;
-    if (!type && !area && count) {
-      title = `Best Hostels in ${city.name}${verified} — Boys, Girls & Co-living`;
-    }
+    // "with price" is what people add to every one of these searches, so it is
+    // in the title whenever the page has the price table to back it.
+    const prices = roomPrices(rows);
+    let title = count ? `Best ${heading}${prices ? " with Price" : verified}` : `${heading}, Nepal`;
     if (area && count && nearby.length) {
-      title = `Best ${titleCase(kind)} in ${area.name} & Nearby, ${city.name} — Rent & Reviews`;
+      title = `Best ${titleCase(kind)} in ${area.name} & Nearby, ${city.name}`;
     }
 
     const rentFrom = min ? ` rent from ${formatNpr(min)} a month,` : "";
     const alsoNearby = nearby.length ? ` plus ${nearby.length} nearby` : "";
     const description = count
-      ? `${counted(count, `verified ${singular}`)} in ${placeName}${alsoNearby}, Nepal with photos,${rentFrom} facilities and reviews. Compare and contact hostels on ${PLATFORM_NAME}.`
+      ? `${counted(count, `verified ${singular}`)} in ${placeName}${alsoNearby}, Nepal with photos,${rentFrom} facilities and reviews. Compare on ${PLATFORM_NAME}.`
       : `Verified ${kind} in ${placeName}, Nepal, on ${PLATFORM_NAME} — photos, rent, facilities and reviews from residents.`;
 
     let rentPhrase = "";
@@ -186,7 +189,7 @@ export const loadLocationPage = cache(
     else if (min) rentPhrase = `, with monthly rent from ${formatNpr(min)}`;
 
     const intro = count
-      ? `${count === 1 ? `One verified ${singular} in ${placeName} is` : `${count} verified ${kind} in ${placeName} are`} listed on ${PLATFORM_NAME}${rentPhrase}. Every listing shows real photos, room types, facilities and reviews from people who lived there — compare hostels side by side, or call and send an inquiry from the hostel's own page.`
+      ? `${count === 1 ? `One verified ${singular} in ${placeName} is` : `${count} verified ${kind} in ${placeName} are`} listed on ${PLATFORM_NAME}${rentPhrase}. Compare rent, rooms and reviews, then call the hostel from its own page.`
       : `No verified ${kind} in ${placeName} are listed on ${PLATFORM_NAME} yet. New hostels appear here as soon as they are verified; until then, browse every hostel in Nepal or open the hostel map.`;
 
     const faq: LocationPage["faq"] = [];
@@ -298,6 +301,7 @@ export const loadLocationPage = cache(
         })),
       path,
       placeName,
+      prices,
       title,
       typeLinks: [
         {

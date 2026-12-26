@@ -106,7 +106,7 @@ export const SOFTWARE_FEATURES: SoftwareFeature[] = [
     ],
     image: "/mockups/warden-dashboard.webp",
     alt: "Hostel owner dashboard with branch switcher and live occupancy",
-    href: "/plans-pricing",
+    href: "/blog/multi-branch-hostel-management",
   },
   {
     key: "portal",
@@ -148,7 +148,7 @@ export const SOFTWARE_FEATURES: SoftwareFeature[] = [
     ],
     image: "/mockups/expenses-reports.webp",
     alt: "Hostel expenses and reports with category totals",
-    href: "/features#reports-analytics",
+    href: "/blog/hostel-accounting-software",
   },
   {
     key: "inventory",
@@ -162,7 +162,7 @@ export const SOFTWARE_FEATURES: SoftwareFeature[] = [
     ],
     image: "/mockups/stock.webp",
     alt: "Hostel inventory with items, purchases and stock counts",
-    href: "/features",
+    href: "/blog/hostel-inventory-management",
   },
   {
     key: "food",
@@ -212,7 +212,7 @@ export const SOFTWARE_FEATURES: SoftwareFeature[] = [
     points: ["Join link and QR for your hostel", "Admission form with documents", "Admission fee and deposit on one bill"],
     image: "/mockups/join-link.webp",
     alt: "Resident join link and admission requests in the hostel portal",
-    href: "/features#resident-room-management",
+    href: "/blog/hostel-admission-form",
   },
   {
     key: "listing",

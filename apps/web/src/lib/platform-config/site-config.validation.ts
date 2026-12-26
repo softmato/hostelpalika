@@ -708,7 +708,8 @@ export type LifetimeOffer = z.infer<typeof lifetimeOfferSchema>;
  * So a stored row written before a page existed still gives that page a real
  * title, and clearing a field can never publish an empty `<title>`.
  *
- * `{siteName}` and `{fromPrice}` (the cheapest plan's monthly price) are
+ * `{siteName}`, `{fromPrice}` (the cheapest plan's monthly price),
+ * `{trialDays}` and `{freeResidents}` (the Free plan's limit) are
  * substituted when the page renders, so a price change cannot leave a stale
  * number sitting in a title.
  */

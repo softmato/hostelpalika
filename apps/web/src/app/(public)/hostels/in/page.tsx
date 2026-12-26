@@ -13,11 +13,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const named = cities.slice(0, 4).map((city) => city.name);
 
   return pageMetadata({
-    description: `Find verified hostels in ${named.join(", ")} and every city ${PLATFORM_NAME} is open in — boys, girls and co-living hostels with photos, rent and reviews.`,
+    description: `Verified boys, girls and co-living hostels in ${named.join(", ")} and more, with photos, rent and reviews on ${PLATFORM_NAME}.`,
     eyebrow: "Hostels in Nepal",
     path: "/hostels/in",
     title: named.length
-      ? `Hostels in Nepal by City — ${named.slice(0, 3).join(", ")} & More`
+      ? `Hostels in Nepal by City: ${named.slice(0, 2).join(", ")}`
       : "Hostels in Nepal by City",
   });
 }

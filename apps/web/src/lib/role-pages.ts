@@ -28,7 +28,7 @@ const LOCK = `The app opens with the account's own 4-digit PIN or a fingerprint,
 
 export const ROLE_PAGES: RolePage[] = [
   {
-    description: `Hostel management software for hostel owners in Nepal: rooms and beds, monthly rent in Bikram Sambat months, eSewa and Khalti checks, staff logins, parents and a public listing — in the ${PLATFORM_NAME} app.`,
+    description: `The ${PLATFORM_NAME} app for hostel owners in Nepal: rooms, automatic rent bills, eSewa and Khalti checks, staff logins, expenses and every branch on your phone.`,
     does: [
       {
         body: "Set rooms, beds and the rent for each room type; add residents or bring in the ones already living with you; see vacant beds at any time.",
@@ -53,7 +53,7 @@ export const ROLE_PAGES: RolePage[] = [
     ],
     faq: [
       {
-        answer: `Register your hostel on the website or in the app and upload its documents. Once the ${PLATFORM_NAME} team has verified them and your plan is paid, the hostel goes live and you can invite your team.`,
+        answer: `Sign up with your name, phone and hostel name, and a free trial starts with nothing to pay. Upload the hostel's documents, and once the ${PLATFORM_NAME} team has verified them you can bill residents and show the hostel to the public. After the trial, buy a plan or carry on with the Free one.`,
         question: `How does a hostel owner start on ${PLATFORM_NAME}?`,
       },
       {
@@ -70,10 +70,10 @@ export const ROLE_PAGES: RolePage[] = [
     join: "Register your hostel and upload its documents, or have a team member register it with you. Plans are chosen and paid on the website.",
     label: "Hostel owners",
     slug: "owners",
-    title: "Hostel Management Software for Hostel Owners in Nepal",
+    title: "Hostel App for Owners in Nepal",
   },
   {
-    description: `The ${PLATFORM_NAME} warden app: register residents, check eSewa and Khalti payments, record cash, run food and notices, follow complaints and see who is in each night — with only the access your owner gives you.`,
+    description: `The ${PLATFORM_NAME} warden app: add residents, check payments, record cash, run food and notices, and see who is in at night. The owner sets the access.`,
     does: [
       {
         body: "Register new residents and allocate them to rooms and beds, where the owner has allowed it.",
@@ -115,7 +115,7 @@ export const ROLE_PAGES: RolePage[] = [
     join: "Your hostel owner creates your account. There is nothing to buy.",
     label: "Wardens",
     slug: "wardens",
-    title: "Hostel Warden App — Residents, Payments, Food & Night Status",
+    title: "Hostel Warden App for Rent, Food & Night Status",
   },
   {
     description: `The ${PLATFORM_NAME} cook app: the hostel's weekly menu and the residents' khata asks — extra meals, eggs, laundry — handed over and added to the month's bill.`,
@@ -148,10 +148,10 @@ export const ROLE_PAGES: RolePage[] = [
     join: "Your hostel owner creates your account. There is nothing to buy.",
     label: "Cooks",
     slug: "cooks",
-    title: "Hostel Mess & Kitchen App for Cooks — Menu and Khata",
+    title: "Hostel Mess & Kitchen App for Cooks",
   },
   {
-    description: `The ${PLATFORM_NAME} resident app: pay hostel rent with eSewa or Khalti and upload the proof, get receipts and a statement PDF, see the menu, mark night status, raise complaints and send SOS.`,
+    description: `The ${PLATFORM_NAME} resident app: see your rent, send eSewa or Khalti proof, get receipts, check the menu, mark night status, raise complaints and send SOS.`,
     does: [
       {
         body: "See each month's bill, pay the way you already do — eSewa, Khalti or bank — and upload the screenshot. It is checked against your bill, and you get a receipt once it is recorded.",
@@ -197,7 +197,7 @@ export const ROLE_PAGES: RolePage[] = [
     join: "Your hostel invites you. Looking for a hostel? Browse verified hostels — searching and contacting them is free.",
     label: "Residents",
     slug: "residents",
-    title: "Hostel App for Residents — Pay Rent with eSewa & Khalti, Receipts, Menu",
+    title: "Hostel App for Residents: Rent, Receipts & Menu",
   },
   {
     description: `The ${PLATFORM_NAME} parent app: see your child's hostel fees, notices, food and safety alerts, with a login linked only to your own child.`,
@@ -234,7 +234,7 @@ export const ROLE_PAGES: RolePage[] = [
     join: "Your child invites you by email from their app. There is nothing to buy.",
     label: "Parents",
     slug: "parents",
-    title: "Hostel App for Parents — Your Child's Fees, Notices & Safety",
+    title: "Hostel App for Parents: Fees, Notices & Safety",
   },
 ];
 

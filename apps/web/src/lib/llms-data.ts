@@ -7,6 +7,7 @@ import {
 } from "@/app/_components/public-hostel-data";
 import { loadCityIndex } from "@/lib/location-pages";
 import type { LlmsData } from "@/lib/llms-txt";
+import { nativeList } from "@/lib/native-branding-seo";
 import { loadNearPlaces } from "@/lib/near-pages";
 import { loadSeo, resolveModulePages, resolveSoftwarePage, resolveComparison } from "@/lib/seo-config";
 import { siteUrl } from "@/lib/site";
@@ -71,5 +72,7 @@ export async function loadLlmsData(): Promise<LlmsData> {
       name: plan.name,
     })),
     software: { faq: software.faq, sections: software.sections },
+    native: nativeList(config.plans.native),
+    start: { freeResidents: config.plans.free.maxResidents, trialDays: config.trialDays },
   };
 }

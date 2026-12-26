@@ -74,7 +74,7 @@ export function vendorJsonLd(legalName?: string): JsonLd {
  * of the platform, because both are what people search for: students and
  * parents looking for a hostel, and owners looking for software to run one.
  */
-export const ORGANIZATION_DESCRIPTION = `${PLATFORM_NAME} is a hostel management platform for Nepal: owners, wardens, cooks, residents and parents manage rent, food, attendance and records together, while students and parents find and compare verified hostels.`;
+export const ORGANIZATION_DESCRIPTION = `${PLATFORM_NAME} is hostel management software made in Nepal for private hostels. Owners, wardens, cooks, residents and parents run rent, food, attendance and records together, and the hostels on it are listed for students and parents to find and compare.`;
 
 export function organizationJsonLd(input: {
   address: string;
@@ -116,8 +116,26 @@ export function organizationJsonLd(input: {
   };
 }
 
+/**
+ * The other names Google may print beside our results.
+ *
+ * Google reads `alternateName` on this record as our request for a site name,
+ * in order, and a domain in the list is the documented way to ask for the
+ * domain itself. "hostelpalika.com" sat here until 2026-12-25 and Google showed
+ * it instead of HostelPalika. So a domain, or the name in another case, never
+ * leaves this function, whatever Website Config holds.
+ */
+export function siteNameAlternates(names: string[]) {
+  return names.filter(
+    (name) =>
+      name.toLowerCase() !== PLATFORM_NAME.toLowerCase() && !/\.[a-z]{2,}\/?$/i.test(name.trim()),
+  );
+}
+
 /** The sitelinks search box searches the hostel listing, the site's real search. */
-export function websiteJsonLd(alternateNames: string[] = []): JsonLd {
+export function websiteJsonLd(names: string[] = []): JsonLd {
+  const alternateNames = siteNameAlternates(names);
+
   return {
     "@context": CONTEXT,
     "@id": websiteId(),
@@ -134,9 +152,13 @@ export function websiteJsonLd(alternateNames: string[] = []): JsonLd {
       },
     },
     publisher: { "@id": organizationId() },
-    url: siteUrl(),
+    // With the slash, as the canonical home address Google matches it to.
+    url: `${siteUrl()}/`,
   };
 }
+
+/** The portal and the app together: what search shows for the product, in place of a logo. */
+export const PRODUCT_IMAGE = "/mockups/warden-dashboard.webp";
 
 /**
  * The product itself, on the web and on Google Play. Add iOS the day the App
@@ -145,11 +167,11 @@ export function websiteJsonLd(alternateNames: string[] = []): JsonLd {
 export function softwareApplicationJsonLd(input: {
   description: string;
   features: string[];
-  monthlyPrices: number[];
+  plans: Array<{ maxResidents: number | null; monthly: number; name: string }>;
 }): JsonLd {
   const url = absoluteUrl("/hostel-management-software");
 
-  const prices = input.monthlyPrices.filter((price) => price > 0);
+  const prices = input.plans.map((plan) => plan.monthly).filter((price) => price > 0);
 
   return {
     "@context": CONTEXT,
@@ -166,9 +188,27 @@ export function softwareApplicationJsonLd(input: {
           highPrice: Math.max(...prices),
           lowPrice: Math.min(...prices),
           offerCount: prices.length,
+          // One price covers the whole plan. Named one by one because answer
+          // engines read a feature's page as that feature's own price.
+          offers: input.plans.map((plan) => ({
+            "@type": "Offer",
+            description: `One monthly price for everything in the plan, for one hostel with ${plan.maxResidents ? `up to ${plan.maxResidents}` : "any number of"} residents.`,
+            name: `${PLATFORM_NAME} ${plan.name}`,
+            price: plan.monthly,
+            priceCurrency: "NPR",
+            url: absoluteUrl("/plans-pricing"),
+          })),
           priceCurrency: "NPR",
         }
       : undefined,
+    image: absoluteUrl(PRODUCT_IMAGE),
+    screenshot: absoluteUrl(PRODUCT_IMAGE),
+    // Ties the picture to the page, so search uses it and not the vendor's logo.
+    mainEntityOfPage: {
+      "@id": url,
+      "@type": "WebPage",
+      primaryImageOfPage: { "@type": "ImageObject", height: 1024, url: absoluteUrl(PRODUCT_IMAGE), width: 1536 },
+    },
     creator: vendorJsonLd(),
     operatingSystem: "Web, Android",
     installUrl: PLATFORM_PLAY_STORE_URL,
@@ -181,6 +221,8 @@ export function softwareApplicationJsonLd(input: {
 /** A guide at `/blog/[slug]`. Authored and published by the organization — no invented person. */
 export function articleJsonLd(input: {
   description: string;
+  image: string;
+  language?: string;
   modified: string;
   path: string;
   published: string;
@@ -197,7 +239,8 @@ export function articleJsonLd(input: {
     datePublished: input.published,
     description: input.description,
     headline: input.title,
-    inLanguage: "en",
+    image: absoluteUrl(input.image),
+    inLanguage: input.language ?? "en",
     isPartOf: { "@id": websiteId() },
     mainEntityOfPage: url,
     publisher: { "@id": organizationId() },

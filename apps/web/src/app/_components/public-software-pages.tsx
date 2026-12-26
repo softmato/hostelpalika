@@ -1,11 +1,13 @@
 import { ArrowRight, BadgeCheck, Check, Users, X } from "@/components/icons";
+import Image from "next/image";
 import Link from "next/link";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 
 import { ContentSectionIcon } from "@/components/content-sections";
 import { GooglePlayBadge } from "@/components/google-play-badge";
-import { AreaAccordion, MoreToggle, ToggleCard } from "@/components/smooth-collapse";
+import { AreaAccordion, FaqAccordion, MoreToggle, ToggleCard } from "@/components/smooth-collapse";
+import { FEATURE_TOPICS, type FeatureTopic, MODULE_FAQ } from "@/lib/feature-topics";
 import { formatNpr } from "@/lib/json-ld";
 import { ROLE_LINKS } from "@/lib/role-links";
 import type {
@@ -14,13 +16,14 @@ import type {
   resolveSoftwarePage,
 } from "@/lib/seo-config";
 import { cn } from "@/lib/utils";
-import type { PlanTier } from "@/lib/platform-config/site-config.validation";
+import type { PlansConfig, PlanTier } from "@/lib/platform-config/site-config.validation";
 
 import { FeatureList } from "./feature-list";
 import { RegisterToApp } from "./home-getting-started";
 import { HomeHeading } from "./home-heading";
 import { Arrivals } from "./home-motion";
-import { OwnerCallout, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
+import { NativeBrandingHighlight } from "./native-branding-link";
+import { OwnerCallout, PageIntro, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
 import { PublicShell } from "./shared";
 import { SoftwareFeatureExplorer } from "./software-feature-explorer";
 import { SoftwareHero } from "./software-hero";
@@ -68,17 +71,21 @@ function ClosingBlock({ title }: { title: string }) {
 
 export function SoftwarePage({
   comparisons,
+  free,
   modules,
+  nativePrice,
   page,
   plans,
+  trialDays,
 }: {
   comparisons: Array<{ href: string; name: string }>;
+  free: PlansConfig["free"];
   modules: ResolvedModulePage[];
+  nativePrice: string;
   page: ReturnType<typeof resolveSoftwarePage>;
   plans: PlanTier[];
+  trialDays: number;
 }) {
-  const [lead, ...moreIntro] = page.intro;
-
   return (
     <PublicShell>
       <SoftwareHero
@@ -104,19 +111,22 @@ export function SoftwarePage({
         }
         headline={page.headline}
         subtitle={page.subtitle}
+        trialDays={trialDays}
       />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
-        {lead ? (
-          <div className="sr-only">
-            <p>{lead}</p>
-            {moreIntro.map((paragraph) => (
-              <p key={paragraph} lang={/[\u0900-\u097F]/.test(paragraph) ? "ne" : undefined}>
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        ) : null}
+        <section className="mt-6 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+          <SectionTitle>What {PLATFORM_NAME} is</SectionTitle>
+          <PageIntro className="text-base sm:text-lg" paragraphs={page.intro} />
+          <Link
+            className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary"
+            href="/blog/hostel-management-software-nepali"
+            lang="ne"
+          >
+            नेपालीमा पढ्नुहोस्
+            <ArrowRight className="size-4" />
+          </Link>
+        </section>
 
         <SoftwareFeatureExplorer />
         <SoftwareScaleBand />
@@ -159,10 +169,11 @@ export function SoftwarePage({
 
         {page.steps.length ? (
           <section className="mt-20">
-            <SectionTitle>Start in {page.steps.length} steps</SectionTitle>
-            <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+            {/* Numbers come from CSS: search engines quoted "* 1 Register your hostel" from here. */}
+            <SectionTitle>How to start with {PLATFORM_NAME}</SectionTitle>
+            <ol className="mt-8 grid [counter-reset:step] gap-6 sm:grid-cols-2 lg:grid-cols-5">
               {page.steps.map((step, index) => (
-                <li className="relative" key={step.title}>
+                <li className="relative [counter-increment:step]" key={step.title}>
                   {index < page.steps.length - 1 ? (
                     <span
                       aria-hidden
@@ -172,9 +183,7 @@ export function SoftwarePage({
                       <ArrowRight className="hp-nudge-x -ml-1 size-4 shrink-0 text-primary" />
                     </span>
                   ) : null}
-                  <span className="flex size-10 items-center justify-center rounded-full bg-primary font-heading text-base font-bold text-primary-foreground">
-                    {index + 1}
-                  </span>
+                  <span className="flex size-10 items-center justify-center rounded-full bg-primary font-heading text-base font-bold text-primary-foreground before:content-[counter(step)]" />
                   <h3 className="mt-3 font-heading text-base font-bold text-foreground">
                     {step.title}
                   </h3>
@@ -188,8 +197,12 @@ export function SoftwarePage({
         {plans.length ? (
           <section className="mt-20">
             <SectionTitle>Plans for every size of hostel</SectionTitle>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {plans.map((plan) => (
+            <p className="mt-3 text-muted-foreground">
+              One price covers everything in the plan. Every hostel starts with a {trialDays}-day free
+              trial.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[{ ...free, featured: false, id: "free", monthly: 0 }, ...plans].map((plan) => (
                 <div
                   className={cn(
                     "hp-card rounded-2xl border bg-surface p-6",
@@ -222,6 +235,8 @@ export function SoftwarePage({
           </section>
         ) : null}
 
+        <NativeBrandingHighlight className="mt-20" price={nativePrice} />
+
         <section className="mt-20">
           <SectionTitle>What each person in the hostel gets</SectionTitle>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -232,6 +247,13 @@ export function SoftwarePage({
         </section>
 
         <WorkflowSection />
+
+        <section className="mt-20">
+          <SectionTitle>Guides for one job</SectionTitle>
+          <div className="mt-8">
+            <TopicCards topics={FEATURE_TOPICS} />
+          </div>
+        </section>
 
         <SeoFaq entries={page.faq} title="Questions hostel owners ask" />
 
@@ -280,7 +302,7 @@ export function FeaturesHubPage({
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground md:text-4xl">
             {title}
           </h1>
-          <p className="sr-only">{description}</p>
+          <p className="mt-3 text-lg leading-relaxed text-muted-foreground">{description}</p>
         </header>
 
         <div className="mt-10 space-y-4">
@@ -294,22 +316,54 @@ export function FeaturesHubPage({
               subtitle={entry.headline}
               title={entry.module.name}
             >
-              <p className="mb-2 max-w-3xl text-base leading-relaxed text-muted-foreground">{entry.description}</p>
-              {entry.intro.length ? (
-                <div className="sr-only">
-                  {entry.intro.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-              ) : null}
+              <PageIntro className="mb-2 mt-0" paragraphs={[entry.description, ...entry.intro]} />
               <FeatureList fallbackIcon={entry.module.icon} features={entry.services} />
+              {MODULE_FAQ[entry.slug] ? <FaqAccordion entries={MODULE_FAQ[entry.slug]} /> : null}
             </AreaAccordion>
           ))}
         </div>
 
+        <section className="mt-16">
+          <h2 className="mb-6 font-heading text-2xl font-bold text-foreground">Guides for one job</h2>
+          <TopicCards topics={FEATURE_TOPICS} />
+        </section>
+
+        <NativeBrandingHighlight className="mt-16" />
+
         <ClosingBlock title={`Every feature, one ${PLATFORM_NAME} account`} />
       </div>
     </PublicShell>
+  );
+}
+
+/** One job explained in full: a guide on the blog, as a card with its real screen. */
+function TopicCards({ topics }: { topics: FeatureTopic[] }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {topics.map((topic) => (
+        <li key={topic.slug}>
+          <Link
+            className="hp-card group flex h-full flex-col rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/50"
+            href={`/blog/${topic.slug}`}
+          >
+            <Image
+              alt=""
+              className="h-auto w-full"
+              height={1024}
+              sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+              src={topic.image}
+              width={1536}
+            />
+            <span className="mt-4 font-heading text-base font-bold text-foreground group-hover:text-primary">
+              {topic.headline}
+            </span>
+            <span className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {topic.description}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -362,10 +416,8 @@ export function ComparisonPage({
         ) : (
           <div className="home-screen mx-auto w-full max-w-[1448px] !min-h-0 px-4 sm:px-6">{heading}</div>
         )}
-        <div className="sr-only">
-          {comparison.intro.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
+        <div className="mx-auto w-full max-w-[1100px] px-4 sm:px-6">
+          <PageIntro paragraphs={comparison.intro} />
         </div>
       </div>
 

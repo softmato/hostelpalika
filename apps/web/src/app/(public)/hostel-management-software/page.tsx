@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SoftwarePage } from "@/app/_components/public-software-pages";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, faqJsonLd, softwareApplicationJsonLd } from "@/lib/json-ld";
+import { nativeFromPrice, nativeList } from "@/lib/native-branding-seo";
 import {
   loadSeo,
   resolveModulePages,
@@ -35,7 +36,7 @@ export default async function HostelManagementSoftwarePage() {
               ...modules.map((entry) => entry.headline),
               ...SOFTWARE_FEATURES.map((feature) => `${feature.label}: ${feature.title}`),
             ],
-            monthlyPrices: config.plans.plans.map((plan) => plan.monthly),
+            plans: [{ ...config.plans.free, monthly: 0 }, ...config.plans.plans],
           }),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
@@ -45,13 +46,16 @@ export default async function HostelManagementSoftwarePage() {
         ]}
       />
       <SoftwarePage
+        nativePrice={nativeFromPrice(nativeList(config.plans.native))}
         comparisons={seo.comparisons.map((comparison) => ({
           href: `/vs/${comparison.slug}`,
           name: comparison.name,
         }))}
+        free={config.plans.free}
         modules={modules}
         page={page}
         plans={config.plans.plans}
+        trialDays={config.trialDays}
       />
     </>
   );

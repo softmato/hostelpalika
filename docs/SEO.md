@@ -158,7 +158,7 @@ Rules every page follows:
        thin page. Distances in text, FAQ (which hostels, rent, types, how distance is measured),
        BreadcrumbList + ItemList + FAQPage, sitemap entries, links from city pages and the footer.
     f. ☑ City, type and area titles answer "best hostels in …": "Best Hostels in Kathmandu
-       (N Verified) — Boys, Girls & Co-living", "Best Boys Hostels in …", and "Best Hostels in
+       with Price", "Best Boys Hostels in …", and "Best Hostels in
        Baneshwor & Nearby, Kathmandu" when hostels within 2 km of the area's own exist (rendered as a
        "Hostels near Baneshwor" section, so "& Nearby" is literally true). `page.intro` is rendered
        for the first time; so are the type and area links that were computed and never shown. Every
@@ -166,7 +166,7 @@ Rules every page follows:
        best hostel" (answered honestly: it depends; compare). Titles say "Best" only when the page
        has hostels.
     g. ☑ `/hostels` title: "Best Hostels in Nepal — Compare Verified Boys, Girls & Co-living
-       Hostels"; `/hostels/in`: "Hostels in Nepal by City — Kathmandu, … & More".
+       Hostels"; `/hostels/in`: "Hostels in Nepal by City: Kathmandu, …".
     h. ☑ Software page: title "Best Hostel Management Software in Nepal — Hostel Management
        System"; three sections (how owners, wardens, cooks, residents and parents work together; PIN
        and fingerprint lock; what the best software for Nepal has to do); four FAQs (best software in
@@ -247,36 +247,198 @@ Sequence matters; each step unlocks the next.
 
 1. Verify `hostelpalika.com` in Google Search Console (Domain property, DNS TXT at Vercel DNS) and
    Bing Webmaster Tools; paste the HTML-tag codes into Website Config → SEO if using the tag method.
+   Google's TXT record is in the DNS (checked 2026-12-26).
 2. Submit `https://hostelpalika.com/sitemap.xml` in both. In Google, URL Inspection → Request
    indexing for the pages that matter most (home, `/hostel-management-software`, `/hostels`,
    `/hostels/in/kathmandu`, each hostel page) — there is a small daily quota, so not all 72.
    In Vercel → Settings → Domains, set the `www.hostelpalika.com` redirect to **308 Permanent**; it
    was 307 (temporary) on 2026-09-15.
-3. Create the Google Business Profile for HostelPalika (Softmato, Kathmandu) — same name, address and
-   phone as the site footer.
+3. Google Business Profile: only if we qualify. See step 4 of "Outside the code, in order" below.
 4. ☑ Social links — 2026-12-04: Instagram, Facebook and YouTube (`@hostelpalika`) are the shipped
    `social` defaults (TS `site-config.defaults.ts`, Go `schemas.json` regenerated); the footer shows
    them with `rel="me"` and they are `sameAs` on the Organization record. Link
    `https://hostelpalika.com/hostel-management-software` from each profile's bio and every video
    description — those are the backlinks.
+   Live on 2026-12-26: `sameAs` lists softmato.com/products/hostelpalika, Facebook, Instagram, TikTok,
+   X and YouTube. Left:
+   - LinkedIn: only Softmato has a page. Make one for HostelPalika, then fill Website Config → Social →
+     LinkedIn.
+   - YouTube: the channel is named "Hostel Palika". Make it one word, `HostelPalika`, and add a link to
+     `https://hostelpalika.com`; none was found on its page.
 5. Replace the placeholder `supportPhone` in Site Identity with a real number before it is published
    in structured data and on the Business Profile.
 6. List HostelPalika on software directories (Capterra, G2, GetApp, SaaSworthy, Software Suggest) and
-   Nepali startup/tech listings; ask onboarded hostels to link to their HostelPalika page.
+   Nepali startup/tech listings; ask onboarded hostels to link to their HostelPalika page. None lists us
+   yet; the owner started on them on 2026-12-26. Copy every field from `docs/SEO_LISTING_KIT.md`.
 7. Record one short walkthrough per feature and upload it on the service's Plans & Pricing entry —
    it plays where the feature opens on `/features`.
 8. ☑ 2026-12-07: `/blog` is real now — five owner guides (`lib/articles.ts`), indexed and in the sitemap.
-9. **softmato.com still calls this product HostelHub** (`D:\company`). `/products` links to
-   `/products/hostelhub`, that page is titled "HostelHub · Softmato", and neither page links to
-   `hostelpalika.com` once. softmato.com is the one domain Google already trusts for this company,
-   and what it currently tells Google is that the product is called something else. Rename the page
-   and its route to HostelPalika, keep a 308 from `/products/hostelhub`, and link
-   `https://hostelpalika.com` from both the product page and the products index. This is the
-   largest single signal available and it costs one deploy of the other repo.
-10. Nothing external points here at all: `sameAs` is absent from the Organization record because
-    every field in Website Config → Social is blank, the Play listing is still in review, and the
-    directories in item 6 were never done.
-    2026-12-04: social profiles now exist and are `sameAs`; software page meta description carries the
-    price, its `sr-only` intro adds a city list and a Nepali paragraph (`lang="ne"`), keywords add
-    Nepali and long-tail variants. No visible text changed. Until some of that exists, `hostelpalika` stays a
-    spelling Google corrects rather than a brand it knows.
+9. ☑ **softmato.com says HostelPalika** (checked live 2026-12-26). `/products` and
+   `/products/hostelpalika` use the name and link to `https://hostelpalika.com` with no nofollow,
+   `/products/hostelhub` answers 308 to the new page, the page is in softmato.com's sitemap, and its
+   `SoftwareApplication` has `sameAs` hostelpalika.com. HostelHub is on none of them.
+   Left, both in the other repo (`D:\company`, the wording is in its live CMS rows) and waiting for
+   the owner's OK:
+   - The product page's title is only "HostelPalika · Softmato", and its description and
+     `SoftwareApplication` text start with "Find verified boys, girls and co-living hostels". So our
+     own company's site describes us as a listing site first and software second.
+   - The softmato.com home page shows our logo and name, but links to neither the product page nor
+     hostelpalika.com.
+10. **What points here from outside** (checked live 2026-12-26). In place: softmato.com (item 9), the
+    social profiles in `sameAs` (item 4), and the Play listing, which is live and links to
+    hostelpalika.com. Missing: every directory (item 6), a LinkedIn page, and the YouTube name and link
+    (item 4). The more sites agree on the one-word name, the sooner Google treats `hostelpalika` as a
+    brand and not as a spelling to correct.
+
+## Search push, 2026-12-25
+
+### The site name in Google
+
+Google shows `hostelpalika.com` instead of `HostelPalika`. Cause in our code: the WebSite record's
+`alternateName` listed "hostelpalika" and "hostelpalika.com" first, which offers the domain as a
+name. Everything else was right (WebSite `name`, `og:site_name`, canonical, www redirect, favicon,
+Googlebot gets 200). `siteNameAlternates()` now drops the domain and any respelling by case only.
+After release only a recrawl is left: Search Console → URL Inspection → home → Request indexing.
+Google decides the name itself, so this cannot be promised.
+
+### Every search, one page
+
+Positions were read on 2026-12-25 and move daily. "Hard" is how strong the sites above us are.
+The searches come from Google's own suggestions for Nepal.
+
+**The single word "hostel" is the hardest.** Hostelworld, Booking.com and dictionary pages compete for
+it worldwide, and most people who type it are travellers. The near wins are searches with Nepal, a
+city, an area, "with price", or the word software. Work those first.
+
+| Search | Page that answers | State now | What is missing | Hard |
+|---|---|---|---|---|
+| **Software, for owners** | | | | |
+| best hostel management software in nepal | `/hostel-management-software` | Google #1. Do not change its URL, title or main heading | Site name, product picture (both fixed in code) | Low |
+| hostel management system / software / app nepal | same page | Not on Google page 1 for "system"; Bing #3 | Outside links; sajilohostel, nepalihostels and HostelPro are ahead | Medium |
+| hostel software, hostel management (no "Nepal") | same page | Absent | India and school-portal results own these | High |
+| hostel management software price nepal | `/plans-pricing` | Bing #1 | None on the page | Low |
+| hostel billing software, rent collection | `/features#fee-collection-billing` | Bing #5 to #6 | FAQ added | Medium |
+| hostel rent reminder, rent reminder SMS | `/blog/automatic-rent-reminders`, `/blog/hostel-rent-reminder-messages` | Google #2, Bing #8 | Pages added; SMS worded as coming | Low |
+| hostel accounting software | `/blog/hostel-accounting-software` | Bing #5 | Page added | Medium |
+| hostel mess management | `/features#mess-food-management` | Bing #4 to #7 through the main page | FAQ added | Medium |
+| hostel attendance app | `/features#attendance-safety` | Bing #2 | FAQ added | Low |
+| hostel inventory, admission form, multi branch | `/blog/hostel-inventory-management`, `/blog/hostel-admission-form`, `/blog/multi-branch-hostel-management` | Bing #4 to #7 | Pages added | Low |
+| white label hostel software, own hostel app, hostel mobile app, hostel website | `/native-branding` | Not measured. Few people search it, and one web search on 2026-12-26 found no vendor in Nepal offering it | Title, questions, price schema and links from the software, features and branches pages added | Low |
+| hostel in excel, register book | `/vs/excel-spreadsheets`, `/vs/paper-register` | Not measured | None | Low |
+| होस्टल म्यानेजमेन्ट सफ्टवेयर, and in Roman Nepali | `/blog/hostel-management-software-nepali` | Absent | Page added; owner to read the Nepali | Low |
+| **Finding a hostel, for students and parents** | | | | |
+| hostel, hostel in nepal | `/hostels` | Not measured | More hostels, reviews and links | Very high for "hostel", high for "in nepal" |
+| hostel near me | `/map`, and the Google Business Profile of each hostel | Not measured | Google shows map results here; ask hostels to claim their own profile | High |
+| hostel in kathmandu (for students, with price) | `/hostels/in/kathmandu` | Not measured | Real rent table by room size added | Medium |
+| boys hostel in kathmandu, girls hostel in kathmandu | `/hostels/in/kathmandu/boys`, `/girls` | Not measured | Only 2 girls hostels are listed; a page needs hostels to win | Medium |
+| hostel in baneshwor, putalisadak, bagbazar, anamnagar | `/hostels/in/kathmandu/[area]` | Live where a hostel is listed | Sign up hostels in Putalisadak and Bagbazar: people search them and we list none | Low |
+| hostel in lalitpur, pokhara, biratnagar | `/hostels/in/[city]` | Lalitpur has no hostel because of wrong city data (below) | Fix the data; sign up hostels in Pokhara | Medium |
+| hostel near pulchowk campus, near [college] | `/hostels/near/[place]` | Live where a hostel is within 1.5 km | None | Low |
+| compare hostels | `/compare` | Not measured | None | Low |
+| **Questions** | | | | |
+| hostel price in kathmandu, hostel fee in kathmandu | `/hostels/in/kathmandu` | Not measured | Rent table added | Medium |
+| how to choose a hostel | `/blog/how-to-choose-a-hostel-in-nepal` | Absent | Page added | Medium |
+| how to start a hostel business in nepal | `/blog/start-a-hostel-business-in-nepal` | Absent | Page added | Low |
+| hostel registration in nepal, kathmandu hostel rules 2026 | `/blog/hostel-records-and-rules-kathmandu` | Absent | Page added, with sources | Medium |
+| hostel rules and regulations in nepal | `/blog/hostel-house-rules-template` | Absent | Page added | Low |
+| hostel rent agreement format | `/blog/hostel-rent-agreement-format` | Absent | Page added | Low |
+| hostel admission form | `/blog/hostel-admission-form` | Bing #4 to #7 | A blank form to download could follow | High without "Nepal" |
+
+Not built on purpose: a page for each type in each area ("girls hostel in Baneshwor"). With 20 hostels
+listed most would hold one hostel or none, and Google counts such pages as spam. Add them when an area
+has three or more of a type.
+
+### No hidden text
+
+Text for search engines never goes in `sr-only`; Google's spam rules name hidden text. On 2026-12-25 the
+intros of the software, feature, comparison, role, city and college pages moved into view (`PageIntro`),
+and so did the note that Gold and Platinum hostels are paid placements. `sr-only` stays for real screen
+reader labels, including the one heading on `/map` and `/community`.
+
+### What Google's AI answer took from us
+
+- **The picture** was Softmato's logo. It sat at the end of `/hostel-management-software`, close to the
+  steps, and was served up to 3840 px wide. The credit there is now words only, the footer logo is
+  small, and the page names its product picture in structured data (`primaryImageOfPage`).
+- **The text** "Start in 5 steps * 1 Register your hostel" is Google's reading of the steps block on that
+  page. It is not in `llms.txt` or `llms-full.txt`. The block now has a full heading, and its numbers
+  are drawn by CSS.
+- **"Listings portal, priced per feature"** came from the `/plans-pricing/[service]` pages and from text
+  that put the directory first. Service pages now say which plan includes the feature, and every
+  description of us leads with software.
+
+### Features other sites are credited with
+
+| Feature | HostelPalika | |
+|---|---|---|
+| Rent bills from each resident's own date | Yes | |
+| Numbered receipts | Yes | |
+| SMS notices | Planned | Worded as coming |
+| RFID gate attendance | No | Product gap |
+| WhatsApp assistant | No | Product gap |
+| Shared mess cost split across residents' bills | No. Food is in the rent, extras go on the khata, and the owner sees cost per resident | Product gap |
+| IRD-approved tax billing | Not claimed. The company has a PAN; the software has no IRD approval the owner has named | Do not claim or deny it on the site. A page may say "run by Softmato Technology Private Limited, a registered company in Nepal with its own PAN". Never VAT-registered, and never print the PAN number |
+| Bills for HostelPalika's own plans | Invoiced through Softmato, which is PAN registered, not VAT (owner, 2026-12-26) | This is what hostels pay us. It says nothing about the rent bills hostels give residents, so never mix the two |
+
+### When SMS goes live
+
+SMS is planned and there is no sender in the code, so pages target SMS searches but say "planned".
+In the same change that ships SMS, update these, then request indexing for the first two pages:
+
+1. `apps/web/src/lib/feature-topics.ts`, `automatic-rent-reminders`: the "Can I send rent reminders
+   by SMS?" answer, the "Email too, SMS coming" point, then the title and description.
+2. `apps/web/src/lib/articles.ts`: the rent reminder guide ("Reminders that send themselves" and its
+   last FAQ), the "Rent reminders" row in the buyer's guide, the SMS question in the Nepali guide.
+3. `apps/web/src/lib/llms-txt.ts` → `softwareFacts`, and its line in `llms-txt.test.ts`.
+4. `apps/web/src/lib/platform-config/seo.defaults.ts`: any FAQ that lists how reminders are sent;
+   then regenerate the Go copy (`HP_ONLY=config`, `server/testdata/vectors/generate.ts`).
+5. Find leftovers: `grep -rniE "\bsms\b" apps/web/src/lib`.
+
+### Live settings for the owner to change
+
+The live `seo` section equals the code defaults, so the new copy goes live with a release. Plans are
+stored live: in Platform → Website Config → Plans, change the page subtitle to "One price covers
+everything in the plan, set by how many residents you house. Open any feature to see what it does."
+The old one ("Open any service … before you pay for it") reads as a price per feature.
+
+**Hostels in the wrong city.** Three live hostels have the areas Satdobato, Jhamsikhel and Kumaripati but
+the city Kathmandu. Those areas are in Lalitpur, so our Lalitpur page is empty while people search
+"hostel in lalitpur". Set their city to Lalitpur in the hostel profile. Tidy these area names too:
+"katyayani temple ,mid baneshor", "Anamnagar 29 Kathmandu" and "Kathmandu-10".
+
+### Outside the code, in order
+
+All need the owner's login. Claude can prepare text and check results.
+
+1. **Search Console**: Sitemaps → submit `https://hostelpalika.com/sitemap.xml`. URL Inspection →
+   Request indexing: home, `/hostel-management-software`, `/native-branding`, `/plans-pricing`, `/features`, the five new
+   feature pages, the seven new guides, `/hostels/in/kathmandu`. There is a daily limit, so continue the next day.
+2. **Bing Webmaster Tools**: Import from Google Search Console, then submit the same sitemap. Bing
+   feeds other assistants too.
+3. **Cloudflare**: Caching → Configuration → Crawler Hints → On. It tells Bing about changed pages.
+   Under Security → Bots, keep "Block AI bots" off; every AI crawler could read the site on 2026-12-25.
+4. **Google Business Profile**: check first that we qualify. Google does not accept an online-only
+   business: it must meet customers in person during the hours it states
+   ([rule](https://support.google.com/business/answer/13763036)). The name must be the one the business
+   uses in the real world, with no extra keywords. If we qualify: category "Software company", and the
+   name, phone, website and description from `docs/SEO_LISTING_KIT.md`.
+5. **Google Play listing**: short description:
+   > Hostel management app for Nepal: rent bills, reminders, food, attendance.
+6. **Reviews**: ask each real hostel for an honest review on Google and Play. Never pay or write one.
+   > Namaste, thank you for using HostelPalika. Could you write a short, honest review of what works
+   > and what does not? It helps other hostel owners decide. [link]
+7. **Lists that leave us out**: Google's AI answer repeats the wilson.com.np page "Hostel Management
+   Software in Nepal (2026): 7 Options". It names HostelPro, MyHostelNepal and Kaha App, and not us.
+   Kaha App also has an ICT Frame article and video, so offer ICT Frame a story too, with the news story
+   in `docs/SEO_LISTING_KIT.md`. Write to wilson.com.np:
+   > Namaste, your hostel software comparison is useful. HostelPalika is also made for hostels in Nepal,
+   > with open prices at https://hostelpalika.com/plans-pricing. You are welcome to try it free and judge
+   > it yourself. Would you consider adding it?
+8. **Directories**: Capterra, G2, SaaSworthy, SoftwareSuggest. Everything they ask for is in
+   `docs/SEO_LISTING_KIT.md`.
+9. **YouTube**: first line of every description: "HostelPalika, hostel management software for Nepal:
+   https://hostelpalika.com/hostel-management-software".
+10. **Backlinks**: ask live hostels to use Profile → Link to Us; offer the Kathmandu rules guide to
+    hostel associations and education news sites.
+
+Rankings depend on recrawling and on outside signals, so none of this is a promise of a position.

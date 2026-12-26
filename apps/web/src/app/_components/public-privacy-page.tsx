@@ -6,6 +6,7 @@ import {
   ContentIntro,
   ContentNote,
   ContentSections,
+  ReadingPage,
 } from "@/components/content-sections";
 import { LegalBody } from "@/components/legal-body";
 import { useSiteConfig } from "@/components/site-config-provider";
@@ -32,13 +33,16 @@ export function PublicPrivacyPage() {
 
   return (
     <PublicShell active="privacy">
-      <div className="mx-auto max-w-3xl px-6 py-20">
-        <ContentHeader
-          icon="shield"
-          subtitle={`Last updated: ${legal.privacy.updatedAt || "July 11, 2026"}`}
-          title="Privacy Policy"
-        />
-
+      <ReadingPage
+        header={
+          <ContentHeader
+            icon="shield"
+            subtitle={`Last updated: ${legal.privacy.updatedAt || "July 11, 2026"}`}
+            title="Privacy Policy"
+          />
+        }
+        titles={customBody ? [] : page.sections.map((section) => section.title)}
+      >
         <ContentIntro paragraphs={page.intro} />
 
         {customBody ? (
@@ -48,7 +52,7 @@ export function PublicPrivacyPage() {
         )}
 
         <ContentNote body={page.noteBody} title={page.noteTitle} />
-      </div>
+      </ReadingPage>
     </PublicShell>
   );
 }

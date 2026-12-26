@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { nativeList } from "@/lib/native-branding-seo";
 import { buildLlmsFullTxt, buildLlmsTxt, type LlmsData } from "./llms-txt";
 
 const data: LlmsData = {
@@ -47,9 +48,26 @@ const data: LlmsData = {
     { badge: "Gold hostel", monthly: 2499, name: "Max" },
   ],
   software: { faq: [{ answer: "It is software.", question: "What is it?" }], sections: [] },
+  native: nativeList(undefined),
+  start: { freeResidents: 10, trialDays: 12 },
 };
 
 describe("buildLlmsTxt", () => {
+  it("states the price, the trial and what is not live, from the live plans", () => {
+    const text = buildLlmsTxt(data);
+
+    expect(text).toContain("from NPR 999 a month");
+    expect(text).toContain("Free trial: 12 days");
+    expect(text).toContain("up to 10 residents");
+    expect(text).toContain("From NPR 4,000 a month, and NPR 10,000 once");
+    expect(text).toContain("(https://hostelpalika.com/native-branding)");
+    expect(buildLlmsFullTxt(data)).toContain("### What is Native Branding?");
+    // The company is registered, the software is not "approved": neither claimed nor denied.
+    expect(text + buildLlmsFullTxt(data)).not.toMatch(/\bIRD\b|\bVAT\b|tax[- ](approved|invoice|bill)/i);
+    expect(text).toContain("SMS reminders are planned, not live yet");
+    expect(buildLlmsTxt({ ...data, start: { freeResidents: null, trialDays: 0 } })).not.toContain("Free trial");
+  });
+
   it("follows the llms.txt layout and links only cities that have hostels", () => {
     const text = buildLlmsTxt(data);
 

@@ -131,3 +131,39 @@ export function hostelTypeLabel(type: string | undefined) {
 
   return page ? page.label.replace(/s$/, "") : "Hostel";
 }
+
+type PricedHostel = {
+  roomConfigurations?: Array<{ bedsPerRoom: number; mealInclusion?: string; monthlyRent: number }>;
+};
+
+export type RoomPrice = { hostels: number; label: string; max: number; min: number };
+
+const ROOM_SIZES = ["Single room", "2 people sharing", "3 people sharing", "4 or more sharing"];
+
+/** Below this many hostels a price range is one hostel's price, not the area's. */
+const PRICE_MIN_HOSTELS = 3;
+
+/**
+ * Monthly rent for one person by room size, from the rooms hostels really list.
+ * Null when too few hostels publish a price to call it "the price in <place>".
+ */
+export function roomPrices(hostels: PricedHostel[]): { mealsIncluded: number; priced: number; rows: RoomPrice[] } | null {
+  const priced = hostels
+    .map((hostel) => (hostel.roomConfigurations ?? []).filter((room) => room.monthlyRent > 0 && room.bedsPerRoom > 0))
+    .filter((rooms) => rooms.length > 0);
+
+  if (priced.length < PRICE_MIN_HOSTELS) return null;
+
+  return {
+    mealsIncluded: priced.filter((rooms) => rooms.every((room) => room.mealInclusion === "Included")).length,
+    priced: priced.length,
+    rows: ROOM_SIZES.flatMap((label, index) => {
+      const offers = priced
+        .map((rooms) => rooms.filter((room) => Math.min(room.bedsPerRoom, ROOM_SIZES.length) === index + 1))
+        .filter((rooms) => rooms.length > 0);
+      const rents = offers.flat().map((room) => room.monthlyRent);
+
+      return rents.length ? [{ hostels: offers.length, label, max: Math.max(...rents), min: Math.min(...rents) }] : [];
+    }),
+  };
+}

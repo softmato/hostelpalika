@@ -4,7 +4,7 @@ import { ToggleCard } from "@/components/smooth-collapse";
 
 import type { RolePage } from "@/lib/role-pages";
 
-import { OwnerCallout, SeoChip, SeoCrumbs, SeoFaq } from "./public-seo-blocks";
+import { OwnerCallout, PageIntro, SeoChip, SeoCrumbs, SeoFaq } from "./public-seo-blocks";
 import { PublicShell } from "./shared";
 
 /**
@@ -24,7 +24,7 @@ export function PublicRolePage({
 
   return (
     <PublicShell>
-      <div className="mx-auto w-full max-w-[1100px] px-4 pb-20 pt-8 sm:px-6">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6">
         <SeoCrumbs
           items={[
             { name: "Home", path: "/" },
@@ -37,7 +37,7 @@ export function PublicRolePage({
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {page.headline}
           </h1>
-          <p className="sr-only">{page.intro}</p>
+          <PageIntro paragraphs={[page.intro]} />
         </header>
 
         <section className="mt-10 grid items-start gap-4 sm:grid-cols-2">

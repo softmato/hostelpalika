@@ -2,6 +2,7 @@
 
 import { createElement, type ReactNode } from "react";
 
+import { OnThisPage, sectionId } from "@/components/on-this-page";
 import { contentIcon } from "@/lib/site-content";
 
 /**
@@ -29,6 +30,37 @@ export function ContentSectionIcon({ className, slug }: { className: string; slu
   return createElement(contentIcon(slug), { className });
 }
 
+/**
+ * The frame of a prose page: masthead, then the words at a readable width with
+ * the list of sections beside them on a wide screen. `titles` is empty when the
+ * body is free text with no sections to list, and the words sit in the middle.
+ */
+export function ReadingPage({
+  children,
+  header,
+  titles,
+}: {
+  children: ReactNode;
+  header: ReactNode;
+  titles: string[];
+}) {
+  const listed = titles.length > 1;
+
+  return (
+    <div className="mx-auto max-w-[1120px] px-6 py-16">
+      {header}
+      <div
+        className={
+          listed ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16" : "mx-auto max-w-3xl"
+        }
+      >
+        <OnThisPage titles={titles} />
+        <div className="min-w-0">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export type RenderedSection = {
   body: string[];
   icon: string;
@@ -41,7 +73,7 @@ export function ContentIntro({ paragraphs }: { paragraphs: string[] }) {
   }
 
   return (
-    <div className="mb-14 space-y-4 text-sm leading-relaxed text-muted-foreground">
+    <div className="mb-14 space-y-4 text-sm leading-relaxed text-muted-foreground lg:text-base">
       {paragraphs.map((paragraph) => (
         <p key={paragraph}>{paragraph}</p>
       ))}
@@ -54,7 +86,7 @@ export function ContentSections({ sections }: { sections: RenderedSection[] }) {
     <div className="space-y-12">
       {sections.map((section) => {
         return (
-          <section key={section.title}>
+          <section className="scroll-mt-24" id={sectionId(section.title)} key={section.title}>
             <div className="mb-4 flex items-center gap-3">
               <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10">
                 <ContentSectionIcon className="size-4.5 text-primary" slug={section.icon} />
@@ -66,10 +98,10 @@ export function ContentSections({ sections }: { sections: RenderedSection[] }) {
             <ul className="ml-12 space-y-2.5">
               {section.body.map((item) => (
                 <li
-                  className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground"
+                  className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground lg:text-base"
                   key={item}
                 >
-                  <span className="mt-1.5 block size-1.5 shrink-0 rounded-full bg-primary/40" />
+                  <span className="mt-2 block size-1.5 shrink-0 rounded-full bg-primary/40" />
                   <span>
                     <LinkedEmails text={item} />
                   </span>
