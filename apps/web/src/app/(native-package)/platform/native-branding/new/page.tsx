@@ -1,5 +1,6 @@
 import { DEFAULT_NATIVE_PRICE } from "@hostel/shared/plans/native-brand";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PlatformNativePackagePage } from "@/app/_components/platform-native-package-page";
 import { PORTAL_ROBOTS } from "@/lib/seo";
@@ -11,5 +12,9 @@ export const metadata: Metadata = { robots: PORTAL_ROBOTS, title: "Native Brandi
 export default async function PlatformNativePackageRoute() {
   const { plans } = await loadSiteConfig();
 
-  return <PlatformNativePackagePage list={{ ...DEFAULT_NATIVE_PRICE, ...plans.native }} />;
+  return (
+    <Suspense>
+      <PlatformNativePackagePage list={{ ...DEFAULT_NATIVE_PRICE, ...plans.native }} />
+    </Suspense>
+  );
 }
