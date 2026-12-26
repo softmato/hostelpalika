@@ -188,6 +188,8 @@ export function buildLlmsTxt(data: LlmsData) {
     "",
     "## Company",
     "",
+    `${PLATFORM_NAME} is run by Softmato Technology Private Limited, a registered company in Nepal with its own PAN.`,
+    "",
     link(base, "/about", `About ${PLATFORM_NAME}`),
     link(base, "/contact", "Contact"),
     link(base, "/privacy", "Privacy policy"),

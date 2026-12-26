@@ -62,6 +62,8 @@ describe("buildLlmsTxt", () => {
     expect(text).toContain("From NPR 4,000 a month, and NPR 10,000 once");
     expect(text).toContain("(https://hostelpalika.com/native-branding)");
     expect(buildLlmsFullTxt(data)).toContain("### What is Native Branding?");
+    // The company is registered, the software is not "approved": neither claimed nor denied.
+    expect(text + buildLlmsFullTxt(data)).not.toMatch(/\bIRD\b|\bVAT\b|tax[- ](approved|invoice|bill)/i);
     expect(text).toContain("SMS reminders are planned, not live yet");
     expect(buildLlmsTxt({ ...data, start: { freeResidents: null, trialDays: 0 } })).not.toContain("Free trial");
   });

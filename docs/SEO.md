@@ -265,14 +265,18 @@ Sequence matters; each step unlocks the next.
 7. Record one short walkthrough per feature and upload it on the service's Plans & Pricing entry —
    the service pages already have a slot for it.
 8. ☑ 2026-12-07: `/blog` is real now — five owner guides (`lib/articles.ts`), indexed and in the sitemap.
-9. **softmato.com still calls this product HostelHub** (`D:\company`). `/products` links to
-   `/products/hostelhub`, that page is titled "HostelHub · Softmato", and neither page links to
-   `hostelpalika.com` once. softmato.com is the one domain Google already trusts for this company,
-   and what it currently tells Google is that the product is called something else. Rename the page
-   and its route to HostelPalika, keep a 308 from `/products/hostelhub`, and link
-   `https://hostelpalika.com` from both the product page and the products index. This is the
-   largest single signal available and it costs one deploy of the other repo.
-10. Nothing external points here at all: `sameAs` is absent from the Organization record because
+9. ☑ **softmato.com says HostelPalika** (checked live 2026-12-26). `/products` and
+   `/products/hostelpalika` use the name and link to `https://hostelpalika.com` with no nofollow,
+   `/products/hostelhub` answers 308 to the new page, the page is in softmato.com's sitemap, and its
+   `SoftwareApplication` has `sameAs` hostelpalika.com. HostelHub is on none of them.
+   Left, both in the other repo (`D:\company`, the wording is in its live CMS rows) and waiting for
+   the owner's OK:
+   - The product page's title is only "HostelPalika · Softmato", and its description and
+     `SoftwareApplication` text start with "Find verified boys, girls and co-living hostels". So our
+     own company's site describes us as a listing site first and software second.
+   - The softmato.com home page shows our logo and name, but links to neither the product page nor
+     hostelpalika.com.
+10. Apart from softmato.com, nothing external points here: `sameAs` is absent from the Organization record because
     every field in Website Config → Social is blank, the Play listing is still in review, and the
     directories in item 6 were never done.
     2026-12-04: social profiles now exist and are `sameAs`; software page meta description carries the
@@ -367,7 +371,8 @@ reader labels, including the one heading on `/map` and `/community`.
 | RFID gate attendance | No | Product gap |
 | WhatsApp assistant | No | Product gap |
 | Shared mess cost split across residents' bills | No. Food is in the rent, extras go on the khata, and the owner sees cost per resident | Product gap |
-| Tax registration | The company has its own PAN (owner, 2026-12-26). That is the company, not the software | A page may say "a registered company with its own PAN". No page says the software is IRD-approved, or that it is not |
+| IRD-approved tax billing | Not claimed. The company has a PAN; the software has no IRD approval the owner has named | Do not claim or deny it on the site. A page may say "run by Softmato Technology Private Limited, a registered company in Nepal with its own PAN". Never VAT-registered, and never print the PAN number |
+| Bills for HostelPalika's own plans | Invoiced through Softmato, which is PAN registered, not VAT (owner, 2026-12-26) | This is what hostels pay us. It says nothing about the rent bills hostels give residents, so never mix the two |
 
 ### When SMS goes live
 
