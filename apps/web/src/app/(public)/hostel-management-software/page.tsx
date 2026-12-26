@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SoftwarePage } from "@/app/_components/public-software-pages";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, faqJsonLd, softwareApplicationJsonLd } from "@/lib/json-ld";
+import { nativeFromPrice, nativeList } from "@/lib/native-branding-seo";
 import {
   loadSeo,
   resolveModulePages,
@@ -45,6 +46,7 @@ export default async function HostelManagementSoftwarePage() {
         ]}
       />
       <SoftwarePage
+        nativePrice={nativeFromPrice(nativeList(config.plans.native))}
         comparisons={seo.comparisons.map((comparison) => ({
           href: `/vs/${comparison.slug}`,
           name: comparison.name,

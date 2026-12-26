@@ -21,6 +21,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { Laptop, type NativeLook, NativeScreen, Phone, SAMPLE_HOSTEL, SAMPLE_LOOK, type ScreenId, shadesOf, shownAddress, shownDomain, shownName } from "@/app/_components/native-screen";
 import { AfterPaying, Ground, Papers, PhoneApps, SectionTitle } from "@/app/_components/native-showcase";
+import { SeoFaq } from "@/app/_components/public-seo-blocks";
 import { PublicShell } from "@/app/_components/shared";
 import { Input } from "@/app/_components/shared-ui";
 import { Glyph } from "@/components/glyph";
@@ -78,7 +79,7 @@ export function useNativePackage(list: NativeList, start?: NativePackage, logo: 
 export type Built = ReturnType<typeof useNativePackage>;
 
 /** `/native-branding`: a visitor puts a package together and takes it with them as a file (docs/NATIVE_BRANDING.md I4). */
-export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
+export function PublicNativeBrandingPage({ faq, price }: { faq: Array<{ answer: string; question: string }>; price: NativeList }) {
   const built = useNativePackage(price);
   const save = () => {
     const file = nativePackageFile(built.pkg);
@@ -124,6 +125,14 @@ export function PublicNativeBrandingPage({ price }: { price: NativeList }) {
           </ol>
         </PackageCard>
       </NativeBrandingBody>
+      <div className="px-4 pb-20 sm:px-6">
+        <SeoFaq entries={faq} title="Questions about Native Branding" />
+        <p className="mt-10 text-center text-[14.5px]">
+          <Link className="font-semibold text-primary hover:underline" href="/hostel-management-software">
+            See what the software does
+          </Link>
+        </p>
+      </div>
     </PublicShell>
   );
 }

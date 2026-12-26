@@ -18,6 +18,7 @@ import type {
 import { cn } from "@/lib/utils";
 import type { PlansConfig, PlanTier } from "@/lib/platform-config/site-config.validation";
 
+import { NativeBrandingHighlight } from "./native-branding-link";
 import { OwnerCallout, PageIntro, SeoChip, SeoCrumbs, SeoFaq, SoftmatoCredit } from "./public-seo-blocks";
 import { PublicShell } from "./shared";
 import { ServiceIcon } from "./service-icon";
@@ -85,6 +86,7 @@ export function SoftwarePage({
   comparisons,
   free,
   modules,
+  nativePrice,
   page,
   plans,
   trialDays,
@@ -92,6 +94,7 @@ export function SoftwarePage({
   comparisons: Array<{ href: string; name: string }>;
   free: PlansConfig["free"];
   modules: ResolvedModulePage[];
+  nativePrice: string;
   page: ReturnType<typeof resolveSoftwarePage>;
   plans: PlanTier[];
   trialDays: number;
@@ -245,6 +248,8 @@ export function SoftwarePage({
           </section>
         ) : null}
 
+        <NativeBrandingHighlight className="mt-20" price={nativePrice} />
+
         <section className="mt-20">
           <SectionTitle>What each person in the hostel gets</SectionTitle>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -363,6 +368,8 @@ export function FeaturesHubPage({
           <h2 className="mb-6 font-heading text-2xl font-bold text-foreground">Look closer</h2>
           <TopicCards topics={FEATURE_TOPICS} />
         </section>
+
+        <NativeBrandingHighlight className="mt-16" />
 
         <ClosingBlock title={`Every feature, one ${PLATFORM_NAME} account`} />
       </div>

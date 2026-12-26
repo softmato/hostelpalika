@@ -313,6 +313,7 @@ city, an area, "with price", or the word software. Work those first.
 | hostel mess management | `/features/mess-food-management` | Bing #4 to #7 through the main page | FAQ added | Medium |
 | hostel attendance app | `/features/attendance-safety` | Bing #2 | FAQ added | Low |
 | hostel inventory, admission form, multi branch | `/features/hostel-inventory-management`, `/features/hostel-admission-form`, `/features/multi-branch-hostel-management` | Bing #4 to #7 | Pages added | Low |
+| white label hostel software, own hostel app, hostel mobile app, hostel website | `/native-branding` | Not measured. Few people search it, and one web search on 2026-12-26 found no vendor in Nepal offering it | Title, questions, price schema and links from the software, features and branches pages added | Low |
 | hostel in excel, register book | `/vs/excel-spreadsheets`, `/vs/paper-register` | Not measured | None | Low |
 | होस्टल म्यानेजमेन्ट सफ्टवेयर, and in Roman Nepali | `/blog/hostel-management-software-nepali` | Absent | Page added; owner to read the Nepali | Low |
 | **Finding a hostel, for students and parents** | | | | |
@@ -399,7 +400,7 @@ the city Kathmandu. Those areas are in Lalitpur, so our Lalitpur page is empty w
 All need the owner's login. Claude can prepare text and check results.
 
 1. **Search Console**: Sitemaps → submit `https://hostelpalika.com/sitemap.xml`. URL Inspection →
-   Request indexing: home, `/hostel-management-software`, `/plans-pricing`, `/features`, the five new
+   Request indexing: home, `/hostel-management-software`, `/native-branding`, `/plans-pricing`, `/features`, the five new
    feature pages, the seven new guides, `/hostels/in/kathmandu`. There is a daily limit, so continue the next day.
 2. **Bing Webmaster Tools**: Import from Google Search Console, then submit the same sitemap. Bing
    feeds other assistants too.

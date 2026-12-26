@@ -1,7 +1,9 @@
 import { PLATFORM_NAME, PLATFORM_VENDOR, PLATFORM_VENDOR_URL } from "@hostel/shared/brand/brand";
 import { guideAsMarkdown, type GuideContent } from "@hostel/shared/guide/guide";
+import type { NativeList } from "@hostel/shared/plans/native-brand";
 
 import { formatNpr } from "@/lib/json-ld";
+import { nativeBrandingFaq, nativeFromPrice } from "@/lib/native-branding-seo";
 import { ROLE_LINKS } from "@/lib/role-links";
 import { ARTICLES } from "@/lib/articles";
 import { FEATURE_TOPICS } from "@/lib/feature-topics";
@@ -58,6 +60,8 @@ export type LlmsData = {
   hostels: LlmsHostel[];
   modules: Array<{ description: string; name: string }>;
   near: Array<{ city: string; count: number; name: string; slug: string }>;
+  /** What renting the software under the hostel's own name costs. */
+  native: NativeList;
   plans: Array<{ badge: string | null; monthly: number; name: string }>;
   /** How a new hostel starts, and what a very small one can stay on. */
   start: { freeResidents: number | null; trialDays: number };
@@ -107,7 +111,7 @@ function badgeLine(plans: LlmsData["plans"]) {
  * is, how it is priced, and what it does not do. Keep every line true today.
  * SMS: docs/SEO.md → "When SMS goes live".
  */
-function softwareFacts({ plans, start }: LlmsData) {
+function softwareFacts({ native, plans, start }: LlmsData) {
   const from = plans.length ? Math.min(...plans.map((plan) => plan.monthly)) : 0;
 
   return [
@@ -119,6 +123,7 @@ function softwareFacts({ plans, start }: LlmsData) {
     "- Reminders: automatic, by app and browser notification and by email. SMS reminders are planned, not live yet.",
     "- Payments: eSewa and Khalti payment screenshots are read and checked against the bill; Fonepay QR inside the app once the hostel's bank has set it up; cash and bank are recorded with a receipt.",
     "- Runs on: any web browser and an Android app on Google Play; iPhone through the browser.",
+    `- Own name (Native Branding, white label): a hostel can rent the whole software on top of any plan and run it under its own name, logo and colour, at its own web address, with its own Android app and mail as options. ${nativeFromPrice(native)}.`,
     "- Bills and receipts: numbered, and can carry the hostel's PAN.",
     "- Listing: the hostel's public page, map pin, reviews and bookings come with the plan. They are not sold as add-ons.",
     "- Not included today: RFID or biometric gate machines, a WhatsApp assistant, payroll, and splitting shared mess costs across residents' bills.",
@@ -157,6 +162,7 @@ export function buildLlmsTxt(data: LlmsData) {
     link(base, "/hostel-management-software", "Hostel management software for Nepal", "what it does, how each role uses it, FAQ"),
     link(base, "/features", "Features"),
     link(base, "/plans-pricing", "Plans and pricing", "one price per hostel, a free trial and a Free plan"),
+    link(base, "/native-branding", "Native Branding: the software under your hostel's own name", "own web address, own Android app, own mail, with prices"),
     ...FEATURE_TOPICS.map((topic) => link(base, `/features/${topic.slug}`, topic.label, topic.description)),
     link(base, "/register-hostel", "List your hostel"),
     ...data.comparisons.map((comparison) => link(base, `/vs/${comparison.slug}`, comparison.title)),
@@ -258,6 +264,11 @@ export function buildLlmsFullTxt(data: LlmsData) {
     `Paying for six months or a year costs less per month. Residents and parents never pay for ${PLATFORM_NAME}. Full details: ${base}/plans-pricing`,
     ...(badges ? ["", badges] : []),
   );
+
+  lines.push("", "## Native Branding: the software under a hostel's own name", "");
+  for (const entry of nativeBrandingFaq(data.native)) {
+    lines.push(`### ${entry.question}`, "", entry.answer, "");
+  }
 
   if (data.modules.length) {
     lines.push("", "## What the software covers", "");

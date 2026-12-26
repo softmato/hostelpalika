@@ -279,6 +279,7 @@ export const FEATURE_TOPICS: FeatureTopic[] = [
       { body: "A public page and map pin for every branch, so each one is found in its own area.", icon: "map-pin", title: "Listed on its own" },
     ],
     related: [
+      { href: "/native-branding", label: "Your hostel's own app" },
       { href: "/blog/manage-multiple-hostel-branches", label: "Guide: managing several branches" },
       { href: "/features/hostel-inventory-management", label: "Inventory management" },
       { href: "/plans-pricing", label: "Plans & pricing" },

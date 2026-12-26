@@ -122,6 +122,7 @@ export const ARTICLES: Article[] = [
             ["Branches", "Yes, on the top plan, with one bill for the group"],
             ["Accounts", "Expenses, staff cash and a running statement. No payroll"],
             ["Exports", "CSV and PDF"],
+            ["Your own name and app", "Yes, with Native Branding, rented on top of any plan"],
             ["Try it first", "Free trial, and a Free plan for a very small hostel"],
           ],
         },
@@ -941,6 +942,7 @@ export const ARTICLES: Article[] = [
           "हाजिरी र SOS: राति को भित्र छ, को बाहिर छ, वार्डनले देख्छन्।",
           "खर्च: बिलको फोटोसहित खर्च लेख्ने, र महिनाको आम्दानी र खर्च एउटै स्टेटमेन्टमा।",
           "अभिभावक: आफ्नो छोराछोरीको भाडा, नोटिस र सुरक्षाको खबर आफ्नै लगइनबाट।",
+          "आफ्नै नाम: Native Branding लिनुभयो भने पोर्टल र एप तपाईंकै होस्टलको नाम, लोगो र रङमा चल्छ।",
         ],
       },
       {
