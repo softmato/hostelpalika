@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { Laptop, Phone, SAMPLE_LOOK, shadesOf } from "@/app/_components/native-screen";
