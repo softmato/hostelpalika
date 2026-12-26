@@ -10,20 +10,22 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * The user guide as this reader may see it: signed out, only the public parts;
- * signed in, their role's parts (the owner and the platform team read it all).
- * Never cached in between — the answer depends on who asks, and the pictures
- * carry short-lived signatures.
+ * The user guide, for accounts with a portal only: signed out is 401, an account
+ * with no portal (anyone can sign up for one) is 403. Never cached in between —
+ * the answer depends on who asks, and the pictures carry short-lived signatures.
  */
 export async function GET(request: NextRequest) {
   try {
     const principal = await loadApiPrincipal(request);
-    // An app token that no longer verifies is not "signed out": answer 401 so the
-    // app refreshes and asks again, rather than quietly getting the public part.
-    if (!principal && /^Bearer\s+\S/i.test(request.headers.get("authorization") ?? "")) {
-      return errorResponse("Your session has expired.", "UNAUTHENTICATED", 401);
+    if (!principal) {
+      const expired = /^Bearer\s+\S/i.test(request.headers.get("authorization") ?? "");
+      return errorResponse(expired ? "Your session has expired." : "Authentication is required.", "UNAUTHENTICATED", 401);
     }
-    const result = await guideFor(guideReaderForRole(principal?.role));
+    const reader = guideReaderForRole(principal.role);
+    if (reader === "visitor") {
+      return errorResponse("This role is not allowed to perform this action.", "FORBIDDEN", 403);
+    }
+    const result = await guideFor(reader);
 
     if (!result) {
       return errorResponse("The guide could not be loaded. Try again in a minute.", "GUIDE_UNAVAILABLE", 503);

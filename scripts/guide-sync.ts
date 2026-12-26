@@ -15,7 +15,7 @@ import { join } from "node:path";
 
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
-import { guidePages, guidePagesFor, guidePictureName, guideProblems, type GuideContent } from "../packages/shared/src/guide/guide";
+import { guidePages, guidePictureName, guideProblems, type GuideContent } from "../packages/shared/src/guide/guide";
 
 const ROOT = join(__dirname, "..");
 const DIR = join(ROOT, "guide-content");
@@ -42,8 +42,8 @@ function client() {
   });
 }
 
-function pictureNames(content: GuideContent, pages = guidePages(content)) {
-  return [...new Set(pages.flatMap((p) => [p.chapter.flow, p.chapter.shot]).flatMap((pic) => (pic ? [guidePictureName(pic.src)] : [])))];
+function pictureNames(content: GuideContent) {
+  return [...new Set(guidePages(content).flatMap((p) => [p.chapter.flow, p.chapter.shot]).flatMap((pic) => (pic ? [guidePictureName(pic.src)] : [])))];
 }
 
 function check(): { content: GuideContent; raw: string } {
@@ -52,10 +52,6 @@ function check(): { content: GuideContent; raw: string } {
   const problems = guideProblems(content);
   for (const name of pictureNames(content)) {
     if (!existsSync(join(PICTURES, name))) problems.push(`picture ${name}: missing from guide-content/pictures`);
-  }
-  // Public chapters' pictures are also served from the site, for link previews.
-  for (const name of pictureNames(content, guidePagesFor(content, "visitor"))) {
-    if (!existsSync(join(ROOT, "apps/web/public/guide", name))) problems.push(`picture ${name}: public chapter, missing from apps/web/public/guide`);
   }
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));

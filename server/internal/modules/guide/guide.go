@@ -36,8 +36,13 @@ const (
 	cacheFor = 5 * time.Minute
 )
 
-var errUnavailable = httpx.NewError(http.StatusServiceUnavailable, "GUIDE_UNAVAILABLE",
-	"The guide could not be loaded. Try again in a minute.", nil)
+var (
+	errUnavailable = httpx.NewError(http.StatusServiceUnavailable, "GUIDE_UNAVAILABLE",
+		"The guide could not be loaded. Try again in a minute.", nil)
+	errSignedOut = httpx.NewError(http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required.", nil)
+	// An account with no portal: anyone can sign up for one, so it is no better than signed out.
+	errNoPortal = httpx.NewError(http.StatusForbidden, "FORBIDDEN", "This role is not allowed to perform this action.", nil)
+)
 
 type Handler struct {
 	R2     *storage.R2
@@ -60,11 +65,15 @@ func (h *Handler) get(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	role := ""
-	if p != nil {
-		role = string(p.Role)
+	if p == nil {
+		httpx.Fail(c, errSignedOut)
+		return
 	}
-	reader := ReaderForRole(role)
+	reader := ReaderForRole(string(p.Role))
+	if reader == "visitor" {
+		httpx.Fail(c, errNoPortal)
+		return
+	}
 	content := h.load(c)
 	if content == nil {
 		httpx.Fail(c, errUnavailable)

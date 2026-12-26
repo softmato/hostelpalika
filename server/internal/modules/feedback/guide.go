@@ -14,7 +14,7 @@ import (
 	"github.com/softmato/hostelpalika/server/internal/platform/valid"
 )
 
-// "Is this page useful?" on the public guide (modules/feedback/guide-feedback).
+// "Is this page useful?" on the guide (modules/feedback/guide-feedback).
 // Anyone may vote; a signed-in reader's id and role ride along. Platform staff
 // read the tally per page and the reasons behind each "No".
 

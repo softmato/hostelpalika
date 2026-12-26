@@ -1,59 +1,29 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
-import { canReadChapter, guidePages } from "@hostel/shared/guide/guide";
 
 import { L } from "@/app/_components/guide/guide-l";
 import { HostelRail } from "@/app/_components/guide/guide-rail";
 import { BrandMark, BrandWordmark } from "@/components/brand-mark";
-import { JsonLd } from "@/components/json-ld";
-import { ChevronRight, Lock } from "@/components/icons";
+import { BookOpen, ChevronRight } from "@/components/icons";
 import { guideNav, loadGuide } from "@/lib/guide-access";
 import { loadGuideHostels } from "@/lib/guide-hostels";
-import { absoluteUrl, breadcrumbJsonLd } from "@/lib/json-ld";
 import { loadSiteConfig } from "@/lib/site-config-server";
-
-const DESCRIPTION = `The ${PLATFORM_NAME} user guide: how hostel owners, wardens, residents, guardians and cooks use the app and the website — adding residents, bills, payments, expenses, food and safety, step by step.`;
-
-export const metadata: Metadata = {
-  alternates: { canonical: "/guide" },
-  description: DESCRIPTION,
-  openGraph: { description: DESCRIPTION, images: ["/mockups/warden-dashboard.webp"], title: `${PLATFORM_NAME} user guide`, url: "/guide" },
-  title: "User guide",
-};
-
 
 /** `/guide` — the front door: the banner, the version line, one card per part. */
 export default async function GuidePage() {
   const [{ legal }, hostels, payload] = await Promise.all([loadSiteConfig(), loadGuideHostels(8), loadGuide()]);
   const version = payload?.version ?? legal.guide?.version ?? "1.0";
   const updatedAt = payload?.updatedAt ?? legal.guide?.updatedAt ?? "18 November 2026";
-  // Every part shows as a card; a part this reader may not open is a locked card to sign-in.
   const parts = payload ? guideNav(payload).filter((g) => g.slug !== "reference") : [];
-  // An open part's card shows its first picture (signed); a locked part shows none.
+  // A part's card shows its first picture (signed), if it has one.
   const cover = new Map(
     (payload?.guide.groups ?? []).map((g) => [g.slug, g.chapters.map((c) => c.flow?.src ?? c.shot?.src).find(Boolean)]),
   );
-  const publicPages = payload ? guidePages(payload.guide).filter((p) => canReadChapter("visitor", p.group, p.chapter)) : [];
 
   return (
     <div className="px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
-      <JsonLd
-        data={[
-          breadcrumbJsonLd([{ name: "Guide", path: "/guide" }]),
-          {
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            description: DESCRIPTION,
-            hasPart: publicPages.map((p) => ({ "@type": "TechArticle", headline: p.chapter.title, url: absoluteUrl(p.href) })),
-            name: `${PLATFORM_NAME} user guide`,
-            url: absoluteUrl("/guide"),
-          },
-        ]}
-      />
-
       <div className="mx-auto max-w-[1040px]">
         {/* The banner: a quiet ground, the HP mark huge and cropped on the right,
             the wordmark laid over it bottom-left. */}
@@ -76,7 +46,7 @@ export default async function GuidePage() {
               <BrandWordmark className="hidden sm:inline-flex" height={68} />
             </h1>
             <span aria-hidden className="mt-5 block h-1 w-24 rounded-full bg-primary" />
-            <p className="mt-5 max-w-xs text-foreground/75">Every screen, for every role. Step by step.</p>
+            <p className="mt-5 max-w-xs text-foreground/75">Every screen you use. Step by step.</p>
           </div>
         </section>
 
@@ -84,15 +54,14 @@ export default async function GuidePage() {
           <span className="text-primary">#</span> v{version} · Last updated {updatedAt}
         </p>
         <p className="mt-3 max-w-2xl font-heading text-xl font-semibold leading-snug text-foreground sm:text-2xl">
-          How owners, wardens, residents, guardians and cooks run a hostel on {PLATFORM_NAME}.
+          How to use {PLATFORM_NAME}, one screen at a time.
         </p>
-        <p className="sr-only">{DESCRIPTION}</p>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {parts.map((g) => (
             <Link
               className="group overflow-hidden rounded-2xl border border-border transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5"
-              href={g.open ? g.chapters[0].href : `/login?next=${encodeURIComponent(g.first)}`}
+              href={g.chapters[0].href}
               key={g.slug}
               // Each chapter page carries the whole guide; don't prefetch seven copies.
               prefetch={false}
@@ -109,21 +78,15 @@ export default async function GuidePage() {
                   />
                 ) : (
                   <span className="absolute inset-0 flex items-center justify-center text-muted-foreground/50">
-                    <Lock aria-hidden className="size-8" />
+                    <BookOpen aria-hidden className="size-8" />
                   </span>
                 )}
               </span>
               <span className="flex items-center justify-between border-t border-border px-4 py-3">
                 <span>
                   <span className="block font-heading font-bold text-foreground"><L en={g.label} ne={g.ne} /></span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {g.open ? (
-                      `${g.chapters.length} ${g.chapters.length === 1 ? "chapter" : "chapters"}`
-                    ) : (
-                      <>
-                        <Lock aria-hidden className="size-3" /> Sign in to read
-                      </>
-                    )}
+                  <span className="block text-xs text-muted-foreground">
+                    {g.chapters.length} {g.chapters.length === 1 ? "chapter" : "chapters"}
                   </span>
                 </span>
                 <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />

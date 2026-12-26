@@ -14,8 +14,8 @@ import { chapterToc } from "@/app/_components/guide/guide-toc";
 import { serverApi } from "@/lib/server-api";
 
 /**
- * The guide is private content (`packages/shared/src/guide/guide.ts`): pages ask
- * `GET /api/v1/guide` as the reader, so the API decides what they may read and
+ * The guide is private content (`packages/shared/src/guide/guide.ts`), for portal
+ * accounts only (`/guide` in route-access.ts): pages ask `GET /api/v1/guide` as the reader, so the API decides what they may read and
  * signs the pictures. Client components get titles and search lines for those
  * chapters only.
  */
@@ -36,48 +36,23 @@ export const loadGuide = cache(async (): Promise<GuidePayload | null> => {
   }
 });
 
-/** The public part, as a signed-out visitor gets it — for the sitemap and llms-full.txt. */
-export async function loadPublicGuide(): Promise<GuidePayload | null> {
-  try {
-    return await serverApi<GuidePayload>("/api/v1/guide");
-  } catch {
-    return null;
-  }
-}
-
 export type GuideNavGroup = {
   slug: string;
   label: string;
   intro: string;
   ne?: string;
-  /** False: a locked part — the card asks them to sign in. */
-  open: boolean;
-  /** The part's first chapter: where sign-in sends them back to. */
-  first: string;
   chapters: { href: string; id: string; ne?: string; title: string }[];
 };
 
-/** The sidebar and the overview cards: open parts with their chapters, then locked parts by name. */
+/** The sidebar and the overview cards: this reader's own parts. Another role's part is not named here. */
 export function guideNav(p: GuidePayload): GuideNavGroup[] {
-  const open = p.guide.groups.map((g) => ({
+  return p.guide.groups.map((g) => ({
     chapters: g.chapters.map((c) => ({ href: `/guide/${g.slug}/${c.id}`, id: c.id, ne: p.guide.ne.chapters[c.id]?.title, title: c.title })),
-    first: `/guide/${g.slug}/${g.chapters[0].id}`,
     intro: g.intro,
     label: g.label,
     ne: p.guide.ne.groups[g.slug]?.label,
-    open: true,
     slug: g.slug,
   }));
-  const locked = p.locked.map((g) => ({
-    chapters: [],
-    first: g.first,
-    intro: "",
-    label: g.label,
-    ne: g.labelNe ?? undefined,
-    open: false,
-    slug: g.slug,
-  }));
-  return [...open, ...locked];
 }
 
 export type GuideSearchEntry = { group: string; href: string; id: string; lines: string[]; summary: string; title: string };

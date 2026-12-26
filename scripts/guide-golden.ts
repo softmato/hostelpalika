@@ -12,7 +12,7 @@ import { guideForReader, guidePictureName, lockedGroups, parseGuideContent, with
 const dir = join(__dirname, "../server/internal/modules/guide/testdata");
 const content = parseGuideContent(readFileSync(join(dir, "content.json"), "utf8"));
 
-for (const reader of ["visitor", "resident", "warden", "owner"] as GuideReader[]) {
+for (const reader of ["visitor", "resident", "cook", "warden", "owner"] as GuideReader[]) {
   const out = {
     guide: withPictureUrls(guideForReader(content, reader), (src) => `signed:${guidePictureName(src)}`),
     locked: lockedGroups(content, reader),

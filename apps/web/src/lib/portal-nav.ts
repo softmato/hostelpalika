@@ -220,6 +220,13 @@ export const PLATFORM_NAV: PortalNavGroup[] = [
         label: "Support",
       },
       {
+        description: "Every part of the user guide: owner, warden, resident, guardian and cook.",
+        href: "/guide",
+        icon: "help",
+        keywords: ["guide", "help", "how to", "manual", "learn"],
+        label: "Guide",
+      },
+      {
         description:
           "Duplicate and ghost-listing reports raised by users or the automated duplicate check.",
         href: "/platform/abuse-flags",

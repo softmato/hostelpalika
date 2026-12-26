@@ -20,6 +20,20 @@
       "slug": "connects"
     },
     {
+      "audience": ["owner"],
+      "chapters": [{ "id": "rooms", "summary": "Rooms.", "title": "Rooms and beds" }],
+      "intro": "Yours.",
+      "label": "Your hostel",
+      "slug": "owner"
+    },
+    {
+      "audience": ["cook"],
+      "chapters": [{ "id": "cook-home", "summary": "Meals.", "title": "The cook's screens" }],
+      "intro": "Yours.",
+      "label": "Cook",
+      "slug": "cook"
+    },
+    {
       "audience": ["resident"],
       "chapters": [{ "id": "resident-khata", "summary": "Khata.", "title": "Khata" }],
       "intro": "Yours.",

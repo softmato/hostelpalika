@@ -4,16 +4,21 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  guideAsMarkdown,
   guideForReader,
   guideProblems,
   guideReaderForRole,
   lockedGroups,
   withPictureUrls,
   type GuideContent,
+  type GuideReader,
+  type GuideRole,
 } from "@hostel/shared/guide/guide";
 
-/** A two-part guide in the stored shape: one public part, one for staff. */
+import { Role } from "@/lib/roles";
+import { protectedRouteRuleForPath } from "@/lib/route-access";
+import { config } from "@/proxy";
+
+/** A two-part guide in the stored shape: one part for every portal, one for staff. */
 const content: GuideContent = {
   access: [{ area: "Food", cells: { cook: "Edit", guardian: "View", owner: "Edit", resident: "View", warden: "Edit" } }],
   groups: [
@@ -50,14 +55,26 @@ const content: GuideContent = {
 
 /** The guide is how we run a hostel; only what a reader may read leaves the server. */
 describe("guide lock", () => {
-  it("hands a visitor the public chapters and names the locked parts only", () => {
-    const mine = guideForReader(content, "visitor");
-    expect(mine.groups.map((g) => g.slug)).toEqual(["start"]);
+  it("hands a visitor nothing", () => {
+    const none = guideForReader(content, "visitor");
+    expect(none).toEqual({ access: [], groups: [], ne: { access: { areas: {}, cells: {}, roles: {} }, chapters: {}, groups: {}, trouble: [] }, trouble: [] });
+  });
+
+  it("opens /guide to exactly the roles the API gives it to", () => {
+    const rule = protectedRouteRuleForPath("/guide/start/sign-in");
+    for (const role of Object.values(Role)) {
+      expect(rule?.roles?.includes(role), role).toBe(guideReaderForRole(role) !== "visitor");
+    }
+    expect(config.matcher).toContain("/guide/:path*");
+  });
+
+  it("names a part kept from a portal account, and none of its words", () => {
+    const mine = guideForReader(content, "resident");
     expect(mine.groups[0].chapters.map((c) => c.id)).toEqual(["sign-in"]);
     expect(mine.access).toEqual([]);
     expect(Object.keys(mine.ne.chapters)).toEqual(["sign-in"]);
     expect(JSON.stringify(mine)).not.toContain("Petty cash");
-    expect(lockedGroups(content, "visitor")).toEqual([
+    expect(lockedGroups(content, "resident")).toEqual([
       { audience: ["owner", "warden"], first: "/guide/connects/owner-and-staff", label: "How it connects", labelNe: "…", slug: "connects" },
     ]);
   });
@@ -71,12 +88,24 @@ describe("guide lock", () => {
     expect(guideReaderForRole(null)).toBe("visitor");
   });
 
-  it("signs pictures by name and keeps private text out of llms-full.txt", () => {
+  it("gives each role the parts written for it, and a warden the owner's too", () => {
+    const part = (slug: string, audience: GuideRole[]) => ({ audience, chapters: [{ id: slug, summary: "", title: slug }], intro: "", label: slug, slug });
+    const parts: GuideContent = {
+      ...content,
+      groups: [part("start", ["owner", "warden", "resident", "guardian", "cook"]), part("owner", ["owner"]), part("warden", ["warden"]), part("resident", ["resident"]), part("cook", ["cook"]), part("guardian", ["guardian"])],
+    };
+    const reads = (reader: GuideReader) => guideForReader(parts, reader).groups.map((g) => g.slug);
+    expect(reads("warden")).toEqual(["start", "warden", "owner"]);
+    expect(reads("resident")).toEqual(["start", "resident"]);
+    expect(reads("cook")).toEqual(["start", "cook"]);
+    expect(reads("guardian")).toEqual(["start", "guardian"]);
+    expect(reads("owner")).toHaveLength(6);
+    expect(reads("all")).toHaveLength(6);
+  });
+
+  it("signs pictures by name", () => {
     const signed = withPictureUrls(content, (src) => `https://r2/${src}?sig`);
     expect(signed.groups[1].chapters[0].flow).toEqual({ caption: "Cash", name: "cash.webp", src: "https://r2//guide/cash.webp?sig" });
-    const md = guideAsMarkdown(content, { updatedAt: "today", version: "1" });
-    expect(md).toContain("Sign in");
-    expect(md).not.toMatch(/Petty cash|Who can do what/);
   });
 
   it("catches Nepali that no longer matches the English", () => {

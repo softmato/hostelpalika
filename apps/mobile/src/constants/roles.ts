@@ -118,7 +118,7 @@ export function resolveHome(account: AccountShape | null): HomeRoute {
 }
 
 /** The five portals of a hostel, which are all a client's app has. */
-const PORTAL_ROLES: ReadonlySet<string> = new Set([ROLE.COOK, ROLE.GUARDIAN, ROLE.HOSTEL_ADMIN, ROLE.RESIDENT, ROLE.WARDEN]);
+export const PORTAL_ROLES: ReadonlySet<string> = new Set([ROLE.COOK, ROLE.GUARDIAN, ROLE.HOSTEL_ADMIN, ROLE.RESIDENT, ROLE.WARDEN]);
 
 /** Where nobody is signed in: the public Home. A client's app has none, so its sign-in. */
 export const SIGNED_OUT_HOME: HomeRoute = CLIENT ? "/(auth)/login" : "/(browse)";

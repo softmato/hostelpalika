@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 
 import { PLATFORM_NAME } from "@hostel/shared/brand/brand";
 
@@ -12,12 +12,12 @@ import { GuideSearch } from "@/app/_components/guide/guide-search";
 import { jumpToChapter } from "@/app/_components/guide/guide-toc";
 import { BrandMark } from "@/components/brand-mark";
 import {
+  ArrowLeft,
   Building2,
   ChefHat,
   ChevronRight,
   HelpCircle,
   Heart,
-  Lock,
   MapPin,
   Share2,
   Menu,
@@ -30,6 +30,7 @@ import { useSiteConfig } from "@/components/site-config-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { GuideNavGroup, GuideSearchEntry } from "@/lib/guide-access";
+import { lastPortalPage } from "@/lib/last-portal-page";
 import { cn } from "@/lib/utils";
 
 /** One icon per part, so each role reads as its own section at a glance. */
@@ -45,18 +46,11 @@ const GROUP_ICON: Record<string, ComponentType<{ className?: string }>> = {
   warden: ShieldCheck,
 };
 
-const NAV = [
-  { href: "/guide", label: "Guide" },
-  { href: "/hostels", label: "Find hostels" },
-  { href: "/plans-pricing", label: "Pricing" },
-  { href: "/get-app", label: "Get the app" },
-];
+const NO_CHANGES = () => () => {};
 
 function Sidebar({ nav, onPick }: { nav: GuideNavGroup[]; onPick?: () => void }) {
   const path = usePathname();
-  const groups = nav.filter((g) => g.open);
-  const locked = nav.length > groups.length;
-  const current = groups.find((g) => path.startsWith(`/guide/${g.slug}/`))?.slug ?? "start";
+  const current = nav.find((g) => path.startsWith(`/guide/${g.slug}/`))?.slug ?? "start";
   // One group open at a time; opening another closes the rest.
   const [open, setOpen] = useState<string | null>(current);
   // Follow the page into another group (search, prev/next) without an effect.
@@ -76,7 +70,7 @@ function Sidebar({ nav, onPick }: { nav: GuideNavGroup[]; onPick?: () => void })
         Overview
       </Link>
       <ul className="divide-y divide-border border-y border-border">
-        {groups.map((group) => {
+        {nav.map((group) => {
           const Icon = GROUP_ICON[group.slug] ?? Sparkles;
           const isOpen = open === group.slug;
           return (
@@ -135,30 +129,33 @@ function Sidebar({ nav, onPick }: { nav: GuideNavGroup[]; onPick?: () => void })
           );
         })}
       </ul>
-      {locked ? (
-        <Link
-          className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-          href={`/login?next=${encodeURIComponent(path)}`}
-          onClick={onPick}
-        >
-          <Lock aria-hidden className="size-3.5" />
-          Sign in to your hostel to read your part
-        </Link>
-      ) : null}
     </nav>
   );
 }
 
 /**
- * The guide's frame: version pill and search in a slim top bar, the parts of the
- * guide as collapsible groups on the left (one per role), and the page. Pages fade
- * in on navigation (`animate-page-in`, off for reduced motion).
+ * The guide's frame: the way back to the portal page it was opened from, version
+ * pill and search in a slim top bar, the parts of the guide as collapsible groups
+ * on the left (one per role), and the page. Pages fade in on navigation
+ * (`animate-page-in`, off for reduced motion).
  */
-export function GuideShell({ children, nav, search }: { children: ReactNode; nav: GuideNavGroup[]; search: GuideSearchEntry[] }) {
+export function GuideShell({
+  children,
+  home,
+  nav,
+  search,
+}: {
+  children: ReactNode;
+  /** The reader's own portal, for a tab that opened the guide directly. */
+  home: string;
+  nav: GuideNavGroup[];
+  search: GuideSearchEntry[];
+}) {
   const { legal } = useSiteConfig();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   const version = legal.guide?.version ?? "1.0";
+  const back = useSyncExternalStore(NO_CHANGES, () => lastPortalPage() ?? home, () => home);
 
   return (
     <div className="min-h-dvh bg-background">
@@ -174,27 +171,35 @@ export function GuideShell({ children, nav, search }: { children: ReactNode; nav
           >
             <Menu className="size-5" />
           </button>
-          <Link className="flex shrink-0 items-center gap-2" href="/">
+          <Link
+            aria-label="Back to portal"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            href={back}
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+            <span className="sm:hidden">Back</span>
+            <span className="hidden sm:inline">Back to portal</span>
+          </Link>
+          <Link aria-label={`${PLATFORM_NAME} guide`} className="hidden shrink-0 items-center gap-2 sm:flex" href="/guide">
             <BrandMark adaptive className="h-6" />
-            <span className="font-heading text-[15px] font-semibold text-foreground">
-              {PLATFORM_NAME} <span className="hidden sm:inline">Guide</span>
-            </span>
+            <span className="hidden font-heading text-[15px] font-semibold text-foreground lg:inline">{PLATFORM_NAME} Guide</span>
           </Link>
           <span className="hidden rounded-lg border border-border px-2 py-0.5 font-mono text-xs text-muted-foreground sm:block">
             v{version}
           </span>
 
-          <div className="flex flex-1 justify-center px-2">
+          <div className="flex flex-1 justify-end sm:justify-center sm:px-2">
             <GuideSearch
               index={search}
               trigger={(open) => (
                 <button
-                  className="flex h-10 w-full max-w-sm items-center gap-2.5 rounded-full border border-border bg-background px-4 text-sm text-muted-foreground shadow-sm transition-colors duration-150 hover:border-primary/40"
+                  aria-label="Search the guide"
+                  className="flex size-10 items-center justify-center gap-2.5 rounded-full border border-border bg-background text-sm sm:w-full sm:max-w-sm sm:justify-start sm:px-4 text-muted-foreground shadow-sm transition-colors duration-150 hover:border-primary/40"
                   onClick={open}
                   type="button"
                 >
                   <Search aria-hidden className="size-4" />
-                  <span className="flex-1 text-left">Search anything…</span>
+                  <span className="hidden flex-1 text-left sm:block">Search anything…</span>
                   <kbd className="hidden rounded-md border border-border px-1.5 py-0.5 font-sans text-[11px] sm:block">
                     Ctrl K
                   </kbd>
@@ -203,23 +208,6 @@ export function GuideShell({ children, nav, search }: { children: ReactNode; nav
             />
           </div>
 
-          <nav aria-label="Site" className="hidden items-center gap-1 lg:flex">
-            {NAV.map((n) => {
-              const active = n.href === "/guide" ? path.startsWith("/guide") : false;
-              return (
-                <Link
-                  className={cn(
-                    "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-                    active ? "bg-primary/10 text-primary" : "text-foreground/75 hover:text-foreground",
-                  )}
-                  href={n.href}
-                  key={n.href}
-                >
-                  {n.label}
-                </Link>
-              );
-            })}
-          </nav>
           <GuideLangSwitch />
           <ThemeToggle />
         </div>

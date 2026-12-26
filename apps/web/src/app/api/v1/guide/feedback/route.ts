@@ -7,7 +7,7 @@ import { createGuideFeedback, guideFeedbackSchema } from "@/modules/feedback/gui
 
 export const runtime = "nodejs";
 
-/** "Is this page useful?" on the public guide. Signed-in is optional. */
+/** "Is this page useful?" on the guide. Signed-in is optional. */
 export async function POST(request: NextRequest) {
   try {
     const limited = rateLimitPublicForm(request, { limit: 10, namespace: "guide-feedback", windowMs: 60_000 });

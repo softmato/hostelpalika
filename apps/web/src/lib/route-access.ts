@@ -153,6 +153,24 @@ export const protectedRouteRules: ProtectedRouteRule[] = [
     prefix: "/cook",
     roles: [Role.COOK],
   },
+  /*
+   * The user guide says how the whole product works, so it is for the portals
+   * only (owner, 2026-12-25). The same accounts `guideReaderForRole` knows; the
+   * API refuses everybody else too.
+   */
+  {
+    prefix: "/guide",
+    roles: [
+      Role.HOSTEL_ADMIN,
+      Role.WARDEN,
+      Role.COOK,
+      Role.RESIDENT,
+      Role.GUARDIAN,
+      Role.SUPERADMIN,
+      Role.PLATFORM_MODERATOR,
+      Role.PLATFORM_AGENT,
+    ],
+  },
   /* A creator's door: it sends them on to their own `/c/username` page. */
   {
     prefix: "/creator",

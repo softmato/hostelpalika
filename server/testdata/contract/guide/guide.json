@@ -6,23 +6,43 @@
       "path": "/api/v1/guide"
     },
     "response": {
-      "status": 503,
+      "status": 401,
       "contentType": "application/json",
       "body": {
         "success": false,
-        "message": "The guide could not be loaded. Try again in a minute.",
-        "errorCode": "GUIDE_UNAVAILABLE"
+        "message": "Authentication is required.",
+        "errorCode": "UNAUTHENTICATED"
       }
     },
     "recorded": "http://localhost:3100"
   },
   {
-    "name": "signed in",
+    "name": "an account with no portal",
     "request": {
       "method": "GET",
       "path": "/api/v1/guide",
       "headers": {
         "authorization": "Bearer {{access:6c0000000000000000000001:PUBLIC}}"
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": {
+        "success": false,
+        "message": "This role is not allowed to perform this action.",
+        "errorCode": "FORBIDDEN"
+      }
+    },
+    "recorded": "http://localhost:3100"
+  },
+  {
+    "name": "a portal account",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/guide",
+      "headers": {
+        "authorization": "Bearer {{access:6c0000000000000000000001:RESIDENT}}"
       }
     },
     "response": {

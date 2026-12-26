@@ -24,7 +24,7 @@ func TestForReaderMatchesTS(t *testing.T) {
 	}
 	before, _ := json.Marshal(content)
 
-	for _, reader := range []string{"visitor", "resident", "warden", "owner"} {
+	for _, reader := range []string{"visitor", "resident", "cook", "warden", "owner"} {
 		t.Run(reader, func(t *testing.T) {
 			want, err := os.ReadFile(filepath.Join("testdata", reader+".json"))
 			if err != nil {
@@ -49,15 +49,36 @@ func TestForReaderMatchesTS(t *testing.T) {
 	}
 }
 
-func TestPrivateTextNeverReachesAVisitor(t *testing.T) {
+func TestPrivateTextStaysPrivate(t *testing.T) {
 	raw, _ := os.ReadFile(filepath.Join("testdata", "content.json"))
 	content, _ := Parse(raw)
-	got, _ := json.Marshal(ForReader(content, "visitor"))
+	if groups, _ := ForReader(content, "visitor").Get("groups"); len(groups.([]any)) != 0 {
+		t.Errorf("a visitor got part of the guide: %v", groups)
+	}
+	got, _ := json.Marshal(ForReader(content, "resident"))
 	if strings.Contains(string(got), "Petty cash") || strings.Contains(string(got), "Food") {
-		t.Errorf("visitor got staff-only text: %s", got)
+		t.Errorf("a resident got staff-only text: %s", got)
 	}
 	if !strings.Contains(string(got), "Sign in on HostelPalika.") {
 		t.Errorf("{platform} not filled in: %s", got)
+	}
+}
+
+// Each role reads the parts written for it; a warden the owner's too, the owner all.
+func TestEachRoleReadsItsOwnParts(t *testing.T) {
+	raw, _ := os.ReadFile(filepath.Join("testdata", "content.json"))
+	content, _ := Parse(raw)
+	for reader, want := range map[string]string{
+		"visitor": "", "guardian": "start", "cook": "start cook", "resident": "start resident",
+		"warden": "start connects owner", "owner": "start connects owner cook resident", "all": "start connects owner cook resident",
+	} {
+		slugs := []string{}
+		for _, g := range maps(ForReader(content, reader), "groups") {
+			slugs = append(slugs, str(g, "slug"))
+		}
+		if got := strings.Join(slugs, " "); got != want {
+			t.Errorf("%s reads %q, want %q", reader, got, want)
+		}
 	}
 }
 

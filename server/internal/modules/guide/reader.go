@@ -22,17 +22,27 @@ func ReaderForRole(role string) string {
 	return "visitor"
 }
 
-// CanRead is canReadChapter: the guide is open, so anyone reads a chapter unless
-// it has its own audience (a private chapter). The group's audience no longer
-// gates; it only orders a role's own parts first (ownPartsFirst).
-func CanRead(reader string, _ ordered.Map, chapter ordered.Map) bool {
+// CanRead is canReadChapter: a visitor (no portal) reads nothing; each role reads
+// the parts written for it, a warden the owner's too, and the owner everything. A
+// chapter's own audience narrows its group's.
+func CanRead(reader string, group, chapter ordered.Map) bool {
+	if reader == "visitor" {
+		return false
+	}
 	if reader == "all" || reader == "owner" {
 		return true
+	}
+	isFor := func(m ordered.Map) bool {
+		audience := list(m, "audience")
+		return contains(audience, reader) || (reader == "warden" && contains(audience, "owner"))
+	}
+	if !isFor(group) {
+		return false
 	}
 	if v, ok := chapter.Get("audience"); !ok || v == nil { // TS: !chapter.audience
 		return true
 	}
-	return contains(list(chapter, "audience"), reader)
+	return isFor(chapter)
 }
 
 func contains(list []string, s string) bool {
@@ -44,8 +54,8 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// ownPartsFirst is ownPartsFirst: a resident, warden, cook or guardian reads their
-// own parts first; everyone else, the guide's order.
+// ownPartsFirst is ownPartsFirst: a warden reads their own parts before the
+// owner's; everyone else, the guide's order.
 func ownPartsFirst(groups []any, reader string) []any {
 	if reader == "all" || reader == "owner" || reader == "visitor" {
 		return groups

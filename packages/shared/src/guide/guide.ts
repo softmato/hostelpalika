@@ -4,10 +4,10 @@
  * The content (chapters in English and Nepali, the tables, the pictures) lives in
  * the private R2 bucket as `guide/content.json` + `guide/pictures/*`, edited in the
  * gitignored `guide-content/` folder and uploaded with `scripts/guide-sync.ts`, so
- * it changes without a deploy and a chapter can still be kept private. Every other
- * chapter is open to anyone (`canReadChapter`). The web server and the Go server
- * load it, keep what the reader may read (`guideForReader`), and sign each picture
- * for a short time. Nothing here may hold a sentence of the guide.
+ * it changes without a deploy. Only accounts with a portal read it
+ * (`canReadChapter`). The web server and the Go server load it, keep what the
+ * reader may read (`guideForReader`), and sign each picture for a short time.
+ * Nothing here may hold a sentence of the guide.
  *
  * Import-free apart from the brand name, so the Go port and the app can mirror it.
  */
@@ -58,7 +58,7 @@ export interface GuideChapter {
   flow?: GuidePicture;
   widget?: GuideWidget;
   video?: GuideVideo;
-  /** Set only to keep a chapter private: then only these (and the owner) may read it. */
+  /** Set only to narrow a chapter further than its group. */
   audience?: GuideRole[];
 }
 
@@ -67,7 +67,7 @@ export interface GuideGroup {
   slug: string;
   /** Sidebar heading. */
   label: string;
-  /** Who this part is written for: it comes first in their own guide. Everyone may read it. */
+  /** Who this part is written for, and so who may read it (`canReadChapter`). */
   audience: GuideRole[];
   /** One line under the group heading. */
   intro: string;
@@ -155,15 +155,20 @@ export function lockedGroups(content: GuideContent, reader: GuideReader): GuideL
 }
 
 /**
- * The guide is open (owner, 2026-12-07: "make it open so everyone understands us"):
- * anyone, signed in or not, reads every chapter, except one given its own
- * `audience` to keep it private. The owner reads everything (they teach their staff).
+ * The guide is private (owner, 2026-12-25: "make the guide private, only add it in
+ * the portal, someone can copy us"): a visitor (signed out, or an account with no
+ * portal) reads nothing. Each role reads only the parts written for it (owner,
+ * 2026-12-26), a warden the owner's too, and the owner everything (they teach
+ * their staff).
  */
-export function canReadChapter(reader: GuideReader, _group: GuideGroup, chapter: GuideChapter) {
-  return reader === "all" || reader === "owner" || !chapter.audience || chapter.audience.includes(reader);
+export function canReadChapter(reader: GuideReader, group: GuideGroup, chapter: GuideChapter) {
+  if (reader === "visitor") return false;
+  if (reader === "all" || reader === "owner") return true;
+  const isFor = (audience: GuideRole[]) => audience.includes(reader) || (reader === "warden" && audience.includes("owner"));
+  return isFor(group.audience) && (!chapter.audience || isFor(chapter.audience));
 }
 
-/** A resident, warden, cook or guardian reads their own parts first; everyone else, the guide's order. */
+/** A warden reads their own parts before the owner's; everyone else, the guide's order. */
 function ownPartsFirst(groups: GuideGroup[], reader: GuideReader) {
   if (reader === "all" || reader === "owner" || reader === "visitor") return groups;
   const own = (g: GuideGroup) => g.audience.includes(reader);
@@ -181,10 +186,6 @@ export function guidePages(content: Pick<GuideContent, "groups">): GuidePageEntr
   return content.groups.flatMap((group) =>
     group.chapters.map((chapter) => ({ chapter, group, href: `/guide/${group.slug}/${chapter.id}` })),
   );
-}
-
-export function guidePagesFor(content: Pick<GuideContent, "groups">, reader: GuideReader) {
-  return guidePages(content).filter((p) => canReadChapter(reader, p.group, p.chapter));
 }
 
 export function findGuidePage(content: Pick<GuideContent, "groups">, groupSlug: string, chapterId: string) {
@@ -277,53 +278,4 @@ export function guideProblems(content: GuideContent): string[] {
     for (const cell of Object.values(row.cells)) if (cell !== "—" && !content.ne.access.cells[cell]) out.push(`access cell ${cell}: no Nepali`);
   }
   return out;
-}
-
-/** One chapter as Markdown — the whole-guide file for `/llms-full.txt`. */
-export function chapterAsMarkdown(c: GuideChapter, heading = "#") {
-  const out = [`${heading} ${c.title}`, "", `_${c.summary}_`, ""];
-  c.body?.forEach((p) => out.push(p, ""));
-  c.points?.forEach((pt) => out.push(`- ${pt}`));
-  if (c.points) out.push("");
-  c.steps?.forEach((st, i) => out.push(`${i + 1}. ${st}`));
-  if (c.steps) out.push("");
-  if (c.note) out.push(`> **${c.note.title}.** ${c.note.body}`, "");
-  if (c.links) out.push(c.links.map((l) => `[${l.label}](${l.href})`).join(" · "), "");
-  return out.join("\n").trimEnd();
-}
-
-/**
- * The guide as Markdown, as one reader may see it. `/llms-full.txt` asks as a
- * signed-out visitor, so only the public chapters ever leave as plain text.
- */
-export function guideAsMarkdown(
-  content: GuideContent,
-  meta: { version: string; updatedAt: string },
-  siteUrl = "",
-  reader: GuideReader = "visitor",
-) {
-  const mine = guideForReader(content, reader);
-  const out: string[] = [
-    `# How to use ${PLATFORM_NAME}`,
-    "",
-    `Version ${meta.version} · Updated ${meta.updatedAt}. Pictures: ${siteUrl}/guide`,
-    "",
-  ];
-  for (const s of mine.groups) {
-    if (s.slug === "reference") continue;
-    out.push(`## ${s.label}`, "", s.intro, "");
-    for (const c of s.chapters) out.push(chapterAsMarkdown(c, "###"), "");
-  }
-  if (mine.access.length) {
-    out.push("## Who can do what", "", "| Area | Owner | Warden | Resident | Guardian | Cook |", "|---|---|---|---|---|---|");
-    for (const r of mine.access) {
-      out.push(`| ${r.area} | ${r.cells.owner} | ${r.cells.warden} | ${r.cells.resident} | ${r.cells.guardian} | ${r.cells.cook} |`);
-    }
-    out.push("");
-  }
-  if (mine.trouble.length) {
-    out.push("## Fix a problem", "");
-    for (const t of mine.trouble) out.push(`- **${t.problem}.** ${t.fix}`);
-  }
-  return out.join("\n").trimEnd();
 }

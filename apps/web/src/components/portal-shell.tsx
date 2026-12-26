@@ -50,6 +50,7 @@ import {
   type PortalNavLeaf,
   type PortalSearchEntry,
 } from "@/lib/portal-nav";
+import { rememberPortalPage } from "@/lib/last-portal-page";
 import { isClientPage } from "@/lib/route-access";
 import { SHOWN_BRANDING, useHostelTheme } from "@/app/_components/branding-panel";
 import { usePortalResource, usePrefetchPortalHref } from "@/lib/portal-query";
@@ -244,6 +245,8 @@ export function PortalShell({
   const navGroups = useMemo(() => (client ? navOnClientAddress(allGroups) : allGroups), [allGroups, client]);
   const searchEntries = useMemo(() => (client ? allEntries.filter((entry) => isClientPage(entry.href)) : allEntries), [allEntries, client]);
   const prefetchHref = usePrefetchPortalHref();
+  // The guide has a page of its own; its "Back to portal" comes back here.
+  useEffect(() => rememberPortalPage(pathname), [pathname]);
   // A pasted `?field=` link; the palette handles the ones it opens itself.
   useEffect(() => revealField(window.location.href), []);
   const { identity, plans: planCatalog } = useSiteConfig();

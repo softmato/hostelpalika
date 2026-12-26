@@ -40,6 +40,7 @@ export default function PlatformMoreScreen() {
             {owner ? <MenuRow icon="log-out" onPress={go("/manage/platform/hostel-leaves")} title="Hostel leaves" tone="danger" /> : null}
             <MenuRow icon="flag" onPress={go("/manage/platform/listing-flags")} title="Abuse flags" tone="warning" />
             <MenuRow icon="search" onPress={go("/hostels")} title="Explore hostels" tone="neutral" />
+            <MenuRow icon="book" onPress={go("/guide")} title="Guide" tone="neutral" />
           </MenuGroup>
           <MenuGroup title="People">
             <MenuRow icon="people" onPress={go("/manage/platform/users")} title="Users" />

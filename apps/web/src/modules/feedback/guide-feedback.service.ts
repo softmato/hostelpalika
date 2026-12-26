@@ -5,7 +5,7 @@ import type { ApiPrincipal } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/db";
 import { GuideFeedbackModel } from "@hostel/db/models/GuideFeedback";
 
-/** "Is this page useful?" on the public guide — the Go twin is feedback/guide.go. */
+/** "Is this page useful?" on the guide — the Go twin is feedback/guide.go. */
 
 export const guideFeedbackSchema = z.object({
   helpful: z.boolean(),
